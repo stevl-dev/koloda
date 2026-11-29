@@ -1,7 +1,7 @@
 import { SEED_TEMPLATE_TYPE_BACK_FIELD_ID, SEED_TEMPLATE_TYPE_FRONT_FIELD_ID } from "@koloda/app";
 import { describe, expect, it } from "vitest";
 import { createCard, createTemplate } from "../../test/test-helpers";
-import { cardFieldText } from "./card-rules";
+import { cardFieldText, cardMatchesDueFilter } from "./card-rules";
 
 describe("cardFieldText", () => {
   const template = createTemplate();
@@ -24,5 +24,31 @@ describe("cardFieldText", () => {
 
   it("reads nothing while the card's template is unknown", () => {
     expect(cardFieldText(card, undefined, 0)).toBe("");
+  });
+});
+
+describe("cardMatchesDueFilter", () => {
+  const now = new Date("2026-03-01T12:00:00.000Z");
+  const past = new Date(now.getTime() - 60_000);
+  const future = new Date(now.getTime() + 60_000);
+  const choices = (isOverdue: boolean, isNotDue: boolean) => ({ isOverdue, isNotDue });
+
+  it.each([
+    { case: "a card due a minute ago", dueAt: past, overdue: true, notDue: false },
+    { case: "a card due exactly now", dueAt: now, overdue: true, notDue: false },
+    { case: "a card due in a minute", dueAt: future, overdue: false, notDue: true },
+    { case: "an untouched card, with no due time", dueAt: null, overdue: false, notDue: true },
+  ])("sorts $case into one choice", ({ dueAt, overdue, notDue }) => {
+    expect(cardMatchesDueFilter(dueAt, choices(true, false), now)).toBe(overdue);
+    expect(cardMatchesDueFilter(dueAt, choices(false, true), now)).toBe(notDue);
+  });
+
+  it.each([
+    { case: "neither choice", isOverdue: false, isNotDue: false },
+    { case: "both choices", isOverdue: true, isNotDue: true },
+  ])("lets every card through with $case", ({ isOverdue, isNotDue }) => {
+    for (const dueAt of [past, now, future, null]) {
+      expect(cardMatchesDueFilter(dueAt, choices(isOverdue, isNotDue), now)).toBe(true);
+    }
   });
 });

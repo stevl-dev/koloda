@@ -21,3 +21,16 @@ export function cardFieldText(card: Card, template: Template | undefined, index:
   const text = card.content[field.id]?.text ?? "";
   return field.type === "markdown" ? markdownToPlainText(text) : text;
 }
+
+export type CardDueFilter = {
+  isOverdue: boolean;
+  isNotDue: boolean;
+};
+
+// INVARIANT: an untouched card has no due time and counts as not yet due, never as overdue; a card due exactly now
+// is overdue (CARDS.md §Table View). With both choices or neither, every card matches.
+export function cardMatchesDueFilter(dueAt: Card["dueAt"], { isOverdue, isNotDue }: CardDueFilter, now: Date): boolean {
+  if (isOverdue === isNotDue) return true;
+  const isDue = dueAt !== null && new Date(dueAt).getTime() <= now.getTime();
+  return isOverdue ? isDue : !isDue;
+}

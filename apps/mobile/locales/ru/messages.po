@@ -169,6 +169,42 @@ msgstr "В этой колоде пока нет карточек."
 msgid "mobile.cards.error"
 msgstr "Не удалось загрузить карточки."
 
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.due"
+msgstr "Срок"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.not-due"
+msgstr "Срок не наступил"
+
+#: src/components/deck-cards.tsx
+msgid "mobile.cards.filters.open"
+msgstr "Фильтры"
+
+#: src/components/deck-cards.tsx
+msgid "mobile.cards.filters.open-count {filterCount}"
+msgstr "Фильтры ({filterCount})"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.overdue"
+msgstr "Просрочены"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.reset"
+msgstr "Сбросить"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.state"
+msgstr "Состояние"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.template"
+msgstr "Шаблон"
+
+#: src/app/deck/[id]/filters.tsx
+msgid "mobile.cards.filters.title"
+msgstr "Фильтры"
+
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.no-match"
 msgstr "Подходящих карточек нет."
@@ -185,10 +221,6 @@ msgstr "Выбрано: {selectedCount}"
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.selection-cancel"
 msgstr "Отмена"
-
-#: src/components/deck-cards.tsx
-msgid "mobile.cards.state-filter"
-msgstr "Состояние"
 
 #: src/components/add-deck.tsx
 msgid "mobile.decks.add"

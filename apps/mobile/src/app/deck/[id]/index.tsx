@@ -2,9 +2,10 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { useAppColors } from "../../../colors";
+import { useCardFilters } from "../../../components/card-filters";
 import { DeckCards } from "../../../components/deck-cards";
 import { useMobileQueries } from "../../../host/queries-context";
 
@@ -20,6 +21,9 @@ export default function DeckRoute() {
   // WHY: the back button, the back gesture, and the header's back control all remove the screen; while cards are
   // selected, each of them ends the selection instead.
   usePreventRemove(selection !== null, () => setSelection(null));
+  const [, setFilters] = useCardFilters(id);
+  // INVARIANT: the filters last while the deck's cards stay open, as the search does, and no longer.
+  useEffect(() => () => setFilters(null), [setFilters]);
 
   return (
     <>
@@ -42,6 +46,7 @@ export default function DeckRoute() {
           deck={deck}
           onOpenCard={(cardId) => router.push({ pathname: "/deck/[id]/card/[cardId]", params: { id, cardId } })}
           onAdd={() => router.push({ pathname: "/deck/[id]/add", params: { id } })}
+          onOpenFilters={() => router.push({ pathname: "/deck/[id]/filters", params: { id } })}
           selection={selection}
           onSelectionChange={setSelection}
         />

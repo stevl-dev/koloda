@@ -169,8 +169,13 @@ Run on each platform after a change to the app.
   a graded card shows its due time.
   A deck with no cards says so, and pulling the list down shows a card added on desktop.
 - [ ] In a deck's cards, searching for a markdown card's words finds it in any case, and its marks find nothing.
-  Choosing Review and Learning shows only those cards; with a search too, a card must match both.
   The keyboard covers neither the search nor the first card.
+- [ ] In a deck's cards, Filters opens a screen of states and due status.
+  Choosing Review and Learning shows only those cards once back, and the button reads "Filters (2)".
+  With a search too, a card must match both.
+  "Overdue" shows the cards due by now, and "Not yet due" the rest, new cards among them.
+  A deck whose cards use two templates also offers each template; a deck with one does not.
+  Reset clears them all; leaving the deck and opening it again starts with no filters.
 - [ ] Tapping a card opens its view: each field under its title, a markdown field rendered with its image,
   the state, and the creation time.
   A graded card also shows its due time, stability, difficulty, lapses, and its reviews oldest first.

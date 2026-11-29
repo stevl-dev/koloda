@@ -112,7 +112,7 @@ Out:
   Commit: Preview a card on mobile
   Depends on: none
 
-- [ ] 2. Filter a deck's cards on mobile by due status and template
+- [x] 2. Filter a deck's cards on mobile by due status and template
   Goal: the deck's cards (`apps/mobile/src/components/deck-cards.tsx`) lose the state chips and gain a
   "Filter and sort" button beside the search, which says how many filters are on.
   It opens a new route, `apps/mobile/src/app/deck/[id]/filters.tsx`, with three groups of checkboxes:

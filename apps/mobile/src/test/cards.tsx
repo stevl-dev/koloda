@@ -5,7 +5,7 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import type { KolodaFacade } from "../host/facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
@@ -75,22 +75,33 @@ export function returning(value: unknown) {
   return jest.fn((..._args: unknown[]) => Promise.resolve(JSON.stringify(value)));
 }
 
-export async function renderWithQueries(element: ReactElement, overrides: Partial<KolodaFacade>) {
+type ProvidersProps = {
+  children: ReactNode;
+};
+
+export function queryProviders(overrides: Partial<KolodaFacade>) {
   activateLanguage("en");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   const store = createStore();
   store.set(langAtom, "en");
-  await render(
-    <I18nProvider i18n={i18n}>
-      <JotaiProvider store={store}>
-        <QueryClientProvider client={client}>
-          <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade(overrides), "/cache")}>
-            {element}
-          </MobileQueriesContext.Provider>
-        </QueryClientProvider>
-      </JotaiProvider>
-    </I18nProvider>,
-  );
+  const queries = createMobileQueries(fakeFacade(overrides), "/cache");
+  function Providers({ children }: ProvidersProps) {
+    return (
+      <I18nProvider i18n={i18n}>
+        <JotaiProvider store={store}>
+          <QueryClientProvider client={client}>
+            <MobileQueriesContext.Provider value={queries}>{children}</MobileQueriesContext.Provider>
+          </QueryClientProvider>
+        </JotaiProvider>
+      </I18nProvider>
+    );
+  }
+  return { client, Providers };
+}
+
+export async function renderWithQueries(element: ReactElement, overrides: Partial<KolodaFacade>) {
+  const { client, Providers } = queryProviders(overrides);
+  await render(element, { wrapper: Providers });
   return { client };
 }
 

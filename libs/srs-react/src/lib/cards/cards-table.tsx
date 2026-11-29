@@ -10,7 +10,8 @@ import { AnimatePresence } from "motion/react";
 import type { ComponentProps } from "react";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { cardFieldText } from "./card-rules";
+import { cardFieldText, cardMatchesDueFilter } from "./card-rules";
+import type { CardDueFilter } from "./card-rules";
 import { CardsTableCell } from "./cards-table-cell";
 import { CardsTableColumnsVisibility } from "./cards-table-columns-visibility";
 import { CardsTableFilters } from "./cards-table-filters";
@@ -96,15 +97,8 @@ export function CardsTable({ deckId, controlsNode }: CardsTableProps) {
         columnHelper.accessor("dueAt", {
           header: _(msg`cards.table.columns.due-at`),
           enableGlobalFilter: false,
-          filterFn: (row, columnId, filterValue: { isOverdue: boolean; isNotDue: boolean }) => {
-            const value = row.getValue<Card["dueAt"]>(columnId);
-            const isDue = value ? new Date(value).getTime() <= new Date().getTime() : false;
-            const isNotDue = !value || new Date(value) > new Date();
-            if (filterValue.isOverdue && filterValue.isNotDue) return true;
-            if (filterValue.isOverdue) return isDue;
-            if (filterValue.isNotDue) return isNotDue;
-            return true;
-          },
+          filterFn: (row, columnId, filterValue: CardDueFilter) =>
+            cardMatchesDueFilter(row.getValue<Card["dueAt"]>(columnId), filterValue, new Date()),
           size: 14,
           cell: renderCell,
         }),

@@ -18,6 +18,7 @@ function DeckCardsHost({ onOpenCard = jest.fn(), onAdd = jest.fn() }: DeckCardsH
       deck={DECK}
       onOpenCard={onOpenCard}
       onAdd={onAdd}
+      onOpenFilters={jest.fn()}
       selection={selection}
       onSelectionChange={setSelection}
     />
@@ -39,10 +40,8 @@ describe("DeckCards", () => {
     expect(await screen.findByText("Capital Paris 🖼️")).toBeTruthy();
     expect(JSON.parse(getCards.mock.calls[0][0] as string)).toEqual({ deckId: DECK_ID });
     expect(screen.getByText("**not** markdown")).toBeTruthy();
-    // WHY: the state filter names every state once; a second copy is the row's.
-    expect(screen.getAllByText("New")).toHaveLength(2);
-    expect(screen.getAllByText("Review")).toHaveLength(2);
-    expect(screen.getAllByText("Learning")).toHaveLength(1);
+    expect(screen.getByText("New")).toBeTruthy();
+    expect(screen.getByText("Review")).toBeTruthy();
     expect(screen.getAllByText(/^Due /)).toHaveLength(1);
   });
 
@@ -55,7 +54,7 @@ describe("DeckCards", () => {
     expect(await screen.findByText("No cards in this deck yet.")).toBeTruthy();
   });
 
-  describe("search and the state filter", () => {
+  describe("search", () => {
     const cards = [
       card("c1", "# Capital\n\n**Paris**", "France"),
       card("c2", "Berlin", "**Germany**", { state: 2, dueAt: "2026-02-01T10:00:00.000Z" }),
@@ -81,29 +80,6 @@ describe("DeckCards", () => {
       expect(screen.getByText("**Germany**")).toBeTruthy();
       expect(screen.queryByText("Capital Paris")).toBeNull();
       expect(screen.queryByText("Rome")).toBeNull();
-    });
-
-    it("shows the cards in any chosen state, and all of them with none chosen", async () => {
-      await renderSearchable();
-
-      await fireEvent.press(screen.getByRole("checkbox", { name: "Review" }));
-      await fireEvent.press(screen.getByRole("checkbox", { name: "Learning" }));
-      expect(screen.queryByText("Capital Paris")).toBeNull();
-      expect(screen.getByText("Berlin")).toBeTruthy();
-      expect(screen.getByText("Rome")).toBeTruthy();
-
-      await fireEvent.press(screen.getByRole("checkbox", { name: "Review" }));
-      await fireEvent.press(screen.getByRole("checkbox", { name: "Learning" }));
-      expect(screen.getByText("Capital Paris")).toBeTruthy();
-    });
-
-    it("applies the search and the filter together, and says when nothing matches", async () => {
-      await renderSearchable();
-
-      await fireEvent.press(screen.getByRole("checkbox", { name: "Review" }));
-      await fireEvent.changeText(screen.getByLabelText("Search cards"), "rome");
-      expect(screen.queryByText("Rome")).toBeNull();
-      expect(screen.getByText("No cards match.")).toBeTruthy();
     });
   });
 

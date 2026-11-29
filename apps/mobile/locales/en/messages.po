@@ -169,6 +169,42 @@ msgstr "No cards in this deck yet."
 msgid "mobile.cards.error"
 msgstr "The cards could not load."
 
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.due"
+msgstr "Due"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.not-due"
+msgstr "Not yet due"
+
+#: src/components/deck-cards.tsx
+msgid "mobile.cards.filters.open"
+msgstr "Filters"
+
+#: src/components/deck-cards.tsx
+msgid "mobile.cards.filters.open-count {filterCount}"
+msgstr "Filters ({filterCount})"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.overdue"
+msgstr "Overdue"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.reset"
+msgstr "Reset"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.state"
+msgstr "State"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.template"
+msgstr "Template"
+
+#: src/app/deck/[id]/filters.tsx
+msgid "mobile.cards.filters.title"
+msgstr "Filters"
+
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.no-match"
 msgstr "No cards match."
@@ -185,10 +221,6 @@ msgstr "Selected: {selectedCount}"
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.selection-cancel"
 msgstr "Cancel"
-
-#: src/components/deck-cards.tsx
-msgid "mobile.cards.state-filter"
-msgstr "State"
 
 #: src/components/add-deck.tsx
 msgid "mobile.decks.add"

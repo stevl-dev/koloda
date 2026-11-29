@@ -236,10 +236,12 @@ The mobile app browses and changes the cards of the decks it already has.
 - A deck with no cards says so.
   Pulling the list down refreshes it.
 - A search finds cards by the text their fields show, as §Table View says, ignoring case.
-- A state filter shows the cards in any chosen state.
-  With no state chosen, it shows every card.
-- The list applies the search and the filter together, and says so when no card matches.
-  Both last while the deck stays open.
+- The filters are on a screen of their own, opened from the deck's cards, which say how many filters are on.
+  They filter by state, by due status, and by template, as §Table View says.
+  Within each, a card matches any chosen value; with none chosen, every card matches.
+  Reset clears them.
+- The list applies the search and the filters together, and says so when no card matches.
+  They last while the deck stays open.
 - Tapping a card opens its card view.
   It shows each field with its title, a markdown field rendered as in a lesson, unlike the editor on desktop.
 - The card view shows the state, the creation time, and the update time once the content has been edited.
@@ -261,7 +263,7 @@ The mobile app browses and changes the cards of the decks it already has.
 - A long press on a card in the list starts selecting it.
   While selecting, a tap selects or clears a card instead of opening it, and back ends the selection.
 - The selection's count and its delete follow §Table View: they cover only the selected cards that match the search
-  and the filter.
+  and the filters.
   With none of them selected, the delete is not available.
   The delete asks first, and a failed one shows its error.
-- It has no table view, stack view, sorting, column choices, or due and template filters.
+- It has no table view, stack view, sorting, or column choices.

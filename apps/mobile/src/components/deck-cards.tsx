@@ -11,17 +11,19 @@ import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "r
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
+import { cardMatchesFilters, countCardFilters, useCardFilters } from "./card-filters";
 
 export type DeckCardsProps = {
   deck: Deck;
   onOpenCard: (cardId: Card["id"]) => void;
   onAdd: () => void;
+  onOpenFilters: () => void;
   // INVARIANT: null while not selecting; the route owns it, so back can end the selection before leaving.
   selection: Card["id"][] | null;
   onSelectionChange: (selection: Card["id"][] | null) => void;
 };
 
-export function DeckCards({ deck, onOpenCard, onAdd, selection, onSelectionChange }: DeckCardsProps) {
+export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, onSelectionChange }: DeckCardsProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const { getCardsQuery, getTemplateQuery, deleteCardsMutation } = useMobileQueries();
@@ -32,18 +34,18 @@ export function DeckCards({ deck, onOpenCard, onAdd, selection, onSelectionChang
   const templates = useQueries({ queries: templateIds.map((id) => getTemplateQuery(id)) });
   const templateMap = new Map(templates.flatMap(({ data }) => (data ? [[data.id, data] as const] : [])));
   const [search, setSearch] = useState("");
-  const [states, setStates] = useState<number[]>([]);
+  const [filters] = useCardFilters(deck.id);
+  const filterCount = countCardFilters(filters);
 
   if (cards.error || templates.some(({ error }) => error)) {
     return <Text style={[styles.message, { color: colors.danger }]}>{_(msg`mobile.cards.error`)}</Text>;
   }
   if (!cards.data) return null;
 
-  const isFiltered = search.trim() !== "" || states.length > 0;
+  const isFiltered = search.trim() !== "" || filterCount > 0;
+  const now = new Date();
   const shown = cards.data.filter(
-    (card) =>
-      (states.length === 0 || states.includes(card.state)) &&
-      matchesSearch(card, templateMap.get(card.templateId), search),
+    (card) => cardMatchesFilters(card, filters, now) && matchesSearch(card, templateMap.get(card.templateId), search),
   );
   // INVARIANT: the count and the delete cover only the selected cards that match the search and filter
   // (CARDS.md §Table View); the hidden ones stay selected.
@@ -95,36 +97,24 @@ export function DeckCards({ deck, onOpenCard, onAdd, selection, onSelectionChang
         ) : (
           <ActionButton label={_(msg`mobile.cards.add`)} isDisabled={!deckTemplate.data} onPress={onAdd} />
         )}
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          placeholder={_(msg`mobile.cards.search`)}
-          placeholderTextColor={colors.muted}
-          accessibilityLabel={_(msg`mobile.cards.search`)}
-          autoCorrect={false}
-          style={[styles.search, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
-        />
-        <View accessibilityLabel={_(msg`mobile.cards.state-filter`)} style={styles.states}>
-          {CARD_STATES.map(({ t }, state) => {
-            const isChecked = states.includes(state);
-            return (
-              <Pressable
-                key={state}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: isChecked }}
-                onPress={() => setStates(isChecked ? states.filter((value) => value !== state) : [...states, state])}
-                style={[
-                  styles.state,
-                  {
-                    borderColor: isChecked ? colors.link : colors.border,
-                    backgroundColor: isChecked ? colors.codeBackground : colors.surface,
-                  },
-                ]}
-              >
-                <Text style={{ color: colors.text }}>{_(t)}</Text>
-              </Pressable>
-            );
-          })}
+        <View style={styles.find}>
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder={_(msg`mobile.cards.search`)}
+            placeholderTextColor={colors.muted}
+            accessibilityLabel={_(msg`mobile.cards.search`)}
+            autoCorrect={false}
+            style={[styles.search, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
+          />
+          <ActionButton
+            label={
+              filterCount > 0
+                ? _(msg`mobile.cards.filters.open-count ${filterCount}`)
+                : _(msg`mobile.cards.filters.open`)
+            }
+            onPress={onOpenFilters}
+          />
         </View>
       </View>
       <CardList
@@ -247,10 +237,8 @@ function CardRow({ card, template, isSelected, onPress, onLongPress }: CardRowPr
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   controls: { padding: 16, gap: 12 },
-  search: { minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10, fontSize: 16 },
-  states: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  // WHY: each filter stays tall enough to tap.
-  state: { minHeight: 44, paddingHorizontal: 14, justifyContent: "center", borderWidth: 1, borderRadius: 10 },
+  find: { flexDirection: "row", gap: 12 },
+  search: { flex: 2, minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10, fontSize: 16 },
   message: { padding: 16 },
   selection: { gap: 8 },
   selectionActions: { flexDirection: "row", gap: 12 },

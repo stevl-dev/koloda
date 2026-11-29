@@ -3,15 +3,13 @@ import { Button, Checkbox, Dialog, FilterIcon } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { CARD_STATES } from "./card-rules";
+import type { CardDueFilter } from "./card-rules";
 
 const INITIAL_FILTERS = { state: [], dueAt: { isOverdue: false, isNotDue: false }, templateIds: [] };
 
 export type CardsTableFilters = {
   state: number[];
-  dueAt: {
-    isOverdue: boolean;
-    isNotDue: boolean;
-  };
+  dueAt: CardDueFilter;
   templateIds: Template["id"][];
 };
 
