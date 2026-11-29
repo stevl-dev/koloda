@@ -65,6 +65,12 @@ Entries are grouped under one heading per package directory.
   `mobile-ai-chat` added the checks for Settings → AI: the profile list, adding, editing, replacing a key, deleting,
   the plain HTTP warning, and the model allowlist; none has run, though `build-android` passed at `3e1be8cc`.
   It also needs a fresh native build: the façade gained the AI profile calls.
+  At `03ccf844`, `mobile-assistant-chat` added the checks for the first run of the AI packages under Hermes, the
+  Assistant tab, sending and streaming, Stop, a failed run and Retry, the background interrupt, the model picker, and
+  deleting a conversation, and changed the tabs and the Presets and Templates checks to go through More; none has
+  run, though `build-android` and a Metro bundle passed there.
+  No profile's models have loaded under Hermes yet; `mobile-ai-chat` planned that as a gate, and
+  `mobile-assistant-chat` deferred it with the rest (its question 1).
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
@@ -91,21 +97,19 @@ Entries are grouped under one heading per package directory.
   `apps/mobile/src-rust/src/lib.rs` and the sync host in `apps/mobile/src-rust/src/sync.rs`.
   At `98d0c69e`, `mobile-sync` copied every desktop sync host call but creating a space into `sync.rs`.
   At `22ae7cd1`, `mobile-ai-chat` copied the five AI profile calls into `lib.rs`.
+  At `7fcd9b77`, `mobile-assistant-chat` copied the four conversation calls into `lib.rs`.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`, question 5
   Deferred because: it is the same question as the Repository needs-decision entry on the desktop command path.
 
-- Handoff: chat with the assistant on the phone: share the assistant engine, persist conversations, and add the chat
-  and model picker screens.
-  Evidence: at `3e1be8cc`, `tasks/archive/mobile-ai-chat.md` items 4 to 7 are unchecked, with their Goals, Constraints,
-  and Done whens written out; the phone has AI profiles and an AI runtime (`apps/mobile/src/host/ai-runtime.ts`) and
-  no assistant screen.
-  The tabs are to become Lessons, Decks, Assistant, More, and Settings, with Presets and Templates under More
-  (question 2); the conversation list opens, starts, and deletes (question 3); a failed run offers Retry (question 4).
-  The plan's gate has not run: no profile's models have loaded under Hermes yet, and items 4 to 7 wait for it.
+- Handoff: bring the rest of the assistant to the phone: tools, attachments, mentions, app links, revert, clone,
+  unread and working indicators, the recovery screen, and assistant settings.
+  Evidence: at `03ccf844`, `docs/specs/ASSISTANT-CONVERSATIONS.md` and `docs/specs/ASSISTANT-CONVERSATION-LIST.md`
+  (§Mobile App) list what the phone leaves out; `apps/mobile/src/host/ai-runtime.ts` drops the tool names every
+  request carries.
   Kind: handoff
-  Source: `tasks/archive/mobile-ai-chat.md`
-  Deferred because: the human archived the task after item 3.
+  Source: `tasks/archive/mobile-assistant-chat.md`
+  Deferred because: `mobile-assistant-chat` brought only the chat; parity is the second task `mobile-ai-chat` named.
 
 - Handoff: allow plain HTTP in mobile release builds, for a sync server or an AI server on the local network.
   Evidence: at `3e1be8cc`, Android blocks cleartext traffic in release builds by default, and `apps/mobile/app.json`
@@ -117,6 +121,8 @@ Entries are grouped under one heading per package directory.
 - Handoff: an Android build job in CI.
   Evidence: at `f49ddbd3`, `bun run check:push` and the CI job `checks` run the mobile Jest tests, typecheck, and
   `koloda-mobile`'s Rust tests on the desktop target, but nothing cross-builds for Android or runs Gradle.
+  Nothing bundles the JS either: the debug build loads it from Metro, so at `3e1be8cc` a bundle that failed on
+  `node:fs` passed every check; `mobile-assistant-chat` found it with `npx expo export --platform android`.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`, question 6
   Deferred because: the job needs the Android SDK, NDK, and a JDK on the runner, and is a CI task of its own.

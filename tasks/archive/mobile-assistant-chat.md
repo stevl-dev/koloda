@@ -1,6 +1,6 @@
 # Mobile assistant chat
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/STORAGE-BUCKETS.md, agents/ASSISTANT-MAP.md, libs/assistant-react/README.md, libs/assistant/README.md, libs/ai-react/README.md, docs/specs/AI-PROVIDERS.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/MARKDOWN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md
 Flow: local
 
@@ -258,3 +258,39 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   the app's documents, read with `textSync` at boot, and `docs/decisions/STORAGE-BUCKETS.md` lists it.
 
 ## Outcome
+
+The phone chats with the assistant: an Assistant tab lists conversations, the chat streams replies with Stop, errors,
+and Retry, a model screen picks the profile, model, and reasoning effort, and going to the background stops and saves
+a streaming run.
+
+What shipped:
+
+- `@koloda/assistant-react/engine`, a DOM-free entry, and a host-supplied shutdown or suspend signal for the engine
+  host; DOM shells pass `subscribeToPageUnload`.
+- A `suspend` command in `@koloda/assistant` (question 2): it interrupts and saves streaming runs and keeps the engine
+  open, so a backgrounded phone works on return.
+- Presets and Templates under a More tab.
+- The façade's conversation calls, the shared hosts mounted above every screen, and `queriesAtom` set from the mobile
+  queries.
+- `apps/mobile/metro.config.js` resolving `ollama` to its fetch-only build; at `648a9fcc` the phone's bundle failed on
+  `node:fs`, so the app could not load (item 4, `Escapes: mobile-ai-chat`).
+- The chat, the conversation list, delete from the chat's header, and the model picker, with the global choice in
+  the phone's `preferences.json`.
+
+Deviations from the plan:
+
+- Item 1 also moved the profile cascade onto `@koloda/ai-react/profiles`, which item 6 had planned, and added no
+  no-DOM import test, since it could not fail.
+- Item 3 suspends instead of shutting down, after question 2.
+- Item 4 was added after bundling showed the failure; the chat and picker became items 5 and 6.
+- Item 5 put delete in the chat's header, and the restart test in a file of its own.
+- One self-review commit gave the preferences file's best-effort reads and writes their WHY.
+
+`bun run check:push`, `nx run @koloda/mobile:build-android`, and `npx expo export --platform android` passed at
+`03ccf844`.
+Not verified on a device: no device check ran, including the first run of the AI packages under Hermes (question 1).
+The Russian strings were written by the agent and have not been read by a native speaker.
+
+Spec: docs/specs/AI-PROVIDERS.md, docs/specs/ALGORITHMS.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/DECKS.md, docs/specs/TEMPLATES.md
+Review: blocking 1 (CODE-DOCUMENTATION §Strict Commenting Rules)
+Change rounds: 0
