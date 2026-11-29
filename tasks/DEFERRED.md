@@ -60,6 +60,8 @@ Entries are grouped under one heading per package directory.
   `mobile-algorithms-templates` added the checks for the Presets and Templates tabs, both editors, reordering
   template rows by drag, adding, cloning, and deleting presets and templates, and changed the tabs check; none has
   run, though `build-android` passed at `0b61d6ac`.
+  `mobile-card-browsing` added the checks for previewing a card, the "Filter and sort" screen, its filters, and its
+  sort, and changed the search check; none has run, and `build-android` has not run since `0b61d6ac`.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped

@@ -1,6 +1,6 @@
 # Mobile card browsing
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/specs/CARDS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md
 Flow: local
 
@@ -161,3 +161,42 @@ Out:
   keeps the sort after going back; `bun run check:push` passes.
   Commit: Sort a deck's cards on mobile
   Depends on: 2
+
+## Outcome
+
+The mobile app previews a card, filters a deck's cards by state, due status, and template, and sorts them, so the
+card list has the browsing tools of desktop's table that a phone can use.
+
+What shipped:
+
+- Preview on the card view (question 1): a screen that renders the card as a lesson does, with typed answers, and
+  grades and saves nothing.
+  Its state is `cardPreviewReducer`, now exported from `@koloda/srs-react/cards`; the lesson card and the preview
+  render fields through one component, `apps/mobile/src/lesson/card-fields.tsx`.
+- A "Filter and sort" screen (question 3), opened by a button under the search that counts what is on.
+  It holds the state filter (moved off the list), the due filter, the template filter when the deck's cards use more
+  than one template, and the sort.
+  The filters and the sort live in a store keyed by deck, which the deck's cards route clears when it unmounts.
+- Sorting by any field position, state, due time, creation time, or update time, either way (question 2).
+- The due filter's rule moved to `cardMatchesDueFilter` in `libs/srs-react/src/lib/cards/card-rules.ts`; desktop's
+  table calls it, and its boundary test moved from `cards-table.test.tsx` to `card-rules.test.ts`.
+- `getCardsTableContentColumns` is exported from `@koloda/srs-react/cards` for the sort's field labels.
+
+Deviations from the plan:
+
+- A field sorts by its shown text, lowercased, compared by code unit, as TanStack Table 9.0.0's `sortFn_text` does.
+  Desktop's table picks `sortFn_alphanumeric` instead when a sampled value holds a digit; mobile does not sample.
+- The card view's actions sit in two rows, Preview and Edit above Reset and Delete, since four do not fit one row.
+- The button sits under the search rather than beside it, since its label is long in Russian.
+- No test of a selected card hidden by a filter: the filters and the search narrow the list in one call, and the
+  selection test covers it through the search.
+- No mobile test of the field labels: `cards-table-utility.test.ts` is their home.
+
+`bun run check:push` passed after each item, at `9338dbb1`, `07634299`, and `3482f32f`.
+Not verified on a device: no device check ran, and `build-android` did not run, though no native dependency changed.
+Each item added its checks to `apps/mobile/README.md` (§Device checks); `tasks/DEFERRED.md` holds the handoff.
+The Russian strings were written by the agent and have not been read by a native speaker.
+
+Spec: docs/specs/CARDS.md
+Review: none
+Change rounds: 0
