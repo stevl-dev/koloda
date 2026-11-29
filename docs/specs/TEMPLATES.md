@@ -148,7 +148,7 @@ those references must be cleared first by changing or removing them elsewhere.
 
 ## Mobile App
 
-The mobile app lists its templates on a Templates tab, in the order they were added.
+The mobile app lists its templates on a Templates screen, opened from the More tab, in the order they were added.
 
 - Tapping a template opens its editor, titled with the template.
   Pulling the list down refreshes it.
@@ -169,11 +169,11 @@ The mobile app lists its templates on a Templates tab, in the order they were ad
 - A change synced from another device shows in a part the user has not touched yet.
   The title, the notes, and the fields and layout together are each one part.
 - A template deleted on another device while its editor is open says it no longer exists.
-- "New template" on the Templates tab adds a template as §Adding Templates says.
+- "New template" on the Templates screen adds a template as §Adding Templates says.
   After the add, the new template's editor opens in place of the form, instead of a link to it.
 - Clone on the editor clones the template as §Cloning Templates says, and then opens the clone's editor the same way.
 - A rejected title shows its error under the title, and nothing is added.
   Going back from either form discards it without asking.
-- The editor deletes the template as §Deleting Templates says, asking first, and then returns to the Templates tab.
+- The editor deletes the template as §Deleting Templates says, asking first, and then returns to the Templates screen.
   While delete is unavailable, the editor says why.
   A failed delete shows its error on the editor, and the template stays.

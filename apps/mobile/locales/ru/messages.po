@@ -435,6 +435,10 @@ msgstr "Открыть настройки синхронизации"
 msgid "mobile.lessons.start {label} {count}"
 msgstr "{label} {count}"
 
+#: src/app/(tabs)/more/_layout.tsx
+msgid "mobile.more.title"
+msgstr "Ещё"
+
 #: src/components/add-preset.tsx
 msgid "mobile.presets.add"
 msgstr "Добавить алгоритм"
@@ -570,7 +574,8 @@ msgstr "Удержание, %"
 msgid "mobile.presets.save"
 msgstr "Сохранить"
 
-#: src/app/(tabs)/presets/_layout.tsx
+#: src/app/(tabs)/more/_layout.tsx
+#: src/components/more-list.tsx
 msgid "mobile.presets.title"
 msgstr "Алгоритмы"
 
@@ -1100,16 +1105,12 @@ msgid "mobile.tabs.lessons"
 msgstr "Уроки"
 
 #: src/app/(tabs)/_layout.tsx
-msgid "mobile.tabs.presets"
-msgstr "Алгоритмы"
+msgid "mobile.tabs.more"
+msgstr "Ещё"
 
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.settings"
 msgstr "Настройки"
-
-#: src/app/(tabs)/_layout.tsx
-msgid "mobile.tabs.templates"
-msgstr "Шаблоны"
 
 #: src/components/add-template.tsx
 msgid "mobile.templates.add"
@@ -1237,7 +1238,8 @@ msgstr "Сохранить"
 msgid "mobile.templates.template-title"
 msgstr "Название"
 
-#: src/app/(tabs)/templates/_layout.tsx
+#: src/app/(tabs)/more/_layout.tsx
+#: src/components/more-list.tsx
 msgid "mobile.templates.title"
 msgstr "Шаблоны"
 

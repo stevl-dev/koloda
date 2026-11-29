@@ -126,7 +126,7 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   DOM only when it runs, so the test could not fail.
   The mobile Jest suites load the entry from item 3 on.
 
-- [ ] 2. Move Presets and Templates under a More tab
+- [x] 2. Move Presets and Templates under a More tab
   Goal: the tab bar becomes Lessons, Decks, More, and Settings (`mobile-ai-chat` question 2).
   Item 4 adds Assistant between Decks and More.
   More lists Presets and Templates, which open their current list screens.
@@ -141,6 +141,9 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   Existing preset and template tests pass on the new routes.
   Commit: Move Presets and Templates under a More tab
   Depends on: none
+  Note: the lists are `(tabs)/more/presets` and `(tabs)/more/templates`, titled in the More stack.
+  `docs/specs/ALGORITHMS.md`, `docs/specs/TEMPLATES.md`, and `docs/specs/DECKS.md` named the old tabs, so they
+  changed too, with the help corpus.
 
 - [ ] 3. Persist assistant conversations on mobile
   Goal: copy `get_conversation`, `get_conversations`, `set_conversation`, and `delete_conversation` from

@@ -94,7 +94,8 @@ A library moves to a new phone by joining its sync space.
 Run on each platform after a change to the app.
 
 - [ ] The app boots to the Lessons tab.
-- [ ] The Lessons, Decks, Presets, Templates, and Settings tabs each open, and Settings → Sync opens and returns to Settings.
+- [ ] The Lessons, Decks, More, and Settings tabs each open, and Settings → Sync opens and returns to Settings.
+  More lists Presets and Templates; each opens its list, and back returns to More.
 - [ ] In a lesson, a revealed card shows four grades, each with an interval.
 - [ ] A fresh install opens on the Lessons tab, which says there are no decks yet and points to the Decks tab and sync:
   the starter content has none.
@@ -203,7 +204,7 @@ Run on each platform after a change to the app.
   clear cards.
   Back, the back gesture, and the header's back control end the selection and stay on the deck.
   With two selected, a search that hides one counts 1, and Delete asks, then deletes only the shown one.
-- [ ] The Presets tab lists the presets oldest first; tapping one opens its editor, titled with the preset.
+- [ ] More → Presets lists the presets oldest first; tapping one opens its editor, titled with the preset.
   Change the title, the notes, retention, fuzz, the weights, a learning step's amount and unit, and the maximum
   interval, and save: desktop shows the changes after a sync, and a lesson on a deck that uses it grades with them.
   "Add a learning step" copies the last step, and on an empty list adds the default first step; a step's remove
@@ -211,16 +212,16 @@ Run on each platform after a change to the app.
   Weights that are not 34 numbers show an error under them and save nothing; Discard restores the saved values.
   With the form untouched, a rename made on desktop shows in it once the phone syncs.
   The keyboard covers neither the field being edited nor Save, and there is no optimization.
-- [ ] "New preset" on the Presets tab opens a title form; adding opens the new preset's editor with the default
-  parameters, and back returns to the Presets tab, which lists it; desktop has it after a sync.
+- [ ] "New preset" on More → Presets opens a title form; adding opens the new preset's editor with the default
+  parameters, and back returns to More → Presets, which lists it; desktop has it after a sync.
   Clone on a preset with notes opens a title form; cloning opens the clone's editor with the source's parameters and
   no notes, and back returns to the source. A blank title shows an error under it and adds nothing.
 - [ ] On a preset's editor, Delete preset is disabled and says why on the default preset and on the only one left.
-  On a clone no deck uses, it asks first; Delete returns to the Presets tab without it.
+  On a clone no deck uses, it asks first; Delete returns to More → Presets without it.
   On a clone two decks use, the editor counts them and offers the other presets, starting on the first; choose
   another and delete: both decks use the chosen preset, on the phone and on desktop after a sync.
   Cancel keeps the preset and its decks.
-- [ ] The Templates tab lists the templates oldest first; tapping one opens its editor, titled with the template.
+- [ ] More → Templates lists the templates oldest first; tapping one opens its editor, titled with the template.
   Change the title, the notes, a field's title, type, and required flag, and a layout operation, and save:
   the header shows the new title, and desktop shows the changes after a sync.
   "Add a field" adds a field and a Display layout row; removing a field removes its layout row too.
@@ -228,14 +229,14 @@ Run on each platform after a change to the app.
   On a template cards use, type and required are disabled and adding and removing fields are hidden.
   With the form untouched, a rename made on desktop shows in it once the phone syncs.
   The keyboard covers neither the field being edited nor Save.
-- [ ] "New template" on the Templates tab opens a title form; adding opens the new template's editor, with Front and
-  Back fields named in the app's language, and back returns to the Templates tab, which lists it.
+- [ ] "New template" on More → Templates opens a title form; adding opens the new template's editor, with Front and
+  Back fields named in the app's language, and back returns to More → Templates, which lists it.
   Adding with a blank title shows an error under it and adds nothing; desktop has the new template after a sync.
 - [ ] Clone on a template cards use opens a title form; cloning opens the clone's editor, unlocked, with the source's
   fields and layout and no notes, and back returns to the source.
 - [ ] On a template's editor, Delete template is disabled and says why on a template cards use, on the default
   template, and on one a deck uses.
-  On a clone no deck uses, it asks first; Cancel keeps it, and Delete returns to the Templates tab without it.
+  On a clone no deck uses, it asks first; Cancel keeps it, and Delete returns to More → Templates without it.
   Desktop loses the template after it syncs.
 - [ ] On a template's editor, press and hold a field's handle, then drag it below the next field: the other fields make
   room, and the field stays where it is dropped; the layout keeps its order. A layout row drags the same way.

@@ -435,6 +435,10 @@ msgstr "Open sync settings"
 msgid "mobile.lessons.start {label} {count}"
 msgstr "{label} {count}"
 
+#: src/app/(tabs)/more/_layout.tsx
+msgid "mobile.more.title"
+msgstr "More"
+
 #: src/components/add-preset.tsx
 msgid "mobile.presets.add"
 msgstr "Add preset"
@@ -570,7 +574,8 @@ msgstr "Retention, %"
 msgid "mobile.presets.save"
 msgstr "Save"
 
-#: src/app/(tabs)/presets/_layout.tsx
+#: src/app/(tabs)/more/_layout.tsx
+#: src/components/more-list.tsx
 msgid "mobile.presets.title"
 msgstr "Presets"
 
@@ -1100,16 +1105,12 @@ msgid "mobile.tabs.lessons"
 msgstr "Lessons"
 
 #: src/app/(tabs)/_layout.tsx
-msgid "mobile.tabs.presets"
-msgstr "Presets"
+msgid "mobile.tabs.more"
+msgstr "More"
 
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.settings"
 msgstr "Settings"
-
-#: src/app/(tabs)/_layout.tsx
-msgid "mobile.tabs.templates"
-msgstr "Templates"
 
 #: src/components/add-template.tsx
 msgid "mobile.templates.add"
@@ -1237,7 +1238,8 @@ msgstr "Save"
 msgid "mobile.templates.template-title"
 msgstr "Title"
 
-#: src/app/(tabs)/templates/_layout.tsx
+#: src/app/(tabs)/more/_layout.tsx
+#: src/components/more-list.tsx
 msgid "mobile.templates.title"
 msgstr "Templates"
 
