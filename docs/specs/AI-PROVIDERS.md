@@ -339,3 +339,15 @@ Provider-facing details that matter here:
   A custom Authorization header replaces the one the API key would send.
 - All providers stream responses.
 - An unreachable self-hosted base URL surfaces as a network error on first use.
+
+## Mobile App
+
+The mobile app keeps its own profiles under Settings, AI; they do not sync, so a phone starts with none.
+
+- Every built-in provider is available.
+- Adding, editing, and deleting work as §Profiles says, each on a screen of its own.
+  A rejected field shows its error under the field and keeps the draft.
+  A failed delete shows its error in the editor, which stays open.
+- Models in a profile's editor opens the allowlist on a screen of its own.
+- The phone has no switches for image or PDF input.
+- Plain HTTP warns as §Plain HTTP says, with this phone in place of this machine.

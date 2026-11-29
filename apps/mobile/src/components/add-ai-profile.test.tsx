@@ -1,0 +1,62 @@
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { renderWithQueries } from "../test/cards";
+import { AddAIProfile } from "./add-ai-profile";
+
+async function renderAdd() {
+  const addAiProfile = jest.fn((_data: string) => Promise.resolve("{}"));
+  const onAdded = jest.fn();
+  await renderWithQueries(<AddAIProfile onAdded={onAdded} />, { addAiProfile });
+  return { addAiProfile, onAdded };
+}
+
+describe("AddAIProfile", () => {
+  it("adds a profile for a provider that needs a key, with the key typed", async () => {
+    const { addAiProfile, onAdded } = await renderAdd();
+
+    await fireEvent.changeText(screen.getByLabelText("Title"), "Work");
+    await fireEvent.changeText(screen.getByLabelText("API key"), "sk-123");
+    await fireEvent.press(screen.getByRole("button", { name: "Add profile" }));
+
+    await waitFor(() => expect(onAdded).toHaveBeenCalled());
+    expect(JSON.parse(addAiProfile.mock.calls[0][0])).toEqual({
+      title: "Work",
+      secrets: { provider: "openrouter", apiKey: "sk-123" },
+    });
+  });
+
+  it("adds a keyless local profile on its default address once its provider is chosen", async () => {
+    const { addAiProfile } = await renderAdd();
+
+    await fireEvent.press(screen.getByRole("radio", { name: "Ollama" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add profile" }));
+
+    await waitFor(() => expect(addAiProfile).toHaveBeenCalled());
+    expect(JSON.parse(addAiProfile.mock.calls[0][0])).toEqual({
+      secrets: { provider: "ollama", baseUrl: "http://localhost:11434" },
+    });
+  });
+
+  it("shows a missing key's error under its field and keeps the draft", async () => {
+    const { addAiProfile, onAdded } = await renderAdd();
+
+    await fireEvent.changeText(screen.getByLabelText("Title"), "Work");
+    await fireEvent.press(screen.getByRole("button", { name: "Add profile" }));
+
+    expect(await screen.findByText("API key can't be empty")).toBeTruthy();
+    expect(screen.getByLabelText("Title").props.value).toBe("Work");
+    expect(addAiProfile).not.toHaveBeenCalled();
+    expect(onAdded).not.toHaveBeenCalled();
+  });
+
+  it("warns while a key would go over plain http to a public host, and not to the local network", async () => {
+    await renderAdd();
+
+    await fireEvent.press(screen.getByRole("radio", { name: "OpenAI-compatible" }));
+    await fireEvent.changeText(screen.getByLabelText("API key"), "sk-123");
+    await fireEvent.changeText(screen.getByLabelText("Base URL"), "http://example.com/v1");
+    expect(screen.getByText(/sent unencrypted over http/)).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText("Base URL"), "http://192.168.1.10:8000/v1");
+    expect(screen.queryByText(/sent unencrypted over http/)).toBeNull();
+  });
+});

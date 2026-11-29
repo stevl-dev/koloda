@@ -1,3 +1,6 @@
+import type { AIProfile } from "@koloda/ai";
+import type { AIProfileFormValues } from "./ai-provider-form-config";
+
 const IPV4 = /^(\d+)\.(\d+)\.\d+\.\d+$/;
 
 // WHY: the URL parser has already normalized the host (IPv4 to dotted decimal, IPv6 to compressed lowercase in
@@ -26,4 +29,18 @@ export function isPlainHttpToPublicHost(baseUrl: string): boolean {
   if (!URL.canParse(baseUrl)) return false;
   const { protocol, hostname } = new URL(baseUrl);
   return protocol === "http:" && !isLocalOrPrivateHost(hostname);
+}
+
+// WHY: a stored key counts even with the API key field blank, since an edit cannot clear an optional key
+// (AI-PROVIDERS.md §Editing a Profile). Any header row counts: custom headers often carry the credential.
+export function isSecretSentOverPlainHttp(values: AIProfileFormValues, hasStoredKey: boolean) {
+  const isSendingSecret = hasStoredKey || Boolean(values.apiKey?.trim()) || (values.headers?.length ?? 0) > 0;
+  return isSendingSecret && isPlainHttpToPublicHost(values.baseUrl ?? "");
+}
+
+// WHY: the public profile redacts keys and header values, so the stored flag and the header names stand for them.
+export function isStoredSecretSentOverPlainHttp({ secrets, hasSecrets }: AIProfile) {
+  if (!("baseUrl" in secrets)) return false;
+  const hasHeaders = secrets.provider === "openaiCompatible" && Object.keys(secrets.headers ?? {}).length > 0;
+  return (hasSecrets || hasHeaders) && isPlainHttpToPublicHost(secrets.baseUrl);
 }

@@ -1,0 +1,96 @@
+import { AI_PROVIDER_LABELS, AI_PROVIDERS } from "@koloda/ai";
+import type { AiProvider } from "@koloda/ai";
+import { formatAppError } from "@koloda/app";
+import { AI_PROVIDER_FORM_CONFIG, getAddDefaultValues } from "@koloda/settings-react/ai-settings";
+import type { AIProfileFormValues } from "@koloda/settings-react/ai-settings";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useAppColors } from "../colors";
+import { useMobileQueries } from "../host/queries-context";
+import { ActionButton } from "./action-button";
+import { AIProfileFields, refreshAIProfiles, validateAIProfile } from "./ai-profile-fields";
+import type { AIProfileErrors } from "./ai-profile-fields";
+import { ChoiceGroup } from "./choice-group";
+
+const DEFAULT_PROVIDER: AiProvider = "openrouter";
+
+export type AddAIProfileProps = {
+  onAdded: () => void;
+};
+
+export function AddAIProfile({ onAdded }: AddAIProfileProps) {
+  const { _ } = useLingui();
+  const colors = useAppColors();
+  const queryClient = useQueryClient();
+  const { addAIProfileMutation } = useMobileQueries();
+  const { mutateAsync, isPending } = useMutation({
+    ...addAIProfileMutation(),
+    onSuccess: () => refreshAIProfiles(queryClient),
+  });
+  const [provider, setProvider] = useState<AiProvider>(DEFAULT_PROVIDER);
+  const [values, setValues] = useState<AIProfileFormValues>(() =>
+    getAddDefaultValues(AI_PROVIDER_FORM_CONFIG[DEFAULT_PROVIDER]),
+  );
+  const [errors, setErrors] = useState<AIProfileErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const config = AI_PROVIDER_FORM_CONFIG[provider];
+
+  const changeProvider = (next: string) => {
+    const nextProvider = next as AiProvider;
+    setProvider(nextProvider);
+    setValues(getAddDefaultValues(AI_PROVIDER_FORM_CONFIG[nextProvider]));
+    setErrors({});
+  };
+
+  const submit = async () => {
+    const result = validateAIProfile(config.schema, values, _);
+    setErrors(result.isValid ? {} : result.errors);
+    setFormError(null);
+    if (!result.isValid) return;
+    try {
+      await mutateAsync({ title: values.title || undefined, secrets: config.toSecrets(values) });
+    } catch (error) {
+      setFormError(formatAppError(error, _).message);
+      return;
+    }
+    onAdded();
+  };
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ChoiceGroup
+          label={_(msg`mobile.settings.ai.provider`)}
+          choices={AI_PROVIDERS.map((id) => ({ value: id, label: AI_PROVIDER_LABELS[id] }))}
+          value={provider}
+          onChange={changeProvider}
+        />
+        <AIProfileFields fields={config.fields} values={values} errors={errors} onChange={setValues} />
+      </ScrollView>
+      <View style={styles.actions}>
+        {formError && (
+          <Text accessibilityRole="alert" style={{ color: colors.danger }}>
+            {formError}
+          </Text>
+        )}
+        <View style={styles.row}>
+          <ActionButton
+            label={_(msg`mobile.settings.ai.add.submit`)}
+            isDisabled={isPending}
+            onPress={() => void submit()}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  content: { padding: 16, gap: 20 },
+  actions: { padding: 16, gap: 8 },
+  row: { flexDirection: "row" },
+});

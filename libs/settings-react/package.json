@@ -26,6 +26,11 @@
       "import": "./src/learning-settings.ts",
       "default": "./src/learning-settings.ts"
     },
+    "./ai-settings": {
+      "types": "./src/ai-settings.ts",
+      "import": "./src/ai-settings.ts",
+      "default": "./src/ai-settings.ts"
+    },
     "./package.json": "./package.json"
   },
   "dependencies": {

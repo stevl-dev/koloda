@@ -170,7 +170,7 @@ A failure there reopens the plan.
   provider errors stay with `libs/ai`'s tests, and the gate checks them under Hermes.
   `ai-sdk-ollama` needs `crypto.randomUUID()`, which Hermes lacks; the runtime installs one over the façade's `newId`.
 
-- [ ] 3. Manage AI profiles in mobile settings
+- [x] 3. Manage AI profiles in mobile settings
   Goal: Settings gets an AI row, opening `apps/mobile/src/app/(tabs)/settings/ai.tsx`: the profile list as
   `docs/specs/AI-PROVIDERS.md` (§Profile List) says, with "Add a profile".
   Adding opens a form: the provider (every built-in provider; the phone has no CORS limit), the title, and the
@@ -190,6 +190,11 @@ A failure there reopens the plan.
   allowlist saved, and a failed listing; then the gate above.
   Commit: Manage AI profiles in mobile settings
   Depends on: 2
+  Note: the list is `settings/ai.tsx`; add, edit, and models are root routes under `ai-profile/`, as presets are.
+  The form rules come from a new DOM-free entry, `@koloda/settings-react/ai-settings`, with the two plain HTTP
+  predicates moved beside `isPlainHttpToPublicHost`; the model list from `@koloda/ai-react/profiles`.
+  Models drops the cached list when its button is pressed, so the screen fetches on every open.
+  A single-file Jest run does not exit on its own, before this task too; pass `--forceExit`.
 
 - [ ] 4. Export the assistant engine without the DOM
   Goal: add a DOM-free entry to `@koloda/assistant-react`, as `@koloda/srs-react/cards` is, exporting what a native

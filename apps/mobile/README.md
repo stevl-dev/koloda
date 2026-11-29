@@ -243,6 +243,18 @@ Run on each platform after a change to the app.
   Both work on a template cards use. With TalkBack, a handle's actions move its row up and down.
   With Motion Off, the rows making room jump instead of sliding. Save keeps both orders, and desktop shows them after
   a sync.
+- [ ] Settings → AI on a fresh install says there are no profiles.
+  "Add a profile" with OpenRouter and a key adds it; the list shows it with its provider, and it is still there after
+  a force-quit.
+  Adding with no key shows an error under the key and keeps the title.
+  An OpenAI-compatible address `http://example.com/v1` with a key warns that it goes unencrypted;
+  `http://192.168.1.10:8000/v1` does not.
+- [ ] Opening a profile shows its key only as "Replace the stored key"; a title-only save keeps the key working, and
+  Replace with a new key saves it.
+  Delete asks first; Cancel keeps the profile, and Delete returns to the list without it.
+- [ ] On a profile, Models lists the provider's models; with All, the checkboxes are disabled.
+  Choosing Selected, checking two models, and saving keeps only those; reopening shows them checked.
+  With the network off, the list says it could not load and Try again loads it once the network is back.
 - [ ] Under Findings: the cold start to the Lessons tab in a release build, and a feel verdict for the phone.
 - [ ] On Android, under Findings: the swipe frame rate in the performance monitor.
 - [ ] After a fresh install, Settings → Sync shows the engine's status (not in a space), not an error.

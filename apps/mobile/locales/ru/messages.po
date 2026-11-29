@@ -585,6 +585,160 @@ msgstr "Веса"
 
 #: src/app/(tabs)/settings/_layout.tsx
 #: src/components/settings-list.tsx
+msgid "mobile.settings.ai"
+msgstr "ИИ"
+
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.ai.add"
+msgstr "Добавить профиль"
+
+#: src/components/add-ai-profile.tsx
+msgid "mobile.settings.ai.add.submit"
+msgstr "Добавить профиль"
+
+#: src/components/edit-ai-profile.tsx
+msgid "mobile.settings.ai.delete"
+msgstr "Удалить профиль"
+
+#: src/components/edit-ai-profile.tsx
+msgid "mobile.settings.ai.delete.cancel"
+msgstr "Отмена"
+
+#: src/components/edit-ai-profile.tsx
+msgid "mobile.settings.ai.delete.confirm"
+msgstr "Удалить"
+
+#: src/components/edit-ai-profile.tsx
+msgid "mobile.settings.ai.delete.message"
+msgstr "Профиль и его сохранённый ключ будут удалены с этого телефона."
+
+#: src/components/edit-ai-profile.tsx
+msgid "mobile.settings.ai.delete.title"
+msgstr "Удалить этот профиль?"
+
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.ai.empty"
+msgstr "Профилей ИИ пока нет. Добавьте профиль, чтобы общаться с ассистентом."
+
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.ai.error"
+msgstr "Не удалось загрузить профили ИИ."
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.api-key"
+msgstr "API-ключ"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.api-key.replace"
+msgstr "Заменить сохранённый ключ"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.base-url"
+msgstr "Базовый URL"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.headers"
+msgstr "Дополнительные заголовки"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.headers.add"
+msgstr "Добавить заголовок"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.headers.name.{rowNumber}"
+msgstr "Имя заголовка {rowNumber}"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.headers.remove.{rowNumber}"
+msgstr "Удалить заголовок {rowNumber}"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.headers.stored"
+msgstr "Сохранено"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.headers.value.{rowNumber}"
+msgstr "Значение заголовка {rowNumber}"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.model-ids"
+msgstr "ID моделей"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.model-ids.placeholder"
+msgstr "По одному ID в строке. Оставьте пустым, чтобы загрузить список с сервера"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.title"
+msgstr "Название"
+
+#: src/app/ai-profile/[id]/models.tsx
+#: src/components/edit-ai-profile.tsx
+msgid "mobile.settings.ai.models"
+msgstr "Модели"
+
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.empty"
+msgstr "Нет моделей"
+
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.error"
+msgstr "Не удалось загрузить модели."
+
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.loading"
+msgstr "Загрузка моделей"
+
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.mode"
+msgstr "Доступные модели"
+
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.mode.all"
+msgstr "Все"
+
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.mode.selected"
+msgstr "Выбранные"
+
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.retry"
+msgstr "Повторить"
+
+#: src/components/ai-profile-models.tsx
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.search"
+msgstr "Поиск по моделям"
+
+#: src/app/ai-profile/new.tsx
+msgid "mobile.settings.ai.new"
+msgstr "Новый профиль ИИ"
+
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.ai.plain-http.profile"
+msgstr "Его API-ключ или заголовки отправляются по http без шифрования."
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.plain-http.warning"
+msgstr "API-ключ и заголовки будут отправлены по http без шифрования. Используйте https или адрес на этом телефоне или в локальной сети."
+
+#: src/components/add-ai-profile.tsx
+msgid "mobile.settings.ai.provider"
+msgstr "Провайдер"
+
+#: src/components/ai-profile-models.tsx
+#: src/components/edit-ai-profile.tsx
+msgid "mobile.settings.ai.save"
+msgstr "Сохранить"
+
+#: src/app/ai-profile/[id]/index.tsx
+#: src/components/ai-profile-fields.tsx
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.ai.untitled"
+msgstr "Без названия"
+
+#: src/app/(tabs)/settings/_layout.tsx
+#: src/components/settings-list.tsx
 msgid "mobile.settings.interface"
 msgstr "Интерфейс"
 

@@ -18,6 +18,7 @@ export function SettingsList() {
   const screens = [
     { href: "/settings/interface", title: _(msg`mobile.settings.interface`), detail: null },
     { href: "/settings/learning", title: _(msg`mobile.settings.learning`), detail: null },
+    { href: "/settings/ai", title: _(msg`mobile.settings.ai`), detail: null },
     { href: "/settings/sync", title: _(msg`mobile.settings.sync`), detail: indicator },
   ] as const;
 

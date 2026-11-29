@@ -585,6 +585,160 @@ msgstr "Weights"
 
 #: src/app/(tabs)/settings/_layout.tsx
 #: src/components/settings-list.tsx
+msgid "mobile.settings.ai"
+msgstr "AI"
+
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.ai.add"
+msgstr "Add a profile"
+
+#: src/components/add-ai-profile.tsx
+msgid "mobile.settings.ai.add.submit"
+msgstr "Add profile"
+
+#: src/components/edit-ai-profile.tsx
+msgid "mobile.settings.ai.delete"
+msgstr "Delete profile"
+
+#: src/components/edit-ai-profile.tsx
+msgid "mobile.settings.ai.delete.cancel"
+msgstr "Cancel"
+
+#: src/components/edit-ai-profile.tsx
+msgid "mobile.settings.ai.delete.confirm"
+msgstr "Delete"
+
+#: src/components/edit-ai-profile.tsx
+msgid "mobile.settings.ai.delete.message"
+msgstr "The profile and its stored key are removed from this phone."
+
+#: src/components/edit-ai-profile.tsx
+msgid "mobile.settings.ai.delete.title"
+msgstr "Delete this profile?"
+
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.ai.empty"
+msgstr "No AI profiles yet. Add one to chat with the assistant."
+
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.ai.error"
+msgstr "The AI profiles could not be loaded."
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.api-key"
+msgstr "API key"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.api-key.replace"
+msgstr "Replace the stored key"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.base-url"
+msgstr "Base URL"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.headers"
+msgstr "Custom headers"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.headers.add"
+msgstr "Add a header"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.headers.name.{rowNumber}"
+msgstr "Header {rowNumber} name"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.headers.remove.{rowNumber}"
+msgstr "Remove header {rowNumber}"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.headers.stored"
+msgstr "Stored"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.headers.value.{rowNumber}"
+msgstr "Header {rowNumber} value"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.model-ids"
+msgstr "Model IDs"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.model-ids.placeholder"
+msgstr "One ID per line. Leave empty to load the list from the server"
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.field.title"
+msgstr "Title"
+
+#: src/app/ai-profile/[id]/models.tsx
+#: src/components/edit-ai-profile.tsx
+msgid "mobile.settings.ai.models"
+msgstr "Models"
+
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.empty"
+msgstr "No models"
+
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.error"
+msgstr "The models could not be loaded."
+
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.loading"
+msgstr "Loading the models"
+
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.mode"
+msgstr "Available models"
+
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.mode.all"
+msgstr "All"
+
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.mode.selected"
+msgstr "Selected"
+
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.retry"
+msgstr "Try again"
+
+#: src/components/ai-profile-models.tsx
+#: src/components/ai-profile-models.tsx
+msgid "mobile.settings.ai.models.search"
+msgstr "Search models"
+
+#: src/app/ai-profile/new.tsx
+msgid "mobile.settings.ai.new"
+msgstr "New AI profile"
+
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.ai.plain-http.profile"
+msgstr "Its API key or headers are sent unencrypted over http."
+
+#: src/components/ai-profile-fields.tsx
+msgid "mobile.settings.ai.plain-http.warning"
+msgstr "The API key and headers will be sent unencrypted over http. Use https, or an address on this phone or your local network."
+
+#: src/components/add-ai-profile.tsx
+msgid "mobile.settings.ai.provider"
+msgstr "Provider"
+
+#: src/components/ai-profile-models.tsx
+#: src/components/edit-ai-profile.tsx
+msgid "mobile.settings.ai.save"
+msgstr "Save"
+
+#: src/app/ai-profile/[id]/index.tsx
+#: src/components/ai-profile-fields.tsx
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.ai.untitled"
+msgstr "Untitled"
+
+#: src/app/(tabs)/settings/_layout.tsx
+#: src/components/settings-list.tsx
 msgid "mobile.settings.interface"
 msgstr "Interface"
 

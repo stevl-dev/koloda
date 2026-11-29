@@ -8,14 +8,7 @@ import { SettingsAIAddProfile } from "./settings-ai-add-profile";
 import { SettingsAIDeleteProfile } from "./settings-ai-delete-profile";
 import { SettingsAIEditProfile } from "./settings-ai-edit-profile";
 import { SettingsAIProfileModels } from "./settings-ai-profile-models";
-import { isPlainHttpToPublicHost } from "./ai-providers/plain-http-base-url";
-
-// WHY: the public profile redacts keys and header values, so the stored flag and the header names stand for them.
-function isStoredSecretSentOverPlainHttp({ secrets, hasSecrets }: AIProfile) {
-  if (!("baseUrl" in secrets)) return false;
-  const hasHeaders = secrets.provider === "openaiCompatible" && Object.keys(secrets.headers ?? {}).length > 0;
-  return (hasSecrets || hasHeaders) && isPlainHttpToPublicHost(secrets.baseUrl);
-}
+import { isStoredSecretSentOverPlainHttp } from "./ai-providers/plain-http-base-url";
 
 export type SettingsAiProps = { data: AIProfile[] };
 
