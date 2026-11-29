@@ -1,6 +1,6 @@
 # Mobile AI chat
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/STORAGE-BUCKETS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/ASSISTANT-MAP.md, libs/ai/README.md, libs/assistant-react/README.md, libs/assistant/README.md, docs/specs/AI-PROVIDERS.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/MARKDOWN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md
 Flow: local
 
@@ -74,7 +74,8 @@ In:
 - Updating `docs/specs/AI-PROVIDERS.md`, `docs/specs/ASSISTANT-CONVERSATIONS.md`,
   `docs/specs/ASSISTANT-CONVERSATION-LIST.md`, and `apps/mobile/README.md` (§Device checks) with each change.
 - At Archive, widen the `tasks/DEFERRED.md` handoff "build the mobile app at the tip and run the device checks" to the
-  checks this task adds, and the handoff on sharing the Rust host code to the calls this task copies.
+  checks this task adds, and the handoff on sharing the Rust host code to the calls this task copies; add a handoff
+  for plain HTTP in release builds (question 5).
 
 Out:
 
@@ -90,24 +91,162 @@ Out:
 
 ## Open questions
 
-- [ ] 1. May an AI key reach JS on mobile? — open.
-- [ ] 2. Where does the assistant live, given the five tabs? — open.
-  Options: an Assistant tab, with Presets and Templates moving under Settings (or under Decks);
-  or an assistant button in the Lessons and Decks headers, with no tab.
-  Recommendation: the tab, since the assistant is meant to be the app's main feature.
-- [ ] 3. How much of the conversation list does this task build? — open.
-  Options: open, start, and delete conversations, newest first, with titles from `computeConversationTitle`;
-  or a single conversation that a "New conversation" action clears.
-  Recommendation: the first; the engine saves every conversation anyway, and the list is one screen.
-- [ ] 4. On a failed run, does this task offer Retry? — open.
-  Recommendation: yes, the shared `handleRetry` with the same profile and model; editing the prompt before a retry
-  waits for revert in the second task.
-- [ ] 5. Do release builds allow plain HTTP, so Ollama or LM Studio on the local network work? — open.
+- [x] 1. May an AI key reach JS on mobile? — yes, decided 2026-11-29.
+  A secret is stored natively, in the Keystore vault.
+  It reaches JS only when JS code is what uses it, as AI keys are for the provider request; JS reads it per request
+  and never persists it, logs it, or puts it in error details.
+  A secret only Rust uses, such as a sync token, stays in Rust.
+- [x] 2. Where does the assistant live, given the five tabs? — an Assistant tab, decided 2026-11-29.
+  Presets and Templates leave the tab bar for a "More" tab that lists them, so the tabs are Lessons, Decks,
+  Assistant, More, and Settings.
+- [x] 3. How much of the conversation list does this task build? — open, start, and delete, decided 2026-11-29.
+  Conversations list newest first, titled by `computeConversationTitle`; rename, clone, and unread wait for the
+  second task.
+- [x] 4. On a failed run, does this task offer Retry? — yes, decided 2026-11-29.
+  The shared `handleRetry`, with the same profile and model; editing the prompt before a retry waits for revert in
+  the second task.
+- [x] 5. Do release builds allow plain HTTP, so Ollama or LM Studio on the local network work? — not in this task,
+  decided 2026-11-29.
   Debug builds allow it; Android blocks cleartext in release builds by default, which also affects a sync server
   on `http`.
-  Recommendation: leave it out here and decide it with the release-build work, for sync and AI together.
+  It is decided with the release-build work, for sync and AI together; Archive adds a handoff.
 
 ## Plan
+
+Every item's Done when also includes: `bun run typecheck`, `nx run @koloda/mobile:test`, and
+`nx run @koloda/mobile:build-android` pass, and `bun run check:push` is green.
+An item that changes user-visible mobile behavior updates `apps/mobile/README.md` (§Device checks) to match.
+
+Gate: after item 3, the human adds a profile on the emulator and sees its models load.
+That is the first run of `@ai-sdk/*` and the global `fetch` under Hermes; items 4 to 7 wait for it.
+A failure there reopens the plan.
+
+- [ ] 1. Store AI profiles on mobile
+  Goal: the mobile façade exposes AI profiles and their secrets, and the ruling says when a secret may reach JS.
+  Copy `get_ai_profiles`, `get_ai_profile_secrets`, `add_ai_profile`, `update_ai_profile`, and `remove_ai_profile`
+  from `apps/electron/src-rust/src/lib.rs` into `apps/mobile/src-rust/src/lib.rs`, as the other copied calls are,
+  and regenerate the bindings (`nx run @koloda/mobile-native:bindings`).
+  `src/host/facade.ts` wraps them; the public reads keep `koloda`'s redaction (`apiKey: null`, `hasSecrets`).
+  `getAiProfileSecrets` is exported only to the AI runtime module item 2 adds; say so in a WHY comment.
+  Amend `docs/decisions/MOBILE-HOST.md` (§Ruling, §Why) with question 1's answer, and add to its rejected designs
+  the provider request through Rust or Kotlin, which would reimplement every provider the TS registry already has.
+  Update `docs/decisions/STORAGE-BUCKETS.md`'s AI keys row and `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`'s line
+  on where hosts keep keys to name the Android Keystore vault.
+  Update `docs/specs/AI-PROVIDERS.md` (§Storage): on the phone, keys and header values sit in the Keystore vault.
+  Add the calls to `apps/mobile/README.md` (§Copies).
+  Constraints: `apps/mobile` (`src-rust`, `src/host`), `@koloda/mobile-native`, the three decisions, the spec.
+  No change to `crates/koloda`.
+  Done when: façade Rust tests with an in-memory secret store cover add, a redacted read, a secrets read, update with
+  a replaced key, and remove dropping the stored key; `nx run @koloda/mobile:test-rust` passes; a host test covers the
+  JSON to domain mapping.
+  Commit: Store AI profiles on mobile
+  Depends on: none
+
+- [ ] 2. Run AI requests on mobile
+  Goal: `apps/mobile/src/host/ai-runtime.ts` implements `AIRuntime` as `apps/electron/src/ai-ipc.ts` does, in-process:
+  `listModels` reads the profile's secrets and calls `fetchModels`; `chat` reads them and calls
+  `createAIGenerationClient(secrets).chat` with the request, its chunk callback, and the abort signal.
+  It binds no tools; a request that carries tools fails with a typed `AIError`, since tools come in the second task.
+  Secrets live only in the call's scope: not in an atom, a query, a log line, or an error's details; wrap errors with
+  `toAIError` and check that none carries the key.
+  The app sets `aiRuntimeAtom` to it at startup.
+  Read the installed `ai`, `@ai-sdk/provider-utils`, and each `@ai-sdk/*` provider for what they need from the
+  runtime (streams, `TextDecoderStream`, `crypto`, `Buffer`, dynamic `import()`), and check each against Expo 58's
+  native runtime and Metro.
+  Fill a gap with an Expo-provided global, or record it as a finding; adding a polyfill package follows
+  `agents/DEPENDENCIES.md`.
+  Record what you found in `apps/mobile/README.md` (§Findings).
+  Constraints: `apps/mobile/src/host`, the app's startup, `apps/mobile/metro.config.js` if Metro needs it.
+  No change to `libs/ai` unless a provider cannot load under Metro; then stop and ask.
+  Done when: Jest tests with a fake `fetch` that streams an SSE body cover a streamed reply, an abort mid-stream, a
+  provider error, a missing profile, and a key absent from every error; `listModels` is covered for one provider.
+  Commit: Run AI requests on mobile
+  Depends on: 1
+
+- [ ] 3. Manage AI profiles in mobile settings
+  Goal: Settings gets an AI row, opening `apps/mobile/src/app/(tabs)/settings/ai.tsx`: the profile list as
+  `docs/specs/AI-PROVIDERS.md` (§Profile List) says, with "Add a profile".
+  Adding opens a form: the provider (every built-in provider; the phone has no CORS limit), the title, and the
+  provider's secret fields from `aiSecretsValidation`, with the plain HTTP warning (§Plain HTTP) from the shared rule
+  in `libs/ai`.
+  Editing shows a stored key as stored, with Replace (§Editing a Profile); Delete asks first (§Deleting a Profile).
+  A profile's editor holds its model allowlist (§Allowlist): the models `listModels` returns, a search, and checkboxes;
+  a failed listing says why and offers Try again.
+  Forms validate with the shared schemas and keep the draft on an error, as the other mobile forms do.
+  Add the messages with their Russian strings, and a Mobile App section to `docs/specs/AI-PROVIDERS.md`: every
+  provider is available, and what the phone leaves out.
+  Add device checks for adding, editing, deleting, the allowlist, and the key never shown back.
+  Constraints: `apps/mobile`; DOM-free helpers it needs from `libs/ai` or `libs/settings-react` move behind a DOM-free
+  entry, with desktop importing them from there.
+  Done when: component tests cover adding a profile for a key provider and for a keyless local one, a validation
+  error keeping the draft, Replace on a stored key, delete with its confirmation, the plain HTTP warning, the
+  allowlist saved, and a failed listing; then the gate above.
+  Commit: Manage AI profiles in mobile settings
+  Depends on: 2
+
+- [ ] 4. Export the assistant engine without the DOM
+  Goal: add a DOM-free entry to `@koloda/assistant-react`, as `@koloda/srs-react/cards` is, exporting what a native
+  host needs from `state/`, `runs/`, and `persistence/`: the conversation store and actions, the run orchestration,
+  the execution port, the persistence host and restore, and the engine host's shutdown.
+  Move the `window` unload listeners out of `runs/use-assistant-engine-host.ts` into the DOM side, so the shared hook
+  takes the shutdown trigger from its host; desktop and web keep `pagehide` and `beforeunload`.
+  The entry must load without `@koloda/ui`, `@koloda/ai-react`, or a DOM global; a test imports it with no DOM.
+  Update `libs/assistant-react/README.md` and `agents/ASSISTANT-MAP.md` for the entry.
+  Constraints: `libs/assistant-react`; no behavior change on desktop or web.
+  Done when: `nx run @koloda/assistant-react:test` passes, plus the shared checks.
+  Commit: Export the assistant engine without the DOM
+  Depends on: none
+
+- [ ] 5. Persist assistant conversations on mobile
+  Goal: copy `get_conversation`, `get_conversations`, `set_conversation`, and `delete_conversation` into the mobile
+  façade and regenerate the bindings; add them to the mobile queries and to `apps/mobile/README.md` (§Copies).
+  Mount the shared engine host on the app shell with item 4's entry, as desktop's `components/app.tsx` does, and
+  restore conversations as desktop does.
+  Its shutdown trigger is the app going to the background (`AppState`), which interrupts streaming runs and flushes
+  saves within the shared timeout; read how Android freezes a backgrounded app in §Findings first.
+  Constraints: `apps/mobile` (`src-rust`, `src/host`, the root layout), `@koloda/mobile-native`.
+  Done when: façade Rust tests cover a set, a get, the list, and a delete; a host test covers a save, a restore after
+  a fresh store, and the background flush interrupting a streaming run.
+  Commit: Persist assistant conversations on mobile
+  Depends on: 1, 4
+
+- [ ] 6. Chat with the assistant on mobile
+  Goal: the tab bar becomes Lessons, Decks, Assistant, More, and Settings (question 2).
+  More lists Presets and Templates, which open their current list screens; their routes move under the More tab, and
+  every link into them follows.
+  The Assistant tab opens the conversation list (question 3): newest first, titled by `computeConversationTitle`,
+  with "New conversation", and Delete asking first; a conversation opens a chat screen.
+  The chat lists the visible messages (`getVisibleMessages`), renders a reply's markdown with the card renderer in
+  `src/cards`, and shows a streaming reply as it grows.
+  A prompt input sends with the shared orchestration; while a run streams, Send becomes Stop, which cancels it.
+  A failed run shows its error as `docs/specs/ASSISTANT-CONVERSATIONS.md` (§Error Handling) says, with Retry as
+  question 4 settles.
+  With no profile, the screen says so and opens Settings → AI (§AI Profile State).
+  The keyboard covers neither the input nor the last message.
+  Add the messages with their Russian strings; add a Mobile App section to
+  `docs/specs/ASSISTANT-CONVERSATIONS.md` and to `docs/specs/ASSISTANT-CONVERSATION-LIST.md`, naming what the phone
+  leaves out (Scope, Out); add the device checks.
+  Update the device checks that open the Presets and Templates tabs to go through More.
+  Constraints: `apps/mobile`.
+  Done when: component tests with a fake `AIRuntime` cover sending and a streamed reply, Stop, a failed run and its
+  Retry, the no-profile state, opening, starting, and deleting a conversation, and a reply's markdown rendered.
+  Commit: Chat with the assistant on mobile
+  Depends on: 3, 5
+
+- [ ] 7. Pick a conversation's model on mobile
+  Goal: the chat screen's header opens a picker for the conversation's profile, model, and reasoning effort, by
+  `docs/specs/ASSISTANT-CONVERSATIONS.md` (§AI Profile State) and `docs/specs/AI-PROVIDERS.md` (§Reasoning Effort),
+  through the shared profile state (`use-assistant-profile-selection`, `use-global-ai-profile-state`, or their
+  DOM-free cores).
+  It offers the profile's allowlisted models, and a new conversation starts on the last choice, as on desktop.
+  The global choice persists in the mobile app's preferences instead of `localStorage`.
+  Add the messages with their Russian strings, and update the specs' Mobile App sections and the device checks.
+  Constraints: `apps/mobile`; a DOM-free core moved out of `libs/assistant-react` or `libs/ai-react` keeps desktop's
+  behavior.
+  Done when: component tests cover choosing a profile, a model, and a reasoning level, the allowlist narrowing the
+  models, a new conversation taking the last choice, and a model with no reasoning levels showing none.
+  Commit: Pick a conversation's model on mobile
+  Depends on: 6
 
 ## Outcome
 
