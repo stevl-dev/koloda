@@ -126,14 +126,14 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   Depends on: none
   Note: the entry is `@koloda/assistant-react/engine`; `subscribeToPageUnload` is the DOM side.
   It also exports `useAssistantProfileSelection`, moved here from item 5: it now reads `@koloda/ai-react/profiles`,
-  which gained `useAIProfiles`, so item 4 runs on the shared profile cascade.
+  which gained `useAIProfiles`, so item 5 runs on the shared profile cascade.
   No no-DOM import test: loading the root entry, chat UI included, passes under Node too, because the UI touches the
   DOM only when it runs, so the test could not fail.
   The mobile Jest suites load the entry from item 3 on.
 
 - [x] 2. Move Presets and Templates under a More tab
   Goal: the tab bar becomes Lessons, Decks, More, and Settings (`mobile-ai-chat` question 2).
-  Item 4 adds Assistant between Decks and More.
+  Item 5 adds Assistant between Decks and More.
   More lists Presets and Templates, which open their current list screens.
   Move their routes from `apps/mobile/src/app/(tabs)/presets` and `(tabs)/templates` under the More tab.
   Every link into them follows, including the links from `preset/[id]`, `template/[id]`, and
@@ -173,10 +173,24 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   The shared assistant hooks read `queriesAtom`; boot sets it to the mobile queries (`provideSharedQueries`).
   `apps/mobile/tsconfig.app.json` references `@koloda/assistant-react`, as it does the other shared libs.
   The host test covers the background suspend, through the façade's save.
-  Restoring a saved conversation is item 4's opening a conversation, since the engine binds one store per module
+  Restoring a saved conversation is item 5's opening a conversation, since the engine binds one store per module
   load.
 
-- [ ] 4. Chat with the assistant on mobile
+- [x] 4. Bundle the Ollama client on the phone
+  Goal: the phone's JS bundle builds again; at `648a9fcc` Metro fails on `node:fs`.
+  `ollama`'s package root is its Node build, and `@koloda/ai` and `ai-sdk-ollama`'s default build import it since
+  `mobile-ai-chat` item 2.
+  `apps/mobile/metro.config.js` resolves `ollama` to `ollama/browser`, its fetch-only build, which `ai-sdk-ollama`'s
+  browser build already uses.
+  Constraints: `apps/mobile/metro.config.js`; no change to `libs/ai`.
+  Done when: `npx expo export --platform android` bundles, with no `@koloda/ui` module in the bundle.
+  Commit: Bundle the Ollama client on the phone
+  Depends on: none
+  Note: found by bundling after item 3; no plan item ran Metro, since the debug Android build loads JS from the dev
+  server.
+  `whatwg-fetch`, which `ollama/browser` imports, installs `fetch` only when there is none, so Expo's stays.
+
+- [ ] 5. Chat with the assistant on mobile
   Goal: add an Assistant tab between Decks and More.
   It opens the conversation list (`mobile-ai-chat` question 3).
   The list shows conversations newest first, titled by `computeConversationTitle`, with "New conversation".
@@ -190,7 +204,7 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   A failed run shows its error as `docs/specs/ASSISTANT-CONVERSATIONS.md` (§Error Handling) says.
   It offers Retry as `mobile-ai-chat` question 4 settles.
   With no profile, the screen says so and opens Settings → AI (§AI Profile State).
-  Until item 5, a conversation uses the stored profile state or the first profile and its first allowlisted model.
+  Until item 6, a conversation uses the stored profile state or the first profile and its first allowlisted model.
   The keyboard covers neither the input nor the last message.
   Add the messages with their Russian strings.
   Add a Mobile App section to `docs/specs/ASSISTANT-CONVERSATIONS.md` and to
@@ -201,9 +215,9 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   Retry, and the no-profile state.
   They also cover opening, starting, and deleting a conversation, and a reply's markdown rendered.
   Commit: Chat with the assistant on mobile
-  Depends on: 2, 3
+  Depends on: 2, 3, 4
 
-- [ ] 5. Pick a conversation's model on mobile
+- [ ] 6. Pick a conversation's model on mobile
   Goal: the chat screen's header opens a picker for the conversation's profile, model, and reasoning effort.
   It follows `docs/specs/ASSISTANT-CONVERSATIONS.md` (§AI Profile State) and `docs/specs/AI-PROVIDERS.md`
   (§Reasoning Effort).
@@ -225,6 +239,6 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   A host test covers the choice surviving a fresh store.
   `nx run @koloda/assistant-react:test` passes.
   Commit: Pick a conversation's model on mobile
-  Depends on: 4
+  Depends on: 5
 
 ## Outcome
