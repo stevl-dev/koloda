@@ -1,6 +1,6 @@
 # Mobile assistant chat
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/STORAGE-BUCKETS.md, agents/ASSISTANT-MAP.md, libs/assistant-react/README.md, libs/assistant/README.md, libs/ai-react/README.md, docs/specs/AI-PROVIDERS.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md
 Flow: local
 
@@ -96,5 +96,112 @@ Out:
   If the first run fails, the fix may touch the chat built on top of it.
 
 ## Plan
+
+Every item's Done when also includes these passing: `bun run typecheck`, `nx run @koloda/mobile:test`,
+`nx run @koloda/mobile:build-android`, and `bun run check:push`.
+An item that changes user-visible mobile behavior updates `apps/mobile/README.md` (§Device checks) to match.
+No item runs a device check (question 1).
+A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceExit`.
+
+- [ ] 1. Export the assistant engine without the DOM
+  Goal: add a DOM-free entry to `@koloda/assistant-react`, shaped like `@koloda/srs-react/cards`.
+  It exports what a native host needs from `state/`, `runs/`, and `persistence/`:
+  the conversation store and actions, the selectors, the run orchestration, the execution port, the persistence host,
+  the restore, and the engine host.
+  Move the `pagehide` and `beforeunload` listeners out of `runs/use-assistant-engine-host.ts`
+  (lines 81-85 at `648a9fcc`) into the DOM side, so the shared hook takes its shutdown trigger from the host.
+  Desktop and web keep both listeners, and the WORKAROUND comment moves with them.
+  The entry must load without `@koloda/ui`, the `@koloda/ai-react` root, or a DOM global.
+  A test imports it with no DOM environment.
+  Update `libs/assistant-react/README.md` and `agents/ASSISTANT-MAP.md` for the entry.
+  Constraints: `libs/assistant-react`, and the desktop and web call sites of the engine host.
+  Desktop and web behave the same as before.
+  Done when: `nx run @koloda/assistant-react:test` passes, with the no-DOM import test.
+  Commit: Export the assistant engine without the DOM
+  Depends on: none
+
+- [ ] 2. Move Presets and Templates under a More tab
+  Goal: the tab bar becomes Lessons, Decks, More, and Settings (`mobile-ai-chat` question 2).
+  Item 4 adds Assistant between Decks and More.
+  More lists Presets and Templates, which open their current list screens.
+  Move their routes from `apps/mobile/src/app/(tabs)/presets` and `(tabs)/templates` under the More tab.
+  Every link into them follows, including the links from `preset/[id]`, `template/[id]`, and
+  `components/template-editor.tsx`.
+  The root routes `preset/` and `template/` stay where they are.
+  Add the messages with their Russian strings.
+  Update the device checks that open the Presets and Templates tabs to go through More.
+  Constraints: `apps/mobile/src/app`, the components that link to these routes.
+  Done when: a component test covers More listing both screens and each row opening its list.
+  Existing preset and template tests pass on the new routes.
+  Commit: Move Presets and Templates under a More tab
+  Depends on: none
+
+- [ ] 3. Persist assistant conversations on mobile
+  Goal: copy `get_conversation`, `get_conversations`, `set_conversation`, and `delete_conversation` from
+  `apps/electron/src-rust/src/lib.rs` into `apps/mobile/src-rust/src/lib.rs`, as the other copied calls are.
+  Regenerate the bindings (`nx run @koloda/mobile-native:bindings`).
+  Add them to the mobile queries and to `apps/mobile/README.md` (§Copies).
+  Mount the shared engine host on the app shell with item 1's entry, as desktop's `components/app.tsx` does.
+  Restore conversations at startup, as desktop does.
+  The shutdown trigger is `AppState` leaving `active`.
+  It interrupts streaming runs and flushes saves within the shared timeout.
+  Read how Android freezes a backgrounded app in `apps/mobile/README.md` (§Findings) first.
+  Record anything new you learn there.
+  Constraints: `apps/mobile` (`src-rust`, `src/host`, the root layout), `@koloda/mobile-native`.
+  Done when: façade Rust tests cover a set, a get, the list, and a delete; `nx run @koloda/mobile:test-rust` passes.
+  A host test covers a save, a restore into a fresh store, and the background flush interrupting a streaming run.
+  Commit: Persist assistant conversations on mobile
+  Depends on: 1
+
+- [ ] 4. Chat with the assistant on mobile
+  Goal: add an Assistant tab between Decks and More.
+  It opens the conversation list (`mobile-ai-chat` question 3).
+  The list shows conversations newest first, titled by `computeConversationTitle`, with "New conversation".
+  Delete asks first.
+  A conversation opens a chat screen.
+  The chat lists the visible messages (`getVisibleMessages`) and renders a reply's markdown with the card renderer in
+  `src/cards`.
+  A streaming reply shows as it grows.
+  A prompt input sends with the shared orchestration.
+  While a run streams, Send becomes Stop, which cancels it.
+  A failed run shows its error as `docs/specs/ASSISTANT-CONVERSATIONS.md` (§Error Handling) says.
+  It offers Retry as `mobile-ai-chat` question 4 settles.
+  With no profile, the screen says so and opens Settings → AI (§AI Profile State).
+  Until item 5, a conversation uses the stored profile state or the first profile and its first allowlisted model.
+  The keyboard covers neither the input nor the last message.
+  Add the messages with their Russian strings.
+  Add a Mobile App section to `docs/specs/ASSISTANT-CONVERSATIONS.md` and to
+  `docs/specs/ASSISTANT-CONVERSATION-LIST.md`, naming what the phone leaves out (Scope, Out).
+  Add the device checks.
+  Constraints: `apps/mobile`.
+  Done when: component tests with a fake `AIRuntime` cover sending and a streamed reply, Stop, a failed run and its
+  Retry, and the no-profile state.
+  They also cover opening, starting, and deleting a conversation, and a reply's markdown rendered.
+  Commit: Chat with the assistant on mobile
+  Depends on: 2, 3
+
+- [ ] 5. Pick a conversation's model on mobile
+  Goal: the chat screen's header opens a picker for the conversation's profile, model, and reasoning effort.
+  It follows `docs/specs/ASSISTANT-CONVERSATIONS.md` (§AI Profile State) and `docs/specs/AI-PROVIDERS.md`
+  (§Reasoning Effort).
+  It goes through the shared profile state: `use-assistant-profile-selection` and `use-global-ai-profile-state`, or
+  DOM-free cores of them.
+  `use-assistant-profile-selection` reads profiles through the `@koloda/ai-react` root; switch it to
+  `@koloda/ai-react/profiles` or split out a core, and export it from item 1's entry.
+  The picker offers the profile's allowlisted models.
+  A new conversation starts on the last choice, as on desktop.
+  The global choice persists in the mobile app's preferences instead of `localStorage`.
+  `state/ai-profile-state.ts` takes its storage from the host; desktop and web keep `localStorage`.
+  Check the mobile preferences against `docs/decisions/STORAGE-BUCKETS.md`; the choice is device-local.
+  Add the messages with their Russian strings.
+  Update the specs' Mobile App sections and the device checks.
+  Constraints: `apps/mobile`; a core moved out of `libs/assistant-react` or `libs/ai-react` keeps desktop's behavior.
+  Done when: component tests cover choosing a profile, a model, and a reasoning level.
+  They also cover the allowlist narrowing the models, a new conversation taking the last choice, and a model with no
+  reasoning levels showing none.
+  A host test covers the choice surviving a fresh store.
+  `nx run @koloda/assistant-react:test` passes.
+  Commit: Pick a conversation's model on mobile
+  Depends on: 4
 
 ## Outcome
