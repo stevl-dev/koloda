@@ -10,3 +10,4 @@ export type { AssistantAppLinks } from "./lib/ui/assistant-markdown";
 export { AssistantConversationsList, CONVERSATION_TITLE_FALLBACK } from "./lib/ui/assistant-conversations-list";
 export { AssistantNewConversationButton } from "./lib/ui/assistant-new-conversation-button";
 export { ConversationHeaderMenu } from "./lib/ui/conversation-header-menu";
+export { subscribeToPageUnload } from "./lib/ui/page-unload-shutdown";

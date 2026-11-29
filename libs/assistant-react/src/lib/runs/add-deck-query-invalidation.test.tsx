@@ -11,6 +11,8 @@ import { resetAssistantEngineForTests } from "./assistant-persistence-host";
 import { getAssistantEngine } from "./assistant-engine-instance";
 import { useAssistantEngineHost } from "./use-assistant-engine-host";
 
+const noShutdownSignal = () => () => {};
+
 function createRuntime(chat: AIRuntime["chat"]): AIRuntime {
   return { listModels: async () => [], chat };
 }
@@ -35,7 +37,7 @@ describe("add_deck query invalidation", () => {
     const areDeckCachesStale = () =>
       [decks, templateDecks].map((queryKey) => queryClient.getQueryState(queryKey)?.isInvalidated ?? false);
 
-    const view = renderHook(() => useAssistantEngineHost(), {
+    const view = renderHook(() => useAssistantEngineHost(noShutdownSignal), {
       wrapper: function Wrapper({ children }: PropsWithChildren) {
         return (
           <QueryClientProvider client={queryClient}>

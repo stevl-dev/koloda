@@ -33,9 +33,13 @@ export function shutdownAssistantGracefully(store: AssistantJotaiStore): Promise
   }) as Promise<void>;
 }
 
+// INVARIANT: The signal means terminal shutdown; the engine accepts no run after it.
+// A host that can resume (a bfcache page, a backgrounded phone) must not fire it on suspend.
+export type ShutdownSubscription = (onShutdown: () => void) => () => void;
+
 /**
  * Application-shell engine host. Owns run AbortControllers, persistence
- * scheduling, and best-effort unload listeners so leaving the AI route does
+ * scheduling, and the host's shutdown signal so leaving the AI route does
  * not drop shutdown coordination or abort background runs. Mount on the app
  * shell (e.g. `App`), not the AI route.
  *
@@ -44,7 +48,7 @@ export function shutdownAssistantGracefully(store: AssistantJotaiStore): Promise
  * `assistant-execution-port.ts`; durable-write + delete orchestration in
  * `persistence/conversation-write-adapter.ts`.
  */
-export function useAssistantEngineHost(): void {
+export function useAssistantEngineHost(subscribeShutdown: ShutdownSubscription): void {
   const store = useStore();
   const queryClient = useQueryClient();
 
@@ -65,25 +69,7 @@ export function useAssistantEngineHost(): void {
   }, []);
 
   useEffect(() => {
-    // WORKAROUND: Browser `pagehide`/`beforeunload` are best-effort — the
-    // platform does not await flush promises. Electron hosts also install a
-    // main-process close handshake (`installElectronCloseCoordination`) that
-    // awaits this same `shutdownAssistantGracefully` (engine single-flight) so
-    // IPC acknowledgement joins an unload-started flush instead of acking early.
-    const onShutdown = (event: Event) => {
-      // WHY: bfcache freezes the page with the React tree and singleton engine
-      // intact (`pagehide` with `persisted === true`). Terminal shutdown would
-      // leave a closed engine that cannot accept new runs after `pageshow`.
-      // Real unload still uses plain Event / `persisted === false`.
-      if (event instanceof PageTransitionEvent && event.persisted) return;
-      void shutdownAssistantGracefully(store);
-    };
-    window.addEventListener("pagehide", onShutdown);
-    window.addEventListener("beforeunload", onShutdown);
-    return () => {
-      window.removeEventListener("pagehide", onShutdown);
-      window.removeEventListener("beforeunload", onShutdown);
-      // INVARIANT: AI-route/chat unmount must not dispose engine or persistence queues.
-    };
-  }, [store]);
+    // INVARIANT: AI-route/chat unmount must not dispose engine or persistence queues.
+    return subscribeShutdown(() => void shutdownAssistantGracefully(store));
+  }, [store, subscribeShutdown]);
 }

@@ -12,6 +12,8 @@ import { resetAssistantEngineForTests } from "./assistant-persistence-host";
 import { registerSettingsChangeHandler } from "./settings-change-notification";
 import { useAssistantEngineHost } from "./use-assistant-engine-host";
 
+const noShutdownSignal = () => () => {};
+
 describe("settings change notification", () => {
   beforeEach(() => {
     resetAssistantEngineForTests();
@@ -27,7 +29,7 @@ describe("settings change notification", () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const handler = vi.fn();
     registerSettingsChangeHandler(handler);
-    const view = renderHook(() => useAssistantEngineHost(), {
+    const view = renderHook(() => useAssistantEngineHost(noShutdownSignal), {
       wrapper: function Wrapper({ children }: PropsWithChildren) {
         return (
           <QueryClientProvider client={queryClient}>

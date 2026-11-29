@@ -2,6 +2,7 @@ import { useSetAtom } from "jotai";
 import { startParamlessConversationAtom } from "../state/conversation-actions";
 import { useAssistantProfileSelection } from "../use-assistant-profile-selection";
 import { useAssistantEngineHost } from "../runs/use-assistant-engine-host";
+import { subscribeToPageUnload } from "./page-unload-shutdown";
 import { useAssistantSession } from "../runs/use-assistant-session";
 import { useConversationPersistence } from "../persistence/use-conversation-persistence";
 import { useConversationSaveHost } from "../persistence/use-conversation-save-host";
@@ -17,7 +18,7 @@ export type UseAssistantChatTestHarnessOptions = {
  */
 export function useAssistantAppShellHosts(): void {
   useConversationSaveHost();
-  useAssistantEngineHost();
+  useAssistantEngineHost(subscribeToPageUnload);
 }
 
 /**

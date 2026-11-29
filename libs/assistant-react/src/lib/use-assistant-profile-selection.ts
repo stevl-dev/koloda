@@ -1,6 +1,6 @@
 import type { ModelParameter } from "@koloda/ai";
 import type { AIModel } from "@koloda/ai";
-import { useAIProfiles, useAIProfilesModels } from "@koloda/ai-react";
+import { useAIProfiles, useAIProfilesModels } from "@koloda/ai-react/profiles";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo } from "react";
 import { modelChangeSync, parameterChangeSync, profileChangeSync } from "./state/ai-profile-sync";

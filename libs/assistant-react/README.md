@@ -5,6 +5,7 @@ Assistant chat React layer: conversation store, session/`RunController`, persist
 ## Where it sits
 
 Consumed by `@koloda/app-react` and `apps/electron-react` (graceful shutdown).
+`apps/mobile` imports only the DOM-free entry, `@koloda/assistant-react/engine` (§DOM-free entry).
 The design system app (`apps/design-system`) mounts its hosts and chat on stub data.
 Depends on `@koloda/app`, `@koloda/srs`, `@koloda/ai`, `@koloda/ai-react`,
 `@koloda/assistant`, `@koloda/core-react`, and `@koloda/ui`.
@@ -81,6 +82,7 @@ App shells may import only:
   `newConversationAtom` stays internal to the recovery screen.
 - Persistence host: `useConversationSaveHost` (application shell, not the AI route)
 - Engine host: `useAssistantEngineHost`, `shutdownAssistantGracefully` (application shell)
+  The host passes its shutdown signal; DOM shells pass `subscribeToPageUnload` (`pagehide`, `beforeunload`).
 - Sample seeding: `coerceConversationState`, `upsertConversationAtom` (`apps/design-system` only, not product shells)
 
 Conversation state internals stay inside the package lib folder:
@@ -88,6 +90,18 @@ Conversation state internals stay inside the package lib folder:
 Import those directly inside the package lib folder.
 Do not re-export them, or hooks, the reducer, or orchestration, from the package entry.
 The one exception is `upsertConversationAtom`, which the design-system app needs to seed a sample conversation.
+
+## DOM-free entry
+
+`@koloda/assistant-react/engine` (`src/engine.ts`) is for hosts that render without a DOM.
+It exports the shell hosts, the session, conversation persistence, profile selection, delete, and the few store
+atoms a chat screen reads and writes.
+Everything it loads comes from `state/`, `runs/`, `persistence/`, the root profile hooks, and
+`ui/use-delete-conversation.ts`.
+Nothing it loads may import `@koloda/ui`, the `@koloda/ai-react` root, or touch a DOM global.
+`@koloda/ai-react/profiles` is the profile reads it uses.
+The shutdown signal is the host's: the engine closes for good on it, so a host that can resume fires it only on a
+real exit.
 
 ## Read next
 

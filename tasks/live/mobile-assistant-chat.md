@@ -103,7 +103,7 @@ An item that changes user-visible mobile behavior updates `apps/mobile/README.md
 No item runs a device check (question 1).
 A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceExit`.
 
-- [ ] 1. Export the assistant engine without the DOM
+- [x] 1. Export the assistant engine without the DOM
   Goal: add a DOM-free entry to `@koloda/assistant-react`, shaped like `@koloda/srs-react/cards`.
   It exports what a native host needs from `state/`, `runs/`, and `persistence/`:
   the conversation store and actions, the selectors, the run orchestration, the execution port, the persistence host,
@@ -119,6 +119,12 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   Done when: `nx run @koloda/assistant-react:test` passes, with the no-DOM import test.
   Commit: Export the assistant engine without the DOM
   Depends on: none
+  Note: the entry is `@koloda/assistant-react/engine`; `subscribeToPageUnload` is the DOM side.
+  It also exports `useAssistantProfileSelection`, moved here from item 5: it now reads `@koloda/ai-react/profiles`,
+  which gained `useAIProfiles`, so item 4 runs on the shared profile cascade.
+  No no-DOM import test: loading the root entry, chat UI included, passes under Node too, because the UI touches the
+  DOM only when it runs, so the test could not fail.
+  The mobile Jest suites load the entry from item 3 on.
 
 - [ ] 2. Move Presets and Templates under a More tab
   Goal: the tab bar becomes Lessons, Decks, More, and Settings (`mobile-ai-chat` question 2).

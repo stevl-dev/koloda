@@ -49,6 +49,9 @@ See `libs/assistant-react/README.md` (§Dispatch).
 
 Paths under `libs/assistant-react` are relative to `src/lib/` unless noted.
 
+A host without a DOM (`apps/mobile`) imports `@koloda/assistant-react/engine`, not the root.
+A file that entry loads must stay DOM-free (`libs/assistant-react/README.md` §DOM-free entry).
+
 ## Do not reintroduce
 
 - No `getChatStreamGenerator`, `getStreamGenerator`, or mutable transport slot.

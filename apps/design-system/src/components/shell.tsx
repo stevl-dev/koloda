@@ -1,4 +1,4 @@
-import { useAssistantEngineHost, useConversationSaveHost } from "@koloda/assistant-react";
+import { subscribeToPageUnload, useAssistantEngineHost, useConversationSaveHost } from "@koloda/assistant-react";
 import { AiIcon, AlgorithmsIcon, DecksIcon, HomeIcon, Layout, SettingsIcon, TemplatesIcon } from "@koloda/ui";
 import type { IconComponent } from "@koloda/ui";
 import type { MessageDescriptor } from "@lingui/core";
@@ -46,7 +46,7 @@ function NavItem({ to, label, icon, hasPage }: NavItemProps) {
 export function Shell() {
   // WHY: application-shell hosts, as `App` in `@koloda/app-react` mounts them.
   // `AssistantChat` throws without the engine, and saves need the save host.
-  useAssistantEngineHost();
+  useAssistantEngineHost(subscribeToPageUnload);
   useConversationSaveHost();
 
   return (

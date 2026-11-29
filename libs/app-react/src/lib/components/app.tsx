@@ -1,5 +1,5 @@
 import { useHotkeyScope } from "@koloda/core-react";
-import { useAssistantEngineHost, useConversationSaveHost } from "@koloda/assistant-react";
+import { subscribeToPageUnload, useAssistantEngineHost, useConversationSaveHost } from "@koloda/assistant-react";
 import { AiIcon, AlgorithmsIcon, DecksIcon, HomeIcon, Layout, SettingsIcon, TemplatesIcon } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
 import type { PropsWithChildren } from "react";
@@ -27,7 +27,7 @@ export function App({ children }: PropsWithChildren) {
   // WHY: Engine + persistence + shutdown listeners must outlive the AI route so
   // closing the app from another route still records `app_shutdown` / flush.
   useConversationSaveHost();
-  useAssistantEngineHost();
+  useAssistantEngineHost(subscribeToPageUnload);
   useAssistantSettingsChanges();
   useHotkeyScope("navigation", "enable", true);
 
