@@ -382,6 +382,15 @@ What building and running the app showed:
   After a reload its calls reach JS, which cannot find the handle. A force-quit recovers.
   The vault is now a component JS never loads.
   Since then, five dev-menu reloads in a row each kept sync idle, and every deck pushed after them showed.
+- 2026-11-29, read from the installed packages, not run on a device: the AI request path (`ai`,
+  `@ai-sdk/provider-utils`, and the providers) needs `fetch` with a streamed body, `ReadableStream`,
+  `TransformStream`, and `TextDecoderStream`.
+  Expo 58 installs `expo/fetch` as the global `fetch` and installs `TextDecoderStream`.
+  Its `node:` built-ins load only under Node, and `AbortSignal.any` and `AbortSignal.timeout` run only with a
+  timeout, which the app never sets.
+  `ai-sdk-ollama` calls `crypto.randomUUID()` for every streamed part, and Hermes has no `crypto`, so the AI runtime
+  installs one that the façade's `newId` backs (`src/host/ai-runtime.ts`).
+  Jest cannot evaluate the providers' dynamic `import()`, so the runtime's test stubs the client.
 - 2026-11-25: a device on the current engine joined the 2026-11-15 spike space and held at hot seq 14 with
   `CorruptEnvelope` on its first pull.
   The space predates the V1 baseline reset in `b3a1c98e`, which made `scheduled_days` a float at schema 1.

@@ -2,7 +2,7 @@ const { transformIgnorePatterns } = require("jest-expo/jest-preset");
 
 // WHY: Metro bundles ESM-only packages as they are, but Jest runs CommonJS, so the ESM-only packages the shared
 // libs import must go through Babel too.
-const esmOnly = ["uuid", "marked", "immer"];
+const esmOnly = ["uuid", "marked", "immer", "ai", "@ai-sdk", "@workflow"];
 
 module.exports = {
   preset: "jest-expo",

@@ -145,7 +145,7 @@ A failure there reopens the plan.
   test is `src/host/facade.test.ts`, so a new one would be wiring only (`agents/TESTING.md` §When tests are required).
   `getAiProfileSecrets` has no query; item 2's runtime calls the façade directly.
 
-- [ ] 2. Run AI requests on mobile
+- [x] 2. Run AI requests on mobile
   Goal: `apps/mobile/src/host/ai-runtime.ts` implements `AIRuntime` as `apps/electron/src/ai-ipc.ts` does, in-process:
   `listModels` reads the profile's secrets and calls `fetchModels`; `chat` reads them and calls
   `createAIGenerationClient(secrets).chat` with the request, its chunk callback, and the abort signal.
@@ -165,6 +165,10 @@ A failure there reopens the plan.
   provider error, a missing profile, and a key absent from every error; `listModels` is covered for one provider.
   Commit: Run AI requests on mobile
   Depends on: 1
+  Note: the shared request always names the assistant's tools, so the runtime drops them instead of failing.
+  Jest cannot evaluate the providers' dynamic `import()`, so the test stubs the client; streaming, aborts, and
+  provider errors stay with `libs/ai`'s tests, and the gate checks them under Hermes.
+  `ai-sdk-ollama` needs `crypto.randomUUID()`, which Hermes lacks; the runtime installs one over the façade's `newId`.
 
 - [ ] 3. Manage AI profiles in mobile settings
   Goal: Settings gets an AI row, opening `apps/mobile/src/app/(tabs)/settings/ai.tsx`: the profile list as

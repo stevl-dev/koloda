@@ -1,4 +1,5 @@
 import { interfaceSettingsValidation } from "@koloda/app";
+import { aiRuntimeAtom } from "@koloda/core-react";
 import { setInterfaceSettingAtoms } from "@koloda/settings-react/interface-settings";
 import { useLingui } from "@lingui/react";
 import { msg } from "@lingui/core/macro";
@@ -12,6 +13,7 @@ import type { KolodaFacade } from "../host/facade";
 import { useMobileQueries } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
 import { seedDB } from "../host/setup";
+import { createMobileAIRuntime } from "../host/ai-runtime";
 import { registerBackgroundSync } from "../host/background-sync";
 import { startSync, SYNC_START_KEY } from "../host/start-sync";
 
@@ -36,6 +38,7 @@ export function Boot({ facade, children }: BootProps) {
       const settings = interfaceSettingsValidation.parse(row?.content ?? {});
       activateLanguage(settings.language);
       setInterfaceSettingAtoms(store, settings);
+      store.set(aiRuntimeAtom, createMobileAIRuntime(facade));
       return true;
     },
     staleTime: Infinity,
