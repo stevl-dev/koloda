@@ -7,7 +7,11 @@
   uniffi-bindgen-react-native generates the JS bindings.
 - The TypeScript domain libraries (`@koloda/srs`, `@koloda/app`, `@koloda/core-react`) are shared with the other
   apps, not reimplemented for mobile.
-- Secrets stay native: a platform vault registers with Rust and never passes a secret through JS.
+- Secrets are stored natively: a platform vault registers with Rust as its secret store.
+- A secret reaches JS only when JS code is what uses it.
+  AI keys and header values do, since the TS provider registry sends the request; JS reads them per request
+  and never persists them, logs them, or puts them in error details.
+- A secret only Rust uses, such as a sync token, never reaches JS.
 
 ## Why
 
@@ -17,6 +21,8 @@ The verdict rests on the Android emulator: the stack builds, the shared libs loa
 UniFFI, lessons grade with the desktop's intervals, and sync works both ways.
 On a phone, swipe feel, frame rate, and release-build cold start are not yet checked, and iOS is not checked at all.
 A failure there reopens this ruling.
+The vault keeps secrets encrypted at rest, not out of JS: JS, Kotlin, and Rust share one process and one app
+sandbox, and nothing renders web content, so JS is not a weaker place than native code to hold a key in use.
 
 ## Applies when
 
@@ -29,3 +35,7 @@ A failure there reopens this ruling.
 - No WebView shell (Tauri, Capacitor) — the desktop app already left Tauri because native WebViews were painful.
 - No fully native UI (SwiftUI, Compose) — scheduling, the assistant, and markdown would each need a second
   implementation that synced devices must agree with.
+- No AI provider requests in Rust or Kotlin to keep keys out of JS — each provider the TS registry already speaks
+  would need a second implementation.
+- No secret store in TypeScript (`expo-secure-store`) — the sync engine reads its tokens from Rust, so a JS store
+  would pass them through JS with no JS reader.

@@ -1,3 +1,4 @@
+import type { AddAIProfileData, AIProfile, RemoveAIProfileData, UpdateAIProfileData } from "@koloda/ai";
 import { queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import type { AllowedSettings, PatchSettingsData, SetSettingsData, SettingsName } from "@koloda/settings";
@@ -75,6 +76,10 @@ export type MobileQueries = Pick<
   | "setSettingsMutation"
   | "patchSettingsMutation"
   | "getTodayReviewTotalsQuery"
+  | "getAIProfilesQuery"
+  | "addAIProfileMutation"
+  | "updateAIProfileMutation"
+  | "removeAIProfileMutation"
 > & {
   // WHY: native images load from files, so the phone reads a card image as a cache file path, not as bytes.
   getAttachmentFileQuery: (id: Attachment["id"]) => QueryOptions<string | null> & { queryKey: QueryKey };
@@ -192,6 +197,24 @@ export function createMobileQueries(facade: KolodaFacade, cacheDir: string): Mob
     getLessonDataQuery: (params: GetLessonDataParams) => ({
       queryKey: queryKeys.lessons.data(params),
       queryFn: () => read<LessonData | null>(() => facade.getLessonData(wireArgs(params))),
+    }),
+    getAIProfilesQuery: () => ({
+      queryKey: queryKeys.ai.profiles(),
+      queryFn: () => read<AIProfile[]>(() => facade.getAiProfiles()),
+    }),
+    // WHY: the façade returns the stored profile, but `Queries` declares `void`, as desktop's adapter does.
+    addAIProfileMutation: () => ({
+      mutationFn: async (data: AddAIProfileData) => {
+        await call(() => facade.addAiProfile(wireArgs(data)));
+      },
+    }),
+    updateAIProfileMutation: () => ({
+      mutationFn: async (data: UpdateAIProfileData) => {
+        await call(() => facade.updateAiProfile(wireArgs(data)));
+      },
+    }),
+    removeAIProfileMutation: () => ({
+      mutationFn: (data: RemoveAIProfileData) => call(() => facade.removeAiProfile(wireArgs(data))),
     }),
     sync: createMobileSyncQueries(facade),
     newId: () => facade.newId(),

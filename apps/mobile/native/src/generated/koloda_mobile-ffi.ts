@@ -176,6 +176,10 @@ interface NativeModuleInterface {
     dbPath: Uint8Array,
     uniffi_out_err: UniffiRustCallStatus,
   ): bigint;
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_add_ai_profile(
+    uniffiSelf: bigint,
+    data: Uint8Array,
+  ): bigint;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_add_algorithm(
     uniffiSelf: bigint,
     data: Uint8Array,
@@ -224,6 +228,13 @@ interface NativeModuleInterface {
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_delete_template(
     uniffiSelf: bigint,
     data: Uint8Array,
+  ): bigint;
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_ai_profile_secrets(
+    uniffiSelf: bigint,
+    profileId: Uint8Array,
+  ): bigint;
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_ai_profiles(
+    uniffiSelf: bigint,
   ): bigint;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_algorithm(
     uniffiSelf: bigint,
@@ -281,6 +292,10 @@ interface NativeModuleInterface {
     uniffi_out_err: UniffiRustCallStatus,
   ): Uint8Array;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_patch_settings(
+    uniffiSelf: bigint,
+    data: Uint8Array,
+  ): bigint;
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_remove_ai_profile(
     uniffiSelf: bigint,
     data: Uint8Array,
   ): bigint;
@@ -346,6 +361,10 @@ interface NativeModuleInterface {
     uniffiSelf: bigint,
     starter: Uint8Array,
   ): bigint;
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_update_ai_profile(
+    uniffiSelf: bigint,
+    data: Uint8Array,
+  ): bigint;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_update_algorithm(
     uniffiSelf: bigint,
     data: Uint8Array,
@@ -364,6 +383,7 @@ interface NativeModuleInterface {
   ): bigint;
   ubrn_ffi_koloda_mobile_uniffi_contract_version(): number;
   ubrn_uniffi_koloda_mobile_checksum_constructor_kolodamobile_new(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_ai_profile(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_algorithm(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_card(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_deck(): number;
@@ -376,6 +396,8 @@ interface NativeModuleInterface {
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_delete_cards(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_delete_deck(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_delete_template(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_ai_profile_secrets(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_ai_profiles(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_algorithm(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_algorithm_decks(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_algorithms(): number;
@@ -392,6 +414,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_todays_review_totals(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_new_id(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_patch_settings(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_remove_ai_profile(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_reset_card_progress(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_seed_db(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_set_settings(): number;
@@ -409,6 +432,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_start(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_status(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_tick(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_update_ai_profile(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_update_algorithm(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_update_card(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_update_deck(): number;

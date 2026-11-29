@@ -40,7 +40,7 @@ impl From<AppError> for VaultError {
 }
 
 /// The host's secret store, which Kotlin (Android) or Swift (iOS) implements over the platform vault.
-/// INVARIANT: only native code implements it, through the native bindings; secrets never reach JS.
+/// INVARIANT: only native code implements it, through the native bindings, so JS never registers a vault.
 #[uniffi::export(callback_interface)]
 pub trait SecretVault: Send + Sync {
     fn get(&self, key: String) -> Result<Option<String>, VaultError>;

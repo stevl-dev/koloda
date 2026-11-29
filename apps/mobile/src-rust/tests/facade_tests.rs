@@ -961,3 +961,71 @@ async fn deleting_an_algorithm_moves_its_decks_to_the_successor_and_the_default_
         "the deck moved to the successor"
     );
 }
+
+#[derive(Default)]
+struct MemoryStore(std::sync::Mutex<std::collections::HashMap<String, String>>);
+
+impl koloda::app::secrets::SecretStore for MemoryStore {
+    fn get(&self, key: &str) -> Result<Option<String>, koloda::app::error::AppError> {
+        Ok(self.0.lock().unwrap_or_else(|e| e.into_inner()).get(key).cloned())
+    }
+    fn set(&self, key: &str, value: &str) -> Result<(), koloda::app::error::AppError> {
+        self.0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(key.to_string(), value.to_string());
+        Ok(())
+    }
+    fn remove(&self, key: &str) -> Result<(), koloda::app::error::AppError> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).remove(key);
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn an_ai_profile_lists_without_its_key_and_only_the_secrets_read_returns_it() {
+    koloda::app::secrets::set_test_secret_store(Some(std::sync::Arc::new(MemoryStore::default()))).expect("store");
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mobile = KolodaMobile::new(dir.path().join("koloda.db").to_string_lossy().into_owned()).expect("open");
+    mobile.seed_db(starter_seed()).await.expect("seed");
+
+    let added: Value = serde_json::from_str(
+        &mobile
+            .add_ai_profile(
+                json!({ "title": "Router", "secrets": { "provider": "openrouter", "apiKey": "sk-first" } }).to_string(),
+            )
+            .await
+            .expect("add"),
+    )
+    .expect("json");
+    let id = added["id"].as_str().expect("id").to_string();
+    assert_eq!(added["secrets"]["apiKey"], Value::Null);
+
+    let listed: Value = serde_json::from_str(&mobile.get_ai_profiles().await.expect("list")).expect("json");
+    assert_eq!(
+        listed[0]["secrets"]["apiKey"],
+        Value::Null,
+        "a listed profile never carries its key"
+    );
+    assert_eq!(listed[0]["hasSecrets"], true);
+
+    mobile
+        .update_ai_profile(
+            json!({ "id": id, "secrets": { "provider": "openrouter", "apiKey": "sk-second" } }).to_string(),
+        )
+        .await
+        .expect("update");
+    let secrets: Value =
+        serde_json::from_str(&mobile.get_ai_profile_secrets(id.clone()).await.expect("secrets")).expect("json");
+    assert_eq!(secrets, json!({ "provider": "openrouter", "apiKey": "sk-second" }));
+
+    mobile
+        .remove_ai_profile(json!({ "id": id }).to_string())
+        .await
+        .expect("remove");
+    assert_eq!(
+        mobile.get_ai_profile_secrets(id).await.expect("secrets after remove"),
+        "null"
+    );
+    koloda::app::secrets::set_test_secret_store(None).expect("reset store");
+}

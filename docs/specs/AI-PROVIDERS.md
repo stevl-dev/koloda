@@ -137,6 +137,9 @@ Windows Credential Manager, the macOS Keychain, or the Secret Service on Linux.
 The rest of the profile, including the base URL, the header names, and the model IDs, is kept in the app's database.
 A stored key survives restarts.
 
+In the mobile app, API keys and custom header values are kept encrypted with a key in the Android Keystore.
+The rest of the profile is kept in the app's database, as on desktop.
+
 In the browser, API keys and header values are kept in the app's local database in that browser,
 with the rest of the profile.
 They are not encrypted.

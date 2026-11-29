@@ -82,6 +82,7 @@ These numeric/serde edges are deliberately not mirrored; do not re-flag them as 
 - Desktop `set_settings` and `patch_settings` keep the stored AI profiles and write only the rest of the `ai` row.
   Desktop keeps API keys and header values in the OS store under the profile id, out of the renderer's reach,
   so a generic write must not move or drop a profile (`docs/specs/AI-PROVIDERS.md` (§Storage)).
+  Mobile keeps them in its Keystore vault the same way, through the same repo code.
   Web keeps keys in the same browser database as the profile, so its generic write still writes profiles.
 
 ## Why

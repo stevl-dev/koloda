@@ -121,7 +121,7 @@ Gate: after item 3, the human adds a profile on the emulator and sees its models
 That is the first run of `@ai-sdk/*` and the global `fetch` under Hermes; items 4 to 7 wait for it.
 A failure there reopens the plan.
 
-- [ ] 1. Store AI profiles on mobile
+- [x] 1. Store AI profiles on mobile
   Goal: the mobile façade exposes AI profiles and their secrets, and the ruling says when a secret may reach JS.
   Copy `get_ai_profiles`, `get_ai_profile_secrets`, `add_ai_profile`, `update_ai_profile`, and `remove_ai_profile`
   from `apps/electron/src-rust/src/lib.rs` into `apps/mobile/src-rust/src/lib.rs`, as the other copied calls are,
@@ -141,6 +141,9 @@ A failure there reopens the plan.
   JSON to domain mapping.
   Commit: Store AI profiles on mobile
   Depends on: none
+  Note: no host test of the JSON mapping: the AI queries pass the façade's JSON through the shared `read`, whose
+  test is `src/host/facade.test.ts`, so a new one would be wiring only (`agents/TESTING.md` §When tests are required).
+  `getAiProfileSecrets` has no query; item 2's runtime calls the façade directly.
 
 - [ ] 2. Run AI requests on mobile
   Goal: `apps/mobile/src/host/ai-runtime.ts` implements `AIRuntime` as `apps/electron/src/ai-ipc.ts` does, in-process:

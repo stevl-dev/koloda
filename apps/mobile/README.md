@@ -17,7 +17,8 @@ and `native` (`@koloda/mobile-native`) is the React Native module uniffi-bindgen
 Card images load from cache files `koloda-mobile` writes from the attachment bytes, under the app's cache directory.
 `koloda-mobile` also hosts the `koloda-sync` engine; `src/host/start-sync.ts` starts it once the database is seeded.
 The engine reads secrets from a vault the host registers first: `modules/koloda-secrets`, a local Expo module in
-Kotlin over the Android Keystore, which calls Rust through the Kotlin bindings, so secrets never reach JS.
+Kotlin over the Android Keystore, which calls Rust through the Kotlin bindings, so sync tokens never reach JS.
+AI keys live in the same vault; JS reads them only to send a provider request (`docs/decisions/MOBILE-HOST.md`).
 The vault is a UniFFI component of its own, `src-rust/vault` (crate `koloda-mobile-vault`), linked into the same
 library; the JS bindings leave it out, and `src-rust/vault/src/lib.rs` says why.
 JS takes the engine's events by calling `syncEvents` again and again, not through a callback;
@@ -294,6 +295,8 @@ Code copied from another app instead of shared:
   editing, and deleting an algorithm, and listing the decks that use one.
 - The template calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: adding, cloning, editing,
   and deleting a template, and listing the decks that use one.
+- The AI profile calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: listing, adding, editing,
+  and removing a profile, and reading its secrets.
 - `src-rust/src/sync.rs`, from `apps/electron/src-rust/src/sync.rs`: the sync host, its wire shapes, its
   error codes, and every host call but creating a space.
 

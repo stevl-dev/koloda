@@ -4,6 +4,7 @@ import type { KolodaFacade } from "../host/facade";
 export function fakeFacade(overrides: Partial<KolodaFacade> = {}): KolodaFacade {
   const unexpected = () => Promise.reject(new Error("not stubbed"));
   return {
+    addAiProfile: unexpected,
     addAlgorithm: unexpected,
     addCard: unexpected,
     addDeck: unexpected,
@@ -16,6 +17,8 @@ export function fakeFacade(overrides: Partial<KolodaFacade> = {}): KolodaFacade 
     deleteCards: unexpected,
     deleteDeck: unexpected,
     deleteTemplate: unexpected,
+    getAiProfiles: unexpected,
+    getAiProfileSecrets: unexpected,
     getCards: unexpected,
     getAlgorithm: unexpected,
     getAlgorithmDecks: unexpected,
@@ -34,6 +37,7 @@ export function fakeFacade(overrides: Partial<KolodaFacade> = {}): KolodaFacade 
       throw new Error("not stubbed");
     },
     patchSettings: unexpected,
+    removeAiProfile: unexpected,
     resetCardProgress: unexpected,
     seedDb: unexpected,
     setSettings: unexpected,
@@ -51,6 +55,7 @@ export function fakeFacade(overrides: Partial<KolodaFacade> = {}): KolodaFacade 
     syncStart: unexpected,
     syncStatus: unexpected,
     syncTick: unexpected,
+    updateAiProfile: unexpected,
     updateAlgorithm: unexpected,
     updateCard: unexpected,
     updateDeck: unexpected,

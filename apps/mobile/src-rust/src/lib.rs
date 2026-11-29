@@ -7,6 +7,7 @@ use koloda::app::db::Database;
 use koloda::app::error::{error_codes, AppError};
 use koloda::app::init::{self as init_mod, DbStatus, SeedData};
 use koloda::app::secrets::SecretStore;
+use koloda::domain::ai::{AddProfileData, RemoveProfileData, UpdateProfileData};
 use koloda::domain::algorithms::{CloneAlgorithmData, DeleteAlgorithmData, InsertAlgorithmData, UpdateAlgorithmData};
 use koloda::domain::cards::{
     DeleteCardData, DeleteCardsData, GetCardsParams, InsertCardData, ResetCardProgressData, UpdateCardData,
@@ -585,6 +586,50 @@ impl KolodaMobile {
         self.run_write(move |db| {
             let data: LessonResultData = from_wire(&data)?;
             Ok(repo::lessons::submit_lesson_result(db, data)?)
+        })
+        .await
+    }
+
+    pub async fn get_ai_profiles(&self) -> Result<String, MobileError> {
+        self.run(|db| to_wire(&repo::ai::get_ai_profiles(db)?)).await
+    }
+
+    // INVARIANT: the only call that returns usable secrets; only `src/host/ai-runtime.ts` calls it, per request
+    // (`docs/decisions/MOBILE-HOST.md`).
+    pub async fn get_ai_profile_secrets(&self, profile_id: String) -> Result<String, MobileError> {
+        self.run(move |db| to_wire(&repo::ai::get_ai_profile_secrets(db, &profile_id)?))
+            .await
+    }
+
+    // WHY: `run`, not `run_write`: AI profiles are device-local and capture nothing for sync.
+    pub async fn add_ai_profile(&self, data: String) -> Result<String, MobileError> {
+        self.run(move |db| {
+            let data: AddProfileData = from_wire(&data)?;
+            to_wire(&repo::ai::add_ai_profile(db, data.title, data.secrets)?)
+        })
+        .await
+    }
+
+    pub async fn update_ai_profile(&self, data: String) -> Result<String, MobileError> {
+        self.run(move |db| {
+            let data: UpdateProfileData = from_wire(&data)?;
+            to_wire(&repo::ai::update_ai_profile(
+                db,
+                &data.id,
+                data.title,
+                data.secrets,
+                data.whitelist_model_ids,
+                data.image_input_model_ids,
+                data.pdf_input_model_ids,
+            )?)
+        })
+        .await
+    }
+
+    pub async fn remove_ai_profile(&self, data: String) -> Result<(), MobileError> {
+        self.run(move |db| {
+            let data: RemoveProfileData = from_wire(&data)?;
+            Ok(repo::ai::remove_ai_profile(db, &data.id)?)
         })
         .await
     }
