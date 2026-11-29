@@ -1,0 +1,114 @@
+import type { AIModel, AIProfile, AIRuntime, ChatStreamChunk } from "@koloda/ai";
+import { resetAssistantEngineForTests } from "@koloda/assistant-react/engine";
+import { aiRuntimeAtom } from "@koloda/core-react";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { Stack } from "expo-router";
+import { renderRouter } from "expo-router/testing-library";
+import type { ReactNode } from "react";
+import { Text } from "react-native";
+import AssistantScreen from "../app/(tabs)/assistant/index";
+import ConversationRoute from "../app/conversation/[id]";
+import { AssistantHosts } from "../components/assistant-hosts";
+import { queryProviders, returning } from "./cards";
+
+const PROFILE = {
+  id: "01900000-0000-7000-8000-000000000501",
+  title: "Local",
+  secrets: { provider: "openaiCompatible", baseUrl: "https://llm.example/v1" },
+  hasSecrets: false,
+  createdAt: new Date("2026-01-01T00:00:00.000Z"),
+} as unknown as AIProfile;
+
+type Row = { id: string; title: string | null; state: unknown; createdAt: number; updatedAt?: number | null };
+export type Chat = (onChunk: (chunk: ChatStreamChunk) => void, signal: AbortSignal) => Promise<undefined>;
+
+// The conversation table as the façade keeps it: what a save writes, a read returns.
+export function conversationRows(rows = new Map<string, Row>()) {
+  return {
+    rows,
+    getConversation: jest.fn((id: string) => Promise.resolve(JSON.stringify(rows.get(id) ?? null))),
+    getConversations: jest.fn(() => Promise.resolve(JSON.stringify([...rows.values()]))),
+    setConversation: jest.fn((data: string) => {
+      const row = { createdAt: Date.now(), ...JSON.parse(data) } as Row;
+      rows.set(row.id, row);
+      return Promise.resolve(JSON.stringify(row));
+    }),
+    deleteConversation: jest.fn((id: string) => {
+      rows.delete(id);
+      return Promise.resolve();
+    }),
+  };
+}
+
+export function replying(text: string): Chat {
+  return async (onChunk) => {
+    onChunk({ kind: "text", text });
+    return undefined;
+  };
+}
+
+// A run that streams `text`, then holds until it is stopped.
+export function holding(text: string): Chat {
+  return (onChunk, signal) => {
+    onChunk({ kind: "text", text });
+    return new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(Object.assign(new Error("Aborted"), { name: "AbortError" })));
+    });
+  };
+}
+
+export type RenderOptions = {
+  chats?: Chat[];
+  profiles?: AIProfile[];
+  conversations?: ReturnType<typeof conversationRows>;
+  initialUrl?: string;
+};
+
+export async function renderAssistant({
+  chats = [],
+  profiles = [PROFILE],
+  conversations = conversationRows(),
+  initialUrl = "/assistant",
+}: RenderOptions = {}) {
+  resetAssistantEngineForTests();
+  const { store, Providers } = queryProviders({
+    getAiProfiles: returning(profiles),
+    getSettings: returning(null),
+    getConversation: conversations.getConversation,
+    getConversations: conversations.getConversations,
+    setConversation: conversations.setConversation,
+    deleteConversation: conversations.deleteConversation,
+  });
+  const queue = [...chats];
+  const chat = jest.fn<ReturnType<AIRuntime["chat"]>, Parameters<AIRuntime["chat"]>>(
+    (_profileId, _request, onChunk, signal) => {
+      const next = queue.shift();
+      if (!next) throw new Error("no chat scripted");
+      return next(onChunk, signal);
+    },
+  );
+  store.set(aiRuntimeAtom, { listModels: async () => [{ id: "model-1", name: "Model one" } as AIModel], chat });
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <Providers>
+        <AssistantHosts>{children}</AssistantHosts>
+      </Providers>
+    );
+  }
+  const view = await renderRouter(
+    {
+      _layout: () => <Stack />,
+      "assistant/index": AssistantScreen,
+      "conversation/[id]": ConversationRoute,
+      "settings/ai": () => <Text>AI settings screen</Text>,
+    },
+    { initialUrl, wrapper: Wrapper },
+  );
+  return { chat, conversations, view };
+}
+
+export async function send(prompt: string) {
+  await fireEvent.changeText(await screen.findByLabelText("Message"), prompt);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Send" })).toBeEnabled());
+  await fireEvent.press(screen.getByRole("button", { name: "Send" }));
+}

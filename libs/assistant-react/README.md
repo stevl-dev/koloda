@@ -95,12 +95,12 @@ The one exception is `upsertConversationAtom`, which the design-system app needs
 ## DOM-free entry
 
 `@koloda/assistant-react/engine` (`src/engine.ts`) is for hosts that render without a DOM.
-It exports the shell hosts, the session, conversation persistence, profile selection, delete, and the few store
-atoms a chat screen reads and writes.
+It exports the shell hosts, the session, conversation persistence, profile selection, delete, the store atoms a
+chat screen reads and writes, a message's run id, and the engine reset for a host's tests.
 Everything it loads comes from `state/`, `runs/`, `persistence/`, the root profile hooks, and
 `ui/use-delete-conversation.ts`.
 Nothing it loads may import `@koloda/ui`, the `@koloda/ai-react` root, or touch a DOM global.
-`@koloda/ai-react/profiles` is the profile reads it uses.
+`@koloda/ai-react/profiles` is the profile reads and the submit rule it uses.
 The engine closes for good on the shutdown signal, so a host that can resume passes a suspend signal instead.
 The suspend signal interrupts and saves the streaming runs and leaves the engine open.
 

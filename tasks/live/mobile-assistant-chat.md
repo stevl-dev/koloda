@@ -190,7 +190,7 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   server.
   `whatwg-fetch`, which `ollama/browser` imports, installs `fetch` only when there is none, so Expo's stays.
 
-- [ ] 5. Chat with the assistant on mobile
+- [x] 5. Chat with the assistant on mobile
   Goal: add an Assistant tab between Decks and More.
   It opens the conversation list (`mobile-ai-chat` question 3).
   The list shows conversations newest first, titled by `computeConversationTitle`, with "New conversation".
@@ -216,6 +216,16 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   They also cover opening, starting, and deleting a conversation, and a reply's markdown rendered.
   Commit: Chat with the assistant on mobile
   Depends on: 2, 3, 4
+  Note: the chat is the root route `conversation/[id]`, with `new` before the first prompt mints an id; the minted id
+  replaces the param, so the input keeps its focus.
+  Delete is in the chat's header, not on a list row; a draft deletes without asking.
+  The profile and model come from the shared cascade (item 1), so no extra fallback was written.
+  A blocked restore shows a message without the recovery screen.
+  The submit rule `useAIChatValidation` joined `@koloda/ai-react/profiles`; the engine entry gained the runs atom,
+  `getMessageRunId`, `AssistantRun`, and `resetAssistantEngineForTests`.
+  The restart test, a save restored into a fresh store, lives in `assistant-restore.test.tsx`: rendering the router
+  twice in one test file broke the tests after it.
+  The device checks add the first run of the AI packages under Hermes.
 
 - [ ] 6. Pick a conversation's model on mobile
   Goal: the chat screen's header opens a picker for the conversation's profile, model, and reasoning effort.

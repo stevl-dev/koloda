@@ -2,17 +2,21 @@
 // persistence, and profile selection every host's chat shares. Add nothing here that imports UI or a DOM global.
 export { useConversationPersistence } from "./lib/persistence/use-conversation-persistence";
 export { useConversationSaveHost } from "./lib/persistence/use-conversation-save-host";
+export { resetAssistantEngineForTests } from "./lib/runs/assistant-persistence-host";
 export type { RunController } from "./lib/runs/run-controller";
 export { useAssistantSession } from "./lib/runs/use-assistant-session";
 export { useAssistantEngineHost } from "./lib/runs/use-assistant-engine-host";
 export type { AssistantHostSignals, HostSignalSubscription } from "./lib/runs/use-assistant-engine-host";
+export { getMessageRunId } from "./lib/state/assistant-messages";
 export { setAssistantPromptInputAtom, startParamlessConversationAtom } from "./lib/state/conversation-actions";
 export {
   assistantErroredRunAtom,
   assistantIsProcessingAtom,
   assistantMessagesAtom,
   assistantPromptInputAtom,
+  assistantRunsAtom,
 } from "./lib/state/conversation-selectors";
 export { saveStatusAtom } from "./lib/state/conversation-store";
+export type { AssistantRun } from "./lib/state/conversation-types";
 export { useDeleteConversation } from "./lib/ui/use-delete-conversation";
 export { useAssistantProfileSelection } from "./lib/use-assistant-profile-selection";

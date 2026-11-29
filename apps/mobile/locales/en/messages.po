@@ -13,6 +13,119 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.blocked"
+msgstr "This conversation cannot be opened in this version of the app."
+
+#: src/components/delete-conversation.tsx
+msgid "mobile.assistant.delete"
+msgstr "Delete"
+
+#: src/components/delete-conversation.tsx
+msgid "mobile.assistant.delete.cancel"
+msgstr "Cancel"
+
+#: src/components/delete-conversation.tsx
+msgid "mobile.assistant.delete.confirm"
+msgstr "Delete"
+
+#: src/components/delete-conversation.tsx
+msgid "mobile.assistant.delete.error"
+msgstr "The conversation could not be deleted."
+
+#: src/components/delete-conversation.tsx
+msgid "mobile.assistant.delete.message"
+msgstr "Its messages are deleted from this phone. This cannot be undone."
+
+#: src/components/delete-conversation.tsx
+msgid "mobile.assistant.delete.title"
+msgstr "Delete this conversation?"
+
+#: src/components/assistant-chat.tsx
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.dismiss"
+msgstr "Dismiss"
+
+#: src/components/conversations-list.tsx
+msgid "mobile.assistant.empty"
+msgstr "No conversations yet."
+
+#: src/components/conversations-list.tsx
+msgid "mobile.assistant.error"
+msgstr "The conversations could not be loaded."
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.load-error"
+msgstr "The conversation could not be loaded."
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.missing-secrets {missingFields}"
+msgstr "This profile is missing: {missingFields}"
+
+#: src/app/conversation/[id].tsx
+#: src/components/conversations-list.tsx
+msgid "mobile.assistant.new"
+msgstr "New conversation"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.no-profiles"
+msgstr "Add an AI profile to chat with the assistant."
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.open-ai-settings"
+msgstr "Open AI settings"
+
+#: src/components/assistant-chat.tsx
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.prompt"
+msgstr "Message"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.retry"
+msgstr "Retry"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.send"
+msgstr "Send"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.status.canceled"
+msgstr "Canceled"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.status.failed"
+msgstr "Failed"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.status.interrupted"
+msgstr "Interrupted"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.status.pending"
+msgstr "Waiting for the reply…"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.status.success {seconds}"
+msgstr "Done in {seconds} s"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.stop"
+msgstr "Stop"
+
+#: src/app/(tabs)/assistant/_layout.tsx
+msgid "mobile.assistant.title"
+msgstr "Assistant"
+
+#: src/components/assistant-chat.tsx
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.try-again"
+msgstr "Try again"
+
+#: src/app/conversation/[id].tsx
+#: src/components/conversations-list.tsx
+msgid "mobile.assistant.untitled"
+msgstr "Untitled"
+
 #: src/components/boot.tsx
 msgid "mobile.boot.error"
 msgstr "The app could not open its database."
@@ -1095,6 +1208,10 @@ msgstr "Sync could not start: {message}"
 #: src/components/sync-panel.tsx
 msgid "mobile.sync.sync-now"
 msgstr "Sync now"
+
+#: src/app/(tabs)/_layout.tsx
+msgid "mobile.tabs.assistant"
+msgstr "Assistant"
 
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.decks"

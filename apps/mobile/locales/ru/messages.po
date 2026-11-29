@@ -13,6 +13,119 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.blocked"
+msgstr "Этот разговор нельзя открыть в этой версии приложения."
+
+#: src/components/delete-conversation.tsx
+msgid "mobile.assistant.delete"
+msgstr "Удалить"
+
+#: src/components/delete-conversation.tsx
+msgid "mobile.assistant.delete.cancel"
+msgstr "Отмена"
+
+#: src/components/delete-conversation.tsx
+msgid "mobile.assistant.delete.confirm"
+msgstr "Удалить"
+
+#: src/components/delete-conversation.tsx
+msgid "mobile.assistant.delete.error"
+msgstr "Не удалось удалить разговор."
+
+#: src/components/delete-conversation.tsx
+msgid "mobile.assistant.delete.message"
+msgstr "Его сообщения будут удалены с этого телефона. Это нельзя отменить."
+
+#: src/components/delete-conversation.tsx
+msgid "mobile.assistant.delete.title"
+msgstr "Удалить этот разговор?"
+
+#: src/components/assistant-chat.tsx
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.dismiss"
+msgstr "Скрыть"
+
+#: src/components/conversations-list.tsx
+msgid "mobile.assistant.empty"
+msgstr "Разговоров пока нет."
+
+#: src/components/conversations-list.tsx
+msgid "mobile.assistant.error"
+msgstr "Не удалось загрузить разговоры."
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.load-error"
+msgstr "Не удалось загрузить разговор."
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.missing-secrets {missingFields}"
+msgstr "В профиле не хватает: {missingFields}"
+
+#: src/app/conversation/[id].tsx
+#: src/components/conversations-list.tsx
+msgid "mobile.assistant.new"
+msgstr "Новый разговор"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.no-profiles"
+msgstr "Чтобы общаться с ассистентом, добавьте профиль ИИ."
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.open-ai-settings"
+msgstr "Открыть настройки ИИ"
+
+#: src/components/assistant-chat.tsx
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.prompt"
+msgstr "Сообщение"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.retry"
+msgstr "Повторить"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.send"
+msgstr "Отправить"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.status.canceled"
+msgstr "Отменено"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.status.failed"
+msgstr "Ошибка"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.status.interrupted"
+msgstr "Прервано"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.status.pending"
+msgstr "Ожидание ответа…"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.status.success {seconds}"
+msgstr "Готово за {seconds} с"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.stop"
+msgstr "Остановить"
+
+#: src/app/(tabs)/assistant/_layout.tsx
+msgid "mobile.assistant.title"
+msgstr "Ассистент"
+
+#: src/components/assistant-chat.tsx
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.try-again"
+msgstr "Повторить"
+
+#: src/app/conversation/[id].tsx
+#: src/components/conversations-list.tsx
+msgid "mobile.assistant.untitled"
+msgstr "Без названия"
+
 #: src/components/boot.tsx
 msgid "mobile.boot.error"
 msgstr "Приложению не удалось открыть базу данных."
@@ -1095,6 +1208,10 @@ msgstr "Не удалось запустить синхронизацию: {mess
 #: src/components/sync-panel.tsx
 msgid "mobile.sync.sync-now"
 msgstr "Синхронизировать"
+
+#: src/app/(tabs)/_layout.tsx
+msgid "mobile.tabs.assistant"
+msgstr "Ассистент"
 
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.decks"

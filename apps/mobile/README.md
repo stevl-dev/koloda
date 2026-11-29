@@ -96,7 +96,7 @@ A library moves to a new phone by joining its sync space.
 Run on each platform after a change to the app.
 
 - [ ] The app boots to the Lessons tab.
-- [ ] The Lessons, Decks, More, and Settings tabs each open, and Settings → Sync opens and returns to Settings.
+- [ ] The Lessons, Decks, Assistant, More, and Settings tabs each open, and Settings → Sync opens and returns to Settings.
   More lists Presets and Templates; each opens its list, and back returns to More.
 - [ ] In a lesson, a revealed card shows four grades, each with an interval.
 - [ ] A fresh install opens on the Lessons tab, which says there are no decks yet and points to the Decks tab and sync:
@@ -258,6 +258,21 @@ Run on each platform after a change to the app.
 - [ ] On a profile, Models lists the provider's models; with All, the checkboxes are disabled.
   Choosing Selected, checking two models, and saving keeps only those; reopening shows them checked.
   With the network off, the list says it could not load and Try again loads it once the network is back.
+- [ ] The first run of the AI packages under Hermes: add a profile for a provider with a key, and for Ollama or
+  LM Studio on the network; each one's Models lists its models.
+- [ ] The Assistant tab on a fresh install says there are no conversations; "New conversation" with no profile
+  says so, and "Open AI settings" opens Settings → AI.
+- [ ] With a profile, send a prompt: the reply streams in as rendered markdown, the input clears, and the keyboard
+  covers neither the input nor the last message.
+  Back lists the conversation by its prompt, newest first.
+- [ ] Stop during a reply keeps its text and says Canceled; Retry streams it again.
+- [ ] With the network off, a prompt fails with its error and Failed; Dismiss hides the error, and Retry with the
+  network back streams the reply.
+- [ ] Send the app to the background during a reply; on return the reply says Interrupted with its text so far,
+  and a new prompt streams.
+  Force-quit and reopen: the conversation opens with its messages.
+- [ ] Delete in a conversation's header asks first; Cancel keeps it, and Delete returns to the list without it.
+  A new conversation with no prompt sent is deleted without asking.
 - [ ] Under Findings: the cold start to the Lessons tab in a release build, and a feel verdict for the phone.
 - [ ] On Android, under Findings: the swipe frame rate in the performance monitor.
 - [ ] After a fresh install, Settings → Sync shows the engine's status (not in a space), not an error.

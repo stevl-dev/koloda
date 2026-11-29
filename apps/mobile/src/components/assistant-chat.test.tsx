@@ -1,0 +1,88 @@
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { Alert } from "react-native";
+import { conversationRows, holding, renderAssistant, replying, send } from "../test/assistant";
+import type { Chat } from "../test/assistant";
+
+describe("AssistantChat", () => {
+  it("sends a prompt and shows the reply with its markdown rendered", async () => {
+    await renderAssistant({ chats: [replying("Use **spaced** repetition.")], initialUrl: "/conversation/new" });
+
+    await send("How do I learn?");
+
+    expect(await screen.findByText("How do I learn?")).toBeTruthy();
+    expect(await screen.findByText("spaced")).toBeTruthy();
+    expect(screen.queryByText(/\*\*/)).toBeNull();
+    expect(screen.getByLabelText("Message").props.value).toBe("");
+  });
+
+  it("stops a streaming run and keeps what it streamed", async () => {
+    await renderAssistant({ chats: [holding("Half an ans")], initialUrl: "/conversation/new" });
+
+    await send("Tell me");
+    await fireEvent.press(await screen.findByRole("button", { name: "Stop" }));
+
+    expect(await screen.findByText("Canceled")).toBeTruthy();
+    expect(screen.getByText("Half an ans")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
+  });
+
+  it("shows a failed run's error, and Retry runs it again", async () => {
+    const failing: Chat = () => Promise.reject(new Error("The provider is down"));
+    const { chat } = await renderAssistant({
+      chats: [failing, replying("Back again")],
+      initialUrl: "/conversation/new",
+    });
+
+    await send("Hello");
+
+    expect(await screen.findByText("Failed")).toBeTruthy();
+    expect(screen.getByRole("alert")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Back again")).toBeTruthy();
+    expect(screen.queryByText("Failed")).toBeNull();
+    expect(chat).toHaveBeenCalledTimes(2);
+  });
+
+  it("says so with no AI profile and opens the AI settings", async () => {
+    await renderAssistant({ profiles: [], initialUrl: "/conversation/new" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Open AI settings" }));
+
+    expect(await screen.findByText("AI settings screen")).toBeTruthy();
+  });
+
+  it("lists conversations in the order the library returns them", async () => {
+    const conversations = conversationRows(
+      new Map([
+        ["c2", { id: "c2", title: "Newer", state: {}, createdAt: 2 }],
+        ["c1", { id: "c1", title: null, state: {}, createdAt: 1 }],
+      ]),
+    );
+    await renderAssistant({ conversations });
+
+    await screen.findByText("Newer");
+    expect(screen.getAllByText(/^(Newer|Untitled)$/).map((title) => title.props.children)).toEqual([
+      "Newer",
+      "Untitled",
+    ]);
+  });
+
+  it("deletes a conversation after asking, and goes back to the list", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) => {
+      buttons?.find((button) => button.style === "destructive")?.onPress?.();
+    });
+    const conversations = conversationRows();
+    await renderAssistant({ chats: [replying("Bye")], conversations });
+    await fireEvent.press(await screen.findByRole("button", { name: "New conversation" }));
+    await send("Delete me");
+    await screen.findByText("Bye");
+
+    await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
+
+    expect(alert).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(conversations.deleteConversation).toHaveBeenCalledTimes(1));
+    expect(conversations.rows.size).toBe(0);
+    expect(await screen.findByText("No conversations yet.")).toBeTruthy();
+  });
+});

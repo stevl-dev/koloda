@@ -1,0 +1,49 @@
+import { assistantRunsAtom } from "@koloda/assistant-react/engine";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react";
+import { useQuery } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
+import { useAtomValue } from "jotai";
+import { useCallback } from "react";
+import { KeyboardAvoidingView, StyleSheet } from "react-native";
+import { AssistantChat, NEW_CONVERSATION } from "../../components/assistant-chat";
+import { DeleteConversation } from "../../components/delete-conversation";
+import { useMobileQueries } from "../../host/queries-context";
+
+export default function ConversationRoute() {
+  const { _ } = useLingui();
+  const router = useRouter();
+  const headerHeight = useHeaderHeight();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const conversationId = id === NEW_CONVERSATION ? undefined : id;
+  const { getConversationsQuery } = useMobileQueries();
+  const listed = useQuery(getConversationsQuery()).data?.find((conversation) => conversation.id === conversationId);
+  const hasTurns = Object.keys(useAtomValue(assistantRunsAtom)).length > 0;
+  const leave = useCallback(() => router.back(), [router]);
+
+  return (
+    // WHY: Android draws edge to edge, so the window does not resize for the keyboard; the screen pads itself.
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={styles.screen}>
+      <Stack.Screen
+        options={{
+          title: conversationId ? (listed?.title ?? _(msg`mobile.assistant.untitled`)) : _(msg`mobile.assistant.new`),
+          headerRight: conversationId
+            ? () => <DeleteConversation conversationId={conversationId} hasTurns={hasTurns} onDeleted={leave} />
+            : undefined,
+        }}
+      />
+      <AssistantChat
+        conversationId={conversationId}
+        // WHY: the same screen takes the minted id, so the input keeps its focus and the keyboard stays up.
+        onConversationIdChange={(mintedId) => router.setParams({ id: mintedId })}
+        onOpenAISettings={() => router.push("/settings/ai")}
+        onDeleted={leave}
+      />
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+});

@@ -433,7 +433,12 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         "heading": "Failed Deletion",
         "depth": 3,
-        "markdown": "### Failed Deletion\n\nIf deleting fails, the confirmation popover shows the error in place of its message.\nThe confirm button stays disabled until the popover is reopened, which resets the error.\nThe conversation itself is unchanged.\n"
+        "markdown": "### Failed Deletion\n\nIf deleting fails, the confirmation popover shows the error in place of its message.\nThe confirm button stays disabled until the popover is reopened, which resets the error.\nThe conversation itself is unchanged.\n\n"
+      },
+      {
+        "heading": "Mobile App",
+        "depth": 2,
+        "markdown": "## Mobile App\n\nThe mobile app lists conversations on its Assistant tab, most recently updated first, each by its name.\n\n- \"New conversation\" opens an empty chat; the first prompt gives it an identity, as §Creating a Conversation says.\n- A draft's name is dimmer than the name of a conversation with a turn.\n- With no conversations, the list says so.\n- Delete is in the open conversation's header.\n  It asks first once a run was submitted, as §Delete says, and then returns to the list.\n  A failed delete says so and leaves the conversation as it was.\n- The Assistant tab always opens on the list; it does not reopen the last open conversation.\n\nThe phone leaves out the working and unread indicators, each row's age, and clone.\n"
       }
     ]
   },
@@ -601,7 +606,12 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         "heading": "Concurrent Behavior",
         "depth": 2,
-        "markdown": "## Concurrent Behavior\n\nIf the user switches away from a conversation with an active run, the run continues in the background.\nUpdates still apply to the conversation that started the run, not the one now on screen.\nWhat happens to an in-flight run on delete is covered by ASSISTANT-CONVERSATION-LIST.md (§Delete).\n"
+        "markdown": "## Concurrent Behavior\n\nIf the user switches away from a conversation with an active run, the run continues in the background.\nUpdates still apply to the conversation that started the run, not the one now on screen.\nWhat happens to an in-flight run on delete is covered by ASSISTANT-CONVERSATION-LIST.md (§Delete).\n\n"
+      },
+      {
+        "heading": "Mobile App",
+        "depth": 2,
+        "markdown": "## Mobile App\n\nThe mobile app has the assistant on its Assistant tab.\nIts conversations stay on the phone, as its AI profiles do.\n\n- A run starts, streams, and ends as §Runs says; Stop cancels it.\n- A reply shows its text as rendered markdown and the run's status below it.\n- A failed, canceled, or interrupted run on the latest turn offers Retry, as §Retry says.\n- A stream error and a save error each show with Dismiss; a save error also offers Try again.\n- A new conversation takes the global AI profile state, as §Global AI Profile State says.\n- With no AI profile, the chat says so and opens Settings, AI.\n- Sending the app to the background interrupts every streaming run and saves it, as closing the app does.\n  The assistant takes a new prompt when the app returns.\n- A conversation whose restore is blocked shows a message instead of the recovery screen; it can still be deleted.\n\nThe phone leaves out:\n\n- the model picker; the profile and model come from the global AI profile state\n- tools, so the model reads no decks, proposes no cards, adds no deck, and changes no settings\n- attached files and mentions\n- app links in replies, which show as their text\n- revert, copy, message times, and the reasoning and tool rows of ASSISTANT-MESSAGES.md (§Message Display)\n- assistant settings; runs use the saved prompt template and temperature, or the built-in ones\n"
       }
     ]
   },

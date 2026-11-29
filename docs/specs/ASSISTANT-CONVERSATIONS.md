@@ -308,3 +308,27 @@ Runs that remain keep their write targets.
 If the user switches away from a conversation with an active run, the run continues in the background.
 Updates still apply to the conversation that started the run, not the one now on screen.
 What happens to an in-flight run on delete is covered by ASSISTANT-CONVERSATION-LIST.md (§Delete).
+
+## Mobile App
+
+The mobile app has the assistant on its Assistant tab.
+Its conversations stay on the phone, as its AI profiles do.
+
+- A run starts, streams, and ends as §Runs says; Stop cancels it.
+- A reply shows its text as rendered markdown and the run's status below it.
+- A failed, canceled, or interrupted run on the latest turn offers Retry, as §Retry says.
+- A stream error and a save error each show with Dismiss; a save error also offers Try again.
+- A new conversation takes the global AI profile state, as §Global AI Profile State says.
+- With no AI profile, the chat says so and opens Settings, AI.
+- Sending the app to the background interrupts every streaming run and saves it, as closing the app does.
+  The assistant takes a new prompt when the app returns.
+- A conversation whose restore is blocked shows a message instead of the recovery screen; it can still be deleted.
+
+The phone leaves out:
+
+- the model picker; the profile and model come from the global AI profile state
+- tools, so the model reads no decks, proposes no cards, adds no deck, and changes no settings
+- attached files and mentions
+- app links in replies, which show as their text
+- revert, copy, message times, and the reasoning and tool rows of ASSISTANT-MESSAGES.md (§Message Display)
+- assistant settings; runs use the saved prompt template and temperature, or the built-in ones

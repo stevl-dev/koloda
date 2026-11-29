@@ -156,3 +156,17 @@ See ASSISTANT-CONVERSATIONS.md (§Global AI Profile State).
 If deleting fails, the confirmation popover shows the error in place of its message.
 The confirm button stays disabled until the popover is reopened, which resets the error.
 The conversation itself is unchanged.
+
+## Mobile App
+
+The mobile app lists conversations on its Assistant tab, most recently updated first, each by its name.
+
+- "New conversation" opens an empty chat; the first prompt gives it an identity, as §Creating a Conversation says.
+- A draft's name is dimmer than the name of a conversation with a turn.
+- With no conversations, the list says so.
+- Delete is in the open conversation's header.
+  It asks first once a run was submitted, as §Delete says, and then returns to the list.
+  A failed delete says so and leaves the conversation as it was.
+- The Assistant tab always opens on the list; it does not reopen the last open conversation.
+
+The phone leaves out the working and unread indicators, each row's age, and clone.
