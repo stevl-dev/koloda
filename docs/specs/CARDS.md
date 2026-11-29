@@ -236,12 +236,18 @@ The mobile app browses and changes the cards of the decks it already has.
 - A deck with no cards says so.
   Pulling the list down refreshes it.
 - A search finds cards by the text their fields show, as §Table View says, ignoring case.
-- The filters are on a screen of their own, opened from the deck's cards, which say how many filters are on.
-  They filter by state, by due status, and by template, as §Table View says.
+- The filters and the sort are on a screen of their own, opened from the deck's cards.
+  The button that opens it counts the filters and the sort that are on.
+- The filters filter by state, by due status, and by template, as §Table View says.
   Within each, a card matches any chosen value; with none chosen, every card matches.
-  Reset clears them.
-- The list applies the search and the filters together, and says so when no card matches.
-  They last while the deck stays open.
+- The sort orders the list by one field position, the state, the due time, the creation time, or the update time,
+  ascending or descending.
+  Field positions are named as §Table View names its content columns, and a field sorts by the text the list shows.
+  A card with no due time or no update time sorts as the earliest.
+  Cards that tie keep their order, and with no sort chosen the list is in the order the cards were added.
+- Reset clears the filters and the sort.
+- The list applies the search and the filters together, sorted, and says so when no card matches.
+  The search, the filters, and the sort last while the deck stays open.
 - Tapping a card opens its card view.
   It shows each field with its title, a markdown field rendered as in a lesson, unlike the editor on desktop.
 - The card view shows the state, the creation time, and the update time once the content has been edited.
@@ -266,4 +272,4 @@ The mobile app browses and changes the cards of the decks it already has.
   and the filters.
   With none of them selected, the delete is not available.
   The delete asks first, and a failed one shows its error.
-- It has no table view, stack view, sorting, or column choices.
+- It has no table view, stack view, or column choices.

@@ -179,11 +179,11 @@ msgstr "Not yet due"
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.filters.open"
-msgstr "Filters"
+msgstr "Filter and sort"
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.filters.open-count {filterCount}"
-msgstr "Filters ({filterCount})"
+msgstr "Filter and sort ({filterCount})"
 
 #: src/components/card-filters.tsx
 msgid "mobile.cards.filters.overdue"
@@ -203,7 +203,7 @@ msgstr "Template"
 
 #: src/app/deck/[id]/filters.tsx
 msgid "mobile.cards.filters.title"
-msgstr "Filters"
+msgstr "Filter and sort"
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.no-match"
@@ -221,6 +221,42 @@ msgstr "Selected: {selectedCount}"
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.selection-cancel"
 msgstr "Cancel"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort"
+msgstr "Sort by"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.ascending"
+msgstr "Ascending"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.created-at"
+msgstr "Created"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.default"
+msgstr "Default order"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.descending"
+msgstr "Descending"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.direction"
+msgstr "Direction"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.due-at"
+msgstr "Due"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.state"
+msgstr "State"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.updated-at"
+msgstr "Updated"
 
 #: src/components/add-deck.tsx
 msgid "mobile.decks.add"

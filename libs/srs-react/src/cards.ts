@@ -2,3 +2,4 @@
 // screens share. Add nothing here that imports UI.
 export * from "./lib/cards/card-rules";
 export * from "./lib/cards/card-preview-reducer";
+export * from "./lib/cards/cards-table-utility";

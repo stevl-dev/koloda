@@ -12,6 +12,7 @@ import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
 import { cardMatchesFilters, countCardFilters, useCardFilters } from "./card-filters";
+import { sortCards } from "./sort-cards";
 
 export type DeckCardsProps = {
   deck: Deck;
@@ -44,8 +45,12 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
 
   const isFiltered = search.trim() !== "" || filterCount > 0;
   const now = new Date();
-  const shown = cards.data.filter(
-    (card) => cardMatchesFilters(card, filters, now) && matchesSearch(card, templateMap.get(card.templateId), search),
+  const shown = sortCards(
+    cards.data.filter(
+      (card) => cardMatchesFilters(card, filters, now) && matchesSearch(card, templateMap.get(card.templateId), search),
+    ),
+    filters.sort,
+    templateMap,
   );
   // INVARIANT: the count and the delete cover only the selected cards that match the search and filter
   // (CARDS.md §Table View); the hidden ones stay selected.
@@ -97,25 +102,21 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
         ) : (
           <ActionButton label={_(msg`mobile.cards.add`)} isDisabled={!deckTemplate.data} onPress={onAdd} />
         )}
-        <View style={styles.find}>
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder={_(msg`mobile.cards.search`)}
-            placeholderTextColor={colors.muted}
-            accessibilityLabel={_(msg`mobile.cards.search`)}
-            autoCorrect={false}
-            style={[styles.search, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
-          />
-          <ActionButton
-            label={
-              filterCount > 0
-                ? _(msg`mobile.cards.filters.open-count ${filterCount}`)
-                : _(msg`mobile.cards.filters.open`)
-            }
-            onPress={onOpenFilters}
-          />
-        </View>
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder={_(msg`mobile.cards.search`)}
+          placeholderTextColor={colors.muted}
+          accessibilityLabel={_(msg`mobile.cards.search`)}
+          autoCorrect={false}
+          style={[styles.search, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
+        />
+        <ActionButton
+          label={
+            filterCount > 0 ? _(msg`mobile.cards.filters.open-count ${filterCount}`) : _(msg`mobile.cards.filters.open`)
+          }
+          onPress={onOpenFilters}
+        />
       </View>
       <CardList
         cards={shown}
@@ -237,8 +238,7 @@ function CardRow({ card, template, isSelected, onPress, onLongPress }: CardRowPr
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   controls: { padding: 16, gap: 12 },
-  find: { flexDirection: "row", gap: 12 },
-  search: { flex: 2, minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10, fontSize: 16 },
+  search: { minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10, fontSize: 16 },
   message: { padding: 16 },
   selection: { gap: 8 },
   selectionActions: { flexDirection: "row", gap: 12 },

@@ -135,23 +135,41 @@ describe("Filtering a deck's cards", () => {
     expect(screen.getByText("No cards match.")).toBeTruthy();
   });
 
+  it("sorts the list by the chosen key and direction, counting the sort on the button", async () => {
+    await renderList();
+    const rows = () => screen.getAllByText(/^(Paris|Berlin|Rome|Madrid)$/).map((node) => node.props.children);
+
+    await fireEvent.press(within(screen.getByTestId("filters")).getByRole("radio", { name: "Front" }));
+    expect(rows()).toEqual(["Berlin", "Madrid", "Paris", "Rome"]);
+    expect(screen.getByRole("button", { name: "Filter and sort (1)" })).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("radio", { name: "Descending" }));
+    expect(rows()).toEqual(["Rome", "Paris", "Madrid", "Berlin"]);
+
+    await fireEvent.press(screen.getByRole("radio", { name: "Default order" }));
+    expect(rows()).toEqual(["Paris", "Berlin", "Rome", "Madrid"]);
+    expect(screen.queryByRole("radio", { name: "Descending" })).toBeNull();
+  });
+
   it("counts the chosen filters on the button, and Reset clears them", async () => {
     await renderList();
-    expect(screen.getByRole("button", { name: "Filters" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Filter and sort" })).toBeTruthy();
 
     await choose("Review");
     await choose("Overdue");
-    expect(screen.getByRole("button", { name: "Filters (2)" })).toBeTruthy();
+    await fireEvent.press(within(screen.getByTestId("filters")).getByRole("radio", { name: "State" }));
+    expect(screen.getByRole("button", { name: "Filter and sort (3)" })).toBeTruthy();
 
     await fireEvent.press(screen.getByRole("button", { name: "Reset" }));
-    expect(screen.getByRole("button", { name: "Filters" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Default order" }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByRole("button", { name: "Filter and sort" })).toBeTruthy();
     expect(screen.getByText("Paris")).toBeTruthy();
     expect(screen.getByText("Rome")).toBeTruthy();
   });
 });
 
-describe("The filters of an open deck", () => {
-  it("last after going back from the filter screen, and clear once the deck closes", async () => {
+describe("The filters and sort of an open deck", () => {
+  it("last with the sort after going back from the filter screen, and clear once the deck closes", async () => {
     const { Providers } = queryProviders({
       getCards: returning(CARDS),
       getTemplate,
@@ -167,16 +185,17 @@ describe("The filters of an open deck", () => {
       { initialUrl: "/", wrapper: Providers },
     );
     await act(() => router.push(`/deck/${DECK_ID}`));
-    await fireEvent.press(await screen.findByRole("button", { name: "Filters" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Filter and sort" }));
     await fireEvent.press(await screen.findByRole("checkbox", { name: "Overdue" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Due" }));
 
     await act(() => router.back());
-    expect(await screen.findByRole("button", { name: "Filters (1)" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Filter and sort (2)" })).toBeTruthy();
     expect(screen.queryByText("Paris")).toBeNull();
 
     await act(() => router.back());
     await act(() => router.push(`/deck/${DECK_ID}`));
-    expect(await screen.findByRole("button", { name: "Filters" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Filter and sort" })).toBeTruthy();
     expect(screen.getByText("Paris")).toBeTruthy();
   });
 });

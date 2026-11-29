@@ -170,12 +170,15 @@ Run on each platform after a change to the app.
   A deck with no cards says so, and pulling the list down shows a card added on desktop.
 - [ ] In a deck's cards, searching for a markdown card's words finds it in any case, and its marks find nothing.
   The keyboard covers neither the search nor the first card.
-- [ ] In a deck's cards, Filters opens a screen of states and due status.
-  Choosing Review and Learning shows only those cards once back, and the button reads "Filters (2)".
+- [ ] In a deck's cards, "Filter and sort" opens a screen of sorts, states, and due status.
+  Choosing Review and Learning shows only those cards once back, and the button reads "Filter and sort (2)".
   With a search too, a card must match both.
   "Overdue" shows the cards due by now, and "Not yet due" the rest, new cards among them.
   A deck whose cards use two templates also offers each template; a deck with one does not.
   Reset clears them all; leaving the deck and opening it again starts with no filters.
+- [ ] On "Filter and sort", sorting by the first field lists the deck's cards alphabetically, in any case, and
+  Descending reverses them; sorting by Due puts new cards first, and Default order restores the added order.
+  The sort lasts after going back to the cards and back again, and the button counts it.
 - [ ] Tapping a card opens its view: each field under its title, a markdown field rendered with its image,
   the state, and the creation time.
   A graded card also shows its due time, stability, difficulty, lapses, and its reviews oldest first.

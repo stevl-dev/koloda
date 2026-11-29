@@ -1,5 +1,5 @@
 import type { Card, Deck, Template } from "@koloda/srs";
-import { CARD_STATES, cardMatchesDueFilter } from "@koloda/srs-react/cards";
+import { CARD_STATES, cardMatchesDueFilter, getCardsTableContentColumns } from "@koloda/srs-react/cards";
 import type { CardDueFilter } from "@koloda/srs-react/cards";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -11,20 +11,24 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
+import { ChoiceGroup } from "./choice-group";
+import type { CardSort, CardSortKey } from "./sort-cards";
 
 export type CardFilters = {
   states: Card["state"][];
   due: CardDueFilter;
   templateIds: Template["id"][];
+  sort: CardSort | null;
 };
 
 export const NO_CARD_FILTERS: CardFilters = {
   states: [],
   due: { isOverdue: false, isNotDue: false },
   templateIds: [],
+  sort: null,
 };
 
-// INVARIANT: keyed by deck, so the deck's cards and its filter screen, two routes, share one deck's filters.
+// INVARIANT: keyed by deck, so the deck's cards and its filter screen, two routes, share one deck's filters and sort.
 // The deck's cards route clears its entry when it unmounts, so the filters last only while the deck stays open.
 const cardFiltersAtom = atom<Record<Deck["id"], CardFilters>>({});
 
@@ -42,8 +46,8 @@ export function useCardFilters(deckId: Deck["id"]) {
   return [filters, setFilters] as const;
 }
 
-export function countCardFilters({ states, due, templateIds }: CardFilters): number {
-  return states.length + Number(due.isOverdue) + Number(due.isNotDue) + templateIds.length;
+export function countCardFilters({ states, due, templateIds, sort }: CardFilters): number {
+  return states.length + Number(due.isOverdue) + Number(due.isNotDue) + templateIds.length + Number(sort !== null);
 }
 
 // INVARIANT: within a group any chosen value matches, and a group with none chosen lets every card through.
@@ -68,11 +72,47 @@ export function CardFiltersScreen({ deckId }: CardFiltersScreenProps) {
   const templates = useQueries({ queries: templateIds.map((id) => getTemplateQuery(id)) }).flatMap(({ data }) =>
     data ? [data] : [],
   );
+  const sortChoices: { value: string; label: string; key: CardSortKey | null }[] = [
+    { value: "", label: _(msg`mobile.cards.sort.default`), key: null },
+    ...getCardsTableContentColumns(templates).map(({ index, header }) => ({
+      value: `field:${index}`,
+      label: header,
+      key: { by: "field", index } as const,
+    })),
+    { value: "state", label: _(msg`mobile.cards.sort.state`), key: { by: "state" } },
+    { value: "dueAt", label: _(msg`mobile.cards.sort.due-at`), key: { by: "dueAt" } },
+    { value: "createdAt", label: _(msg`mobile.cards.sort.created-at`), key: { by: "createdAt" } },
+    { value: "updatedAt", label: _(msg`mobile.cards.sort.updated-at`), key: { by: "updatedAt" } },
+  ];
+  const sortValue = (sort: CardSort | null) => (!sort ? "" : sort.by === "field" ? `field:${sort.index}` : sort.by);
+  const setSortKey = (value: string) => {
+    const key = sortChoices.find((choice) => choice.value === value)?.key ?? null;
+    setFilters({ ...filters, sort: key && { ...key, isDescending: filters.sort?.isDescending ?? false } });
+  };
   const toggle = <T,>(values: T[], value: T) =>
     values.includes(value) ? values.filter((candidate) => candidate !== value) : [...values, value];
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      <ChoiceGroup
+        label={_(msg`mobile.cards.sort`)}
+        choices={sortChoices}
+        value={sortValue(filters.sort)}
+        onChange={setSortKey}
+      />
+      {filters.sort && (
+        <ChoiceGroup
+          label={_(msg`mobile.cards.sort.direction`)}
+          choices={[
+            { value: "ascending", label: _(msg`mobile.cards.sort.ascending`) },
+            { value: "descending", label: _(msg`mobile.cards.sort.descending`) },
+          ]}
+          value={filters.sort.isDescending ? "descending" : "ascending"}
+          onChange={(value) =>
+            filters.sort && setFilters({ ...filters, sort: { ...filters.sort, isDescending: value === "descending" } })
+          }
+        />
+      )}
       <Group title={_(msg`mobile.cards.filters.state`)}>
         {CARD_STATES.map(({ t }, state) => (
           <Choice

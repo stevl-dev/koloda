@@ -179,11 +179,11 @@ msgstr "Срок не наступил"
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.filters.open"
-msgstr "Фильтры"
+msgstr "Фильтры и сортировка"
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.filters.open-count {filterCount}"
-msgstr "Фильтры ({filterCount})"
+msgstr "Фильтры и сортировка ({filterCount})"
 
 #: src/components/card-filters.tsx
 msgid "mobile.cards.filters.overdue"
@@ -203,7 +203,7 @@ msgstr "Шаблон"
 
 #: src/app/deck/[id]/filters.tsx
 msgid "mobile.cards.filters.title"
-msgstr "Фильтры"
+msgstr "Фильтры и сортировка"
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.no-match"
@@ -221,6 +221,42 @@ msgstr "Выбрано: {selectedCount}"
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.selection-cancel"
 msgstr "Отмена"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort"
+msgstr "Сортировка"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.ascending"
+msgstr "По возрастанию"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.created-at"
+msgstr "Создана"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.default"
+msgstr "По умолчанию"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.descending"
+msgstr "По убыванию"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.direction"
+msgstr "Порядок"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.due-at"
+msgstr "Срок"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.state"
+msgstr "Состояние"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.sort.updated-at"
+msgstr "Изменена"
 
 #: src/components/add-deck.tsx
 msgid "mobile.decks.add"

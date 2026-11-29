@@ -140,7 +140,7 @@ Out:
   Commit: Filter a deck's cards on mobile by due status and template
   Depends on: none
 
-- [ ] 3. Sort a deck's cards on mobile
+- [x] 3. Sort a deck's cards on mobile
   Goal: the "Filter and sort" screen gets a sort group above the filters: one choice among the default order, each
   field position, state, due time, creation time, and update time, and a direction, ascending or descending.
   Field positions are labeled as desktop's content columns are: move `getCardsTableContentColumns` from
