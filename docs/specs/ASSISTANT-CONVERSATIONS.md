@@ -318,7 +318,9 @@ Its conversations stay on the phone, as its AI profiles do.
 - A reply shows its text as rendered markdown and the run's status below it.
 - A failed, canceled, or interrupted run on the latest turn offers Retry, as §Retry says.
 - A stream error and a save error each show with Dismiss; a save error also offers Try again.
-- A new conversation takes the global AI profile state, as §Global AI Profile State says.
+- The model picker is a screen of its own, opened from the chat; it shows the profile and model in use.
+  It chooses the profile, then one of its allowed models, then the reasoning effort when the model has levels.
+  The global AI profile state follows §Global AI Profile State and is kept on the phone across launches.
 - With no AI profile, the chat says so and opens Settings, AI.
 - Sending the app to the background interrupts every streaming run and saves it, as closing the app does.
   The assistant takes a new prompt when the app returns.
@@ -326,7 +328,6 @@ Its conversations stay on the phone, as its AI profiles do.
 
 The phone leaves out:
 
-- the model picker; the profile and model come from the global AI profile state
 - tools, so the model reads no decks, proposes no cards, adds no deck, and changes no settings
 - attached files and mentions
 - app links in replies, which show as their text

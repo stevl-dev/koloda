@@ -1,7 +1,7 @@
 # Mobile assistant chat
 
 Status: ready
-Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/STORAGE-BUCKETS.md, agents/ASSISTANT-MAP.md, libs/assistant-react/README.md, libs/assistant/README.md, libs/ai-react/README.md, docs/specs/AI-PROVIDERS.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md
+Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/STORAGE-BUCKETS.md, agents/ASSISTANT-MAP.md, libs/assistant-react/README.md, libs/assistant/README.md, libs/ai-react/README.md, docs/specs/AI-PROVIDERS.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/MARKDOWN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md
 Flow: local
 
 ## Intent
@@ -227,7 +227,7 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   twice in one test file broke the tests after it.
   The device checks add the first run of the AI packages under Hermes.
 
-- [ ] 6. Pick a conversation's model on mobile
+- [x] 6. Pick a conversation's model on mobile
   Goal: the chat screen's header opens a picker for the conversation's profile, model, and reasoning effort.
   It follows `docs/specs/ASSISTANT-CONVERSATIONS.md` (§AI Profile State) and `docs/specs/AI-PROVIDERS.md`
   (§Reasoning Effort).
@@ -250,5 +250,11 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   `nx run @koloda/assistant-react:test` passes.
   Commit: Pick a conversation's model on mobile
   Depends on: 5
+  Note: the picker is the screen `conversation/[id]/model`, opened from a row above the input, and is built from
+  `ChoiceGroup`s: profile, allowed model, reasoning effort.
+  The shared cascade needed no core moved: item 1 had already switched it to `@koloda/ai-react/profiles`, which gained
+  `filterProfileModelsForPicker`.
+  `setAIProfileStateStorage` lets a host replace `localStorage`; the phone keeps the record in `preferences.json` in
+  the app's documents, read with `textSync` at boot, and `docs/decisions/STORAGE-BUCKETS.md` lists it.
 
 ## Outcome

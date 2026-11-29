@@ -271,6 +271,11 @@ Run on each platform after a change to the app.
 - [ ] Send the app to the background during a reply; on return the reply says Interrupted with its text so far,
   and a new prompt streams.
   Force-quit and reopen: the conversation opens with its messages.
+- [ ] The model row above the input shows the profile and model; it opens the picker.
+  Choosing another profile picks its first allowed model; a profile with an allowlist offers only those models.
+  A model with reasoning levels offers them, and the next reply uses the chosen level; a model without them offers
+  none.
+  Back in the chat, the row shows the choice; "New conversation" starts on it, also after a force-quit.
 - [ ] Delete in a conversation's header asks first; Cancel keeps it, and Delete returns to the list without it.
   A new conversation with no prompt sent is deleted without asking.
 - [ ] Under Findings: the cold start to the Lessons tab in a release build, and a feel verdict for the phone.

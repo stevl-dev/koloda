@@ -33,6 +33,7 @@ export type AssistantChatProps = {
   conversationId: string | undefined;
   onConversationIdChange: (conversationId: string) => void;
   onOpenAISettings: () => void;
+  onOpenModelPicker: () => void;
   onDeleted: () => void;
 };
 
@@ -40,6 +41,7 @@ export function AssistantChat({
   conversationId,
   onConversationIdChange,
   onOpenAISettings,
+  onOpenModelPicker,
   onDeleted,
 }: AssistantChatProps) {
   const { _ } = useLingui();
@@ -94,6 +96,8 @@ export function AssistantChat({
       : null;
   const hasNoProfiles = !selection.areProfilesLoading && selection.profiles.length === 0;
   const missingFields = selection.missingSecretFieldLabels.join(", ");
+  const profile = selection.profiles.find((candidate) => candidate.id === selection.profileId);
+  const profileTitle = profile && (profile.title || _(msg`mobile.settings.ai.untitled`));
 
   if (isRestoring) return <ActivityIndicator style={styles.message} color={colors.muted} />;
   if (loadError) {
@@ -159,6 +163,15 @@ export function AssistantChat({
             <TextButton label={_(msg`mobile.assistant.dismiss`)} onPress={handleDismissSave} />
           </View>
         </View>
+      )}
+      {!hasNoProfiles && (
+        <Pressable accessibilityRole="button" onPress={onOpenModelPicker} style={styles.model}>
+          <Text numberOfLines={1} style={{ color: colors.link }}>
+            {profileTitle && selection.modelName
+              ? `${profileTitle} · ${selection.modelName}`
+              : _(msg`mobile.assistant.model.choose`)}
+          </Text>
+        </Pressable>
       )}
       <View style={[styles.composer, { borderColor: colors.border }]}>
         <TextInput
@@ -278,6 +291,8 @@ const styles = StyleSheet.create({
   userText: { fontSize: 16 },
   reply: { gap: 6 },
   notice: { paddingHorizontal: 16, paddingVertical: 8, gap: 4 },
+  // WHY: the row stays tall enough to tap.
+  model: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16 },
   actions: { flexDirection: "row", alignItems: "center", gap: 16 },
   composer: {
     flexDirection: "row",

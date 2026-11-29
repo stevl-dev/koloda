@@ -62,7 +62,39 @@ msgstr "The conversation could not be loaded."
 msgid "mobile.assistant.missing-secrets {missingFields}"
 msgstr "This profile is missing: {missingFields}"
 
-#: src/app/conversation/[id].tsx
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.model.choose"
+msgstr "Choose a model"
+
+#: src/components/model-picker.tsx
+msgid "mobile.assistant.model.default"
+msgstr "Default"
+
+#: src/components/model-picker.tsx
+msgid "mobile.assistant.model.error"
+msgstr "The models could not be loaded."
+
+#: src/components/model-picker.tsx
+msgid "mobile.assistant.model.model"
+msgstr "Model"
+
+#: src/components/model-picker.tsx
+msgid "mobile.assistant.model.none"
+msgstr "This profile offers no models."
+
+#: src/components/model-picker.tsx
+msgid "mobile.assistant.model.profile"
+msgstr "Profile"
+
+#: src/components/model-picker.tsx
+msgid "mobile.assistant.model.reasoning"
+msgstr "Reasoning"
+
+#: src/app/conversation/[id]/model.tsx
+msgid "mobile.assistant.model.title"
+msgstr "Model"
+
+#: src/app/conversation/[id]/index.tsx
 #: src/components/conversations-list.tsx
 msgid "mobile.assistant.new"
 msgstr "New conversation"
@@ -121,7 +153,7 @@ msgstr "Assistant"
 msgid "mobile.assistant.try-again"
 msgstr "Try again"
 
-#: src/app/conversation/[id].tsx
+#: src/app/conversation/[id]/index.tsx
 #: src/components/conversations-list.tsx
 msgid "mobile.assistant.untitled"
 msgstr "Untitled"
@@ -852,6 +884,8 @@ msgstr "Save"
 #: src/app/ai-profile/[id]/index.tsx
 #: src/components/ai-profile-fields.tsx
 #: src/components/ai-profiles-list.tsx
+#: src/components/assistant-chat.tsx
+#: src/components/model-picker.tsx
 msgid "mobile.settings.ai.untitled"
 msgstr "Untitled"
 

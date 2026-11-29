@@ -23,6 +23,7 @@
 | `window-state.json`, `ui-prefs.json` (desktop main process) | Device-local |
 | `localStorage`: `koloda-ui-prefs`, `lang`, `nav-collapsed`, `activeConversationId`, `koloda:global-ai-profile-state` | Device-local |
 | Desktop `localStorage`: `zoom-level` | Device-local |
+| Mobile `preferences.json` (`apps/mobile`, app documents): `koloda:global-ai-profile-state` | Device-local |
 | `_migrations` | Device-local |
 | Sync bookkeeping tables (`crates/koloda-sync-proto/PROTOCOL.md` §Client state) | Device-local |
 | Sync tokens (OS keyring: `sync.token.*`, `sync.pending_token.*`; on Android, Keystore-encrypted app preferences) | Device-local |

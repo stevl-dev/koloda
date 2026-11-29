@@ -62,7 +62,39 @@ msgstr "Не удалось загрузить разговор."
 msgid "mobile.assistant.missing-secrets {missingFields}"
 msgstr "В профиле не хватает: {missingFields}"
 
-#: src/app/conversation/[id].tsx
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.model.choose"
+msgstr "Выберите модель"
+
+#: src/components/model-picker.tsx
+msgid "mobile.assistant.model.default"
+msgstr "По умолчанию"
+
+#: src/components/model-picker.tsx
+msgid "mobile.assistant.model.error"
+msgstr "Не удалось загрузить модели."
+
+#: src/components/model-picker.tsx
+msgid "mobile.assistant.model.model"
+msgstr "Модель"
+
+#: src/components/model-picker.tsx
+msgid "mobile.assistant.model.none"
+msgstr "В этом профиле нет доступных моделей."
+
+#: src/components/model-picker.tsx
+msgid "mobile.assistant.model.profile"
+msgstr "Профиль"
+
+#: src/components/model-picker.tsx
+msgid "mobile.assistant.model.reasoning"
+msgstr "Рассуждение"
+
+#: src/app/conversation/[id]/model.tsx
+msgid "mobile.assistant.model.title"
+msgstr "Модель"
+
+#: src/app/conversation/[id]/index.tsx
 #: src/components/conversations-list.tsx
 msgid "mobile.assistant.new"
 msgstr "Новый разговор"
@@ -121,7 +153,7 @@ msgstr "Ассистент"
 msgid "mobile.assistant.try-again"
 msgstr "Повторить"
 
-#: src/app/conversation/[id].tsx
+#: src/app/conversation/[id]/index.tsx
 #: src/components/conversations-list.tsx
 msgid "mobile.assistant.untitled"
 msgstr "Без названия"
@@ -852,6 +884,8 @@ msgstr "Сохранить"
 #: src/app/ai-profile/[id]/index.tsx
 #: src/components/ai-profile-fields.tsx
 #: src/components/ai-profiles-list.tsx
+#: src/components/assistant-chat.tsx
+#: src/components/model-picker.tsx
 msgid "mobile.settings.ai.untitled"
 msgstr "Без названия"
 

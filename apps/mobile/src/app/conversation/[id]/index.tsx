@@ -7,9 +7,9 @@ import { useHeaderHeight } from "expo-router/react-navigation";
 import { useAtomValue } from "jotai";
 import { useCallback } from "react";
 import { KeyboardAvoidingView, StyleSheet } from "react-native";
-import { AssistantChat, NEW_CONVERSATION } from "../../components/assistant-chat";
-import { DeleteConversation } from "../../components/delete-conversation";
-import { useMobileQueries } from "../../host/queries-context";
+import { AssistantChat, NEW_CONVERSATION } from "../../../components/assistant-chat";
+import { DeleteConversation } from "../../../components/delete-conversation";
+import { useMobileQueries } from "../../../host/queries-context";
 
 export default function ConversationRoute() {
   const { _ } = useLingui();
@@ -38,6 +38,7 @@ export default function ConversationRoute() {
         // WHY: the same screen takes the minted id, so the input keeps its focus and the keyboard stays up.
         onConversationIdChange={(mintedId) => router.setParams({ id: mintedId })}
         onOpenAISettings={() => router.push("/settings/ai")}
+        onOpenModelPicker={() => router.push({ pathname: "/conversation/[id]/model", params: { id } })}
         onDeleted={leave}
       />
     </KeyboardAvoidingView>

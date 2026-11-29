@@ -21,29 +21,44 @@ const aiProfileStateStorageValidation = z.object({
   modelParameters: z.record(z.string(), z.string()),
 });
 
+export type AIProfileStateStorage = {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+  removeItem: (key: string) => void;
+};
+
+let hostStorage: AIProfileStateStorage | null = null;
+
+// INVARIANT: a host without `localStorage` (the phone) sets its storage before any chat mounts; the atom reads it
+// again on mount, so the record loads even though the module read nothing at load.
+export function setAIProfileStateStorage(storage: AIProfileStateStorage): void {
+  hostStorage = storage;
+}
+
 const rawStorageAtom = atomWithStorage<string | null>(
   "koloda:global-ai-profile-state",
   null,
   {
     getItem: (key) => {
       try {
-        return localStorage.getItem(key);
+        return (hostStorage ?? localStorage).getItem(key);
       } catch {
         return null;
       }
     },
     setItem: (key, value) => {
       try {
+        const storage = hostStorage ?? localStorage;
         if (value === null) {
-          localStorage.removeItem(key);
+          storage.removeItem(key);
         } else {
-          localStorage.setItem(key, value);
+          storage.setItem(key, value);
         }
       } catch {}
     },
     removeItem: (key) => {
       try {
-        localStorage.removeItem(key);
+        (hostStorage ?? localStorage).removeItem(key);
       } catch {}
     },
   },

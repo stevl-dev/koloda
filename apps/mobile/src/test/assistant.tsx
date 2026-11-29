@@ -1,5 +1,6 @@
 import type { AIModel, AIProfile, AIRuntime, ChatStreamChunk } from "@koloda/ai";
-import { resetAssistantEngineForTests } from "@koloda/assistant-react/engine";
+import { resetAssistantEngineForTests, setAIProfileStateStorage } from "@koloda/assistant-react/engine";
+import type { AIProfileStateStorage } from "@koloda/assistant-react/engine";
 import { aiRuntimeAtom } from "@koloda/core-react";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Stack } from "expo-router";
@@ -7,11 +8,12 @@ import { renderRouter } from "expo-router/testing-library";
 import type { ReactNode } from "react";
 import { Text } from "react-native";
 import AssistantScreen from "../app/(tabs)/assistant/index";
-import ConversationRoute from "../app/conversation/[id]";
+import ConversationRoute from "../app/conversation/[id]/index";
+import ConversationModelRoute from "../app/conversation/[id]/model";
 import { AssistantHosts } from "../components/assistant-hosts";
 import { queryProviders, returning } from "./cards";
 
-const PROFILE = {
+export const PROFILE = {
   id: "01900000-0000-7000-8000-000000000501",
   title: "Local",
   secrets: { provider: "openaiCompatible", baseUrl: "https://llm.example/v1" },
@@ -57,9 +59,21 @@ export function holding(text: string): Chat {
   };
 }
 
+// The phone's preferences file, kept in memory.
+export function memoryPreferences(): AIProfileStateStorage {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => void values.set(key, value),
+    removeItem: (key) => void values.delete(key),
+  };
+}
+
 export type RenderOptions = {
   chats?: Chat[];
   profiles?: AIProfile[];
+  models?: Record<string, AIModel[]>;
+  preferences?: AIProfileStateStorage;
   conversations?: ReturnType<typeof conversationRows>;
   initialUrl?: string;
 };
@@ -68,9 +82,12 @@ export async function renderAssistant({
   chats = [],
   profiles = [PROFILE],
   conversations = conversationRows(),
+  models = { [PROFILE.id]: [{ id: "model-1", name: "Model one" } as AIModel] },
+  preferences = memoryPreferences(),
   initialUrl = "/assistant",
 }: RenderOptions = {}) {
   resetAssistantEngineForTests();
+  setAIProfileStateStorage(preferences);
   const { store, Providers } = queryProviders({
     getAiProfiles: returning(profiles),
     getSettings: returning(null),
@@ -87,7 +104,7 @@ export async function renderAssistant({
       return next(onChunk, signal);
     },
   );
-  store.set(aiRuntimeAtom, { listModels: async () => [{ id: "model-1", name: "Model one" } as AIModel], chat });
+  store.set(aiRuntimeAtom, { listModels: async (profileId) => models[profileId] ?? [], chat });
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <Providers>
@@ -99,7 +116,8 @@ export async function renderAssistant({
     {
       _layout: () => <Stack />,
       "assistant/index": AssistantScreen,
-      "conversation/[id]": ConversationRoute,
+      "conversation/[id]/index": ConversationRoute,
+      "conversation/[id]/model": ConversationModelRoute,
       "settings/ai": () => <Text>AI settings screen</Text>,
     },
     { initialUrl, wrapper: Wrapper },
