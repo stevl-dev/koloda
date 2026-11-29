@@ -62,6 +62,9 @@ Entries are grouped under one heading per package directory.
   run, though `build-android` passed at `0b61d6ac`.
   `mobile-card-browsing` added the checks for previewing a card, the "Filter and sort" screen, its filters, and its
   sort, and changed the search check; none has run, and `build-android` has not run since `0b61d6ac`.
+  `mobile-ai-chat` added the checks for Settings → AI: the profile list, adding, editing, replacing a key, deleting,
+  the plain HTTP warning, and the model allowlist; none has run, though `build-android` passed at `3e1be8cc`.
+  It also needs a fresh native build: the façade gained the AI profile calls.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
@@ -87,9 +90,29 @@ Entries are grouped under one heading per package directory.
   Evidence: at `f49ddbd3`, `apps/mobile/README.md` (§Copies) lists the database worker and payload helpers in
   `apps/mobile/src-rust/src/lib.rs` and the sync host in `apps/mobile/src-rust/src/sync.rs`.
   At `98d0c69e`, `mobile-sync` copied every desktop sync host call but creating a space into `sync.rs`.
+  At `22ae7cd1`, `mobile-ai-chat` copied the five AI profile calls into `lib.rs`.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`, question 5
   Deferred because: it is the same question as the Repository needs-decision entry on the desktop command path.
+
+- Handoff: chat with the assistant on the phone: share the assistant engine, persist conversations, and add the chat
+  and model picker screens.
+  Evidence: at `3e1be8cc`, `tasks/archive/mobile-ai-chat.md` items 4 to 7 are unchecked, with their Goals, Constraints,
+  and Done whens written out; the phone has AI profiles and an AI runtime (`apps/mobile/src/host/ai-runtime.ts`) and
+  no assistant screen.
+  The tabs are to become Lessons, Decks, Assistant, More, and Settings, with Presets and Templates under More
+  (question 2); the conversation list opens, starts, and deletes (question 3); a failed run offers Retry (question 4).
+  The plan's gate has not run: no profile's models have loaded under Hermes yet, and items 4 to 7 wait for it.
+  Kind: handoff
+  Source: `tasks/archive/mobile-ai-chat.md`
+  Deferred because: the human archived the task after item 3.
+
+- Handoff: allow plain HTTP in mobile release builds, for a sync server or an AI server on the local network.
+  Evidence: at `3e1be8cc`, Android blocks cleartext traffic in release builds by default, and `apps/mobile/app.json`
+  does not allow it; debug builds do.
+  Kind: handoff
+  Source: `tasks/archive/mobile-ai-chat.md`, question 5
+  Deferred because: it is decided with the release-build work, for sync and AI together.
 
 - Handoff: an Android build job in CI.
   Evidence: at `f49ddbd3`, `bun run check:push` and the CI job `checks` run the mobile Jest tests, typecheck, and

@@ -1,6 +1,6 @@
 # Mobile AI chat
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/STORAGE-BUCKETS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/ASSISTANT-MAP.md, libs/ai/README.md, libs/assistant-react/README.md, libs/assistant/README.md, docs/specs/AI-PROVIDERS.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/MARKDOWN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md
 Flow: local
 
@@ -262,8 +262,37 @@ A failure there reopens the plan.
 
 ## Outcome
 
-<what shipped>
+The phone stores AI profiles and sends AI requests, and Settings → AI manages the profiles; there is no chat yet.
+The human archived the task after item 3, before the gate, so items 4 to 7 are unchecked and handed off in
+`tasks/DEFERRED.md`, with question 2's tab layout, question 3's list, and question 4's Retry carried with them.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+What shipped:
+
+- The ruling (question 1): `docs/decisions/MOBILE-HOST.md` lets a secret reach JS only when JS uses it, as AI keys
+  do for the provider request; sync tokens stay in Rust.
+  `docs/decisions/STORAGE-BUCKETS.md` and `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md` name the Keystore vault.
+- The façade's AI profile calls, copied from the desktop addon; keys go through `koloda`'s repo into the vault, and
+  the public reads keep their redaction.
+- `src/host/ai-runtime.ts`: `AIRuntime` in process, set at boot; it reads a profile's secrets per request and drops
+  the tool names the shared request always carries.
+  It installs `crypto.randomUUID` over the façade's `newId`, which `ai-sdk-ollama` needs and Hermes lacks.
+- Settings → AI: the profile list, add with any provider, edit with Replace for a stored key, delete, and the model
+  allowlist, through two new DOM-free entries, `@koloda/settings-react/ai-settings` and `@koloda/ai-react/profiles`.
+
+Deviations from the plan:
+
+- Item 1 added no host test of the JSON mapping; the AI queries are wiring over the shared `read`.
+- Item 2 drops tools instead of failing on them, since every shared request names them; its test stubs the provider
+  client, because Jest cannot evaluate the providers' dynamic `import()`.
+- Item 3 put add, edit, and models on root routes under `ai-profile/`, and the phone has no image or PDF input
+  switches.
+
+`bun run check:push` and `nx run @koloda/mobile:build-android` passed after each item, at `22ae7cd1`, `e0f822a0`,
+and `3e1be8cc`.
+Not verified on a device: no device check ran, and the gate after item 3, which is the first run of the AI packages
+under Hermes, has not run.
+The Russian strings were written by the agent and have not been read by a native speaker.
+
+Spec: docs/specs/AI-PROVIDERS.md
+Review: none
+Change rounds: 0
