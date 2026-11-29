@@ -405,6 +405,52 @@ describe("createAssistantEngine", () => {
     expect(() => dispatchChat(engine, "A", "run-after", {} as ChatStreamRequest)).toThrow(AssistantEngineClosedError);
   });
 
+  it("dispatch suspend interrupts and saves the active run, then accepts new work", async () => {
+    const streaming = new Set(["run-active"]);
+    const flushAllBounded = vi.fn(async () => undefined);
+
+    engine = createStreamingEngine(streaming);
+    engine.setPersistenceHost({
+      flushAllBounded,
+      retrySave: vi.fn(),
+      beginDelete: vi.fn(async () => ({ commit: () => {}, rollback: () => {} })),
+      isTombstoned: vi.fn(() => false),
+      dispose: vi.fn(),
+    });
+
+    const signals: AbortSignal[] = [];
+    chatStreamGenerator.mockImplementation(async (_req, _onChunk, _onToolEvent, signal) => {
+      signals.push(signal);
+      await holdUntilAborted(signal);
+      return undefined;
+    });
+
+    const activeRun = dispatchChat(engine, "A", "run-active", {} as ChatStreamRequest);
+    await Promise.resolve();
+    const interruptActiveRuns = vi.fn();
+
+    await engine.dispatch({ type: "suspend", input: { interruptActiveRuns, flushTimeoutMs: 50 } });
+    await expect(activeRun).resolves.toBeUndefined();
+
+    expect(interruptActiveRuns).toHaveBeenCalledTimes(1);
+    expect(signals[0]?.aborted).toBe(true);
+    expect(events).toContainEqual({
+      type: "runTerminated",
+      conversationId: "A",
+      runId: "run-active",
+      outcome: { status: "interrupted", reason: "app_shutdown" },
+    });
+    expect(flushAllBounded).toHaveBeenCalledWith(50);
+    expect(engine.lifecycle).toBe("running");
+
+    const nextRun = dispatchChat(engine, "A", "run-after", {} as ChatStreamRequest);
+    await Promise.resolve();
+    expect(signals).toHaveLength(2);
+    expect(signals[1]?.aborted).toBe(false);
+    dispatchCancel(engine, "A", "run-after");
+    await expect(nextRun).resolves.toBeUndefined();
+  });
+
   it("dispose cannot be followed by beginRun via dispatch executeChat", async () => {
     chatStreamGenerator.mockImplementation(async () => undefined);
 

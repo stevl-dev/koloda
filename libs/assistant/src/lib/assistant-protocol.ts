@@ -33,7 +33,8 @@ export type AssistantCommand =
   | { type: "submit"; conversationId: string; input: SubmitInput }
   | { type: "retry"; conversationId: string; input: RetryInput }
   | { type: "cancel"; conversationId: string; runId: string }
-  | { type: "shutdown"; input: ShutdownInput };
+  | { type: "shutdown"; input: ShutdownInput }
+  | { type: "suspend"; input: ShutdownInput };
 
 /** Snapshot carried on retry restart — identity only; full run records stay in the store. */
 type RunStartSnapshot = {

@@ -27,7 +27,7 @@ export function App({ children }: PropsWithChildren) {
   // WHY: Engine + persistence + shutdown listeners must outlive the AI route so
   // closing the app from another route still records `app_shutdown` / flush.
   useConversationSaveHost();
-  useAssistantEngineHost(subscribeToPageUnload);
+  useAssistantEngineHost({ subscribeShutdown: subscribeToPageUnload });
   useAssistantSettingsChanges();
   useHotkeyScope("navigation", "enable", true);
 

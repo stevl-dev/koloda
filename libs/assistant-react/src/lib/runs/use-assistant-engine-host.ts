@@ -23,6 +23,17 @@ function interruptAllStreamingRuns(store: AssistantJotaiStore): void {
   }
 }
 
+// WHY: a resumable host (a backgrounded phone) stops and saves its runs but keeps the engine open for its return.
+export function suspendAssistant(store: AssistantJotaiStore): Promise<void> {
+  return ensureAssistantEngine(store).dispatch({
+    type: "suspend",
+    input: {
+      interruptActiveRuns: () => interruptAllStreamingRuns(store),
+      flushTimeoutMs: SHUTDOWN_FLUSH_TIMEOUT_MS,
+    },
+  }) as Promise<void>;
+}
+
 export function shutdownAssistantGracefully(store: AssistantJotaiStore): Promise<void> {
   return ensureAssistantEngine(store).dispatch({
     type: "shutdown",
@@ -33,13 +44,18 @@ export function shutdownAssistantGracefully(store: AssistantJotaiStore): Promise
   }) as Promise<void>;
 }
 
-// INVARIANT: The signal means terminal shutdown; the engine accepts no run after it.
-// A host that can resume (a bfcache page, a backgrounded phone) must not fire it on suspend.
-export type ShutdownSubscription = (onShutdown: () => void) => () => void;
+export type HostSignalSubscription = (onSignal: () => void) => () => void;
+
+export type AssistantHostSignals = {
+  // INVARIANT: Shutdown is terminal; the engine accepts no run after it.
+  // A host that can resume (a bfcache page, a backgrounded phone) must not fire it when it only pauses.
+  subscribeShutdown?: HostSignalSubscription;
+  subscribeSuspend?: HostSignalSubscription;
+};
 
 /**
  * Application-shell engine host. Owns run AbortControllers, persistence
- * scheduling, and the host's shutdown signal so leaving the AI route does
+ * scheduling, and the host's shutdown and suspend signals so leaving the AI route does
  * not drop shutdown coordination or abort background runs. Mount on the app
  * shell (e.g. `App`), not the AI route.
  *
@@ -48,7 +64,7 @@ export type ShutdownSubscription = (onShutdown: () => void) => () => void;
  * `assistant-execution-port.ts`; durable-write + delete orchestration in
  * `persistence/conversation-write-adapter.ts`.
  */
-export function useAssistantEngineHost(subscribeShutdown: ShutdownSubscription): void {
+export function useAssistantEngineHost({ subscribeShutdown, subscribeSuspend }: AssistantHostSignals): void {
   const store = useStore();
   const queryClient = useQueryClient();
 
@@ -68,8 +84,7 @@ export function useAssistantEngineHost(subscribeShutdown: ShutdownSubscription):
     });
   }, []);
 
-  useEffect(() => {
-    // INVARIANT: AI-route/chat unmount must not dispose engine or persistence queues.
-    return subscribeShutdown(() => void shutdownAssistantGracefully(store));
-  }, [store, subscribeShutdown]);
+  // INVARIANT: AI-route/chat unmount must not dispose engine or persistence queues.
+  useEffect(() => subscribeShutdown?.(() => void shutdownAssistantGracefully(store)), [store, subscribeShutdown]);
+  useEffect(() => subscribeSuspend?.(() => void suspendAssistant(store)), [store, subscribeSuspend]);
 }

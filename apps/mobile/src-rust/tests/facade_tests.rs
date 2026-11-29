@@ -1029,3 +1029,33 @@ async fn an_ai_profile_lists_without_its_key_and_only_the_secrets_read_returns_i
     );
     koloda::app::secrets::set_test_secret_store(None).expect("reset store");
 }
+
+#[tokio::test]
+async fn a_conversation_saves_lists_reads_and_deletes() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mobile = KolodaMobile::new(dir.path().join("koloda.db").to_string_lossy().into_owned()).expect("open");
+    mobile.seed_db(starter_seed()).await.expect("seed");
+    let id = mobile.new_id();
+    let state = json!({ "schemaVersion": 1, "messages": [{ "id": "m1", "role": "user" }] });
+
+    mobile
+        .set_conversation(json!({ "id": id, "title": "Hello", "state": state }).to_string())
+        .await
+        .expect("set");
+    mobile
+        .set_conversation(json!({ "id": id, "title": "Hello again", "state": state }).to_string())
+        .await
+        .expect("set again");
+
+    let read: Value = serde_json::from_str(&mobile.get_conversation(id.clone()).await.expect("get")).expect("json");
+    assert_eq!(read["title"], "Hello again", "a second save replaces the first");
+    assert_eq!(read["state"], state, "the state comes back as it was saved");
+    let listed: Value = serde_json::from_str(&mobile.get_conversations().await.expect("list")).expect("json");
+    assert_eq!(listed.as_array().map(Vec::len), Some(1));
+    assert_eq!(listed[0]["id"], id.as_str());
+
+    mobile.delete_conversation(id.clone()).await.expect("delete");
+    assert_eq!(mobile.get_conversation(id).await.expect("get after delete"), "null");
+    let listed: Value = serde_json::from_str(&mobile.get_conversations().await.expect("list")).expect("json");
+    assert_eq!(listed, json!([]));
+}

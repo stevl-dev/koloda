@@ -18,7 +18,7 @@ export type AssistantEngineOptions = ConversationRuntimeCallbacks & Conversation
 
 /**
  * Public engine surface: typed {@link dispatch} is the sole execution ingress
- * for submit, retry, cancel, and shutdown. Runtime execute methods remain
+ * for submit, retry, cancel, suspend, and shutdown. Runtime execute methods remain
  * private implementation details.
  */
 export type AssistantEngine = {
@@ -169,6 +169,16 @@ export function createAssistantEngine(options: AssistantEngineOptions): Assistan
     return shutdownPromise;
   };
 
+  const suspend = async ({ interruptActiveRuns, flushTimeoutMs = SHUTDOWN_FLUSH_TIMEOUT_MS }: ShutdownInput) => {
+    // INVARIANT: Suspend is shutdown's first and last steps without the seal: a host that resumes
+    // (a backgrounded phone) stops its runs and saves them, and the engine still accepts commands after.
+    if (lifecycle !== "running") return;
+    logAssistantStructured({ conversationId: "*", commandOrEvent: "suspend" });
+    interruptActiveRuns();
+    for (const runtime of runtimes.values()) runtime.cancelAll("app_shutdown");
+    if (persistenceHost) await persistenceHost.flushAllBounded(flushTimeoutMs);
+  };
+
   const engine: AssistantEngine = {
     get lifecycle() {
       return lifecycle;
@@ -195,6 +205,8 @@ export function createAssistantEngine(options: AssistantEngineOptions): Assistan
           return cancel(command.conversationId, command.runId);
         case "shutdown":
           return shutdownGracefully(command.input);
+        case "suspend":
+          return suspend(command.input);
       }
     },
 

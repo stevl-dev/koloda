@@ -10,7 +10,7 @@ import { useEffect } from "react";
 import { ActivityIndicator, AppState, Text } from "react-native";
 import { useAppColors } from "../colors";
 import type { KolodaFacade } from "../host/facade";
-import { useMobileQueries } from "../host/queries-context";
+import { provideSharedQueries, useMobileQueries } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
 import { seedDB } from "../host/setup";
 import { createMobileAIRuntime } from "../host/ai-runtime";
@@ -27,7 +27,8 @@ export function Boot({ facade, children }: BootProps) {
   const colors = useAppColors();
   const queryClient = useQueryClient();
   const store = useStore();
-  const { getSettingsQuery } = useMobileQueries();
+  const queries = useMobileQueries();
+  const { getSettingsQuery } = queries;
   const { isSuccess, error } = useQuery({
     queryKey: ["mobile-boot"],
     queryFn: async () => {
@@ -39,6 +40,7 @@ export function Boot({ facade, children }: BootProps) {
       activateLanguage(settings.language);
       setInterfaceSettingAtoms(store, settings);
       store.set(aiRuntimeAtom, createMobileAIRuntime(facade));
+      provideSharedQueries(store, queries);
       return true;
     },
     staleTime: Infinity,

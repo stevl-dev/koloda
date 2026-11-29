@@ -6,6 +6,7 @@ import { Stack, ThemeProvider } from "expo-router";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { AssistantHosts } from "../components/assistant-hosts";
 import { Boot } from "../components/boot";
 import { useApplyColorScheme, useNavigationTheme } from "../colors";
 import { activateLanguage, deviceLanguage, useCatalogFollowsLanguage } from "../i18n";
@@ -42,7 +43,9 @@ export default function RootLayout() {
           <MobileQueriesContext.Provider value={queries}>
             <ThemeProvider value={theme}>
               <Boot facade={facade}>
-                <RootStack />
+                <AssistantHosts>
+                  <RootStack />
+                </AssistantHosts>
               </Boot>
             </ThemeProvider>
           </MobileQueriesContext.Provider>

@@ -1,4 +1,6 @@
 import type { AddAIProfileData, AIProfile, RemoveAIProfileData, UpdateAIProfileData } from "@koloda/ai";
+import { toConversationListItem } from "@koloda/app";
+import type { Conversation, DeleteConversationData, SetConversationData } from "@koloda/app";
 import { queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import type { AllowedSettings, PatchSettingsData, SetSettingsData, SettingsName } from "@koloda/settings";
@@ -80,6 +82,10 @@ export type MobileQueries = Pick<
   | "addAIProfileMutation"
   | "updateAIProfileMutation"
   | "removeAIProfileMutation"
+  | "getConversationQuery"
+  | "getConversationsQuery"
+  | "setConversationMutation"
+  | "deleteConversationMutation"
 > & {
   // WHY: native images load from files, so the phone reads a card image as a cache file path, not as bytes.
   getAttachmentFileQuery: (id: Attachment["id"]) => QueryOptions<string | null> & { queryKey: QueryKey };
@@ -215,6 +221,20 @@ export function createMobileQueries(facade: KolodaFacade, cacheDir: string): Mob
     }),
     removeAIProfileMutation: () => ({
       mutationFn: (data: RemoveAIProfileData) => call(() => facade.removeAiProfile(wireArgs(data))),
+    }),
+    getConversationQuery: (id: string) => ({
+      queryKey: queryKeys.conversations.detail(id),
+      queryFn: () => read<Conversation | null>(() => facade.getConversation(id)),
+    }),
+    getConversationsQuery: () => ({
+      queryKey: queryKeys.conversations.all(),
+      queryFn: async () => (await read<Conversation[]>(() => facade.getConversations())).map(toConversationListItem),
+    }),
+    setConversationMutation: () => ({
+      mutationFn: (data: SetConversationData) => read<Conversation>(() => facade.setConversation(wireArgs(data))),
+    }),
+    deleteConversationMutation: () => ({
+      mutationFn: (data: DeleteConversationData) => call(() => facade.deleteConversation(data.id)),
     }),
     sync: createMobileSyncQueries(facade),
     newId: () => facade.newId(),

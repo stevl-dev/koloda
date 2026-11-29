@@ -46,7 +46,7 @@ function NavItem({ to, label, icon, hasPage }: NavItemProps) {
 export function Shell() {
   // WHY: application-shell hosts, as `App` in `@koloda/app-react` mounts them.
   // `AssistantChat` throws without the engine, and saves need the save host.
-  useAssistantEngineHost(subscribeToPageUnload);
+  useAssistantEngineHost({ subscribeShutdown: subscribeToPageUnload });
   useConversationSaveHost();
 
   return (

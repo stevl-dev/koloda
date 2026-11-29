@@ -4,8 +4,8 @@ export { useConversationPersistence } from "./lib/persistence/use-conversation-p
 export { useConversationSaveHost } from "./lib/persistence/use-conversation-save-host";
 export type { RunController } from "./lib/runs/run-controller";
 export { useAssistantSession } from "./lib/runs/use-assistant-session";
-export { shutdownAssistantGracefully, useAssistantEngineHost } from "./lib/runs/use-assistant-engine-host";
-export type { ShutdownSubscription } from "./lib/runs/use-assistant-engine-host";
+export { useAssistantEngineHost } from "./lib/runs/use-assistant-engine-host";
+export type { AssistantHostSignals, HostSignalSubscription } from "./lib/runs/use-assistant-engine-host";
 export { setAssistantPromptInputAtom, startParamlessConversationAtom } from "./lib/state/conversation-actions";
 export {
   assistantErroredRunAtom,

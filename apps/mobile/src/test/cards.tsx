@@ -9,7 +9,7 @@ import type { ReactElement, ReactNode } from "react";
 import type { KolodaFacade } from "../host/facade";
 import { createMobileAIRuntime } from "../host/ai-runtime";
 import { createMobileQueries } from "../host/queries";
-import { MobileQueriesContext } from "../host/queries-context";
+import { MobileQueriesContext, provideSharedQueries } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
 import { fakeFacade } from "./fake-facade";
 
@@ -89,6 +89,7 @@ export function queryProviders(overrides: Partial<KolodaFacade>) {
   // INVARIANT: the same runtime over the same façade that boot sets, so a screen's model list reads the stubbed calls.
   store.set(aiRuntimeAtom, createMobileAIRuntime(facade));
   const queries = createMobileQueries(facade, "/cache");
+  provideSharedQueries(store, queries);
   function Providers({ children }: ProvidersProps) {
     return (
       <I18nProvider i18n={i18n}>
@@ -100,7 +101,7 @@ export function queryProviders(overrides: Partial<KolodaFacade>) {
       </I18nProvider>
     );
   }
-  return { client, Providers };
+  return { client, store, Providers };
 }
 
 export async function renderWithQueries(element: ReactElement, overrides: Partial<KolodaFacade>) {

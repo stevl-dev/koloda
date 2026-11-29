@@ -23,7 +23,7 @@ This README owns the package boundary.
 
 - Engine: `assistant-engine.ts` — `createAssistantEngine` / `AssistantEngine`.
   Lazy per-conversation runtimes;
-  typed `dispatch(command)` is the **sole execution ingress** (`submit` / `retry` / `cancel` / `shutdown`).
+  typed `dispatch(command)` is the **sole execution ingress** (`submit` / `retry` / `cancel` / `suspend` / `shutdown`).
   Runtime `executeChatRun` / `retryRun` are private.
   Non-execution lifecycle: `setPersistenceHost` / `disposeConversation` / `dispose`.
 - Protocol: `assistant-protocol.ts` — framework-free `AssistantCommand` and `AssistantEvent` contracts.
@@ -108,6 +108,10 @@ so acknowledgement waits for the joined flush:
 2. Abort all in-flight stream controllers.
 3. `flushAllBounded(SHUTDOWN_FLUSH_TIMEOUT_MS)` — best-effort durable flush within **2000 ms**;
    in-flight writes may still complete after the timeout.
+
+A host that can resume dispatches `suspend` instead (`suspendAssistant`): the phone does when the app goes to the
+background, since Android may kill it there without a further signal.
+Suspend runs steps 1 to 3 and leaves the engine running, so the next submit is accepted.
 
 Orphaned `streaming` checkpoints left on disk after a crash are normalized to
 `interrupted` / `crash_recovery` on restore (`@koloda/assistant-react`).

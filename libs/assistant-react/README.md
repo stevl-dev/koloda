@@ -82,7 +82,8 @@ App shells may import only:
   `newConversationAtom` stays internal to the recovery screen.
 - Persistence host: `useConversationSaveHost` (application shell, not the AI route)
 - Engine host: `useAssistantEngineHost`, `shutdownAssistantGracefully` (application shell)
-  The host passes its shutdown signal; DOM shells pass `subscribeToPageUnload` (`pagehide`, `beforeunload`).
+  The host passes its signals: DOM shells pass `subscribeToPageUnload` (`pagehide`, `beforeunload`) as the shutdown
+  signal, and the phone passes going to the background as the suspend signal.
 - Sample seeding: `coerceConversationState`, `upsertConversationAtom` (`apps/design-system` only, not product shells)
 
 Conversation state internals stay inside the package lib folder:
@@ -100,8 +101,8 @@ Everything it loads comes from `state/`, `runs/`, `persistence/`, the root profi
 `ui/use-delete-conversation.ts`.
 Nothing it loads may import `@koloda/ui`, the `@koloda/ai-react` root, or touch a DOM global.
 `@koloda/ai-react/profiles` is the profile reads it uses.
-The shutdown signal is the host's: the engine closes for good on it, so a host that can resume fires it only on a
-real exit.
+The engine closes for good on the shutdown signal, so a host that can resume passes a suspend signal instead.
+The suspend signal interrupts and saves the streaming runs and leaves the engine open.
 
 ## Read next
 

@@ -19,6 +19,8 @@ Card images load from cache files `koloda-mobile` writes from the attachment byt
 The engine reads secrets from a vault the host registers first: `modules/koloda-secrets`, a local Expo module in
 Kotlin over the Android Keystore, which calls Rust through the Kotlin bindings, so sync tokens never reach JS.
 AI keys live in the same vault; JS reads them only to send a provider request (`docs/decisions/MOBILE-HOST.md`).
+The assistant runs on the shared engine from `@koloda/assistant-react/engine`, mounted above every screen
+(`src/components/assistant-hosts.tsx`); going to the background stops and saves its runs.
 The vault is a UniFFI component of its own, `src-rust/vault` (crate `koloda-mobile-vault`), linked into the same
 library; the JS bindings leave it out, and `src-rust/vault/src/lib.rs` says why.
 JS takes the engine's events by calling `syncEvents` again and again, not through a callback;
@@ -310,6 +312,8 @@ Code copied from another app instead of shared:
   and deleting a template, and listing the decks that use one.
 - The AI profile calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: listing, adding, editing,
   and removing a profile, and reading its secrets.
+- The conversation calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: reading, listing, saving,
+  and deleting a conversation.
 - `src-rust/src/sync.rs`, from `apps/electron/src-rust/src/sync.rs`: the sync host, its wire shapes, its
   error codes, and every host call but creating a space.
 

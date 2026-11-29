@@ -32,6 +32,9 @@
   ],
   "references": [
     {
+      "path": "../../libs/assistant-react/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/srs-react/tsconfig.lib.json"
     },
     {

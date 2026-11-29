@@ -12,6 +12,7 @@ use koloda::domain::algorithms::{CloneAlgorithmData, DeleteAlgorithmData, Insert
 use koloda::domain::cards::{
     DeleteCardData, DeleteCardsData, GetCardsParams, InsertCardData, ResetCardProgressData, UpdateCardData,
 };
+use koloda::domain::conversations::SetConversationInput;
 use koloda::domain::decks::{DeleteDeckData, InsertDeckData, UpdateDeckData};
 use koloda::domain::lessons::{GetLessonDataParams, GetLessonsParams, LessonResultData};
 use koloda::domain::reviews::GetReviewsData;
@@ -632,5 +633,29 @@ impl KolodaMobile {
             Ok(repo::ai::remove_ai_profile(db, &data.id)?)
         })
         .await
+    }
+
+    pub async fn get_conversation(&self, id: String) -> Result<String, MobileError> {
+        self.run(move |db| to_wire(&repo::conversations::get_conversation(db, &id)?))
+            .await
+    }
+
+    pub async fn get_conversations(&self) -> Result<String, MobileError> {
+        self.run(|db| to_wire(&repo::conversations::get_conversations(db)?))
+            .await
+    }
+
+    // WHY: `run`, not `run_write`: conversations are device-local and capture nothing for sync.
+    pub async fn set_conversation(&self, data: String) -> Result<String, MobileError> {
+        self.run(move |db| {
+            let data: SetConversationInput = from_wire(&data)?;
+            to_wire(&repo::conversations::set_conversation(db, data)?)
+        })
+        .await
+    }
+
+    pub async fn delete_conversation(&self, id: String) -> Result<(), MobileError> {
+        self.run(move |db| Ok(repo::conversations::delete_conversation(db, &id)?))
+            .await
     }
 }

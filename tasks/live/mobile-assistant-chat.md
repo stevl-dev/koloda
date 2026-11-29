@@ -61,8 +61,8 @@ In:
   Desktop and web behave the same as before.
 - The More tab, with the Presets and Templates routes moved under it.
 - Façade calls for conversations, copied from the desktop addon and listed in `apps/mobile/README.md` (§Copies).
-- Mounting the shared engine host on the mobile app shell, restoring conversations, and flushing saves when the app
-  goes to the background.
+- Mounting the shared engine host on the mobile app shell, restoring conversations, and suspending the engine when
+  the app goes to the background (question 2), with the `suspend` command in `@koloda/assistant` it needs.
 - The Assistant tab: the conversation list and the chat as the Intent says.
 - The profile, model, and reasoning effort picker.
   The global choice is kept in the mobile app's preferences.
@@ -94,6 +94,11 @@ Out:
   Every gate and device check is deferred until the mobile features have shipped.
   The items assume the AI runtime works under Hermes.
   If the first run fails, the fix may touch the chat built on top of it.
+- [x] 2. What does sending the app to the background do to the assistant? — it suspends, decided 2026-11-29.
+  The engine's shutdown is terminal, and Android usually only pauses a backgrounded app.
+  Going to the background interrupts streaming runs and flushes saves, and the engine stays open, so the chat works
+  on return.
+  `@koloda/assistant` gains a `suspend` command for it.
 
 ## Plan
 
@@ -145,7 +150,7 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   `docs/specs/ALGORITHMS.md`, `docs/specs/TEMPLATES.md`, and `docs/specs/DECKS.md` named the old tabs, so they
   changed too, with the help corpus.
 
-- [ ] 3. Persist assistant conversations on mobile
+- [x] 3. Persist assistant conversations on mobile
   Goal: copy `get_conversation`, `get_conversations`, `set_conversation`, and `delete_conversation` from
   `apps/electron/src-rust/src/lib.rs` into `apps/mobile/src-rust/src/lib.rs`, as the other copied calls are.
   Regenerate the bindings (`nx run @koloda/mobile-native:bindings`).
@@ -161,6 +166,15 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   A host test covers a save, a restore into a fresh store, and the background flush interrupting a streaming run.
   Commit: Persist assistant conversations on mobile
   Depends on: 1
+  Note: going to the background suspends instead of shutting down (question 2): `@koloda/assistant` gained a
+  `suspend` command, and the shared engine host takes `subscribeShutdown` and `subscribeSuspend`.
+  Mobile passes `AppState` reaching `background`, not leaving `active`, so iOS's `inactive` does not stop runs.
+  Restore is per conversation as on desktop, when one opens, so nothing restores at startup.
+  The shared assistant hooks read `queriesAtom`; boot sets it to the mobile queries (`provideSharedQueries`).
+  `apps/mobile/tsconfig.app.json` references `@koloda/assistant-react`, as it does the other shared libs.
+  The host test covers the background suspend, through the façade's save.
+  Restoring a saved conversation is item 4's opening a conversation, since the engine binds one store per module
+  load.
 
 - [ ] 4. Chat with the assistant on mobile
   Goal: add an Assistant tab between Decks and More.

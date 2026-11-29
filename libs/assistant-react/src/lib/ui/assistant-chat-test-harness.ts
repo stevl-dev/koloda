@@ -18,7 +18,7 @@ export type UseAssistantChatTestHarnessOptions = {
  */
 export function useAssistantAppShellHosts(): void {
   useConversationSaveHost();
-  useAssistantEngineHost(subscribeToPageUnload);
+  useAssistantEngineHost({ subscribeShutdown: subscribeToPageUnload });
 }
 
 /**

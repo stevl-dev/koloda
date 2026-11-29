@@ -1,6 +1,6 @@
-import type { ShutdownSubscription } from "../runs/use-assistant-engine-host";
+import type { HostSignalSubscription } from "../runs/use-assistant-engine-host";
 
-export const subscribeToPageUnload: ShutdownSubscription = (onShutdown) => {
+export const subscribeToPageUnload: HostSignalSubscription = (onShutdown) => {
   // WORKAROUND: Browser `pagehide`/`beforeunload` are best-effort — the
   // platform does not await flush promises. Electron hosts also install a
   // main-process close handshake (`installElectronCloseCoordination`) that

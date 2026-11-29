@@ -16,7 +16,7 @@ import {
 } from "../state/conversation-store";
 import { ensureAssistantEngine } from "./assistant-engine-instance";
 import { resetAssistantEngineForTests } from "./assistant-persistence-host";
-import { shutdownAssistantGracefully } from "./use-assistant-engine-host";
+import { shutdownAssistantGracefully, suspendAssistant } from "./use-assistant-engine-host";
 import { useConversationRuns } from "./use-conversation-runs";
 
 type GetState = () => ConversationReducerState;
@@ -227,5 +227,43 @@ describe("useConversationRuns", () => {
 
     expect(harness.getState().runs["run-1"]?.status).toBe("interrupted");
     expect(harness.getState().runs["run-1"]?.reason).toBe("app_shutdown");
+  });
+
+  it("suspendAssistant interrupts streaming runs and keeps accepting runs", async () => {
+    const harness = createHarness();
+    harness.store.set(upsertConversationAtom, makeConversation("A"));
+    harness.store.set(setCurrentConversationIdAtom, "A");
+    harness.store.set(assistantConversationStateAtom, [
+      "submitTurn",
+      { runId: "run-1", text: "hello", kind: "chat-text", assistantText: "" },
+    ]);
+
+    harness.chatStreamGenerator.mockImplementation(async (_request, _onChunk, signal) => {
+      await holdUntilAborted(signal);
+    });
+
+    const { result } = renderRuns(harness);
+
+    let runPromise!: Promise<void>;
+    act(() => {
+      runPromise = result.current.executeChatRun("A", "run-1", {} as ChatStreamRequest);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      await suspendAssistant(harness.store);
+      await runPromise;
+    });
+
+    expect(harness.getState().runs["run-1"]?.status).toBe("interrupted");
+    expect(harness.getState().runs["run-1"]?.reason).toBe("app_shutdown");
+
+    harness.chatStreamGenerator.mockResolvedValue(undefined);
+    await act(async () => {
+      await result.current.executeChatRun("A", "run-2", {} as ChatStreamRequest);
+    });
+    expect(harness.chatStreamGenerator).toHaveBeenCalledTimes(2);
   });
 });
