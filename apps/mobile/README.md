@@ -175,6 +175,9 @@ Run on each platform after a change to the app.
   the state, and the creation time.
   A graded card also shows its due time, stability, difficulty, lapses, and its reviews oldest first.
   Delete the card on desktop while its view is open; after the phone syncs, the view says the card no longer exists.
+- [ ] On a card's view, Preview shows the card as a lesson would: its front, then the rest after Continue or a tap.
+  On a template that types an answer, the keyboard opens on the input, return checks it, and a wrong answer shows the
+  right one; no grades show, and back returns to the card's view with the card unchanged and no review added.
 - [ ] On a card's view, Edit opens its fields; change one and Save: the view shows the change, and desktop does after
   it syncs.
   Clearing a required field and saving shows an error under it; back discards the draft.

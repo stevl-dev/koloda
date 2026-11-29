@@ -82,7 +82,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Preview a card on mobile
+- [x] 1. Preview a card on mobile
   Goal: the card view (`apps/mobile/src/components/card-view.tsx`) gets a Preview action beside Edit.
   It opens a new route, `apps/mobile/src/app/deck/[id]/card/[cardId]/preview.tsx`, that renders the card against its
   own template as a lesson does, by `docs/specs/CARDS.md` (§Card Preview): display fields show, reveal fields show

@@ -65,14 +65,24 @@ msgstr "Edit card"
 msgid "mobile.card.lapses"
 msgstr "Lapses"
 
+#: src/components/card-preview.tsx
 #: src/components/card-view.tsx
 #: src/components/edit-card.tsx
 msgid "mobile.card.missing"
 msgstr "This card no longer exists."
 
+#: src/components/card-preview.tsx
 #: src/components/card-view.tsx
 msgid "mobile.card.no-template"
 msgstr "The card's template is missing, so its content cannot show."
+
+#: src/components/card-view.tsx
+msgid "mobile.card.preview"
+msgstr "Preview"
+
+#: src/app/deck/[id]/card/[cardId]/preview.tsx
+msgid "mobile.card.preview-title"
+msgstr "Preview"
 
 #: src/components/card-view.tsx
 msgid "mobile.card.reset"
@@ -152,6 +162,7 @@ msgstr "Due {dueAt}"
 msgid "mobile.cards.empty"
 msgstr "No cards in this deck yet."
 
+#: src/components/card-preview.tsx
 #: src/components/card-view.tsx
 #: src/components/deck-cards.tsx
 #: src/components/edit-card.tsx
@@ -278,10 +289,11 @@ msgstr "Learned today"
 msgid "mobile.lesson.back"
 msgstr "Back to lessons"
 
-#: src/lesson/lesson-card.tsx
+#: src/lesson/card-fields.tsx
 msgid "mobile.lesson.card"
 msgstr "Card; tap to show the answer"
 
+#: src/components/card-preview.tsx
 #: src/lesson/lesson-card.tsx
 msgid "mobile.lesson.continue"
 msgstr "Continue"

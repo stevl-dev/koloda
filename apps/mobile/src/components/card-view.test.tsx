@@ -18,10 +18,13 @@ function review(id: string, rating: number, createdAt: string) {
 
 describe("CardView", () => {
   it("shows an untouched card's fields, a markdown one rendered, with its state and no scheduling", async () => {
-    await renderWithQueries(<CardView deckId={DECK_ID} cardId="c1" onEdit={jest.fn()} onDeleted={jest.fn()} />, {
-      getCards: returning([card("c1", "**Paris**", "*France*")]),
-      getTemplate: returning(template()),
-    });
+    await renderWithQueries(
+      <CardView deckId={DECK_ID} cardId="c1" onPreview={jest.fn()} onEdit={jest.fn()} onDeleted={jest.fn()} />,
+      {
+        getCards: returning([card("c1", "**Paris**", "*France*")]),
+        getTemplate: returning(template()),
+      },
+    );
 
     expect(await screen.findByText("Paris")).toBeTruthy();
     expect(screen.getByText("*France*")).toBeTruthy();
@@ -37,11 +40,14 @@ describe("CardView", () => {
       review("r1", 1, "2026-01-03T09:00:00.000Z"),
       review("r2", 3, "2026-01-04T09:00:00.000Z"),
     ]);
-    await renderWithQueries(<CardView deckId={DECK_ID} cardId="c2" onEdit={jest.fn()} onDeleted={jest.fn()} />, {
-      getCards: returning([GRADED]),
-      getTemplate: returning(template()),
-      getReviews,
-    });
+    await renderWithQueries(
+      <CardView deckId={DECK_ID} cardId="c2" onPreview={jest.fn()} onEdit={jest.fn()} onDeleted={jest.fn()} />,
+      {
+        getCards: returning([GRADED]),
+        getTemplate: returning(template()),
+        getReviews,
+      },
+    );
 
     expect(await screen.findByText("Again")).toBeTruthy();
     expect(JSON.parse(getReviews.mock.calls[0][0] as string)).toEqual({
@@ -56,9 +62,12 @@ describe("CardView", () => {
   });
 
   it("says so when the card is gone from its deck", async () => {
-    await renderWithQueries(<CardView deckId={DECK_ID} cardId="c9" onEdit={jest.fn()} onDeleted={jest.fn()} />, {
-      getCards: returning([GRADED]),
-    });
+    await renderWithQueries(
+      <CardView deckId={DECK_ID} cardId="c9" onPreview={jest.fn()} onEdit={jest.fn()} onDeleted={jest.fn()} />,
+      {
+        getCards: returning([GRADED]),
+      },
+    );
 
     expect(await screen.findByText("This card no longer exists.")).toBeTruthy();
   });
@@ -68,7 +77,13 @@ describe("CardView", () => {
       const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
       const onDeleted = jest.fn();
       await renderWithQueries(
-        <CardView deckId={DECK_ID} cardId={(cardData as { id: string }).id} onEdit={jest.fn()} onDeleted={onDeleted} />,
+        <CardView
+          deckId={DECK_ID}
+          cardId={(cardData as { id: string }).id}
+          onPreview={jest.fn()}
+          onEdit={jest.fn()}
+          onDeleted={onDeleted}
+        />,
         {
           getCards: returning([cardData]),
           getTemplate: returning(template()),

@@ -16,11 +16,12 @@ import { ActionButton } from "./action-button";
 export type CardViewProps = {
   deckId: Deck["id"];
   cardId: Card["id"];
+  onPreview: () => void;
   onEdit: () => void;
   onDeleted: () => void;
 };
 
-export function CardView({ deckId, cardId, onEdit, onDeleted }: CardViewProps) {
+export function CardView({ deckId, cardId, onPreview, onEdit, onDeleted }: CardViewProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const { getCardsQuery, deleteCardMutation, resetCardProgressMutation } = useMobileQueries();
@@ -57,7 +58,10 @@ export function CardView({ deckId, cardId, onEdit, onDeleted }: CardViewProps) {
     <ScrollView contentContainerStyle={styles.content}>
       <CardContent card={card} />
       <View style={styles.actions}>
+        <ActionButton label={_(msg`mobile.card.preview`)} onPress={onPreview} />
         <ActionButton label={_(msg`mobile.card.edit`)} onPress={onEdit} />
+      </View>
+      <View style={styles.actions}>
         {/* INVARIANT: only a graded card resets, and it does not ask first (CARDS.md §Resetting Progress). */}
         {card.state > 0 && (
           <ActionButton

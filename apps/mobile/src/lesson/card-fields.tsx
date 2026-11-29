@@ -1,0 +1,57 @@
+import type { LessonContent } from "@koloda/srs-react/lesson-state";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react";
+import { Keyboard, Pressable, StyleSheet } from "react-native";
+import { CardMarkdown } from "../cards/card-markdown";
+import { TypedAnswer } from "./typed-answer";
+
+export type CardFieldsProps = {
+  content: LessonContent;
+  onSubmit: () => void;
+  onChange: (key: string, value: string) => void;
+};
+
+// INVARIANT: a lesson and a card preview both render a card's fields through this, so they show it one way
+// (CARDS.md §Card Preview).
+export function CardFields({ content, onSubmit, onChange }: CardFieldsProps) {
+  const { _ } = useLingui();
+  const { card, template, form } = content;
+  const isRevealed = form.isSubmitted;
+  const hasTypedAnswer = form.firstInputFieldId !== undefined;
+
+  return (
+    // WHY: on a card with a typed answer, a tap beside the input only closes the keyboard, so it cannot
+    // reveal the answer before the user is done typing.
+    <Pressable
+      style={styles.fields}
+      onPress={hasTypedAnswer ? Keyboard.dismiss : onSubmit}
+      accessibilityLabel={hasTypedAnswer ? undefined : _(msg`mobile.lesson.card`)}
+    >
+      {template.layout.map(({ field, operation }) => {
+        if (!field) return null;
+        const text = card.content[field.id]?.text ?? "";
+        // WHY: a markdown field has no typing input, so "type" on it reveals, as on desktop.
+        if (operation === "type" && field.type === "text") {
+          return (
+            <TypedAnswer
+              key={field.id}
+              fieldTitle={field.title}
+              value={text}
+              userValue={form.data[field.id] ?? ""}
+              isSubmitted={isRevealed}
+              isFirstInput={field.id === form.firstInputFieldId}
+              onChange={(value) => onChange(field.id, value)}
+              onSubmit={onSubmit}
+            />
+          );
+        }
+        if (operation !== "display" && !isRevealed) return null;
+        return <CardMarkdown key={field.id} text={text} />;
+      })}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  fields: { flexGrow: 1, padding: 20, gap: 16 },
+});

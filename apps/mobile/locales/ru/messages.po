@@ -65,14 +65,24 @@ msgstr "Изменение карточки"
 msgid "mobile.card.lapses"
 msgstr "Забывания"
 
+#: src/components/card-preview.tsx
 #: src/components/card-view.tsx
 #: src/components/edit-card.tsx
 msgid "mobile.card.missing"
 msgstr "Этой карточки больше нет."
 
+#: src/components/card-preview.tsx
 #: src/components/card-view.tsx
 msgid "mobile.card.no-template"
 msgstr "Шаблон карточки не найден, поэтому её содержимое не показать."
+
+#: src/components/card-view.tsx
+msgid "mobile.card.preview"
+msgstr "Просмотр"
+
+#: src/app/deck/[id]/card/[cardId]/preview.tsx
+msgid "mobile.card.preview-title"
+msgstr "Просмотр"
 
 #: src/components/card-view.tsx
 msgid "mobile.card.reset"
@@ -152,6 +162,7 @@ msgstr "К повторению {dueAt}"
 msgid "mobile.cards.empty"
 msgstr "В этой колоде пока нет карточек."
 
+#: src/components/card-preview.tsx
 #: src/components/card-view.tsx
 #: src/components/deck-cards.tsx
 #: src/components/edit-card.tsx
@@ -278,10 +289,11 @@ msgstr "Изучено сегодня"
 msgid "mobile.lesson.back"
 msgstr "К урокам"
 
-#: src/lesson/lesson-card.tsx
+#: src/lesson/card-fields.tsx
 msgid "mobile.lesson.card"
 msgstr "Карточка; нажмите, чтобы показать ответ"
 
+#: src/components/card-preview.tsx
 #: src/lesson/lesson-card.tsx
 msgid "mobile.lesson.continue"
 msgstr "Продолжить"

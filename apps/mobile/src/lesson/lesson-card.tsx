@@ -8,12 +8,11 @@ import { formatDistanceStrict } from "date-fns";
 import * as Haptics from "expo-haptics";
 import { useSetAtom } from "jotai";
 import { useCallback } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
-import { CardMarkdown } from "../cards/card-markdown";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "../colors";
+import { CardFields } from "./card-fields";
 import { SWIPE_ARROWS } from "./swipe-grades";
 import { SwipeableCard } from "./swipeable-card";
-import { TypedAnswer } from "./typed-answer";
 
 // INVARIANT: in `FSRS_GRADES` order: Again, Hard, Good, Easy.
 const GRADE_HAPTICS = [
@@ -33,9 +32,8 @@ export function LessonCard({ content }: LessonCardProps) {
   const submit = useSetAtom(submitLessonCardAtom);
   const selectGrade = useSetAtom(selectLessonGradeAtom);
   const updateForm = useSetAtom(updateLessonCardFormAtom);
-  const { card, template, form, grades } = content;
+  const { form, grades } = content;
   const isRevealed = form.isSubmitted;
-  const hasTypedAnswer = form.firstInputFieldId !== undefined;
   const grade = useCallback(
     (gradeIndex: number) => {
       void Haptics.impactAsync(GRADE_HAPTICS[gradeIndex]);
@@ -55,35 +53,7 @@ export function LessonCard({ content }: LessonCardProps) {
         style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}
         contentContainerStyle={styles.content}
       >
-        {/* WHY: on a card with a typed answer, a tap beside the input only closes the keyboard, so it cannot
-            reveal the answer before the user is done typing. */}
-        <Pressable
-          style={styles.fields}
-          onPress={hasTypedAnswer ? Keyboard.dismiss : () => submit()}
-          accessibilityLabel={hasTypedAnswer ? undefined : _(msg`mobile.lesson.card`)}
-        >
-          {template.layout.map(({ field, operation }) => {
-            if (!field) return null;
-            const text = card.content[field.id]?.text ?? "";
-            // WHY: a markdown field has no typing input, so "type" on it reveals, as on desktop.
-            if (operation === "type" && field.type === "text") {
-              return (
-                <TypedAnswer
-                  key={field.id}
-                  fieldTitle={field.title}
-                  value={text}
-                  userValue={form.data[field.id] ?? ""}
-                  isSubmitted={isRevealed}
-                  isFirstInput={field.id === form.firstInputFieldId}
-                  onChange={(value) => updateForm({ key: field.id, value })}
-                  onSubmit={() => submit()}
-                />
-              );
-            }
-            if (operation !== "display" && !isRevealed) return null;
-            return <CardMarkdown key={field.id} text={text} />;
-          })}
-        </Pressable>
+        <CardFields content={content} onSubmit={() => submit()} onChange={(key, value) => updateForm({ key, value })} />
       </SwipeableCard>
       {isRevealed ? (
         <View style={styles.grades}>
@@ -120,7 +90,6 @@ const styles = StyleSheet.create({
   card: { flex: 1, borderWidth: 1, borderRadius: 16 },
   // WHY: the content fills a short card, so a tap anywhere on it reveals.
   content: { flexGrow: 1 },
-  fields: { flexGrow: 1, padding: 20, gap: 16 },
   grades: { flexDirection: "row", gap: 8 },
   grade: { flex: 1, alignItems: "center", paddingVertical: 10, borderWidth: 1, borderRadius: 10, gap: 2 },
   interval: { fontSize: 12 },

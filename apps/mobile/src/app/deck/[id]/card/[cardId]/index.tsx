@@ -14,6 +14,7 @@ export default function CardRoute() {
       <CardView
         deckId={id}
         cardId={cardId}
+        onPreview={() => router.push({ pathname: "/deck/[id]/card/[cardId]/preview", params: { id, cardId } })}
         onEdit={() => router.push({ pathname: "/deck/[id]/card/[cardId]/edit", params: { id, cardId } })}
         onDeleted={() => router.back()}
       />
