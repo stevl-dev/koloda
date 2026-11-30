@@ -1,6 +1,6 @@
 # Mobile assistant parity
 
-Status: draft
+Status: ready
 Guides: agents/TASKS.md, agents/IMPLEMENTATION-PLAN.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/ASSISTANT-MAP.md, libs/assistant-react/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, docs/specs/ASSISTANT-SETTINGS.md
 Flow: local
 
@@ -75,12 +75,11 @@ Out:
 
 ## Open questions
 
-- [ ] Where do the assistant settings open on the phone? — open
-  Recommended: a row on Settings → AI, above the profiles, opening a screen of its own;
-  the `settings/ai` app link then reaches it too.
+- [x] Where do the assistant settings open on the phone? — a row on Settings → AI, above the profiles, opening a
+  screen of its own; the `settings/ai` app link then reaches it too.
   The desktop opens them from the chat's footer.
-- [ ] How does the phone set the temperature? — open
-  Recommended: the number field the preset editor uses (`components/number-input.tsx`), 0 to 2 in steps of 0.1.
+- [x] How does the phone set the temperature? — the number field the preset editor uses
+  (`components/number-input.tsx`), 0 to 2 in steps of 0.1.
   A slider needs a native dependency and a new native build.
 
 ## Plan
@@ -164,13 +163,14 @@ Out:
 
 - [ ] 6. Edit the assistant's settings on the phone
   Goal: the phone edits the prompt source (Default or Custom), the custom prompt, and the temperature, as
-  ASSISTANT-SETTINGS.md says, where question 1 places them and with the control question 2 chooses.
+  ASSISTANT-SETTINGS.md says, on a screen opened from a row on Settings → AI (question 1),
+  with the temperature as a number field (question 2).
   Default shows the built-in prompt, selectable but not editable; the first switch to Custom copies it in.
   Save validates with `assistantSettingsFormSchema`, saves through the phone's settings mutation, and shows a rejected
   value under its field; leaving the screen discards unsaved edits.
   Add §Mobile App to ASSISTANT-SETTINGS.md; drop "assistant settings" from what ASSISTANT-CONVERSATIONS.md
   (§Mobile App) says the phone leaves out; add the place to `docs/help/mobile/APP-MAP.md`; run `bun run gen:help`.
-  Constraints: the desktop dialog unchanged; no new native dependency unless question 2 chooses one.
+  Constraints: the desktop dialog unchanged; no new dependency.
   Done when: mobile Jest tests cover switching sources, the first switch to Custom, saving, an out-of-range
   temperature, and discarding on leave; the commands of item 1 pass; device checks added.
   Commit: Edit the assistant's settings on the phone
