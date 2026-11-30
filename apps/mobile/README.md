@@ -299,6 +299,9 @@ Run on each platform after a change to the app.
   to the conversation.
   A link to one deck opens its cards; after that deck is deleted, the same link says the deck no longer exists.
 - [ ] Ask the assistant to link to the hotkey settings: the link shows as plain text.
+- [ ] Ask "Where do I change the daily limits?": the answer names Settings → Learning on the phone, not a desktop
+  screen, and links to it.
+  Ask where presets are: the answer names More → Presets.
 - [ ] Under Findings: the cold start to the Lessons tab in a release build, and a feel verdict for the phone.
 - [ ] On Android, under Findings: the swipe frame rate in the performance monitor.
 - [ ] After a fresh install, Settings → Sync shows the engine's status (not in a space), not an error.

@@ -231,43 +231,43 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
   {
     "id": "app-map",
     "title": "App Map",
-    "summary": "Where each screen is, what it is for, and which topic covers it.",
-    "intro": "# App Map\n\nWhere each screen is, what it is for, and which topic covers it.\nEach screen names its link target, the text after `koloda:` in a link to it.\n\n",
+    "summary": "Where each screen of the mobile app is, what it is for, and which topic covers it.",
+    "intro": "# App Map\n\nWhere each screen of the mobile app is, what it is for, and which topic covers it.\nEach screen names its link target, the text after `koloda:` in a link to it.\nA tap on a link opens its screen over the chat, and Back returns to the chat.\n\n",
     "sections": [
       {
         "heading": "Navigation",
         "depth": 2,
-        "markdown": "## Navigation\n\nThe main navigation lists Dashboard, Decks, Presets, Templates, and Assistant, with Settings at the end.\nEach of these screens also has a hotkey; see HOTKEYS.md (§Navigation).\nOn a narrow window the navigation sits in a drawer.\n\n"
+        "markdown": "## Navigation\n\nThe tab bar lists Lessons, Decks, Assistant, More, and Settings.\nMore holds Presets and Templates.\nThe phone has no hotkeys and no assistant settings, so neither has a link;\nsee ASSISTANT-CONVERSATIONS.md (§Mobile App).\n\n"
       },
       {
-        "heading": "Dashboard",
+        "heading": "Lessons",
         "depth": 2,
-        "markdown": "## Dashboard\n\nThe Dashboard shows each deck's cards ready to study, and what has been studied today.\nLink: `koloda:dashboard`.\nA count starts a lesson; see LESSONS.md.\n\n"
+        "markdown": "## Lessons\n\nThe Lessons tab shows each deck's cards ready to study, and what has been studied today.\nLink: `koloda:dashboard`.\nA count starts a lesson; see LESSONS.md (§Mobile App).\n\n"
       },
       {
         "heading": "Decks",
         "depth": 2,
-        "markdown": "## Decks\n\nDecks lists the decks; opening one shows its cards and its settings.\nLink: `koloda:decks`; one deck is `koloda:deck/<id>`.\nSee DECKS.md and CARDS.md.\n\n"
+        "markdown": "## Decks\n\nThe Decks tab lists the decks; tapping one opens its cards, and Details on them opens the deck's settings.\nLink: `koloda:decks`; one deck's cards are `koloda:deck/<id>`.\nSee DECKS.md (§Mobile App) and CARDS.md (§Mobile App).\n\n"
       },
       {
         "heading": "Presets",
         "depth": 2,
-        "markdown": "## Presets\n\nPresets lists the algorithm presets, the scheduling settings decks use.\nLink: `koloda:algorithms`; one preset is `koloda:algorithm/<id>`.\nSee ALGORITHMS.md, and the Concepts topic for what each setting means.\n\n"
+        "markdown": "## Presets\n\nPresets, under More, lists the algorithm presets, the scheduling settings decks use.\nLink: `koloda:algorithms`; one preset is `koloda:algorithm/<id>`.\nSee ALGORITHMS.md (§Mobile App), and the Concepts topic for what each setting means.\n\n"
       },
       {
         "heading": "Templates",
         "depth": 2,
-        "markdown": "## Templates\n\nTemplates lists the card templates: their fields and layout.\nLink: `koloda:templates`; one template is `koloda:template/<id>`.\nSee TEMPLATES.md.\n\n"
+        "markdown": "## Templates\n\nTemplates, under More, lists the card templates: their fields and layout.\nLink: `koloda:templates`; one template is `koloda:template/<id>`.\nSee TEMPLATES.md (§Mobile App).\n\n"
       },
       {
         "heading": "Assistant",
         "depth": 2,
-        "markdown": "## Assistant\n\nThe Assistant is the AI chat, with its conversations in a list.\nLink: `koloda:assistant`.\nIts own settings, the system prompt and temperature, open from the chat; see ASSISTANT-SETTINGS.md.\nSee ASSISTANT-CONVERSATION-LIST.md and ASSISTANT-CONVERSATIONS.md.\n\n"
+        "markdown": "## Assistant\n\nThe Assistant tab lists the conversations; each opens as a chat, from which the model picker opens.\nLink: `koloda:assistant`.\nSee ASSISTANT-CONVERSATION-LIST.md (§Mobile App) and ASSISTANT-CONVERSATIONS.md (§Mobile App).\n\n"
       },
       {
         "heading": "Settings",
         "depth": 2,
-        "markdown": "## Settings\n\nSettings has these pages:\n\n- **Interface** (`koloda:settings/interface`) — language, color scheme, themes, motion, and date and time formats; see INTERFACE-SETTINGS.md.\n- **Learning** (`koloda:settings/learning`) — default preset and template, daily limits, day start, learn-ahead; see LEARNING-SETTINGS.md.\n- **Hotkeys** (`koloda:settings/hotkeys`) — keyboard shortcuts; see HOTKEYS.md.\n- **AI** (`koloda:settings/ai`) — AI provider profiles and their models; see AI-PROVIDERS.md.\n- **Sync** (`koloda:settings/sync`) — desktop app only, and in the web app its link shows as text; see SYNC.md.\n"
+        "markdown": "## Settings\n\nThe Settings tab has these pages:\n\n- **Interface** (`koloda:settings/interface`) — language, color scheme, themes, motion, and date and time formats;\n  see INTERFACE-SETTINGS.md (§Mobile App).\n- **Learning** (`koloda:settings/learning`) — default preset and template, daily limits, day start, learn-ahead;\n  see LEARNING-SETTINGS.md (§Mobile App).\n- **AI** (`koloda:settings/ai`) — the phone's own AI provider profiles and their models;\n  see AI-PROVIDERS.md (§Mobile App).\n- **Sync** (`koloda:settings/sync`) — joining a space, its status, and its devices;\n  see SYNC.md (§Platform Availability).\n"
       }
     ]
   },

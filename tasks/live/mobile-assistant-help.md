@@ -158,7 +158,7 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   `docs/specs/ASSISTANT-MESSAGES.md`, so the desktop help stays free of it; that spec now sits 1 byte under the
   16 KB limit.
 
-- [ ] 3. Describe the phone's screens in its assistant help
+- [x] 3. Describe the phone's screens in its assistant help
   Goal: `docs/help/mobile/APP-MAP.md` replaces `app-map` in the mobile corpus.
   It follows `docs/help/APP-MAP.md`'s shape: navigation (the Lessons, Decks, Assistant, More, and Settings tabs; More
   holds Presets and Templates), then each screen, its link target, and the spec that covers it, pointing at the
@@ -171,6 +171,8 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   Done when: a `libs/ai` test checks the mobile corpus's `app-map` is the phone's and the desktop corpus's is not.
   Commit: Describe the phone's screens in its assistant help
   Depends on: 1, 2
+  Note: `apps/mobile/src/components/app-links.test.ts` also checks that every target the phone's map names opens on
+  the phone, and that every screen the phone opens is named.
 
 ## Outcome
 

@@ -48,4 +48,5 @@ Settings has these pages:
 - **Learning** (`koloda:settings/learning`) — default preset and template, daily limits, day start, learn-ahead; see LEARNING-SETTINGS.md.
 - **Hotkeys** (`koloda:settings/hotkeys`) — keyboard shortcuts; see HOTKEYS.md.
 - **AI** (`koloda:settings/ai`) — AI provider profiles and their models; see AI-PROVIDERS.md.
-- **Sync** (`koloda:settings/sync`) — desktop app only, and in the web app its link shows as text; see SYNC.md.
+- **Sync** (`koloda:settings/sync`) — syncing with the user's other desktop and mobile devices;
+  the web app has no sync, so there its link shows as text; see SYNC.md.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseAppLinkTarget, replaceAppLinksWithText } from "./app-links";
 import { readHelpTopic } from "./help-corpus";
 import { DESKTOP_HELP_CORPUS } from "./help-corpus-desktop.generated";
+import { MOBILE_HELP_CORPUS } from "./help-corpus-mobile.generated";
 
 const id = "0b9e3c1a-6f2d-4e8b-9a71-3c5d2e8f1a40";
 
@@ -41,10 +42,12 @@ describe("parseAppLinkTarget", () => {
   });
 });
 
+function mapTargets(markdown: string) {
+  return [...markdown.matchAll(/`koloda:([^`]+)`/g)].map((match) => match[1].replace("<id>", id));
+}
+
 describe("app-map help topic", () => {
-  const targets = [...readHelpTopic(DESKTOP_HELP_CORPUS, "app-map").markdown.matchAll(/`koloda:([^`]+)`/g)].map(
-    (match) => match[1].replace("<id>", id),
-  );
+  const targets = mapTargets(readHelpTopic(DESKTOP_HELP_CORPUS, "app-map").markdown);
 
   it("gives the model only targets the app opens", () => {
     expect(targets.filter((target) => parseAppLinkTarget(target) === null)).toEqual([]);
@@ -52,6 +55,19 @@ describe("app-map help topic", () => {
 
   it("gives a target for every screen", () => {
     expect(SCREENS.filter((screen) => !targets.includes(screen))).toEqual([]);
+  });
+});
+
+describe("the phone's app-map help topic", () => {
+  const phoneMap = readHelpTopic(MOBILE_HELP_CORPUS, "app-map").markdown;
+
+  it("is what the mobile help serves as app-map, and the desktop help is not", () => {
+    expect(phoneMap).toMatch(/^Where each screen of the mobile app is/m);
+    expect(readHelpTopic(DESKTOP_HELP_CORPUS, "app-map").markdown).not.toBe(phoneMap);
+  });
+
+  it("gives the model only targets the app opens", () => {
+    expect(mapTargets(phoneMap).filter((target) => parseAppLinkTarget(target) === null)).toEqual([]);
   });
 });
 

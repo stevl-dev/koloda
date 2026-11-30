@@ -257,7 +257,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Settings",
         "depth": 2,
-        "markdown": "## Settings\n\nSettings has these pages:\n\n- **Interface** (`koloda:settings/interface`) — language, color scheme, themes, motion, and date and time formats; see INTERFACE-SETTINGS.md.\n- **Learning** (`koloda:settings/learning`) — default preset and template, daily limits, day start, learn-ahead; see LEARNING-SETTINGS.md.\n- **Hotkeys** (`koloda:settings/hotkeys`) — keyboard shortcuts; see HOTKEYS.md.\n- **AI** (`koloda:settings/ai`) — AI provider profiles and their models; see AI-PROVIDERS.md.\n- **Sync** (`koloda:settings/sync`) — desktop app only, and in the web app its link shows as text; see SYNC.md.\n"
+        "markdown": "## Settings\n\nSettings has these pages:\n\n- **Interface** (`koloda:settings/interface`) — language, color scheme, themes, motion, and date and time formats; see INTERFACE-SETTINGS.md.\n- **Learning** (`koloda:settings/learning`) — default preset and template, daily limits, day start, learn-ahead; see LEARNING-SETTINGS.md.\n- **Hotkeys** (`koloda:settings/hotkeys`) — keyboard shortcuts; see HOTKEYS.md.\n- **AI** (`koloda:settings/ai`) — AI provider profiles and their models; see AI-PROVIDERS.md.\n- **Sync** (`koloda:settings/sync`) — syncing with the user's other desktop and mobile devices;\n  the web app has no sync, so there its link shows as text; see SYNC.md.\n"
       }
     ]
   },
