@@ -1,6 +1,6 @@
 # Mobile assistant tools
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/ASSISTANT-MAP.md, agents/ADD-ASSISTANT-TOOL.md, libs/ai/README.md, libs/ai-react/README.md, libs/assistant-react/README.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/ASSISTANT-CARD-GENERATION.md, docs/specs/ASSISTANT-SETTINGS-CHANGES.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/decisions/CACHE-REFRESH.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/MARKDOWN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md
 Flow: local
 
@@ -87,19 +87,18 @@ Out:
 
 ## Open questions
 
-- [ ] 1. Does the phone show reasoning rows with the tool rows? — open.
-  Proposed: yes.
+- [x] 1. Does the phone show reasoning rows with the tool rows? — yes, decided 2026-11-30.
   They are the same activity list (`docs/specs/ASSISTANT-MESSAGES.md` §Message Content), and the phone leaves them
   out today only because it shows no activity.
-- [ ] 2. How does the phone lay out proposed cards? — open.
+- [x] 2. How does the phone lay out proposed cards? — as a list, decided 2026-11-30.
   Desktop shows a table with one column per template field, which does not fit a phone's width.
-  Proposed: a list of cards, each showing its fields as title and text stacked, with a checkbox per card,
+  The phone shows a list of cards, each showing its fields as title and text stacked, with a checkbox per card,
   select all above the list, and Add below it.
   Selection, status, and add rules stay as `docs/specs/ASSISTANT-CARD-GENERATION.md` says.
-- [ ] 3. Does this task teach the model the phone's screens? — open.
+- [x] 3. Does this task teach the model the phone's screens? — no, decided 2026-11-30.
   The help topics and app map describe desktop screens, so asked where a setting is, the model answers with desktop
   places, and its `koloda:` links show as text.
-  Proposed: no; `get_app_info` says the user is on the phone, and a phone app map is a handoff at Archive.
+  `get_app_info` says the user is on the phone, and a phone app map is a handoff at Archive.
 
 ## Plan
 
@@ -129,7 +128,7 @@ Item 1 lists the stripped names in one place, and items 2 and 3 each remove thei
   module, exported from a DOM-free entry of `@koloda/ai-react`; `AIToolActivity` uses them as before.
   Show the run's activity on each reply in `apps/mobile/src/components/assistant-chat.tsx`, above its text, as
   §Visibility says: label, summary, running, failed, or canceled, elapsed time, collapsed until pressed.
-  Reasoning rows follow question 1.
+  Reasoning rows show in the same list (question 1).
   The engine entry exports what the rows read from a run, if it does not already.
   Add the messages with their Russian strings.
   Update `docs/specs/ASSISTANT-CONVERSATIONS.md` (§Mobile App) and `docs/specs/ASSISTANT-DATA-ACCESS.md` for what
