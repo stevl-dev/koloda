@@ -73,6 +73,9 @@ Entries are grouped under one heading per package directory.
   `get_app_info`, thinking rows, a canceled tool row, proposed cards, and a settings change and its Undo; none has
   run, though `build-android` and a Metro bundle passed there.
   It also needs a fresh native build: the façade gained `get_card_counts`, `get_deck`, and `add_cards`.
+  At `b77ec359`, `mobile-assistant-help` added the checks for opening a link in a reply and Back, a link to a deleted
+  deck, a link to the hotkey settings, and the assistant naming the phone's places; none has run, though a Metro
+  bundle passed there.
   No profile's models have loaded under Hermes yet; `mobile-ai-chat` planned that as a gate, and
   `mobile-assistant-chat` deferred it with the rest (its question 1).
   Kind: handoff
@@ -107,21 +110,14 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/mobile-app.md`, question 5
   Deferred because: it is the same question as the Repository needs-decision entry on the desktop command path.
 
-- Handoff: bring the rest of the assistant to the phone: attachments, mentions, app links, revert, copy, message
-  times, clone, unread and working indicators, the recovery screen, and assistant settings.
+- Handoff: bring the rest of the assistant to the phone: attachments, mentions, revert, copy, message times, clone,
+  unread and working indicators, the recovery screen, and assistant settings.
   Evidence: at `a4996681`, `docs/specs/ASSISTANT-CONVERSATIONS.md` and `docs/specs/ASSISTANT-CONVERSATION-LIST.md`
   (§Mobile App) list what the phone leaves out; `mobile-assistant-tools` brought the tools.
+  At `b77ec359`, `mobile-assistant-help` brought app links.
   Kind: handoff
   Source: `tasks/archive/mobile-assistant-chat.md`
   Deferred because: `mobile-assistant-chat` brought only the chat; parity is the second task `mobile-ai-chat` named.
-
-- Handoff: teach the assistant the phone's screens: a phone app map in its help, or help that names both apps.
-  Evidence: at `a4996681`, `docs/help/APP-MAP.md` describes the desktop screens and says Sync is desktop only, so
-  asked where a setting is, the assistant on the phone answers with desktop places; its `koloda:` links show as text.
-  `get_app_info` tells the model it runs in the mobile app.
-  Kind: handoff
-  Source: `tasks/archive/mobile-assistant-tools.md`, question 3
-  Deferred because: the task brought the tools only, and a phone help is its own work.
 
 - Handoff: allow plain HTTP in mobile release builds, for a sync server or an AI server on the local network.
   Evidence: at `3e1be8cc`, Android blocks cleartext traffic in release builds by default, and `apps/mobile/app.json`
@@ -293,6 +289,14 @@ Entries are grouped under one heading per package directory.
   `mobile-settings` moved it to `libs/core-react/src/lib/atoms.ts`, so the mobile app can read it.
 
 ## Repository
+
+- Handoff: split `docs/specs/ASSISTANT-DATA-ACCESS.md` and `docs/specs/ASSISTANT-CONVERSATIONS.md` before their
+  next edit.
+  Evidence: at `b77ec359`, they are 16384 and 16383 bytes; `bun run check:docs` fails past 16384
+  (`docs/decisions/SPECS-AS-ASSISTANT-HELP.md`).
+  Kind: handoff
+  Source: `tasks/archive/mobile-assistant-help.md`
+  Deferred because: a split is a spec change of its own, and this task's edits fit.
 
 - Improvement, Later: the desktop command path restates the data command list in eight files.
   Evidence: at `99e4fdf2`, `updateTemplate` is written by hand in ten places; six of them, from

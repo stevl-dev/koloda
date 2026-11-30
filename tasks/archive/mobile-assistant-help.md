@@ -1,6 +1,6 @@
 # Mobile assistant help
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/I18N.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/DECISIONS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/ASSISTANT-CONVERSATIONS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, libs/ai/README.md, libs/assistant-react/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md
 Flow: local
 
@@ -176,8 +176,33 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
 
 ## Outcome
 
-<what shipped>
+Each app's assistant reads help about its own screens.
+On the phone it names and links the phone's places, and a `koloda:` link in a reply opens its screen.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+What shipped:
+
+- Two help corpora from one generator: desktop, shared by the web demo, without the specs' Mobile App sections,
+  and mobile, with them and with `docs/help/mobile/` topics in place of the shared ones.
+  Each is its own `@koloda/ai` entry, and each host passes its own to the executor and the chat request.
+- The phone's app map, `docs/help/mobile/APP-MAP.md`, and a fixed Sync line in the desktop map.
+- App links in the phone's replies, mapped to its routes in `apps/mobile/src/components/app-links.ts`;
+  Hotkeys and unknown targets show as text.
+- The deck screen says a deleted deck no longer exists.
+- `docs/decisions/SPECS-AS-ASSISTANT-HELP.md` rules on the two corpora.
+
+Deviations from the plan:
+
+- Item 1 dropped the pointer in `docs/specs/INTERFACE-SETTINGS.md` instead of moving it; its Mobile App section
+  already covers the scheme.
+- Item 2 put the phone's link rule in `docs/specs/ASSISTANT-CONVERSATIONS.md` (§Mobile App) only, so the desktop help
+  stays free of it, and reused the existing deck missing message.
+- Item 3 added a mobile test that the phone's map and its routes agree.
+- One self-review commit fixed `agents/ADD-ASSISTANT-TOOL.md` and dropped a dead guard in the generator.
+
+`bun run check:push` passed at `b77ec359`; `npx expo export --platform android` passed after each item.
+Not verified on a device: whether Back returns to the conversation after a link opens a tab screen.
+`docs/specs/ASSISTANT-DATA-ACCESS.md` and `docs/specs/ASSISTANT-CONVERSATIONS.md` now sit at the 16 KB help limit.
+
+Spec: docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/INTERFACE-SETTINGS.md
+Review: blocking 1 (CODE-STYLE §Change Discipline), nit 1 (CODE-STYLE §Change Discipline)
+Change rounds: 0
