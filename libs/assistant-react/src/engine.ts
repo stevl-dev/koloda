@@ -19,6 +19,7 @@ export {
 export { saveStatusAtom } from "./lib/state/conversation-store";
 export { setAIProfileStateStorage } from "./lib/state/ai-profile-state";
 export type { AIProfileStateStorage } from "./lib/state/ai-profile-state";
-export type { AssistantRun } from "./lib/state/conversation-types";
+export { isReasoningActivity } from "./lib/state/conversation-types";
+export type { AssistantRun, RunActivity } from "./lib/state/conversation-types";
 export { useDeleteConversation } from "./lib/ui/use-delete-conversation";
 export { useAssistantProfileSelection } from "./lib/use-assistant-profile-selection";

@@ -90,8 +90,8 @@ that is not a substitute for full field metadata (types, required, field ids) wh
   and the amount a lesson would pre-fill (LESSONS.md (§Default Amounts)).
   Limits and studied counts cover all decks, even for one deck.
   It also reads when the learning day starts and, without a deck, each deck's available counts.
-- It can read which app the user is in: the desktop app or the web demo.
-  On the desktop it also reads the sync status that SYNC.md (§Status) shows the user:
+- It can read which app the user is in: the desktop app, the mobile app, or the web demo.
+  In the desktop and mobile apps it also reads the sync status that SYNC.md (§Status) shows the user:
   the state, when sync last succeeded, how many changes and images wait, and why sync stopped.
   It never reads the server's address, a space or device identifier, a token, or the text of a sync error.
   In the web demo it reads only that sync is not available there; see SYNC.md (§Platform Availability).
@@ -151,7 +151,7 @@ It may call them to read data, read the app's help, create an empty deck, change
 - `change_settings` — saves new learning and interface settings; see ASSISTANT-SETTINGS-CHANGES.md.
 - `get_lessons_today` — today's lesson figures, as §Resources lists them.
   It does not start a lesson or change a limit.
-- `get_app_info` — which app this is and, on the desktop, the sync status, as §Resources lists them.
+- `get_app_info` — which app this is and, in the desktop and mobile apps, the sync status, as §Resources lists them.
   It does not start or change sync.
 - `read_help_topic` — one help topic, or one section of it with its subsections.
   The tool's description lists every topic with a one-line summary, so the model needs no call to find one.

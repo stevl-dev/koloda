@@ -55,10 +55,10 @@ Adding a tool usually touches these layers:
 | Shared executor | `libs/ai/src/lib/assistant-tool-executor.ts` | find-deck → find-template → shape |
 | Wire names | `libs/assistant-react/src/lib/runs/build-stream-request.ts` | `tools: Object.keys(ASSISTANT_TOOL_SPECS)` |
 | Stream binding | `libs/ai/src/lib/chat-stream.ts` | `bindAssistantTools`, step budget |
-| Host binders | `apps/web/src/app/ai-runtime.ts`, `apps/electron/src/ai-ipc.ts` | `AssistantToolDataSource` → executor |
+| Host binders | `apps/web/src/app/ai-runtime.ts`, `apps/electron/src/ai-ipc.ts`, `apps/mobile/src/host/ai-runtime.ts` | `AssistantToolDataSource` → executor |
 | Query cache | `libs/assistant-react/src/lib/runs/add-deck-query-invalidation.ts` | Direct-write invalidation after recorded success |
 | Run mapping | `libs/assistant-react/src/lib/state/conversation-run-tools.ts` | Special cases (`propose_cards`) |
-| Activity UI | `libs/ai-react/src/lib/ai-tool-activity.tsx` | Label, icon, compact summaries |
+| Activity UI | `libs/ai-react/src/lib/ai-tool-activity-text.ts`, `ai-tool-activity.tsx` | Label, compact summaries; icon |
 | Prompts | `libs/ai/src/lib/prompts.ts` | When the model must call the tool |
 
 Chat always advertises every name in `ASSISTANT_TOOL_SPECS`.
@@ -111,7 +111,7 @@ Reuse `resolveDeckTemplate` when the tool is deck-scoped.
 Keep this module I/O-free: call only `AssistantToolDataSource` methods, then shape.
 
 If the tool needs new reads, extend `AssistantToolDataSource` here first.
-Then bind the new methods in both hosts (next step).
+Then bind the new methods in every host (next step).
 
 ### 4. Bind host data sources
 
@@ -131,9 +131,15 @@ Shaping and budgets stay in `@koloda/ai`.
 - Recreate `executeTool` on the main side; functions do not cross IPC.
 - Forward `onToolEvent` on the existing AI stream channel.
 
-If `AssistantToolDataSource` gains a method, update both binders in the same change.
+**Mobile** — `apps/mobile/src/host/ai-runtime.ts`:
+
+- Build the executor over the UniFFI façade; a new read may first need a façade call copied from the desktop addon
+  (`apps/mobile/README.md` §Copies).
+- Attach it as `executeTool`; the request passes `onToolEvent` through, as on the web.
+
+If `AssistantToolDataSource` gains a method, update every binder in the same change.
 A binder only adapts the host's call shape.
-Logic both hosts would repeat, such as reading a default out of settings, goes in the executor.
+Logic the hosts would repeat, such as reading a default out of settings, goes in the executor.
 
 ### 5. Wire names on the chat request
 
@@ -154,8 +160,8 @@ A request that lists tools without an executor must fail fast.
 
 **Ordinary read tools**
 
-- Activity row only: add a translated label (and icon/summary if useful)
-  in `libs/ai-react/src/lib/ai-tool-activity.tsx`.
+- Activity row only: add a translated label and a summary if useful in
+  `libs/ai-react/src/lib/ai-tool-activity-text.ts`, which every host shares, and an icon in `ai-tool-activity.tsx`.
 - Unknown names already fall back to the protocol id; still add a label for shipped tools.
 - Add the label to the `libs/ai-react` catalogs per `agents/I18N.md`.
 
@@ -217,7 +223,7 @@ Minimum coverage:
 - [ ] `ASSISTANT-DATA-ACCESS.md` (+ map row if routing/invariant changed)
 - [ ] Spec entry + shaping in `assistant-tools.ts`
 - [ ] Executor branch (+ `AssistantToolDataSource` fields if needed)
-- [ ] Web and Electron host binders updated together
+- [ ] Web, Electron, and mobile host binders updated together
 - [ ] Wire names still derived from `ASSISTANT_TOOL_SPECS` (or intentional subset documented)
 - [ ] Activity label / i18n (and propose_*, direct-write, or new-UI paths if applicable)
 - [ ] Direct writes name the host methods, validate before the write, and leave undo to the existing product action
@@ -239,9 +245,10 @@ Minimum coverage:
 | Request prep | `libs/assistant-react/src/lib/runs/build-stream-request.ts` | Tool names on the wire |
 | Web host | `apps/web/src/app/ai-runtime.ts` | SQLite `AssistantToolDataSource` |
 | Electron host | `apps/electron/src/ai-ipc.ts` | NAPI binder + tool IPC events |
+| Mobile host | `apps/mobile/src/host/ai-runtime.ts` | Façade binder, in-process |
 | Query cache | `libs/assistant-react/src/lib/runs/add-deck-query-invalidation.ts` | `add_deck` success → deck query invalidation |
 | Run mapping | `libs/assistant-react/src/lib/state/conversation-run-tools.ts` | `propose_cards` → cards / write targets |
-| Activity UI | `libs/ai-react/src/lib/ai-tool-activity.tsx` | Labels, icons, summaries |
+| Activity UI | `libs/ai-react/src/lib/ai-tool-activity-text.ts`, `ai-tool-activity.tsx` | Labels and summaries; icons |
 | Prompts | `libs/ai/src/lib/prompts.ts` | Default tool-calling instructions |
 
 ## What not to do

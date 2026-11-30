@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AIToolActivity } from "./ai-tool-activity";
-import type { AIToolCallRecord } from "./ai-tool-activity";
+import type { AIToolCallRecord } from "./ai-tool-activity-text";
 
 const plural = vi.hoisted(() => vi.fn((_count: number, forms: { other: string }) => forms.other));
 

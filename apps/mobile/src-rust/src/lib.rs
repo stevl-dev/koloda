@@ -444,6 +444,10 @@ impl KolodaMobile {
         .await
     }
 
+    pub async fn get_card_counts(&self) -> Result<String, MobileError> {
+        self.run(|db| to_wire(&repo::cards::get_card_counts(db)?)).await
+    }
+
     pub async fn add_card(&self, data: String) -> Result<String, MobileError> {
         self.run_write(move |db| {
             let data: InsertCardData = from_wire(&data)?;

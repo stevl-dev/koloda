@@ -17,6 +17,8 @@ This README owns the package boundary.
 
 - Tool activity: `ai-tool-activity.tsx` — renders run activity rows (reasoning / tool calls) from `calls` props;
   markdown via an injected `renderText`.
+  Its labels, summaries, and expanded details come from `ai-tool-activity-text.ts`, which the DOM-free entry
+  `@koloda/ai-react/activity` exports for the mobile app.
 - Context usage: `ai-chat-context-usage.tsx` — token counter from `usage` / `contextLength` props.
 - AI configuration UI: `ai-model-profile-picker.tsx`
   (presentational — takes `profiles` props; does not call `useAIProfiles`),

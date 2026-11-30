@@ -25,6 +25,7 @@ import { useEffect, useMemo } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { CardMarkdown } from "../cards/card-markdown";
 import { useAppColors } from "../colors";
+import { RunActivityList } from "./run-activity";
 
 // INVARIANT: the conversation route's id while the chat has no conversation yet; the first prompt mints one.
 export const NEW_CONVERSATION = "new";
@@ -218,6 +219,7 @@ function ChatMessage({ message, run, canRetry, onRetry }: ChatMessageProps) {
 
   return (
     <View style={styles.reply}>
+      {run && <RunActivityList activity={run.toolCalls} />}
       {/* WHY: the phone does not open `koloda:` links yet, so a link shows as its text. */}
       {text !== "" && <CardMarkdown text={replaceAppLinksWithText(text)} />}
       {run && <RunStatus run={run} hasText={text !== ""} canRetry={canRetry} onRetry={() => onRetry(run.id)} />}
@@ -237,12 +239,23 @@ function RunStatus({ run, hasText, canRetry, onRetry }: RunStatusProps) {
   const colors = useAppColors();
 
   if (run.status === "streaming") {
-    return hasText ? null : <Text style={{ color: colors.muted }}>{_(msg`mobile.assistant.status.pending`)}</Text>;
+    // WHY: a running tool or thinking row already shows the turn is under way (ASSISTANT-MESSAGES.md §Message States).
+    const isActivityRunning = run.toolCalls.some((entry) => entry.status === "running");
+    return hasText || isActivityRunning ? null : (
+      <Text style={{ color: colors.muted }}>{_(msg`mobile.assistant.status.pending`)}</Text>
+    );
   }
   if (run.status === "success") {
     const seconds = run.elapsedSeconds;
-    return seconds == null ? null : (
-      <Text style={{ color: colors.muted }}>{_(msg`mobile.assistant.status.success ${seconds}`)}</Text>
+    return (
+      <>
+        {seconds != null && (
+          <Text style={{ color: colors.muted }}>{_(msg`mobile.assistant.status.success ${seconds}`)}</Text>
+        )}
+        {run.stopNote === "step_budget" && (
+          <Text style={{ color: colors.muted }}>{_(msg`mobile.assistant.status.step-budget`)}</Text>
+        )}
+      </>
     );
   }
   const labels = {

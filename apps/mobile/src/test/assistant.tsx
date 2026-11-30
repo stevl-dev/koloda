@@ -1,4 +1,4 @@
-import type { AIModel, AIProfile, AIRuntime, ChatStreamChunk } from "@koloda/ai";
+import type { AIModel, AIProfile, AIRuntime, AssistantToolEvent, ChatStreamChunk, ChatStreamRequest } from "@koloda/ai";
 import { resetAssistantEngineForTests, setAIProfileStateStorage } from "@koloda/assistant-react/engine";
 import type { AIProfileStateStorage } from "@koloda/assistant-react/engine";
 import { aiRuntimeAtom } from "@koloda/core-react";
@@ -22,7 +22,11 @@ export const PROFILE = {
 } as unknown as AIProfile;
 
 type Row = { id: string; title: string | null; state: unknown; createdAt: number; updatedAt?: number | null };
-export type Chat = (onChunk: (chunk: ChatStreamChunk) => void, signal: AbortSignal) => Promise<undefined>;
+export type Chat = (
+  onChunk: (chunk: ChatStreamChunk) => void,
+  signal: AbortSignal,
+  request: ChatStreamRequest,
+) => Promise<undefined>;
 
 // The conversation table as the façade keeps it: what a save writes, a read returns.
 export function conversationRows(rows = new Map<string, Row>()) {
@@ -45,6 +49,17 @@ export function conversationRows(rows = new Map<string, Row>()) {
 export function replying(text: string): Chat {
   return async (onChunk) => {
     onChunk({ kind: "text", text });
+    return undefined;
+  };
+}
+
+// A run that reports each tool event and chunk in order, as the provider client would.
+export function streaming(steps: Array<AssistantToolEvent | ChatStreamChunk>): Chat {
+  return async (onChunk, _signal, request) => {
+    for (const step of steps) {
+      if (step.kind === "toolCall" || step.kind === "toolResult") request.onToolEvent?.(step);
+      else onChunk(step);
+    }
     return undefined;
   };
 }
@@ -88,7 +103,7 @@ export async function renderAssistant({
 }: RenderOptions = {}) {
   resetAssistantEngineForTests();
   setAIProfileStateStorage(preferences);
-  const { store, Providers } = queryProviders({
+  const { client, store, Providers } = queryProviders({
     getAiProfiles: returning(profiles),
     getSettings: returning(null),
     getConversation: conversations.getConversation,
@@ -98,10 +113,10 @@ export async function renderAssistant({
   });
   const queue = [...chats];
   const chat = jest.fn<ReturnType<AIRuntime["chat"]>, Parameters<AIRuntime["chat"]>>(
-    (_profileId, _request, onChunk, signal) => {
+    (_profileId, request, onChunk, signal) => {
       const next = queue.shift();
       if (!next) throw new Error("no chat scripted");
-      return next(onChunk, signal);
+      return next(onChunk, signal, request);
     },
   );
   store.set(aiRuntimeAtom, { listModels: async (profileId) => models[profileId] ?? [], chat });
@@ -122,7 +137,7 @@ export async function renderAssistant({
     },
     { initialUrl, wrapper: Wrapper },
   );
-  return { chat, conversations, view };
+  return { chat, client, conversations, view };
 }
 
 export async function send(prompt: string) {

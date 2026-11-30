@@ -114,7 +114,7 @@ Until item 3, the phone's runtime keeps stripping the tools whose UI has not lan
 cannot show.
 Item 1 lists the stripped names in one place, and items 2 and 3 each remove theirs.
 
-- [ ] 1. Run the assistant's tools on mobile
+- [x] 1. Run the assistant's tools on mobile
   Goal: the phone's runs offer every tool but `propose_cards` and `change_settings`, and its replies show their
   activity.
   Copy `get_card_counts` from `apps/electron/src-rust/src/lib.rs` into `apps/mobile/src-rust/src/lib.rs`, as the
@@ -144,6 +144,11 @@ Item 1 lists the stripped names in one place, and items 2 and 3 each remove thei
   `libs/ai` tests cover the mobile app info; `nx run @koloda/ai-react:test` passes.
   Commit: Run the assistant's tools on mobile
   Depends on: none
+  Note: the labels moved to `ai-tool-activity-text.ts`, exported with `useElapsedSeconds` from the DOM-free entry
+  `@koloda/ai-react/activity`.
+  The phone's replies also show the tool step limit note, since runs can now reach it.
+  The web demo's `get_app_info` now says sync is in the desktop and mobile apps.
+  `agents/ADD-ASSISTANT-TOOL.md`, `agents/ASSISTANT-MAP.md`, and `libs/ai/README.md` name the mobile binder.
 
 - [ ] 2. Review and add proposed cards on mobile
   Goal: the phone's runs offer `propose_cards`, and a reply that proposed cards shows them for review.

@@ -310,6 +310,33 @@ async fn a_deck_lists_its_cards_and_each_card_reads_its_template() {
     assert_eq!(missing, "null", "a template the database lacks reads as null");
 }
 
+#[tokio::test]
+async fn card_counts_list_each_deck_with_its_number_of_cards() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("koloda.db");
+    let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
+    mobile.seed_db(starter_seed()).await.expect("seed");
+    let db = other_connection(&path);
+    let two = add_deck_with_cards(&db, &["uno", "dos"]);
+    let one = add_deck_with_cards(&db, &["one"]);
+
+    let counts: Value = serde_json::from_str(&mobile.get_card_counts().await.expect("counts")).expect("counts json");
+
+    let mut counts: Vec<(String, i64)> = counts
+        .as_array()
+        .expect("counts array")
+        .iter()
+        .map(|row| {
+            (
+                row["deckId"].as_str().unwrap().to_string(),
+                row["count"].as_i64().unwrap(),
+            )
+        })
+        .collect();
+    counts.sort_unstable_by_key(|(_, count)| *count);
+    assert_eq!(counts, [(one, 1), (two, 2)]);
+}
+
 // Grades a card with the given rating at the given time, as a lesson on another device would.
 fn grade(db: &Database, card_id: &str, rating: i32, reviewed_at: i64) {
     repo::lessons::submit_lesson_result(

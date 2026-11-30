@@ -21,6 +21,7 @@ Kotlin over the Android Keystore, which calls Rust through the Kotlin bindings, 
 AI keys live in the same vault; JS reads them only to send a provider request (`docs/decisions/MOBILE-HOST.md`).
 The assistant runs on the shared engine from `@koloda/assistant-react/engine`, mounted above every screen
 (`src/components/assistant-hosts.tsx`); going to the background stops and saves its runs.
+Its tools run in-process over the façade, bound in `src/host/ai-runtime.ts`.
 The vault is a UniFFI component of its own, `src-rust/vault` (crate `koloda-mobile-vault`), linked into the same
 library; the JS bindings leave it out, and `src-rust/vault/src/lib.rs` says why.
 JS takes the engine's events by calling `syncEvents` again and again, not through a callback;
@@ -278,6 +279,14 @@ Run on each platform after a change to the app.
   Back in the chat, the row shows the choice; "New conversation" starts on it, also after a force-quit.
 - [ ] Delete in a conversation's header asks first; Cancel keeps it, and Delete returns to the list without it.
   A new conversation with no prompt sent is deleted without asking.
+- [ ] The first tool call under Hermes: ask "Which decks do I have?"; a "List decks" row shows the deck count above
+  the answer, which names the decks.
+  Pressing the row shows the tool, its input, and its output; pressing it again folds it.
+- [ ] Ask the assistant to create a deck: a "Create deck" row shows its title, and the Decks tab lists it at once.
+- [ ] Ask "Does sync work?": the answer says this is the mobile app and gives the state Settings → Sync shows.
+- [ ] With a model that reasons, a Thinking row shows while it thinks and reads Thought after; pressing it shows the
+  reasoning.
+- [ ] Stop a reply while a tool row is running: the row says Canceled.
 - [ ] Under Findings: the cold start to the Lessons tab in a release build, and a feel verdict for the phone.
 - [ ] On Android, under Findings: the swipe frame rate in the performance monitor.
 - [ ] After a fresh install, Settings → Sync shows the engine's status (not in a space), not an error.
@@ -334,6 +343,8 @@ Code copied from another app instead of shared:
   and removing a profile, and reading its secrets.
 - The conversation calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: reading, listing, saving,
   and deleting a conversation.
+- The card count call in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`, which the assistant's
+  `list_decks` reads.
 - `src-rust/src/sync.rs`, from `apps/electron/src-rust/src/sync.rs`: the sync host, its wire shapes, its
   error codes, and every host call but creating a space.
 

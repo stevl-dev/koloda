@@ -492,7 +492,7 @@ describe("createAssistantToolExecutor", () => {
 
     expect(await executor("get_app_info", {})).toEqual({
       app: "web demo",
-      sync: { state: "not available", message: "Sync is in the desktop app only." },
+      sync: { state: "not available", message: "Sync is in the desktop and mobile apps only." },
     });
   });
 
@@ -552,6 +552,16 @@ describe("createAssistantToolExecutor", () => {
     );
 
     expect(await executor("get_app_info", {})).toEqual({ app: "desktop", sync });
+  });
+
+  it("get_app_info names the mobile app with its own sync state", async () => {
+    const executor = createAssistantToolExecutor(
+      makeDataSource({
+        getAppInfo: async () => ({ app: "mobile", syncStatus: syncStatus({ state: { type: "notEnrolled" } }) }),
+      }),
+    );
+
+    expect(await executor("get_app_info", {})).toEqual({ app: "mobile", sync: { state: "not set up" } });
   });
 
   it("get_app_info never passes an error stop's message, which can name the server", async () => {

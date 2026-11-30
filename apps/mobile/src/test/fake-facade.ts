@@ -20,6 +20,7 @@ export function fakeFacade(overrides: Partial<KolodaFacade> = {}): KolodaFacade 
     deleteTemplate: unexpected,
     getAiProfiles: unexpected,
     getAiProfileSecrets: unexpected,
+    getCardCounts: unexpected,
     getCards: unexpected,
     getConversation: unexpected,
     getConversations: unexpected,

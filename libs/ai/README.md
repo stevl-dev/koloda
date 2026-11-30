@@ -112,6 +112,7 @@ Do not reintroduce a module-level generator slot or optional `execution` / strea
 |------|---------|---------|
 | Electron | `apps/electron-react` `ai-runtime.ts` over IPC; main `apps/electron/src/ai-ipc.ts`; window-close handshake `window-close-coordinator.ts` ↔ `electron-close-coordination.ts` | Keyring via NAPI in main only |
 | Web | `apps/web/src/app/ai-runtime.ts` | Host-local SQLite read at call time |
+| Mobile | `apps/mobile/src/host/ai-runtime.ts`, in-process over the UniFFI façade | Android Keystore vault, read per request |
 
 Public profile reads are redacted (`apiKey: null` + `hasSecrets`).
 Settings add/replace still writes keys.

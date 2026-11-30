@@ -10,6 +10,11 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./activity": {
+      "types": "./src/activity.ts",
+      "import": "./src/activity.ts",
+      "default": "./src/activity.ts"
+    },
     "./profiles": {
       "types": "./src/profiles.ts",
       "import": "./src/profiles.ts",

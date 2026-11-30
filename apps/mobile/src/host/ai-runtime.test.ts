@@ -12,13 +12,13 @@ const secrets: AISecrets = { provider: "openrouter", apiKey: "sk-secret-key" };
 const request: ChatStreamRequest = {
   messages: [{ role: "user", content: "Hi" }],
   input: { modelId: "small" },
-  tools: ["list_decks"],
+  tools: ["list_decks", "propose_cards", "change_settings", "get_app_info"],
 };
 
 describe("createMobileAIRuntime", () => {
   beforeEach(() => jest.mocked(createAIGenerationClient).mockReset());
 
-  it("chats with the profile's stored secrets and sends the model no tools", async () => {
+  it("chats with the profile's stored secrets and offers only the tools the phone can show", async () => {
     const chat = jest.fn(async () => undefined);
     jest.mocked(createAIGenerationClient).mockReturnValue({ provider: "openrouter", listModels: jest.fn(), chat });
     const facade = fakeFacade({ getAiProfileSecrets: async (id) => (id === "p1" ? JSON.stringify(secrets) : "null") });
@@ -28,7 +28,56 @@ describe("createMobileAIRuntime", () => {
     await createMobileAIRuntime(facade).chat("p1", request, onChunk, signal);
 
     expect(createAIGenerationClient).toHaveBeenCalledWith(secrets);
-    expect(chat).toHaveBeenCalledWith({ messages: request.messages, input: request.input }, onChunk, signal);
+    expect(chat).toHaveBeenCalledWith(
+      expect.objectContaining({ messages: request.messages, tools: ["list_decks", "get_app_info"] }),
+      onChunk,
+      signal,
+    );
+  });
+
+  // Runs a tool the way the provider client would, through the executor the runtime handed it.
+  async function runTool(facade: ReturnType<typeof fakeFacade>, name: string): Promise<unknown> {
+    let executeTool: ChatStreamRequest["executeTool"];
+    const chat = jest.fn(async (chatRequest: ChatStreamRequest) => {
+      executeTool = chatRequest.executeTool;
+      return undefined;
+    });
+    jest.mocked(createAIGenerationClient).mockReturnValue({ provider: "openrouter", listModels: jest.fn(), chat });
+    await createMobileAIRuntime(facade).chat("p1", request, () => {}, new AbortController().signal);
+    return executeTool?.(name, {});
+  }
+
+  it("lists decks with their card counts from the façade", async () => {
+    const facade = fakeFacade({
+      getAiProfileSecrets: async () => JSON.stringify(secrets),
+      getDecks: async () => JSON.stringify([{ id: "d1", title: "Spanish", templateId: "t1", notes: null }]),
+      getTemplates: async () =>
+        JSON.stringify([{ id: "t1", title: "Basic", content: { fields: [{ id: 1, title: "Front" }] } }]),
+      getCardCounts: async () => JSON.stringify([{ deckId: "d1", count: 3 }]),
+    });
+
+    expect(await runTool(facade, "list_decks")).toMatchObject({
+      decks: [{ deckId: "d1", title: "Spanish", cardCount: 3, templateTitle: "Basic", fieldTitles: ["Front"] }],
+    });
+  });
+
+  it("tells the model it runs in the mobile app, with the phone's sync state", async () => {
+    const facade = fakeFacade({
+      getAiProfileSecrets: async () => JSON.stringify(secrets),
+      syncStatus: async () =>
+        JSON.stringify({
+          state: { type: "notEnrolled" },
+          lastSuccessAt: null,
+          pending: 0,
+          held: 0,
+          uploads: 0,
+          fetches: 0,
+          hold: null,
+          isOverQuota: false,
+        }),
+    });
+
+    expect(await runTool(facade, "get_app_info")).toEqual({ app: "mobile", sync: { state: "not set up" } });
   });
 
   it("fails with not-found when the profile has no stored secrets", async () => {

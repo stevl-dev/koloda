@@ -316,6 +316,7 @@ Its conversations stay on the phone, as its AI profiles do.
 
 - A run starts, streams, and ends as §Runs says; Stop cancels it.
 - A reply shows its text as rendered markdown and the run's status below it.
+- The run's tool and reasoning rows show above the text, as ASSISTANT-DATA-ACCESS.md (§Visibility) says.
 - A failed, canceled, or interrupted run on the latest turn offers Retry, as §Retry says.
 - A stream error and a save error each show with Dismiss; a save error also offers Try again.
 - The model picker is a screen of its own, opened from the chat; it shows the profile and model in use.
@@ -328,8 +329,8 @@ Its conversations stay on the phone, as its AI profiles do.
 
 The phone leaves out:
 
-- tools, so the model reads no decks, proposes no cards, adds no deck, and changes no settings
+- the tools that propose cards and change settings, so the model is offered neither
 - attached files and mentions
 - app links in replies, which show as their text
-- revert, copy, message times, and the reasoning and tool rows of ASSISTANT-MESSAGES.md (§Message Display)
+- revert, copy, and message times of ASSISTANT-MESSAGES.md (§Message Display)
 - assistant settings; runs use the saved prompt template and temperature, or the built-in ones

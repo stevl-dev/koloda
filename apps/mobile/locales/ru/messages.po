@@ -13,6 +13,18 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/components/run-activity.tsx
+msgid "mobile.assistant.activity"
+msgstr "Вызовы инструментов"
+
+#: src/components/run-activity.tsx
+msgid "mobile.assistant.activity.elapsed {seconds}"
+msgstr "{seconds} с"
+
+#: src/components/run-activity.tsx
+msgid "mobile.assistant.activity.running"
+msgstr "Выполняется"
+
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.blocked"
 msgstr "Этот разговор нельзя открыть в этой версии приложения."
@@ -135,6 +147,10 @@ msgstr "Прервано"
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.status.pending"
 msgstr "Ожидание ответа…"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.status.step-budget"
+msgstr "Остановлено на лимите шагов с инструментами"
 
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.status.success {seconds}"

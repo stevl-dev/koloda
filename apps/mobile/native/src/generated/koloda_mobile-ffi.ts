@@ -251,6 +251,9 @@ interface NativeModuleInterface {
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_algorithms(
     uniffiSelf: bigint,
   ): bigint;
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_card_counts(
+    uniffiSelf: bigint,
+  ): bigint;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_cards(
     uniffiSelf: bigint,
     params: Uint8Array,
@@ -417,6 +420,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_algorithm(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_algorithm_decks(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_algorithms(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_card_counts(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_cards(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_conversation(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_conversations(): number;

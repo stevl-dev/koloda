@@ -13,6 +13,18 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/components/run-activity.tsx
+msgid "mobile.assistant.activity"
+msgstr "Tool calls"
+
+#: src/components/run-activity.tsx
+msgid "mobile.assistant.activity.elapsed {seconds}"
+msgstr "{seconds} s"
+
+#: src/components/run-activity.tsx
+msgid "mobile.assistant.activity.running"
+msgstr "Running"
+
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.blocked"
 msgstr "This conversation cannot be opened in this version of the app."
@@ -135,6 +147,10 @@ msgstr "Interrupted"
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.status.pending"
 msgstr "Waiting for the reply…"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.status.step-budget"
+msgstr "Stopped at the tool step limit"
 
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.status.success {seconds}"
