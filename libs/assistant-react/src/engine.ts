@@ -3,6 +3,7 @@
 export { useConversationPersistence } from "./lib/persistence/use-conversation-persistence";
 export { useConversationSaveHost } from "./lib/persistence/use-conversation-save-host";
 export { resetAssistantEngineForTests } from "./lib/runs/assistant-persistence-host";
+export { registerSettingsChangeHandler } from "./lib/runs/settings-change-notification";
 export type { RunController } from "./lib/runs/run-controller";
 export { useAssistantSession } from "./lib/runs/use-assistant-session";
 export { useAssistantEngineHost } from "./lib/runs/use-assistant-engine-host";
@@ -20,7 +21,8 @@ export { saveStatusAtom } from "./lib/state/conversation-store";
 export { setAIProfileStateStorage } from "./lib/state/ai-profile-state";
 export type { AIProfileStateStorage } from "./lib/state/ai-profile-state";
 export { isReasoningActivity } from "./lib/state/conversation-types";
-export type { AssistantRun, RunActivity } from "./lib/state/conversation-types";
+export type { AssistantRun, RunActivity, RunToolCall } from "./lib/state/conversation-types";
 export { useDeleteConversation } from "./lib/ui/use-delete-conversation";
 export { useAddProposedCards, useUnavailableWriteTarget } from "./lib/ui/use-proposed-cards";
+export { useUndoSettingsChange } from "./lib/ui/use-undo-settings-change";
 export { useAssistantProfileSelection } from "./lib/use-assistant-profile-selection";

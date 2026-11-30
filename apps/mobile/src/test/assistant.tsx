@@ -142,7 +142,7 @@ export async function renderAssistant({
     },
     { initialUrl, wrapper: Wrapper },
   );
-  return { chat, client, conversations, view };
+  return { chat, client, store, conversations, view };
 }
 
 export async function send(prompt: string) {

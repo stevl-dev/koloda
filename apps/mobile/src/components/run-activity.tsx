@@ -1,4 +1,4 @@
-import type { AIToolCallRecord } from "@koloda/ai-react/activity";
+import { ASSISTANT_TOOL_SPECS } from "@koloda/ai";
 import {
   reasoningLabel,
   toolCallDetails,
@@ -7,7 +7,7 @@ import {
   useElapsedSeconds,
 } from "@koloda/ai-react/activity";
 import { isReasoningActivity } from "@koloda/assistant-react/engine";
-import type { RunActivity } from "@koloda/assistant-react/engine";
+import type { RunActivity, RunToolCall } from "@koloda/assistant-react/engine";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useState } from "react";
@@ -15,12 +15,14 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { CardMarkdown } from "../cards/card-markdown";
 import { useAppColors } from "../colors";
+import { SettingsChangeUndo } from "./settings-change-undo";
 
 export type RunActivityListProps = {
+  runId: string;
   activity: readonly RunActivity[];
 };
 
-export function RunActivityList({ activity }: RunActivityListProps) {
+export function RunActivityList({ runId, activity }: RunActivityListProps) {
   const { _ } = useLingui();
   if (activity.length === 0) return null;
 
@@ -40,7 +42,12 @@ export function RunActivityList({ activity }: RunActivityListProps) {
             {entry.text !== "" && <CardMarkdown text={entry.text} />}
           </ActivityRow>
         ) : (
-          <ToolCallRow key={entry.id} call={entry} />
+          <View key={entry.id}>
+            <ToolCallRow call={entry} />
+            {entry.name === ASSISTANT_TOOL_SPECS.change_settings.name && (
+              <SettingsChangeUndo runId={runId} call={entry} />
+            )}
+          </View>
         ),
       )}
     </View>
@@ -48,7 +55,7 @@ export function RunActivityList({ activity }: RunActivityListProps) {
 }
 
 type ToolCallRowProps = {
-  call: AIToolCallRecord;
+  call: RunToolCall;
 };
 
 function ToolCallRow({ call }: ToolCallRowProps) {

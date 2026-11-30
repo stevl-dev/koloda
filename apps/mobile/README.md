@@ -292,6 +292,9 @@ Run on each platform after a change to the app.
   Unchecking one makes Select all partly checked; Add then marks the others Added, and the deck's cards list them.
 - [ ] Delete that deck and reopen the conversation: its cards show without checkboxes, and a notice says the deck is
   gone.
+- [ ] Ask the assistant to switch to dark mode: the app turns dark at once, and the "Change settings" row offers Undo.
+  Undo turns it light again and the row says Undone, also after a force-quit.
+- [ ] Ask it to start the day at five: Settings → Learning shows the new day start without a reload.
 - [ ] Under Findings: the cold start to the Lessons tab in a release build, and a feel verdict for the phone.
 - [ ] On Android, under Findings: the swipe frame rate in the performance monitor.
 - [ ] After a fresh install, Settings → Sync shows the engine's status (not in a space), not an error.

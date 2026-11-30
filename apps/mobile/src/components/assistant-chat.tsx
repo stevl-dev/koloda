@@ -220,7 +220,7 @@ function ChatMessage({ message, run, canRetry, onRetry }: ChatMessageProps) {
 
   return (
     <View style={styles.reply}>
-      {run && <RunActivityList activity={run.toolCalls} />}
+      {run && <RunActivityList runId={run.id} activity={run.toolCalls} />}
       {/* INVARIANT: a mixed turn reads activity, cards, leftover text, then status (ASSISTANT-MESSAGES.md §Message Display). */}
       {run && <ProposedCards run={run} />}
       {/* WHY: the phone does not open `koloda:` links yet, so a link shows as its text. */}

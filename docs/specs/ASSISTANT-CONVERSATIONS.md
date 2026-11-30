@@ -330,7 +330,6 @@ Its conversations stay on the phone, as its AI profiles do.
 
 The phone leaves out:
 
-- the tool that changes settings, so the model is not offered it
 - attached files and mentions
 - app links in replies, which show as their text
 - revert, copy, and message times

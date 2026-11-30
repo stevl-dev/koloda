@@ -175,7 +175,7 @@ Item 1 lists the stripped names in one place, and items 2 and 3 each remove thei
   The shared hooks are `useAddProposedCards` and `useUnavailableWriteTarget` in `ui/use-proposed-cards.ts`.
   The phone keeps its selection as the cards the user deselected, so cards a retried run proposes start selected.
 
-- [ ] 3. Change settings from the assistant on mobile
+- [x] 3. Change settings from the assistant on mobile
   Goal: the phone's runs offer `change_settings`, so the runtime strips no tool.
   A saved change shows at once in the open app: learning settings refresh, and interface settings set their atoms,
   as `showSavedSettings` in `libs/app-react` does for desktop.
@@ -196,6 +196,10 @@ Item 1 lists the stripped names in one place, and items 2 and 3 each remove thei
   `nx run @koloda/assistant-react:test` passes.
   Commit: Change settings from the assistant on mobile
   Depends on: 1
+  Note: `showSavedSettings` moved from `libs/app-react` to `@koloda/settings-react` (its DOM-free
+  `interface-settings` entry), with its test, so the phone shows a saved change the way desktop does.
+  Undo's logic is `useUndoSettingsChange` in `ui/use-undo-settings-change.ts`; both hosts draw their own button.
+  No mobile test covers an undone row after a restart: restoring `undone` belongs to the shared restore tests.
 
 ## Outcome
 

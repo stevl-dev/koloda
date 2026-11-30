@@ -11,4 +11,5 @@ export { COLOR_SCHEME_PICKER_LABEL, ColorSchemePicker } from "./lib/interface-co
 export { LanguagePicker } from "./lib/interface-controls/language-picker";
 export { useInterfaceSettingWrite } from "./lib/interface-controls/use-interface-setting-write";
 export { setInterfaceSettingAtoms } from "./lib/interface-controls/interface-setting-atoms";
+export { showSavedSettings } from "./lib/show-saved-settings";
 export { wireUiPreferences } from "./lib/wire-ui-preferences";

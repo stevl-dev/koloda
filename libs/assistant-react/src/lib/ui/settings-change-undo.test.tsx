@@ -12,7 +12,8 @@ import {
 import { makeConversation } from "../state/assistant-conversation.fixtures";
 import { conversationsAtom, currentConversationIdAtom, upsertConversationAtom } from "../state/conversation-store";
 import type { RunToolCall } from "../state/conversation-types";
-import { SettingsChangeUndo, undoSettingsChange } from "./settings-change-undo";
+import { SettingsChangeUndo } from "./settings-change-undo";
+import { undoSettingsChange } from "./use-undo-settings-change";
 
 const changes = [
   { field: "learning.dayStartsAt" as const, from: "05:00", to: "04:00" },

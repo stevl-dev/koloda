@@ -18,7 +18,7 @@ const request: ChatStreamRequest = {
 describe("createMobileAIRuntime", () => {
   beforeEach(() => jest.mocked(createAIGenerationClient).mockReset());
 
-  it("chats with the profile's stored secrets and offers only the tools the phone can show", async () => {
+  it("chats with the profile's stored secrets and offers every tool the request names", async () => {
     const chat = jest.fn(async () => undefined);
     jest.mocked(createAIGenerationClient).mockReturnValue({ provider: "openrouter", listModels: jest.fn(), chat });
     const facade = fakeFacade({ getAiProfileSecrets: async (id) => (id === "p1" ? JSON.stringify(secrets) : "null") });
@@ -29,7 +29,7 @@ describe("createMobileAIRuntime", () => {
 
     expect(createAIGenerationClient).toHaveBeenCalledWith(secrets);
     expect(chat).toHaveBeenCalledWith(
-      expect.objectContaining({ messages: request.messages, tools: ["list_decks", "propose_cards", "get_app_info"] }),
+      expect.objectContaining({ messages: request.messages, tools: request.tools }),
       onChunk,
       signal,
     );

@@ -18,6 +18,9 @@ The Zod registry stays in `@koloda/settings`; this package owns the forms that e
   `public/theme-boot.js` applies that cache before CSS loads, so the last theme paints first;
   the `theme-boot` Vite plugin (`tools/vite-plugin-theme-boot.ts`) serves it to each app.
 - Learning: `settings-learning.tsx` — defaults, limits, and day-boundary form.
+- Assistant changes: `show-saved-settings.ts` — shows a setting the assistant saved in the open app: learning caches
+  refresh, and only the interface fields the change saved reach their atoms.
+  The DOM-free `interface-settings` entry exports it for the mobile app.
 - Hotkeys: `settings-hotkeys.tsx`, `settings-hotkeys-hotkey.tsx` — scoped hotkey editor.
 - AI profiles: `settings-ai.tsx` plus add/edit/delete/models dialogs;
   `ai-providers/` per-provider forms; `ai-profile-models-allowlist.ts`.

@@ -2,7 +2,7 @@ import { langAtom, queryKeys, schemeAtom } from "@koloda/core-react";
 import { QueryClient } from "@tanstack/react-query";
 import { createStore } from "jotai";
 import { describe, expect, it } from "vitest";
-import { showSavedSettings } from "./use-assistant-settings-changes";
+import { showSavedSettings } from "./show-saved-settings";
 
 function setup() {
   const store = createStore();

@@ -128,3 +128,8 @@ The tool's description tells the model:
 
 The built-in system prompt repeats the first two.
 Guidance steers the model but does not bind it; the app enforces only the checks in §Changing Settings.
+
+## Mobile App
+
+The mobile app's assistant changes settings as this spec says.
+A saved change shows at once in the open app, and its row in the chat offers Undo, as §Undo says.

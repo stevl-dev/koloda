@@ -34,9 +34,6 @@ function installRandomUUID(facade: KolodaFacade): void {
   scope.crypto.randomUUID ??= () => facade.newId();
 }
 
-// WHY: the phone shows no settings change's Undo yet, so the model is not offered that tool.
-const TOOLS_WITHOUT_UI: ReadonlySet<string> = new Set(["change_settings"]);
-
 function createMobileToolExecutor(facade: KolodaFacade) {
   return createAssistantToolExecutor({
     getDecks: () => read<Deck[]>(() => facade.getDecks()),
@@ -68,8 +65,7 @@ export function createMobileAIRuntime(facade: KolodaFacade): AIRuntime {
     },
     chat: async (profileId, request, onChunk, abortSignal) => {
       const secrets = await loadSecrets(facade, profileId);
-      const tools = request.tools?.filter((name) => !TOOLS_WITHOUT_UI.has(name));
-      return createAIGenerationClient(secrets).chat({ ...request, tools, executeTool }, onChunk, abortSignal);
+      return createAIGenerationClient(secrets).chat({ ...request, executeTool }, onChunk, abortSignal);
     },
   };
 }

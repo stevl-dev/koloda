@@ -165,6 +165,14 @@ msgstr "Повторить"
 msgid "mobile.assistant.send"
 msgstr "Отправить"
 
+#: src/components/settings-change-undo.tsx
+msgid "mobile.assistant.settings-change.undo"
+msgstr "Отменить"
+
+#: src/components/settings-change-undo.tsx
+msgid "mobile.assistant.settings-change.undone"
+msgstr "Отменено"
+
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.status.canceled"
 msgstr "Отменено"
