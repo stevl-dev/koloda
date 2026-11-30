@@ -119,7 +119,7 @@ Out:
   Commit: Revert and restore turns in the phone's chat
   Depends on: 1
 
-- [ ] 3. Show age, working, and unread on the phone's conversation list
+- [x] 3. Show age, working, and unread on the phone's conversation list
   Goal: each row of the Assistant tab's list shows its relative age from `updatedAt`, a working indicator while a run
   streams, and an unread indicator, with the working indicator taking precedence, as
   ASSISTANT-CONVERSATION-LIST.md (§Conversation List) says.

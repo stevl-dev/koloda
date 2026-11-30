@@ -9,6 +9,7 @@ import {
   assistantPromptInputAtom,
   assistantRevertStateAtom,
   assistantRunsAtom,
+  closeConversationAtom,
   getAssistantTurnCopyText,
   getMessageRunId,
   getUserMessageTimestamp,
@@ -67,6 +68,7 @@ export function AssistantChat({
   const saveStatus = useAtomValue(saveStatusAtom);
   const applyPromptInput = useSetAtom(setAssistantPromptInputAtom);
   const startNew = useSetAtom(startParamlessConversationAtom);
+  const closeConversation = useSetAtom(closeConversationAtom);
   const selection = useAssistantProfileSelection();
   const { isRestoring, isDeleted, loadError, retryLoad, blockedRestore, handleDismissSave, retrySave } =
     useConversationPersistence({ conversationId });
@@ -92,6 +94,13 @@ export function AssistantChat({
   useEffect(() => {
     if (isDeleted) onDeleted();
   }, [isDeleted, onDeleted]);
+
+  // WHY: the list does not show beside the chat, so leaving the chat closes the conversation;
+  // a run that ends after that stays unread (ASSISTANT-CONVERSATION-LIST.md §Unread Status).
+  useEffect(() => {
+    if (!conversationId) return;
+    return () => closeConversation(conversationId);
+  }, [conversationId, closeConversation]);
 
   // WHY: the list is inverted, so the newest message sits at the bottom and stays above the input as it grows.
   const newestFirst = useMemo(() => [...messages].reverse(), [messages]);

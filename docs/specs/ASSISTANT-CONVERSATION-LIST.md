@@ -163,10 +163,12 @@ The mobile app lists conversations on its Assistant tab, most recently updated f
 
 - "New conversation" opens an empty chat; the first prompt gives it an identity, as §Creating a Conversation says.
 - A draft's name is dimmer than the name of a conversation with a turn.
+- Each row shows its age and the working or unread indicator, as §Conversation List says.
+- Going back from a conversation to the list closes it, so a run that ends after that leaves it unread.
 - With no conversations, the list says so.
 - Delete is in the open conversation's header.
   It asks first once a run was submitted, as §Delete says, and then returns to the list.
   A failed delete says so and leaves the conversation as it was.
 - The Assistant tab always opens on the list; it does not reopen the last open conversation.
 
-The phone leaves out the working and unread indicators, each row's age, and clone.
+The phone leaves out clone.

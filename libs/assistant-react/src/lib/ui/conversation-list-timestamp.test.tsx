@@ -1,7 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { describe, expect, it, vi } from "vitest";
-import { ConversationListTimestamp, formatConversationListRelativeTime } from "./conversation-list-timestamp";
+import { formatConversationListRelativeTime } from "./conversation-list-age";
+import { ConversationListTimestamp } from "./conversation-list-timestamp";
 
 const DAY_MS = 86_400_000;
 

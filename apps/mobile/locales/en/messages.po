@@ -227,10 +227,18 @@ msgstr "Assistant"
 msgid "mobile.assistant.try-again"
 msgstr "Try again"
 
+#: src/components/conversations-list.tsx
+msgid "mobile.assistant.unread"
+msgstr "Unread"
+
 #: src/app/conversation/[id]/index.tsx
 #: src/components/conversations-list.tsx
 msgid "mobile.assistant.untitled"
 msgstr "Untitled"
+
+#: src/components/conversations-list.tsx
+msgid "mobile.assistant.working"
+msgstr "Running"
 
 #: src/components/boot.tsx
 msgid "mobile.boot.error"

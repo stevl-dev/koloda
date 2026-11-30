@@ -2,6 +2,7 @@ import { createStore } from "jotai";
 import { describe, expect, it } from "vitest";
 import {
   assistantConversationStateAtom,
+  closeConversationAtom,
   conversationsAtom,
   markReadIfCurrentOnStore,
   pendingSaveByConversationAtom,
@@ -155,6 +156,31 @@ describe("unreadConversationIdsAtom", () => {
 
     expect(store.get(conversationsAtom)["A"].lastReadRunId).toBe("r1");
     expect(store.get(unreadConversationIdsAtom).has("A")).toBe(true);
+  });
+
+  it("leaves a run unread when it finishes after its conversation was closed", () => {
+    const store = createStore();
+    store.set(upsertConversationAtom, makeConversation("A"));
+    store.set(setCurrentConversationIdAtom, "A");
+    dispatchTo(store, "A", ["submitTurn", { runId: "r1", text: "hello", kind: "chat-text", assistantText: "" }]);
+
+    store.set(closeConversationAtom, "A");
+    dispatchTerminal(store, "A", ["completeRun", { runId: "r1" }]);
+
+    expect(store.get(unreadConversationIdsAtom).has("A")).toBe(true);
+  });
+
+  it("keeps the open conversation when one that is no longer open closes", () => {
+    const store = createStore();
+    store.set(upsertConversationAtom, makeConversation("A"));
+    store.set(upsertConversationAtom, makeConversation("B"));
+    store.set(setCurrentConversationIdAtom, "B");
+    dispatchTo(store, "B", ["submitTurn", { runId: "r1", text: "hello", kind: "chat-text", assistantText: "" }]);
+
+    store.set(closeConversationAtom, "A");
+    dispatchTerminal(store, "B", ["completeRun", { runId: "r1" }]);
+
+    expect(store.get(unreadConversationIdsAtom).has("B")).toBe(false);
   });
 
   it("treats failed and canceled completions the same as success (auto-mark-read)", () => {

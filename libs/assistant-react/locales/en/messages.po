@@ -132,23 +132,23 @@ msgstr "Delete this conversation? This cannot be undone."
 msgid "ai.conversation.delete.trigger"
 msgstr "Delete conversation"
 
-#: ../../libs/assistant-react/src/lib/ui/conversation-list-timestamp.tsx
+#: ../../libs/assistant-react/src/lib/ui/conversation-list-age.ts
 msgid "ai.conversation.list.time.days {count}"
 msgstr "{count}d"
 
-#: ../../libs/assistant-react/src/lib/ui/conversation-list-timestamp.tsx
+#: ../../libs/assistant-react/src/lib/ui/conversation-list-age.ts
 msgid "ai.conversation.list.time.hours {count}"
 msgstr "{count}h"
 
-#: ../../libs/assistant-react/src/lib/ui/conversation-list-timestamp.tsx
+#: ../../libs/assistant-react/src/lib/ui/conversation-list-age.ts
 msgid "ai.conversation.list.time.minutes {count}"
 msgstr "{count}m"
 
-#: ../../libs/assistant-react/src/lib/ui/conversation-list-timestamp.tsx
+#: ../../libs/assistant-react/src/lib/ui/conversation-list-age.ts
 msgid "ai.conversation.list.time.months {count}"
 msgstr "{count}mo"
 
-#: ../../libs/assistant-react/src/lib/ui/conversation-list-timestamp.tsx
+#: ../../libs/assistant-react/src/lib/ui/conversation-list-age.ts
 msgid "ai.conversation.list.time.years {count}"
 msgstr "{count}y"
 

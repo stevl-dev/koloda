@@ -285,6 +285,9 @@ Run on each platform after a change to the app.
   A model with reasoning levels offers them, and the next reply uses the chosen level; a model without them offers
   none.
   Back in the chat, the row shows the choice; "New conversation" starts on it, also after a force-quit.
+- [ ] Each conversation in the list shows its age, such as 5m or 2h.
+  Send a long prompt and go back to the list: the row shows a running dot, which turns into an unread dot when the
+  reply ends; opening the conversation clears it, also after a force-quit.
 - [ ] Delete in a conversation's header asks first; Cancel keeps it, and Delete returns to the list without it.
   A new conversation with no prompt sent is deleted without asking.
 - [ ] The first tool call under Hermes: ask "Which decks do I have?"; a "List decks" row shows the deck count above

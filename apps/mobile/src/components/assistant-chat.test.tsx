@@ -1,10 +1,13 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
+import { router } from "expo-router";
 import { Alert } from "react-native";
 import { conversationRows, holding, renderAssistant, replying, send } from "../test/assistant";
 import type { Chat } from "../test/assistant";
 
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
+
+const HOUR = 3_600_000;
 
 describe("AssistantChat", () => {
   it("sends a prompt and shows the reply with its markdown rendered", async () => {
@@ -172,8 +175,8 @@ describe("AssistantChat", () => {
   it("lists conversations in the order the library returns them", async () => {
     const conversations = conversationRows(
       new Map([
-        ["c2", { id: "c2", title: "Newer", state: {}, createdAt: 2 }],
-        ["c1", { id: "c1", title: null, state: {}, createdAt: 1 }],
+        ["c2", { id: "c2", title: "Newer", state: {}, createdAt: "2026-01-02T00:00:00.000Z" }],
+        ["c1", { id: "c1", title: null, state: {}, createdAt: "2026-01-01T00:00:00.000Z" }],
       ]),
     );
     await renderAssistant({ conversations });
@@ -183,6 +186,61 @@ describe("AssistantChat", () => {
       "Newer",
       "Untitled",
     ]);
+  });
+
+  it("shows each row's age, and marks a saved conversation unread until its last run is read", async () => {
+    const conversations = conversationRows(
+      new Map([
+        [
+          "c2",
+          {
+            id: "c2",
+            title: "Unread",
+            state: { runs: { r1: {} } },
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: new Date(Date.now() - 3 * HOUR).toISOString(),
+          },
+        ],
+        [
+          "c1",
+          {
+            id: "c1",
+            title: "Read",
+            state: { runs: { r1: {} }, lastReadRunId: "r1" },
+            createdAt: "2026-01-01T00:00:00.000Z",
+          },
+        ],
+      ]),
+    );
+    await renderAssistant({ conversations });
+
+    await screen.findByText("Unread");
+    expect(screen.getByText("3h")).toBeTruthy();
+    expect(screen.getAllByLabelText("Unread", { exact: true })).toHaveLength(1);
+  });
+
+  it("marks a conversation running while its reply streams, then unread once it ends away from it", async () => {
+    let finish = () => {};
+    const gated: Chat = (onChunk) =>
+      new Promise((resolve) => {
+        finish = () => {
+          onChunk({ kind: "text", text: "Done" });
+          resolve(undefined);
+        };
+      });
+    const conversations = conversationRows();
+    await renderAssistant({ chats: [gated], conversations });
+    await fireEvent.press(await screen.findByRole("button", { name: "New conversation" }));
+    await send("Work on it");
+
+    await act(() => router.back());
+
+    expect(await screen.findByLabelText("Running")).toBeTruthy();
+    expect(screen.queryByLabelText("Unread")).toBeNull();
+    await act(() => finish());
+    expect(await screen.findByLabelText("Unread")).toBeTruthy();
+    expect(screen.queryByLabelText("Running")).toBeNull();
+    await waitFor(() => expect(JSON.stringify([...conversations.rows.values()])).toContain("Done"));
   });
 
   it("deletes a conversation after asking, and goes back to the list", async () => {

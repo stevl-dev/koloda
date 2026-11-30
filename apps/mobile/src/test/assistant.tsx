@@ -22,7 +22,8 @@ export const PROFILE = {
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
 } as unknown as AIProfile;
 
-type Row = { id: string; title: string | null; state: unknown; createdAt: number; updatedAt?: number | null };
+// WHY: the façade takes timestamps as epoch milliseconds and returns ISO strings, which the host revives into Dates.
+type Row = { id: string; title: string | null; state: unknown; createdAt: string; updatedAt?: string | null };
 export type Chat = (
   onChunk: (chunk: ChatStreamChunk) => void,
   signal: AbortSignal,
@@ -36,7 +37,15 @@ export function conversationRows(rows = new Map<string, Row>()) {
     getConversation: jest.fn((id: string) => Promise.resolve(JSON.stringify(rows.get(id) ?? null))),
     getConversations: jest.fn(() => Promise.resolve(JSON.stringify([...rows.values()]))),
     setConversation: jest.fn((data: string) => {
-      const row = { createdAt: Date.now(), ...JSON.parse(data) } as Row;
+      const { updatedAt, ...saved } = JSON.parse(data) as Omit<Row, "createdAt" | "updatedAt"> & {
+        createdAt?: string;
+        updatedAt?: number | null;
+      };
+      const row: Row = {
+        createdAt: new Date().toISOString(),
+        ...saved,
+        updatedAt: updatedAt == null ? null : new Date(updatedAt).toISOString(),
+      };
       rows.set(row.id, row);
       return Promise.resolve(JSON.stringify(row));
     }),

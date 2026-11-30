@@ -227,10 +227,18 @@ msgstr "Ассистент"
 msgid "mobile.assistant.try-again"
 msgstr "Повторить"
 
+#: src/components/conversations-list.tsx
+msgid "mobile.assistant.unread"
+msgstr "Не прочитано"
+
 #: src/app/conversation/[id]/index.tsx
 #: src/components/conversations-list.tsx
 msgid "mobile.assistant.untitled"
 msgstr "Без названия"
+
+#: src/components/conversations-list.tsx
+msgid "mobile.assistant.working"
+msgstr "Выполняется"
 
 #: src/components/boot.tsx
 msgid "mobile.boot.error"

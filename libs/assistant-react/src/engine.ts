@@ -11,18 +11,22 @@ export type { AssistantHostSignals, HostSignalSubscription } from "./lib/runs/us
 export { getAssistantTurnCopyText, getMessageRunId, getUserMessageTimestamp } from "./lib/state/assistant-messages";
 export { setAssistantPromptInputAtom, startParamlessConversationAtom } from "./lib/state/conversation-actions";
 export {
+  activeRunConversationIdsAtom,
   assistantErroredRunAtom,
   assistantIsProcessingAtom,
   assistantMessagesAtom,
   assistantPromptInputAtom,
   assistantRevertStateAtom,
   assistantRunsAtom,
+  loadedConversationIdsAtom,
+  unreadConversationIdsAtom,
 } from "./lib/state/conversation-selectors";
-export { saveStatusAtom } from "./lib/state/conversation-store";
+export { closeConversationAtom, saveStatusAtom } from "./lib/state/conversation-store";
 export { setAIProfileStateStorage } from "./lib/state/ai-profile-state";
 export type { AIProfileStateStorage } from "./lib/state/ai-profile-state";
 export { isReasoningActivity } from "./lib/state/conversation-types";
 export type { AssistantRun, RunActivity, RunToolCall } from "./lib/state/conversation-types";
+export { useConversationListAgeLabel } from "./lib/ui/conversation-list-age";
 export { useDeleteConversation } from "./lib/ui/use-delete-conversation";
 export { useMessageTimestampLabel } from "./lib/ui/use-message-timestamp-label";
 export { useAddProposedCards, useUnavailableWriteTarget } from "./lib/ui/use-proposed-cards";

@@ -157,6 +157,11 @@ export const touchAtom = atom(null, (get, set) => {
   set(touchConversationAtom, id);
 });
 
+// WHY: only while `id` is still the open one; a chat replaced by another may unmount after the new one opened.
+export const closeConversationAtom = atom(null, (get, set, id: string) => {
+  if (get(currentConversationIdAtom) === id) set(currentConversationIdAtom, null);
+});
+
 export const setCurrentConversationIdAtom = atom(null, (get, set, id: string | null) => {
   set(currentConversationIdAtom, id);
   // WHY: Opening a conversation is what marks it as read (see
