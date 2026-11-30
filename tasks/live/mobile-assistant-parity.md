@@ -104,7 +104,7 @@ Out:
   Commit: Show message times and Copy in the phone's chat
   Depends on: none
 
-- [ ] 2. Revert and restore turns in the phone's chat
+- [x] 2. Revert and restore turns in the phone's chat
   Goal: each user message offers Revert, whatever its turn's status.
   It calls `controller.revert(messageId, promptInput)` and puts the returned text in the prompt;
   while `assistantRevertStateAtom` is set, a bar above the prompt says the conversation is reverted and offers

@@ -163,8 +163,20 @@ msgid "mobile.assistant.prompt"
 msgstr "Message"
 
 #: src/components/assistant-chat.tsx
+msgid "mobile.assistant.restore"
+msgstr "Restore"
+
+#: src/components/assistant-chat.tsx
 msgid "mobile.assistant.retry"
 msgstr "Retry"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.revert"
+msgstr "Revert"
+
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.reverted"
+msgstr "Messages reverted"
 
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.send"

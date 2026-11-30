@@ -15,6 +15,7 @@ export {
   assistantIsProcessingAtom,
   assistantMessagesAtom,
   assistantPromptInputAtom,
+  assistantRevertStateAtom,
   assistantRunsAtom,
 } from "./lib/state/conversation-selectors";
 export { saveStatusAtom } from "./lib/state/conversation-store";

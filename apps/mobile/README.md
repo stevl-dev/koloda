@@ -271,6 +271,10 @@ Run on each platform after a change to the app.
   Copy under a prompt copies its text.
   Copy under a finished reply copies its text, with proposed cards first and a link as its text; a reply that is
   still streaming offers no Copy.
+- [ ] Revert under an earlier prompt hides it and every later turn, puts its text in the input, and shows Restore.
+  Restore brings them back with the text typed before.
+  Revert again and send the edited prompt: the hidden turns are gone and the new reply streams.
+  Revert during a reply stops it.
 - [ ] With the network off, a prompt fails with its error and Failed; Dismiss hides the error, and Retry with the
   network back streams the reply.
 - [ ] Send the app to the background during a reply; on return the reply says Interrupted with its text so far,

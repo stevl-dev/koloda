@@ -60,6 +60,65 @@ describe("AssistantChat", () => {
     expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(2);
   });
 
+  it("reverts to a prompt, and Restore brings back the hidden turns and the draft", async () => {
+    await renderAssistant({
+      chats: [replying("First reply"), replying("Second reply")],
+      initialUrl: "/conversation/new",
+    });
+    await send("First");
+    await screen.findByText("First reply");
+    await send("Second");
+    await screen.findByText("Second reply");
+    await fireEvent.changeText(screen.getByLabelText("Message"), "A draft");
+
+    // WHY: the list is inverted, so the newest prompt's Revert comes first.
+    await fireEvent.press(screen.getAllByRole("button", { name: "Revert" })[0]);
+
+    expect(screen.getByLabelText("Message").props.value).toBe("Second");
+    expect(screen.queryByText("Second reply")).toBeNull();
+    expect(screen.getByText("First reply")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Restore" }));
+
+    expect(screen.getByLabelText("Message").props.value).toBe("A draft");
+    expect(screen.getByText("Second reply")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+  });
+
+  it("sends a reverted prompt in place of the turns it hid", async () => {
+    const { chat } = await renderAssistant({
+      chats: [replying("First reply"), replying("Second reply"), replying("Edited reply")],
+      initialUrl: "/conversation/new",
+    });
+    await send("First");
+    await screen.findByText("First reply");
+    await send("Second");
+    await screen.findByText("Second reply");
+    await fireEvent.press(screen.getAllByRole("button", { name: "Revert" })[0]);
+
+    await send("Second, edited");
+
+    expect(await screen.findByText("Edited reply")).toBeTruthy();
+    expect(screen.queryByText("Second reply")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+    expect(chat.mock.calls[2][1].messages.map((message) => message.content)).toEqual([
+      "First",
+      "First reply",
+      "Second, edited",
+    ]);
+  });
+
+  it("stops a streaming run when its prompt is reverted", async () => {
+    await renderAssistant({ chats: [holding("Half an ans")], initialUrl: "/conversation/new" });
+    await send("Tell me");
+    await screen.findByText("Half an ans");
+
+    await fireEvent.press(screen.getByRole("button", { name: "Revert" }));
+
+    expect(screen.queryByText("Half an ans")).toBeNull();
+    expect(screen.getByLabelText("Message").props.value).toBe("Tell me");
+    expect(await screen.findByRole("button", { name: "Send" })).toBeEnabled();
+  });
+
   it("shows a failed run's error, and Retry runs it again", async () => {
     const failing: Chat = () => Promise.reject(new Error("The provider is down"));
     const { chat } = await renderAssistant({

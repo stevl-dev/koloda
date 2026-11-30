@@ -7,6 +7,7 @@ import {
   assistantIsProcessingAtom,
   assistantMessagesAtom,
   assistantPromptInputAtom,
+  assistantRevertStateAtom,
   assistantRunsAtom,
   getAssistantTurnCopyText,
   getMessageRunId,
@@ -62,6 +63,7 @@ export function AssistantChat({
   const promptInput = useAtomValue(assistantPromptInputAtom);
   const isProcessing = useAtomValue(assistantIsProcessingAtom);
   const erroredRun = useAtomValue(assistantErroredRunAtom);
+  const revertState = useAtomValue(assistantRevertStateAtom);
   const saveStatus = useAtomValue(saveStatusAtom);
   const applyPromptInput = useSetAtom(setAssistantPromptInputAtom);
   const startNew = useSetAtom(startParamlessConversationAtom);
@@ -103,6 +105,17 @@ export function AssistantChat({
   const setPromptInput = (text: string) => {
     const mintedId = applyPromptInput(text);
     if (mintedId) onConversationIdChange(mintedId);
+  };
+
+  // WHY: revert and restore return the prompt text the input adopts; the controller does not own the input.
+  const revert = (userMessageId: string) => {
+    const text = controller.revert(userMessageId, promptInput);
+    if (text != null) setPromptInput(text);
+  };
+
+  const restore = () => {
+    const text = controller.restore();
+    if (text != null) setPromptInput(text);
   };
 
   const generateError = formatGenerateError(erroredRun?.error, _);
@@ -152,6 +165,7 @@ export function AssistantChat({
                 timestamp={item.role === "user" ? getUserMessageTimestamp(item, runs) : null}
                 canRetry={item.id === tailMessageId && !isProcessing}
                 onRetry={(id) => void controller.retry(id)}
+                onRevert={revert}
                 resolveAppLink={resolveAppLink}
               />
             );
@@ -180,6 +194,12 @@ export function AssistantChat({
             <TextButton label={_(msg`mobile.assistant.try-again`)} onPress={retrySave} />
             <TextButton label={_(msg`mobile.assistant.dismiss`)} onPress={handleDismissSave} />
           </View>
+        </View>
+      )}
+      {revertState && (
+        <View style={[styles.notice, styles.actions]}>
+          <Text style={{ color: colors.muted }}>{_(msg`mobile.assistant.reverted`)}</Text>
+          <TextButton label={_(msg`mobile.assistant.restore`)} onPress={restore} />
         </View>
       )}
       {!hasNoProfiles && (
@@ -221,10 +241,11 @@ type ChatMessageProps = {
   timestamp: Date | null;
   canRetry: boolean;
   onRetry: (runId: string) => void;
+  onRevert: (userMessageId: string) => void;
   resolveAppLink: CardMarkdownProps["resolveAppLink"];
 };
 
-function ChatMessage({ message, run, timestamp, canRetry, onRetry, resolveAppLink }: ChatMessageProps) {
+function ChatMessage({ message, run, timestamp, canRetry, onRetry, onRevert, resolveAppLink }: ChatMessageProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const text = getTextMessageContent(message);
@@ -243,6 +264,7 @@ function ChatMessage({ message, run, timestamp, canRetry, onRetry, resolveAppLin
               onPress={() => void Clipboard.setStringAsync(shownText)}
             />
           )}
+          <TextButton label={_(msg`mobile.assistant.revert`)} onPress={() => onRevert(message.id)} />
           {timestamp && <MessageTime timestamp={timestamp} />}
         </View>
       </View>
