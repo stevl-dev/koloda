@@ -19,8 +19,9 @@ Pick one before editing code.
    - Returns bounded user data for the model.
    - Needs a spec, a shared-executor branch, host data if new, activity label, docs.
    - Does not write run cards or write targets.
-   - A read of app data rather than user data (like `read_help_topic`) needs no host data:
-     its executor branch calls a pure `libs/ai` function, and step 4 does not apply.
+   - A read of app data rather than user data (like `read_help_topic`) needs no new host data:
+     its executor branch calls a pure `libs/ai` function over what each host already passes, such as its help corpus,
+     and step 4 does not apply.
 
 2. **`propose_*` tool** (like `propose_cards`):
    - Proposes structured content for the user to review; it is not a write.

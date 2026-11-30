@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -81,8 +81,6 @@ export function parseTopic(path: string, markdown: string): SourceTopic {
 }
 
 function listMarkdown(dir: string): string[] {
-  // WHY: git keeps no empty directory, and `docs/help/mobile/` holds only the topics the phone replaces.
-  if (!existsSync(join(root, dir))) return [];
   return readdirSync(join(root, dir))
     .filter((name) => name.endsWith(".md"))
     .map((name) => `${dir}/${name}`);
