@@ -1,6 +1,6 @@
 # Mobile assistant parity
 
-Status: ready
+Status: done
 Guides: agents/TASKS.md, agents/IMPLEMENTATION-PLAN.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/ASSISTANT-MAP.md, libs/assistant-react/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, docs/specs/ASSISTANT-SETTINGS.md
 Flow: local
 
@@ -178,8 +178,32 @@ Out:
 
 ## Outcome
 
-<what shipped>
+The phone's assistant has every chat and list feature but attached files and mentions.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
+What shipped:
+
+- Message times and Copy on prompts and finished replies, through `expo-clipboard`.
+- Revert under each prompt, and Restore above the input while reverted.
+- The list's age and running and unread dots.
+- Clone in the conversation's header, opening the copy in place of its source.
+- The recovery screen, with Reset, for a conversation whose restore is blocked.
+- Settings → AI → Assistant: the prompt source, the custom prompt, and the temperature.
+- DOM-free cores in `@koloda/assistant-react`, used by both apps: a turn's copy text, a message's sent time,
+  `conversation-list-age.ts`, `useResetBlockedConversation`, and `closeConversationAtom`.
+
+Deviations from the plan:
+
+- Item 3 also closes the conversation when the phone's chat unmounts; without it, a run that ended after going back
+  to the list was marked read, so the unread dot never showed.
+  It also made the test fixture return conversation times as ISO strings, as the façade does.
+- Item 5 keeps Delete in the header instead of repeating it on the recovery screen.
+- Item 6 rounds a typed temperature to a tenth, matching the desktop slider's steps.
+- One self-review commit updated `libs/assistant-react/README.md` (§DOM-free entry).
+
+`bun run check:push` and `npx expo export --platform android` passed after each item.
+Not verified on a device: no device check ran.
+The Russian strings were written by the agent and have not been read by a native speaker.
+
+Spec: docs/specs/ASSISTANT-CARD-GENERATION.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-SETTINGS.md
+Review: blocking 1 (libs/assistant-react/README.md §DOM-free entry)
 Change rounds: 0

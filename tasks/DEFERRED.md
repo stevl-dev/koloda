@@ -76,6 +76,9 @@ Entries are grouped under one heading per package directory.
   At `b77ec359`, `mobile-assistant-help` added the checks for opening a link in a reply and Back, a link to a deleted
   deck, a link to the hotkey settings, and the assistant naming the phone's places; none has run, though a Metro
   bundle passed there.
+  At `193a29cf`, `mobile-assistant-parity` added the checks for message times and Copy, revert and restore, the list's
+  age and running and unread dots, clone, the recovery screen, and Settings → AI → Assistant; none has run, though a
+  Metro bundle passed there.
   No profile's models have loaded under Hermes yet; `mobile-ai-chat` planned that as a gate, and
   `mobile-assistant-chat` deferred it with the rest (its question 1).
   Kind: handoff
@@ -110,11 +113,11 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/mobile-app.md`, question 5
   Deferred because: it is the same question as the Repository needs-decision entry on the desktop command path.
 
-- Handoff: bring the rest of the assistant to the phone: attachments, mentions, revert, copy, message times, clone,
-  unread and working indicators, the recovery screen, and assistant settings.
-  Evidence: at `a4996681`, `docs/specs/ASSISTANT-CONVERSATIONS.md` and `docs/specs/ASSISTANT-CONVERSATION-LIST.md`
-  (§Mobile App) list what the phone leaves out; `mobile-assistant-tools` brought the tools.
-  At `b77ec359`, `mobile-assistant-help` brought app links.
+- Handoff: bring attached files and mentions to the phone's assistant.
+  Evidence: at `193a29cf`, `docs/specs/ASSISTANT-CONVERSATIONS.md` (§Mobile App) says the phone leaves them out.
+  `mobile-assistant-tools` brought the tools, `mobile-assistant-help` app links, and `mobile-assistant-parity` the rest.
+  They need a native file picker, the image and PDF input switches, and a mention picker.
+  `docs/specs/AI-PROVIDERS.md` is at 16,291 of 16,384 bytes, so that task splits it first.
   Kind: handoff
   Source: `tasks/archive/mobile-assistant-chat.md`
   Deferred because: `mobile-assistant-chat` brought only the chat; parity is the second task `mobile-ai-chat` named.
