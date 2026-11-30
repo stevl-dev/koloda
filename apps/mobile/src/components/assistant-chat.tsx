@@ -34,6 +34,7 @@ import { CardMarkdown } from "../cards/card-markdown";
 import type { CardMarkdownProps } from "../cards/card-markdown";
 import { useAppColors } from "../colors";
 import { appLinkHref } from "./app-links";
+import { ConversationRecovery } from "./conversation-recovery";
 import { ProposedCards } from "./proposed-cards";
 import { RunActivityList } from "./run-activity";
 
@@ -147,7 +148,7 @@ export function AssistantChat({
     );
   }
   if (conversationId && blockedRestore) {
-    return <Text style={[styles.message, { color: colors.text }]}>{_(msg`mobile.assistant.blocked`)}</Text>;
+    return <ConversationRecovery conversationId={conversationId} blocked={blockedRestore} />;
   }
 
   return (

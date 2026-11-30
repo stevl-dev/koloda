@@ -282,7 +282,7 @@ Its conversations stay on the phone, as its AI profiles do.
   A link to Hotkeys, absent on the phone, shows as text.
 - Sending the app to the background interrupts every streaming run and saves it, as closing the app does.
   The assistant takes a new prompt when the app returns.
-- A conversation whose restore is blocked shows a message instead of the recovery screen; it can still be deleted.
+- A conversation whose restore is blocked shows the recovery screen, as §Restore says; Delete stays in its header.
 
 The phone leaves out:
 

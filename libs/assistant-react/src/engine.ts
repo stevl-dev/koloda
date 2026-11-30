@@ -27,6 +27,7 @@ export {
   unreadConversationIdsAtom,
 } from "./lib/state/conversation-selectors";
 export { closeConversationAtom, saveStatusAtom } from "./lib/state/conversation-store";
+export type { BlockedConversationRestore } from "./lib/state/conversation-store";
 export { setAIProfileStateStorage } from "./lib/state/ai-profile-state";
 export type { AIProfileStateStorage } from "./lib/state/ai-profile-state";
 export { isReasoningActivity } from "./lib/state/conversation-types";
@@ -35,5 +36,6 @@ export { useConversationListAgeLabel } from "./lib/ui/conversation-list-age";
 export { useDeleteConversation } from "./lib/ui/use-delete-conversation";
 export { useMessageTimestampLabel } from "./lib/ui/use-message-timestamp-label";
 export { useAddProposedCards, useUnavailableWriteTarget } from "./lib/ui/use-proposed-cards";
+export { useResetBlockedConversation } from "./lib/ui/use-reset-blocked-conversation";
 export { useUndoSettingsChange } from "./lib/ui/use-undo-settings-change";
 export { useAssistantProfileSelection } from "./lib/use-assistant-profile-selection";

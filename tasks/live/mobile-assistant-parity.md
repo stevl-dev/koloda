@@ -147,7 +147,7 @@ Out:
   Commit: Clone a conversation from the phone's chat header
   Depends on: none
 
-- [ ] 5. Show the recovery screen on the phone
+- [x] 5. Show the recovery screen on the phone
   Goal: a conversation whose restore is blocked shows the recovery screen in place of the chat: it says why,
   and offers Reset and Delete, each after a confirmation, as ASSISTANT-CONVERSATIONS.md (§Restore) says.
   Move the reset and delete logic out of `assistant-conversation-recovery.tsx` into a DOM-free hook exported from the

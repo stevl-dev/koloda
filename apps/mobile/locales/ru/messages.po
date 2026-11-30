@@ -25,10 +25,6 @@ msgstr "{seconds} с"
 msgid "mobile.assistant.activity.running"
 msgstr "Выполняется"
 
-#: src/components/assistant-chat.tsx
-msgid "mobile.assistant.blocked"
-msgstr "Этот разговор нельзя открыть в этой версии приложения."
-
 #: src/components/proposed-cards.tsx
 msgid "mobile.assistant.cards.add"
 msgstr "Добавить карточки"
@@ -165,6 +161,42 @@ msgstr "Открыть настройки ИИ"
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.prompt"
 msgstr "Сообщение"
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.corrupt"
+msgstr "Его сохранённые данные повреждены."
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.reset"
+msgstr "Сбросить разговор"
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.reset.cancel"
+msgstr "Отмена"
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.reset.confirm"
+msgstr "Сбросить"
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.reset.error"
+msgstr "Не удалось сбросить разговор. Попробуйте ещё раз."
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.reset.message"
+msgstr "Его сохранённые данные будут удалены без возможности восстановления."
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.reset.title"
+msgstr "Сбросить этот разговор?"
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.title"
+msgstr "Не удалось открыть разговор"
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.unsupported {found} {supported}"
+msgstr "Он сохранён в формате версии {found}, а это приложение читает версии до {supported}."
 
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.restore"

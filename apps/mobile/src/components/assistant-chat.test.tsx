@@ -274,6 +274,64 @@ describe("AssistantChat", () => {
     expect(await screen.findByRole("button", { name: "New conversation" })).toBeTruthy();
   });
 
+  describe("a conversation that cannot be opened", () => {
+    const NEWER = {
+      id: "c1",
+      title: "From the future",
+      state: { schemaVersion: 2 },
+      createdAt: "2026-01-01T00:00:00.000Z",
+    };
+
+    let alert: jest.SpyInstance | undefined;
+
+    afterEach(() => alert?.mockRestore());
+
+    function confirmingAlerts() {
+      alert = jest.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) => {
+        buttons?.find((button) => button.style === "destructive")?.onPress?.();
+      });
+    }
+
+    it("says why, and Reset opens it empty under the same id", async () => {
+      confirmingAlerts();
+      const conversations = conversationRows(new Map([["c1", NEWER]]));
+      await renderAssistant({ conversations, initialUrl: "/conversation/c1" });
+
+      expect(await screen.findByText("Can't open this conversation")).toBeTruthy();
+      expect(screen.getByText(/format version 2/)).toBeTruthy();
+      await fireEvent.press(screen.getByRole("button", { name: "Reset conversation" }));
+
+      expect(await screen.findByLabelText("Message")).toBeTruthy();
+      expect(conversations.deleteConversation).toHaveBeenCalledWith("c1");
+      await waitFor(() => expect(conversations.rows.get("c1")?.state).not.toEqual({ schemaVersion: 2 }));
+    });
+
+    it("keeps it as it was when Reset fails", async () => {
+      confirmingAlerts();
+      const conversations = conversationRows(new Map([["c1", NEWER]]));
+      conversations.deleteConversation.mockImplementation(() => Promise.reject(new Error("disk full")));
+      await renderAssistant({ conversations, initialUrl: "/conversation/c1" });
+
+      await fireEvent.press(await screen.findByRole("button", { name: "Reset conversation" }));
+
+      expect(await screen.findByText("The conversation could not be reset. Try again.")).toBeTruthy();
+      expect(screen.getByText("Can't open this conversation")).toBeTruthy();
+      expect(conversations.rows.get("c1")).toEqual(NEWER);
+    });
+
+    it("deletes it from the header and goes back to the list", async () => {
+      const conversations = conversationRows(new Map([["c1", NEWER]]));
+      await renderAssistant({ conversations });
+      await fireEvent.press(await screen.findByText("From the future"));
+      await screen.findByText("Can't open this conversation");
+
+      await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
+
+      expect(await screen.findByText("No conversations yet.")).toBeTruthy();
+      expect(conversations.rows.size).toBe(0);
+    });
+  });
+
   it("deletes a conversation after asking, and goes back to the list", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.style === "destructive")?.onPress?.();

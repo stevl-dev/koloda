@@ -25,10 +25,6 @@ msgstr "{seconds} s"
 msgid "mobile.assistant.activity.running"
 msgstr "Running"
 
-#: src/components/assistant-chat.tsx
-msgid "mobile.assistant.blocked"
-msgstr "This conversation cannot be opened in this version of the app."
-
 #: src/components/proposed-cards.tsx
 msgid "mobile.assistant.cards.add"
 msgstr "Add cards"
@@ -165,6 +161,42 @@ msgstr "Open AI settings"
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.prompt"
 msgstr "Message"
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.corrupt"
+msgstr "Its saved data is damaged."
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.reset"
+msgstr "Reset conversation"
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.reset.cancel"
+msgstr "Cancel"
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.reset.confirm"
+msgstr "Reset"
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.reset.error"
+msgstr "The conversation could not be reset. Try again."
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.reset.message"
+msgstr "Its saved data is discarded and cannot be recovered."
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.reset.title"
+msgstr "Reset this conversation?"
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.title"
+msgstr "Can't open this conversation"
+
+#: src/components/conversation-recovery.tsx
+msgid "mobile.assistant.recovery.unsupported {found} {supported}"
+msgstr "It was saved with format version {found}, but this app reads up to version {supported}."
 
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.restore"

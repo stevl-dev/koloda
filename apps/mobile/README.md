@@ -288,6 +288,8 @@ Run on each platform after a change to the app.
 - [ ] Each conversation in the list shows its age, such as 5m or 2h.
   Send a long prompt and go back to the list: the row shows a running dot, which turns into an unread dot when the
   reply ends; opening the conversation clears it, also after a force-quit.
+- [ ] A conversation saved by a newer app shows why it can't be opened.
+  Reset conversation asks first, then opens it empty; Delete in the header removes it.
 - [ ] Clone in a conversation's header is disabled during its first reply.
   Afterwards it opens a copy with the same turns and an empty input; Back returns to the list, which shows both.
 - [ ] Delete in a conversation's header asks first; Cancel keeps it, and Delete returns to the list without it.
