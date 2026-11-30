@@ -290,14 +290,6 @@ Entries are grouped under one heading per package directory.
 
 ## Repository
 
-- Handoff: split `docs/specs/ASSISTANT-DATA-ACCESS.md` and `docs/specs/ASSISTANT-CONVERSATIONS.md` before their
-  next edit.
-  Evidence: at `b77ec359`, they are 16384 and 16383 bytes; `bun run check:docs` fails past 16384
-  (`docs/decisions/SPECS-AS-ASSISTANT-HELP.md`).
-  Kind: handoff
-  Source: `tasks/archive/mobile-assistant-help.md`
-  Deferred because: a split is a spec change of its own, and this task's edits fit.
-
 - Improvement, Later: the desktop command path restates the data command list in eight files.
   Evidence: at `99e4fdf2`, `updateTemplate` is written by hand in ten places; six of them, from
   `apps/electron-react/src/app/queries.ts:136` to `apps/electron/src-rust/src/lib.rs:482`, forward the same payload.

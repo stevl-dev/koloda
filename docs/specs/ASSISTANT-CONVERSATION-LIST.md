@@ -102,7 +102,7 @@ The following are copied into the new conversation:
 - All messages (user and assistant), except the turn of a run that is still streaming
 - All completed runs (success, failed, canceled, or interrupted) — streaming runs are not cloned
 - AI profile state.
-  See ASSISTANT-CONVERSATIONS.md (§AI Profile State).
+  See ASSISTANT-AI-PROFILE-STATE.md.
 - Conversation name
 
 ### What Does Not Get Cloned
@@ -149,7 +149,7 @@ If the deleted conversation is the one currently open, the app goes to the AI ro
 Returning to a deleted conversation later, such as with Back, goes there too.
 It does not assign a replacement identity.
 The composer is empty, and the global AI profile state applies, as for any new conversation.
-See ASSISTANT-CONVERSATIONS.md (§Global AI Profile State).
+See ASSISTANT-AI-PROFILE-STATE.md (§Global AI Profile State).
 
 ### Failed Deletion
 

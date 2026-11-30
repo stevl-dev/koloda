@@ -629,7 +629,7 @@ export async function waitForAssistantReady(page: Page) {
   await prompt.fill("ping");
 
   // INVARIANT: no manual model pick here. The first available model is picked once the list loads
-  // (ASSISTANT-CONVERSATIONS.md §Global AI Profile State); picking one by hand would hide that rule breaking.
+  // (ASSISTANT-AI-PROFILE-STATE.md §Global AI Profile State); picking one by hand would hide that rule breaking.
   await expect(sendButton).toBeEnabled({ timeout: 15_000 });
 
   await prompt.clear();

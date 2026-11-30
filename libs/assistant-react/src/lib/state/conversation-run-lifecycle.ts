@@ -80,7 +80,7 @@ function transitionRun(draft: ConversationReducerState, runId: string, event: Ru
   if (run.status !== "success") run.stopNote = undefined;
   finishRunningReasoning(run);
   // WHY: a call the user canceled did not fail — an add_deck write may even have
-  // landed. Failure and interruption keep error (ASSISTANT-DATA-ACCESS.md §Visibility).
+  // landed. Failure and interruption keep error (ASSISTANT-TOOL-ACTIVITY.md §Visibility).
   finishRunningTools(run, terminationReason === "user" ? "canceled" : "error");
   stampElapsed(run);
   clearActiveIfRun(draft, runId);

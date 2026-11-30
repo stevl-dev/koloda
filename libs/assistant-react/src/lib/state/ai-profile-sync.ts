@@ -4,21 +4,21 @@ import type { AIProfileState, AIProfileStateUpdater } from "./ai-profile-state";
 /**
  * Dual-write / last-used shapes for AI profile state.
  * Conversation reducer fields and the global localStorage record stay separate
- * stores (see ASSISTANT-CONVERSATIONS.md §AI Profile State); this module
+ * stores (see ASSISTANT-AI-PROFILE-STATE.md); this module
  * owns the payloads that keep them in sync.
  */
 
 export function lastUsedOnRunStart(profileId: string, modelId: string): AIProfileStateUpdater {
   // WHY: Omit modelParameters — `useSetGlobalAIProfileState` patches entry-wise,
   // so an omitted (or empty) map leaves stored params alone. Submit/retry must
-  // not clear params the picker already wrote (ASSISTANT-CONVERSATIONS.md
-  // §AI Profile State — global updates on run start).
+  // not clear params the picker already wrote (ASSISTANT-AI-PROFILE-STATE.md
+  // §Global AI Profile State — global updates on run start).
   return { profileId, modelId };
 }
 
 // INVARIANT: Profile and model changes return the whole global record so the
 // caller replaces it. Merged into the stored record, the empty map would keep
-// the old model's parameters (ASSISTANT-CONVERSATIONS.md §AI Profile State).
+// the old model's parameters (ASSISTANT-AI-PROFILE-STATE.md §Model Picker).
 export function profileChangeSync(profileId: string, modelId: string) {
   return {
     conversation: { profileId, modelId, modelParameters: {} as const },

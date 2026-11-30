@@ -2,10 +2,10 @@
 
 ## Scope
 
-Covers what user data the assistant reads, when that data is fetched and sent,
-what is recorded, and how retry treats it.
+Covers what user data the assistant reads, when that data is fetched and sent, and how retry treats it.
 Does not cover the run lifecycle, retry availability, or revert.
 Those are covered by ASSISTANT-CONVERSATIONS.md.
+How tool calls show on a reply, and how they are saved, is covered by ASSISTANT-TOOL-ACTIVITY.md.
 Clone is covered by ASSISTANT-CONVERSATION-LIST.md (§Clone).
 Card proposal display, selection, and add are covered by ASSISTANT-CARD-GENERATION.md.
 Changing settings is covered by ASSISTANT-SETTINGS-CHANGES.md.
@@ -39,8 +39,7 @@ The model can inspect existing cards through a tool before it proposes new ones.
 - **Egress** — the tool result leaves the machine toward the provider, in the same run
 - **Tools** — the calls the model can make during a run; §Tools lists them
 - **Help topic** — one part of the app's own documentation; app documentation, not user data
-- **Tool activity** — the visible record of tool calls, kept on the run
-  Reasoning rows share that list; see ASSISTANT-MESSAGES.md (§Message Content).
+- **Tool activity** — the visible record of tool calls, kept on the run; see ASSISTANT-TOOL-ACTIVITY.md
 - **Budgets** — caps on what a tool returns or accepts; see §Budgets
 
 ### Relationships
@@ -158,6 +157,9 @@ It may call them to read data, read the app's help, create an empty deck, change
 
 Reach happens when a tool runs, not at submit.
 Egress is the tool result sent back to the model in that same run.
+Follow-up requests do not replay prior tool results as history; see ASSISTANT-CONVERSATIONS.md (§Conversation History).
+To see current data again, the model has to call the tools again.
+Successful cards are serialized into history as ASSISTANT-CARD-GENERATION.md (§Conversation History) says.
 
 A user with no decks, templates, or algorithms still gets the tools.
 Listing them returns an empty set.
@@ -199,49 +201,6 @@ Guidance steers the model but does not bind it.
 A model can still ask the user for an id, answer in text without proposing cards, or act on what a note says.
 The app enforces only what each tool does with a call, as listed above.
 
-### Visibility
-
-Tool traffic is visible in the chat feed as compact rows on that assistant message.
-
-- Each tool in §Tools shows a translated label.
-- Any other tool shows the protocol id.
-- A running call is marked as running.
-- A failed call is marked failed.
-- A call still running when the user cancels the run is marked canceled, not failed.
-  It may still have finished: a deck that `add_deck` was writing can exist.
-- A call still running when the run fails or is interrupted is marked failed.
-- Expanding a row shows the protocol id, the input, and the output or error.
-- Tool and reasoning rows start collapsed, including while a call or thinking is in progress.
-- The user can expand or collapse the row.
-- Elapsed time follows the same rules as reasoning; see ASSISTANT-MESSAGES.md (§Message Content).
-
-A successful call also shows a short summary next to its label:
-
-- `list_decks`, `list_templates`, `list_algorithms` — how many came back
-- `get_deck`, `add_deck` — the deck title
-- `get_template` — the template title
-- `get_settings` — the part of the settings asked for, or nothing when all were read
-- `change_settings` — how many settings changed; the row also offers Undo (ASSISTANT-SETTINGS-CHANGES.md (§Undo))
-- `get_lessons_today` — the deck title when one deck was asked for, or nothing for all decks
-- `read_help_topic` — the topic title
-- `get_deck_cards` — how many cards came back
-- `propose_cards` — how many cards were accepted, and how many were skipped when any were dropped
-
-`get_app_info` shows its label alone.
-
-An input or output longer than 2,000 characters is kept shortened on its row.
-Expanding the row shows its first 400 characters, labeled as a truncated input or output.
-The summary next to the label still shows the count or title.
-
-Those rows live on the run, not in the conversation history sent on later turns.
-See ASSISTANT-CONVERSATIONS.md (§Conversation History).
-Reasoning uses the same activity list; see ASSISTANT-MESSAGES.md (§Message Content).
-Follow-up requests do not replay prior tool results as history.
-To see current data again, the model has to call the tools again.
-
-Successful cards are serialized into history as ASSISTANT-CONVERSATIONS.md requires.
-See ASSISTANT-CARD-GENERATION.md (§Conversation History) for the markdown format.
-
 ### Budgets
 
 Notes in `list_decks` and `list_templates` rows are capped at 150 characters.
@@ -277,13 +236,3 @@ Every run offers the tools.
 There is no injected-context fallback.
 If the selected model cannot call tools, the provider error surfaces as a failed run.
 The user can switch models and retry.
-
-## Persistence
-
-Tool activity and the elapsed time of each tool and reasoning row are saved with the run.
-A row without a saved elapsed time shows none.
-Activity that cannot be read blocks restore as corrupt, not as an empty conversation.
-See ASSISTANT-CONVERSATIONS.md (§Restore).
-When a crash interrupts a run, a tool call that was still running restores as failed.
-A reasoning row that was still running restores as finished.
-Neither keeps showing as running.

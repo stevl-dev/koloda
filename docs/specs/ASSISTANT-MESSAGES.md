@@ -285,7 +285,7 @@ A new row starts after a tool call.
 Empty reasoning is not shown.
 Reasoning is not included in conversation history.
 See ASSISTANT-CONVERSATIONS.md (§Conversation History).
-Tool calls expand and collapse the same way; see ASSISTANT-DATA-ACCESS.md (§Visibility).
+Tool calls expand and collapse the same way; see ASSISTANT-TOOL-ACTIVITY.md (§Visibility).
 Other non-text content is shown as metadata lines.
 Proposed cards stay in the review table; leftover markdown does not become cards.
 

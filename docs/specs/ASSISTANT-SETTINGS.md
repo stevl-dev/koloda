@@ -33,7 +33,7 @@ Whether settings are open is not remembered across reloads.
 ### Relationships
 
 - Saved settings are global; every conversation reads the same values.
-- Profile, model, and model parameters stay per conversation; see ASSISTANT-CONVERSATIONS.md.
+- Profile, model, and model parameters stay per conversation; see ASSISTANT-AI-PROFILE-STATE.md.
 - Deck data is not injected into the prompt; see ASSISTANT-DATA-ACCESS.md.
 
 ## Prompt Template

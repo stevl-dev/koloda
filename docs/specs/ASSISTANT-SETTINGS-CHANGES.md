@@ -86,7 +86,7 @@ A changed learning setting reaches the user's other devices through sync like an
 Interface settings stay on this device.
 
 The result lists each changed setting with its old and new value.
-The tool activity row shows how many settings changed; see ASSISTANT-DATA-ACCESS.md (§Visibility).
+The tool activity row shows how many settings changed; see ASSISTANT-TOOL-ACTIVITY.md (§Visibility).
 
 ## Undo
 

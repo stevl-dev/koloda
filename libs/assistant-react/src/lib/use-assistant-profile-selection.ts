@@ -88,7 +88,7 @@ export function useAssistantProfileSelection(): UseAssistantProfileSelectionRetu
     // reconciling against it would wipe a valid stored profile.
     if (!areProfilesLoaded) return;
     // INVARIANT: A missing or unavailable stored profile falls back to the
-    // newest profile, no model, and empty parameters (ASSISTANT-CONVERSATIONS.md
+    // newest profile, no model, and empty parameters (ASSISTANT-AI-PROFILE-STATE.md
     // §Global AI Profile State). Write only when the profile changes, so an
     // empty profile list does not rewrite the record again.
     const reconciled = reconcileAIProfileState(globalAIProfileState, profiles);

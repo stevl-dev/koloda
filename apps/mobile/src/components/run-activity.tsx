@@ -98,7 +98,7 @@ const MIN_VISIBLE_ELAPSED_SECONDS = 1;
 function ActivityRow({ label, summaries, isRunning, isFailed, startedAt, elapsedSeconds, children }: ActivityRowProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
-  // WHY: a row stays collapsed until the user opens it, also while it runs (ASSISTANT-DATA-ACCESS.md §Visibility).
+  // WHY: a row stays collapsed until the user opens it, also while it runs (ASSISTANT-TOOL-ACTIVITY.md §Visibility).
   const [isOpen, setIsOpen] = useState(false);
   const liveSeconds = useElapsedSeconds(startedAt, isRunning && typeof elapsedSeconds !== "number");
   const seconds = typeof elapsedSeconds === "number" ? elapsedSeconds : liveSeconds;

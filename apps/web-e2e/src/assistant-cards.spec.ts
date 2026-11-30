@@ -246,7 +246,7 @@ test("retries a failed cards run against the current deck state", async ({ page 
     // Retried tools execute against the decks as they are now — the second
     // deck was created after the original run failed, so the list_decks count
     // grows by exactly one and REPLACES the previous tool row instead of
-    // replaying a snapshot (ASSISTANT-DATA-ACCESS.md:115-117).
+    // replaying a snapshot (ASSISTANT-DATA-ACCESS.md §Retry).
     await expect(log.getByRole("button", { name: listDecksHeadlineText(deckCount + 1), exact: true })).toBeVisible({
       timeout: 20_000,
     });

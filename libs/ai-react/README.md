@@ -44,4 +44,5 @@ This README owns the package boundary.
 ## Read next
 
 - `agents/ASSISTANT-MAP.md` — task routing
-- `docs/specs/ASSISTANT-CONVERSATIONS.md` — AI profile state the pickers implement
+- `docs/specs/ASSISTANT-AI-PROFILE-STATE.md` — AI profile state the pickers implement
+- `docs/specs/ASSISTANT-TOOL-ACTIVITY.md` — the tool rows the activity components show

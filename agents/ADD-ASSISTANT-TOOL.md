@@ -9,7 +9,8 @@ Decks and cards are discovered through tools during the run — never baked into
 Hosts bind data.
 `libs/ai` owns specs, shaping, budgets, and the shared executor.
 
-Read first: `docs/specs/ASSISTANT-DATA-ACCESS.md`, then the data-access row in `agents/ASSISTANT-MAP.md`.
+Read first: `docs/specs/ASSISTANT-DATA-ACCESS.md` and `docs/specs/ASSISTANT-TOOL-ACTIVITY.md`,
+then the data-access row in `agents/ASSISTANT-MAP.md`.
 
 ## Tool kinds
 
@@ -50,7 +51,8 @@ Adding a tool usually touches these layers:
 
 | Layer | Path | Owns |
 | --- | --- | --- |
-| Spec / product rules | `docs/specs/ASSISTANT-DATA-ACCESS.md` | Reach, egress, budgets, visibility |
+| Spec / product rules | `docs/specs/ASSISTANT-DATA-ACCESS.md` | Reach, egress, budgets, tool guidance |
+| Spec / activity rows | `docs/specs/ASSISTANT-TOOL-ACTIVITY.md` | Labels, summaries, row states |
 | Map routing | `agents/ASSISTANT-MAP.md` | Task → files for data-access / tools |
 | Tool contract | `libs/ai/src/lib/assistant-tools.ts` | Spec, binder, pure output shaping |
 | Shared executor | `libs/ai/src/lib/assistant-tool-executor.ts` | find-deck → find-template → shape |
@@ -69,7 +71,8 @@ Adding a spec entry is enough for wire registration if `build-stream-request.ts`
 
 ### 1. Confirm product rules
 
-Update `docs/specs/ASSISTANT-DATA-ACCESS.md` when the tool changes reach, egress, budgets, or visibility.
+Update `docs/specs/ASSISTANT-DATA-ACCESS.md` when the tool changes reach, egress, or budgets.
+Update `docs/specs/ASSISTANT-TOOL-ACTIVITY.md` (§Summaries) for the tool's summary.
 
 Keep these invariants:
 
@@ -221,7 +224,7 @@ Minimum coverage:
 ## Checklist
 
 - [ ] User supplied name, purpose, input/output, and tool kind
-- [ ] `ASSISTANT-DATA-ACCESS.md` (+ map row if routing/invariant changed)
+- [ ] `ASSISTANT-DATA-ACCESS.md` and `ASSISTANT-TOOL-ACTIVITY.md` (+ map row if routing/invariant changed)
 - [ ] Spec entry + shaping in `assistant-tools.ts`
 - [ ] Executor branch (+ `AssistantToolDataSource` fields if needed)
 - [ ] Web, Electron, and mobile host binders updated together
@@ -239,6 +242,7 @@ Minimum coverage:
 | Layer | File | Purpose |
 | --- | --- | --- |
 | Spec | `docs/specs/ASSISTANT-DATA-ACCESS.md` | Product rules for tools |
+| Spec | `docs/specs/ASSISTANT-TOOL-ACTIVITY.md` | How tool calls show on a reply |
 | Map | `agents/ASSISTANT-MAP.md` | Task routing |
 | Specs / shaping | `libs/ai/src/lib/assistant-tools.ts` | Registry, binder, budgets |
 | Executor | `libs/ai/src/lib/assistant-tool-executor.ts` | Shared host-agnostic execution |

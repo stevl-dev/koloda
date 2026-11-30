@@ -110,6 +110,7 @@ The suspend signal interrupts and saves the streaming runs and leaves the engine
 - `agents/ADD-ASSISTANT-TOOL.md` — adding a chat tool (wire names, run mapping, query invalidation)
 - `docs/specs/ASSISTANT-CONVERSATION-LIST.md`
 - `docs/specs/ASSISTANT-CONVERSATIONS.md`
+- `docs/specs/ASSISTANT-AI-PROFILE-STATE.md`
 - `docs/specs/ASSISTANT-MESSAGES.md`
 - `docs/specs/ASSISTANT-CARD-GENERATION.md`
 - `agents/I18N.md` — strings in feature UI

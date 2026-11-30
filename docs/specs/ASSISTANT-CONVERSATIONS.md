@@ -2,9 +2,11 @@
 
 ## Scope
 
-Covers runs, conversation history, AI profile state, persistence, restore, error handling, retry, and revert.
+Covers runs, conversation history, persistence, restore, error handling, retry, and revert.
 Does not cover creating a conversation, the list, naming, working and unread indicators, clone, or delete.
 Those are covered by ASSISTANT-CONVERSATION-LIST.md.
+Which profile, model, and parameters a conversation uses, and the model picker,
+are covered by ASSISTANT-AI-PROFILE-STATE.md.
 Does not cover deck management, AI provider configuration, or assistant settings (prompt templates and temperature).
 Those prompt and temperature preferences are covered by ASSISTANT-SETTINGS.md.
 Does not cover the streaming transport layer.
@@ -26,7 +28,7 @@ The model may propose cards during that run.
 - **Conversation** — one thread with its messages, runs, AI profile state, and unsent prompt
 - **Message** — one half of an exchange; every user message is paired with an assistant message
 - **Run** — one AI request with a lifecycle: streaming, then success, failed, canceled, or interrupted
-- **AI profile state** — the profile, model, and model parameters; stored per conversation and once globally
+- **AI profile state** — the profile, model, and model parameters; see ASSISTANT-AI-PROFILE-STATE.md
 - **Write target** — the deck and template an accepted proposal targeted; kept per run
 - **Prompt input** — the unsent composer text and attached files for this conversation
 - **Revert state** — hides messages from a past user message onward; see §Revert State
@@ -64,7 +66,7 @@ Interrupted cards are included: the interruption is environmental (shutdown/cras
 not a model failure or user rejection, and the proposal completed before the stream stopped.
 See ASSISTANT-CARD-GENERATION.md (§Conversation History) for the markdown serialization.
 Tool activity is not included in the history.
-See ASSISTANT-DATA-ACCESS.md (§Visibility).
+See ASSISTANT-TOOL-ACTIVITY.md.
 
 ## Runs
 
@@ -129,55 +131,6 @@ Add uses that write target.
 How a proposal sets the write target, including an accepted list of 0 cards,
 is in ASSISTANT-CARD-GENERATION.md (§How Cards Are Proposed).
 Field titles reach the model through tools, not the system prompt; see ASSISTANT-DATA-ACCESS.md.
-
-## AI Profile State
-
-Each conversation stores its own AI profile state so switching between conversations restores the right setup.
-
-- **AI profile** — which provider credentials to use.
-- **Model** — which model within the chosen profile.
-- **Model parameters** — values for supported parameters, for example reasoning effort.
-
-All three are persisted on the conversation.
-
-The model picker selects a profile and model together.
-Changing the selection sets both.
-If the model changes, model parameters are reset to that model's defaults.
-When the user has no AI profiles, the picker still opens and shows an add-profile button.
-
-### Global AI Profile State
-
-In addition to the per-conversation values,
-the app tracks a single **global AI profile state** shared across all conversations.
-The global record holds the same three fields: profile, model, and model parameters.
-The global record is persisted across sessions.
-
-The global AI profile state is used to initialize a new conversation's own AI profile state.
-When the open surface has no conversation id, the composer uses the global record.
-Changing the profile, model, or model parameters there updates the global record.
-Those values are copied onto the conversation when it receives an id.
-From that point on, the conversation's own values take over and can diverge from the global one.
-
-**Loading** — on app load, the global record is restored.
-If no value is stored yet, the global is reconciled to defaults: the newest available profile,
-no model, and empty parameters.
-If a stored value is present but its profile is no longer available, the global is reconciled to defaults the same way.
-If a stored value is present and its profile is available, it is used as-is.
-When a model is missing or no longer in the provider's list,
-the first available model for that profile is used once the list loads.
-
-**Empty chat with no profiles** — when the conversation has no messages and the user has no AI profiles,
-the messages area shows an empty state with a short message and an add-profile button.
-The model picker in the footer still opens and shows the same add-profile action in its empty popover.
-The button opens the same add-profile dialog as AI settings.
-Once a profile exists, these empty states are no longer shown.
-
-**When it is updated** — the global record is updated in three cases:
-
-1. When the user starts a run by submitting a prompt in any conversation.
-2. When the user changes any of the three AI profile state values
-   (profile, model, or model parameters) in any conversation.
-3. When the user retries a run in any conversation.
 
 ## Persistence
 
@@ -317,13 +270,10 @@ Its conversations stay on the phone, as its AI profiles do.
 - A run starts, streams, and ends as §Runs says; Stop cancels it.
 - A reply shows its text as rendered markdown and the run's status below it.
 - Tool and reasoning rows, then proposed cards, show above the text.
-  See ASSISTANT-DATA-ACCESS.md (§Visibility) and ASSISTANT-CARD-GENERATION.md (§Mobile App).
+  See ASSISTANT-TOOL-ACTIVITY.md and ASSISTANT-CARD-GENERATION.md (§Mobile App).
 - A failed, canceled, or interrupted run on the latest turn offers Retry, as §Retry says.
 - A stream error and a save error each show with Dismiss; a save error also offers Try again.
-- The model picker is a screen of its own, opened from the chat; it shows the profile and model in use.
-  It chooses the profile, then one of its allowed models, then the reasoning effort when the model has levels.
-  The global AI profile state follows §Global AI Profile State and is kept on the phone across launches.
-- With no AI profile, the chat says so and opens Settings, AI.
+- The model picker and the chat with no AI profile are in ASSISTANT-AI-PROFILE-STATE.md (§Mobile App).
 - A link in a reply opens its screen over the chat; see ASSISTANT-MESSAGES.md (§Message Content).
   A link to Hotkeys, absent on the phone, shows as text.
 - Sending the app to the background interrupts every streaming run and saves it, as closing the app does.
