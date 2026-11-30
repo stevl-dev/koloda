@@ -169,6 +169,6 @@ The mobile app lists conversations on its Assistant tab, most recently updated f
 - Delete is in the open conversation's header.
   It asks first once a run was submitted, as §Delete says, and then returns to the list.
   A failed delete says so and leaves the conversation as it was.
+- Clone is in the open conversation's header, beside Delete, and follows §Clone.
+  It opens the copy in place of its source, so going back returns to the list.
 - The Assistant tab always opens on the list; it does not reopen the last open conversation.
-
-The phone leaves out clone.

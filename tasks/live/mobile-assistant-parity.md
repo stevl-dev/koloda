@@ -135,7 +135,7 @@ Out:
   Commit: Show age, working, and unread on the phone's conversation list
   Depends on: none
 
-- [ ] 4. Clone a conversation from the phone's chat header
+- [x] 4. Clone a conversation from the phone's chat header
   Goal: the open conversation's header offers Clone beside Delete, enabled when `assistantConversationCanCloneAtom`
   allows it.
   Clone calls `cloneConversationAtom` and replaces the route with the clone's, so Back returns to the list.

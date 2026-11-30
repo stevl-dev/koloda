@@ -9,9 +9,14 @@ export { useAssistantSession } from "./lib/runs/use-assistant-session";
 export { useAssistantEngineHost } from "./lib/runs/use-assistant-engine-host";
 export type { AssistantHostSignals, HostSignalSubscription } from "./lib/runs/use-assistant-engine-host";
 export { getAssistantTurnCopyText, getMessageRunId, getUserMessageTimestamp } from "./lib/state/assistant-messages";
-export { setAssistantPromptInputAtom, startParamlessConversationAtom } from "./lib/state/conversation-actions";
+export {
+  cloneConversationAtom,
+  setAssistantPromptInputAtom,
+  startParamlessConversationAtom,
+} from "./lib/state/conversation-actions";
 export {
   activeRunConversationIdsAtom,
+  assistantConversationCanCloneAtom,
   assistantErroredRunAtom,
   assistantIsProcessingAtom,
   assistantMessagesAtom,

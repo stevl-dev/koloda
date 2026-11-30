@@ -6,8 +6,9 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useAtomValue } from "jotai";
 import { useCallback } from "react";
-import { KeyboardAvoidingView, StyleSheet } from "react-native";
+import { KeyboardAvoidingView, StyleSheet, View } from "react-native";
 import { AssistantChat, NEW_CONVERSATION } from "../../../components/assistant-chat";
+import { CloneConversation } from "../../../components/clone-conversation";
 import { DeleteConversation } from "../../../components/delete-conversation";
 import { useMobileQueries } from "../../../host/queries-context";
 
@@ -29,7 +30,16 @@ export default function ConversationRoute() {
         options={{
           title: conversationId ? (listed?.title ?? _(msg`mobile.assistant.untitled`)) : _(msg`mobile.assistant.new`),
           headerRight: conversationId
-            ? () => <DeleteConversation conversationId={conversationId} hasTurns={hasTurns} onDeleted={leave} />
+            ? () => (
+                <View style={styles.headerActions}>
+                  <CloneConversation
+                    conversationId={conversationId}
+                    // WHY: replace, so Back from the clone returns to the list, not to its source.
+                    onCloned={(cloneId) => router.replace({ pathname: "/conversation/[id]", params: { id: cloneId } })}
+                  />
+                  <DeleteConversation conversationId={conversationId} hasTurns={hasTurns} onDeleted={leave} />
+                </View>
+              )
             : undefined,
         }}
       />
@@ -48,4 +58,5 @@ export default function ConversationRoute() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  headerActions: { flexDirection: "row", gap: 20 },
 });

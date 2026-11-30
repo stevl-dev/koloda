@@ -243,6 +243,37 @@ describe("AssistantChat", () => {
     await waitFor(() => expect(JSON.stringify([...conversations.rows.values()])).toContain("Done"));
   });
 
+  it("offers Clone once the first run has ended", async () => {
+    await renderAssistant({ chats: [holding("Half an ans")] });
+    await fireEvent.press(await screen.findByRole("button", { name: "New conversation" }));
+    await send("Tell me");
+    await screen.findByText("Half an ans");
+
+    expect(screen.getByRole("button", { name: "Clone" })).toBeDisabled();
+    await fireEvent.press(screen.getByRole("button", { name: "Stop" }));
+
+    await screen.findByText("Canceled");
+    expect(screen.getByRole("button", { name: "Clone" })).toBeEnabled();
+  });
+
+  it("clones a conversation into a copy with its turns and an empty prompt, and Back goes to the list", async () => {
+    const conversations = conversationRows();
+    await renderAssistant({ chats: [replying("Original reply")], conversations });
+    await fireEvent.press(await screen.findByRole("button", { name: "New conversation" }));
+    await send("Copy me");
+    await screen.findByText("Original reply");
+    await fireEvent.changeText(screen.getByLabelText("Message"), "A draft");
+
+    await fireEvent.press(screen.getByRole("button", { name: "Clone" }));
+
+    await waitFor(() => expect(conversations.rows.size).toBe(2));
+    expect(screen.getByText("Original reply")).toBeTruthy();
+    expect(screen.getByText("Copy me")).toBeTruthy();
+    expect(screen.getByLabelText("Message").props.value).toBe("");
+    await act(() => router.back());
+    expect(await screen.findByRole("button", { name: "New conversation" })).toBeTruthy();
+  });
+
   it("deletes a conversation after asking, and goes back to the list", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.style === "destructive")?.onPress?.();

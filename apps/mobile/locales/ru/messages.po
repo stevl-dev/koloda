@@ -62,6 +62,10 @@ msgstr "Добавлена"
 msgid "mobile.assistant.cards.template-unavailable"
 msgstr "Шаблон удалён, поэтому эти карточки нельзя добавить."
 
+#: src/components/clone-conversation.tsx
+msgid "mobile.assistant.clone"
+msgstr "Клонировать"
+
 #: src/components/assistant-chat.tsx
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.copy"
