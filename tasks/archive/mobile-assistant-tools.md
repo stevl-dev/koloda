@@ -1,6 +1,6 @@
 # Mobile assistant tools
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/ASSISTANT-MAP.md, agents/ADD-ASSISTANT-TOOL.md, libs/ai/README.md, libs/ai-react/README.md, libs/assistant-react/README.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/ASSISTANT-CARD-GENERATION.md, docs/specs/ASSISTANT-SETTINGS-CHANGES.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/decisions/CACHE-REFRESH.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/MARKDOWN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md
 Flow: local
 
@@ -203,8 +203,32 @@ Item 1 lists the stripped names in one place, and items 2 and 3 each remove thei
 
 ## Outcome
 
-<what shipped>
+The assistant on the phone uses every tool: it reads decks, cards, lessons, settings, help, and the app's sync state,
+adds a deck, proposes cards the user reviews and adds, and changes settings with Undo.
+Each reply shows its tool and thinking rows, and the tool step limit note.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+What shipped:
+
+- A tool binder over the façade in `apps/mobile/src/host/ai-runtime.ts`, and a `mobile` kind for `get_app_info`.
+- The tool labels and summaries in a DOM-free module, `@koloda/ai-react/activity`, shared by every host.
+- The façade calls `get_card_counts`, `get_deck`, and `add_cards`, copied from the desktop addon.
+- DOM-free cores shared with desktop: `useAddProposedCards`, `useUnavailableWriteTarget`, and `useUndoSettingsChange`
+  in `@koloda/assistant-react`, and `showSavedSettings`, moved from `libs/app-react` to `@koloda/settings-react`.
+- The phone's activity rows, card list, and Undo, with their Russian strings.
+
+Deviations from the plan:
+
+- Item 1 also shows the tool step limit note, and the web demo's `get_app_info` names both apps with sync.
+- Item 2 copied `get_deck` and `add_cards` into the façade, which the plan did not name.
+- Item 3 moved `showSavedSettings` to `@koloda/settings-react` instead of copying it into the phone.
+- `docs/specs/ASSISTANT-CONVERSATIONS.md` reached the 16 KB help topic limit; one redundant pointer was dropped to fit.
+- One self-review commit tagged a comment.
+
+`bun run check:push` passed at `a4996681`; `nx run @koloda/mobile:build-android` and `npx expo export --platform android`
+passed after each item.
+Not verified on a device: no device check ran, including the first tool call under Hermes.
+The Russian strings were written by the agent and have not been read by a native speaker.
+
+Spec: docs/specs/ASSISTANT-CARD-GENERATION.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/ASSISTANT-SETTINGS-CHANGES.md
+Review: blocking 1 (CODE-DOCUMENTATION §Strict Commenting Rules)
+Change rounds: 0

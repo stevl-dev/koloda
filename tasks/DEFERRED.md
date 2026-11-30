@@ -69,6 +69,10 @@ Entries are grouped under one heading per package directory.
   Assistant tab, sending and streaming, Stop, a failed run and Retry, the background interrupt, the model picker, and
   deleting a conversation, and changed the tabs and the Presets and Templates checks to go through More; none has
   run, though `build-android` and a Metro bundle passed there.
+  At `a4996681`, `mobile-assistant-tools` added the checks for the first tool call under Hermes, adding a deck,
+  `get_app_info`, thinking rows, a canceled tool row, proposed cards, and a settings change and its Undo; none has
+  run, though `build-android` and a Metro bundle passed there.
+  It also needs a fresh native build: the façade gained `get_card_counts`, `get_deck`, and `add_cards`.
   No profile's models have loaded under Hermes yet; `mobile-ai-chat` planned that as a gate, and
   `mobile-assistant-chat` deferred it with the rest (its question 1).
   Kind: handoff
@@ -98,18 +102,26 @@ Entries are grouped under one heading per package directory.
   At `98d0c69e`, `mobile-sync` copied every desktop sync host call but creating a space into `sync.rs`.
   At `22ae7cd1`, `mobile-ai-chat` copied the five AI profile calls into `lib.rs`.
   At `7fcd9b77`, `mobile-assistant-chat` copied the four conversation calls into `lib.rs`.
+  At `a4996681`, `mobile-assistant-tools` copied `get_card_counts`, `get_deck`, and `add_cards` into `lib.rs`.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`, question 5
   Deferred because: it is the same question as the Repository needs-decision entry on the desktop command path.
 
-- Handoff: bring the rest of the assistant to the phone: tools, attachments, mentions, app links, revert, clone,
-  unread and working indicators, the recovery screen, and assistant settings.
-  Evidence: at `03ccf844`, `docs/specs/ASSISTANT-CONVERSATIONS.md` and `docs/specs/ASSISTANT-CONVERSATION-LIST.md`
-  (§Mobile App) list what the phone leaves out; `apps/mobile/src/host/ai-runtime.ts` drops the tool names every
-  request carries.
+- Handoff: bring the rest of the assistant to the phone: attachments, mentions, app links, revert, copy, message
+  times, clone, unread and working indicators, the recovery screen, and assistant settings.
+  Evidence: at `a4996681`, `docs/specs/ASSISTANT-CONVERSATIONS.md` and `docs/specs/ASSISTANT-CONVERSATION-LIST.md`
+  (§Mobile App) list what the phone leaves out; `mobile-assistant-tools` brought the tools.
   Kind: handoff
   Source: `tasks/archive/mobile-assistant-chat.md`
   Deferred because: `mobile-assistant-chat` brought only the chat; parity is the second task `mobile-ai-chat` named.
+
+- Handoff: teach the assistant the phone's screens: a phone app map in its help, or help that names both apps.
+  Evidence: at `a4996681`, `docs/help/APP-MAP.md` describes the desktop screens and says Sync is desktop only, so
+  asked where a setting is, the assistant on the phone answers with desktop places; its `koloda:` links show as text.
+  `get_app_info` tells the model it runs in the mobile app.
+  Kind: handoff
+  Source: `tasks/archive/mobile-assistant-tools.md`, question 3
+  Deferred because: the task brought the tools only, and a phone help is its own work.
 
 - Handoff: allow plain HTTP in mobile release builds, for a sync server or an AI server on the local network.
   Evidence: at `3e1be8cc`, Android blocks cleartext traffic in release builds by default, and `apps/mobile/app.json`
