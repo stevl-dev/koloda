@@ -1,4 +1,4 @@
-import { getTextMessageContent, replaceAppLinksWithText, replaceMentionsWithTitles } from "@koloda/ai";
+import { getTextMessageContent, replaceMentionsWithTitles } from "@koloda/ai";
 import { formatGenerateError } from "@koloda/ai/app-error";
 import { useAIChatValidation } from "@koloda/ai-react/profiles";
 import type { AssistantRun } from "@koloda/assistant-react/engine";
@@ -20,11 +20,14 @@ import { ERROR_MESSAGES, formatAppError } from "@koloda/app";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import type { UIMessage } from "ai";
+import type { Href } from "expo-router";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useMemo } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { CardMarkdown } from "../cards/card-markdown";
+import type { CardMarkdownProps } from "../cards/card-markdown";
 import { useAppColors } from "../colors";
+import { appLinkHref } from "./app-links";
 import { ProposedCards } from "./proposed-cards";
 import { RunActivityList } from "./run-activity";
 
@@ -36,6 +39,7 @@ export type AssistantChatProps = {
   onConversationIdChange: (conversationId: string) => void;
   onOpenAISettings: () => void;
   onOpenModelPicker: () => void;
+  onOpenAppLink: (href: Href) => void;
   onDeleted: () => void;
 };
 
@@ -44,6 +48,7 @@ export function AssistantChat({
   onConversationIdChange,
   onOpenAISettings,
   onOpenModelPicker,
+  onOpenAppLink,
   onDeleted,
 }: AssistantChatProps) {
   const { _ } = useLingui();
@@ -85,6 +90,11 @@ export function AssistantChat({
   // WHY: the list is inverted, so the newest message sits at the bottom and stays above the input as it grows.
   const newestFirst = useMemo(() => [...messages].reverse(), [messages]);
   const tailMessageId = messages.at(-1)?.id;
+
+  const resolveAppLink = (target: string) => {
+    const href = appLinkHref(target);
+    return href ? () => onOpenAppLink(href) : null;
+  };
 
   const setPromptInput = (text: string) => {
     const mintedId = applyPromptInput(text);
@@ -137,6 +147,7 @@ export function AssistantChat({
                 run={runId ? runs[runId] : undefined}
                 canRetry={item.id === tailMessageId && !isProcessing}
                 onRetry={(id) => void controller.retry(id)}
+                resolveAppLink={resolveAppLink}
               />
             );
           }}
@@ -204,9 +215,10 @@ type ChatMessageProps = {
   run: AssistantRun | undefined;
   canRetry: boolean;
   onRetry: (runId: string) => void;
+  resolveAppLink: CardMarkdownProps["resolveAppLink"];
 };
 
-function ChatMessage({ message, run, canRetry, onRetry }: ChatMessageProps) {
+function ChatMessage({ message, run, canRetry, onRetry, resolveAppLink }: ChatMessageProps) {
   const colors = useAppColors();
   const text = getTextMessageContent(message);
 
@@ -223,8 +235,7 @@ function ChatMessage({ message, run, canRetry, onRetry }: ChatMessageProps) {
       {run && <RunActivityList runId={run.id} activity={run.toolCalls} />}
       {/* INVARIANT: a mixed turn reads activity, cards, leftover text, then status (ASSISTANT-MESSAGES.md §Message Display). */}
       {run && <ProposedCards run={run} />}
-      {/* WHY: the phone does not open `koloda:` links yet, so a link shows as its text. */}
-      {text !== "" && <CardMarkdown text={replaceAppLinksWithText(text)} />}
+      {text !== "" && <CardMarkdown text={text} resolveAppLink={resolveAppLink} />}
       {run && <RunStatus run={run} hasText={text !== ""} canRetry={canRetry} onRetry={() => onRetry(run.id)} />}
     </View>
   );

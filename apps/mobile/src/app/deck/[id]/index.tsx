@@ -16,7 +16,8 @@ export default function DeckRoute() {
   const router = useRouter();
   const { getDecksQuery } = useMobileQueries();
   // WHY: the title comes from the decks query, not the link, so a rename synced from desktop shows here.
-  const deck = useQuery(getDecksQuery()).data?.find((candidate) => candidate.id === id);
+  const decks = useQuery(getDecksQuery()).data;
+  const deck = decks?.find((candidate) => candidate.id === id);
   const [selection, setSelection] = useState<string[] | null>(null);
   // WHY: the back button, the back gesture, and the header's back control all remove the screen; while cards are
   // selected, each of them ends the selection instead.
@@ -41,6 +42,7 @@ export default function DeckRoute() {
           ),
         }}
       />
+      {decks && !deck && <Text style={[styles.message, { color: colors.text }]}>{_(msg`mobile.decks.missing`)}</Text>}
       {deck && (
         <DeckCards
           deck={deck}
@@ -57,4 +59,5 @@ export default function DeckRoute() {
 
 const styles = StyleSheet.create({
   details: { fontSize: 16 },
+  message: { padding: 16 },
 });

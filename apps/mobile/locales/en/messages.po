@@ -517,6 +517,7 @@ msgstr "No decks yet."
 msgid "mobile.decks.error"
 msgstr "The decks could not load."
 
+#: src/app/deck/[id]/index.tsx
 #: src/components/deck-details.tsx
 msgid "mobile.decks.missing"
 msgstr "This deck no longer exists."

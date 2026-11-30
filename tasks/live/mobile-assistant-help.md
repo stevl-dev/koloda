@@ -1,7 +1,7 @@
 # Mobile assistant help
 
 Status: ready
-Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/DECISIONS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/ASSISTANT-CONVERSATIONS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, libs/ai/README.md, libs/assistant-react/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md
+Guides: agents/IMPLEMENTATION-PLAN.md, agents/I18N.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/DECISIONS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/ASSISTANT-CONVERSATIONS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, libs/ai/README.md, libs/assistant-react/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md
 Flow: local
 
 ## Intent
@@ -128,7 +128,7 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   `docs/specs/INTERFACE-SETTINGS.md` lost its pointer outright: its Mobile App section already covers the scheme.
   `docs/specs/ASSISTANT-DATA-ACCESS.md` now sits at exactly 16384 bytes, the limit.
 
-- [ ] 2. Open app links in the phone's assistant replies
+- [x] 2. Open app links in the phone's assistant replies
   Goal: a `koloda:` link in a reply on the phone opens its screen, as `docs/specs/ASSISTANT-MESSAGES.md`
   (§Message Content) says for desktop.
   The phone pushes the screen onto the stack, so Back returns to the conversation.
@@ -151,6 +151,12 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   `koloda:` link inert.
   Commit: Open app links in the phone's assistant replies
   Depends on: none
+  Note: targets map to routes in `apps/mobile/src/components/app-links.ts`; the conversation route pushes them, as it
+  already pushes Settings → AI.
+  Only the deck screen lacked a deleted notice; it reuses `mobile.decks.missing`, so no new strings.
+  The phone's link rule went into `docs/specs/ASSISTANT-CONVERSATIONS.md` (§Mobile App), not
+  `docs/specs/ASSISTANT-MESSAGES.md`, so the desktop help stays free of it; that spec now sits 1 byte under the
+  16 KB limit.
 
 - [ ] 3. Describe the phone's screens in its assistant help
   Goal: `docs/help/mobile/APP-MAP.md` replaces `app-map` in the mobile corpus.

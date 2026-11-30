@@ -39,6 +39,7 @@ export default function ConversationRoute() {
         onConversationIdChange={(mintedId) => router.setParams({ id: mintedId })}
         onOpenAISettings={() => router.push("/settings/ai")}
         onOpenModelPicker={() => router.push({ pathname: "/conversation/[id]/model", params: { id } })}
+        onOpenAppLink={(href) => router.push(href)}
         onDeleted={leave}
       />
     </KeyboardAvoidingView>

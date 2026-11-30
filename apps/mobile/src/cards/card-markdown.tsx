@@ -40,7 +40,9 @@ function attachmentId(token: Token): string | null {
   return ATTACHMENT_REF_PATTERN.exec((token as Tokens.Image).href)?.[1] ?? null;
 }
 
-type Context = { colors: AppColors };
+const APP_LINK_SCHEME = "koloda:";
+
+type Context = { colors: AppColors; resolveAppLink?: CardMarkdownProps["resolveAppLink"] };
 
 function renderInline(tokens: Token[], context: Context): ReactNode[] {
   const { colors } = context;
@@ -78,6 +80,15 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
         );
       case "link": {
         const { href, tokens: children } = token as Tokens.Link;
+        if (context.resolveAppLink && href.startsWith(APP_LINK_SCHEME)) {
+          const open = context.resolveAppLink(href.slice(APP_LINK_SCHEME.length));
+          if (!open) return renderInline(children, context);
+          return (
+            <Text key={i} accessibilityRole="link" style={{ color: colors.link }} onPress={open}>
+              {renderInline(children, context)}
+            </Text>
+          );
+        }
         return (
           <Text
             key={i}
@@ -188,7 +199,10 @@ function renderBlocks(tokens: Token[], context: Context): ReactNode[] {
       case "blockquote":
         return (
           <View key={i} style={[styles.quote, { borderLeftColor: colors.border }]}>
-            {renderBlocks((token as Tokens.Blockquote).tokens, { colors: { ...colors, text: colors.muted } })}
+            {renderBlocks((token as Tokens.Blockquote).tokens, {
+              ...context,
+              colors: { ...colors, text: colors.muted },
+            })}
           </View>
         );
       case "list": {
@@ -245,12 +259,14 @@ function renderBlocks(tokens: Token[], context: Context): ReactNode[] {
 
 export type CardMarkdownProps = {
   text: string;
+  /** Opens a `koloda:` link's target; null shows the link as its text. Without it, such a link opens nothing. */
+  resolveAppLink?: (target: string) => (() => void) | null;
 };
 
-export function CardMarkdown({ text }: CardMarkdownProps) {
+export function CardMarkdown({ text, resolveAppLink }: CardMarkdownProps) {
   const colors = useAppColors();
   const tokens = useMemo(() => cardMarkdown.lexer(text), [text]);
-  return <View style={styles.root}>{renderBlocks(tokens, { colors })}</View>;
+  return <View style={styles.root}>{renderBlocks(tokens, { colors, resolveAppLink })}</View>;
 }
 
 const HEADING_SIZES = [

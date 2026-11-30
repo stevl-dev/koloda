@@ -517,6 +517,7 @@ msgstr "Колод пока нет."
 msgid "mobile.decks.error"
 msgstr "Не удалось загрузить колоды."
 
+#: src/app/deck/[id]/index.tsx
 #: src/components/deck-details.tsx
 msgid "mobile.decks.missing"
 msgstr "Этой колоды больше нет."

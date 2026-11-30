@@ -3,7 +3,7 @@ import { resetAssistantEngineForTests, setAIProfileStateStorage } from "@koloda/
 import type { AIProfileStateStorage } from "@koloda/assistant-react/engine";
 import { aiRuntimeAtom } from "@koloda/core-react";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
-import { Stack } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import type { ReactNode } from "react";
 import { Text } from "react-native";
@@ -96,6 +96,11 @@ export type RenderOptions = {
   initialUrl?: string;
 };
 
+function DeckScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <Text>{`Deck ${id} screen`}</Text>;
+}
+
 export async function renderAssistant({
   chats = [],
   profiles = [PROFILE],
@@ -139,6 +144,8 @@ export async function renderAssistant({
       "conversation/[id]/index": ConversationRoute,
       "conversation/[id]/model": ConversationModelRoute,
       "settings/ai": () => <Text>AI settings screen</Text>,
+      "settings/learning": () => <Text>Learning settings screen</Text>,
+      "deck/[id]/index": DeckScreen,
     },
     { initialUrl, wrapper: Wrapper },
   );

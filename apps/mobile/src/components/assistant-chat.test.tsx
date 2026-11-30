@@ -52,6 +52,30 @@ describe("AssistantChat", () => {
     expect(await screen.findByText("AI settings screen")).toBeTruthy();
   });
 
+  const DECK_ID = "0b9e3c1a-6f2d-4e8b-9a71-3c5d2e8f1a40";
+  const LINKS = `See [Learning](koloda:settings/learning), [Spanish](koloda:deck/${DECK_ID}), [Hotkeys](koloda:settings/hotkeys), and [Elsewhere](koloda:nowhere).`;
+
+  it.each([
+    ["a screen", "Learning", "Learning settings screen"],
+    ["a deck", "Spanish", `Deck ${DECK_ID} screen`],
+  ])("opens %s from a link in a reply", async (_kind, label, opened) => {
+    await renderAssistant({ chats: [replying(LINKS)], initialUrl: "/conversation/new" });
+    await send("Where is it?");
+
+    await fireEvent.press(await screen.findByText(label));
+
+    expect(await screen.findByText(opened)).toBeTruthy();
+  });
+
+  it("shows a link to a screen the phone lacks, or to an unknown target, as its text", async () => {
+    await renderAssistant({ chats: [replying(LINKS)], initialUrl: "/conversation/new" });
+    await send("Where is it?");
+
+    await screen.findByText("Learning");
+    expect(screen.getAllByRole("link").map((link) => link.props.children)).toEqual([["Learning"], ["Spanish"]]);
+    expect(screen.getByText(/Hotkeys, and Elsewhere\./)).toBeTruthy();
+  });
+
   it("lists conversations in the order the library returns them", async () => {
     const conversations = conversationRows(
       new Map([

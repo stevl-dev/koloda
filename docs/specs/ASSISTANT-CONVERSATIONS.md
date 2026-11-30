@@ -324,6 +324,8 @@ Its conversations stay on the phone, as its AI profiles do.
   It chooses the profile, then one of its allowed models, then the reasoning effort when the model has levels.
   The global AI profile state follows §Global AI Profile State and is kept on the phone across launches.
 - With no AI profile, the chat says so and opens Settings, AI.
+- A link in a reply opens its screen over the chat; see ASSISTANT-MESSAGES.md (§Message Content).
+  A link to Hotkeys, absent on the phone, shows as text.
 - Sending the app to the background interrupts every streaming run and saves it, as closing the app does.
   The assistant takes a new prompt when the app returns.
 - A conversation whose restore is blocked shows a message instead of the recovery screen; it can still be deleted.
@@ -331,6 +333,5 @@ Its conversations stay on the phone, as its AI profiles do.
 The phone leaves out:
 
 - attached files and mentions
-- app links in replies, which show as their text
 - revert, copy, and message times
 - assistant settings; runs use the saved prompt template and temperature, or the built-in ones

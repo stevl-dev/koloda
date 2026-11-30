@@ -295,6 +295,10 @@ Run on each platform after a change to the app.
 - [ ] Ask the assistant to switch to dark mode: the app turns dark at once, and the "Change settings" row offers Undo.
   Undo turns it light again and the row says Undone, also after a force-quit.
 - [ ] Ask it to start the day at five: Settings → Learning shows the new day start without a reload.
+- [ ] Ask for a link to the learning settings: tapping it opens Settings → Learning over the chat, and Back returns
+  to the conversation.
+  A link to one deck opens its cards; after that deck is deleted, the same link says the deck no longer exists.
+- [ ] Ask the assistant to link to the hotkey settings: the link shows as plain text.
 - [ ] Under Findings: the cold start to the Lessons tab in a release build, and a feel verdict for the phone.
 - [ ] On Android, under Findings: the swipe frame rate in the performance monitor.
 - [ ] After a fresh install, Settings → Sync shows the engine's status (not in a space), not an error.

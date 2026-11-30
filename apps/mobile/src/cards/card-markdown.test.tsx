@@ -6,15 +6,20 @@ import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { fakeFacade } from "../test/fake-facade";
 import { CardMarkdown } from "./card-markdown";
+import type { CardMarkdownProps } from "./card-markdown";
 
 const IMAGE_ID = "a".repeat(64);
 
-async function renderCard(text: string, attachmentFile: KolodaFacade["attachmentFile"] = jest.fn()) {
+async function renderCard(
+  text: string,
+  attachmentFile: KolodaFacade["attachmentFile"] = jest.fn(),
+  resolveAppLink?: CardMarkdownProps["resolveAppLink"],
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   await render(
     <QueryClientProvider client={client}>
       <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade({ attachmentFile }), "/cache")}>
-        <CardMarkdown text={text} />
+        <CardMarkdown text={text} resolveAppLink={resolveAppLink} />
       </MobileQueriesContext.Provider>
     </QueryClientProvider>,
   );
@@ -67,15 +72,28 @@ describe("CardMarkdown", () => {
 
   it("opens a web link in the system browser only when tapped, and leaves other links inert", async () => {
     const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-    await renderCard("[site](https://example.com) and [mail](mailto:a@b.c)");
+    await renderCard("[site](https://example.com), [mail](mailto:a@b.c), and [decks](koloda:decks)");
 
     expect(openURL).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByText("site"));
     expect(openURL).toHaveBeenCalledWith("https://example.com");
 
     await fireEvent.press(screen.getByText("mail"));
+    await fireEvent.press(screen.getByText("decks"));
     expect(openURL).toHaveBeenCalledTimes(1);
     openURL.mockRestore();
+  });
+
+  it("opens an app link through its resolver, and shows one the resolver refuses as plain text", async () => {
+    const open = jest.fn();
+    const resolveAppLink = jest.fn((target: string) => (target === "decks" ? open : null));
+    await renderCard("[Decks](koloda:decks) and [Hotkeys](koloda:settings/hotkeys)", jest.fn(), resolveAppLink);
+
+    expect(screen.getAllByRole("link").map((link) => link.props.children)).toEqual([["Decks"]]);
+    await fireEvent.press(screen.getByText("Decks"));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(resolveAppLink).toHaveBeenCalledWith("settings/hotkeys");
+    expect(screen.getByText(/and Hotkeys/)).toBeTruthy();
   });
 
   it("shows a card image from its cache file", async () => {

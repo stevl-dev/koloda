@@ -1,8 +1,11 @@
 import type { Card } from "@koloda/srs";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { Stack } from "expo-router";
+import { renderRouter } from "expo-router/testing-library";
 import { useState } from "react";
 import { Alert } from "react-native";
-import { card, DECK, DECK_ID, renderWithQueries, returning, template } from "../test/cards";
+import DeckRoute from "../app/deck/[id]/index";
+import { card, DECK, DECK_ID, queryProviders, renderWithQueries, returning, template } from "../test/cards";
 import { DeckCards } from "./deck-cards";
 
 type DeckCardsHostProps = {
@@ -155,5 +158,16 @@ describe("DeckCards", () => {
       expect(JSON.parse(deleteCards.mock.calls[0][0])).toEqual({ ids: ["c2"] });
       await waitFor(() => expect(screen.queryByText(/^Selected/)).toBeNull());
     });
+  });
+
+  it("says a deck opened by its id no longer exists once it was deleted", async () => {
+    const { Providers } = queryProviders({ getDecks: returning([]) });
+
+    await renderRouter(
+      { _layout: () => <Stack />, "deck/[id]/index": DeckRoute },
+      { initialUrl: `/deck/${DECK_ID}`, wrapper: Providers },
+    );
+
+    expect(await screen.findByText("This deck no longer exists.")).toBeTruthy();
   });
 });
