@@ -818,7 +818,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "How Settings Apply to Runs",
         "depth": 2,
-        "markdown": "## How Settings Apply to Runs\n\nA run uses the settings that are current when the run starts.\nChanging settings does not rewrite past messages or past runs.\nSaving does not start a run and does not change the active conversation's messages.\nUnsaved Default or Custom does not affect runs.\n\nAn unset temperature uses the built-in default.\n"
+        "markdown": "## How Settings Apply to Runs\n\nA run uses the settings that are current when the run starts.\nChanging settings does not rewrite past messages or past runs.\nSaving does not start a run and does not change the active conversation's messages.\nUnsaved Default or Custom does not affect runs.\n\nAn unset temperature uses the built-in default.\n\n"
       }
     ]
   },

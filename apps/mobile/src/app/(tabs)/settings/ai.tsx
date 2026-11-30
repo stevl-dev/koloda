@@ -8,6 +8,7 @@ export default function AISettingsScreen() {
     <AIProfilesList
       onOpenProfile={(id) => router.push({ pathname: "/ai-profile/[id]", params: { id } })}
       onAdd={() => router.push("/ai-profile/new")}
+      onOpenAssistant={() => router.push("/settings/assistant")}
     />
   );
 }

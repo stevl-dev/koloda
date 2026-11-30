@@ -93,3 +93,15 @@ Saving does not start a run and does not change the active conversation's messag
 Unsaved Default or Custom does not affect runs.
 
 An unset temperature uses the built-in default.
+
+## Mobile App
+
+The mobile app keeps its own assistant settings; like its AI profiles, they stay on the phone.
+They are a screen of their own, opened from the Assistant row at the top of Settings, AI.
+
+- The prompt source, the prompt, and saving follow §Prompt Template.
+  Default shows the built-in prompt as text the user can select and copy.
+- The temperature is a number field.
+  A typed value is rounded to a tenth, and a value outside 0–2 cannot be saved, as §Temperature says.
+- A rejected value shows its error under its field and keeps the edits.
+- Discard returns to the saved values, and leaving the screen discards unsaved edits.

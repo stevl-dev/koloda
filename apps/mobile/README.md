@@ -307,6 +307,11 @@ Run on each platform after a change to the app.
   Unchecking one makes Select all partly checked; Add then marks the others Added, and the deck's cards list them.
 - [ ] Delete that deck and reopen the conversation: its cards show without checkboxes, and a notice says the deck is
   gone.
+- [ ] Settings → AI → Assistant shows the built-in prompt under Default, selectable but not editable.
+  Custom starts from that prompt; edit it, set the temperature to 0.7, and Save: the next reply follows the prompt,
+  and both hold after a force-quit.
+  Default again keeps the custom text for the next switch; a temperature of 2.5 says it must be between 0 and 2.
+  Leaving the screen with unsaved edits drops them.
 - [ ] Ask the assistant to switch to dark mode: the app turns dark at once, and the "Change settings" row offers Undo.
   Undo turns it light again and the row says Undone, also after a force-quit.
 - [ ] Ask it to start the day at five: Settings → Learning shows the new day start without a reload.

@@ -284,7 +284,4 @@ Its conversations stay on the phone, as its AI profiles do.
   The assistant takes a new prompt when the app returns.
 - A conversation whose restore is blocked shows the recovery screen, as §Restore says; Delete stays in its header.
 
-The phone leaves out:
-
-- attached files and mentions
-- assistant settings; runs use the saved prompt template and temperature, or the built-in ones
+The phone leaves out attached files and mentions.

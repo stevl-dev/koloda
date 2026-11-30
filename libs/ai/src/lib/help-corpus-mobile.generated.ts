@@ -237,7 +237,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Navigation",
         "depth": 2,
-        "markdown": "## Navigation\n\nThe tab bar lists Lessons, Decks, Assistant, More, and Settings.\nMore holds Presets and Templates.\nThe phone has no hotkeys and no assistant settings, so neither has a link;\nsee ASSISTANT-CONVERSATIONS.md (§Mobile App).\n\n"
+        "markdown": "## Navigation\n\nThe tab bar lists Lessons, Decks, Assistant, More, and Settings.\nMore holds Presets and Templates.\nThe phone has no hotkeys, so they have no link.\n\n"
       },
       {
         "heading": "Lessons",
@@ -267,7 +267,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Settings",
         "depth": 2,
-        "markdown": "## Settings\n\nThe Settings tab has these pages:\n\n- **Interface** (`koloda:settings/interface`) — language, color scheme, themes, motion, and date and time formats;\n  see INTERFACE-SETTINGS.md (§Mobile App).\n- **Learning** (`koloda:settings/learning`) — default preset and template, daily limits, day start, learn-ahead;\n  see LEARNING-SETTINGS.md (§Mobile App).\n- **AI** (`koloda:settings/ai`) — the phone's own AI provider profiles and their models;\n  see AI-PROVIDERS.md (§Mobile App).\n- **Sync** (`koloda:settings/sync`) — joining a space, its status, and its devices;\n  see SYNC.md (§Platform Availability).\n"
+        "markdown": "## Settings\n\nThe Settings tab has these pages:\n\n- **Interface** (`koloda:settings/interface`) — language, color scheme, themes, motion, and date and time formats;\n  see INTERFACE-SETTINGS.md (§Mobile App).\n- **Learning** (`koloda:settings/learning`) — default preset and template, daily limits, day start, learn-ahead;\n  see LEARNING-SETTINGS.md (§Mobile App).\n- **AI** (`koloda:settings/ai`) — the phone's own AI provider profiles and their models;\n  see AI-PROVIDERS.md (§Mobile App).\n  Its Assistant row, above the profiles, opens the assistant's system prompt and temperature;\n  see ASSISTANT-SETTINGS.md (§Mobile App).\n- **Sync** (`koloda:settings/sync`) — joining a space, its status, and its devices;\n  see SYNC.md (§Platform Availability).\n"
       }
     ]
   },
@@ -654,7 +654,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Mobile App",
         "depth": 2,
-        "markdown": "## Mobile App\n\nThe mobile app has the assistant on its Assistant tab.\nIts conversations stay on the phone, as its AI profiles do.\n\n- A run starts, streams, and ends as §Runs says; Stop cancels it.\n- A reply shows its text as rendered markdown and the run's status below it.\n- Each user message shows when it was sent, as ASSISTANT-MESSAGES.md (§Message Display) says.\n- Copy follows ASSISTANT-MESSAGES.md (§Copying a Message).\n- Each user message offers Revert; Restore shows above the prompt while the conversation is reverted.\n  Both follow ASSISTANT-MESSAGES.md (§Reverting the Conversation).\n- Tool and reasoning rows, then proposed cards, show above the text.\n  See ASSISTANT-TOOL-ACTIVITY.md and ASSISTANT-CARD-GENERATION.md (§Mobile App).\n- A failed, canceled, or interrupted run on the latest turn offers Retry, as §Retry says.\n- A stream error and a save error each show with Dismiss; a save error also offers Try again.\n- The model picker and the chat with no AI profile are in ASSISTANT-AI-PROFILE-STATE.md (§Mobile App).\n- A link in a reply opens its screen over the chat; see ASSISTANT-MESSAGES.md (§Message Content).\n  A link to Hotkeys, absent on the phone, shows as text.\n- Sending the app to the background interrupts every streaming run and saves it, as closing the app does.\n  The assistant takes a new prompt when the app returns.\n- A conversation whose restore is blocked shows the recovery screen, as §Restore says; Delete stays in its header.\n\nThe phone leaves out:\n\n- attached files and mentions\n- assistant settings; runs use the saved prompt template and temperature, or the built-in ones\n"
+        "markdown": "## Mobile App\n\nThe mobile app has the assistant on its Assistant tab.\nIts conversations stay on the phone, as its AI profiles do.\n\n- A run starts, streams, and ends as §Runs says; Stop cancels it.\n- A reply shows its text as rendered markdown and the run's status below it.\n- Each user message shows when it was sent, as ASSISTANT-MESSAGES.md (§Message Display) says.\n- Copy follows ASSISTANT-MESSAGES.md (§Copying a Message).\n- Each user message offers Revert; Restore shows above the prompt while the conversation is reverted.\n  Both follow ASSISTANT-MESSAGES.md (§Reverting the Conversation).\n- Tool and reasoning rows, then proposed cards, show above the text.\n  See ASSISTANT-TOOL-ACTIVITY.md and ASSISTANT-CARD-GENERATION.md (§Mobile App).\n- A failed, canceled, or interrupted run on the latest turn offers Retry, as §Retry says.\n- A stream error and a save error each show with Dismiss; a save error also offers Try again.\n- The model picker and the chat with no AI profile are in ASSISTANT-AI-PROFILE-STATE.md (§Mobile App).\n- A link in a reply opens its screen over the chat; see ASSISTANT-MESSAGES.md (§Message Content).\n  A link to Hotkeys, absent on the phone, shows as text.\n- Sending the app to the background interrupts every streaming run and saves it, as closing the app does.\n  The assistant takes a new prompt when the app returns.\n- A conversation whose restore is blocked shows the recovery screen, as §Restore says; Delete stays in its header.\n\nThe phone leaves out attached files and mentions.\n"
       }
     ]
   },
@@ -848,7 +848,12 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "How Settings Apply to Runs",
         "depth": 2,
-        "markdown": "## How Settings Apply to Runs\n\nA run uses the settings that are current when the run starts.\nChanging settings does not rewrite past messages or past runs.\nSaving does not start a run and does not change the active conversation's messages.\nUnsaved Default or Custom does not affect runs.\n\nAn unset temperature uses the built-in default.\n"
+        "markdown": "## How Settings Apply to Runs\n\nA run uses the settings that are current when the run starts.\nChanging settings does not rewrite past messages or past runs.\nSaving does not start a run and does not change the active conversation's messages.\nUnsaved Default or Custom does not affect runs.\n\nAn unset temperature uses the built-in default.\n\n"
+      },
+      {
+        "heading": "Mobile App",
+        "depth": 2,
+        "markdown": "## Mobile App\n\nThe mobile app keeps its own assistant settings; like its AI profiles, they stay on the phone.\nThey are a screen of their own, opened from the Assistant row at the top of Settings, AI.\n\n- The prompt source, the prompt, and saving follow §Prompt Template.\n  Default shows the built-in prompt as text the user can select and copy.\n- The temperature is a number field.\n  A typed value is rounded to a tenth, and a value outside 0–2 cannot be saved, as §Temperature says.\n- A rejected value shows its error under its field and keeps the edits.\n- Discard returns to the saved values, and leaving the screen discards unsaved edits.\n"
       }
     ]
   },

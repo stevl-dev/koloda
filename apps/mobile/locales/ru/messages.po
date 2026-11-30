@@ -1009,6 +1009,47 @@ msgid "mobile.settings.ai.untitled"
 msgstr "Без названия"
 
 #: src/app/(tabs)/settings/_layout.tsx
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.assistant"
+msgstr "Ассистент"
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.discard"
+msgstr "Сбросить"
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.error"
+msgstr "Не удалось загрузить настройки ассистента."
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.prompt"
+msgstr "Системный промпт"
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.prompt.custom"
+msgstr "Свой"
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.prompt.default"
+msgstr "По умолчанию"
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.prompt.text"
+msgstr "Текст своего промпта"
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.save"
+msgstr "Сохранить"
+
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.assistant.summary"
+msgstr "Промпт и температура"
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.temperature"
+msgstr "Температура"
+
+#: src/app/(tabs)/settings/_layout.tsx
 #: src/components/settings-list.tsx
 msgid "mobile.settings.interface"
 msgstr "Интерфейс"

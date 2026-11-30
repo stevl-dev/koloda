@@ -12,9 +12,10 @@ import { ActionButton } from "./action-button";
 export type AIProfilesListProps = {
   onOpenProfile: (profileId: AIProfile["id"]) => void;
   onAdd: () => void;
+  onOpenAssistant: () => void;
 };
 
-export function AIProfilesList({ onOpenProfile, onAdd }: AIProfilesListProps) {
+export function AIProfilesList({ onOpenProfile, onAdd, onOpenAssistant }: AIProfilesListProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const { getAIProfilesQuery } = useMobileQueries();
@@ -28,9 +29,19 @@ export function AIProfilesList({ onOpenProfile, onAdd }: AIProfilesListProps) {
       data={data}
       keyExtractor={(profile) => profile.id}
       ListHeaderComponent={
-        <View style={styles.controls}>
-          <ActionButton label={_(msg`mobile.settings.ai.add`)} onPress={onAdd} />
-        </View>
+        <>
+          <Pressable
+            accessibilityRole="link"
+            style={[styles.row, { borderColor: colors.border }]}
+            onPress={onOpenAssistant}
+          >
+            <Text style={[styles.title, { color: colors.text }]}>{_(msg`mobile.settings.assistant`)}</Text>
+            <Text style={{ color: colors.muted }}>{_(msg`mobile.settings.assistant.summary`)}</Text>
+          </Pressable>
+          <View style={styles.controls}>
+            <ActionButton label={_(msg`mobile.settings.ai.add`)} onPress={onAdd} />
+          </View>
+        </>
       }
       ListEmptyComponent={
         <Text style={[styles.message, { color: colors.muted }]}>{_(msg`mobile.settings.ai.empty`)}</Text>

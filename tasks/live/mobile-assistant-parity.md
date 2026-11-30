@@ -161,7 +161,7 @@ Out:
   Commit: Show the recovery screen on the phone
   Depends on: none
 
-- [ ] 6. Edit the assistant's settings on the phone
+- [x] 6. Edit the assistant's settings on the phone
   Goal: the phone edits the prompt source (Default or Custom), the custom prompt, and the temperature, as
   ASSISTANT-SETTINGS.md says, on a screen opened from a row on Settings → AI (question 1),
   with the temperature as a number field (question 2).

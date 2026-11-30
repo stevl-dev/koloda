@@ -1009,6 +1009,47 @@ msgid "mobile.settings.ai.untitled"
 msgstr "Untitled"
 
 #: src/app/(tabs)/settings/_layout.tsx
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.assistant"
+msgstr "Assistant"
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.discard"
+msgstr "Discard"
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.error"
+msgstr "The assistant settings could not be loaded."
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.prompt"
+msgstr "System prompt"
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.prompt.custom"
+msgstr "Custom"
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.prompt.default"
+msgstr "Default"
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.prompt.text"
+msgstr "Custom prompt text"
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.save"
+msgstr "Save"
+
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.assistant.summary"
+msgstr "Prompt and temperature"
+
+#: src/components/settings-assistant.tsx
+msgid "mobile.settings.assistant.temperature"
+msgstr "Temperature"
+
+#: src/app/(tabs)/settings/_layout.tsx
 #: src/components/settings-list.tsx
 msgid "mobile.settings.interface"
 msgstr "Interface"

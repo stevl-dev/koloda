@@ -8,8 +8,7 @@ A tap on a link opens its screen over the chat, and Back returns to the chat.
 
 The tab bar lists Lessons, Decks, Assistant, More, and Settings.
 More holds Presets and Templates.
-The phone has no hotkeys and no assistant settings, so neither has a link;
-see ASSISTANT-CONVERSATIONS.md (§Mobile App).
+The phone has no hotkeys, so they have no link.
 
 ## Lessons
 
@@ -51,5 +50,7 @@ The Settings tab has these pages:
   see LEARNING-SETTINGS.md (§Mobile App).
 - **AI** (`koloda:settings/ai`) — the phone's own AI provider profiles and their models;
   see AI-PROVIDERS.md (§Mobile App).
+  Its Assistant row, above the profiles, opens the assistant's system prompt and temperature;
+  see ASSISTANT-SETTINGS.md (§Mobile App).
 - **Sync** (`koloda:settings/sync`) — joining a space, its status, and its devices;
   see SYNC.md (§Platform Availability).
