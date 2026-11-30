@@ -70,10 +70,6 @@ export function useAddProposedCards({ runId, cards, deckId, templateId }: UseAdd
   return { isAdding: mutation.isPending, addCards };
 }
 
-/**
- * The write target that no longer exists, deck first, the order the hosts report add errors in
- * (ASSISTANT-CARD-GENERATION.md §Card Display).
- */
 export function useUnavailableWriteTarget(
   deckId: Deck["id"] | null,
   templateId: Template["id"] | undefined,
@@ -92,6 +88,7 @@ export function useUnavailableWriteTarget(
     enabled: templateId !== undefined,
   });
 
+  // WHY: deck first, the order the hosts report add errors in (ASSISTANT-CARD-GENERATION.md §Card Display).
   if (deckId !== null && liveDeckQuery.isSuccess && liveDeckQuery.data == null) return "deck";
   if (templateId !== undefined && liveTemplateQuery.isSuccess && liveTemplateQuery.data == null) return "template";
   return undefined;
