@@ -1,6 +1,6 @@
 # Mobile assistant help
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/DECISIONS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/ASSISTANT-CONVERSATIONS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, libs/ai/README.md, libs/assistant-react/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md
 Flow: local
 
