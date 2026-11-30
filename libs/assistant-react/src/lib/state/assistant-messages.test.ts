@@ -7,6 +7,7 @@ import { SEED_TEMPLATE_TYPE_BACK_FIELD_ID, SEED_TEMPLATE_TYPE_FRONT_FIELD_ID } f
 import {
   buildConversationMessages,
   createTextMessage,
+  getAssistantTurnCopyText,
   getMessageRunId,
   getUserMessageCreatedAt,
   serializeGeneratedCards,
@@ -98,6 +99,23 @@ const cardMarkdown = "## Card 1\n**Front**: Question\n**Back**: Answer";
 function successCardsRun(cards: GeneratedCard[] = [cardWithContent]) {
   return createRunData({ status: "success", cards, templateFields: cardTemplateFields });
 }
+
+describe("getAssistantTurnCopyText", () => {
+  it.each([
+    {
+      name: "cards, then the text with app links as their text",
+      run: successCardsRun(),
+      text: "See [Learning](koloda:settings/learning).",
+      expected: `${cardMarkdown}\n\nSee Learning.`,
+    },
+    { name: "the text alone without cards", run: createRunData(), text: "Just text", expected: "Just text" },
+    { name: "cards alone without text", run: successCardsRun(), text: "", expected: cardMarkdown },
+    { name: "nothing when the turn has neither", run: createRunData(), text: "", expected: "" },
+    { name: "no cards without their fields", run: createRunData({ cards: [cardWithContent] }), text: "", expected: "" },
+  ])("copies $name", ({ run, text, expected }) => {
+    expect(getAssistantTurnCopyText(run, text)).toBe(expected);
+  });
+});
 
 describe("buildConversationMessages", () => {
   it.each<{ role: "user" | "assistant"; text: string; expected: { role: string; content: string }[] }>([

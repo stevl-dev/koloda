@@ -1,4 +1,9 @@
-import { getMessageFiles, getTextMessageContent, parseConversationAttachmentUrl } from "@koloda/ai";
+import {
+  getMessageFiles,
+  getTextMessageContent,
+  parseConversationAttachmentUrl,
+  replaceAppLinksWithText,
+} from "@koloda/ai";
 import type { GeneratedCard, Message } from "@koloda/ai";
 import type { TemplateFields } from "@koloda/srs";
 import type { FileUIPart, TextUIPart, UIMessage } from "ai";
@@ -25,6 +30,11 @@ function isAssistantMetadata(value: unknown): value is AssistantMessageMetadata 
 export function getUserMessageCreatedAt(message: UIMessage): Date | null {
   if (!message.metadata || typeof message.metadata !== "object") return null;
   return parseCreatedAt((message.metadata as Record<string, unknown>).createdAt);
+}
+
+export function getUserMessageTimestamp(message: UIMessage, runs: Record<string, { startedAt: Date }>): Date | null {
+  const runId = getMessageRunId(message);
+  return getUserMessageCreatedAt(message) ?? (runId ? runs[runId]?.startedAt : undefined) ?? null;
 }
 
 export function getAssistantMetadata(message: UIMessage) {
@@ -82,6 +92,17 @@ export function serializeGeneratedCards(cards: GeneratedCard[], fields: Template
       ].join("\n"),
     )
     .join("\n\n");
+}
+
+// WHY: copy mirrors the rendered turn — cards first, leftover text second —
+// reusing the history serialization so multi-line card markdown survives.
+export function getAssistantTurnCopyText(
+  run: { cards: GeneratedCard[]; templateFields?: TemplateFields | null },
+  text: string,
+): string {
+  const cardsCopy =
+    run.cards.length > 0 && run.templateFields ? serializeGeneratedCards(run.cards, run.templateFields) : null;
+  return [cardsCopy, replaceAppLinksWithText(text)].filter(Boolean).join("\n\n");
 }
 
 export function buildConversationMessages(

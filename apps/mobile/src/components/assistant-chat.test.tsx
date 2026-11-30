@@ -1,7 +1,10 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import * as Clipboard from "expo-clipboard";
 import { Alert } from "react-native";
 import { conversationRows, holding, renderAssistant, replying, send } from "../test/assistant";
 import type { Chat } from "../test/assistant";
+
+jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 
 describe("AssistantChat", () => {
   it("sends a prompt and shows the reply with its markdown rendered", async () => {
@@ -24,6 +27,37 @@ describe("AssistantChat", () => {
     expect(await screen.findByText("Canceled")).toBeTruthy();
     expect(screen.getByText("Half an ans")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
+  });
+
+  it("shows when a message was sent, and copies it and the finished reply", async () => {
+    await renderAssistant({
+      chats: [replying("See [Learning](koloda:settings/learning).")],
+      initialUrl: "/conversation/new",
+    });
+
+    await send("Where is it?");
+    await screen.findByText("Learning");
+    expect(screen.getByText(/^Today at /)).toBeTruthy();
+    for (const copy of screen.getAllByRole("button", { name: "Copy" })) await fireEvent.press(copy);
+
+    expect(
+      jest
+        .mocked(Clipboard.setStringAsync)
+        .mock.calls.map(([text]) => text)
+        .sort(),
+    ).toEqual(["See Learning.", "Where is it?"]);
+  });
+
+  it("offers Copy on a reply only once its run has ended", async () => {
+    await renderAssistant({ chats: [holding("Half an ans")], initialUrl: "/conversation/new" });
+
+    await send("Tell me");
+    await screen.findByText("Half an ans");
+    expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Stop" }));
+
+    await screen.findByText("Canceled");
+    expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(2);
   });
 
   it("shows a failed run's error, and Retry runs it again", async () => {

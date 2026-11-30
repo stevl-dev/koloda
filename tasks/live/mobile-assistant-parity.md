@@ -84,7 +84,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Show message times and Copy in the phone's chat
+- [x] 1. Show message times and Copy in the phone's chat
   Goal: each user message shows its sent time, "Today" and the time or the date and the time, as
   ASSISTANT-MESSAGES.md (§Message Display) says, with the timestamp format the phone already applies elsewhere
   (`useTimestampFormatter` from `@koloda/core-react`).

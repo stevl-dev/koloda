@@ -8,7 +8,7 @@ export type { RunController } from "./lib/runs/run-controller";
 export { useAssistantSession } from "./lib/runs/use-assistant-session";
 export { useAssistantEngineHost } from "./lib/runs/use-assistant-engine-host";
 export type { AssistantHostSignals, HostSignalSubscription } from "./lib/runs/use-assistant-engine-host";
-export { getMessageRunId } from "./lib/state/assistant-messages";
+export { getAssistantTurnCopyText, getMessageRunId, getUserMessageTimestamp } from "./lib/state/assistant-messages";
 export { setAssistantPromptInputAtom, startParamlessConversationAtom } from "./lib/state/conversation-actions";
 export {
   assistantErroredRunAtom,
@@ -23,6 +23,7 @@ export type { AIProfileStateStorage } from "./lib/state/ai-profile-state";
 export { isReasoningActivity } from "./lib/state/conversation-types";
 export type { AssistantRun, RunActivity, RunToolCall } from "./lib/state/conversation-types";
 export { useDeleteConversation } from "./lib/ui/use-delete-conversation";
+export { useMessageTimestampLabel } from "./lib/ui/use-message-timestamp-label";
 export { useAddProposedCards, useUnavailableWriteTarget } from "./lib/ui/use-proposed-cards";
 export { useUndoSettingsChange } from "./lib/ui/use-undo-settings-change";
 export { useAssistantProfileSelection } from "./lib/use-assistant-profile-selection";

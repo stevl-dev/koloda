@@ -267,6 +267,10 @@ Run on each platform after a change to the app.
   covers neither the input nor the last message.
   Back lists the conversation by its prompt, newest first.
 - [ ] Stop during a reply keeps its text and says Canceled; Retry streams it again.
+- [ ] Each prompt shows "Today at" and its time; a prompt sent before today shows its date and time.
+  Copy under a prompt copies its text.
+  Copy under a finished reply copies its text, with proposed cards first and a link as its text; a reply that is
+  still streaming offers no Copy.
 - [ ] With the network off, a prompt fails with its error and Failed; Dismiss hides the error, and Retry with the
   network back streams the reply.
 - [ ] Send the app to the background during a reply; on return the reply says Interrupted with its text so far,

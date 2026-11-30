@@ -269,6 +269,8 @@ Its conversations stay on the phone, as its AI profiles do.
 
 - A run starts, streams, and ends as §Runs says; Stop cancels it.
 - A reply shows its text as rendered markdown and the run's status below it.
+- Each user message shows when it was sent, as ASSISTANT-MESSAGES.md (§Message Display) says.
+- Copy follows ASSISTANT-MESSAGES.md (§Copying a Message).
 - Tool and reasoning rows, then proposed cards, show above the text.
   See ASSISTANT-TOOL-ACTIVITY.md and ASSISTANT-CARD-GENERATION.md (§Mobile App).
 - A failed, canceled, or interrupted run on the latest turn offers Retry, as §Retry says.
@@ -283,5 +285,5 @@ Its conversations stay on the phone, as its AI profiles do.
 The phone leaves out:
 
 - attached files and mentions
-- revert, copy, and message times
+- revert
 - assistant settings; runs use the saved prompt template and temperature, or the built-in ones

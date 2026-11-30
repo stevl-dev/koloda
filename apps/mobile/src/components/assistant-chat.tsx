@@ -8,18 +8,22 @@ import {
   assistantMessagesAtom,
   assistantPromptInputAtom,
   assistantRunsAtom,
+  getAssistantTurnCopyText,
   getMessageRunId,
+  getUserMessageTimestamp,
   saveStatusAtom,
   setAssistantPromptInputAtom,
   startParamlessConversationAtom,
   useAssistantProfileSelection,
   useAssistantSession,
   useConversationPersistence,
+  useMessageTimestampLabel,
 } from "@koloda/assistant-react/engine";
 import { ERROR_MESSAGES, formatAppError } from "@koloda/app";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import type { UIMessage } from "ai";
+import * as Clipboard from "expo-clipboard";
 import type { Href } from "expo-router";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useMemo } from "react";
@@ -145,6 +149,7 @@ export function AssistantChat({
               <ChatMessage
                 message={item}
                 run={runId ? runs[runId] : undefined}
+                timestamp={item.role === "user" ? getUserMessageTimestamp(item, runs) : null}
                 canRetry={item.id === tailMessageId && !isProcessing}
                 onRetry={(id) => void controller.retry(id)}
                 resolveAppLink={resolveAppLink}
@@ -213,19 +218,33 @@ export function AssistantChat({
 type ChatMessageProps = {
   message: UIMessage;
   run: AssistantRun | undefined;
+  timestamp: Date | null;
   canRetry: boolean;
   onRetry: (runId: string) => void;
   resolveAppLink: CardMarkdownProps["resolveAppLink"];
 };
 
-function ChatMessage({ message, run, canRetry, onRetry, resolveAppLink }: ChatMessageProps) {
+function ChatMessage({ message, run, timestamp, canRetry, onRetry, resolveAppLink }: ChatMessageProps) {
+  const { _ } = useLingui();
   const colors = useAppColors();
   const text = getTextMessageContent(message);
 
   if (message.role === "user") {
+    const shownText = replaceMentionsWithTitles(text);
     return (
-      <View style={[styles.user, { backgroundColor: colors.codeBackground }]}>
-        <Text style={[styles.userText, { color: colors.text }]}>{replaceMentionsWithTitles(text)}</Text>
+      <View style={styles.userTurn}>
+        <View style={[styles.user, { backgroundColor: colors.codeBackground }]}>
+          <Text style={[styles.userText, { color: colors.text }]}>{shownText}</Text>
+        </View>
+        <View style={styles.actions}>
+          {text !== "" && (
+            <TextButton
+              label={_(msg`mobile.assistant.copy`)}
+              onPress={() => void Clipboard.setStringAsync(shownText)}
+            />
+          )}
+          {timestamp && <MessageTime timestamp={timestamp} />}
+        </View>
       </View>
     );
   }
@@ -236,19 +255,39 @@ function ChatMessage({ message, run, canRetry, onRetry, resolveAppLink }: ChatMe
       {/* INVARIANT: a mixed turn reads activity, cards, leftover text, then status (ASSISTANT-MESSAGES.md §Message Display). */}
       {run && <ProposedCards run={run} />}
       {text !== "" && <CardMarkdown text={text} resolveAppLink={resolveAppLink} />}
-      {run && <RunStatus run={run} hasText={text !== ""} canRetry={canRetry} onRetry={() => onRetry(run.id)} />}
+      {run && (
+        <RunStatus
+          run={run}
+          hasText={text !== ""}
+          copyText={getAssistantTurnCopyText(run, text)}
+          canRetry={canRetry}
+          onRetry={() => onRetry(run.id)}
+        />
+      )}
     </View>
   );
+}
+
+type MessageTimeProps = {
+  timestamp: Date;
+};
+
+function MessageTime({ timestamp }: MessageTimeProps) {
+  const colors = useAppColors();
+  const label = useMessageTimestampLabel(timestamp);
+
+  return <Text style={{ color: colors.muted }}>{label}</Text>;
 }
 
 type RunStatusProps = {
   run: AssistantRun;
   hasText: boolean;
+  copyText: string;
   canRetry: boolean;
   onRetry: () => void;
 };
 
-function RunStatus({ run, hasText, canRetry, onRetry }: RunStatusProps) {
+function RunStatus({ run, hasText, copyText, canRetry, onRetry }: RunStatusProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
 
@@ -259,13 +298,19 @@ function RunStatus({ run, hasText, canRetry, onRetry }: RunStatusProps) {
       <Text style={{ color: colors.muted }}>{_(msg`mobile.assistant.status.pending`)}</Text>
     );
   }
+  const copy = copyText ? (
+    <TextButton label={_(msg`mobile.assistant.copy`)} onPress={() => void Clipboard.setStringAsync(copyText)} />
+  ) : null;
   if (run.status === "success") {
     const seconds = run.elapsedSeconds;
     return (
       <>
-        {seconds != null && (
-          <Text style={{ color: colors.muted }}>{_(msg`mobile.assistant.status.success ${seconds}`)}</Text>
-        )}
+        <View style={styles.actions}>
+          {seconds != null && (
+            <Text style={{ color: colors.muted }}>{_(msg`mobile.assistant.status.success ${seconds}`)}</Text>
+          )}
+          {copy}
+        </View>
         {run.stopNote === "step_budget" && (
           <Text style={{ color: colors.muted }}>{_(msg`mobile.assistant.status.step-budget`)}</Text>
         )}
@@ -281,6 +326,7 @@ function RunStatus({ run, hasText, canRetry, onRetry }: RunStatusProps) {
     <View style={styles.actions}>
       <Text style={{ color: run.status === "failed" ? colors.danger : colors.muted }}>{labels[run.status]}</Text>
       {canRetry && <TextButton label={_(msg`mobile.assistant.retry`)} onPress={onRetry} />}
+      {copy}
     </View>
   );
 }
@@ -314,7 +360,8 @@ const styles = StyleSheet.create({
   message: { padding: 16 },
   panel: { padding: 16, gap: 12 },
   messages: { padding: 16, gap: 12 },
-  user: { alignSelf: "flex-end", maxWidth: "85%", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
+  userTurn: { alignSelf: "flex-end", alignItems: "flex-end", maxWidth: "85%", gap: 2 },
+  user: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
   userText: { fontSize: 16 },
   reply: { gap: 6 },
   notice: { paddingHorizontal: 16, paddingVertical: 8, gap: 4 },

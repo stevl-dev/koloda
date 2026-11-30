@@ -3,7 +3,6 @@ import {
   conversationAttachmentUrl,
   getMessageFiles,
   getTextMessageContent,
-  replaceAppLinksWithText,
   replaceMentionsWithTitles,
 } from "@koloda/ai";
 import { AIChatMessage, AIChatMessageLayout, AIChatMessageStatus, AIToolActivity } from "@koloda/ai-react";
@@ -14,12 +13,7 @@ import type { ReactNode } from "react";
 import { memo, useCallback } from "react";
 import { AssistantCardsMessage } from "./assistant-cards-message";
 import { renderAssistantMarkdown, renderAssistantReasoningMarkdown } from "./assistant-markdown";
-import {
-  getAssistantMetadata,
-  getMessageRunId,
-  getUserMessageCreatedAt,
-  serializeGeneratedCards,
-} from "../state/assistant-messages";
+import { getAssistantMetadata, getAssistantTurnCopyText, getUserMessageTimestamp } from "../state/assistant-messages";
 import type { AssistantRun, RunToolCall } from "../state/conversation-types";
 import { isReasoningActivity } from "../state/conversation-types";
 import { assistantActiveRunIdAtom, assistantMessagesAtom, assistantRunsAtom } from "../state/conversation-selectors";
@@ -50,9 +44,7 @@ export function useAssistantMessageRenderer({
   return useCallback(
     (message: UIMessage, content: ReactNode) => {
       if (message.role === "user") {
-        const runId = getMessageRunId(message);
-        const timestamp = getUserMessageCreatedAt(message) ?? (runId ? runs[runId]?.startedAt : undefined) ?? null;
-        return renderUserMessage(message, content, handleRevert, timestamp);
+        return renderUserMessage(message, content, handleRevert, getUserMessageTimestamp(message, runs));
       }
 
       const isTail = message.id === tailMessageId;
@@ -256,11 +248,7 @@ const AssistantTurn = memo(function AssistantTurn({
 }: AssistantTurnProps) {
   const content = <AIChatMessage role="assistant" parts={message.parts} renderText={renderAssistantMarkdown} />;
   const text = getTextMessageContent(message);
-  // WHY: copy mirrors the rendered turn — cards first, leftover text second —
-  // reusing the history serialization so multi-line card markdown survives.
-  const cardsCopy =
-    run.cards.length > 0 && run.templateFields ? serializeGeneratedCards(run.cards, run.templateFields) : null;
-  const copyText = [cardsCopy, replaceAppLinksWithText(text)].filter(Boolean).join("\n\n");
+  const copyText = getAssistantTurnCopyText(run, text);
   const copyAction = copyText ? <CopyMessageButton text={copyText} /> : null;
   // WHY: tool + thinking traffic lives on the run, not message parts — the
   // widget must read `run.toolCalls` so arrival order is preserved.

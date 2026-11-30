@@ -64,7 +64,7 @@ msgstr "Сообщения сброшены"
 msgid "ai.chat.message.revert.tooltip"
 msgstr "Сбросить до этого сообщения"
 
-#: ../../libs/assistant-react/src/lib/ui/message-timestamp.tsx
+#: ../../libs/assistant-react/src/lib/ui/use-message-timestamp-label.ts
 msgid "ai.chat.message.timestamp.today {time}"
 msgstr "Сегодня в {time}"
 

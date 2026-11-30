@@ -187,4 +187,3 @@ A card that can be added has a checkbox; Select all sits above the list, and Add
 Selection, card status, and adding follow §Card Selection, §Card Status, and §Adding Cards to Deck.
 A pending, added, or refused card shows its status in place of its checkbox.
 When the deck or template is gone, the cards show without checkboxes, and a notice replaces Add, as §Card Display says.
-The phone leaves out copying a message; see ASSISTANT-CONVERSATIONS.md (§Mobile App).
