@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseAppLinkTarget, replaceAppLinksWithText } from "./app-links";
 import { readHelpTopic } from "./help-corpus";
+import { DESKTOP_HELP_CORPUS } from "./help-corpus-desktop.generated";
 
 const id = "0b9e3c1a-6f2d-4e8b-9a71-3c5d2e8f1a40";
 
@@ -41,8 +42,8 @@ describe("parseAppLinkTarget", () => {
 });
 
 describe("app-map help topic", () => {
-  const targets = [...readHelpTopic("app-map").markdown.matchAll(/`koloda:([^`]+)`/g)].map((match) =>
-    match[1].replace("<id>", id),
+  const targets = [...readHelpTopic(DESKTOP_HELP_CORPUS, "app-map").markdown.matchAll(/`koloda:([^`]+)`/g)].map(
+    (match) => match[1].replace("<id>", id),
   );
 
   it("gives the model only targets the app opens", () => {

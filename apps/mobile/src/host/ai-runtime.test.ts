@@ -36,15 +36,15 @@ describe("createMobileAIRuntime", () => {
   });
 
   // Runs a tool the way the provider client would, through the executor the runtime handed it.
-  async function runTool(facade: ReturnType<typeof fakeFacade>, name: string): Promise<unknown> {
-    let executeTool: ChatStreamRequest["executeTool"];
+  async function runTool(facade: ReturnType<typeof fakeFacade>, name: string, input: unknown = {}) {
+    let handed: ChatStreamRequest | undefined;
     const chat = jest.fn(async (chatRequest: ChatStreamRequest) => {
-      executeTool = chatRequest.executeTool;
+      handed = chatRequest;
       return undefined;
     });
     jest.mocked(createAIGenerationClient).mockReturnValue({ provider: "openrouter", listModels: jest.fn(), chat });
     await createMobileAIRuntime(facade).chat("p1", request, () => {}, new AbortController().signal);
-    return executeTool?.(name, {});
+    return { output: await handed?.executeTool?.(name, input), helpCorpus: handed?.helpCorpus };
   }
 
   it("lists decks with their card counts from the façade", async () => {
@@ -56,7 +56,7 @@ describe("createMobileAIRuntime", () => {
       getCardCounts: async () => JSON.stringify([{ deckId: "d1", count: 3 }]),
     });
 
-    expect(await runTool(facade, "list_decks")).toMatchObject({
+    expect((await runTool(facade, "list_decks")).output).toMatchObject({
       decks: [{ deckId: "d1", title: "Spanish", cardCount: 3, templateTitle: "Basic", fieldTitles: ["Front"] }],
     });
   });
@@ -77,7 +77,17 @@ describe("createMobileAIRuntime", () => {
         }),
     });
 
-    expect(await runTool(facade, "get_app_info")).toEqual({ app: "mobile", sync: { state: "not set up" } });
+    expect((await runTool(facade, "get_app_info")).output).toEqual({ app: "mobile", sync: { state: "not set up" } });
+  });
+
+  it("lists and reads the phone's help, which keeps the specs' Mobile App sections", async () => {
+    const facade = fakeFacade({ getAiProfileSecrets: async () => JSON.stringify(secrets) });
+
+    const { output, helpCorpus } = await runTool(facade, "read_help_topic", { topic: "decks", section: "Mobile App" });
+
+    expect(output).toMatchObject({ title: "Decks", section: "Mobile App" });
+    const decks = helpCorpus?.find((topic) => topic.id === "decks");
+    expect(decks?.sections.map((section) => section.heading)).toContain("Mobile App");
   });
 
   it("fails with not-found when the profile has no stored secrets", async () => {

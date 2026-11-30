@@ -4,8 +4,10 @@ import { tool } from "ai";
 import type { ToolSet } from "ai";
 import { z } from "zod";
 import type { GeneratedCard } from "./generation";
-import { HELP_TOPIC_INDEX } from "./help-corpus";
-import { HELP_TOPIC_IDS } from "./help-corpus.generated";
+import { helpTopicIndex } from "./help-corpus";
+import type { HelpCorpus } from "./help-corpus";
+import type { DesktopHelpTopicId } from "./help-corpus-desktop.generated";
+import type { MobileHelpTopicId } from "./help-corpus-mobile.generated";
 import { aiSettingsValidation, assistantSettingsValidation, resolveChatPromptMode } from "./settings";
 import type { AIProfile } from "./settings";
 import {
@@ -184,7 +186,7 @@ const SETTINGS_SECTION_HELP_TOPICS = {
   learning: "learning-settings",
   interface: "interface-settings",
   hotkeys: "hotkeys",
-} as const satisfies Record<Exclude<AssistantSettingsSection, "ai">, (typeof HELP_TOPIC_IDS)[number]>;
+} as const satisfies Record<Exclude<AssistantSettingsSection, "ai">, DesktopHelpTopicId & MobileHelpTopicId>;
 
 /**
  * INVARIANT: an explicit field list. Never spread a profile or the AI row here: profiles carry provider
@@ -484,11 +486,10 @@ export const ASSISTANT_TOOL_SPECS = {
       'Quoted labels such as "Again" are the English ones; the user\'s interface may show them in another language.',
       "Pass section with a heading of the topic to read only that part once the index or a first read shows which part you need; a section includes its subsections. A topic's Scope names the sibling topic for what it leaves out.",
       "Help topics are app documentation, not user data. This tool does not read or change the user's decks, cards, or settings.",
-      // WHY: the index rides in the description, so the model picks a topic without a listing call.
-      `Topics:\n${HELP_TOPIC_INDEX}`,
     ].join("\n"),
+    // INVARIANT: the host's help corpus completes this spec when it is bound: `helpTopicSpec`.
     inputSchema: z.object({
-      topic: z.enum(HELP_TOPIC_IDS),
+      topic: z.string().min(1),
       section: z.string().min(1).optional(),
     }),
   },
@@ -512,13 +513,28 @@ export type AssistantToolExecutor = (name: string, input: unknown, abortSignal?:
 export type BindAssistantToolsOptions = {
   names: string[];
   execute: AssistantToolExecutor;
+  help: HelpCorpus;
 };
 
+export function helpTopicSpec(help: HelpCorpus): AssistantToolSpec {
+  const spec = ASSISTANT_TOOL_SPECS.read_help_topic;
+  const ids = help.map((topic) => topic.id);
+  return {
+    ...spec,
+    // WHY: the index rides in the description, so the model picks a topic without a listing call.
+    description: `${spec.description}\nTopics:\n${helpTopicIndex(help)}`,
+    inputSchema: spec.inputSchema.extend({ topic: z.enum(ids as [string, ...string[]]) }),
+  };
+}
+
 /** Bind named tool specs to a host executor as an AI SDK `tools` object for `streamText`. */
-export function bindAssistantTools({ names, execute }: BindAssistantToolsOptions): ToolSet {
+export function bindAssistantTools({ names, execute, help }: BindAssistantToolsOptions): ToolSet {
   const bound: ToolSet = {};
   for (const name of names) {
-    const spec = ASSISTANT_TOOL_SPECS[name as AssistantToolName];
+    const spec =
+      name === ASSISTANT_TOOL_SPECS.read_help_topic.name
+        ? helpTopicSpec(help)
+        : ASSISTANT_TOOL_SPECS[name as AssistantToolName];
     // WHY: throw instead of filtering — a silently dropped tool would degrade the run
     // without a trace; an unknown name means a typo'd request or a stale registry.
     if (spec == null) throw new Error(`Unknown assistant tool: ${name}`);

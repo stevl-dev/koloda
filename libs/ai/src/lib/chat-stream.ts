@@ -73,16 +73,16 @@ async function runChatStream(
 ): Promise<StreamUsage | undefined> {
   let streamedError: unknown = null;
   let wasAborted = false;
-  const { executeTool, onToolEvent } = request;
+  const { executeTool, helpCorpus, onToolEvent } = request;
   const toolNames = request.tools ?? [];
-  // WHY: names without an executor mean a mis-wired host; fail fast instead of letting
+  // WHY: names without an executor or help mean a mis-wired host; fail fast instead of letting
   // the SDK surface "tool has no execute" mid-stream.
-  if (toolNames.length > 0 && executeTool == null) {
-    throw new AIError("unknown", "Chat request lists tools without an executor");
+  if (toolNames.length > 0 && (executeTool == null || helpCorpus == null)) {
+    throw new AIError("unknown", "Chat request lists tools without an executor or help corpus");
   }
   const tools =
-    executeTool != null && toolNames.length > 0
-      ? bindAssistantTools({ names: toolNames, execute: executeTool })
+    executeTool != null && helpCorpus != null && toolNames.length > 0
+      ? bindAssistantTools({ names: toolNames, execute: executeTool, help: helpCorpus })
       : undefined;
   const messages = await toModelMessages(request.messages, request.loadFile);
   const result = streamText({

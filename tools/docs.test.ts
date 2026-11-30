@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { HELP_CORPUS_PATH, readHelpSources, renderHelpCorpus } from "./generate-help-corpus.ts";
+import { buildHelpCorpus, HELP_CORPUS_PATHS, readHelpSources, renderHelpCorpus } from "./generate-help-corpus.ts";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
@@ -158,9 +158,12 @@ describe("decisions", () => {
 describe("help corpus", () => {
   const sources = readHelpSources();
 
-  it("is regenerated with `bun run gen:help` after a spec or help topic changes", () => {
-    expect(read(HELP_CORPUS_PATH)).toBe(renderHelpCorpus(sources));
-  });
+  it.each(["desktop", "mobile"] as const)(
+    "has its %s module regenerated with `bun run gen:help` after a spec or help topic changes",
+    (app) => {
+      expect(read(HELP_CORPUS_PATHS[app])).toBe(renderHelpCorpus(buildHelpCorpus(sources, app), app));
+    },
+  );
 
   it("splits each topic so its parts join back into the source", () => {
     const rejoined = sources.filter(
@@ -264,7 +267,10 @@ describe("section pointers", () => {
   // WHY: code comments point into the docs too. This file is skipped: its strings show the syntax.
   // The help corpus is skipped too: it copies the docs, whose pointers are checked at the source.
   const sources = allFiles((name) => /\.(ts|tsx|mts|mjs|js|rs|css|yml)$/.test(name)).filter(
-    (file) => file !== "tools/docs.test.ts" && file !== HELP_CORPUS_PATH && read(file).includes("§"),
+    (file) =>
+      file !== "tools/docs.test.ts" &&
+      !Object.values<string>(HELP_CORPUS_PATHS).includes(file) &&
+      read(file).includes("§"),
   );
 
   // `FILE.md (§Heading)` points into FILE.md; a bare `(§Heading)` points into the file it is written in.

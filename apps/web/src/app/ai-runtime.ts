@@ -1,5 +1,6 @@
 import type { AIRuntime, AISecrets } from "@koloda/ai";
 import { createAIGenerationClient, createAssistantToolExecutor, fetchModels, wrapAIError } from "@koloda/ai";
+import { DESKTOP_HELP_CORPUS } from "@koloda/ai/help/desktop";
 import { AppError } from "@koloda/app";
 import type { DB } from "@koloda/db-sqlite";
 import {
@@ -30,6 +31,7 @@ function createWebToolExecutor(db: DB) {
     getLessons: (filters) => getLessons(db, new Date(), filters),
     getTodaysReviewTotals: () => getTodaysReviewTotals(db),
     getAppInfo: async () => ({ app: "web" }),
+    help: DESKTOP_HELP_CORPUS,
     createDeck: (input) => addDeck(db, input),
     setSettings: (name, content) => setSettings(db, { name, content }),
   });
@@ -85,7 +87,9 @@ export function createWebAIRuntime(db: DB): AIRuntime {
       const client = createAIGenerationClient(secrets);
       // WHY: unlike desktop, web has no IPC hop, so the executor binds directly and onToolEvent passes through.
       const requestWithExecutor =
-        request.tools != null && request.tools.length > 0 ? { ...request, executeTool: webToolExecutor } : request;
+        request.tools != null && request.tools.length > 0
+          ? { ...request, executeTool: webToolExecutor, helpCorpus: DESKTOP_HELP_CORPUS }
+          : request;
       const loadFile = (attachmentId: string) => loadWebFile(db, attachmentId);
       return client.chat({ ...requestWithExecutor, loadFile }, onChunk, abortSignal);
     },

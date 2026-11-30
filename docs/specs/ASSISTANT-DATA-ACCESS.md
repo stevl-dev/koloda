@@ -99,7 +99,7 @@ that is not a substitute for full field metadata (types, required, field ids) wh
 Past days' reviews, scheduling statistics, and cards coming due later are not read.
 
 The assistant also reads the app's help topics.
-They describe how each feature behaves, where each screen is, and what the scheduling terms mean.
+They describe how each feature behaves, where each screen of the user's app is, and what scheduling terms mean.
 Help topics are app documentation, not user data, so reading one reaches no user data.
 Their text still goes to the provider, like any tool result.
 They give first-setup defaults, never this installation's current values.

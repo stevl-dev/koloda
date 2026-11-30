@@ -44,8 +44,11 @@ This README owns the package boundary.
   awaiting a host-injected `AssistantToolDataSource` (web SQLite, Electron NAPI).
   `add_deck` validates then calls host `createDeck`; card content still goes through `propose_cards`.
   No I/O in this module — hosts bind data sources.
-- Help corpus: `help-corpus.ts` — `readHelpTopic` over `help-corpus.generated.ts`, which `bun run gen:help` writes
-  from `docs/specs/` and `docs/help/` (`docs/decisions/SPECS-AS-ASSISTANT-HELP.md`).
+- Help corpus: `help-corpus.ts` — `readHelpTopic` over the corpus a host passes.
+  `bun run gen:help` writes one per app from `docs/specs/` and `docs/help/`: `help-corpus-desktop.generated.ts`
+  and `help-corpus-mobile.generated.ts`, exported as `@koloda/ai/help/desktop` and `@koloda/ai/help/mobile`
+  and never from the root entry (`docs/decisions/SPECS-AS-ASSISTANT-HELP.md`).
+  A host passes its corpus as the data source's `help` and the chat request's `helpCorpus`.
 - Prompts: `prompts.ts` — default chat prompt template and `GENERATION_TEMPERATURE`.
   Field titles come from tools, not the system prompt.
   `chat-stream.ts` trims the saved (or default) prompt when sending.

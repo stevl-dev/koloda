@@ -64,8 +64,6 @@ The default is System.
 Light and Dark apply as chosen, regardless of the device.
 While set to System, the app switches live when the device switches.
 
-The mobile app offers the color scheme too; §Mobile App says how it differs.
-
 ## Color Themes
 
 The light and dark themes are chosen independently.

@@ -4,10 +4,19 @@
 
 - The specs in `docs/specs/` and the topics in `docs/help/` are the assistant's help corpus.
   Every file in either directory is a topic; there is no allow-list.
-- The corpus ships inside the app as `libs/ai/src/lib/help-corpus.generated.ts`.
+- Each app's assistant reads a corpus of its own, so it names its own screens without asking which app it is in.
+  - The desktop corpus, which the web demo shares, leaves out each spec's `## Mobile App` section.
+    Desktop text must not point at a section it leaves out.
+  - The mobile corpus keeps those sections.
+    A topic in `docs/help/mobile/` replaces the shared topic of the same id, and only there.
+- Each corpus ships inside its app as a generated module, `libs/ai/src/lib/help-corpus-desktop.generated.ts`
+  or `libs/ai/src/lib/help-corpus-mobile.generated.ts`.
   So its text reaches the user and the AI provider.
-- A change to a spec or a help topic regenerates the module with `bun run gen:help` in the same commit.
-  `bun run check:docs` fails when the module is stale.
+  Each is a package entry of its own (`@koloda/ai/help/desktop`, `@koloda/ai/help/mobile`), and the root entry
+  exports neither, so an app bundles only its own.
+  The host passes its corpus to the assistant's tools.
+- A change to a spec or a help topic regenerates both modules with `bun run gen:help` in the same commit.
+  `bun run check:docs` fails when either is stale.
 - A topic stays within 16 KB; `bun run check:docs` fails past it.
   Split a spec that outgrows it, as `agents/FUNCTIONAL-SPECIFICATIONS.md` (§Adding, updating, splitting) says.
 - Specs are still written for developers, as `agents/FUNCTIONAL-SPECIFICATIONS.md` says.
@@ -23,11 +32,13 @@ The specs already describe every behavior the user can ask about, and they stay 
 A second, user-facing help set would drift from them.
 Generating a checked-in module keeps the text available on every host,
 since the packaged desktop app ships no repository files.
+A corpus per app lets the help say where things are in that app; one shared corpus made the phone's assistant
+answer with desktop places.
 
 ## Applies when
 
 - A change adds, renames, splits, or edits a file in `docs/specs/` or `docs/help/`.
-- A change touches the generator, the generated module, or the `read_help_topic` tool.
+- A change touches the generator, the generated modules, or the `read_help_topic` tool.
 
 ## Rejected designs
 
@@ -35,3 +46,5 @@ since the packaged desktop app ships no repository files.
 - No guide baked into the system prompt — it costs tokens on every run, and a custom prompt replaces it.
 - No search tool, keyword or embeddings — the corpus is small and its topics are clearly split.
 - No help prose generated from the specs — it would be a second text to review and keep true.
+- No app kind sent to the model to pick between two maps — every answer about a place would cost a tool call or
+  depend on the prompt, which a custom prompt replaces.

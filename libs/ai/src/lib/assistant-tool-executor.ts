@@ -24,6 +24,7 @@ import type {
   AssistantToolTodaysReviewTotals,
 } from "./assistant-tools";
 import { readHelpTopic } from "./help-corpus";
+import type { HelpCorpus } from "./help-corpus";
 import type { AIProfile } from "./settings";
 import {
   applySettingsValues,
@@ -57,6 +58,8 @@ type AssistantToolDataSource = {
   getTodaysReviewTotals: () => Promise<AssistantToolTodaysReviewTotals>;
   /** The host kind, and on the desktop the sync status; the web demo has no sync (`SYNC.md` (§Platform Availability)). */
   getAppInfo: () => Promise<AssistantToolAppInfo>;
+  /** The host's help corpus; the same one the host's chat request carries as `helpCorpus`. */
+  help: HelpCorpus;
   /**
    * Persist an empty deck and return the stored row; the executor shapes the output.
    * Called only after template and algorithm resolution succeed.
@@ -259,7 +262,7 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
     }
     if (name === "read_help_topic") {
       const { topic, section } = ASSISTANT_TOOL_SPECS.read_help_topic.inputSchema.parse(input);
-      return readHelpTopic(topic, section);
+      return readHelpTopic(data.help, topic, section);
     }
     throw new Error(`Unknown assistant tool: ${name}`);
   };

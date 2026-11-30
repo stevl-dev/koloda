@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createAssistantToolExecutor } from "./assistant-tool-executor";
+import { DESKTOP_HELP_CORPUS } from "./help-corpus-desktop.generated";
 import type {
   AssistantToolAppInfo,
   AssistantToolLessons,
@@ -93,6 +94,7 @@ function makeDataSource(overrides: Partial<Parameters<typeof createAssistantTool
       reviewTotals: { untouched: 18, learn: 0, review: 0, total: 18 },
     }),
     getAppInfo: async (): Promise<AssistantToolAppInfo> => ({ app: "web" }),
+    help: DESKTOP_HELP_CORPUS,
   };
   return { ...data, ...overrides };
 }

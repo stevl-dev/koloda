@@ -21,6 +21,7 @@ import {
 } from "./chat-stream";
 import { AIError } from "./error";
 import type { ChatStreamRequest } from "./generation";
+import { DESKTOP_HELP_CORPUS } from "./help-corpus-desktop.generated";
 import { DEFAULT_CHAT_PROMPT_TEMPLATE } from "./prompts";
 
 // WHY: streamChatWithOllama builds its model via createOllama; swapping the factory
@@ -55,6 +56,7 @@ function createChatRequest(overrides: Partial<ChatStreamRequest> = {}): ChatStre
   return {
     messages: [{ role: "user", content: "List my decks" }],
     input: { modelId: "llama3" },
+    helpCorpus: DESKTOP_HELP_CORPUS,
     ...overrides,
   };
 }
@@ -740,11 +742,14 @@ describe("chat stream failures, reasoning, and usage", () => {
     expect(error).toMatchObject({ code: "ai.http.503", message: "503 Service unavailable" });
   });
 
-  it("rejects a request that lists tools without an executor before calling the model", async () => {
+  it.each([
+    ["an executor", { helpCorpus: DESKTOP_HELP_CORPUS }],
+    ["a help corpus", { executeTool: vi.fn(), helpCorpus: undefined }],
+  ])("rejects a request that lists tools without %s before calling the model", async (_missing, overrides) => {
     const model = createTextOnlyModel();
     fakeModelSlot.model = model;
 
-    const error = await streamError(createChatRequest({ tools: ["list_decks"] }));
+    const error = await streamError(createChatRequest({ tools: ["list_decks"], ...overrides }));
 
     expect(error).toBeInstanceOf(AIError);
     expect(error).toMatchObject({ code: "unknown" });

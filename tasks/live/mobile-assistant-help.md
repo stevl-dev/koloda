@@ -94,7 +94,7 @@ An item that changes user-visible mobile behavior updates `apps/mobile/README.md
 No item runs a device check.
 A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceExit`.
 
-- [ ] 1. Give each app its own assistant help
+- [x] 1. Give each app its own assistant help
   Goal: the generator writes a desktop and a mobile corpus, and each host's assistant reads its own.
   `tools/generate-help-corpus.ts` writes two modules in `libs/ai/src/lib/`, one per corpus.
   Both read `docs/specs/` and `docs/help/`.
@@ -123,6 +123,10 @@ A single-file Jest run in `apps/mobile` does not exit on its own; pass `--forceE
   A mobile host test checks a `read_help_topic` call returns the mobile corpus's text.
   Commit: Give each app its own assistant help
   Depends on: none
+  Note: a host passes its corpus twice, as the data source's `help` for the executor and as the chat request's
+  `helpCorpus` for the tool definition, which `helpTopicSpec` builds.
+  `docs/specs/INTERFACE-SETTINGS.md` lost its pointer outright: its Mobile App section already covers the scheme.
+  `docs/specs/ASSISTANT-DATA-ACCESS.md` now sits at exactly 16384 bytes, the limit.
 
 - [ ] 2. Open app links in the phone's assistant replies
   Goal: a `koloda:` link in a reply on the phone opens its screen, as `docs/specs/ASSISTANT-MESSAGES.md`

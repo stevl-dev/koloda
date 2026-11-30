@@ -9,6 +9,7 @@ import {
   toAIError,
   wrapAIError,
 } from "@koloda/ai";
+import { DESKTOP_HELP_CORPUS } from "@koloda/ai/help/desktop";
 import type { AiChannel, AiStreamEvent } from "@koloda/native-ipc";
 import { AI_STREAM_CHANNEL } from "@koloda/native-ipc";
 import type { WebContents } from "electron";
@@ -126,6 +127,7 @@ function createChatToolExecutor(db: AiIpcDb) {
     getLessons: (filters) => db.getLessons({ dueAt: Date.now(), filters }),
     getTodaysReviewTotals: () => db.getTodaysReviewTotals(),
     getAppInfo: async () => ({ app: "desktop", syncStatus: await db.syncStatus() }),
+    help: DESKTOP_HELP_CORPUS,
     createDeck: (input) => db.addDeck(input),
     setSettings: (name, content) => db.setSettings({ name, content }),
   });
@@ -163,6 +165,7 @@ function bindChatTools(
   return {
     ...request,
     executeTool: createChatToolExecutor(db),
+    helpCorpus: DESKTOP_HELP_CORPUS,
     onToolEvent: (toolEvent) => sendToolEvent(sender, requestId, toolEvent),
     loadFile,
   };

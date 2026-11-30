@@ -4,8 +4,10 @@ import {
   ASSISTANT_TOOL_NOTE_PREVIEW_CHAR_BUDGET,
   ASSISTANT_TOOL_SPECS,
   bindAssistantTools,
+  helpTopicSpec,
 } from "./assistant-tools";
-import { HELP_TOPIC_IDS } from "./help-corpus.generated";
+import type { HelpCorpus } from "./help-corpus";
+import { DESKTOP_HELP_CORPUS } from "./help-corpus-desktop.generated";
 import { SETTINGS_CHANGE_FIELD_NAMES } from "./settings-changes";
 import type { AssistantToolCard, AssistantToolTemplate, ProposeCardsOutput } from "./assistant-tools";
 import {
@@ -25,14 +27,16 @@ import {
 
 describe("assistant-tools binder", () => {
   it("binds only the requested specs with model-facing descriptions", () => {
-    const bound = bindAssistantTools({ names: ["get_deck_cards"], execute: vi.fn() });
+    const bound = bindAssistantTools({ names: ["get_deck_cards"], execute: vi.fn(), help: DESKTOP_HELP_CORPUS });
 
     expect(Object.keys(bound)).toEqual(["get_deck_cards"]);
     expect(bound.get_deck_cards?.description).toBe(ASSISTANT_TOOL_SPECS.get_deck_cards.description);
   });
 
   it("rejects unknown tool names at bind time", () => {
-    expect(() => bindAssistantTools({ names: ["nope"], execute: vi.fn() })).toThrow(/Unknown assistant tool/);
+    expect(() => bindAssistantTools({ names: ["nope"], execute: vi.fn(), help: DESKTOP_HELP_CORPUS })).toThrow(
+      /Unknown assistant tool/,
+    );
   });
 });
 
@@ -174,11 +178,17 @@ describe("change_settings", () => {
 });
 
 describe("read_help_topic", () => {
-  const { description, inputSchema } = ASSISTANT_TOOL_SPECS.read_help_topic;
+  const { description, inputSchema } = helpTopicSpec(DESKTOP_HELP_CORPUS);
 
-  it("indexes every help topic in its description", () => {
-    const missing = HELP_TOPIC_IDS.filter((id) => !description.includes(`\n- ${id}: `));
-    expect(missing).toEqual([]);
+  it("binds the topics of the corpus the host passes, and only those", () => {
+    const topic = (id: string) => ({ id, title: id, summary: `About ${id}.`, intro: `# ${id}\n`, sections: [] });
+    const help: HelpCorpus = [topic("app-map"), topic("lessons")];
+
+    const bound = bindAssistantTools({ names: ["read_help_topic"], execute: vi.fn(), help }).read_help_topic;
+
+    expect(bound?.description).toContain("\n- app-map: About app-map.\n- lessons: About lessons.");
+    expect(helpTopicSpec(help).inputSchema.safeParse({ topic: "lessons" }).success).toBe(true);
+    expect(helpTopicSpec(help).inputSchema.safeParse({ topic: "cards" }).success).toBe(false);
   });
 
   it("tells the model to read before answering and what topics cannot tell", () => {

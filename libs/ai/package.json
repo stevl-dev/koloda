@@ -16,6 +16,16 @@
       "import": "./src/lib/error-ai.ts",
       "default": "./src/lib/error-ai.ts"
     },
+    "./help/desktop": {
+      "types": "./src/lib/help-corpus-desktop.generated.ts",
+      "import": "./src/lib/help-corpus-desktop.generated.ts",
+      "default": "./src/lib/help-corpus-desktop.generated.ts"
+    },
+    "./help/mobile": {
+      "types": "./src/lib/help-corpus-mobile.generated.ts",
+      "import": "./src/lib/help-corpus-mobile.generated.ts",
+      "default": "./src/lib/help-corpus-mobile.generated.ts"
+    },
     "./package.json": "./package.json"
   },
   "dependencies": {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AssistantToolExecutor, OnToolEvent } from "./assistant-tools";
+import type { HelpCorpus } from "./help-corpus";
 import type { StreamUsage } from "./models";
 
 export const chatInputSchema = z.object({
@@ -30,6 +31,8 @@ export type ChatStreamRequest = {
   tools?: string[];
   /** Host-supplied dispatcher for the tool names above; required when `tools` is non-empty. */
   executeTool?: AssistantToolExecutor;
+  /** Host-supplied with `executeTool`: the app's own help, which `read_help_topic` lists and reads. */
+  helpCorpus?: HelpCorpus;
   /** Streams tool activity back to the caller; stripped and recreated at the IPC boundary like `executeTool`. */
   onToolEvent?: OnToolEvent;
   /** Host-supplied reader for file parts; stripped and recreated at the IPC boundary like `executeTool`. */

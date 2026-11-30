@@ -1,8 +1,6 @@
-import { HELP_TOPICS } from "./help-corpus.generated";
-
 type HelpSection = { heading: string; depth: 2 | 3; markdown: string };
 
-export type HelpTopic = {
+type HelpTopic = {
   id: string;
   title: string;
   summary: string;
@@ -10,18 +8,23 @@ export type HelpTopic = {
   sections: HelpSection[];
 };
 
+/** One app's help: `docs/decisions/SPECS-AS-ASSISTANT-HELP.md`. Each host passes its own to the assistant's tools. */
+export type HelpCorpus = HelpTopic[];
+
 type HelpTopicRead = { title: string; section?: string; markdown: string };
 
-export const HELP_TOPIC_INDEX = HELP_TOPICS.map((topic) => `- ${topic.id}: ${topic.summary}`).join("\n");
+export function helpTopicIndex(corpus: HelpCorpus): string {
+  return corpus.map((topic) => `- ${topic.id}: ${topic.summary}`).join("\n");
+}
 
 function sameHeading(a: string, b: string) {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-export function readHelpTopic(topicId: string, section?: string): HelpTopicRead {
-  const topic = HELP_TOPICS.find((candidate) => candidate.id === topicId);
+export function readHelpTopic(corpus: HelpCorpus, topicId: string, section?: string): HelpTopicRead {
+  const topic = corpus.find((candidate) => candidate.id === topicId);
   if (!topic) {
-    const ids = HELP_TOPICS.map((candidate) => candidate.id).join(", ");
+    const ids = corpus.map((candidate) => candidate.id).join(", ");
     throw new Error(`Unknown help topic "${topicId}". Topics: ${ids}.`);
   }
   if (section === undefined) {

@@ -8,6 +8,7 @@ import {
   toAIError,
   wrapAIError,
 } from "@koloda/ai";
+import { MOBILE_HELP_CORPUS } from "@koloda/ai/help/mobile";
 import type { SyncStatus } from "@koloda/app";
 import type { AllowedSettings, SettingsName } from "@koloda/settings";
 import type { Algorithm, Card, Deck, LessonsResult, Template, TodaysReviewTotals } from "@koloda/srs";
@@ -50,6 +51,7 @@ function createMobileToolExecutor(facade: KolodaFacade) {
     getLessons: (filters) => read<LessonsResult>(() => facade.getLessons(wireArgs({ dueAt: Date.now(), filters }))),
     getTodaysReviewTotals: () => read<TodaysReviewTotals>(() => facade.getTodaysReviewTotals()),
     getAppInfo: async () => ({ app: "mobile", syncStatus: await read<SyncStatus>(() => facade.syncStatus()) }),
+    help: MOBILE_HELP_CORPUS,
     createDeck: (input) => read<Deck>(() => facade.addDeck(wireArgs(input))),
     setSettings: (name, content) => read(() => facade.setSettings(wireArgs({ name, content }))),
   });
@@ -65,7 +67,11 @@ export function createMobileAIRuntime(facade: KolodaFacade): AIRuntime {
     },
     chat: async (profileId, request, onChunk, abortSignal) => {
       const secrets = await loadSecrets(facade, profileId);
-      return createAIGenerationClient(secrets).chat({ ...request, executeTool }, onChunk, abortSignal);
+      return createAIGenerationClient(secrets).chat(
+        { ...request, executeTool, helpCorpus: MOBILE_HELP_CORPUS },
+        onChunk,
+        abortSignal,
+      );
     },
   };
 }

@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -6,9 +6,23 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
-const SOURCE_DIRS = ["docs/specs", "docs/help"];
+const SHARED_DIRS = ["docs/specs", "docs/help"];
 
-export const HELP_CORPUS_PATH = "libs/ai/src/lib/help-corpus.generated.ts";
+const MOBILE_DIR = "docs/help/mobile";
+
+export type HelpApp = "desktop" | "mobile";
+
+export const HELP_CORPUS_PATHS = {
+  desktop: "libs/ai/src/lib/help-corpus-desktop.generated.ts",
+  mobile: "libs/ai/src/lib/help-corpus-mobile.generated.ts",
+} as const satisfies Record<HelpApp, string>;
+
+const CORPUS_NAMES = {
+  desktop: { constant: "DESKTOP_HELP_CORPUS", idType: "DesktopHelpTopicId" },
+  mobile: { constant: "MOBILE_HELP_CORPUS", idType: "MobileHelpTopicId" },
+} as const satisfies Record<HelpApp, { constant: string; idType: string }>;
+
+const MOBILE_SECTION = "Mobile App";
 
 type Section = { heading: string; depth: 2 | 3; markdown: string };
 
@@ -35,8 +49,7 @@ function firstParagraph(lines: string[]): string {
   return lines.slice(start, end === -1 ? undefined : end).join("\n");
 }
 
-function parseTopic(path: string): SourceTopic {
-  const markdown = readFileSync(join(root, path), "utf8");
+export function parseTopic(path: string, markdown: string): SourceTopic {
   // INVARIANT: the chunks join back into the source exactly; `readHelpTopic` rebuilds whole topics from them.
   const chunks = markdown.split(/^(?=#{2,3} )/m);
   const intro = chunks[0];
@@ -67,31 +80,75 @@ function parseTopic(path: string): SourceTopic {
   };
 }
 
-export function readHelpSources(): SourceTopic[] {
-  const paths = SOURCE_DIRS.flatMap((dir) =>
-    readdirSync(join(root, dir))
-      .filter((name) => name.endsWith(".md"))
-      .map((name) => `${dir}/${name}`),
-  );
-  const topics = paths.map(parseTopic).sort((a, b) => a.id.localeCompare(b.id));
-  const duplicate = topics.find((topic, index) => topics[index + 1]?.id === topic.id);
-  if (duplicate) throw new Error(`two help sources share the topic id "${duplicate.id}"`);
-  return topics;
+function listMarkdown(dir: string): string[] {
+  // WHY: git keeps no empty directory, and `docs/help/mobile/` holds only the topics the phone replaces.
+  if (!existsSync(join(root, dir))) return [];
+  return readdirSync(join(root, dir))
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => `${dir}/${name}`);
 }
 
-export function renderHelpCorpus(topics: SourceTopic[]): string {
+export function readHelpSources(): SourceTopic[] {
+  return [...SHARED_DIRS, MOBILE_DIR]
+    .flatMap(listMarkdown)
+    .map((path) => parseTopic(path, readFileSync(join(root, path), "utf8")));
+}
+
+function assertUniqueIds(topics: SourceTopic[]): SourceTopic[] {
+  const sorted = [...topics].sort((a, b) => a.id.localeCompare(b.id));
+  const duplicate = sorted.find((topic, index) => sorted[index + 1]?.id === topic.id);
+  if (duplicate) throw new Error(`two help sources share the topic id "${duplicate.id}"`);
+  return sorted;
+}
+
+function withoutMobileSections(topics: SourceTopic[]): SourceTopic[] {
+  const dropped = new Set<string>();
+  const kept = topics.map((topic) => {
+    let isDropping = false;
+    const sections = topic.sections.filter((section) => {
+      if (section.depth === 2) isDropping = section.heading === MOBILE_SECTION;
+      if (isDropping) dropped.add(section.heading);
+      return !isDropping;
+    });
+    return { ...topic, sections };
+  });
+  for (const topic of kept) {
+    const text = topic.intro + topic.sections.map((section) => section.markdown).join("");
+    const pointer = [...dropped].find((heading) => text.includes(`§${heading}`));
+    if (pointer) throw new Error(`${topic.path}: points at §${pointer}, which the desktop help leaves out`);
+  }
+  return kept;
+}
+
+// INVARIANT: desktop (and the web demo) read the shared sources without their Mobile App sections; mobile reads them
+// whole, with each `docs/help/mobile/` topic in place of the shared topic of the same id.
+export function buildHelpCorpus(sources: SourceTopic[], app: HelpApp): SourceTopic[] {
+  const isMobileSource = (topic: SourceTopic) => topic.path.startsWith(`${MOBILE_DIR}/`);
+  const shared = assertUniqueIds(sources.filter((topic) => !isMobileSource(topic)));
+  if (app === "desktop") return withoutMobileSections(shared);
+  const variants = assertUniqueIds(sources.filter(isMobileSource));
+  const variantIds = new Set(variants.map((topic) => topic.id));
+  return assertUniqueIds([...shared.filter((topic) => !variantIds.has(topic.id)), ...variants]);
+}
+
+export function renderHelpCorpus(topics: SourceTopic[], app: HelpApp): string {
+  const { constant, idType } = CORPUS_NAMES[app];
   const body = topics.map(({ id, title, summary, intro, sections }) => ({ id, title, summary, intro, sections }));
+  const ids = topics.map((topic) => JSON.stringify(topic.id)).join(" | ");
   return [
     "// Generated by `bun run gen:help` from `docs/specs/` and `docs/help/`. Do not edit.",
-    'import type { HelpTopic } from "./help-corpus";',
+    'import type { HelpCorpus } from "./help-corpus";',
     "",
-    `export const HELP_TOPIC_IDS = ${JSON.stringify(topics.map((topic) => topic.id))} as const;`,
+    `export type ${idType} = ${ids};`,
     "",
-    `export const HELP_TOPICS: HelpTopic[] = ${JSON.stringify(body, null, 2)};`,
+    `export const ${constant}: HelpCorpus = ${JSON.stringify(body, null, 2)};`,
     "",
   ].join("\n");
 }
 
 if (import.meta.main) {
-  writeFileSync(join(root, HELP_CORPUS_PATH), renderHelpCorpus(readHelpSources()));
+  const sources = readHelpSources();
+  for (const app of ["desktop", "mobile"] as const) {
+    writeFileSync(join(root, HELP_CORPUS_PATHS[app]), renderHelpCorpus(buildHelpCorpus(sources, app), app));
+  }
 }
