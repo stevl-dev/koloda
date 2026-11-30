@@ -25,6 +25,7 @@ import { useEffect, useMemo } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { CardMarkdown } from "../cards/card-markdown";
 import { useAppColors } from "../colors";
+import { ProposedCards } from "./proposed-cards";
 import { RunActivityList } from "./run-activity";
 
 // INVARIANT: the conversation route's id while the chat has no conversation yet; the first prompt mints one.
@@ -220,6 +221,8 @@ function ChatMessage({ message, run, canRetry, onRetry }: ChatMessageProps) {
   return (
     <View style={styles.reply}>
       {run && <RunActivityList activity={run.toolCalls} />}
+      {/* INVARIANT: a mixed turn reads activity, cards, leftover text, then status (ASSISTANT-MESSAGES.md §Message Display). */}
+      {run && <ProposedCards run={run} />}
       {/* WHY: the phone does not open `koloda:` links yet, so a link shows as its text. */}
       {text !== "" && <CardMarkdown text={replaceAppLinksWithText(text)} />}
       {run && <RunStatus run={run} hasText={text !== ""} canRetry={canRetry} onRetry={() => onRetry(run.id)} />}

@@ -29,6 +29,39 @@ msgstr "Running"
 msgid "mobile.assistant.blocked"
 msgstr "This conversation cannot be opened in this version of the app."
 
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.add"
+msgstr "Add cards"
+
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.card {number}"
+msgstr "Card {number}"
+
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.deck-unavailable"
+msgstr "The deck is gone, so these cards cannot be added."
+
+#: src/components/proposed-cards.tsx
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.select-all"
+msgstr "Select all"
+
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.status.error"
+msgstr "Not added"
+
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.status.pending"
+msgstr "Adding…"
+
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.status.success"
+msgstr "Added"
+
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.template-unavailable"
+msgstr "The template is gone, so these cards cannot be added."
+
 #: src/components/delete-conversation.tsx
 msgid "mobile.assistant.delete"
 msgstr "Delete"

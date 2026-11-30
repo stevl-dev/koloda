@@ -150,7 +150,7 @@ Item 1 lists the stripped names in one place, and items 2 and 3 each remove thei
   The web demo's `get_app_info` now says sync is in the desktop and mobile apps.
   `agents/ADD-ASSISTANT-TOOL.md`, `agents/ASSISTANT-MAP.md`, and `libs/ai/README.md` name the mobile binder.
 
-- [ ] 2. Review and add proposed cards on mobile
+- [x] 2. Review and add proposed cards on mobile
   Goal: the phone's runs offer `propose_cards`, and a reply that proposed cards shows them for review.
   The layout follows question 2.
   A mixed turn renders activity, then the cards, then leftover text, then status
@@ -170,6 +170,10 @@ Item 1 lists the stripped names in one place, and items 2 and 3 each remove thei
   `nx run @koloda/assistant-react:test` passes.
   Commit: Review and add proposed cards on mobile
   Depends on: 1
+  Note: the façade gained `get_deck` and `add_cards`, copied from the desktop addon, and the mobile queries gained
+  `getDeckQuery` and `addCardsMutation`, which the shared hooks read.
+  The shared hooks are `useAddProposedCards` and `useUnavailableWriteTarget` in `ui/use-proposed-cards.ts`.
+  The phone keeps its selection as the cards the user deselected, so cards a retried run proposes start selected.
 
 - [ ] 3. Change settings from the assistant on mobile
   Goal: the phone's runs offer `change_settings`, so the runtime strips no tool.

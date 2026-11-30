@@ -472,6 +472,56 @@ async fn a_card_added_on_the_phone_joins_its_deck_and_a_blank_required_field_is_
     assert_eq!(cards[0]["id"], added["id"]);
 }
 
+#[tokio::test]
+async fn cards_added_together_each_get_their_own_answer() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("koloda.db");
+    let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
+    mobile.seed_db(starter_seed()).await.expect("seed");
+    let deck_id = add_deck_with_cards(&other_connection(&path), &[]);
+    let card = |front: &str| {
+        json!({
+            "deckId": deck_id,
+            "templateId": SEED_TEMPLATE_TYPE_ID,
+            "content": { FRONT: { "text": front }, BACK: { "text": "" } },
+        })
+    };
+
+    let response: Value = serde_json::from_str(
+        &mobile
+            .add_cards(json!([card("uno"), card(""), card("dos")]).to_string())
+            .await
+            .expect("add"),
+    )
+    .expect("response json");
+
+    let errors: Vec<bool> = response
+        .as_array()
+        .expect("response array")
+        .iter()
+        .map(|item| item.get("error").is_some())
+        .collect();
+    assert_eq!(errors, [false, true, false], "only the blank card is refused");
+    assert_eq!(deck_cards(&mobile, &deck_id).await.len(), 2);
+}
+
+#[tokio::test]
+async fn a_deck_reads_by_its_id_and_a_missing_one_reads_as_null() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("koloda.db");
+    let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
+    mobile.seed_db(starter_seed()).await.expect("seed");
+    let deck_id = add_deck_with_cards(&other_connection(&path), &[]);
+
+    let deck: Value = serde_json::from_str(&mobile.get_deck(deck_id.clone()).await.expect("deck")).expect("deck json");
+    assert_eq!(deck["id"], deck_id.as_str());
+    let missing = mobile
+        .get_deck("01900000-0000-7000-8000-00000000ffff".to_string())
+        .await
+        .expect("missing");
+    assert_eq!(missing, "null");
+}
+
 // Reads a card's reviews through the façade.
 async fn card_reviews(mobile: &KolodaMobile, card_id: &str) -> Vec<Value> {
     let json = mobile

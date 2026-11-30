@@ -5,6 +5,7 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import type { CardStatus } from "../state/conversation-types";
 import { useAssistantCardsTable } from "./use-assistant-cards-table";
+import type { UnavailableWriteTarget } from "./use-proposed-cards";
 
 export type AssistantCardsTableProps = {
   runId: string;
@@ -15,7 +16,7 @@ export type AssistantCardsTableProps = {
   templateId: Template["id"] | undefined;
   canAdd: boolean;
   isGenerating: boolean;
-  unavailableTarget?: "deck" | "template";
+  unavailableTarget?: UnavailableWriteTarget;
 };
 
 export function AssistantCardsTable({

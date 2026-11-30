@@ -29,6 +29,39 @@ msgstr "Выполняется"
 msgid "mobile.assistant.blocked"
 msgstr "Этот разговор нельзя открыть в этой версии приложения."
 
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.add"
+msgstr "Добавить карточки"
+
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.card {number}"
+msgstr "Карточка {number}"
+
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.deck-unavailable"
+msgstr "Колода удалена, поэтому эти карточки нельзя добавить."
+
+#: src/components/proposed-cards.tsx
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.select-all"
+msgstr "Выбрать все"
+
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.status.error"
+msgstr "Не добавлена"
+
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.status.pending"
+msgstr "Добавляется…"
+
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.status.success"
+msgstr "Добавлена"
+
+#: src/components/proposed-cards.tsx
+msgid "mobile.assistant.cards.template-unavailable"
+msgstr "Шаблон удалён, поэтому эти карточки нельзя добавить."
+
 #: src/components/delete-conversation.tsx
 msgid "mobile.assistant.delete"
 msgstr "Удалить"

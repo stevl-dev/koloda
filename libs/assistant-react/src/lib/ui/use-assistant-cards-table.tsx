@@ -1,14 +1,11 @@
 import type { GeneratedCard } from "@koloda/ai";
-import { queriesAtom, useWriteMutation } from "@koloda/core-react";
-import type { Deck, InsertCardsResponse, Template, TemplateFields } from "@koloda/srs";
+import type { Deck, Template, TemplateFields } from "@koloda/srs";
 import { Table, createSelectionColumnHelper, useSelectionTable } from "@koloda/ui";
-import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { AssistantCardsTableSelectCell } from "./assistant-cards-table-select-cell";
 import { AssistantCardsTableSelectHeader } from "./assistant-cards-table-select-header";
-import { setAssistantCardStatusAtom } from "../state/conversation-actions";
+import { useAddProposedCards } from "./use-proposed-cards";
 import type { CardStatus } from "../state/conversation-types";
-import { conversationsAtom, currentConversationIdAtom } from "../state/conversation-store";
 
 export type CardWithStatus = GeneratedCard & { status: CardStatus };
 
@@ -26,11 +23,7 @@ type UseAssistantCardsTableOptions = {
 
 export function useAssistantCardsTable(options: UseAssistantCardsTableOptions) {
   const { runId, cards, cardStatuses, templateFields, deckId, templateId, isSelectionEnabled = true } = options;
-  const { addCardsMutation } = useAtomValue(queriesAtom);
-  const mutation = useWriteMutation(addCardsMutation(), ["cards"]);
-  const setCardStatus = useSetAtom(setAssistantCardStatusAtom);
-  const conversationId = useAtomValue(currentConversationIdAtom);
-  const store = useStore();
+  const { isAdding, addCards } = useAddProposedCards({ runId, cards, deckId, templateId });
 
   const cardsWithStatus: CardWithStatus[] = useMemo(
     () => cards.map((card, index) => ({ ...card, status: cardStatuses[index] ?? "idle" })),
@@ -106,63 +99,12 @@ export function useAssistantCardsTable(options: UseAssistantCardsTableOptions) {
   const selectedRowModel = table.getSelectedRowModel();
   const selectedIndices = selectedRowModel.rows.filter((row) => row.original.status === "idle").map((row) => row.index);
   const hasSelection = selectedIndices.length > 0;
-  const isAdding = mutation.isPending;
 
   const handleAddCards = useCallback(async () => {
-    if (!conversationId || !deckId || !templateId || selectedIndices.length === 0) return;
-
-    const cardsToCreate = selectedIndices
-      .map((index) => cardsWithStatus[index])
-      .filter((card): card is NonNullable<typeof card> => card !== undefined)
-      .map((card) => ({ deckId, templateId, content: card.content }));
-
-    if (cardsToCreate.length === 0) return;
-
-    for (const index of selectedIndices) {
-      setCardStatus({ conversationId, runId, index, status: "pending" });
-    }
-
-    // INVARIANT: retry reuses the run id and clears its cards, so a late result
-    // writes a row only while the run still holds the very card that was sent.
-    const sent = selectedIndices.map((index) => ({ index, card: cards[index] }));
-    const settle = ({ index, card }: (typeof sent)[number], status: CardStatus) => {
-      const run = store.get(conversationsAtom)[conversationId]?.runs[runId];
-      if (run?.cards[index] !== card || run.cardStatuses[index] !== "pending") return;
-      setCardStatus({ conversationId, runId, index, status });
-    };
-
-    // WHY: settle from the promise, not per-call `mutate` callbacks. TanStack
-    // drops those once the table unmounts (conversation switch, route change),
-    // which left rows pending.
-    let response: InsertCardsResponse;
-    try {
-      response = await mutation.mutateAsync(cardsToCreate);
-    } catch {
-      // WHY: a request that never reached the host is transient, so its rows go
-      // back to idle for another Add (still selected while the table stays
-      // mounted). Only a per-card host result is terminal (§Card Status).
-      for (const entry of sent) settle(entry, "idle");
-      return;
-    }
-    for (const [i, entry] of sent.entries()) {
-      settle(entry, response[i]?.error ? "error" : "success");
-    }
     // WORKAROUND: Success rows are no longer selectable, and v9 deselect
     // keeps non-selectable rows unless deselectAll clears the whole map.
-    table.toggleAllRowsSelected(false, { deselectAll: true });
-  }, [
-    conversationId,
-    runId,
-    selectedIndices,
-    cards,
-    cardsWithStatus,
-    deckId,
-    templateId,
-    mutation,
-    setCardStatus,
-    store,
-    table,
-  ]);
+    if (await addCards(selectedIndices)) table.toggleAllRowsSelected(false, { deselectAll: true });
+  }, [addCards, selectedIndices, table]);
 
   return { table, isAdding, hasSelection, handleAddCards };
 }

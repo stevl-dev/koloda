@@ -287,6 +287,11 @@ Run on each platform after a change to the app.
 - [ ] With a model that reasons, a Thinking row shows while it thinks and reads Thought after; pressing it shows the
   reasoning.
 - [ ] Stop a reply while a tool row is running: the row says Canceled.
+- [ ] Ask for three cards in a deck: the reply lists them with their fields, all checked, and Add stays disabled
+  until the reply ends.
+  Unchecking one makes Select all partly checked; Add then marks the others Added, and the deck's cards list them.
+- [ ] Delete that deck and reopen the conversation: its cards show without checkboxes, and a notice says the deck is
+  gone.
 - [ ] Under Findings: the cold start to the Lessons tab in a release build, and a feel verdict for the phone.
 - [ ] On Android, under Findings: the swipe frame rate in the performance monitor.
 - [ ] After a fresh install, Settings → Sync shows the engine's status (not in a space), not an error.
@@ -343,8 +348,8 @@ Code copied from another app instead of shared:
   and removing a profile, and reading its secrets.
 - The conversation calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: reading, listing, saving,
   and deleting a conversation.
-- The card count call in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`, which the assistant's
-  `list_decks` reads.
+- The assistant's calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: the card counts
+  `list_decks` reads, and reading a deck and adding several cards, for proposed cards.
 - `src-rust/src/sync.rs`, from `apps/electron/src-rust/src/sync.rs`: the sync host, its wire shapes, its
   error codes, and every host call but creating a space.
 

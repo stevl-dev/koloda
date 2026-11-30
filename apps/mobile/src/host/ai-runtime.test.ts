@@ -29,7 +29,7 @@ describe("createMobileAIRuntime", () => {
 
     expect(createAIGenerationClient).toHaveBeenCalledWith(secrets);
     expect(chat).toHaveBeenCalledWith(
-      expect.objectContaining({ messages: request.messages, tools: ["list_decks", "get_app_info"] }),
+      expect.objectContaining({ messages: request.messages, tools: ["list_decks", "propose_cards", "get_app_info"] }),
       onChunk,
       signal,
     );

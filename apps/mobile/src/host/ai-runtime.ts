@@ -34,8 +34,8 @@ function installRandomUUID(facade: KolodaFacade): void {
   scope.crypto.randomUUID ??= () => facade.newId();
 }
 
-// WHY: the phone shows neither proposed cards nor a settings change's Undo yet, so the model is not offered those tools.
-const TOOLS_WITHOUT_UI: ReadonlySet<string> = new Set(["propose_cards", "change_settings"]);
+// WHY: the phone shows no settings change's Undo yet, so the model is not offered that tool.
+const TOOLS_WITHOUT_UI: ReadonlySet<string> = new Set(["change_settings"]);
 
 function createMobileToolExecutor(facade: KolodaFacade) {
   return createAssistantToolExecutor({

@@ -362,6 +362,10 @@ impl KolodaMobile {
         self.run(|db| to_wire(&repo::decks::get_decks(db)?)).await
     }
 
+    pub async fn get_deck(&self, id: String) -> Result<String, MobileError> {
+        self.run(move |db| to_wire(&repo::decks::get_deck(db, &id)?)).await
+    }
+
     pub async fn add_deck(&self, data: String) -> Result<String, MobileError> {
         self.run_write(move |db| {
             let data: InsertDeckData = from_wire(&data)?;
@@ -446,6 +450,14 @@ impl KolodaMobile {
 
     pub async fn get_card_counts(&self) -> Result<String, MobileError> {
         self.run(|db| to_wire(&repo::cards::get_card_counts(db)?)).await
+    }
+
+    pub async fn add_cards(&self, data: String) -> Result<String, MobileError> {
+        self.run_write(move |db| {
+            let data: Vec<InsertCardData> = from_wire(&data)?;
+            to_wire(&repo::cards::add_cards(db, data)?)
+        })
+        .await
     }
 
     pub async fn add_card(&self, data: String) -> Result<String, MobileError> {

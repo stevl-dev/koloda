@@ -22,6 +22,7 @@ import type {
   GetReviewsData,
   InsertAlgorithmData,
   InsertCardData,
+  InsertCardsResponse,
   InsertDeckData,
   InsertTemplateData,
   LessonData,
@@ -60,6 +61,7 @@ export type MobileQueries = Pick<
   | "getTemplatesQuery"
   | "getCardsQuery"
   | "getTemplateQuery"
+  | "getDeckQuery"
   | "updateTemplateMutation"
   | "addTemplateMutation"
   | "cloneTemplateMutation"
@@ -67,6 +69,7 @@ export type MobileQueries = Pick<
   | "getTemplateDecksQuery"
   | "getReviewsQuery"
   | "addCardMutation"
+  | "addCardsMutation"
   | "updateCardMutation"
   | "deleteCardMutation"
   | "deleteCardsMutation"
@@ -99,6 +102,10 @@ export function createMobileQueries(facade: KolodaFacade, cacheDir: string): Mob
     getDecksQuery: () => ({
       queryKey: queryKeys.decks.all(),
       queryFn: () => read<Deck[]>(() => facade.getDecks()),
+    }),
+    getDeckQuery: (id: Deck["id"]) => ({
+      queryKey: queryKeys.decks.detail(id),
+      queryFn: () => read<Deck | null>(() => facade.getDeck(id)),
     }),
     addDeckMutation: () => ({
       mutationFn: (data: InsertDeckData) => read<Deck>(() => facade.addDeck(wireArgs(data))),
@@ -163,6 +170,9 @@ export function createMobileQueries(facade: KolodaFacade, cacheDir: string): Mob
     }),
     addCardMutation: () => ({
       mutationFn: (data: InsertCardData) => read<Card>(() => facade.addCard(wireArgs(data))),
+    }),
+    addCardsMutation: () => ({
+      mutationFn: (data: InsertCardData[]) => read<InsertCardsResponse>(() => facade.addCards(wireArgs(data))),
     }),
     updateCardMutation: () => ({
       mutationFn: (data: UpdateCardData) => read<Card>(() => facade.updateCard(wireArgs(data))),

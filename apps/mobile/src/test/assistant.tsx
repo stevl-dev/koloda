@@ -11,6 +11,7 @@ import AssistantScreen from "../app/(tabs)/assistant/index";
 import ConversationRoute from "../app/conversation/[id]/index";
 import ConversationModelRoute from "../app/conversation/[id]/model";
 import { AssistantHosts } from "../components/assistant-hosts";
+import type { KolodaFacade } from "../host/facade";
 import { queryProviders, returning } from "./cards";
 
 export const PROFILE = {
@@ -90,6 +91,8 @@ export type RenderOptions = {
   models?: Record<string, AIModel[]>;
   preferences?: AIProfileStateStorage;
   conversations?: ReturnType<typeof conversationRows>;
+  /** Further façade calls the screens read, such as the deck that proposed cards go to. */
+  facade?: Partial<KolodaFacade>;
   initialUrl?: string;
 };
 
@@ -99,6 +102,7 @@ export async function renderAssistant({
   conversations = conversationRows(),
   models = { [PROFILE.id]: [{ id: "model-1", name: "Model one" } as AIModel] },
   preferences = memoryPreferences(),
+  facade = {},
   initialUrl = "/assistant",
 }: RenderOptions = {}) {
   resetAssistantEngineForTests();
@@ -110,6 +114,7 @@ export async function renderAssistant({
     getConversations: conversations.getConversations,
     setConversation: conversations.setConversation,
     deleteConversation: conversations.deleteConversation,
+    ...facade,
   });
   const queue = [...chats];
   const chat = jest.fn<ReturnType<AIRuntime["chat"]>, Parameters<AIRuntime["chat"]>>(

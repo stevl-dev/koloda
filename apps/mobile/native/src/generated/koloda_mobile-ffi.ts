@@ -188,6 +188,10 @@ interface NativeModuleInterface {
     uniffiSelf: bigint,
     data: Uint8Array,
   ): bigint;
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_add_cards(
+    uniffiSelf: bigint,
+    data: Uint8Array,
+  ): bigint;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_add_deck(
     uniffiSelf: bigint,
     data: Uint8Array,
@@ -267,6 +271,10 @@ interface NativeModuleInterface {
   ): bigint;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_db_status(
     uniffiSelf: bigint,
+  ): bigint;
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_deck(
+    uniffiSelf: bigint,
+    id: Uint8Array,
   ): bigint;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_decks(
     uniffiSelf: bigint,
@@ -404,6 +412,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_ai_profile(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_algorithm(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_card(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_cards(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_deck(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_template(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_attachment_file(): number;
@@ -425,6 +434,7 @@ interface NativeModuleInterface {
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_conversation(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_conversations(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_db_status(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_deck(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_decks(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_lesson_data(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_lessons(): number;

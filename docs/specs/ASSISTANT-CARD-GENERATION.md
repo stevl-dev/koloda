@@ -178,3 +178,13 @@ See ASSISTANT-CONVERSATIONS.md (§Retry) for when retry is available and which r
 
 Retry of a turn that proposed cards clears the previous cards and tool rows and streams a new response from scratch.
 The model may call `propose_cards` again.
+
+## Mobile App
+
+The mobile app shows proposed cards on the reply as a list, one card under another.
+Each card shows every field with its title.
+A card that can be added has a checkbox; Select all sits above the list, and Add below it.
+Selection, card status, and adding follow §Card Selection, §Card Status, and §Adding Cards to Deck.
+A pending, added, or refused card shows its status in place of its checkbox.
+When the deck or template is gone, the cards show without checkboxes, and a notice replaces Add, as §Card Display says.
+The phone leaves out copying a message; see ASSISTANT-CONVERSATIONS.md (§Mobile App).
