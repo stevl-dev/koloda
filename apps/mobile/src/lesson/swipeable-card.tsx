@@ -80,7 +80,7 @@ export function SwipeableCard({
     onTouchesMove: (event) => {
       const touch = event.allTouches[0];
       if (!touch) return;
-      const owner = dragOwner(touch.absoluteX - startX.value, touch.absoluteY - startY.value, scrollRoom.value);
+      const owner = dragOwner(touch.absoluteX - startX.value, touch.absoluteY - startY.value, scrollRoom());
       if (owner === "swipe") GestureStateManager.activate(event.handlerTag);
       else if (owner === "scroll") GestureStateManager.fail(event.handlerTag);
     },
@@ -136,24 +136,32 @@ export function SwipeableCard({
 
 // The room the card's content has to scroll, which `dragOwner` reads on the UI thread.
 function useCardScroll() {
-  const scrollRoom = useSharedValue<ScrollRoom>({ offset: 0, content: 0, viewport: 0 });
+  // WHY: one shared value per measure, each written whole. A JS write reaches the UI thread later, and a JS read
+  // until then returns the old value, so copying a shared object to change one field let `onLayout` and
+  // `onContentSizeChange` undo each other. When revealing shrank a short card, the room kept the old content height
+  // beside the new viewport, and a swipe up scrolled instead of grading Easy.
+  const offset = useSharedValue(0);
+  const content = useSharedValue(0);
+  const viewport = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
-    scrollRoom.value = {
-      offset: event.contentOffset.y,
-      content: event.contentSize.height,
-      viewport: event.layoutMeasurement.height,
-    };
+    offset.value = event.contentOffset.y;
+    content.value = event.contentSize.height;
+    viewport.value = event.layoutMeasurement.height;
   });
+  const scrollRoom = (): ScrollRoom => {
+    "worklet";
+    return { offset: offset.value, content: content.value, viewport: viewport.value };
+  };
   return {
     scrollRoom,
     scrollProps: {
       onScroll,
       scrollEventThrottle: 16,
       onContentSizeChange: (_width: number, height: number) => {
-        scrollRoom.value = { ...scrollRoom.value, content: height };
+        content.value = height;
       },
       onLayout: (event: LayoutChangeEvent) => {
-        scrollRoom.value = { ...scrollRoom.value, viewport: event.nativeEvent.layout.height };
+        viewport.value = event.nativeEvent.layout.height;
       },
     },
   };

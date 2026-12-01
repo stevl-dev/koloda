@@ -77,7 +77,7 @@ Findings, as recorded at `98bd0a3f`:
 
 ## Plan
 
-- [ ] 1. Grade Easy with a swipe up on a card that fits
+- [x] 1. Grade Easy with a swipe up on a card that fits
   Goal: a swipe up grades Easy on a revealed card that fits the screen (finding 1).
   The pan in `apps/mobile/src/lesson/swipeable-card.tsx` asks `dragOwner` (`apps/mobile/src/lesson/swipe-grades.ts`)
   whether a vertical drag swipes or scrolls, from a `ScrollRoom` that `useCardScroll` keeps from the ScrollView's
@@ -95,6 +95,13 @@ Findings, as recorded at `98bd0a3f`:
   Commit: Grade Easy with a swipe up on a card that fits
   Body: `Escapes: 8bf34968`
   Depends on: none
+  Notes: the cause was stale JS reads of one shared `ScrollRoom` object.
+  In `react-native-reanimated` 4.7.1 (`src/mutables.native.ts`), a JS write is scheduled on the UI thread,
+  and a JS read returns the last value JS saw until the UI side marks it dirty.
+  `onLayout` and `onContentSizeChange` each copied the object to change one field, so the second undid the first.
+  The fix keeps offset, content, and viewport in separate shared values, each written whole.
+  No Jest test reproduces it: Jest loads `src/mutables.ts`, whose shared values read back at once.
+  The Done when's failing test is replaced by the device check.
 
 - [ ] 2. Give the mobile tabs desktop's icons
   Goal: each tab in `apps/mobile/src/app/(tabs)/_layout.tsx` shows desktop's icon for its place, as an Android vector
