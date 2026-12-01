@@ -1,6 +1,6 @@
 # Mobile emulator fixes
 
-Status: ready
+Status: done
 Guides: agents/TASKS.md, agents/IMPLEMENTATION-PLAN.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/DEPENDENCIES.md, agents/MARKDOWN.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/specs/LESSONS.md, libs/assistant/README.md
 Flow: local
 
@@ -66,8 +66,11 @@ Findings, as recorded at `98bd0a3f`:
 - [x] 2. Does a template field drag by hand reorder the fields (finding 4)? — not reliably; out of this task.
   On 2026-12-01 the human dragged by hand on the emulator: the drag is inconsistent.
   Dragging the first field does not reorder; dragging the second one does.
-  A lead, not checked: the first row's entry in `layouts` (`apps/mobile/src/components/draggable-row.tsx`),
-  or `dropIndex` and `rowShift` at index 0 (`sortable-moves.ts`).
+  A likely cause, found by item 1 and not yet fixed: each row's `onLayout` in
+  `apps/mobile/src/components/draggable-row.tsx` copies the shared `layouts` array from JS and sets its own entry.
+  Rows lay out in the same JS tick, and a JS read of a shared value returns the old array until the UI thread
+  applies the write, so each copy overwrites the others and only the last row's entry survives.
+  The fix is likely item 1's: write each row's layout so no write reads another's.
   The human takes it later; the Archive commit adds it to `tasks/DEFERRED.md` as a handoff.
 - [x] 3. Which icon does each tab show (finding 2)? — desktop's, as Android vector drawables.
   Lessons `HomeIcon` (desktop's Dashboard, which lists the lessons), Decks `DecksIcon`, Assistant `AiIcon`,
@@ -201,8 +204,23 @@ Findings, as recorded at `98bd0a3f`:
 
 ## Outcome
 
-<what shipped>
+Shipped items 1 to 6; findings 4 and 5 are left as `tasks/DEFERRED.md` handoffs (questions 1 and 2).
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+- A swipe up grades Easy on a revealed short card: the card's scroll room is three shared values, each written whole.
+- The tabs show desktop's icons as Android vector drawables, written by `bun run gen:tab-icons` from
+  `libs/ui/src/lib/icons/`, checked for drift by `tools/generate-tab-icons.test.ts`, and copied in on prebuild by
+  `apps/mobile/plugins/with-tab-icons.js`.
+- The status bar's icons follow the resolved color scheme through React Native's `StatusBar`.
+- A failed save in Settings → Learning scrolls to its first error.
+- Choosing another provider while adding an AI profile keeps the typed title.
+- `@koloda/assistant`'s errors moved to `assistant-errors.ts`, which breaks the engine ↔ runtime require cycle.
+
+After the human asked, the agent checked items 1 to 5 on the Android emulator at `6e5ee806`, and each passed.
+Item 6 showed no warning in the device log; Metro's own output was not captured there.
+
+`nx sync:check` reports missing TypeScript references for `apps/mobile` and `apps/design-system` on `main` at
+`98bd0a3f` as well; this task did not change them, and Nx-run lib checks needed `--skip-sync` locally.
+
+Spec: none — the fixes restore behavior the specs already state, or change UI chrome only
+Review: blocking 1 (CODE-DOCUMENTATION §Strict Commenting Rules), nit 1 (import order in `assistant-engine.ts`)
+Change rounds: 0
