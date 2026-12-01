@@ -478,3 +478,34 @@ What building and running the app showed:
   `CorruptEnvelope` on its first pull.
   The space predates the V1 baseline reset in `b3a1c98e`, which made `scheduled_days` a float at schema 1.
   Its card payloads hold an integer there, so they do not decode; spaces from before the reset are to be wiped.
+- 2026-12-01, Android emulator (API 36, x86_64, debug build at `73f5ff99`), with no desktop, sync server, or AI key:
+  the checks a lone phone can run pass, except those below.
+  They cover boot, the tabs, Settings → Interface and Learning, lessons with typed answers and markdown, a long card,
+  leaving a lesson, the Decks tab, a deck's cards with search, filters, sort, selection, and the card view.
+  They also cover the preset and template editors, Settings → AI's profile form and model allowlist, and the
+  Assistant tab without a profile.
+  OpenRouter's model list loads under Hermes.
+  Not run: checks that need desktop, a server, or a working key; feel, haptics, and Motion; and the keyboard checks.
+- 2026-12-01, Android emulator: every message with an ICU plural threw "undefined cannot be used as a constructor".
+  Lingui builds an `Intl.PluralRules` for each plural, and Hermes has none.
+  It crashed deleting a deck with cards and opening a preset that decks use.
+  `src/plural-rules.ts` now installs English and Russian rules before anything formats a message;
+  both screens then work, and a preset's decks move to the chosen successor.
+- 2026-12-01, Android emulator: a swipe up never grades Easy on a revealed card that fits the screen.
+  Left, down, and right grade, and so does a swipe up at the bottom of a long card.
+  Not diagnosed. Revealing swaps Continue for the taller grade row, which shrinks the card, and `dragOwner` then
+  seems to see content taller than the viewport, so the drag scrolls.
+- 2026-12-01, Android emulator: the tab bar has labels and no icons, and Android shows only the selected tab's label
+  when there are five, so the other four tabs are blank (`src/app/(tabs)/_layout.tsx`).
+- 2026-12-01, Android emulator: the status bar's icons stay white, so they are unreadable on light screens.
+  Nothing sets a status bar style.
+- 2026-12-01, Android emulator: a template field's handle lifts the row and it follows the finger, but the next field
+  does not make room and the drop keeps the order.
+  The touches came from `adb shell input motionevent`, so a drag by hand is still to be checked.
+- 2026-12-01, Android emulator, minor:
+  the leave-lesson dialog shows an empty message area, since `Alert.alert` gets `undefined` for it;
+  Settings → Learning shows a limits error below the fold, so Save seems to do nothing;
+  choosing another provider in a new AI profile resets the typed title;
+  Metro warns of a require cycle between `assistant-engine.ts` and `conversation-runtime.ts` in `@koloda/assistant`.
+- Text typed through `adb shell input` makes Gboard treat it as a hardware keyboard and float a small toolbar, which
+  does not resize the app, so the keyboard checks need typing on the screen's keyboard.
