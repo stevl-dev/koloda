@@ -4,7 +4,7 @@ import { I18nProvider, useLingui } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, ThemeProvider } from "expo-router";
 import { useState } from "react";
-import { StyleSheet } from "react-native";
+import { StatusBar, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AssistantHosts } from "../components/assistant-hosts";
 import { Boot } from "../components/boot";
@@ -38,6 +38,9 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={styles.root}>
+      {/* WHY: the color scheme override reaches the keyboard and alerts but not the status bar's icons, which stayed
+      white on light screens; they follow the resolved scheme only through this. */}
+      <StatusBar barStyle={theme.dark ? "light-content" : "dark-content"} />
       <I18nProvider i18n={i18n}>
         <QueryClientProvider client={queryClient}>
           <MobileQueriesContext.Provider value={queries}>

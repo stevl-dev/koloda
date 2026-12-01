@@ -140,7 +140,7 @@ Findings, as recorded at `98bd0a3f`:
   Its output follows `dprint fmt`'s XML layout, so the formatter and the drift test agree.
   `build-android` passed with the drawables copied in.
 
-- [ ] 3. Match the status bar to the color scheme
+- [x] 3. Match the status bar to the color scheme
   Goal: the status bar's icons are dark on light screens and light on dark ones, following the app's resolved scheme,
   including Settings → Interface's Light and Dark against the system (finding 3).
   Find where the app resolves its scheme (`apps/mobile/src/colors.ts`, the root layout in `apps/mobile/src/app/`)
@@ -153,6 +153,11 @@ Findings, as recorded at `98bd0a3f`:
   Commit: Match the mobile status bar to the color scheme
   Body: `Escapes: 70337c8c`
   Depends on: none
+  Notes: React Native's own `StatusBar` sets it, so `expo-status-bar` is not added.
+  In `react-native` 0.88.1 its Android `setStyle` goes through the window's insets controller
+  (`StatusBarModule.kt`), which edge-to-edge keeps.
+  It takes the dark flag of the navigation theme the root layout already resolves.
+  No unit test: which bar style a host stub received is wiring, and the device check covers the result.
 
 - [ ] 4. Show the learning settings error when Save fails
   Goal: a Save in Settings → Learning that fails validation scrolls to the first error,

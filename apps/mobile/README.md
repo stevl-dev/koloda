@@ -117,6 +117,7 @@ Run on each platform after a change to the app.
 - [ ] The card reads well with the system in light mode and in dark mode.
 - [ ] In Settings → Interface, Dark with the system light turns every screen, the tab bar, the headers, the keyboard,
   and the leave dialog dark; Light with the system dark turns them light.
+  The status bar's icons are dark on a light scheme and light on a dark one, in each of these cases.
   With System, switching the device's dark mode switches the app at once.
   After a force-quit, the app opens in the chosen scheme with no flash of the other.
 - [ ] On a fresh install on a phone set to Russian, the app opens in Russian.
