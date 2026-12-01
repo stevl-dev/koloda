@@ -41,7 +41,8 @@ export function AddAIProfile({ onAdded }: AddAIProfileProps) {
   const changeProvider = (next: string) => {
     const nextProvider = next as AiProvider;
     setProvider(nextProvider);
-    setValues(getAddDefaultValues(AI_PROVIDER_FORM_CONFIG[nextProvider]));
+    // WHY: every provider has a title; the other fields are each provider's own, so only they reset.
+    setValues({ ...getAddDefaultValues(AI_PROVIDER_FORM_CONFIG[nextProvider]), title: values.title });
     setErrors({});
   };
 

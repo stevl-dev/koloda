@@ -36,6 +36,21 @@ describe("AddAIProfile", () => {
     });
   });
 
+  it("keeps the typed title when another provider is chosen, and resets the provider's own fields", async () => {
+    const { addAiProfile } = await renderAdd();
+
+    await fireEvent.changeText(screen.getByLabelText("Title"), "Home");
+    await fireEvent.changeText(screen.getByLabelText("API key"), "sk-123");
+    await fireEvent.press(screen.getByRole("radio", { name: "Ollama" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add profile" }));
+
+    await waitFor(() => expect(addAiProfile).toHaveBeenCalled());
+    expect(JSON.parse(addAiProfile.mock.calls[0][0])).toEqual({
+      title: "Home",
+      secrets: { provider: "ollama", baseUrl: "http://localhost:11434" },
+    });
+  });
+
   it("shows a missing key's error under its field and keeps the draft", async () => {
     const { addAiProfile, onAdded } = await renderAdd();
 

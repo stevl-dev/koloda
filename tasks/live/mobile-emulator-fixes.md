@@ -174,7 +174,7 @@ Findings, as recorded at `98bd0a3f`:
   No unit test: `@react-native/jest-preset` stubs `measureLayout` with an empty `jest.fn()`, so Jest never measures;
   a test would assert only what a mock fed it. The device check covers it.
 
-- [ ] 5. Keep the title when the new AI profile's provider changes
+- [x] 5. Keep the title when the new AI profile's provider changes
   Goal: choosing another provider while adding an AI profile keeps the typed title (finding 7).
   `changeProvider` in `apps/mobile/src/components/add-ai-profile.tsx` replaces every value with the next provider's
   `getAddDefaultValues`.
