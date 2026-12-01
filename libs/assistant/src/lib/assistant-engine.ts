@@ -10,9 +10,9 @@ import type {
   ConversationRuntimeCallbacks,
   ConversationRuntimeTransports,
 } from "./conversation-runtime";
+import { AssistantEngineClosedError } from "./assistant-errors";
+import type { AssistantEngineLifecycle } from "./assistant-errors";
 import { createRunControllerRegistry } from "./run-controller-registry";
-
-type AssistantEngineLifecycle = "running" | "closing" | "closed";
 
 export type AssistantEngineOptions = ConversationRuntimeCallbacks & ConversationRuntimeTransports;
 
@@ -28,38 +28,6 @@ export type AssistantEngine = {
   dispose: () => void;
   readonly lifecycle: AssistantEngineLifecycle;
 };
-
-export class AssistantEngineClosedError extends Error {
-  readonly lifecycle: AssistantEngineLifecycle;
-
-  constructor(lifecycle: AssistantEngineLifecycle) {
-    super(`AssistantEngine is ${lifecycle}`);
-    this.name = "AssistantEngineClosedError";
-    this.lifecycle = lifecycle;
-  }
-}
-
-/**
- * Rejected when a conversation already has an active run.
- * UI disable-submit is not sufficient for same-tick or programmatic duplicates.
- */
-export class AssistantDuplicateRunError extends Error {
-  readonly conversationId: string;
-  readonly rejectedRunId: string;
-  readonly activeRunId: string | null;
-
-  constructor(conversationId: string, rejectedRunId: string, activeRunId: string | null = null) {
-    super(
-      activeRunId
-        ? `Conversation ${conversationId} already has an active run (${activeRunId})`
-        : `Conversation ${conversationId} already has an active run`,
-    );
-    this.name = "AssistantDuplicateRunError";
-    this.conversationId = conversationId;
-    this.rejectedRunId = rejectedRunId;
-    this.activeRunId = activeRunId;
-  }
-}
 
 function captureExecutionValue<T>(value: ImmutableExecutionValue<T>): T {
   // WHY: Run bodies start after dispatch returns and must retain command-time data, not references that a

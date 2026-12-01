@@ -1,7 +1,7 @@
 import type { AssistantToolEvent, ChatStreamRequest } from "@koloda/ai";
 import { AIError } from "@koloda/ai";
 import { describe, expect, it, vi } from "vitest";
-import { AssistantDuplicateRunError, AssistantEngineClosedError } from "./assistant-engine";
+import { AssistantDuplicateRunError, AssistantEngineClosedError } from "./assistant-errors";
 import type { AssistantExecutionPort } from "./assistant-execution-port";
 import type { AssistantEvent } from "./assistant-protocol";
 import { createConversationRuntime } from "./conversation-runtime";

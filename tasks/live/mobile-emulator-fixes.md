@@ -186,7 +186,7 @@ Findings, as recorded at `98bd0a3f`:
   Body: `Escapes: 3e1be8cc`
   Depends on: none
 
-- [ ] 6. Break the require cycle in the assistant engine
+- [x] 6. Break the require cycle in the assistant engine
   Goal: `libs/assistant/src/lib/conversation-runtime.ts` no longer imports from `assistant-engine.ts` (finding 8).
   It imports `AssistantDuplicateRunError` and `AssistantEngineClosedError`, while `assistant-engine.ts` imports
   `createConversationRuntime` from it.

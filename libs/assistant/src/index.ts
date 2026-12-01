@@ -1,4 +1,5 @@
-export { AssistantDuplicateRunError, AssistantEngineClosedError, createAssistantEngine } from "./lib/assistant-engine";
+export { createAssistantEngine } from "./lib/assistant-engine";
+export { AssistantDuplicateRunError, AssistantEngineClosedError } from "./lib/assistant-errors";
 export type { AssistantEngine } from "./lib/assistant-engine";
 export type { AssistantExecutionIdentity, AssistantExecutionPort } from "./lib/assistant-execution-port";
 export {

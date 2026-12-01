@@ -1,7 +1,7 @@
 import type { AssistantToolEvent, ChatStreamChunk, ChatStreamRequest, StreamUsage } from "@koloda/ai";
 import { toAIAppError } from "@koloda/ai/app-error";
 import { isAbortError, isAppError } from "@koloda/app";
-import { AssistantDuplicateRunError, AssistantEngineClosedError } from "./assistant-engine";
+import { AssistantDuplicateRunError, AssistantEngineClosedError } from "./assistant-errors";
 import type { AssistantExecutionIdentity, AssistantExecutionPort } from "./assistant-execution-port";
 import type { AssistantEvent, AssistantRunError } from "./assistant-protocol";
 import { boundRunErrorDetails } from "./assistant-protocol";
