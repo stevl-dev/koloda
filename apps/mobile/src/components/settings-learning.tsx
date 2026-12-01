@@ -8,8 +8,9 @@ import { useLingui } from "@lingui/react";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import type { ScrollViewInstance, ViewInstance } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
@@ -23,6 +24,12 @@ import { NumberInput } from "./number-input";
 type ErrorsBySection = Partial<
   Record<"form" | "defaults" | "dailyLimits" | "dayStartsAt" | "learnAheadLimit", string[]>
 >;
+
+// INVARIANT: in the order the sections show, top to bottom, so a failed save reveals the topmost error.
+const ERROR_SECTIONS = ["form", "defaults", "dailyLimits", "dayStartsAt", "learnAheadLimit"] as const;
+
+// The room kept below a revealed error, so it does not sit flush against the actions.
+const REVEAL_MARGIN = 16;
 
 const LIMIT_TYPES = ["untouched", "learn", "review"] as const;
 
@@ -42,6 +49,22 @@ export function SettingsLearning({ data }: SettingsLearningProps) {
   const { mutateAsync } = useWriteMutation(setSettingsMutation<"learning">(), ["settings.learning"]);
   const [errors, setErrors] = useState<ErrorsBySection>({});
   const messageOf = (code: string) => formatAppError(new AppError(code as ErrorCode), _).message;
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const contentRef = useRef<ViewInstance>(null);
+  const viewportHeight = useRef(0);
+  const errorRefs = useRef<Partial<Record<keyof ErrorsBySection, ViewInstance | null>>>({});
+
+  // WHY: an error can render below the fold, where a failed save looked like Save doing nothing; scrolling just far
+  // enough to show it keeps the fields above it in view.
+  useEffect(() => {
+    const section = ERROR_SECTIONS.find((key) => errors[key]?.length);
+    const error = section && errorRefs.current[section];
+    const content = contentRef.current;
+    if (!error || !content) return;
+    error.measureLayout(content, (_x, y, _width, height) => {
+      scrollRef.current?.scrollTo({ y: Math.max(0, y + height + REVEAL_MARGIN - viewportHeight.current) });
+    });
+  }, [errors]);
 
   const form = useForm({
     defaultValues: data,
@@ -71,11 +94,19 @@ export function SettingsLearning({ data }: SettingsLearningProps) {
   useRefreshPristineFields(form, data, LEARNING_SYNC_GROUPS);
 
   const errorText = (section: keyof ErrorsBySection) =>
-    errors[section]?.map((message) => (
-      <Text key={message} accessibilityRole="alert" style={{ color: colors.danger }}>
-        {message}
-      </Text>
-    ));
+    errors[section]?.length ? (
+      <View
+        ref={(view) => {
+          errorRefs.current[section] = view;
+        }}
+      >
+        {errors[section].map((message) => (
+          <Text key={message} accessibilityRole="alert" style={{ color: colors.danger }}>
+            {message}
+          </Text>
+        ))}
+      </View>
+    ) : null;
   const limitLabels = {
     untouched: _(msg`mobile.settings.learning.limits.untouched`),
     learn: _(msg`mobile.settings.learning.limits.learn`),
@@ -84,7 +115,15 @@ export function SettingsLearning({ data }: SettingsLearningProps) {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={scrollRef}
+        innerViewRef={contentRef}
+        onLayout={(event) => {
+          viewportHeight.current = event.nativeEvent.layout.height;
+        }}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         {errorText("form")}
         <View style={styles.section}>
           <Text style={[styles.heading, { color: colors.text }]}>{_(msg`mobile.settings.learning.defaults`)}</Text>

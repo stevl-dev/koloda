@@ -129,6 +129,7 @@ Run on each platform after a change to the app.
   An invalid custom date pattern shows an error on return and keeps the previous format.
 - [ ] In Settings → Learning, lower New's limit and save; the Lessons tab's today's progress shows the new limit.
   A New limit above Total shows an error under the limits and saves nothing; Discard restores the saved values.
+  With the screen scrolled to its top, that Save scrolls down until the error shows above the buttons.
   Day starts at shows AM and PM under a 12-hour time format and a 24-hour clock under a 24-hour one.
   The keyboard covers neither the field being edited nor Save.
   A change saved on desktop shows here while the field is untouched.

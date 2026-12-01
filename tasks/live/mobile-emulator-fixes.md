@@ -159,7 +159,7 @@ Findings, as recorded at `98bd0a3f`:
   It takes the dark flag of the navigation theme the root layout already resolves.
   No unit test: which bar style a host stub received is wiring, and the device check covers the result.
 
-- [ ] 4. Show the learning settings error when Save fails
+- [x] 4. Show the learning settings error when Save fails
   Goal: a Save in Settings → Learning that fails validation scrolls to the first error,
   so it is on screen (finding 6).
   `apps/mobile/src/components/settings-learning.tsx` groups errors by section and renders each under its section
@@ -169,6 +169,10 @@ Findings, as recorded at `98bd0a3f`:
   Commit: Scroll to the learning settings error on mobile
   Body: `Escapes: da160dfc`
   Depends on: none
+  Notes: the save measures the topmost error against the scroll content (`measureLayout`) and scrolls just far
+  enough to show it above the actions.
+  No unit test: `@react-native/jest-preset` stubs `measureLayout` with an empty `jest.fn()`, so Jest never measures;
+  a test would assert only what a mock fed it. The device check covers it.
 
 - [ ] 5. Keep the title when the new AI profile's provider changes
   Goal: choosing another provider while adding an AI profile keeps the typed title (finding 7).
