@@ -13,7 +13,8 @@
       "allowBackup": false
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      "./plugins/with-tab-icons"
     ],
     "updates": {
       "enabled": false

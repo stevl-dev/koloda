@@ -103,7 +103,7 @@ Findings, as recorded at `98bd0a3f`:
   No Jest test reproduces it: Jest loads `src/mutables.ts`, whose shared values read back at once.
   The Done when's failing test is replaced by the device check.
 
-- [ ] 2. Give the mobile tabs desktop's icons
+- [x] 2. Give the mobile tabs desktop's icons
   Goal: each tab in `apps/mobile/src/app/(tabs)/_layout.tsx` shows desktop's icon for its place, as an Android vector
   drawable, colored like its label (finding 2, question 3).
   The icons are `HomeIcon` (Lessons), `DecksIcon` (Decks), `AiIcon` (Assistant), `MoreIcon` (More), and
@@ -132,6 +132,13 @@ Findings, as recorded at `98bd0a3f`:
   Commit: Give the mobile tabs desktop's icons
   Body: `Escapes: c8bdcaa1`; say the change needs a fresh prebuild and native build.
   Depends on: none
+  Notes: no new package.
+  On Android, `iconColor` becomes the bottom navigation's `itemIconTintList` (expo-router's `appearance.android.js`,
+  react-native-screens' `TabsAppearanceApplicator.kt`), and a drawable loads by resource name (`TabsScreenIcon.kt`).
+  The generator reads the icons' TSX with the TypeScript compiler API, so `tools/` needs no JSX setup;
+  it sits beside `tools/generate-help-corpus.ts`, the same pattern, with its test in `check:workspace-deps`' run.
+  Its output follows `dprint fmt`'s XML layout, so the formatter and the drift test agree.
+  `build-android` passed with the drawables copied in.
 
 - [ ] 3. Match the status bar to the color scheme
   Goal: the status bar's icons are dark on light screens and light on dark ones, following the app's resolved scheme,

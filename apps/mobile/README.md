@@ -88,6 +88,9 @@ A library moves to a new phone by joining its sync space.
   `build-android` runs it first instead of `ubrn`'s `--and-generate`, which would load every component.
 - `nx run @koloda/mobile:test-rust` — the façade's Rust tests; `bun run check:push` runs them.
 - `nx run @koloda/mobile:prebuild` — regenerates `android/` from the app config.
+  `plugins/with-tab-icons.js` copies the tab bar's drawables from `assets/tab-icons/` into it.
+- `bun run gen:tab-icons` — rewrites `assets/tab-icons/` from desktop's icons in `libs/ui/src/lib/icons/`.
+  Run it after editing one of those icons; `bun run check:workspace-deps` runs the test that fails until then.
 - `nx run @koloda/mobile:test` — Jest unit tests; `bun run test:app-unit` runs them.
 - `nx run @koloda/mobile:typecheck`
 - `nx run @koloda/mobile:lingui-extract` and `nx run @koloda/mobile:lingui-compile` — the English and Russian catalogs.
@@ -98,6 +101,8 @@ Run on each platform after a change to the app.
 
 - [ ] The app boots to the Lessons tab.
 - [ ] The Lessons, Decks, Assistant, More, and Settings tabs each open, and Settings → Sync opens and returns to Settings.
+  Each tab shows desktop's icon for its place (Lessons the Dashboard's), so the unselected tabs are not blank;
+  the selected tab's icon and label take the text color, the rest the muted one, in light and dark.
   More lists Presets and Templates; each opens its list, and back returns to More.
 - [ ] In a lesson, a revealed card shows four grades, each with an interval.
 - [ ] A fresh install opens on the Lessons tab, which says there are no decks yet and points to the Decks tab and sync:

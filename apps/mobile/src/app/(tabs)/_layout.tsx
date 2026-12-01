@@ -10,24 +10,32 @@ export default function TabsLayout() {
   const indicator = useSyncIndicator();
 
   return (
+    // INVARIANT: each `drawable` names a file `bun run gen:tab-icons` writes to `assets/tab-icons/`
+    // (`tools/generate-tab-icons.ts`); `plugins/with-tab-icons.js` copies them into the Android project.
     <NativeTabs
       backgroundColor={colors.surface}
       labelStyle={{ default: { color: colors.muted }, selected: { color: colors.text } }}
+      iconColor={{ default: colors.muted, selected: colors.text }}
       indicatorColor={colors.codeBackground}
     >
       <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger.Icon drawable="tab_lessons" />
         <NativeTabs.Trigger.Label>{_(msg`mobile.tabs.lessons`)}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="decks">
+        <NativeTabs.Trigger.Icon drawable="tab_decks" />
         <NativeTabs.Trigger.Label>{_(msg`mobile.tabs.decks`)}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="assistant">
+        <NativeTabs.Trigger.Icon drawable="tab_assistant" />
         <NativeTabs.Trigger.Label>{_(msg`mobile.tabs.assistant`)}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="more">
+        <NativeTabs.Trigger.Icon drawable="tab_more" />
         <NativeTabs.Trigger.Label>{_(msg`mobile.tabs.more`)}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
+        <NativeTabs.Trigger.Icon drawable="tab_settings" />
         <NativeTabs.Trigger.Label>{_(msg`mobile.tabs.settings`)}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Badge hidden={indicator !== "attention"} />
       </NativeTabs.Trigger>

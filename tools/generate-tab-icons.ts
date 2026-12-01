@@ -1,0 +1,161 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
+
+// Writes the mobile tab bar's Android vector drawables from desktop's icons, so desktop's icons stay the source.
+// `apps/mobile/plugins/with-tab-icons.js` copies them into the Android project on prebuild.
+
+const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
+
+const ICONS_DIR = "libs/ui/src/lib/icons";
+
+export const TAB_ICONS_DIR = "apps/mobile/assets/tab-icons";
+
+// INVARIANT: the keys are the drawable names `apps/mobile/src/app/(tabs)/_layout.tsx` asks for.
+export const TAB_ICONS = {
+  tab_lessons: "home-icon.tsx",
+  tab_decks: "decks-icon.tsx",
+  tab_assistant: "ai-icon.tsx",
+  tab_more: "more-icon.tsx",
+  tab_settings: "settings-icon.tsx",
+} as const;
+
+export type IconShell = { viewBox: [number, number]; strokeWidth: number };
+
+type IconPath = { d: string; strokeLinecap?: string; strokeLinejoin?: string };
+
+const PATH_ATTRIBUTES = new Set(["d", "strokeLinecap", "strokeLinejoin"]);
+
+function parseTsx(path: string, source: string): ts.SourceFile {
+  return ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+}
+
+function findAll<T extends ts.Node>(node: ts.Node, isMatch: (node: ts.Node) => node is T): T[] {
+  const found: T[] = [];
+  const visit = (child: ts.Node) => {
+    if (isMatch(child)) found.push(child);
+    ts.forEachChild(child, visit);
+  };
+  visit(node);
+  return found;
+}
+
+function jsxTag(node: ts.JsxElement | ts.JsxSelfClosingElement): ts.JsxOpeningLikeElement {
+  return ts.isJsxElement(node) ? node.openingElement : node;
+}
+
+function stringAttribute(path: string, attribute: ts.JsxAttribute): string {
+  const name = attribute.name.getText();
+  if (!attribute.initializer || !ts.isStringLiteral(attribute.initializer)) {
+    throw new Error(`${path}: \`${name}\` must be a string literal to become a drawable attribute`);
+  }
+  return attribute.initializer.text;
+}
+
+// Reads the stroked 24px shell every icon draws in: the `svg` viewBox and the default stroke width.
+export function parseIconShell(path: string, source: string): IconShell {
+  const file = parseTsx(path, source);
+  const svg = findAll(file, ts.isJsxOpeningElement).find((element) => element.tagName.getText() === "svg");
+  const viewBoxAttribute = svg?.attributes.properties.find(
+    (property): property is ts.JsxAttribute => ts.isJsxAttribute(property) && property.name.getText() === "viewBox",
+  );
+  if (!viewBoxAttribute) throw new Error(`${path}: no \`svg\` with a \`viewBox\``);
+  const [minX, minY, width, height] = stringAttribute(path, viewBoxAttribute).split(/\s+/).map(Number);
+  if (minX !== 0 || minY !== 0) throw new Error(`${path}: a drawable's viewport starts at 0 0`);
+
+  const strokeWidth = findAll(file, ts.isBindingElement).find((element) => element.name.getText() === "strokeWidth");
+  if (!strokeWidth?.initializer || !ts.isNumericLiteral(strokeWidth.initializer)) {
+    throw new Error(`${path}: no numeric default for \`strokeWidth\``);
+  }
+  return { viewBox: [width!, height!], strokeWidth: Number(strokeWidth.initializer.text) };
+}
+
+// Reads an icon's paths, and the stroke width it passes to the shell, if any.
+// INVARIANT: anything a drawable cannot draw the same way fails here, so a desktop icon never converts lossily.
+export function parseIcon(path: string, source: string): { strokeWidth?: number; paths: IconPath[] } {
+  const file = parseTsx(path, source);
+  const elements = findAll(
+    file,
+    (node): node is ts.JsxElement | ts.JsxSelfClosingElement =>
+      ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node),
+  );
+  let strokeWidth: number | undefined;
+  const paths: IconPath[] = [];
+  for (const element of elements) {
+    const tag = jsxTag(element);
+    const tagName = tag.tagName.getText();
+    const attributes = tag.attributes.properties.filter(ts.isJsxAttribute);
+    if (tagName === "Icon") {
+      const width = attributes.find((attribute) => attribute.name.getText() === "strokeWidth");
+      const value = width?.initializer && ts.isJsxExpression(width.initializer) ? width.initializer.expression : null;
+      if (width && !(value && ts.isNumericLiteral(value))) {
+        throw new Error(`${path}: \`strokeWidth\` on \`Icon\` must be a number literal`);
+      }
+      if (value && ts.isNumericLiteral(value)) strokeWidth = Number(value.text);
+      continue;
+    }
+    if (tagName !== "path")
+      throw new Error(`${path}: \`<${tagName}>\` has no drawable equivalent here; use \`<path>\``);
+    const iconPath: Record<string, string> = {};
+    for (const attribute of attributes) {
+      const name = attribute.name.getText();
+      if (!PATH_ATTRIBUTES.has(name)) throw new Error(`${path}: \`${name}\` on \`<path>\` is not converted`);
+      iconPath[name] = stringAttribute(path, attribute);
+    }
+    if (!iconPath.d) throw new Error(`${path}: a \`<path>\` has no \`d\``);
+    paths.push(iconPath as IconPath);
+  }
+  if (paths.length === 0) throw new Error(`${path}: no \`<path>\``);
+  return { strokeWidth, paths };
+}
+
+export function renderVectorDrawable(shell: IconShell, icon: ReturnType<typeof parseIcon>): string {
+  const [width, height] = shell.viewBox;
+  const strokeWidth = icon.strokeWidth ?? shell.strokeWidth;
+  // INVARIANT: the layout is the one `dprint fmt` gives, so `bun run check:format` and the drift test agree.
+  const lines = [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    "<!-- Generated by tools/generate-tab-icons.ts from libs/ui/src/lib/icons; run `bun run gen:tab-icons`. -->",
+    "<vector",
+    '  xmlns:android="http://schemas.android.com/apk/res/android"',
+    `  android:width="${width}dp"`,
+    `  android:height="${height}dp"`,
+    `  android:viewportWidth="${width}"`,
+    `  android:viewportHeight="${height}"`,
+    ">",
+  ];
+  for (const path of icon.paths) {
+    lines.push(
+      "  <path",
+      `    android:pathData="${path.d}"`,
+      // WHY: the tab bar tints the whole drawable with its icon colors, so the stroke color only needs to be opaque.
+      '    android:strokeColor="#FF000000"',
+      `    android:strokeWidth="${strokeWidth}"`,
+    );
+    if (path.strokeLinecap) lines.push(`    android:strokeLineCap="${path.strokeLinecap}"`);
+    if (path.strokeLinejoin) lines.push(`    android:strokeLineJoin="${path.strokeLinejoin}"`);
+    lines.push("  />");
+  }
+  lines.push("</vector>", "");
+  return lines.join("\n");
+}
+
+export function buildTabIcons(): Record<string, string> {
+  const read = (file: string) => readFileSync(join(root, ICONS_DIR, file), "utf8");
+  const shell = parseIconShell(join(ICONS_DIR, "icon.tsx"), read("icon.tsx"));
+  return Object.fromEntries(
+    Object.entries(TAB_ICONS).map(([name, file]) => [
+      name,
+      renderVectorDrawable(shell, parseIcon(join(ICONS_DIR, file), read(file))),
+    ]),
+  );
+}
+
+export function tabIconPath(name: string): string {
+  return join(root, TAB_ICONS_DIR, `${name}.xml`);
+}
+
+if (import.meta.main) {
+  for (const [name, xml] of Object.entries(buildTabIcons())) writeFileSync(tabIconPath(name), xml);
+}
