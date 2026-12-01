@@ -1,6 +1,6 @@
 # Mobile emulator fixes
 
-Status: draft
+Status: ready
 Guides: agents/TASKS.md, agents/IMPLEMENTATION-PLAN.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/DEPENDENCIES.md, agents/MARKDOWN.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/specs/LESSONS.md, libs/assistant/README.md
 Flow: local
 
@@ -12,11 +12,8 @@ That run used a debug build at `73f5ff99` on API 36, x86_64, with no desktop, sy
 Done when, on the phone:
 
 - A swipe up grades Easy on a revealed card that fits the screen, as left, down, and right already grade.
-- Every tab in the tab bar shows an icon, so the four unselected tabs are no longer blank.
+- Every tab in the tab bar shows the desktop app's icon for its place, so the four unselected tabs are no longer blank.
 - The status bar's icons are dark on a light screen and light on a dark one, following the app's color scheme.
-- A template field dragged by its handle moves the other fields aside, and the drop keeps the new order,
-  if a drag by hand still fails (question 2).
-- The leave-lesson dialog shows no empty message area.
 - Saving Settings → Learning with an invalid limit shows its error on screen, not below the fold.
 - Choosing another provider while adding an AI profile keeps the typed title.
 - Metro no longer warns of a require cycle between `assistant-engine.ts` and `conversation-runtime.ts`.
@@ -25,11 +22,13 @@ The device checks that confirm these run outside this task, with the rest (`task
 
 ## Scope
 
-In: the eight findings above, each with its device check in `apps/mobile/README.md` (§Device checks)
+In: findings 1 to 3 and 6 to 8 below, each with its device check in `apps/mobile/README.md` (§Device checks)
 and a unit test where the cause is in JS logic.
 
 Out:
 
+- Finding 4, reordering template rows by drag; the human takes it later (question 2).
+- Finding 5, the leave-lesson dialog's empty message area; the human takes it later (question 1).
 - Running the device checks; the human runs them (the `tasks/DEFERRED.md` handoff to run them at the tip).
 - Checks the emulator run skipped: those that need desktop, a server, or a working AI key;
   feel, haptics, and Motion; the keyboard checks.
@@ -57,14 +56,24 @@ Findings, as recorded at `98bd0a3f`:
 
 ## Open questions
 
-- [ ] 1. What does the leave-lesson dialog say under its title (finding 5)? — open.
-  Proposal: "Grades you gave are kept.", which LESSONS.md (§Early Termination) already states.
-  The other way is no body at all, if Android can show a title-only alert without the empty area.
-- [ ] 2. Does a template field drag by hand reorder the fields (finding 4)? — open.
-  The human drags by hand on the emulator before item 4 starts.
-  If it works, item 4 is dropped and the finding is recorded as an `adb` artifact in §Findings.
-- [ ] 3. Which Material icon does each tab show (finding 2)? — open.
-  Proposal: Lessons `school`, Decks `style`, Assistant `chat`, More `more_horiz`, Settings `settings`.
+- [x] 1. What does the leave-lesson dialog say under its title (finding 5)? — out of this task; the human takes it later.
+  Desktop's dialog has no title or message, only "Continue studying" and "Close"
+  (`libs/srs-react/src/lib/lessons/lesson-termination.tsx`).
+  React Native's `Alert` on Android always passes a message, `''` when none is given, and `AlertFragment` sets it,
+  so the area shows whenever the message is empty (`react-native/Libraries/Alert/Alert.js`).
+  The ways out found: the question as the message with no title, a body line, or an overlay of the app's own.
+  The Archive commit adds it to `tasks/DEFERRED.md` as a handoff.
+- [x] 2. Does a template field drag by hand reorder the fields (finding 4)? — not reliably; out of this task.
+  On 2026-12-01 the human dragged by hand on the emulator: the drag is inconsistent.
+  Dragging the first field does not reorder; dragging the second one does.
+  A lead, not checked: the first row's entry in `layouts` (`apps/mobile/src/components/draggable-row.tsx`),
+  or `dropIndex` and `rowShift` at index 0 (`sortable-moves.ts`).
+  The human takes it later; the Archive commit adds it to `tasks/DEFERRED.md` as a handoff.
+- [x] 3. Which icon does each tab show (finding 2)? — desktop's, as Android vector drawables.
+  Lessons `HomeIcon` (desktop's Dashboard, which lists the lessons), Decks `DecksIcon`, Assistant `AiIcon`,
+  More `MoreIcon`, Settings `SettingsIcon`, all in `libs/ui/src/lib/icons/`.
+  They are DOM SVG components; the native tab bar takes a Material name, a drawable, or an image source,
+  so they are converted, with desktop's source kept as the one to edit.
 
 ## Plan
 
@@ -87,18 +96,34 @@ Findings, as recorded at `98bd0a3f`:
   Body: `Escapes: 8bf34968`
   Depends on: none
 
-- [ ] 2. Give the mobile tabs icons
-  Goal: each tab in `apps/mobile/src/app/(tabs)/_layout.tsx` shows an icon, chosen in question 3 (finding 2).
-  Read the installed `expo-router` NativeTabs icon API in
-  `node_modules/expo-router/build/native-tabs/common/elements.d.ts` (`md`, `drawable`, `src`, `VectorIcon`).
-  Prefer a way that needs no new package; if one is needed, follow `agents/DEPENDENCIES.md` and ask first.
-  Set the icon's colors to match the labels' (`colors.muted`, `colors.text`) if the API allows.
-  Constraints: Android first; leave iOS fields unset unless the same prop covers both.
-  A native package means a fresh `build-android`; say so in the commit body.
-  Done when: `bun nx run @koloda/mobile:typecheck` and `:test` pass; the README's tabs check says each tab shows
-  its icon and the unselected ones are not blank.
-  Commit: Give the mobile tabs icons
-  Body: `Escapes: c8bdcaa1`
+- [ ] 2. Give the mobile tabs desktop's icons
+  Goal: each tab in `apps/mobile/src/app/(tabs)/_layout.tsx` shows desktop's icon for its place, as an Android vector
+  drawable, colored like its label (finding 2, question 3).
+  The icons are `HomeIcon` (Lessons), `DecksIcon` (Decks), `AiIcon` (Assistant), `MoreIcon` (More), and
+  `SettingsIcon` (Settings) in `libs/ui/src/lib/icons/`.
+  Each is the 24px stroked shell in `icon.tsx` (no fill, `currentColor` stroke, width 1.5) around one or two `<path>`s
+  with round caps and joins.
+  - A generator turns each into a `<vector>` drawable: 24dp, viewport 24, one `<path>` per SVG path with
+    `strokeColor`, `strokeWidth`, `strokeLineCap`, and `strokeLineJoin`, and no fill.
+    Its output is committed under `apps/mobile/assets/`, named `tab_<place>.xml`.
+  - A test regenerates them and fails when the committed files differ, so an edit to a desktop icon cannot drift.
+  - `android/` is generated by prebuild and not committed, so a local Expo config plugin copies the drawables into
+    `android/app/src/main/res/drawable/` on prebuild; `app.json` registers it beside `expo-router`.
+  - The tabs use `NativeTabs.Trigger.Icon`'s `drawable` prop, and `iconColor` set from `colors.muted` and `colors.text`.
+  Read the installed APIs before relying on them: `NativeTabs` in
+  `node_modules/expo-router/build/native-tabs/` (whether `iconColor` tints a drawable on Android),
+  and the config-plugin helpers in the installed `expo/config-plugins` (`withDangerousMod` or a better fit).
+  Constraints: `tools/workspace-deps/layers.ts` puts `@koloda/ui` on the `ui` layer;
+  the app must not import it at runtime, so the generator and its test read the icons as dev tooling only.
+  Check `bun run check:workspace-deps` accepts where they sit.
+  A new package follows `agents/DEPENDENCIES.md` and is asked for first.
+  The README's §Platform setup or §Running says how the drawables are regenerated and that prebuild copies them.
+  Done when: the drift test passes, and fails after a hand edit to a generated file;
+  `bun nx run @koloda/mobile:typecheck` and `:test` pass; `nx run @koloda/mobile:prebuild` puts the five files under
+  `android/app/src/main/res/drawable/`; `build-android` succeeds;
+  the README's tabs check says each tab shows desktop's icon and the unselected ones are not blank.
+  Commit: Give the mobile tabs desktop's icons
+  Body: `Escapes: c8bdcaa1`; say the change needs a fresh prebuild and native build.
   Depends on: none
 
 - [ ] 3. Match the status bar to the color scheme
@@ -115,33 +140,7 @@ Findings, as recorded at `98bd0a3f`:
   Body: `Escapes: 70337c8c`
   Depends on: none
 
-- [ ] 4. Reorder template fields by drag
-  Goal: a template field dragged by its handle moves the other fields aside, and the drop keeps the new order;
-  a layout row does the same (finding 4).
-  Runs only if question 2 finds a hand drag fails too; otherwise this item is dropped.
-  The drag is `apps/mobile/src/components/draggable-row.tsx` with `sortable-moves.ts` and `sortable-list.tsx`,
-  used by `template-editor.tsx`.
-  `layouts` fills from each row's `onLayout`; check whether it holds every row's place in the list's coordinates
-  when the drag reads it, since `dropIndex` and `rowShift` depend on it.
-  Constraints: keep the lift delay and the quick-drag-scrolls behavior in the README's drag check.
-  Done when: a test in `sortable-moves.test.ts` or `template-editor.test.tsx` covers the cause and fails before the fix;
-  typecheck and tests pass.
-  Commit: Reorder template fields by drag on mobile
-  Body: `Escapes: 367919b4`
-  Depends on: question 2
-
-- [ ] 5. Drop the leave-lesson dialog's empty message
-  Goal: the leave-lesson dialog has no empty message area (finding 5), per question 1.
-  `apps/mobile/src/lesson/use-leave-confirmation.ts` passes `undefined` as the message to `Alert.alert`.
-  A new message adds `mobile.lesson.leave.message` to both catalogs per `agents/I18N.md`.
-  Constraints: keep the buttons, their order, and the cancel-on-dismiss behavior.
-  Done when: `apps/mobile/src/lesson/lesson-screen.test.tsx` asserts the alert's message;
-  `bun run check:i18n`, typecheck, and tests pass.
-  Commit: Fill the leave-lesson dialog's message on mobile
-  Body: `Escapes: 4f6770b7`
-  Depends on: question 1
-
-- [ ] 6. Show the learning settings error when Save fails
+- [ ] 4. Show the learning settings error when Save fails
   Goal: a Save in Settings → Learning that fails validation scrolls to the first error,
   so it is on screen (finding 6).
   `apps/mobile/src/components/settings-learning.tsx` groups errors by section and renders each under its section
@@ -152,7 +151,7 @@ Findings, as recorded at `98bd0a3f`:
   Body: `Escapes: da160dfc`
   Depends on: none
 
-- [ ] 7. Keep the title when the new AI profile's provider changes
+- [ ] 5. Keep the title when the new AI profile's provider changes
   Goal: choosing another provider while adding an AI profile keeps the typed title (finding 7).
   `changeProvider` in `apps/mobile/src/components/add-ai-profile.tsx` replaces every value with the next provider's
   `getAddDefaultValues`.
@@ -164,7 +163,7 @@ Findings, as recorded at `98bd0a3f`:
   Body: `Escapes: 3e1be8cc`
   Depends on: none
 
-- [ ] 8. Break the require cycle in the assistant engine
+- [ ] 6. Break the require cycle in the assistant engine
   Goal: `libs/assistant/src/lib/conversation-runtime.ts` no longer imports from `assistant-engine.ts` (finding 8).
   It imports `AssistantDuplicateRunError` and `AssistantEngineClosedError`, while `assistant-engine.ts` imports
   `createConversationRuntime` from it.
