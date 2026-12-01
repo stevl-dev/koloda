@@ -1,4 +1,6 @@
 import type { ChatStreamRequest } from "@koloda/ai";
+import { AssistantEngineClosedError } from "./assistant-errors";
+import type { AssistantEngineLifecycle } from "./assistant-errors";
 import type { AssistantExecutionIdentity, ImmutableExecutionValue } from "./assistant-execution-port";
 import { logAssistantStructured } from "./assistant-observability";
 import type { AssistantCommand, ShutdownInput } from "./assistant-protocol";
@@ -10,8 +12,6 @@ import type {
   ConversationRuntimeCallbacks,
   ConversationRuntimeTransports,
 } from "./conversation-runtime";
-import { AssistantEngineClosedError } from "./assistant-errors";
-import type { AssistantEngineLifecycle } from "./assistant-errors";
 import { createRunControllerRegistry } from "./run-controller-registry";
 
 export type AssistantEngineOptions = ConversationRuntimeCallbacks & ConversationRuntimeTransports;

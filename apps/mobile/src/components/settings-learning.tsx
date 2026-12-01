@@ -28,7 +28,6 @@ type ErrorsBySection = Partial<
 // INVARIANT: in the order the sections show, top to bottom, so a failed save reveals the topmost error.
 const ERROR_SECTIONS = ["form", "defaults", "dailyLimits", "dayStartsAt", "learnAheadLimit"] as const;
 
-// The room kept below a revealed error, so it does not sit flush against the actions.
 const REVEAL_MARGIN = 16;
 
 const LIMIT_TYPES = ["untouched", "learn", "review"] as const;

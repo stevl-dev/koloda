@@ -10,10 +10,10 @@ const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
 const ICONS_DIR = "libs/ui/src/lib/icons";
 
-export const TAB_ICONS_DIR = "apps/mobile/assets/tab-icons";
+const TAB_ICONS_DIR = "apps/mobile/assets/tab-icons";
 
 // INVARIANT: the keys are the drawable names `apps/mobile/src/app/(tabs)/_layout.tsx` asks for.
-export const TAB_ICONS = {
+const TAB_ICONS = {
   tab_lessons: "home-icon.tsx",
   tab_decks: "decks-icon.tsx",
   tab_assistant: "ai-icon.tsx",
@@ -53,7 +53,6 @@ function stringAttribute(path: string, attribute: ts.JsxAttribute): string {
   return attribute.initializer.text;
 }
 
-// Reads the stroked 24px shell every icon draws in: the `svg` viewBox and the default stroke width.
 export function parseIconShell(path: string, source: string): IconShell {
   const file = parseTsx(path, source);
   const svg = findAll(file, ts.isJsxOpeningElement).find((element) => element.tagName.getText() === "svg");
@@ -71,7 +70,6 @@ export function parseIconShell(path: string, source: string): IconShell {
   return { viewBox: [width!, height!], strokeWidth: Number(strokeWidth.initializer.text) };
 }
 
-// Reads an icon's paths, and the stroke width it passes to the shell, if any.
 // INVARIANT: anything a drawable cannot draw the same way fails here, so a desktop icon never converts lossily.
 export function parseIcon(path: string, source: string): { strokeWidth?: number; paths: IconPath[] } {
   const file = parseTsx(path, source);
