@@ -60,7 +60,7 @@ Switching to `remote` pushes the branch at the next commit.
 2. Add `tasks/live/<slug>.md` with `Status: draft`, its `Guides:` line, and its `Flow:` line (default `local`).
    - Route the work in `agents/INDEX.md` and list the guides it needs on that line.
    - Include the guides the Plan will need, not only the first change's.
-3. Commit it with the subject `Draft <slug>` and the `Task: <slug>` line.
+3. Commit it with the subject `Draft task <slug>` and the `Task: <slug>` line.
 4. Push the branch only if `Flow` is `remote`.
 
 When the work is a backlog item (§Backlog):
@@ -86,7 +86,7 @@ Do not change status for that ask.
 
 Before approval the branch holds only the Draft commit.
 Answers, Scope edits, and the Plan stay in the working tree; do not commit them on their own.
-The approval commit carries them with the status flip, with the subject `Approve <slug>`.
+The approval commit carries them with the status flip, with the subject `Approve <slug> task`.
 If `Flow` is `remote` and the draft must reach another machine before approval,
 amend the Draft commit and force-push with lease.
 
@@ -167,7 +167,7 @@ On the task branch, once self-review has passed and the tip is green:
 2. Flip Status to `done`.
 3. Add an entry to `tasks/DEFERRED.md` for each item the task leaves undone (§Deferred work).
 4. Move `tasks/live/<slug>.md` to `tasks/archive/<slug>.md` and commit it with the entries,
-   with the subject `Archive <slug>`.
+   with the subject `Archive <slug> task`.
 5. Run `bun run land`.
    - It rebases onto `origin/main`, pushes the branch, and waits for `checks` on that exact tip.
    - For `local`, this is the branch's first push.
