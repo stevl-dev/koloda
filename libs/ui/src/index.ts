@@ -58,6 +58,13 @@ export { layoutSidebarItemLink } from "./lib/layout/sidebar";
 export { Fade } from "./lib/primitives/animations/fade";
 export { AnimatedNumber } from "./lib/primitives/animations/number";
 export { TextSwap } from "./lib/primitives/animations/text-swap";
+export { BarChart } from "./lib/primitives/charts/bar-chart";
+export type { BarChartRow } from "./lib/primitives/charts/bar-chart";
+export { CalendarHeatmap } from "./lib/primitives/charts/calendar-heatmap";
+export type { CalendarHeatmapDay } from "./lib/primitives/charts/calendar-heatmap";
+export type { ChartColor, ChartSeries } from "./lib/primitives/charts/chart-color";
+export { StackedBarChart } from "./lib/primitives/charts/stacked-bar-chart";
+export type { StackedBarChartRow } from "./lib/primitives/charts/stacked-bar-chart";
 export { Draggable } from "./lib/primitives/dnd/draggable";
 export { Button } from "./lib/primitives/form/button";
 // WHY: TS2883: referenced by srs-react's public component types, must stay nameable via the barrel.

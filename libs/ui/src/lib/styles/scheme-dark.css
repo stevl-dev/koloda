@@ -77,6 +77,19 @@
   --fg-lesson-type-blue: var(--color-blue);
   --fg-lesson-type-red: var(--color-red);
   --fg-lesson-type-green: var(--color-green);
+  /* chart */
+  --fg-chart-axis: var(--fg-level-3);
+  --fg-chart-blue: var(--color-blue);
+  --fg-chart-red: var(--color-red);
+  --fg-chart-green: var(--color-green);
+  --fg-chart-orange: var(--color-orange);
+  --fg-chart-purple: var(--color-purple);
+  --fg-chart-cyan: var(--color-cyan);
+  --bg-chart-heat-0: color-mix(in oklab, var(--fg-level-1) 10%, var(--bg-level-1));
+  --bg-chart-heat-1: color-mix(in oklab, var(--color-green) 30%, var(--bg-level-1));
+  --bg-chart-heat-2: color-mix(in oklab, var(--color-green) 55%, var(--bg-level-1));
+  --bg-chart-heat-3: color-mix(in oklab, var(--color-green) 78%, var(--bg-level-1));
+  --bg-chart-heat-4: var(--color-green);
   /* nav */
   --bg-nav-active: color-mix(in oklab, var(--fg-level-1) 9%, var(--bg-level-1));
   --border-nav-active: color-mix(in oklab, var(--fg-level-1) 18%, var(--bg-body));

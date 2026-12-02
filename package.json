@@ -58,6 +58,7 @@
     "@standard-schema/spec": "^1.1.0",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.3",
+    "@tanstack/charts": "^1.5.0",
     "@tanstack/hotkeys": "^0.3.2",
     "@tanstack/react-form": "^1.25.0",
     "@tanstack/react-hotkeys": "^0.3.2",

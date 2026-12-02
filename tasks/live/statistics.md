@@ -101,7 +101,7 @@ Backlog entries in the area: none.
 
 ## Plan
 
-- [ ] 1. Add `@tanstack/charts` and a themed chart catalog page
+- [x] 1. Add `@tanstack/charts` and a themed chart catalog page
   Goal: Prove the library fits before any data work.
   Add `@tanstack/charts@1.5.0` with `bun add`, pinned like its neighbors, to the package that will own the chart
   wrappers (`libs/ui` unless its README's "Does NOT own" rules it out; then `libs/srs-react`).

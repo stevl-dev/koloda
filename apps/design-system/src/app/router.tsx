@@ -4,6 +4,7 @@ import { Shell } from "../components/shell";
 import { AlgorithmPage } from "../pages/algorithm-page";
 import { AlgorithmsPage } from "../pages/algorithms-page";
 import { AssistantPage } from "../pages/assistant-page";
+import { ChartsPage } from "../pages/charts-page";
 import { DashboardPage } from "../pages/dashboard-page";
 import { DeckPage } from "../pages/deck-page";
 import { DecksPage } from "../pages/decks-page";
@@ -51,6 +52,8 @@ const templateRoute = createRoute({
   component: TemplatePage,
 });
 
+const chartsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/charts", component: ChartsPage });
+
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage });
 
 const settingsInterfaceRoute = createRoute({
@@ -79,6 +82,7 @@ export const router = createRouter({
     templatesRoute.addChildren([templateRoute]),
     settingsRoute.addChildren([settingsInterfaceRoute, settingsLearningRoute, settingsHotkeysRoute]),
     assistantRoute,
+    chartsRoute,
   ]),
   defaultNotFoundComponent: NotFound,
 });

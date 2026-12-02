@@ -15,6 +15,7 @@ Nothing in `apps/web`, `apps/electron`, or `apps/electron-react` imports it.
 - Pages: `/` is the dashboard, `/decks` a deck with its cards, `/algorithms` and `/templates` the editors,
   `/ai` the assistant, and `/settings` with its `/settings/interface`, `/settings/learning`, and
   `/settings/hotkeys` pages.
+  `/charts` shows the `@koloda/ui` charts on sample data; no nav link points at it.
 - The titlebar select lists `LIGHT_THEMES` and `DARK_THEMES` in `@koloda/app`.
   Picking a theme also makes its side the scheme, so the app shows the theme that was picked.
 - Scheme, themes, motion, and language work as in the product: the settings screen and the titlebar select change the
@@ -64,6 +65,7 @@ Nothing in `apps/web`, `apps/electron`, or `apps/electron-react` imports it.
 - Lesson modal: `src/components/lesson-modal.tsx` — replaces the real lesson modal in `Lessons`.
   A table count opens it; it shows the progress header with every dot type and icon.
   Its grades footer copies the srs-react markup, which is not exported, with sample intervals.
+- Charts: `src/pages/charts-page.tsx` — each `@koloda/ui` chart on sample data, with English labels.
 - Titlebar: `src/components/titlebar.tsx` — the `@koloda/ui` titlebar plus the theme select.
 
 ### Does NOT own (prevent scope creep)
