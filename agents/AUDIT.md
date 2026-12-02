@@ -71,6 +71,7 @@ The tests are part of the audited surface.
    - Mobile unit: `nx run @koloda/mobile:test`
    - Desktop e2e: `nx run @koloda/electron:test:e2e`
    - Web e2e: `nx run web-e2e:e2e`
+   Ask before running an e2e suite (`agents/VERIFY.md` (§Launches need approval)).
    Record which command ran.
 
 A pattern-matched finding is not a finding.

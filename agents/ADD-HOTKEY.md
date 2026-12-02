@@ -51,7 +51,7 @@ An always-on hotkey is gated by where its handler mounts and by its `enabled` op
      (`docs/specs/HOTKEYS.md` (§Across Categories)).
      `conflictBehavior: "allow"` only silences the library's warning; set it where a shared key is intended.
 6. **Translations**: the label lives in the `libs/app` catalogs; follow `agents/I18N.md`.
-7. **Manual verify**: end with a block per `agents/VERIFY.md` that covers these paths:
+7. **Verify**: end with a block per `agents/VERIFY.md` that covers these paths:
    - Settings → Hotkeys shows the new row with its default binding.
    - Pressing the binding where the action applies has its effect.
    - Pressing it where it must not fire does nothing: another screen, a disabled scope, or a focused text field.

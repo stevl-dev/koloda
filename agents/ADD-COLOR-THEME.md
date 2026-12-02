@@ -170,10 +170,9 @@ Derive `background`, `codeBackground`, and `border` as the scheme file mixes the
 Add the display name to its scheme's list.
 The parity test does not read the spec, so nothing else catches a missing name.
 
-### 8. Hand off a Manual verify block
+### 8. Hand off a Verify block
 
-Do not start the app to check the theme yourself; see `agents/VERIFY.md`.
-End with a Manual verify block that covers these paths:
+End with a Verify block (`agents/VERIFY.md`) that covers these paths:
 
 1. Open Settings → Interface.
 2. Pick the new light and/or dark theme.
@@ -207,7 +206,7 @@ Do not change app `store.ts` seed values unless that is requested.
 - [ ] Matching entry in Rust `LIGHT_THEMES` or `DARK_THEMES`
 - [ ] Mobile palette in `apps/mobile/src/colors.ts`
 - [ ] Display name in `docs/specs/INTERFACE-SETTINGS.md` (§Light Themes, §Dark Themes)
-- [ ] Manual verify block for the light/dark scheme with the new theme selected
+- [ ] Verify block for the light/dark scheme with the new theme selected
 
 ## References
 

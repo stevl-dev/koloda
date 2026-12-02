@@ -29,9 +29,8 @@ Adding or upgrading a dependency follows `agents/DEPENDENCIES.md`.
 
 ## Verification
 
-Never start the app or Playwright unless the human asks for that command.
-The human tests the UI themselves and usually has a dev server running already.
-An audit may run the e2e suites, as `agents/AUDIT.md` (§Method) says.
+Never start an app, a Playwright suite, or an emulator without the human's approval in this session.
+After a change, propose the checks you can run, ask before running them, and list the rest for the human.
 `agents/VERIFY.md` says how to check a change.
 
 ## Standing rules

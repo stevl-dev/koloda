@@ -135,6 +135,7 @@ It is not the human's approval.
      For `remote`, also the CI job `checks` on the pushed tip.
    - On a flake, re-run the checks.
 4. Then report to the human and wait.
+   - The report carries the Verify block (`agents/VERIFY.md`).
    - Do not archive yet; that is Done.
    - If the human asks for changes, add commits and self-review again.
 
