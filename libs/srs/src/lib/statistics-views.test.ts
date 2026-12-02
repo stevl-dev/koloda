@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { emptyStatisticsDay } from "./statistics";
 import type { StatisticsDay } from "./statistics";
 import {
   addDays,
+  emptyStatisticsDay,
   fillDays,
   getGrades,
   getHeatmapDays,
@@ -12,6 +12,7 @@ import {
   getTimeSpent,
   HEATMAP_DAYS,
   rollUpDays,
+  summarizeStatistics,
 } from "./statistics-views";
 
 function day(date: string, fields: Partial<StatisticsDay> = {}): StatisticsDay {
@@ -153,5 +154,40 @@ describe("getHeatmapDays", () => {
     expect(heatmap.at(-1)).toEqual({ date: "2024-12-31", value: 0 });
     expect(heatmap.at(-2)).toEqual({ date: "2024-12-30", value: 5 });
     expect(heatmap[0]?.date).toBe("2024-01-02");
+  });
+});
+
+describe("summarizeStatistics", () => {
+  it("sums a period's reviews and keeps the all-time streaks and the coming due cards", () => {
+    const days = [
+      day("2024-01-01", { review: 5, good: 5 }),
+      day("2024-03-30", { new: 2, review: 4, reviewAgain: 1, again: 1, good: 5, time: 60_000 }),
+      day("2024-03-31", { review: 2, good: 2, time: 30_000 }),
+    ];
+    const statistics = {
+      today: "2024-03-31",
+      days,
+      cards: { new: 1, learning: 0, relearning: 0, review: 3, young: 2, mature: 1 },
+      forecast: [
+        { date: "2024-03-31", count: 2 },
+        { date: "2024-04-06", count: 3 },
+        { date: "2024-04-07", count: 4 },
+      ],
+      desiredRetention: 90,
+    };
+
+    const summary = summarizeStatistics(statistics, "month");
+
+    expect(summary).toMatchObject({
+      from: "2024-03-02",
+      reviews: { new: 2, review: 6, total: 8 },
+      daysStudied: 2,
+      streaks: { current: 2, longest: 2 },
+      retention: { reviewed: 6, recalled: 5 },
+      desiredRetention: 90,
+      grades: { again: 1, good: 7 },
+      time: { total: 90_000 },
+      due: { today: 2, next7Days: 5, next30Days: 9 },
+    });
   });
 });

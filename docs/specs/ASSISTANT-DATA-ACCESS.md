@@ -95,7 +95,13 @@ that is not a substitute for full field metadata (types, required, field ids) wh
   It never reads the server's address, a space or device identifier, a token, or the text of a sync error.
   In the web demo it reads only that sync is not available there; see SYNC.md (§Platform Availability).
 
-Past days' reviews, scheduling statistics, and cards coming due later are not read.
+- It can read the user's statistics over a period, for all decks or one deck, as STATISTICS.md describes them:
+  reviews by the card's state before the grade, days studied, streaks, true retention, the grades given,
+  and the time spent.
+  It also reads the cards coming due over the next 30 days and how many cards are in each state.
+  It reads them summed over the period, not day by day.
+
+Past days' reviews are read only through those statistics, never one review at a time.
 
 The assistant also reads the app's help topics.
 They describe how each feature behaves, where each screen of the user's app is, and what scheduling terms mean.
@@ -116,7 +122,7 @@ Those still need a named product spec with undo and validation.
 
 ## Tools
 
-The model sees the conversation and thirteen tools.
+The model sees the conversation and fourteen tools.
 It may call them to read data, read the app's help, create an empty deck, change settings, or propose cards.
 
 - `list_decks` — every deck's id, name, card count, template title, and field titles,
@@ -150,6 +156,8 @@ It may call them to read data, read the app's help, create an empty deck, change
 - `change_settings` — saves new learning and interface settings; see ASSISTANT-SETTINGS-CHANGES.md.
 - `get_lessons_today` — today's lesson figures, as §Resources lists them.
   It does not start a lesson or change a limit.
+- `get_statistics` — the user's statistics over a month, 3 months, a year, or all time, as §Resources lists them.
+  It changes nothing.
 - `get_app_info` — which app this is and, in the desktop and mobile apps, the sync status, as §Resources lists them.
   It does not start or change sync.
 - `read_help_topic` — one help topic, or one section of it with its subsections.

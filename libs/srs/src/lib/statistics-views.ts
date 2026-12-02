@@ -1,8 +1,9 @@
-import { emptyStatisticsDay } from "./statistics";
-import type { StatisticsDay } from "./statistics";
+import type { Statistics, StatisticsDay } from "./statistics";
 
 // What each Statistics section draws, derived from the host's per-day aggregates. TS only: no host computes these.
 // Dates are learning-day names (`YYYY-MM-DD`), not instants, so arithmetic on them runs in UTC.
+// INVARIANT: imports nothing at runtime. The desktop main process loads it through `@koloda/srs/statistics-views`,
+// where the package root's Lingui macros would not run.
 
 export const STATISTICS_PERIODS = ["month", "quarter", "year", "all"] as const;
 
@@ -25,6 +26,22 @@ const DAY_MS = 86_400_000;
 
 export function addDays(date: string, days: number) {
   return new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+export function emptyStatisticsDay(date: string): StatisticsDay {
+  return {
+    date,
+    new: 0,
+    learning: 0,
+    relearning: 0,
+    review: 0,
+    again: 0,
+    hard: 0,
+    good: 0,
+    easy: 0,
+    reviewAgain: 0,
+    time: 0,
+  };
 }
 
 export function reviewCount(day: StatisticsDay) {
@@ -141,3 +158,38 @@ export function getHeatmapDays(days: readonly StatisticsDay[], today: string) {
     value: reviewCount(day),
   }));
 }
+
+/** The figures of every section for one period, without per-day rows: what the assistant reads. */
+export function summarizeStatistics(statistics: Statistics, period: StatisticsPeriod) {
+  const { days, today, forecast, cards, desiredRetention } = statistics;
+  const start = getPeriodStart(days, period, today);
+  const inPeriod = days.filter(({ date }) => date >= start && date <= today);
+  const reviews = inPeriod.reduce(
+    (sum, day) => ({
+      new: sum.new + day.new,
+      learning: sum.learning + day.learning,
+      relearning: sum.relearning + day.relearning,
+      review: sum.review + day.review,
+    }),
+    { new: 0, learning: 0, relearning: 0, review: 0 },
+  );
+  const dueWithin = (count: number) =>
+    forecast.filter(({ date }) => date < addDays(today, count)).reduce((sum, day) => sum + day.count, 0);
+
+  return {
+    period,
+    from: start,
+    today,
+    reviews: { ...reviews, total: reviews.new + reviews.learning + reviews.relearning + reviews.review },
+    daysStudied: inPeriod.filter((day) => reviewCount(day) > 0).length,
+    streaks: getStreaks(days, today),
+    retention: getRetention(inPeriod),
+    desiredRetention,
+    grades: getGrades(inPeriod),
+    time: getTimeSpent(inPeriod),
+    due: { today: dueWithin(1), next7Days: dueWithin(7), next30Days: dueWithin(30) },
+    cards,
+  };
+}
+
+export type StatisticsSummary = ReturnType<typeof summarizeStatistics>;

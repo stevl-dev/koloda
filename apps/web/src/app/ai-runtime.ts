@@ -13,10 +13,12 @@ import {
   getDecks,
   getLessons,
   getSettings,
+  getStatistics,
   getTemplates,
   setSettings,
   getTodaysReviewTotals,
 } from "@koloda/db-sqlite";
+import { summarizeStatistics } from "@koloda/srs";
 import { getAIProfiles, loadAIProfileSecrets } from "./ai";
 
 function createWebToolExecutor(db: DB) {
@@ -30,6 +32,8 @@ function createWebToolExecutor(db: DB) {
     getAIProfiles: () => getAIProfiles(db),
     getLessons: (filters) => getLessons(db, new Date(), filters),
     getTodaysReviewTotals: () => getTodaysReviewTotals(db),
+    getStatisticsSummary: async ({ deckId, period }) =>
+      summarizeStatistics(await getStatistics(db, { deckId }), period),
     getAppInfo: async () => ({ app: "web" }),
     help: DESKTOP_HELP_CORPUS,
     createDeck: (input) => addDeck(db, input),

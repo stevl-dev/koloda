@@ -35,6 +35,7 @@ export function fakeFacade(overrides: Partial<KolodaFacade> = {}): KolodaFacade 
     getLessons: unexpected,
     getReviews: unexpected,
     getSettings: unexpected,
+    getStatistics: unexpected,
     getTemplate: unexpected,
     getTemplateDecks: unexpected,
     getTemplates: unexpected,

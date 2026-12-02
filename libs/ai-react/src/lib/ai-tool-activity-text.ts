@@ -38,6 +38,7 @@ export function toolCallLabel(name: string, translate: I18n["_"]): string {
   if (name === "get_settings") return translate(msg`ai.chat.tool-activity.get-settings`);
   if (name === "change_settings") return translate(msg`ai.chat.tool-activity.change-settings`);
   if (name === "get_lessons_today") return translate(msg`ai.chat.tool-activity.get-lessons-today`);
+  if (name === "get_statistics") return translate(msg`ai.chat.tool-activity.get-statistics`);
   if (name === "get_app_info") return translate(msg`ai.chat.tool-activity.get-app-info`);
   return name;
 }
@@ -88,7 +89,7 @@ export function toolCallSummaries(call: AIToolCallRecord, translate: I18n["_"]):
       return [translate(msg`${plural(settingCount, { other: "ai.chat.tool-activity.settings" })}`)];
     }
   }
-  if (call.name === "get_lessons_today") {
+  if (call.name === "get_lessons_today" || call.name === "get_statistics") {
     const deck = (call.output as { deck?: unknown } | null | undefined)?.deck;
     const title = namedString(deck, "title");
     return title === null ? [] : [title];

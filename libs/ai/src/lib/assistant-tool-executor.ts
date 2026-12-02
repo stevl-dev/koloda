@@ -9,6 +9,7 @@ import {
   shapeGetSettingsOutput,
   shapeGetTemplateOutput,
   shapeLessonsTodayOutput,
+  shapeStatisticsOutput,
   shapeListAlgorithmsOutput,
   shapeListDecksOutput,
   shapeListTemplatesOutput,
@@ -21,6 +22,7 @@ import type {
   AssistantToolExecutor,
   AssistantToolLessons,
   AssistantToolTemplate,
+  AssistantToolStatisticsSummary,
   AssistantToolTodaysReviewTotals,
 } from "./assistant-tools";
 import { readHelpTopic } from "./help-corpus";
@@ -56,6 +58,11 @@ type AssistantToolDataSource = {
   /** The Dashboard's available counts, due as of now, for the filtered decks. */
   getLessons: (filters: { deckIds?: string[] }) => Promise<AssistantToolLessons>;
   getTodaysReviewTotals: () => Promise<AssistantToolTodaysReviewTotals>;
+  /** The Statistics page's figures for one period, summed; the host shapes them with SRS `summarizeStatistics`. */
+  getStatisticsSummary: (input: {
+    deckId?: string;
+    period: AssistantToolStatisticsSummary["period"];
+  }) => Promise<AssistantToolStatisticsSummary>;
   /** The host kind, and on the desktop the sync status; the web demo has no sync (`SYNC.md` (§Platform Availability)). */
   getAppInfo: () => Promise<AssistantToolAppInfo>;
   /** The host's help corpus; the same one the host's chat request carries as `helpCorpus`. */
@@ -256,6 +263,13 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
       const deck = lessons.decks.find((row) => row.id === deckId);
       if (deck == null) throw new Error(`Deck not found: ${deckId}`);
       return shapeLessonsTodayOutput({ lessons, todaysReviewTotals, dayStartsAt, deck });
+    }
+    if (name === "get_statistics") {
+      const { deckId, period } = ASSISTANT_TOOL_SPECS.get_statistics.inputSchema.parse(input);
+      if (deckId === undefined) return shapeStatisticsOutput(await data.getStatisticsSummary({ period }));
+      const deck = (await data.getDecks()).find((row) => row.id === deckId);
+      if (deck == null) throw new Error(`Deck not found: ${deckId}`);
+      return shapeStatisticsOutput(await data.getStatisticsSummary({ deckId, period }), deck);
     }
     if (name === "get_app_info") {
       return shapeAppInfoOutput(await data.getAppInfo());

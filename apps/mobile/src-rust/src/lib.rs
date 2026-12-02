@@ -17,6 +17,7 @@ use koloda::domain::decks::{DeleteDeckData, InsertDeckData, UpdateDeckData};
 use koloda::domain::lessons::{GetLessonDataParams, GetLessonsParams, LessonResultData};
 use koloda::domain::reviews::GetReviewsData;
 use koloda::domain::settings::SettingsName;
+use koloda::domain::statistics::GetStatisticsData;
 use koloda::domain::templates::{CloneTemplateData, DeleteTemplateData, InsertTemplateData, UpdateTemplateData};
 use koloda::repo;
 use koloda_sync::error::SyncError;
@@ -573,6 +574,14 @@ impl KolodaMobile {
     pub async fn get_todays_review_totals(&self) -> Result<String, MobileError> {
         self.run(|db| to_wire(&repo::reviews::get_todays_review_totals(db)?))
             .await
+    }
+
+    pub async fn get_statistics(&self, params: String) -> Result<String, MobileError> {
+        self.run(move |db| {
+            let params: GetStatisticsData = from_wire(&params)?;
+            to_wire(&repo::statistics::get_statistics(db, params)?)
+        })
+        .await
     }
 
     pub async fn get_lessons(&self, params: String) -> Result<String, MobileError> {

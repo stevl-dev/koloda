@@ -132,8 +132,9 @@ export {
   reviewCount,
   rollUpDays,
   STATISTICS_PERIODS,
+  summarizeStatistics,
 } from "./lib/statistics-views";
-export type { StatisticsBucket, StatisticsPeriod } from "./lib/statistics-views";
+export type { StatisticsBucket, StatisticsPeriod, StatisticsSummary } from "./lib/statistics-views";
 export type {
   GetStatisticsData,
   Statistics,

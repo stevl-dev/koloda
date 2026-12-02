@@ -220,7 +220,7 @@ Backlog entries in the area: none.
   Commit: Add retention, forecast, collection, and time statistics
   Depends on: 6
 
-- [ ] 8. Let the assistant read statistics
+- [x] 8. Let the assistant read statistics
   Goal: The assistant answers questions about past studying from the user's own figures.
   Add a read tool (`agents/ADD-ASSISTANT-TOOL.md`, ordinary read tool) named `get_statistics`,
   taking an optional deck id and a period, returning the item 5 figures in a compact shape.
@@ -231,6 +231,10 @@ Backlog entries in the area: none.
   expose item 2's `get_statistics` through the mobile façade (`apps/mobile/src-rust`) and
   `apps/mobile/src/host/ai-runtime.ts`.
   Only the tool reaches mobile; the page stays desktop and web.
+  The executor stays I/O-free and cannot import `@koloda/srs`, so each host binder sums the statistics with
+  `summarizeStatistics` (`@koloda/srs`), and the executor only rounds and shapes them.
+  The desktop main process imports it from `@koloda/srs/statistics-views`, a subpath with no runtime imports,
+  since the package root's Lingui macros do not run there.
   Constraints: no mobile UI.
   Done when: `bun run check:push` and `bun run check:docs` pass; executor tests cover the tool with and without
   a deck id; the mobile build check in `apps/mobile/README.md` is listed for the human.

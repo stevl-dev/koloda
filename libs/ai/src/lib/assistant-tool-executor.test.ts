@@ -4,6 +4,7 @@ import { DESKTOP_HELP_CORPUS } from "./help-corpus-desktop.generated";
 import type {
   AssistantToolAppInfo,
   AssistantToolLessons,
+  AssistantToolStatisticsSummary,
   AssistantToolSyncStatus,
   AssistantToolTodaysReviewTotals,
 } from "./assistant-tools";
@@ -49,6 +50,21 @@ const algorithm = {
 
 const DECK_LESSON_COUNTS = { untouched: 5, learn: 0, review: 2, total: 7 };
 
+const STATISTICS_SUMMARY: AssistantToolStatisticsSummary = {
+  period: "month",
+  from: "2024-03-02",
+  today: "2024-03-31",
+  reviews: { new: 2, learning: 0, relearning: 1, review: 8, total: 11 },
+  daysStudied: 4,
+  streaks: { current: 2, longest: 5 },
+  retention: { reviewed: 8, recalled: 7, rate: 0.875 },
+  desiredRetention: null,
+  grades: { again: 1, hard: 1, good: 8, easy: 1 },
+  time: { total: 330_000, average: 30_000 },
+  due: { today: 3, next7Days: 10, next30Days: 25 },
+  cards: { new: 4, learning: 1, relearning: 1, review: 20, young: 12, mature: 8 },
+};
+
 const settingsRows = {
   learning: { defaults: { algorithm: ALGORITHM_ID }, dailyLimits: { new: 20 }, dayStartsAt: "04:00" },
   interface: { language: "ru", scheme: "dark" },
@@ -93,6 +109,7 @@ function makeDataSource(overrides: Partial<Parameters<typeof createAssistantTool
       },
       reviewTotals: { untouched: 18, learn: 0, review: 0, total: 18 },
     }),
+    getStatisticsSummary: async (): Promise<AssistantToolStatisticsSummary> => STATISTICS_SUMMARY,
     getAppInfo: async (): Promise<AssistantToolAppInfo> => ({ app: "web" }),
     help: DESKTOP_HELP_CORPUS,
   };
@@ -386,6 +403,37 @@ describe("createAssistantToolExecutor", () => {
     await expect(executor("get_lessons_today", { deckId: MISSING_DECK_ID })).rejects.toThrow(
       `Deck not found: ${MISSING_DECK_ID}`,
     );
+  });
+
+  it("get_statistics reads all decks over a month by default", async () => {
+    const getStatisticsSummary = vi.fn(makeDataSource().getStatisticsSummary);
+    const executor = createAssistantToolExecutor(makeDataSource({ getStatisticsSummary }));
+
+    const output = await executor("get_statistics", {});
+
+    expect(getStatisticsSummary.mock.calls).toEqual([[{ period: "month" }]]);
+    expect(output).not.toHaveProperty("deck");
+    expect(output).toMatchObject({ retention: { percent: 87.5 }, time: { totalMinutes: 5.5, averageSeconds: 30 } });
+  });
+
+  it("get_statistics reads one deck over the asked period", async () => {
+    const getStatisticsSummary = vi.fn(makeDataSource().getStatisticsSummary);
+    const executor = createAssistantToolExecutor(makeDataSource({ getStatisticsSummary }));
+
+    const output = await executor("get_statistics", { deckId: DECK_ID, period: "year" });
+
+    expect(getStatisticsSummary.mock.calls).toEqual([[{ deckId: DECK_ID, period: "year" }]]);
+    expect(output).toMatchObject({ deck: { deckId: DECK_ID, title: "Spanish" } });
+  });
+
+  it("get_statistics throws for a missing deck without reading statistics", async () => {
+    const getStatisticsSummary = vi.fn(makeDataSource().getStatisticsSummary);
+    const executor = createAssistantToolExecutor(makeDataSource({ getStatisticsSummary }));
+
+    await expect(executor("get_statistics", { deckId: MISSING_DECK_ID })).rejects.toThrow(
+      `Deck not found: ${MISSING_DECK_ID}`,
+    );
+    expect(getStatisticsSummary).not.toHaveBeenCalled();
   });
 
   it("get_settings returns every section as the host read it when no section is asked for", async () => {

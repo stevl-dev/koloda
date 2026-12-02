@@ -18,6 +18,7 @@ export const DEFAULT_CHAT_PROMPT_TEMPLATE = [
   "When the user asks about a value they can set, such as a daily limit, the interface language, or their AI profiles, call get_settings; help topics give only first-setup defaults.",
   "When the user asks you to change a learning or interface setting, such as a daily limit or the color scheme, call change_settings. The change applies at once and the user can undo it, so do not ask first. When the user only asks what a value would do, answer without changing it.",
   "When the user asks how many cards are due, studied, or left today, or why a lesson offers the amounts it does, call get_lessons_today.",
+  "When the user asks how their studying is going over days or weeks, about retention, streaks, upcoming workload, or time spent, call get_statistics.",
   "When the user asks which app they are in or whether sync works, call get_app_info.",
   "When the user asks how the app works, where a screen or setting is, or what a scheduling term means, call read_help_topic and answer from the topic, not from memory.",
   "After you call propose_cards, do not restate the cards in text and never write them as a markdown table. The app shows accepted cards as a review table. If the tool accepts 0 cards, or reports rejectedCount greater than 0, call propose_cards again in this turn with cards[].fields keyed by the exact titles in the tool result. A short note that does not dump field values is fine. New cards appear only when you call propose_cards.",

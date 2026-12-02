@@ -190,6 +190,10 @@ msgid "ai.chat.tool-activity.get-settings"
 msgstr "Настройки"
 
 #: ../../libs/ai-react/src/lib/ai-tool-activity-text.ts
+msgid "ai.chat.tool-activity.get-statistics"
+msgstr "Статистика"
+
+#: ../../libs/ai-react/src/lib/ai-tool-activity-text.ts
 msgid "ai.chat.tool-activity.get-template"
 msgstr "Шаблон"
 

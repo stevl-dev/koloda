@@ -1,5 +1,6 @@
 import { Rating, State } from "ts-fsrs";
 import { getLearningDayRangeAt } from "./reviews";
+import { emptyStatisticsDay } from "./statistics-views";
 
 // Statistics aggregates over the review log and card scheduling — mirrors Rust `domain/statistics.rs`.
 // A review belongs to the learning day of its `createdAt`, as today's review totals count it
@@ -70,22 +71,6 @@ function learningDayAt(instant: number, dayStartsAt: string): LearningDay {
     String(from.getDate()).padStart(2, "0"),
   ].join("-");
   return { date, from: from.getTime(), to: new Date(range.to).getTime() };
-}
-
-export function emptyStatisticsDay(date: string): StatisticsDay {
-  return {
-    date,
-    new: 0,
-    learning: 0,
-    relearning: 0,
-    review: 0,
-    again: 0,
-    hard: 0,
-    good: 0,
-    easy: 0,
-    reviewAgain: 0,
-    time: 0,
-  };
 }
 
 const STATE_KEYS: Partial<Record<number, "new" | "learning" | "relearning" | "review">> = {

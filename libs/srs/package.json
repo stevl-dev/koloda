@@ -11,6 +11,11 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./statistics-views": {
+      "types": "./src/lib/statistics-views.ts",
+      "import": "./src/lib/statistics-views.ts",
+      "default": "./src/lib/statistics-views.ts"
+    },
     "./package.json": "./package.json"
   },
   "dependencies": {

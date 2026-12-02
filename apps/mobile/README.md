@@ -387,7 +387,8 @@ Code copied from another app instead of shared:
 - The conversation calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: reading, listing, saving,
   and deleting a conversation.
 - The assistant's calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: the card counts
-  `list_decks` reads, and reading a deck and adding several cards, for proposed cards.
+  `list_decks` reads, reading a deck and adding several cards, for proposed cards, and the statistics
+  `get_statistics` reads.
 - `src-rust/src/sync.rs`, from `apps/electron/src-rust/src/sync.rs`: the sync host, its wire shapes, its
   error codes, and every host call but creating a space.
 

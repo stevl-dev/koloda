@@ -8,6 +8,7 @@ import {
   HomeIcon,
   LookupIcon,
   SettingsIcon,
+  StatisticsIcon,
   TextSwap,
   ToolIcon,
 } from "@koloda/ui";
@@ -290,6 +291,7 @@ function toolCallIcon(name: string): IconComponent {
   if (name === "add_deck") return DecksIcon;
   if (name === "get_settings" || name === "change_settings") return SettingsIcon;
   if (name === "get_lessons_today") return HomeIcon;
+  if (name === "get_statistics") return StatisticsIcon;
   if (name === "get_deck_cards" || name === "propose_cards") return CardsIcon;
   // WHY: unknown protocol ids still render; they keep the generic tool glyph.
   return ToolIcon;

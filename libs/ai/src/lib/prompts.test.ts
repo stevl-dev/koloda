@@ -42,6 +42,12 @@ describe("DEFAULT_CHAT_PROMPT_TEMPLATE", () => {
     expect(DEFAULT_CHAT_PROMPT_TEMPLATE).toMatch(/which app they are in or whether sync works, call get_app_info/i);
   });
 
+  it("sends questions about studying over time to get_statistics", () => {
+    expect(DEFAULT_CHAT_PROMPT_TEMPLATE).toMatch(
+      /retention, streaks, upcoming workload, or time spent, call get_statistics/i,
+    );
+  });
+
   it("sends questions about today's lesson amounts to get_lessons_today", () => {
     expect(DEFAULT_CHAT_PROMPT_TEMPLATE).toMatch(/why a lesson offers the amounts it does, call get_lessons_today/i);
   });

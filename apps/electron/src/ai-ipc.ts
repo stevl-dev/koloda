@@ -12,6 +12,7 @@ import {
 import { DESKTOP_HELP_CORPUS } from "@koloda/ai/help/desktop";
 import type { AiChannel, AiStreamEvent } from "@koloda/native-ipc";
 import { AI_STREAM_CHANNEL } from "@koloda/native-ipc";
+import { summarizeStatistics } from "@koloda/srs/statistics-views";
 import type { WebContents } from "electron";
 import { handleIpc, sendPush } from "./ipc-handlers";
 import type { KolodaDb } from "./koloda-db";
@@ -33,6 +34,7 @@ type AiIpcDb = Pick<
   | "getAiProfiles"
   | "getLessons"
   | "getTodaysReviewTotals"
+  | "getStatistics"
   | "syncStatus"
   | "addDeck"
   | "setSettings"
@@ -126,6 +128,7 @@ function createChatToolExecutor(db: AiIpcDb) {
     getAIProfiles: () => db.getAiProfiles(),
     getLessons: (filters) => db.getLessons({ dueAt: Date.now(), filters }),
     getTodaysReviewTotals: () => db.getTodaysReviewTotals(),
+    getStatisticsSummary: async ({ deckId, period }) => summarizeStatistics(await db.getStatistics({ deckId }), period),
     getAppInfo: async () => ({ app: "desktop", syncStatus: await db.syncStatus() }),
     help: DESKTOP_HELP_CORPUS,
     createDeck: (input) => db.addDeck(input),

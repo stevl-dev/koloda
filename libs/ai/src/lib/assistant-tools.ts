@@ -258,6 +258,34 @@ export type AssistantToolTodaysReviewTotals = {
   reviewTotals: AssistantToolLessonAmounts;
 };
 
+const ASSISTANT_TOOL_STATISTICS_PERIODS = ["month", "quarter", "year", "all"] as const;
+
+type AssistantToolStatisticsPeriod = (typeof ASSISTANT_TOOL_STATISTICS_PERIODS)[number];
+
+type ReviewStateCounts = { new: number; learning: number; relearning: number; review: number };
+
+/** Mirrors SRS `StatisticsSummary` without importing `@koloda/srs`; time is in milliseconds, retention in 0–1. */
+export type AssistantToolStatisticsSummary = {
+  period: AssistantToolStatisticsPeriod;
+  from: string;
+  today: string;
+  reviews: ReviewStateCounts & { total: number };
+  daysStudied: number;
+  streaks: { current: number; longest: number };
+  retention: { reviewed: number; recalled: number; rate: number | null };
+  desiredRetention: number | null;
+  grades: { again: number; hard: number; good: number; easy: number };
+  time: { total: number; average: number | null };
+  due: { today: number; next7Days: number; next30Days: number };
+  cards: ReviewStateCounts & { young: number; mature: number };
+};
+
+type StatisticsOutput = Omit<AssistantToolStatisticsSummary, "retention" | "desiredRetention" | "time"> & {
+  deck?: { deckId: string; title: string };
+  retention: { reviewed: number; recalled: number; percent: number | null; desiredPercent: number | null };
+  time: { totalMinutes: number; averageSeconds: number | null };
+};
+
 /** `new` is the type the code calls `untouched`; the model and the user see "New". */
 type LessonCountsOutput = { new: number; learn: number; review: number; total: number };
 
@@ -466,6 +494,21 @@ export const ASSISTANT_TOOL_SPECS = {
     ].join("\n"),
     inputSchema: z.object({
       deckId: z.uuid().optional(),
+    }),
+  },
+  get_statistics: {
+    name: "get_statistics",
+    description: [
+      "Read the user's study statistics over a period: reviews by the card's state before the grade, days studied, the current and longest streak of consecutive days with reviews, true retention (the percentage of reviews of cards in review state not graded Again) next to the deck preset's desired retention, the grades given, and the time spent. It also reads how many cards come due today and over the next 7 and 30 days, and how many cards are in each state now, with review cards split into young (scheduled under 21 days apart) and mature.",
+      "Call this when the user asks how their studying is going, about their retention, streak, workload, progress, or time spent; do not ask the user.",
+      "period is month (the last 30 days, the default), quarter (90 days), year (365 days), or all. Streaks, due cards, and card counts do not depend on the period.",
+      "Pass deckId, from list_decks or a deck the user mentioned as @[<title>](deck:<id>), for one deck; desired retention is given only then. Without it the figures cover all decks.",
+      "Days are learning days, which start at the learning settings' day start. Dates are YYYY-MM-DD. The statistics help topic explains each figure; link the user to it as koloda:statistics.",
+      "This tool changes nothing.",
+    ].join("\n"),
+    inputSchema: z.object({
+      deckId: z.uuid().optional(),
+      period: z.enum(ASSISTANT_TOOL_STATISTICS_PERIODS).default("month"),
     }),
   },
   get_app_info: {
@@ -737,6 +780,33 @@ export function shapeLessonsTodayOutput({
             available: lessonCountsOutput(row),
           })),
         }),
+  };
+}
+
+function roundTo(value: number, digits: number) {
+  const scale = 10 ** digits;
+  return Math.round(value * scale) / scale;
+}
+
+/** Shape `get_statistics` output: retention as percentages, time in minutes and seconds, rounded for the model. */
+export function shapeStatisticsOutput(
+  summary: AssistantToolStatisticsSummary,
+  deck?: { id: string; title: string },
+): StatisticsOutput {
+  const { retention, desiredRetention, time, ...rest } = summary;
+  return {
+    ...(deck ? { deck: { deckId: deck.id, title: deck.title } } : {}),
+    ...rest,
+    retention: {
+      reviewed: retention.reviewed,
+      recalled: retention.recalled,
+      percent: retention.rate === null ? null : roundTo(retention.rate * 100, 1),
+      desiredPercent: desiredRetention,
+    },
+    time: {
+      totalMinutes: roundTo(time.total / 60_000, 1),
+      averageSeconds: time.average === null ? null : roundTo(time.average / 1000, 1),
+    },
   };
 }
 

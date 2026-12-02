@@ -74,6 +74,7 @@ then `add_deck`, then `propose_cards` in the same turn, and to omit the algorith
 It tells the model to read the app's help through `read_help_topic` before answering how the app works,
 to read the user's settings through `get_settings` before stating a value the user has set,
 to call `get_lessons_today` when the user asks about today's lesson amounts or why a lesson offers them,
+to call `get_statistics` when the user asks how their studying is going over time,
 and to call `get_app_info` when the user asks which app they are in or whether sync works.
 
 Tool descriptions carry their own guidance with either prompt; see ASSISTANT-DATA-ACCESS.md (§Tool Guidance).

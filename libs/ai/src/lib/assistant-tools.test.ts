@@ -19,6 +19,7 @@ import {
   shapeGetDeckOutput,
   shapeGetTemplateOutput,
   shapeLessonsTodayOutput,
+  shapeStatisticsOutput,
   shapeListAlgorithmsOutput,
   shapeListDecksOutput,
   shapeListTemplatesOutput,
@@ -352,6 +353,73 @@ describe("propose_cards input schema", () => {
       deckId: "01900000-0000-7000-8000-000000000005",
       cards: [{ fields: {} }, { fields: {} }, { fields: {} }, { fields: {} }],
     });
+  });
+});
+
+describe("get_statistics", () => {
+  const { description, inputSchema } = ASSISTANT_TOOL_SPECS.get_statistics;
+  const deckId = "01900000-0000-7000-8000-000000000001";
+
+  it("tells the model when to call it, which figures follow the period, and that it changes nothing", () => {
+    expect(description).toMatch(/how their studying is going/i);
+    expect(description).toMatch(/do not ask the user/i);
+    expect(description).toMatch(/streaks, due cards, and card counts do not depend on the period/i);
+    expect(description).toContain("@[<title>](deck:<id>)");
+    expect(description).toContain("koloda:statistics");
+    expect(description).toMatch(/changes nothing/i);
+  });
+
+  it("defaults the period to a month and accepts a deck id", () => {
+    expect(inputSchema.parse({})).toEqual({ period: "month" });
+    expect(inputSchema.parse({ deckId, period: "all" })).toEqual({ deckId, period: "all" });
+    expect(() => inputSchema.parse({ period: "week" })).toThrow();
+    expect(() => inputSchema.parse({ deckId: "Spanish" })).toThrow();
+  });
+
+  it("gives retention as percentages and time in minutes and seconds", () => {
+    const output = shapeStatisticsOutput(
+      {
+        period: "quarter",
+        from: "2024-01-02",
+        today: "2024-03-31",
+        reviews: { new: 0, learning: 0, relearning: 0, review: 3, total: 3 },
+        daysStudied: 1,
+        streaks: { current: 1, longest: 1 },
+        retention: { reviewed: 3, recalled: 2, rate: 2 / 3 },
+        desiredRetention: 90,
+        grades: { again: 1, hard: 0, good: 2, easy: 0 },
+        time: { total: 100_000, average: 33_333.3 },
+        due: { today: 0, next7Days: 0, next30Days: 0 },
+        cards: { new: 0, learning: 0, relearning: 0, review: 1, young: 1, mature: 0 },
+      },
+      { id: deckId, title: "Spanish" },
+    );
+
+    expect(output).toMatchObject({
+      deck: { deckId, title: "Spanish" },
+      retention: { reviewed: 3, recalled: 2, percent: 66.7, desiredPercent: 90 },
+      time: { totalMinutes: 1.7, averageSeconds: 33.3 },
+    });
+  });
+
+  it("keeps a missing retention and average as null", () => {
+    const output = shapeStatisticsOutput({
+      period: "month",
+      from: "2024-03-02",
+      today: "2024-03-31",
+      reviews: { new: 0, learning: 0, relearning: 0, review: 0, total: 0 },
+      daysStudied: 0,
+      streaks: { current: 0, longest: 0 },
+      retention: { reviewed: 0, recalled: 0, rate: null },
+      desiredRetention: null,
+      grades: { again: 0, hard: 0, good: 0, easy: 0 },
+      time: { total: 0, average: null },
+      due: { today: 0, next7Days: 0, next30Days: 0 },
+      cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 },
+    });
+
+    expect(output.retention).toEqual({ reviewed: 0, recalled: 0, percent: null, desiredPercent: null });
+    expect(output.time).toEqual({ totalMinutes: 0, averageSeconds: null });
   });
 });
 

@@ -190,6 +190,10 @@ msgid "ai.chat.tool-activity.get-settings"
 msgstr "Read settings"
 
 #: ../../libs/ai-react/src/lib/ai-tool-activity-text.ts
+msgid "ai.chat.tool-activity.get-statistics"
+msgstr "Read statistics"
+
+#: ../../libs/ai-react/src/lib/ai-tool-activity-text.ts
 msgid "ai.chat.tool-activity.get-template"
 msgstr "Get template"
 

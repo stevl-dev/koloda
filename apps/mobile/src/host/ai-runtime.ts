@@ -11,7 +11,8 @@ import {
 import { MOBILE_HELP_CORPUS } from "@koloda/ai/help/mobile";
 import type { SyncStatus } from "@koloda/app";
 import type { AllowedSettings, SettingsName } from "@koloda/settings";
-import type { Algorithm, Card, Deck, LessonsResult, Template, TodaysReviewTotals } from "@koloda/srs";
+import { summarizeStatistics } from "@koloda/srs";
+import type { Algorithm, Card, Deck, LessonsResult, Statistics, Template, TodaysReviewTotals } from "@koloda/srs";
 import type { KolodaFacade } from "./facade";
 import { read, wireArgs } from "./facade";
 
@@ -50,6 +51,8 @@ function createMobileToolExecutor(facade: KolodaFacade) {
     getAIProfiles: () => read<AIProfile[]>(() => facade.getAiProfiles()),
     getLessons: (filters) => read<LessonsResult>(() => facade.getLessons(wireArgs({ dueAt: Date.now(), filters }))),
     getTodaysReviewTotals: () => read<TodaysReviewTotals>(() => facade.getTodaysReviewTotals()),
+    getStatisticsSummary: async ({ deckId, period }) =>
+      summarizeStatistics(await read<Statistics>(() => facade.getStatistics(wireArgs({ deckId }))), period),
     getAppInfo: async () => ({ app: "mobile", syncStatus: await read<SyncStatus>(() => facade.syncStatus()) }),
     help: MOBILE_HELP_CORPUS,
     createDeck: (input) => read<Deck>(() => facade.addDeck(wireArgs(input))),

@@ -37,6 +37,7 @@ It shows the figures for all decks or for one deck, over a chosen period.
 - Reviews synced from another device count like the device's own.
 - The statistics show the reviews that exist.
   Resetting or deleting a card removes its reviews, and with them its share of the statistics.
+- The assistant reads the same figures, summed over a period; see ASSISTANT-DATA-ACCESS.md (§Resources).
 
 ## Filters
 
@@ -115,3 +116,4 @@ The time of one review is capped at an hour when it is recorded, so a card left 
 ## Mobile App
 
 The mobile app has no Statistics page yet.
+Its assistant still reads the statistics, as on the desktop.
