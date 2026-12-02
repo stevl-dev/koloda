@@ -1,5 +1,11 @@
 import { AppError, learningSettingsValidation, throwKnownError } from "@koloda/app";
-import { FORECAST_DAYS, forecastByLearningDay, groupReviewsByLearningDay, MATURE_INTERVAL_DAYS } from "@koloda/srs";
+import {
+  FORECAST_DAYS,
+  forecastByLearningDay,
+  groupReviewsByLearningDay,
+  learningDayDate,
+  MATURE_INTERVAL_DAYS,
+} from "@koloda/srs";
 import type { GetStatisticsData, Statistics } from "@koloda/srs";
 import { getAlgorithm } from "./algorithms";
 import type { DB } from "./db";
@@ -59,6 +65,7 @@ export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Prom
     const algorithm = algorithmId ? await getAlgorithm(db, algorithmId) : null;
 
     return {
+      today: learningDayDate(now, dayStartsAt),
       days: groupReviewsByLearningDay(
         reviews.map((row) => ({
           createdAt: Number(row.createdAt),

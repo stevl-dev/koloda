@@ -115,8 +115,25 @@ export {
   FORECAST_DAYS,
   forecastByLearningDay,
   groupReviewsByLearningDay,
+  learningDayDate,
   MATURE_INTERVAL_DAYS,
 } from "./lib/statistics";
+export {
+  addDays,
+  fillDays,
+  getGrades,
+  getHeatmapDays,
+  getPeriodBucket,
+  getPeriodStart,
+  getRetention,
+  getStreaks,
+  getTimeSpent,
+  HEATMAP_DAYS,
+  reviewCount,
+  rollUpDays,
+  STATISTICS_PERIODS,
+} from "./lib/statistics-views";
+export type { StatisticsBucket, StatisticsPeriod } from "./lib/statistics-views";
 export type {
   GetStatisticsData,
   Statistics,

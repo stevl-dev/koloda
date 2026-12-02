@@ -175,13 +175,15 @@ Backlog entries in the area: none.
   Commit: Expose statistics through IPC and app queries
   Depends on: 3
 
-- [ ] 5. Derive statistics views in libs/srs
+- [x] 5. Derive statistics views in libs/srs
   Goal: Turn the host result into what each section draws, as pure functions with unit tests.
   - Filter days to a period (1 month, 3 months, 1 year, all time), counted in learning days back from today.
   - Roll days up to weeks (1 year) or months (all time).
   - True retention, grade distribution, time per day, and average time per review over the period.
   - Current and longest streak over all days; a today without reviews does not break the current streak yet.
   - The last year of days for the heatmap, with empty days filled.
+  Both hosts also return `today`, the learning day `now` falls in, named as the days are, so the views count
+  periods and streaks from the same day the host groups by.
   Constraints: no I/O; no React; one implementation (the UI and the assistant tool both use it).
   Done when: `bun run test:libs` passes with tests for each function, including empty history, a single day,
   a gap, and a period longer than the history.

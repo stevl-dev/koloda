@@ -1,0 +1,157 @@
+import { describe, expect, it } from "vitest";
+import { emptyStatisticsDay } from "./statistics";
+import type { StatisticsDay } from "./statistics";
+import {
+  addDays,
+  fillDays,
+  getGrades,
+  getHeatmapDays,
+  getPeriodStart,
+  getRetention,
+  getStreaks,
+  getTimeSpent,
+  HEATMAP_DAYS,
+  rollUpDays,
+} from "./statistics-views";
+
+function day(date: string, fields: Partial<StatisticsDay> = {}): StatisticsDay {
+  return { ...emptyStatisticsDay(date), review: 1, ...fields };
+}
+
+describe("addDays", () => {
+  it("crosses month and year ends", () => {
+    expect(addDays("2024-02-28", 1)).toBe("2024-02-29");
+    expect(addDays("2024-12-31", 1)).toBe("2025-01-01");
+    expect(addDays("2024-03-01", -1)).toBe("2024-02-29");
+  });
+});
+
+describe("getPeriodStart", () => {
+  it("counts a fixed period back from today, today included", () => {
+    expect(getPeriodStart([], "month", "2024-01-30")).toBe("2024-01-01");
+    expect(getPeriodStart([], "year", "2024-12-30")).toBe("2024-01-01");
+  });
+
+  it("starts all time at the first day with reviews", () => {
+    expect(getPeriodStart([day("2023-05-04"), day("2024-01-01")], "all", "2024-01-02")).toBe("2023-05-04");
+  });
+
+  it("starts all time today without history", () => {
+    expect(getPeriodStart([], "all", "2024-01-02")).toBe("2024-01-02");
+  });
+});
+
+describe("fillDays", () => {
+  it("fills the gaps between and around days with empty ones", () => {
+    const filled = fillDays([day("2024-01-02", { review: 3 })], "2024-01-01", "2024-01-03");
+
+    expect(filled.map(({ date, review }) => [date, review])).toEqual([
+      ["2024-01-01", 0],
+      ["2024-01-02", 3],
+      ["2024-01-03", 0],
+    ]);
+  });
+
+  it("drops days outside the range", () => {
+    expect(fillDays([day("2023-12-31"), day("2024-01-01")], "2024-01-01", "2024-01-01")).toHaveLength(1);
+  });
+});
+
+describe("rollUpDays", () => {
+  it("sums days into Monday weeks", () => {
+    // 2024-01-07 is a Sunday, 2024-01-08 a Monday.
+    const weeks = rollUpDays(
+      [day("2024-01-07", { review: 2, time: 10 }), day("2024-01-08", { review: 3 }), day("2024-01-09", { new: 1 })],
+      "week",
+    );
+
+    expect(weeks.map(({ date, review, new: fresh, time }) => [date, review, fresh, time])).toEqual([
+      ["2024-01-01", 2, 0, 10],
+      ["2024-01-08", 4, 1, 0],
+    ]);
+  });
+
+  it("sums days into calendar months", () => {
+    const months = rollUpDays([day("2024-01-31"), day("2024-02-01"), day("2024-02-29")], "month");
+
+    expect(months.map(({ date, review }) => [date, review])).toEqual([
+      ["2024-01-01", 1],
+      ["2024-02-01", 2],
+    ]);
+  });
+
+  it("keeps days as they are", () => {
+    expect(rollUpDays([day("2024-01-01")], "day")).toEqual([day("2024-01-01")]);
+  });
+});
+
+describe("getRetention", () => {
+  it("counts review-state reviews not graded Again as recalled", () => {
+    expect(getRetention([day("2024-01-01", { review: 8, reviewAgain: 1 }), day("2024-01-02", { review: 2 })])).toEqual({
+      reviewed: 10,
+      recalled: 9,
+      rate: 0.9,
+    });
+  });
+
+  it("has no rate without review-state reviews", () => {
+    expect(getRetention([day("2024-01-01", { review: 0, new: 4 })]).rate).toBeNull();
+  });
+});
+
+describe("getGrades", () => {
+  it("sums each grade", () => {
+    const days = [day("2024-01-01", { again: 1, good: 2 }), day("2024-01-02", { hard: 3, easy: 4, good: 1 })];
+
+    expect(getGrades(days)).toEqual({ again: 1, hard: 3, good: 3, easy: 4 });
+  });
+});
+
+describe("getTimeSpent", () => {
+  it("sums time and averages it per review", () => {
+    const days = [day("2024-01-01", { review: 2, time: 6000 }), day("2024-01-02", { new: 1, review: 1, time: 2000 })];
+
+    expect(getTimeSpent(days)).toEqual({ total: 8000, average: 2000 });
+  });
+
+  it("has no average without reviews", () => {
+    expect(getTimeSpent([]).average).toBeNull();
+  });
+});
+
+describe("getStreaks", () => {
+  it("counts the current streak through today", () => {
+    const days = [day("2024-01-01"), day("2024-01-02"), day("2024-01-03")];
+
+    expect(getStreaks(days, "2024-01-03")).toEqual({ current: 3, longest: 3 });
+  });
+
+  it("keeps the current streak while today has no reviews yet", () => {
+    expect(getStreaks([day("2024-01-01"), day("2024-01-02")], "2024-01-03").current).toBe(2);
+  });
+
+  it("ends the current streak after a missed day", () => {
+    expect(getStreaks([day("2024-01-01")], "2024-01-03").current).toBe(0);
+  });
+
+  it("finds the longest streak across a gap", () => {
+    const days = [day("2024-01-01"), day("2024-01-02"), day("2024-01-03"), day("2024-01-05"), day("2024-01-06")];
+
+    expect(getStreaks(days, "2024-01-06")).toEqual({ current: 2, longest: 3 });
+  });
+
+  it("is zero without history", () => {
+    expect(getStreaks([], "2024-01-01")).toEqual({ current: 0, longest: 0 });
+  });
+});
+
+describe("getHeatmapDays", () => {
+  it("covers the last year up to today with every day valued", () => {
+    const heatmap = getHeatmapDays([day("2024-12-30", { new: 2, review: 3 })], "2024-12-31");
+
+    expect(heatmap).toHaveLength(HEATMAP_DAYS);
+    expect(heatmap.at(-1)).toEqual({ date: "2024-12-31", value: 0 });
+    expect(heatmap.at(-2)).toEqual({ date: "2024-12-30", value: 5 });
+    expect(heatmap[0]?.date).toBe("2024-01-02");
+  });
+});

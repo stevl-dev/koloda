@@ -77,6 +77,8 @@ pub struct StatisticsForecastDay {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Statistics {
+    /// Today's learning day, named as `days` name theirs.
+    pub today: String,
     /// Learning days with at least one review, oldest first, over all time.
     pub days: Vec<StatisticsDay>,
     pub cards: StatisticsCards,
@@ -104,6 +106,11 @@ fn learning_day_at<Tz: TimeZone>(instant: i64, tz: &Tz, day_starts_at: &str) -> 
         .format("%Y-%m-%d")
         .to_string();
     Ok(LearningDay { date, from, to })
+}
+
+/// The date naming the learning day `now` falls in.
+pub fn learning_day_date<Tz: TimeZone>(now: &DateTime<Tz>, day_starts_at: &str) -> Result<String, AppError> {
+    Ok(learning_day_at(now.timestamp_millis(), &now.timezone(), day_starts_at)?.date)
 }
 
 /// Groups reviews by learning day. `reviews` must be ordered by `created_at`.

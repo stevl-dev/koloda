@@ -48,6 +48,8 @@ export type StatisticsCards = {
 export type StatisticsForecastDay = { date: string; count: number };
 
 export type Statistics = {
+  /** Today's learning day, named as `days` name theirs. */
+  today: string;
   /** Learning days with at least one review, oldest first, over all time. */
   days: StatisticsDay[];
   cards: StatisticsCards;
@@ -70,7 +72,7 @@ function learningDayAt(instant: number, dayStartsAt: string): LearningDay {
   return { date, from: from.getTime(), to: new Date(range.to).getTime() };
 }
 
-function emptyDay(date: string): StatisticsDay {
+export function emptyStatisticsDay(date: string): StatisticsDay {
   return {
     date,
     new: 0,
@@ -100,17 +102,22 @@ const RATING_KEYS: Partial<Record<number, "again" | "hard" | "good" | "easy">> =
   [Rating.Easy]: "easy",
 };
 
+/** The date naming the learning day `now` falls in. */
+export function learningDayDate(now: Date, dayStartsAt: string) {
+  return learningDayAt(now.getTime(), dayStartsAt).date;
+}
+
 /** Groups reviews by learning day. `reviews` must be ordered by `createdAt`. */
 export function groupReviewsByLearningDay(reviews: readonly StatisticsReview[], dayStartsAt: string) {
   const days: StatisticsDay[] = [];
   let current: LearningDay | undefined;
-  let day = emptyDay("");
+  let day = emptyStatisticsDay("");
 
   for (const review of reviews) {
     // WHY: one window lookup per learning day, not per review; the window is exact across DST.
     if (!current || review.createdAt < current.from || review.createdAt >= current.to) {
       current = learningDayAt(review.createdAt, dayStartsAt);
-      day = emptyDay(current.date);
+      day = emptyStatisticsDay(current.date);
       days.push(day);
     }
 

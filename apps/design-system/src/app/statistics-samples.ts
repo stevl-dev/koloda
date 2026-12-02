@@ -50,6 +50,7 @@ const SAMPLE_FORECAST: StatisticsForecastDay[] = Array.from({ length: 30 }, (_, 
 
 export function sampleStatistics(deckId?: string): Statistics {
   return {
+    today: isoDate(0),
     days: SAMPLE_DAYS,
     cards: { new: 140, learning: 12, relearning: 6, review: 860, young: 310, mature: 550 },
     forecast: SAMPLE_FORECAST,

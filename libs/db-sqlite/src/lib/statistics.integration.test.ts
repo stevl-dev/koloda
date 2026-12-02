@@ -58,11 +58,12 @@ describe("statistics integration", () => {
     await review(2, false, new Date(2026, 0, 8, 12, 0, 0));
 
     const totals = await getTodaysReviewTotals(db);
-    const { days } = await getStatistics(db, {});
+    const { today: todayDate, days } = await getStatistics(db, {});
     const today = days.at(-1)!;
 
     expect(days).toHaveLength(2);
     expect(today.date).toBe("2026-01-10");
+    expect(todayDate).toBe("2026-01-10");
     expect(today.new).toBe(totals.reviewTotals.untouched);
     expect(today.learning + today.relearning).toBe(totals.reviewTotals.learn);
     expect(today.review).toBe(totals.reviewTotals.review);

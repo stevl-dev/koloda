@@ -37,6 +37,7 @@ fn today_in_statistics_matches_todays_review_totals() {
 
     let today = stats.days.last().expect("today has reviews");
     assert_eq!(stats.days.len(), 2);
+    assert_eq!(today.date, stats.today);
     assert_eq!(today.new, totals.review_totals.untouched);
     assert_eq!(today.learning + today.relearning, totals.review_totals.learn);
     assert_eq!(today.review, totals.review_totals.review);

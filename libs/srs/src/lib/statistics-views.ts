@@ -1,0 +1,143 @@
+import { emptyStatisticsDay } from "./statistics";
+import type { StatisticsDay } from "./statistics";
+
+// What each Statistics section draws, derived from the host's per-day aggregates. TS only: no host computes these.
+// Dates are learning-day names (`YYYY-MM-DD`), not instants, so arithmetic on them runs in UTC.
+
+export const STATISTICS_PERIODS = ["month", "quarter", "year", "all"] as const;
+
+export type StatisticsPeriod = (typeof STATISTICS_PERIODS)[number];
+
+export type StatisticsBucket = "day" | "week" | "month";
+
+const PERIOD_DAYS: Record<StatisticsPeriod, number | null> = { month: 30, quarter: 90, year: 365, all: null };
+
+const PERIOD_BUCKETS: Record<StatisticsPeriod, StatisticsBucket> = {
+  month: "day",
+  quarter: "day",
+  year: "week",
+  all: "month",
+};
+
+export const HEATMAP_DAYS = 365;
+
+const DAY_MS = 86_400_000;
+
+export function addDays(date: string, days: number) {
+  return new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+export function reviewCount(day: StatisticsDay) {
+  return day.new + day.learning + day.relearning + day.review;
+}
+
+/** The first learning day a period covers, ending on `today`; for all time, the first day with reviews. */
+export function getPeriodStart(days: readonly StatisticsDay[], period: StatisticsPeriod, today: string) {
+  const length = PERIOD_DAYS[period];
+  if (length !== null) return addDays(today, 1 - length);
+  return days[0]?.date ?? today;
+}
+
+export function getPeriodBucket(period: StatisticsPeriod) {
+  return PERIOD_BUCKETS[period];
+}
+
+/** Every learning day from `from` to `to`, both included, with empty days filled in. */
+export function fillDays(days: readonly StatisticsDay[], from: string, to: string) {
+  const byDate = new Map(days.map((day) => [day.date, day]));
+  const filled: StatisticsDay[] = [];
+  for (let date = from; date <= to; date = addDays(date, 1)) {
+    filled.push(byDate.get(date) ?? emptyStatisticsDay(date));
+  }
+  return filled;
+}
+
+function bucketStart(date: string, bucket: StatisticsBucket) {
+  if (bucket === "day") return date;
+  if (bucket === "month") return `${date.slice(0, 7)}-01`;
+  // WHY: weeks start on Monday; `getUTCDay` is 0 on Sunday.
+  const weekday = (new Date(Date.parse(date)).getUTCDay() + 6) % 7;
+  return addDays(date, -weekday);
+}
+
+/** Sums consecutive days into buckets, each named by its first date. `days` must be ordered by date. */
+export function rollUpDays(days: readonly StatisticsDay[], bucket: StatisticsBucket) {
+  const buckets: StatisticsDay[] = [];
+  for (const day of days) {
+    const date = bucketStart(day.date, bucket);
+    let current = buckets[buckets.length - 1];
+    if (current?.date !== date) {
+      current = emptyStatisticsDay(date);
+      buckets.push(current);
+    }
+    current.new += day.new;
+    current.learning += day.learning;
+    current.relearning += day.relearning;
+    current.review += day.review;
+    current.again += day.again;
+    current.hard += day.hard;
+    current.good += day.good;
+    current.easy += day.easy;
+    current.reviewAgain += day.reviewAgain;
+    current.time += day.time;
+  }
+  return buckets;
+}
+
+/** Reviews of cards in review state, and how many of them were recalled; `rate` is null when there were none. */
+export function getRetention(days: readonly StatisticsDay[]) {
+  const reviewed = days.reduce((sum, day) => sum + day.review, 0);
+  const recalled = reviewed - days.reduce((sum, day) => sum + day.reviewAgain, 0);
+  return { reviewed, recalled, rate: reviewed === 0 ? null : recalled / reviewed };
+}
+
+export function getGrades(days: readonly StatisticsDay[]) {
+  return days.reduce(
+    (sum, day) => ({
+      again: sum.again + day.again,
+      hard: sum.hard + day.hard,
+      good: sum.good + day.good,
+      easy: sum.easy + day.easy,
+    }),
+    { again: 0, hard: 0, good: 0, easy: 0 },
+  );
+}
+
+/** Total time in milliseconds and the average per review; `average` is null when there were no reviews. */
+export function getTimeSpent(days: readonly StatisticsDay[]) {
+  const total = days.reduce((sum, day) => sum + day.time, 0);
+  const reviews = days.reduce((sum, day) => sum + reviewCount(day), 0);
+  return { total, average: reviews === 0 ? null : total / reviews };
+}
+
+/**
+ * Consecutive learning days with reviews.
+ * The current streak ends today, or yesterday while today has no reviews yet, so the day is not lost before it ends.
+ */
+export function getStreaks(days: readonly StatisticsDay[], today: string) {
+  const dates = new Set(days.filter((day) => reviewCount(day) > 0).map((day) => day.date));
+
+  let current = 0;
+  for (let date = dates.has(today) ? today : addDays(today, -1); dates.has(date); date = addDays(date, -1)) {
+    current += 1;
+  }
+
+  let longest = 0;
+  let run = 0;
+  let previous: string | undefined;
+  for (const date of [...dates].sort()) {
+    run = previous !== undefined && addDays(previous, 1) === date ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    previous = date;
+  }
+
+  return { current, longest };
+}
+
+/** The last `HEATMAP_DAYS` learning days up to `today`, empty days included, valued by their review count. */
+export function getHeatmapDays(days: readonly StatisticsDay[], today: string) {
+  return fillDays(days, addDays(today, 1 - HEATMAP_DAYS), today).map((day) => ({
+    date: day.date,
+    value: reviewCount(day),
+  }));
+}
