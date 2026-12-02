@@ -16,6 +16,7 @@ const SCREENS = {
   deckLessons: queryKeys.lessons.all({ deckIds: [ID] }),
   lessonData: queryKeys.lessons.data({ filters: {}, amounts: { untouched: 1, learn: 1, review: 1, total: 3 } }),
   totals: queryKeys.lessons.todayReviewTotals(),
+  statistics: queryKeys.statistics.detail({ deckId: ID }),
   template: queryKeys.templates.detail(ID),
   templateDecks: queryKeys.templates.decks(ID),
   algorithm: queryKeys.algorithms.detail(ID),
@@ -40,16 +41,22 @@ describe("refreshKinds", () => {
   // WHY: a card on a template locks it, a deck's lesson rows are filtered by deck, and a review changes
   // today's totals; each row names the screens that would show old data if the kind missed them.
   it.each<{ kinds: DataKind[]; stale: Screen[] }>([
-    { kinds: ["cards"], stale: ["deckCards", "deckLessons", "lessonData", "totals", "template"] },
-    { kinds: ["reviews"], stale: ["cardReviews", "deckLessons", "lessonData", "totals"] },
+    { kinds: ["cards"], stale: ["deckCards", "deckLessons", "lessonData", "totals", "statistics", "template"] },
+    { kinds: ["reviews"], stale: ["cardReviews", "deckLessons", "lessonData", "totals", "statistics"] },
     {
       kinds: ["decks"],
-      stale: ["decks", "deck", "deckLessons", "lessonData", "totals", "templateDecks", "algorithmDecks"],
+      stale: ["decks", "deck", "deckLessons", "lessonData", "totals", "statistics", "templateDecks", "algorithmDecks"],
     },
     { kinds: ["templates"], stale: ["deckCards", "lessonData", "template", "templateDecks"] },
-    { kinds: ["algorithms"], stale: ["deckLessons", "lessonData", "totals", "algorithm", "algorithmDecks"] },
+    {
+      kinds: ["algorithms"],
+      stale: ["deckLessons", "lessonData", "totals", "statistics", "algorithm", "algorithmDecks"],
+    },
     { kinds: ["algorithm_revisions"], stale: ["algorithm"] },
-    { kinds: ["settings.learning"], stale: ["deckLessons", "lessonData", "totals", "learningSettings"] },
+    {
+      kinds: ["settings.learning"],
+      stale: ["deckLessons", "lessonData", "totals", "statistics", "learningSettings"],
+    },
     { kinds: [], stale: [] },
   ])("$kinds marks the screens that read those rows stale and leaves the others", ({ kinds, stale }) => {
     expect(staleScreens(kinds).sort()).toEqual([...stale].sort());

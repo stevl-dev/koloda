@@ -24,24 +24,33 @@ const LESSONS: readonly QueryKey[] = [
   queryKeys.lessons.todayReviewTotals(),
 ];
 
+const STATISTICS = queryKeys.statistics.all();
+
 // INVARIANT: every kind a write or the sync engine can change has an entry; those rows change nowhere else.
 // Each entry lists the query prefixes whose screens read that kind's rows.
 export const DATA_KIND_QUERY_KEYS: Record<DataKind, readonly QueryKey[]> = {
   // WHY: a template is locked while a card uses it, so a card change can change `templates`.
-  cards: [queryKeys.cards.all(), queryKeys.templates.all(), ...LESSONS],
-  reviews: [queryKeys.reviews.all(), ...LESSONS],
+  cards: [queryKeys.cards.all(), queryKeys.templates.all(), ...LESSONS, STATISTICS],
+  reviews: [queryKeys.reviews.all(), ...LESSONS, STATISTICS],
   // WHY: deck usage counts feed the delete guards on presets and templates, and lesson rows carry the deck title.
-  decks: [queryKeys.decks.all(), queryKeys.algorithms.decksAll(), queryKeys.templates.decksAll(), ...LESSONS],
+  decks: [
+    queryKeys.decks.all(),
+    queryKeys.algorithms.decksAll(),
+    queryKeys.templates.decksAll(),
+    ...LESSONS,
+    STATISTICS,
+  ],
   templates: [
     queryKeys.templates.all(),
     queryKeys.templates.decksAll(),
     queryKeys.cards.all(),
     queryKeys.lessons.dataAll(),
   ],
-  algorithms: [queryKeys.algorithms.all(), queryKeys.algorithms.decksAll(), ...LESSONS],
+  // WHY: statistics show the deck preset's desired retention.
+  algorithms: [queryKeys.algorithms.all(), queryKeys.algorithms.decksAll(), ...LESSONS, STATISTICS],
   algorithm_revisions: [queryKeys.algorithms.all()],
-  // WHY: today's totals carry the daily limits and the learning-day window.
-  "settings.learning": [queryKeys.settings.detail("learning"), ...LESSONS],
+  // WHY: today's totals and statistics follow the learning-day window.
+  "settings.learning": [queryKeys.settings.detail("learning"), ...LESSONS, STATISTICS],
 };
 
 export function refreshKinds(queryClient: QueryClient, kinds: readonly DataKind[]): void {

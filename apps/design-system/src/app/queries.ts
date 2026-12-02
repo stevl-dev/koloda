@@ -7,6 +7,7 @@ import type { LessonFilters, LessonsResult } from "@koloda/srs";
 import { SAMPLE_ALGORITHM } from "./algorithm-samples";
 import { SAMPLE_AI_PROFILE, SAMPLE_CONVERSATIONS } from "./assistant-samples";
 import { SAMPLE_CARDS, SAMPLE_DECK, SAMPLE_NEW_DECK, SAMPLE_REVIEWS } from "./deck-samples";
+import { sampleStatistics } from "./statistics-samples";
 import { SAMPLE_TEMPLATE } from "./template-samples";
 
 // WHY: `total` is a placeholder; `calculateTodaysReviewTotals` recomputes it from the counted buckets.
@@ -79,6 +80,7 @@ const stubs: Pick<
   | "setSettingsMutation"
   | "patchSettingsMutation"
   | "getTodayReviewTotalsQuery"
+  | "getStatisticsQuery"
   | "getLessonsQuery"
   | "getConversationsQuery"
   | "getConversationQuery"
@@ -115,6 +117,10 @@ const stubs: Pick<
   getTodayReviewTotalsQuery: () => ({
     queryKey: queryKeys.lessons.todayReviewTotals(),
     queryFn: () => calculateTodaysReviewTotals(DEFAULT_LEARNING_SETTINGS, SAMPLE_REVIEW_TOTALS),
+  }),
+  getStatisticsQuery: (params) => ({
+    queryKey: queryKeys.statistics.detail(params),
+    queryFn: () => sampleStatistics(params.deckId),
   }),
   getLessonsQuery: (filters) => ({
     queryKey: queryKeys.lessons.all(filters),

@@ -45,6 +45,7 @@ import type {
   GetCardsParams,
   GetLessonDataParams,
   GetReviewsData,
+  GetStatisticsData,
   InsertAlgorithmData,
   InsertCardData,
   InsertCardsResponse,
@@ -55,6 +56,7 @@ import type {
   LessonsResult,
   ResetCardProgressData,
   Review,
+  Statistics,
   SweepAttachmentsData,
   Template,
   TodaysReviewTotals,
@@ -139,6 +141,7 @@ export interface KolodaDb {
   submitLessonResult(data: LessonResultData): Promise<void>;
   getReviews(params: GetReviewsData): Promise<Review[]>;
   getTodaysReviewTotals(): Promise<TodaysReviewTotals>;
+  getStatistics(params: GetStatisticsData): Promise<Statistics>;
 
   // Attachments (bytes base64-encoded)
   getAttachment(params: { id: string }): Promise<AttachmentContentWire | null>;

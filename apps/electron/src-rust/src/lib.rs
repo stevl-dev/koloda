@@ -621,6 +621,15 @@ impl KolodaDb {
     }
 
     #[napi]
+    pub fn get_statistics(&self, env: Env, params: serde_json::Value) -> Result<JsObject> {
+        self.run(env, move |db| {
+            let params = from_wire(params)?;
+            let statistics = repo::statistics::get_statistics(db, params).map_err(to_napi_error)?;
+            to_value(&statistics)
+        })
+    }
+
+    #[napi]
     pub fn get_attachment(&self, env: Env, params: serde_json::Value) -> Result<JsObject> {
         self.run(env, move |db| {
             let id = extract_id(params)?;

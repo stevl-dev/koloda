@@ -34,6 +34,7 @@ Nothing in `apps/web`, `apps/electron`, or `apps/electron-react` imports it.
   Settings start `null`, so hotkeys use their defaults, except learning, whose defaults are the sample algorithm and
   template; saving a settings row keeps it in memory.
   Lessons and today's review totals are sample data; lessons are shaped like `getLessons` in `@koloda/db-sqlite`.
+  Statistics come from `src/app/statistics-samples.ts`.
   Conversations and the AI profile come from `src/app/assistant-samples.ts`.
   Conversation saves succeed without storing anything.
   The algorithm and the template come from `src/app/algorithm-samples.ts` and `src/app/template-samples.ts`.

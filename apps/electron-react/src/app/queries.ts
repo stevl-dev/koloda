@@ -20,6 +20,7 @@ import type {
   GetCardsParams,
   GetLessonDataParams,
   GetReviewsData,
+  GetStatisticsData,
   InsertAlgorithmData,
   InsertCardData,
   InsertDeckData,
@@ -177,6 +178,10 @@ export const queriesFn = (): Queries => ({
   getLessonDataQuery: (params: GetLessonDataParams) => ({
     queryKey: queryKeys.lessons.data(params),
     queryFn: () => invoke("cmd_get_lesson_data", { params }),
+  }),
+  getStatisticsQuery: (params: GetStatisticsData) => ({
+    queryKey: queryKeys.statistics.detail(params),
+    queryFn: () => invoke("cmd_get_statistics", { params }),
   }),
   submitLessonResultMutation: () => ({
     mutationFn: (data: LessonResultData) => invoke("cmd_submit_lesson_result", { data }),

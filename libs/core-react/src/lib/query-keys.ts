@@ -6,6 +6,7 @@ import type {
   GetCardsParams,
   GetLessonDataParams,
   GetReviewsData,
+  GetStatisticsData,
   LessonFilters,
   Template,
 } from "@koloda/srs";
@@ -66,6 +67,10 @@ export const queryKeys = {
     // review list via this prefix.
     all: () => ["reviews"] as const,
     card: (data: GetReviewsData) => ["reviews", String(data.cardId)] as const,
+  },
+  statistics: {
+    all: () => ["statistics"] as const,
+    detail: ({ deckId }: GetStatisticsData) => ["statistics", { deckId: deckId ?? null }] as const,
   },
   sync: {
     status: () => ["sync", "status"] as const,

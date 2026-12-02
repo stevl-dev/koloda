@@ -57,6 +57,7 @@ import type {
   GetCardsParams,
   GetLessonDataParams,
   GetReviewsData,
+  GetStatisticsData,
   InsertAlgorithmData,
   InsertCardData,
   InsertCardsResponse,
@@ -68,6 +69,7 @@ import type {
   LessonsResult,
   ResetCardProgressData,
   Review,
+  Statistics,
   SweepAttachmentsData,
   Template,
   TodaysReviewTotals,
@@ -246,6 +248,7 @@ export interface DataIpc {
 
   cmd_get_reviews: { args: { params: GetReviewsData }; result: Review[] };
   cmd_get_todays_review_totals: { args: undefined; result: TodaysReviewTotals };
+  cmd_get_statistics: { args: { params: GetStatisticsData }; result: Statistics };
 
   cmd_get_attachment: { args: { id: string }; result: AttachmentContentWire | null };
   cmd_add_attachment: { args: { data: AddAttachmentWire }; result: Attachment };

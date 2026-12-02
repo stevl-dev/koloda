@@ -27,6 +27,7 @@ import type {
   GetCardsParams,
   GetLessonDataParams,
   GetReviewsData,
+  GetStatisticsData,
   InsertAlgorithmData,
   InsertCardData,
   InsertCardsResponse,
@@ -38,6 +39,7 @@ import type {
   LessonResultData,
   ResetCardProgressData,
   Review,
+  Statistics,
   SweepAttachmentsData,
   Template,
   TodaysReviewTotals,
@@ -98,6 +100,7 @@ export type Queries = {
   resetCardProgressMutation: () => UseMutationOptions<unknown, AppError, ResetCardProgressData, unknown>;
   getLessonsQuery: (filters?: LessonFilters) => AppQueryOptions<LessonsResult>;
   getTodayReviewTotalsQuery: () => AppQueryOptions<TodaysReviewTotals>;
+  getStatisticsQuery: (data: GetStatisticsData) => AppQueryOptions<Statistics>;
   getLessonDataQuery: (params: GetLessonDataParams) => AppQueryOptions<LessonData | null>;
   submitLessonResultMutation: () => UseMutationOptions<void, AppError, LessonResultData, unknown>;
   getReviewsQuery: (data: GetReviewsData) => AppQueryOptions<Review[]>;

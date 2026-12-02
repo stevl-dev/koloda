@@ -65,6 +65,7 @@ const dataHandlers = {
 
   cmd_get_reviews: (db, { params }: IpcArgs<"cmd_get_reviews">) => db.getReviews(params),
   cmd_get_todays_review_totals: (db) => db.getTodaysReviewTotals(),
+  cmd_get_statistics: (db, { params }: IpcArgs<"cmd_get_statistics">) => db.getStatistics(params),
 
   cmd_get_attachment: (db, args: IpcArgs<"cmd_get_attachment">) => db.getAttachment(args),
   cmd_add_attachment: (db, { data }: IpcArgs<"cmd_add_attachment">) => db.addAttachment(data),

@@ -162,7 +162,7 @@ Backlog entries in the area: none.
   Commit: Mirror statistics aggregates in db-sqlite
   Depends on: 2
 
-- [ ] 4. Expose statistics to the desktop and web hosts
+- [x] 4. Expose statistics to the desktop and web hosts
   Goal: Make the read reachable from React on both hosts.
   Add a NAPI method in `apps/electron/src-rust`, the `cmd_get_statistics` channel in `libs/native-ipc`
   and `apps/electron/src/data-ipc.ts`, and update `apps/electron/IPC.md`.

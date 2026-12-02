@@ -21,6 +21,7 @@ import type {
   GetCardsParams,
   GetLessonDataParams,
   GetReviewsData,
+  GetStatisticsData,
   InsertAlgorithmData,
   InsertCardData,
   InsertDeckData,
@@ -71,6 +72,7 @@ import {
   getTemplate,
   getTemplateDecks,
   getTemplates,
+  getStatistics,
   getTodaysReviewTotals,
   patchSettings,
   resetCardProgress,
@@ -188,6 +190,10 @@ export const queriesFn = (db: DB): Queries => ({
   getLessonDataQuery: (params: GetLessonDataParams) => ({
     queryKey: queryKeys.lessons.data(params),
     queryFn: () => getLessonData(db, new Date(), params.filters, params.amounts),
+  }),
+  getStatisticsQuery: (params: GetStatisticsData) => ({
+    queryKey: queryKeys.statistics.detail(params),
+    queryFn: () => getStatistics(db, params),
   }),
   submitLessonResultMutation: () => ({ mutationFn: (data: LessonResultData) => submitLessonResult(db, data) }),
   getReviewsQuery: (data: GetReviewsData) => ({
