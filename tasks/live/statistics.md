@@ -118,35 +118,44 @@ Backlog entries in the area: none.
   Commit: Add @tanstack/charts with themed chart wrappers
   Depends on: none
 
-- [ ] 2. Read statistics aggregates in the koloda crate
+- [x] 2. Read statistics aggregates in the koloda crate
   Goal: Add the desktop host read.
-  In `crates/koloda`, add `get_statistics(db, deck_id: Option<String>)` in `repo/reviews.rs` (or a new
-  `repo/statistics.rs`) and its domain types in `domain/`.
+  In `crates/koloda`, add `get_statistics(db, GetStatisticsData { deck_id })` in `repo/statistics.rs`
+  and its types and grouping in `domain/statistics.rs`.
   It returns:
-  - `days`: one entry per learning day that has reviews, all time, with the day's date,
-    counts per (state recorded on the review × rating), and summed `time`.
+  - `days`: one entry per learning day that has reviews, all time, oldest first, with the day's date,
+    counts by the state recorded on the review, counts by rating, review-state lapses (`reviewAgain`),
+    and summed `time`.
     Reviews marked ignored are left out; a deck filter joins through `cards.deck_id`.
     Learning days use the learning settings' `dayStartsAt` and `domain/learning_day.rs`,
     applied to each review's `created_at` in local time, so daylight-saving changes do not shift days.
     Grouping happens in Rust; SQL selects only `created_at`, `state`, `rating`, `time`.
-  - `cards`: counts by card state, review cards split young and mature (`scheduled_days` < 21 or ≥ 21),
-    and a 30-day forecast of non-new cards by learning day of `due_at`, overdue counted into today.
-  - the selected deck's desired retention, or none with all decks.
-  Add shared cases in a new `crates/koloda/tests/cases/statistics.json`, read by the Rust suite:
-  learning-day boundary with minutes, a review just before and just after the boundary, a daylight-saving day,
-  ignored reviews, deck filter, young/mature edge at 21, overdue in the forecast, empty database.
-  Include a case asserting today's bucket equals `get_todays_review_totals` for the same data.
+  - `cards`: counts by card state, review cards split young and mature (`scheduled_days` < 21 or ≥ 21).
+  - `forecast`: non-new cards by learning day of `due_at` over 30 days, overdue counted into today;
+    days without cards are left out.
+  - `desiredRetention`: the selected deck's preset retention, or none with all decks.
+  Domain tests (`tests/domain/statistics_tests.rs`, America/New_York) cover the boundary with minutes,
+  a learning day across midnight and across daylight saving, the counts, and the forecast's first and last day.
+  Integration tests cover today matching `get_todays_review_totals` and the missing-settings error.
   Constraints: read-only; no migration; no sync change.
-  Done when: `cargo test -p koloda` passes with the new cases; `bun run check:rust` passes.
+  Done when: `cargo test -p koloda` passes; `bun run check:rust-push` passes.
   Commit: Read statistics aggregates in the koloda crate
   Depends on: none
 
 - [ ] 3. Mirror statistics aggregates in db-sqlite
-  Goal: Add the web host read with the same result as item 2.
+  Goal: Add the web host read with the same result as item 2, and pin both hosts with shared cases.
   Add the result's Zod schema and TS type to `libs/srs` (mirroring the Rust domain types per
-  `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`), and the learning-day grouping beside `getLearningDayRangeAt`.
-  Add `getStatistics(db, { deckId })` to `libs/db-sqlite`, exported from its index.
-  Make the Vitest suite read `crates/koloda/tests/cases/statistics.json` the way it reads the other case files.
+  `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`), and the learning-day grouping and forecast beside
+  `getLearningDayRangeAt`, with daylight-saving tests in the America/New_York Vitest config.
+  Add `getStatistics(db, { deckId })` to `libs/db-sqlite`, exported from its index, with a twin of the
+  "today matches today's totals" integration test.
+  Add `crates/koloda/tests/repo-cases/statistics.json` (`getStatistics`) and its adapter on both hosts.
+  The seeder gains two kinds on both hosts, `settings` (through the settings write) and `review` (through the lesson
+  result submit), with defaults in `defaults.json` and the README updated.
+  Cases leave out learning-day dates, which depend on the machine's time zone, and stay clear of day boundaries:
+  ignored reviews, deck filter, state and rating counts, lapses, time, two days apart, young/mature at 21,
+  new cards left out of the forecast, overdue in today's forecast, desired retention for one deck and for all,
+  empty database, missing learning settings.
   Constraints: same output shape and field names as the Rust serde output; no UI.
   Done when: the shared cases pass on both hosts (`cargo test -p koloda`, `bun run test:libs`);
   `bun run check:push` passes.

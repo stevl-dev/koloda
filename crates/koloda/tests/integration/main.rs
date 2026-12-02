@@ -22,6 +22,7 @@ mod schema_inventory_tests;
 mod seed_integration_tests;
 mod settings_integration_tests;
 mod settings_sync_integration_tests;
+mod statistics_integration_tests;
 mod sync_apply_integration_tests;
 mod sync_attachments_integration_tests;
 mod sync_authoritative_integration_tests;

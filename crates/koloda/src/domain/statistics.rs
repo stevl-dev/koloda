@@ -1,0 +1,191 @@
+//! Statistics aggregates over the review log and card scheduling — mirrors `@koloda/srs` `statistics.ts`.
+//!
+//! A review belongs to the learning day of its `created_at`, as today's review totals count it
+//! (`docs/specs/LEARNING-SETTINGS.md` §Learning Day), so the statistics' today equals the Dashboard's.
+//! A learning day is named by the local calendar date its window starts on.
+
+use chrono::{DateTime, TimeZone};
+use serde::{Deserialize, Serialize};
+
+use crate::app::error::{error_codes, AppError};
+use crate::domain::cards::CardState;
+use crate::domain::learning_day::learning_day_range_at;
+
+/// Rating integers stored on reviews (ts-fsrs `Rating`, without `Manual`).
+const RATING_AGAIN: i32 = 1;
+const RATING_HARD: i32 = 2;
+const RATING_GOOD: i32 = 3;
+const RATING_EASY: i32 = 4;
+
+pub const MATURE_INTERVAL_DAYS: f64 = 21.0;
+pub const FORECAST_DAYS: usize = 30;
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GetStatisticsData {
+    #[serde(default)]
+    pub deck_id: Option<String>,
+}
+
+/// The review columns statistics read; `state` is the card's state before the grade.
+#[derive(Debug, Clone, Copy)]
+pub struct StatisticsReview {
+    pub created_at: i64,
+    pub state: i32,
+    pub rating: i32,
+    pub time: i64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatisticsDay {
+    /// Local calendar date the learning day starts on, `YYYY-MM-DD`.
+    pub date: String,
+    pub new: i64,
+    pub learning: i64,
+    pub relearning: i64,
+    pub review: i64,
+    pub again: i64,
+    pub hard: i64,
+    pub good: i64,
+    pub easy: i64,
+    /// Reviews of cards in review state graded Again; retention counts the other review-state reviews as recalled.
+    pub review_again: i64,
+    /// Summed time spent, in milliseconds.
+    pub time: i64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatisticsCards {
+    pub new: i64,
+    pub learning: i64,
+    pub relearning: i64,
+    pub review: i64,
+    /// Review cards scheduled less than `MATURE_INTERVAL_DAYS` apart.
+    pub young: i64,
+    pub mature: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatisticsForecastDay {
+    pub date: String,
+    pub count: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Statistics {
+    /// Learning days with at least one review, oldest first, over all time.
+    pub days: Vec<StatisticsDay>,
+    pub cards: StatisticsCards,
+    /// Learning days with cards coming due, from today over `FORECAST_DAYS` days; overdue cards count toward today.
+    pub forecast: Vec<StatisticsForecastDay>,
+    /// The selected deck's preset retention, in percent; none for all decks.
+    pub desired_retention: Option<f64>,
+}
+
+struct LearningDay {
+    date: String,
+    from: i64,
+    to: i64,
+}
+
+fn learning_day_at<Tz: TimeZone>(instant: i64, tz: &Tz, day_starts_at: &str) -> Result<LearningDay, AppError> {
+    let at = DateTime::from_timestamp_millis(instant)
+        .ok_or_else(|| AppError::new(error_codes::UNKNOWN, Some(format!("Invalid timestamp: {instant}"))))?
+        .with_timezone(tz);
+    let (from, to) = learning_day_range_at(at, day_starts_at)?;
+    let date = DateTime::from_timestamp_millis(from)
+        .expect("learning day start is a valid timestamp")
+        .with_timezone(tz)
+        .date_naive()
+        .format("%Y-%m-%d")
+        .to_string();
+    Ok(LearningDay { date, from, to })
+}
+
+/// Groups reviews by learning day. `reviews` must be ordered by `created_at`.
+pub fn group_reviews_by_learning_day<Tz: TimeZone>(
+    reviews: &[StatisticsReview],
+    tz: &Tz,
+    day_starts_at: &str,
+) -> Result<Vec<StatisticsDay>, AppError> {
+    let mut days: Vec<StatisticsDay> = Vec::new();
+    let mut current: Option<LearningDay> = None;
+
+    for review in reviews {
+        // WHY: one window lookup per learning day, not per review; the window is exact across DST.
+        let is_in_current = current
+            .as_ref()
+            .is_some_and(|day| review.created_at >= day.from && review.created_at < day.to);
+        if !is_in_current {
+            let day = learning_day_at(review.created_at, tz, day_starts_at)?;
+            days.push(StatisticsDay {
+                date: day.date.clone(),
+                ..StatisticsDay::default()
+            });
+            current = Some(day);
+        }
+        let day = days.last_mut().expect("a day was pushed for this review");
+
+        match review.state {
+            s if s == CardState::New.as_i32() => day.new += 1,
+            s if s == CardState::Learning.as_i32() => day.learning += 1,
+            s if s == CardState::Relearning.as_i32() => day.relearning += 1,
+            s if s == CardState::Review.as_i32() => day.review += 1,
+            _ => {}
+        }
+        match review.rating {
+            RATING_AGAIN => day.again += 1,
+            RATING_HARD => day.hard += 1,
+            RATING_GOOD => day.good += 1,
+            RATING_EASY => day.easy += 1,
+            _ => {}
+        }
+        if review.state == CardState::Review.as_i32() && review.rating == RATING_AGAIN {
+            day.review_again += 1;
+        }
+        day.time += review.time;
+    }
+
+    Ok(days)
+}
+
+/// Counts due cards per learning day for `FORECAST_DAYS` days from `now`. Overdue cards count toward today.
+pub fn forecast_by_learning_day<Tz: TimeZone>(
+    due_ats: &[i64],
+    now: DateTime<Tz>,
+    day_starts_at: &str,
+) -> Result<Vec<StatisticsForecastDay>, AppError> {
+    let tz = now.timezone();
+    let mut windows = Vec::with_capacity(FORECAST_DAYS);
+    let mut day = learning_day_at(now.timestamp_millis(), &tz, day_starts_at)?;
+    for _ in 0..FORECAST_DAYS {
+        let next = day.to;
+        windows.push(day);
+        day = learning_day_at(next, &tz, day_starts_at)?;
+    }
+
+    let mut counts = vec![0_i64; FORECAST_DAYS];
+    for &due_at in due_ats {
+        if let Some(count) = windows
+            .iter()
+            .position(|window| due_at < window.to)
+            .and_then(|index| counts.get_mut(index))
+        {
+            *count += 1;
+        }
+    }
+
+    Ok(windows
+        .into_iter()
+        .zip(counts)
+        .filter(|(_, count)| *count > 0)
+        .map(|(window, count)| StatisticsForecastDay {
+            date: window.date,
+            count,
+        })
+        .collect())
+}

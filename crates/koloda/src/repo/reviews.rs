@@ -171,13 +171,17 @@ pub fn get_review_totals(db: &Database, params: GetReviewTotalsParams) -> Result
     })
 }
 
+pub(crate) fn get_learning_settings(db: &Database) -> Result<LearningSettings, AppError> {
+    settings_repo::get_settings(db, SettingsName::Learning)?
+        .ok_or_else(|| AppError::new(error_codes::DB_GET, None))
+        .and_then(|s| {
+            serde_json::from_value(s.content).map_err(|e| AppError::new(error_codes::UNKNOWN, Some(e.to_string())))
+        })
+}
+
 pub fn get_todays_review_totals(db: &Database) -> Result<TodaysReviewTotals, AppError> {
     throw_known_error(error_codes::DB_GET, || {
-        let learning_settings: LearningSettings = settings_repo::get_settings(db, SettingsName::Learning)?
-            .ok_or_else(|| AppError::new(error_codes::DB_GET, None))
-            .and_then(|s| {
-                serde_json::from_value(s.content).map_err(|e| AppError::new(error_codes::UNKNOWN, Some(e.to_string())))
-            })?;
+        let learning_settings = get_learning_settings(db)?;
 
         let (from, to) = current_learning_day_range(&learning_settings.day_starts_at)?;
         let review_totals = get_review_totals(db, GetReviewTotalsParams { from, to })?;

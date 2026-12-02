@@ -16,5 +16,6 @@ pub mod lessons;
 pub mod optimizer;
 pub mod reviews;
 pub mod settings;
+pub mod statistics;
 pub mod sync;
 pub mod templates;
