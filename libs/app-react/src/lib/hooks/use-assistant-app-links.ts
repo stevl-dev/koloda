@@ -7,6 +7,7 @@ import { useMemo } from "react";
 
 const SCREEN_ROUTES = {
   dashboard: "/dashboard",
+  statistics: "/statistics",
   decks: "/decks",
   algorithms: "/algorithms",
   templates: "/templates",

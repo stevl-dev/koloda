@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as RouteImport } from './routes/_'
 import { Route as IndexRouteImport } from './routes/_.index'
 import { Route as TemplatesRouteImport } from './routes/_.templates'
+import { Route as StatisticsRouteImport } from './routes/_.statistics'
 import { Route as SettingsRouteImport } from './routes/_.settings'
 import { Route as DecksRouteImport } from './routes/_.decks'
 import { Route as DashboardRouteImport } from './routes/_.dashboard'
@@ -38,6 +39,11 @@ const IndexRoute = IndexRouteImport.update({
 const TemplatesRoute = TemplatesRouteImport.update({
   id: '/templates',
   path: '/templates',
+  getParentRoute: () => Route,
+} as any)
+const StatisticsRoute = StatisticsRouteImport.update({
+  id: '/statistics',
+  path: '/statistics',
   getParentRoute: () => Route,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/decks': typeof DecksRouteWithChildren
   '/settings': typeof SettingsRouteWithChildren
+  '/statistics': typeof StatisticsRoute
   '/templates': typeof TemplatesRouteWithChildren
   '/': typeof IndexRoute
   '/algorithms/$algorithmId': typeof AlgorithmsAlgorithmIdRoute
@@ -129,6 +136,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/decks': typeof DecksRouteWithChildren
   '/settings': typeof SettingsRouteWithChildren
+  '/statistics': typeof StatisticsRoute
   '/templates': typeof TemplatesRouteWithChildren
   '/': typeof IndexRoute
   '/algorithms/$algorithmId': typeof AlgorithmsAlgorithmIdRoute
@@ -148,6 +156,7 @@ export interface FileRoutesById {
   '/_/dashboard': typeof DashboardRoute
   '/_/decks': typeof DecksRouteWithChildren
   '/_/settings': typeof SettingsRouteWithChildren
+  '/_/statistics': typeof StatisticsRoute
   '/_/templates': typeof TemplatesRouteWithChildren
   '/_/': typeof IndexRoute
   '/_/algorithms/$algorithmId': typeof AlgorithmsAlgorithmIdRoute
@@ -167,6 +176,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/decks'
     | '/settings'
+    | '/statistics'
     | '/templates'
     | '/'
     | '/algorithms/$algorithmId'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/decks'
     | '/settings'
+    | '/statistics'
     | '/templates'
     | '/'
     | '/algorithms/$algorithmId'
@@ -202,6 +213,7 @@ export interface FileRouteTypes {
     | '/_/dashboard'
     | '/_/decks'
     | '/_/settings'
+    | '/_/statistics'
     | '/_/templates'
     | '/_/'
     | '/_/algorithms/$algorithmId'
@@ -239,6 +251,13 @@ declare module '@tanstack/react-router' {
       path: '/templates'
       fullPath: '/templates'
       preLoaderRoute: typeof TemplatesRouteImport
+      parentRoute: typeof Route
+    }
+    '/_/statistics': {
+      id: '/_/statistics'
+      path: '/statistics'
+      fullPath: '/statistics'
+      preLoaderRoute: typeof StatisticsRouteImport
       parentRoute: typeof Route
     }
     '/_/settings': {
@@ -395,6 +414,7 @@ interface RouteChildren {
   DashboardRoute: typeof DashboardRoute
   DecksRoute: typeof DecksRouteWithChildren
   SettingsRoute: typeof SettingsRouteWithChildren
+  StatisticsRoute: typeof StatisticsRoute
   TemplatesRoute: typeof TemplatesRouteWithChildren
   IndexRoute: typeof IndexRoute
 }
@@ -405,6 +425,7 @@ const RouteChildren: RouteChildren = {
   DashboardRoute: DashboardRoute,
   DecksRoute: DecksRouteWithChildren,
   SettingsRoute: SettingsRouteWithChildren,
+  StatisticsRoute: StatisticsRoute,
   TemplatesRoute: TemplatesRouteWithChildren,
   IndexRoute: IndexRoute,
 }

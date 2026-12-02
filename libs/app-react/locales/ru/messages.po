@@ -54,6 +54,10 @@ msgid "nav.settings"
 msgstr "Настройки"
 
 #: ../../libs/app-react/src/lib/components/app.tsx
+msgid "nav.statistics"
+msgstr "Статистика"
+
+#: ../../libs/app-react/src/lib/components/app.tsx
 msgid "nav.templates"
 msgstr "Шаблоны"
 
@@ -145,6 +149,10 @@ msgstr "Изучение"
 #: ../../libs/app-react/src/lib/routes/_.settings.sync.tsx
 msgid "title.settings.sync"
 msgstr "Настройки синхронизации"
+
+#: ../../libs/app-react/src/lib/routes/_.statistics.tsx
+msgid "title.statistics"
+msgstr "Статистика"
 
 #: ../../libs/app-react/src/lib/routes/_.templates.tsx
 msgid "title.templates"

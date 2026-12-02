@@ -17,6 +17,10 @@ msgstr ""
 msgid "{cardCount, plural, other {delete-deck.message}}"
 msgstr "{cardCount, plural, =0 {Вы уверены, что хотите удалить эту колоду?} one {Вы уверены, что хотите удалить эту колоду и её # карточку с повторениями?} few {Вы уверены, что хотите удалить эту колоду и её # карточки с повторениями?} many {Вы уверены, что хотите удалить эту колоду и её # карточек с повторениями?} other {Вы уверены, что хотите удалить эту колоду и её # карточки с повторениями?}}"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
+msgid "{count, plural, other {statistics.activity.days}}"
+msgstr "{count, plural, one {день} few {дня} many {дней} other {дня}}"
+
 #: ../../libs/srs-react/src/lib/algorithms/delete-algorithm.tsx
 msgid "{deckCount, plural, other {delete-algorithm.used-by-decks}}"
 msgstr "{deckCount, plural, one {# колода использует} few {# колоды используют} many {# колод используют} other {# колоды используют} } этот алгоритм"
@@ -629,6 +633,62 @@ msgstr "Оптимизировать"
 #: ../../libs/srs-react/src/lib/cards/cards-table-cell-preview-card.tsx
 msgid "preview-card.trigger"
 msgstr "Предпросмотр карточки"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
+msgid "statistics.activity.calendar"
+msgstr "Повторения за последний год"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
+msgid "statistics.activity.current-streak"
+msgstr "Текущая серия"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
+msgid "statistics.activity.empty"
+msgstr "Повторений пока нет. Пройдите урок, и здесь появится ваша активность."
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
+msgid "statistics.activity.longest-streak"
+msgstr "Самая длинная серия"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
+msgid "statistics.activity.reviews"
+msgstr "Повторения по дням"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
+msgid "statistics.activity.title"
+msgstr "Активность"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.deck.all"
+msgstr "Все колоды"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.deck.label"
+msgstr "Колода"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.period.all"
+msgstr "Всё время"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.period.label"
+msgstr "Период"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.period.month"
+msgstr "Месяц"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.period.quarter"
+msgstr "3 месяца"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.period.year"
+msgstr "Год"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.title"
+msgstr "Статистика"
 
 #: ../../libs/srs-react/src/lib/templates/template-picker.tsx
 msgid "template-picker.label"

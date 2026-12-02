@@ -39,6 +39,12 @@ export function useAppHotkeys() {
     NAVIGATION_HOTKEY_OPTIONS,
   );
   useAppHotkey(
+    navigation.statistics,
+    () => navigate({ to: "/statistics", viewTransition: isMotionOn }),
+    "navigation",
+    NAVIGATION_HOTKEY_OPTIONS,
+  );
+  useAppHotkey(
     navigation.decks,
     () => navigate({ to: "/decks", viewTransition: isMotionOn }),
     "navigation",

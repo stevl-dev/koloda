@@ -190,7 +190,7 @@ Backlog entries in the area: none.
   Commit: Derive statistics views from per-day aggregates
   Depends on: 3
 
-- [ ] 6. Add the Statistics page with filters and activity
+- [x] 6. Add the Statistics page with filters and activity
   Goal: Ship the page shell and its first section.
   Add the `/statistics` route in `libs/app-react`, the main navigation entry and icon right after Dashboard,
   and `koloda:statistics` in the assistant app links.

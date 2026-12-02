@@ -55,6 +55,7 @@ read those, and stay out of the rest.
 | Card images (insert, formats, where they show) | `docs/specs/MEDIA.md` |
 | Decks (create, edit algorithm/template, delete) | `docs/specs/DECKS.md` |
 | Lessons (overview, today's progress, session, amounts, grading, learn-ahead) | `docs/specs/LESSONS.md` |
+| Statistics (page, filters, charts, the statistics read on both hosts) | `docs/specs/STATISTICS.md` |
 | Templates (fields, layout, locking) | `docs/specs/TEMPLATES.md` |
 | Algorithms / presets | `docs/specs/ALGORITHMS.md` |
 | FSRS optimizer (fitting weights to reviews; `optimizer` modules in `crates/koloda`) | `docs/decisions/FSRS-OPTIMIZER.md`, `docs/specs/ALGORITHMS.md`, `agents/RUST.md` |

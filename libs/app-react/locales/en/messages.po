@@ -54,6 +54,10 @@ msgid "nav.settings"
 msgstr "Settings"
 
 #: ../../libs/app-react/src/lib/components/app.tsx
+msgid "nav.statistics"
+msgstr "Statistics"
+
+#: ../../libs/app-react/src/lib/components/app.tsx
 msgid "nav.templates"
 msgstr "Templates"
 
@@ -145,6 +149,10 @@ msgstr "Learning"
 #: ../../libs/app-react/src/lib/routes/_.settings.sync.tsx
 msgid "title.settings.sync"
 msgstr "Sync settings"
+
+#: ../../libs/app-react/src/lib/routes/_.statistics.tsx
+msgid "title.statistics"
+msgstr "Statistics"
 
 #: ../../libs/app-react/src/lib/routes/_.templates.tsx
 msgid "title.templates"

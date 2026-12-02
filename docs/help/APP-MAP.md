@@ -5,7 +5,7 @@ Each screen names its link target, the text after `koloda:` in a link to it.
 
 ## Navigation
 
-The main navigation lists Dashboard, Decks, Presets, Templates, and Assistant, with Settings at the end.
+The main navigation lists Dashboard, Statistics, Decks, Presets, Templates, and Assistant, with Settings at the end.
 Each of these screens also has a hotkey; see HOTKEYS.md (§Navigation).
 On a narrow window the navigation sits in a drawer.
 
@@ -14,6 +14,13 @@ On a narrow window the navigation sits in a drawer.
 The Dashboard shows each deck's cards ready to study, and what has been studied today.
 Link: `koloda:dashboard`.
 A count starts a lesson; see LESSONS.md.
+
+## Statistics
+
+Statistics shows how studying went over time: reviews per day, a calendar of the last year, and streaks,
+for all decks or one deck.
+Link: `koloda:statistics`.
+See STATISTICS.md.
 
 ## Decks
 

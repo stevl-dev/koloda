@@ -30,7 +30,7 @@ Unit tests live in the app projects (`@koloda/web:test-unit`), not here.
   intercepting `/v1/models` and `/v1/chat/completions`.
   Same-origin base URL (`http://127.0.0.1:4300/v1`) so browser fetch never hits CORS.
   Serves SSE streams, tool calls, held responses, and failures from a FIFO queue per test.
-- Specs: `src/*.spec.ts` — smoke, settings, decks, cards, templates, presets, lessons, hotkeys,
+- Specs: `src/*.spec.ts` — smoke, settings, decks, cards, templates, presets, lessons, statistics, hotkeys,
   AI profiles, and assistant chat.
 
 ### Does NOT own (prevent scope creep)

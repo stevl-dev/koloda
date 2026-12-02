@@ -97,6 +97,7 @@ Each one opens a screen.
 | Action | Default | Screen |
 | --- | --- | --- |
 | Dashboard | `H` | Dashboard |
+| Statistics | `S` | Statistics |
 | Decks | `D` | Decks |
 | Presets | `P` | Algorithm presets |
 | Templates | `T` | Templates |

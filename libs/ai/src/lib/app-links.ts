@@ -2,6 +2,7 @@ import type { MentionKind } from "./mentions";
 
 const APP_LINK_SCREENS = [
   "dashboard",
+  "statistics",
   "decks",
   "algorithms",
   "templates",

@@ -12,7 +12,8 @@ Nothing in `apps/web`, `apps/electron`, or `apps/electron-react` imports it.
 ## How to run
 
 - `nx run @koloda/design-system:serve` — dev server at `localhost:3100`
-- Pages: `/` is the dashboard, `/decks` a deck with its cards, `/algorithms` and `/templates` the editors,
+- Pages: `/` is the dashboard, `/statistics` the statistics, `/decks` a deck with its cards,
+  `/algorithms` and `/templates` the editors,
   `/ai` the assistant, and `/settings` with its `/settings/interface`, `/settings/learning`, and
   `/settings/hotkeys` pages.
   `/charts` shows the `@koloda/ui` charts on sample data; no nav link points at it.
@@ -66,6 +67,7 @@ Nothing in `apps/web`, `apps/electron`, or `apps/electron-react` imports it.
 - Lesson modal: `src/components/lesson-modal.tsx` — replaces the real lesson modal in `Lessons`.
   A table count opens it; it shows the progress header with every dot type and icon.
   Its grades footer copies the srs-react markup, which is not exported, with sample intervals.
+- Statistics: `src/pages/statistics-page.tsx` — the real `Statistics` on the sample statistics.
 - Charts: `src/pages/charts-page.tsx` — each `@koloda/ui` chart on sample data, with English labels.
 - Titlebar: `src/components/titlebar.tsx` — the `@koloda/ui` titlebar plus the theme select.
 

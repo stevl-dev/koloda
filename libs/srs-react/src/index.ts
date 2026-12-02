@@ -11,6 +11,7 @@ export { LessonProgressAmountsView } from "./lib/lessons/lesson-progress-amounts
 export { LessonProgressDotsView } from "./lib/lessons/lesson-progress-dots";
 export type { LessonProgressDot } from "./lib/lessons/lesson-progress-dots";
 export { Lessons } from "./lib/lessons/lessons";
+export { Statistics } from "./lib/statistics/statistics";
 export { AddTemplate } from "./lib/templates/add-template";
 export { Template } from "./lib/templates/template";
 export { TemplatePicker } from "./lib/templates/template-picker";

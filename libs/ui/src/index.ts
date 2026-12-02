@@ -43,6 +43,7 @@ export { PreviewIcon } from "./lib/icons/preview-icon";
 export { RefreshIcon } from "./lib/icons/refresh-icon";
 export { SettingsIcon } from "./lib/icons/settings-icon";
 export { StackIcon } from "./lib/icons/stack-icon";
+export { StatisticsIcon } from "./lib/icons/statistics-icon";
 export { StopIcon } from "./lib/icons/stop-icon";
 export { SuccessIcon } from "./lib/icons/success-icon";
 export { SunIcon } from "./lib/icons/sun-icon";

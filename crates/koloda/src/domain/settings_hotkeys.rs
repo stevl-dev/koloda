@@ -18,7 +18,15 @@ const UI_KEYS: &[&str] = &[
     "toggleColorScheme",
     "toggleLanguage",
 ];
-const NAVIGATION_KEYS: &[&str] = &["dashboard", "decks", "algorithms", "templates", "settings", "ai"];
+const NAVIGATION_KEYS: &[&str] = &[
+    "dashboard",
+    "statistics",
+    "decks",
+    "algorithms",
+    "templates",
+    "settings",
+    "ai",
+];
 const GRADES_KEYS: &[&str] = &["again", "hard", "normal", "easy"];
 const AI_KEYS: &[&str] = &[
     "cancel",

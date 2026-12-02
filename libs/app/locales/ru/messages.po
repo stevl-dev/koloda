@@ -346,6 +346,10 @@ msgid "settings.hotkeys.navigation.settings"
 msgstr "Настройки"
 
 #: ../../libs/app/src/lib/settings-hotkeys.ts
+msgid "settings.hotkeys.navigation.statistics"
+msgstr "Статистика"
+
+#: ../../libs/app/src/lib/settings-hotkeys.ts
 msgid "settings.hotkeys.navigation.templates"
 msgstr "Шаблоны"
 

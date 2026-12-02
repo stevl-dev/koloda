@@ -1,6 +1,15 @@
 import { useHotkeyScope } from "@koloda/core-react";
 import { subscribeToPageUnload, useAssistantEngineHost, useConversationSaveHost } from "@koloda/assistant-react";
-import { AiIcon, AlgorithmsIcon, DecksIcon, HomeIcon, Layout, SettingsIcon, TemplatesIcon } from "@koloda/ui";
+import {
+  AiIcon,
+  AlgorithmsIcon,
+  DecksIcon,
+  HomeIcon,
+  Layout,
+  SettingsIcon,
+  StatisticsIcon,
+  TemplatesIcon,
+} from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
 import type { PropsWithChildren } from "react";
 import { useAppHotkeys } from "../hooks/use-app-hotkeys";
@@ -12,6 +21,7 @@ export const LANDING_ROUTE = "/dashboard";
 
 const appMenu = [
   { to: LANDING_ROUTE, t: msg`nav.home`, icon: HomeIcon },
+  { to: "/statistics", t: msg`nav.statistics`, icon: StatisticsIcon },
   { to: "/decks", t: msg`nav.decks`, icon: DecksIcon },
   { to: "/algorithms", t: msg`nav.algorithms`, icon: AlgorithmsIcon },
   { to: "/templates", t: msg`nav.templates`, icon: TemplatesIcon },

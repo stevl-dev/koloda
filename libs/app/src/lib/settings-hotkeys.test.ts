@@ -49,6 +49,7 @@ describe("settings-hotkeys", () => {
       },
       navigation: {
         dashboard: [],
+        statistics: [],
         decks: [],
         algorithms: [],
         templates: [],

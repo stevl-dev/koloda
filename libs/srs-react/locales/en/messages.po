@@ -17,6 +17,10 @@ msgstr ""
 msgid "{cardCount, plural, other {delete-deck.message}}"
 msgstr "{cardCount, plural, =0 {Are you sure you want to delete this deck?} one {Are you sure you want to delete this deck and its # card with its reviews?} other {Are you sure you want to delete this deck and its # cards with their reviews?}}"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
+msgid "{count, plural, other {statistics.activity.days}}"
+msgstr "{count, plural, one {day} other {days}}"
+
 #: ../../libs/srs-react/src/lib/algorithms/delete-algorithm.tsx
 msgid "{deckCount, plural, other {delete-algorithm.used-by-decks}}"
 msgstr "This preset is used by {deckCount, plural, one {# deck} other {# decks}}."
@@ -629,6 +633,62 @@ msgstr "Optimize"
 #: ../../libs/srs-react/src/lib/cards/cards-table-cell-preview-card.tsx
 msgid "preview-card.trigger"
 msgstr "Preview Card"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
+msgid "statistics.activity.calendar"
+msgstr "Reviews in the last year"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
+msgid "statistics.activity.current-streak"
+msgstr "Current streak"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
+msgid "statistics.activity.empty"
+msgstr "No reviews yet. Study a lesson, and your activity shows here."
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
+msgid "statistics.activity.longest-streak"
+msgstr "Longest streak"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
+msgid "statistics.activity.reviews"
+msgstr "Reviews per day"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
+msgid "statistics.activity.title"
+msgstr "Activity"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.deck.all"
+msgstr "All decks"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.deck.label"
+msgstr "Deck"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.period.all"
+msgstr "All time"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.period.label"
+msgstr "Period"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.period.month"
+msgstr "Month"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.period.quarter"
+msgstr "3 months"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.period.year"
+msgstr "Year"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.title"
+msgstr "Statistics"
 
 #: ../../libs/srs-react/src/lib/templates/template-picker.tsx
 msgid "template-picker.label"

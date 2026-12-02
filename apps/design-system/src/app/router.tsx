@@ -12,6 +12,7 @@ import { SettingsHotkeysPage } from "../pages/settings-hotkeys-page";
 import { SettingsInterfacePage } from "../pages/settings-interface-page";
 import { SettingsLearningPage } from "../pages/settings-learning-page";
 import { SettingsPage } from "../pages/settings-page";
+import { StatisticsPage } from "../pages/statistics-page";
 import { TemplatePage } from "../pages/template-page";
 import { TemplatesPage } from "../pages/templates-page";
 
@@ -52,6 +53,12 @@ const templateRoute = createRoute({
   component: TemplatePage,
 });
 
+const statisticsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/statistics",
+  component: StatisticsPage,
+});
+
 const chartsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/charts", component: ChartsPage });
 
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage });
@@ -82,6 +89,7 @@ export const router = createRouter({
     templatesRoute.addChildren([templateRoute]),
     settingsRoute.addChildren([settingsInterfaceRoute, settingsLearningRoute, settingsHotkeysRoute]),
     assistantRoute,
+    statisticsRoute,
     chartsRoute,
   ]),
   defaultNotFoundComponent: NotFound,

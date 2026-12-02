@@ -6,6 +6,7 @@ import type { Href } from "expo-router";
 // (docs/specs/ASSISTANT-CONVERSATIONS.md §Mobile App).
 const SCREEN_HREFS = {
   dashboard: "/",
+  statistics: null,
   decks: "/decks",
   algorithms: "/more/presets",
   templates: "/more/templates",

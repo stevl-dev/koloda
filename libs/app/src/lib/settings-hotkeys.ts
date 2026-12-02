@@ -29,6 +29,7 @@ export const HOTKEYS_LABELS: HotkeysSettingsGeneric<MessageDescriptor> = {
   },
   navigation: {
     dashboard: msg`settings.hotkeys.navigation.dashboard`,
+    statistics: msg`settings.hotkeys.navigation.statistics`,
     decks: msg`settings.hotkeys.navigation.decks`,
     algorithms: msg`settings.hotkeys.navigation.algorithms`,
     templates: msg`settings.hotkeys.navigation.templates`,
@@ -69,7 +70,7 @@ const hotkeys = {
     "toggleColorScheme",
     "toggleLanguage",
   ],
-  navigation: ["dashboard", "decks", "algorithms", "templates", "settings", "ai"],
+  navigation: ["dashboard", "statistics", "decks", "algorithms", "templates", "settings", "ai"],
   grades: ["again", "hard", "normal", "easy"],
   ai: [
     "cancel",
@@ -228,6 +229,7 @@ export const DEFAULT_HOTKEYS_SETTINGS: HotkeysSettings = hotkeysSettingsValidati
   },
   navigation: {
     dashboard: ["H"],
+    statistics: ["S"],
     decks: ["D"],
     algorithms: ["P"],
     templates: ["T"],
