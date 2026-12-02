@@ -35,7 +35,7 @@ test("shows a graded card as today's activity and a one-day streak", async ({ pa
   await expect(currentStreak).toContainText("day");
 
   // The deck the review was made in keeps the activity when it is chosen.
-  await page.getByRole("button", { name: /Deck/ }).click();
+  await page.getByRole("button", { name: /All decks/ }).click();
   await page.getByRole("option", { name: deckTitle }).click();
   await expect(page.getByRole("button", { name: new RegExp(deckTitle) })).toBeVisible();
   await expect(page.getByRole("img", { name: "Reviews per day" })).toBeVisible();

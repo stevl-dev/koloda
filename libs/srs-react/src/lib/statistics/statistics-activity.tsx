@@ -46,7 +46,6 @@ export function StatisticsActivity({ statistics, period }: StatisticsActivityPro
   }, [days, period, today, bucket, series]);
   const heatmap = useMemo(() => getHeatmapDays(days, today), [days, today]);
   const streaks = getStreaks(days, today);
-  const formatCount = (value: number) => formatNumber(value);
   const dayUnit = (count: number) => _(msg`${plural(count, { other: "statistics.activity.days" })}`);
 
   return (
@@ -72,14 +71,14 @@ export function StatisticsActivity({ statistics, period }: StatisticsActivityPro
             rows={rows}
             series={series}
             formatX={formatBucket}
-            formatValue={formatCount}
+            formatValue={formatNumber}
           />
           <div className="overflow-x-auto">
             <CalendarHeatmap
               ariaLabel={_(msg`statistics.activity.calendar`)}
               days={heatmap}
               formatDate={formatDate}
-              formatValue={formatCount}
+              formatValue={formatNumber}
             />
           </div>
         </>

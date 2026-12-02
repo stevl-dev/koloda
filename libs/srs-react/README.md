@@ -14,6 +14,7 @@ Depends on `@koloda/app`, `@koloda/srs`, `@koloda/core-react`, and `@koloda/ui`.
 
 - Algorithms / templates / decks / cards / lessons: folders under `src/lib/` — CRUD screens,
   pickers, editors, lesson session UI.
+- Statistics: `statistics/` — the Statistics page and its sections.
 - Dashboard widget: `components/learned-today.tsx`.
 
 ### Does NOT own (prevent scope creep)

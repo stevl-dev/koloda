@@ -24,7 +24,6 @@ export function StatisticsForecast({ statistics }: StatisticsForecastProps) {
   }, [forecast, today]);
   const dueToday = rows[0]?.value ?? 0;
   const dueTotal = rows.reduce((sum, { value }) => sum + value, 0);
-  const formatCount = (value: number) => formatNumber(value);
 
   return (
     <StatisticsSection title={_(msg`statistics.forecast.title`)}>
@@ -41,7 +40,7 @@ export function StatisticsForecast({ statistics }: StatisticsForecastProps) {
             rows={rows}
             color="blue"
             formatX={formatBucket}
-            formatValue={formatCount}
+            formatValue={formatNumber}
           />
         </>
       )}

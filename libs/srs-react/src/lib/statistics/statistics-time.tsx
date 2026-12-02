@@ -4,7 +4,7 @@ import type { Statistics, StatisticsPeriod } from "@koloda/srs";
 import { BarChart } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useStatisticsDateFormat } from "./statistics-format";
 import { StatisticsFigure, StatisticsSection } from "./statistics-section";
 
@@ -24,10 +24,13 @@ export function StatisticsTime({ statistics, period }: StatisticsTimeProps) {
     [periodDays, bucket],
   );
   const { total, average } = getTimeSpent(periodDays);
-  const minutes = (value: number) => {
-    const count = formatNumber(value);
-    return _(msg`statistics.time.minutes ${count}`);
-  };
+  const minutes = useCallback(
+    (value: number) => {
+      const count = formatNumber(value);
+      return _(msg`statistics.time.minutes ${count}`);
+    },
+    [_, formatNumber],
+  );
   const seconds = (value: number) => {
     const count = formatNumber(value / 1000, 1);
     return _(msg`statistics.time.seconds ${count}`);

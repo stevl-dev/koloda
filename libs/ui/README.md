@@ -24,6 +24,8 @@ Do not "fix" it by splitting widgets or injecting binders unless a new decision 
 - Form & overlay primitives: `primitives/form/`,
   `primitives/overlay/` — RAC-backed controls, dialogs, popovers, tooltips.
 - Table & misc primitives: `primitives/table/`, tabs, select, search-field, link, dnd, animations.
+- Charts: `primitives/charts/` — thin themed wrappers over `@tanstack/charts`; series paint with the
+  `--fg-chart-*` tokens, and the `chart` utility maps axis text and the tooltip onto tokens.
 - Core helpers: `core/focus.ts`, `core/hotkeys.ts` — focus and keyboard matching.
 - Icons: `icons/` — the `Icon` shell (`icon.tsx`) and one file per icon.
 - Types: `types.ts` — Tailwind Variants prop helpers (`TWVProp`, `TWVProps`).

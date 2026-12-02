@@ -59,7 +59,7 @@ These are the exceptions:
 - Sync proxy: `src/sync-proxy.ts` — `startSyncProxy(targetUrl)` forwards every request and the events socket to the
   server on another loopback port, and holds each image download until `release()`.
   The sync spec's second device joins through it, so its card shows before its image arrives.
-- Specs: `src/*.spec.ts` — smoke, settings, decks, cards, templates, presets, lessons, hotkeys,
+- Specs: `src/*.spec.ts` — smoke, settings, decks, cards, templates, presets, lessons, statistics, hotkeys,
   AI profiles, assistant chat, and sync, with an image that arrives while its card is on screen.
 
 ### Does NOT own (prevent scope creep)
