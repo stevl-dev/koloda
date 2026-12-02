@@ -1,7 +1,7 @@
 # Statistics page
 
-Status: draft
-Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/RUST.md, agents/DEPENDENCIES.md, agents/LAYOUT.md, agents/VERIFY.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, agents/ADD-ASSISTANT-TOOL.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/APP-ROLES.md, docs/specs/LEARNING-SETTINGS.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/ASSISTANT-TOOL-ACTIVITY.md, apps/electron/README.md, apps/electron/IPC.md, libs/native-ipc/README.md, apps/design-system/README.md, apps/web-e2e/README.md, libs/e2e/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md
+Status: ready
+Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/RUST.md, agents/DEPENDENCIES.md, agents/LAYOUT.md, agents/VERIFY.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, agents/ADD-ASSISTANT-TOOL.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/APP-ROLES.md, docs/specs/LEARNING-SETTINGS.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/ASSISTANT-TOOL-ACTIVITY.md, apps/electron/README.md, apps/electron/IPC.md, libs/native-ipc/README.md, apps/design-system/README.md, apps/web-e2e/README.md, libs/e2e/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/ADD-HOTKEY.md, docs/specs/HOTKEYS.md
 Flow: local
 
 ## Intent
@@ -96,8 +96,8 @@ Backlog entries in the area: none.
   Peers React 18 or 19 (repo is on 19.3.0); no install scripts.
   Pulls about 13 `d3-*` modules as regular dependencies.
   Its docs follow unreleased `main`, so item 1 checks the installed types before relying on an option.
-- [ ] Does Statistics get a navigation hotkey like the other main pages (`agents/ADD-HOTKEY.md`)? — open
-- [ ] Where in the navigation: right after Dashboard? — open
+- [x] Does Statistics get a navigation hotkey like the other main pages (`agents/ADD-HOTKEY.md`)? — yes.
+- [x] Where in the navigation? — right after Dashboard.
 
 ## Plan
 
@@ -181,8 +181,9 @@ Backlog entries in the area: none.
 
 - [ ] 6. Add the Statistics page with filters and activity
   Goal: Ship the page shell and its first section.
-  Add the `/statistics` route in `libs/app-react`, the main navigation entry and icon, and `koloda:statistics`
-  in the assistant app links.
+  Add the `/statistics` route in `libs/app-react`, the main navigation entry and icon right after Dashboard,
+  and `koloda:statistics` in the assistant app links.
+  Add a navigation hotkey for it like the other main pages (`agents/ADD-HOTKEY.md`, `docs/specs/HOTKEYS.md`).
   The page has the deck filter and period filter, and the Activity section: stacked bars, heatmap, streaks.
   It shows an empty state when there are no reviews.
   Write `docs/specs/STATISTICS.md` (Scope, What it is, Core model, Filters, Activity, the shared rules from this
