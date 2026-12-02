@@ -112,6 +112,20 @@ export {
 } from "./lib/reviews";
 export type { GetReviewTotalsProps, GetReviewsData, InsertReviewData, Review, TodaysReviewTotals } from "./lib/reviews";
 export {
+  FORECAST_DAYS,
+  forecastByLearningDay,
+  groupReviewsByLearningDay,
+  MATURE_INTERVAL_DAYS,
+} from "./lib/statistics";
+export type {
+  GetStatisticsData,
+  Statistics,
+  StatisticsCards,
+  StatisticsDay,
+  StatisticsForecastDay,
+  StatisticsReview,
+} from "./lib/statistics";
+export {
   DEFAULT_TEMPLATE,
   DEFAULT_TEMPLATE_FIELD,
   TEMPLATE_FIELD_TYPES_MESSAGES,

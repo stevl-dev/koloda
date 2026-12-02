@@ -35,5 +35,48 @@
       "01900000-0000-7000-8000-000000000001": { "text": "question" },
       "01900000-0000-7000-8000-000000000002": { "text": "answer" }
     }
+  },
+  "settings": {
+    "name": "learning",
+    "content": {
+      "defaults": {
+        "algorithm": "01900000-0000-7000-8000-000000000001",
+        "template": "01900000-0000-7000-8000-000000000002"
+      },
+      "dailyLimits": {
+        "total": 100,
+        "untouched": { "value": 20, "counts": true },
+        "learn": { "value": 100, "counts": true },
+        "review": { "value": 100, "counts": true }
+      },
+      "dayStartsAt": "04:00",
+      "learnAheadLimit": [4, 0]
+    }
+  },
+  "review": {
+    "rating": 3,
+    "state": 2,
+    "dueAt": 1700000000000,
+    "lastReviewedAt": null,
+    "reviewedAt": 1700000000000,
+    "stability": 10,
+    "stabilityFast": 10,
+    "difficulty": 5,
+    "scheduledDays": 10,
+    "learningSteps": 0,
+    "time": 1000,
+    "isIgnored": false,
+    "card": {
+      "state": 2,
+      "dueAt": 4000000000000,
+      "stability": 10,
+      "stabilityFast": 10,
+      "difficulty": 5,
+      "scheduledDays": 10,
+      "learningSteps": 0,
+      "reps": 1,
+      "lapses": 0,
+      "lastReviewedAt": 1700000000000
+    }
   }
 }

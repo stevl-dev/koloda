@@ -1,0 +1,144 @@
+import { Rating, State } from "ts-fsrs";
+import { getLearningDayRangeAt } from "./reviews";
+
+// Statistics aggregates over the review log and card scheduling — mirrors Rust `domain/statistics.rs`.
+// A review belongs to the learning day of its `createdAt`, as today's review totals count it
+// (LEARNING-SETTINGS.md §Learning Day), so the statistics' today equals the Dashboard's.
+// A learning day is named by the local calendar date its window starts on.
+
+export const MATURE_INTERVAL_DAYS = 21;
+export const FORECAST_DAYS = 30;
+
+export type GetStatisticsData = { deckId?: string };
+
+/** The review columns statistics read; `state` is the card's state before the grade. */
+export type StatisticsReview = {
+  createdAt: number;
+  state: number;
+  rating: number;
+  time: number;
+};
+
+export type StatisticsDay = {
+  /** Local calendar date the learning day starts on, `YYYY-MM-DD`. */
+  date: string;
+  new: number;
+  learning: number;
+  relearning: number;
+  review: number;
+  again: number;
+  hard: number;
+  good: number;
+  easy: number;
+  /** Reviews of cards in review state graded Again; retention counts the other review-state reviews as recalled. */
+  reviewAgain: number;
+  /** Summed time spent, in milliseconds. */
+  time: number;
+};
+
+export type StatisticsCards = {
+  new: number;
+  learning: number;
+  relearning: number;
+  review: number;
+  young: number;
+  mature: number;
+};
+
+export type StatisticsForecastDay = { date: string; count: number };
+
+export type Statistics = {
+  /** Learning days with at least one review, oldest first, over all time. */
+  days: StatisticsDay[];
+  cards: StatisticsCards;
+  /** Learning days with cards coming due, from today over `FORECAST_DAYS` days; overdue cards count toward today. */
+  forecast: StatisticsForecastDay[];
+  /** The selected deck's preset retention, in percent; null for all decks. */
+  desiredRetention: number | null;
+};
+
+type LearningDay = { date: string; from: number; to: number };
+
+function learningDayAt(instant: number, dayStartsAt: string): LearningDay {
+  const range = getLearningDayRangeAt(new Date(instant), dayStartsAt);
+  const from = new Date(range.from);
+  const date = [
+    String(from.getFullYear()).padStart(4, "0"),
+    String(from.getMonth() + 1).padStart(2, "0"),
+    String(from.getDate()).padStart(2, "0"),
+  ].join("-");
+  return { date, from: from.getTime(), to: new Date(range.to).getTime() };
+}
+
+function emptyDay(date: string): StatisticsDay {
+  return {
+    date,
+    new: 0,
+    learning: 0,
+    relearning: 0,
+    review: 0,
+    again: 0,
+    hard: 0,
+    good: 0,
+    easy: 0,
+    reviewAgain: 0,
+    time: 0,
+  };
+}
+
+const STATE_KEYS: Partial<Record<number, "new" | "learning" | "relearning" | "review">> = {
+  [State.New]: "new",
+  [State.Learning]: "learning",
+  [State.Relearning]: "relearning",
+  [State.Review]: "review",
+};
+
+const RATING_KEYS: Partial<Record<number, "again" | "hard" | "good" | "easy">> = {
+  [Rating.Again]: "again",
+  [Rating.Hard]: "hard",
+  [Rating.Good]: "good",
+  [Rating.Easy]: "easy",
+};
+
+/** Groups reviews by learning day. `reviews` must be ordered by `createdAt`. */
+export function groupReviewsByLearningDay(reviews: readonly StatisticsReview[], dayStartsAt: string) {
+  const days: StatisticsDay[] = [];
+  let current: LearningDay | undefined;
+  let day = emptyDay("");
+
+  for (const review of reviews) {
+    // WHY: one window lookup per learning day, not per review; the window is exact across DST.
+    if (!current || review.createdAt < current.from || review.createdAt >= current.to) {
+      current = learningDayAt(review.createdAt, dayStartsAt);
+      day = emptyDay(current.date);
+      days.push(day);
+    }
+
+    const stateKey = STATE_KEYS[review.state];
+    if (stateKey) day[stateKey] += 1;
+    const ratingKey = RATING_KEYS[review.rating];
+    if (ratingKey) day[ratingKey] += 1;
+    if (review.state === State.Review && review.rating === Rating.Again) day.reviewAgain += 1;
+    day.time += review.time;
+  }
+
+  return days;
+}
+
+/** Counts due cards per learning day for `FORECAST_DAYS` days from `now`. Overdue cards count toward today. */
+export function forecastByLearningDay(dueAts: readonly number[], now: Date, dayStartsAt: string) {
+  const windows: LearningDay[] = [];
+  let day = learningDayAt(now.getTime(), dayStartsAt);
+  for (let index = 0; index < FORECAST_DAYS; index++) {
+    windows.push(day);
+    day = learningDayAt(day.to, dayStartsAt);
+  }
+
+  const counts = windows.map(() => 0);
+  for (const dueAt of dueAts) {
+    const index = windows.findIndex((window) => dueAt < window.to);
+    if (index !== -1) counts[index] += 1;
+  }
+
+  return windows.map((window, index) => ({ date: window.date, count: counts[index] })).filter(({ count }) => count > 0);
+}

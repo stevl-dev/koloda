@@ -3,12 +3,22 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isAppError } from "@koloda/app";
 import type { SetConversationData } from "@koloda/app";
-import type { InsertAlgorithmData, InsertCardData, InsertDeckData, InsertTemplateData } from "@koloda/srs";
+import type { SetSettingsData } from "@koloda/settings";
+import type {
+  InsertAlgorithmData,
+  InsertCardData,
+  InsertDeckData,
+  InsertReviewData,
+  InsertTemplateData,
+  UpdateCardProgress,
+} from "@koloda/srs";
 import { addAlgorithm } from "../lib/algorithms";
 import { addCard } from "../lib/cards";
 import { setConversation } from "../lib/conversations";
 import type { DB } from "../lib/db";
 import { addDeck } from "../lib/decks";
+import { submitLessonResult } from "../lib/lessons";
+import { setSettings } from "../lib/settings";
 import { addTemplate } from "../lib/templates";
 
 // Reader, seeder, and matcher for the repository cases `cargo test` also runs.
@@ -128,7 +138,20 @@ const SEEDERS: Record<string, { table: string; add: (db: DB, data: never) => Pro
   deck: { table: "decks", add: (db, data: InsertDeckData) => addDeck(db, data) },
   card: { table: "cards", add: (db, data: InsertCardData) => addCard(db, data) },
   conversation: { table: "conversations", add: (db, data: SetConversationData) => setConversation(db, data) },
+  settings: {
+    table: "settings",
+    add: async (db, data: SetSettingsData<"learning">) => ({ id: String((await setSettings(db, data)).id) }),
+  },
+  review: { table: "reviews", add: addReview },
 };
+
+// WHY: a review is written only with its card's new scheduling, so the step's `card` is that scheduling,
+// and the submit stamps no id back; the newest row for the card is the one just added.
+async function addReview(db: DB, { card, ...review }: InsertReviewData & { card: Omit<UpdateCardProgress, "id"> }) {
+  await submitLessonResult(db, { card: { ...card, id: review.cardId }, review });
+  const row = await db.get("SELECT id FROM reviews WHERE card_id = ? ORDER BY rowid DESC LIMIT 1", [review.cardId]);
+  return { id: String(row?.id) };
+}
 
 export async function seed(db: DB, repoCase: RepoCase): Promise<Names> {
   const defaults = readJson<Record<string, JsonObject>>(DEFAULTS_FILE);

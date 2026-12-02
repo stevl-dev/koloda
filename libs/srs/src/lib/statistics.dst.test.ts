@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { FORECAST_DAYS, forecastByLearningDay, groupReviewsByLearningDay } from "./statistics";
+import type { StatisticsReview } from "./statistics";
+
+// Twin of Rust `tests/domain/statistics_tests.rs`, in the same America/New_York time zone.
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+function review(at: Date, state = 2, rating = 3): StatisticsReview {
+  return { createdAt: at.getTime(), state, rating, time: 1000 };
+}
+
+function dates(reviews: StatisticsReview[], dayStartsAt: string) {
+  return groupReviewsByLearningDay(reviews, dayStartsAt).map(({ date }) => date);
+}
+
+describe("statistics learning days", () => {
+  it("runs in America/New_York", () => {
+    expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe("America/New_York");
+  });
+
+  it("puts a review before the boundary on the previous learning day", () => {
+    const reviews = [review(new Date(2024, 0, 2, 4, 29)), review(new Date(2024, 0, 2, 4, 30))];
+
+    expect(dates(reviews, "04:30")).toEqual(["2024-01-01", "2024-01-02"]);
+  });
+
+  it("keeps one learning day across midnight", () => {
+    const reviews = [review(new Date(2024, 0, 1, 23, 0)), review(new Date(2024, 0, 2, 1, 0))];
+
+    expect(dates(reviews, "04:00")).toEqual(["2024-01-01"]);
+  });
+
+  it("keeps a learning day across the daylight-saving change", () => {
+    // America/New_York springs forward on 2024-03-10 at 02:00, so that learning day lasts 23 hours.
+    const reviews = [
+      review(new Date(2024, 2, 10, 4, 0)),
+      review(new Date(2024, 2, 11, 3, 59)),
+      review(new Date(2024, 2, 11, 4, 0)),
+    ];
+
+    expect(dates(reviews, "04:00")).toEqual(["2024-03-10", "2024-03-11"]);
+  });
+
+  it("counts a day's states, ratings, review lapses, and time", () => {
+    const at = new Date(2024, 0, 2, 12, 0);
+    const reviews = [review(at, 0, 3), review(at, 1, 1), review(at, 3, 2), review(at, 2, 1), review(at, 2, 4)];
+
+    expect(groupReviewsByLearningDay(reviews, "00:00")).toEqual([
+      {
+        date: "2024-01-02",
+        new: 1,
+        learning: 1,
+        relearning: 1,
+        review: 2,
+        again: 2,
+        hard: 1,
+        good: 1,
+        easy: 1,
+        reviewAgain: 1,
+        time: 5000,
+      },
+    ]);
+  });
+
+  it("gives no days for no reviews", () => {
+    expect(dates([], "04:00")).toEqual([]);
+  });
+});
+
+describe("statistics forecast", () => {
+  it("counts overdue cards toward today", () => {
+    const now = new Date(2024, 0, 2, 12, 0);
+    const dueAts = [
+      now.getTime() - 10 * DAY_MS,
+      now.getTime() + HOUR_MS,
+      new Date(2024, 0, 3, 3, 59).getTime(),
+      new Date(2024, 0, 3, 4, 0).getTime(),
+    ];
+
+    expect(forecastByLearningDay(dueAts, now, "04:00")).toEqual([
+      { date: "2024-01-02", count: 3 },
+      { date: "2024-01-03", count: 1 },
+    ]);
+  });
+
+  it("leaves out cards due after its last day", () => {
+    const now = new Date(2024, 0, 2, 12, 0);
+    const lastDayEnd = new Date(2024, 0, 2, 4, 0).getTime() + FORECAST_DAYS * DAY_MS;
+
+    expect(forecastByLearningDay([lastDayEnd - 1, lastDayEnd], now, "04:00")).toEqual([
+      { date: "2024-01-31", count: 1 },
+    ]);
+  });
+});

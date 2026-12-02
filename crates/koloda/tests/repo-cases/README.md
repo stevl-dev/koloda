@@ -25,8 +25,11 @@ A case is `{ "name", "seed", "input", "expect" }`, and runs on a fresh, migrated
 
 A step is `{ "add": "<kind>", "as": "<name>", ... }`.
 
-- The kinds are `algorithm`, `template`, `deck`, `card`, and `conversation`.
+- The kinds are `algorithm`, `template`, `deck`, `card`, `conversation`, `settings`, and `review`.
   A conversation step gives its own `id`, as the save call does; the others' ids are generated.
+- A `settings` step goes through the settings write; its `name` picks the row.
+- A `review` step goes through the lesson result submit, the one review write.
+  Its `card` field is the scheduling that submit gives the card; the default leaves the card in review, due far ahead.
 - The step's other fields are merged over the kind's payload in `defaults.json`, and the result is the add call's data.
   So a step lists only what the case is about.
 - `as` names the row, so the case can refer to it.

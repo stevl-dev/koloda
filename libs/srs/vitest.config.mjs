@@ -19,9 +19,9 @@ export default defineConfig({
     isolate: false,
     maxWorkers: 2,
     environment: "node",
-    // WHY: reviews.dst.test.ts needs a process that starts in America/New_York.
-    // Threads share this process's ICU timezone, so that file runs from vitest.dst.config.mjs.
-    include: ["libs/srs/src/**/*.test.ts", "!libs/srs/src/lib/reviews.dst.test.ts"],
+    // WHY: the *.dst.test.ts files need a process that starts in America/New_York.
+    // Threads share this process's ICU timezone, so those files run from vitest.dst.config.mjs.
+    include: ["libs/srs/src/**/*.test.ts", "!libs/srs/src/**/*.dst.test.ts"],
     setupFiles: [resolve(__dirname, "src/test-setup.ts")],
   },
 });

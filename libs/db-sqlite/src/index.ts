@@ -32,6 +32,7 @@ export { getLessonData, getLessons, submitLessonResult } from "./lib/lessons";
 export { applyPendingMigrations, ensureMigrationsTable, getStatus } from "./lib/migrate";
 export { getReviews, getTodaysReviewTotals } from "./lib/reviews";
 export { getSettings, patchSettings, setSettings } from "./lib/settings";
+export { getStatistics } from "./lib/statistics";
 export {
   addTemplate,
   cloneTemplate,

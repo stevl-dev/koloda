@@ -3,9 +3,11 @@
 
 use koloda::app::db::Database;
 use koloda::app::error::AppError;
-use koloda::repo::{algorithms, cards, conversations, decks, lessons, templates};
+use koloda::domain::settings::SettingsName;
+use koloda::domain::statistics::GetStatisticsData;
+use koloda::repo::{algorithms, cards, conversations, decks, lessons, settings, statistics, templates};
 use rusqlite::types::Value as SqlValue;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::common::repo_cases::{
@@ -74,6 +76,10 @@ fn call(db: &Database, operation: &str, input: &Value) -> Option<Result<Value, A
         ))),
         "getConversations" => Some(json(conversations::get_conversations(db))),
         "getConversation" => Some(json(conversations::get_conversation(db, str_field(input, "id")))),
+        "getStatistics" => Some(json(statistics::get_statistics(
+            db,
+            require_ok(parse::<GetStatisticsData>(input.clone()), "input"),
+        ))),
         "getTemplates" => Some(json(templates::get_templates(db))),
         "getTemplate" => Some(json(templates::get_template(db, str_field(input, "id")))),
         _ => None,
@@ -164,8 +170,49 @@ fn add(db: &Database, kind: &str, data: Value) -> Option<(&'static str, Result<S
                     .map_err(code)
             }),
         )),
+        "settings" => Some((
+            "settings",
+            parse::<SettingsSeed>(data).and_then(|seed| {
+                settings::set_settings(db, seed.name, seed.content)
+                    .map(|row| row.id.to_string())
+                    .map_err(code)
+            }),
+        )),
+        "review" => Some(("reviews", add_review(db, data))),
         _ => None,
     }
+}
+
+#[derive(Deserialize)]
+struct SettingsSeed {
+    name: SettingsName,
+    content: Value,
+}
+
+#[derive(Deserialize)]
+struct ReviewSeed {
+    card: Map<String, Value>,
+    #[serde(flatten)]
+    review: Map<String, Value>,
+}
+
+// WHY: a review is written only with its card's new scheduling, so the step's `card` is that scheduling,
+// and the submit stamps no id back; the newest row for the card is the one just added.
+fn add_review(db: &Database, data: Value) -> Result<String, String> {
+    let ReviewSeed { mut card, review } = parse(data)?;
+    let card_id = review.get("cardId").cloned().unwrap_or(Value::Null);
+    card.insert("id".into(), card_id.clone());
+    let result = parse(serde_json::json!({ "card": card, "review": review }))?;
+    lessons::submit_lesson_result(db, result).map_err(|error| error.code)?;
+    db.with_conn(|conn| {
+        conn.query_row(
+            "SELECT id FROM reviews WHERE card_id = ?1 ORDER BY rowid DESC LIMIT 1",
+            [card_id.as_str()],
+            |row| row.get(0),
+        )
+        .map_err(AppError::from)
+    })
+    .map_err(|error| error.code)
 }
 
 fn parse<T: serde::de::DeserializeOwned>(data: Value) -> Result<T, String> {

@@ -18,7 +18,7 @@ export default defineConfig({
     pool: "forks",
     maxWorkers: 1,
     environment: "node",
-    include: ["libs/srs/src/lib/reviews.dst.test.ts"],
+    include: ["libs/srs/src/**/*.dst.test.ts"],
     setupFiles: [resolve(__dirname, "src/test-setup.ts")],
     env: {
       TZ: "America/New_York",

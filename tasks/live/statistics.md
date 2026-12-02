@@ -142,7 +142,7 @@ Backlog entries in the area: none.
   Commit: Read statistics aggregates in the koloda crate
   Depends on: none
 
-- [ ] 3. Mirror statistics aggregates in db-sqlite
+- [x] 3. Mirror statistics aggregates in db-sqlite
   Goal: Add the web host read with the same result as item 2, and pin both hosts with shared cases.
   Add the result's Zod schema and TS type to `libs/srs` (mirroring the Rust domain types per
   `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`), and the learning-day grouping and forecast beside

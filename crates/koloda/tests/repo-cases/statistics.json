@@ -1,0 +1,212 @@
+[
+  {
+    "operation": "getStatistics",
+    "cases": [
+      { "name": "fails with db.get without learning settings", "input": {}, "expect": { "code": "db.get" } },
+      {
+        "name": "is empty for an empty collection",
+        "seed": [{ "add": "settings" }],
+        "input": {},
+        "expect": {
+          "returns": {
+            "days": [],
+            "cards": { "new": 0, "learning": 0, "relearning": 0, "review": 0, "young": 0, "mature": 0 },
+            "forecast": [],
+            "desiredRetention": null
+          }
+        }
+      },
+      {
+        "name": "counts a day's reviews by recorded state and by rating",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "deck", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "card", "as": "card", "deckId": "@deck", "templateId": "@template" },
+          { "add": "review", "cardId": "@card", "state": 0, "rating": 3 },
+          { "add": "review", "cardId": "@card", "state": 1, "rating": 1 },
+          { "add": "review", "cardId": "@card", "state": 3, "rating": 2 },
+          { "add": "review", "cardId": "@card", "state": 2, "rating": 1 },
+          { "add": "review", "cardId": "@card", "state": 2, "rating": 4, "time": 2500 }
+        ],
+        "input": {},
+        "expect": {
+          "returns": {
+            "days": [
+              {
+                "new": 1,
+                "learning": 1,
+                "relearning": 1,
+                "review": 2,
+                "again": 2,
+                "hard": 1,
+                "good": 1,
+                "easy": 1,
+                "reviewAgain": 1,
+                "time": 6500
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "leaves out ignored reviews",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "deck", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "card", "as": "card", "deckId": "@deck", "templateId": "@template" },
+          { "add": "review", "cardId": "@card", "isIgnored": true },
+          { "add": "review", "cardId": "@card", "rating": 1 }
+        ],
+        "input": {},
+        "expect": { "returns": { "days": [{ "review": 1, "again": 1, "good": 0 }] } }
+      },
+      {
+        "name": "puts reviews two days apart on two days",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "deck", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "card", "as": "card", "deckId": "@deck", "templateId": "@template" },
+          { "add": "review", "cardId": "@card", "createdAt": 1700000000000 },
+          { "add": "review", "cardId": "@card", "createdAt": 1700172800000 }
+        ],
+        "input": {},
+        "expect": { "returns": { "days": [{ "review": 1 }, { "review": 1 }] } }
+      },
+      {
+        "name": "reads one deck's reviews and cards",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "first", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "deck", "as": "second", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "card", "as": "one", "deckId": "@first", "templateId": "@template" },
+          { "add": "card", "as": "two", "deckId": "@second", "templateId": "@template" },
+          { "add": "card", "as": "three", "deckId": "@second", "templateId": "@template" },
+          { "add": "review", "cardId": "@one" },
+          { "add": "review", "cardId": "@two" },
+          { "add": "review", "cardId": "@two" }
+        ],
+        "input": { "deckId": "@first" },
+        "expect": { "returns": { "days": [{ "review": 1 }], "cards": { "new": 0, "review": 1 } } }
+      },
+      {
+        "name": "counts cards by state and splits review cards at 21 days",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "deck", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "card", "as": "new", "deckId": "@deck", "templateId": "@template" },
+          {
+            "add": "card",
+            "as": "learning",
+            "deckId": "@deck",
+            "templateId": "@template",
+            "state": 1,
+            "scheduledDays": 0
+          },
+          {
+            "add": "card",
+            "as": "relearning",
+            "deckId": "@deck",
+            "templateId": "@template",
+            "state": 3,
+            "scheduledDays": 0
+          },
+          {
+            "add": "card",
+            "as": "young",
+            "deckId": "@deck",
+            "templateId": "@template",
+            "state": 2,
+            "scheduledDays": 20.5
+          },
+          {
+            "add": "card",
+            "as": "mature",
+            "deckId": "@deck",
+            "templateId": "@template",
+            "state": 2,
+            "scheduledDays": 21
+          }
+        ],
+        "input": {},
+        "expect": {
+          "returns": { "cards": { "new": 1, "learning": 1, "relearning": 1, "review": 2, "young": 1, "mature": 1 } }
+        }
+      },
+      {
+        "name": "forecasts overdue cards for today and leaves out new and later cards",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "deck", "algorithmId": "@algorithm", "templateId": "@template" },
+          {
+            "add": "card",
+            "as": "overdue-review",
+            "deckId": "@deck",
+            "templateId": "@template",
+            "state": 2,
+            "dueAt": 1600000000000
+          },
+          {
+            "add": "card",
+            "as": "overdue-learning",
+            "deckId": "@deck",
+            "templateId": "@template",
+            "state": 1,
+            "dueAt": 1600000000000
+          },
+          {
+            "add": "card",
+            "as": "new",
+            "deckId": "@deck",
+            "templateId": "@template",
+            "state": 0,
+            "dueAt": 1600000000000
+          },
+          {
+            "add": "card",
+            "as": "later",
+            "deckId": "@deck",
+            "templateId": "@template",
+            "state": 2,
+            "dueAt": 4000000000000
+          }
+        ],
+        "input": {},
+        "expect": { "returns": { "forecast": [{ "count": 2 }] } }
+      },
+      {
+        "name": "gives one deck's desired retention",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "deck", "algorithmId": "@algorithm", "templateId": "@template" }
+        ],
+        "input": { "deckId": "@deck" },
+        "expect": { "returns": { "desiredRetention": 90 } }
+      },
+      {
+        "name": "gives no desired retention for all decks",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "deck", "algorithmId": "@algorithm", "templateId": "@template" }
+        ],
+        "input": {},
+        "expect": { "returns": { "desiredRetention": null } }
+      }
+    ]
+  }
+]
