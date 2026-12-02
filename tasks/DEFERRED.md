@@ -81,6 +81,8 @@ Entries are grouped under one heading per package directory.
   Metro bundle passed there.
   No profile's models have loaded under Hermes yet; `mobile-ai-chat` planned that as a gate, and
   `mobile-assistant-chat` deferred it with the rest (its question 1).
+  At `f4e9c431`, `statistics` gave the façade `get_statistics` for the assistant's `get_statistics` tool and
+  regenerated the bindings; no native build has run since, and no check covers the tool on the phone.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
@@ -109,6 +111,7 @@ Entries are grouped under one heading per package directory.
   At `22ae7cd1`, `mobile-ai-chat` copied the five AI profile calls into `lib.rs`.
   At `7fcd9b77`, `mobile-assistant-chat` copied the four conversation calls into `lib.rs`.
   At `a4996681`, `mobile-assistant-tools` copied `get_card_counts`, `get_deck`, and `add_cards` into `lib.rs`.
+  At `f4e9c431`, `statistics` copied `get_statistics` into `lib.rs`.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`, question 5
   Deferred because: it is the same question as the Repository needs-decision entry on the desktop command path.

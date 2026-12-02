@@ -1,6 +1,6 @@
 # Statistics page
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/RUST.md, agents/DEPENDENCIES.md, agents/LAYOUT.md, agents/VERIFY.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, agents/ADD-ASSISTANT-TOOL.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/APP-ROLES.md, docs/specs/LEARNING-SETTINGS.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/ASSISTANT-TOOL-ACTIVITY.md, apps/electron/README.md, apps/electron/IPC.md, libs/native-ipc/README.md, apps/design-system/README.md, apps/web-e2e/README.md, libs/e2e/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/ADD-HOTKEY.md, docs/specs/HOTKEYS.md
 Flow: local
 
@@ -243,8 +243,30 @@ Backlog entries in the area: none.
 
 ## Outcome
 
-<what shipped>
+A Statistics page, right after the Dashboard in the main navigation, on desktop and in the web demo.
+It has a deck filter and a period filter, and five sections: activity (stacked bars, a year calendar, streaks),
+retention (true retention, the deck preset's desired retention, grades), a 30-day forecast,
+the collection by state with young and mature cards, and time spent.
+A navigation hotkey (`S` by default) and the `koloda:statistics` link open it.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+Both hosts read one aggregate, `get_statistics` in `crates/koloda` and `getStatistics` in `@koloda/db-sqlite`,
+grouped into learning days by `created_at`, so today's figures match the Dashboard's.
+Both return `today`, the learning day now falls in.
+Shared cases in `crates/koloda/tests/repo-cases/statistics.json` pin both hosts; the seeder gained `settings` and
+`review` kinds.
+The views (periods, rollups, retention, streaks, the assistant's summary) are pure TS in `@koloda/srs`;
+`@koloda/srs/statistics-views` exposes them with no runtime imports for the desktop main process.
+
+Charts use `@tanstack/charts` 1.5.0 through three themed wrappers in `@koloda/ui`, with chart tokens in both
+schemes and a `chart` utility for axis text and the tooltip.
+The design-system app shows the wrappers at `/charts` and the real page at `/statistics`.
+
+The assistant's `get_statistics` read tool returns the period's summed figures on desktop, web, and mobile.
+On mobile only the tool ships, through a new façade call; the phone has no Statistics page.
+
+Not run: the web and desktop e2e specs (they typecheck), the design-system look in each theme, and any native mobile
+build; the mobile build is in `tasks/DEFERRED.md`.
+
+Spec: docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/ASSISTANT-SETTINGS.md, docs/specs/ASSISTANT-TOOL-ACTIVITY.md, docs/specs/HOTKEYS.md, docs/specs/STATISTICS.md
+Review: blocking 2 (apps/web-e2e/README.md §Where it sits, the two spec sets mirror each other; tasks/archive/statistics.md item 4 Done when, a test `Queries` stub missed the new query and failed CI), nit 2
+Change rounds: 0
