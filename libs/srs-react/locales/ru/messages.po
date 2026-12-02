@@ -658,6 +658,18 @@ msgstr "Повторения по дням"
 msgid "statistics.activity.title"
 msgstr "Активность"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-collection.tsx
+msgid "statistics.collection.mature"
+msgstr "Зрелые"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-collection.tsx
+msgid "statistics.collection.title"
+msgstr "Коллекция"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-collection.tsx
+msgid "statistics.collection.young"
+msgstr "Молодые"
+
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.deck.all"
 msgstr "Все колоды"
@@ -665,6 +677,26 @@ msgstr "Все колоды"
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.deck.label"
 msgstr "Колода"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
+msgid "statistics.forecast.chart"
+msgstr "Карточки к повторению по дням"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
+msgid "statistics.forecast.empty"
+msgstr "В ближайшие 30 дней повторять нечего."
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
+msgid "statistics.forecast.title"
+msgstr "Прогноз"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
+msgid "statistics.forecast.today"
+msgstr "Сегодня"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
+msgid "statistics.forecast.total"
+msgstr "За 30 дней"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.period.all"
@@ -685,6 +717,46 @@ msgstr "3 месяца"
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.period.year"
 msgstr "Год"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
+msgid "statistics.retention.desired"
+msgstr "Желаемое запоминание"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
+msgid "statistics.retention.reviewed"
+msgstr "Оценено карточек на повторении"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
+msgid "statistics.retention.title"
+msgstr "Запоминание"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
+msgid "statistics.retention.true"
+msgstr "Фактическое запоминание"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
+msgid "statistics.time.average"
+msgstr "В среднем на карточку"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
+msgid "statistics.time.chart"
+msgstr "Минуты по дням"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
+msgid "statistics.time.minutes {count}"
+msgstr "{count} мин"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
+msgid "statistics.time.seconds {count}"
+msgstr "{count} с"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
+msgid "statistics.time.title"
+msgstr "Время"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
+msgid "statistics.time.total"
+msgstr "Всего"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.title"

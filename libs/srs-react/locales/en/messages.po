@@ -658,6 +658,18 @@ msgstr "Reviews per day"
 msgid "statistics.activity.title"
 msgstr "Activity"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-collection.tsx
+msgid "statistics.collection.mature"
+msgstr "Mature"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-collection.tsx
+msgid "statistics.collection.title"
+msgstr "Collection"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-collection.tsx
+msgid "statistics.collection.young"
+msgstr "Young"
+
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.deck.all"
 msgstr "All decks"
@@ -665,6 +677,26 @@ msgstr "All decks"
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.deck.label"
 msgstr "Deck"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
+msgid "statistics.forecast.chart"
+msgstr "Cards due per day"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
+msgid "statistics.forecast.empty"
+msgstr "No cards come due in the next 30 days."
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
+msgid "statistics.forecast.title"
+msgstr "Forecast"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
+msgid "statistics.forecast.today"
+msgstr "Due today"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
+msgid "statistics.forecast.total"
+msgstr "Due in 30 days"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.period.all"
@@ -685,6 +717,46 @@ msgstr "3 months"
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.period.year"
 msgstr "Year"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
+msgid "statistics.retention.desired"
+msgstr "Desired retention"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
+msgid "statistics.retention.reviewed"
+msgstr "Review cards graded"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
+msgid "statistics.retention.title"
+msgstr "Retention"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
+msgid "statistics.retention.true"
+msgstr "True retention"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
+msgid "statistics.time.average"
+msgstr "Average per card"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
+msgid "statistics.time.chart"
+msgstr "Minutes per day"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
+msgid "statistics.time.minutes {count}"
+msgstr "{count} min"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
+msgid "statistics.time.seconds {count}"
+msgstr "{count} s"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
+msgid "statistics.time.title"
+msgstr "Time"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
+msgid "statistics.time.total"
+msgstr "Total"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.title"

@@ -2,7 +2,8 @@
 
 ## Scope
 
-Covers the Statistics page: its filters, how reviews are counted into learning days, and the activity it shows.
+Covers the Statistics page: its filters, how reviews are counted into learning days, and its sections:
+activity, retention, forecast, collection, and time.
 Does not cover today's progress on the Dashboard; that is LESSONS.md (§Today's Progress).
 Does not define the learning day itself; that is LEARNING-SETTINGS.md (§Learning Day).
 Does not cover what happens to a card's reviews when it is reset or deleted; that is CARDS.md (§Review History).
@@ -24,6 +25,9 @@ It shows the figures for all decks or for one deck, over a chosen period.
 - **Period** — how far back the period-bound figures reach: a month, 3 months, a year, or all time
 - **Activity** — reviews per learning day, the last year of reviews as a calendar, and streaks
 - **Streak** — consecutive learning days with at least one review
+- **True retention** — the share of reviews of cards in review state that were not graded Again
+- **Desired retention** — the retention the deck's preset aims for; see ALGORITHMS.md
+- **Young and mature** — a card in review is mature once it is scheduled 21 days or more apart, young before that
 
 ### Relationships
 
@@ -70,6 +74,43 @@ A day without reviews before that ends it.
 Pointing at a bar or a calendar day shows its date and its counts.
 
 When the filtered reviews are empty, the section says so instead of showing charts.
+
+## Retention
+
+The retention section counts the reviews in the period:
+
+- True retention, as a percentage.
+  With no reviews of cards in review state in the period, it shows a dash.
+- The deck preset's desired retention, next to it, when one deck is chosen.
+  With All decks it is not shown, since decks may use different presets.
+- How many reviews of cards in review state there were.
+- How many reviews got each grade, Again, Hard, Good, and Easy, with each one's share of them.
+
+## Forecast
+
+The forecast shows how many cards come due on each of the next 30 learning days, today included.
+Cards that are already overdue count toward today.
+New cards are left out, since they are not due until they are studied.
+It also shows the cards due today and the cards due over the 30 days.
+The forecast does not follow the period.
+
+When no card comes due in the 30 days, the section says so instead of showing a chart.
+
+## Collection
+
+The collection section counts the cards by their state now: new, learning, relearning, and review.
+It splits the cards in review into young and mature.
+It does not follow the period.
+
+## Time
+
+The time section shows the time spent on reviews in the period:
+
+- The total, in minutes.
+- The average per review, in seconds; a dash when the period has no reviews.
+- Minutes per learning day, summed into weeks or months as the activity bars are.
+
+The time of one review is capped at an hour when it is recorded, so a card left open counts at most that.
 
 ## Mobile App
 

@@ -19,6 +19,9 @@ vi.mock("@koloda/ui", async (importOriginal) => ({
   CalendarHeatmap: ({ ariaLabel, days }: { ariaLabel: string; days: unknown[] }) => (
     <div role="img" aria-label={ariaLabel} data-days={days.length} />
   ),
+  BarChart: ({ ariaLabel, rows }: { ariaLabel: string; rows: { value: number }[] }) => (
+    <div role="img" aria-label={ariaLabel} data-total={rows.reduce((sum, { value }) => sum + value, 0)} />
+  ),
 }));
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
@@ -31,9 +34,13 @@ if (!Element.prototype.getAnimations) {
 
 const TODAY = "2024-03-31";
 
-function reviewDay(date: string, review: number): StatisticsDay {
+function reviewDay(date: string, review: number, fields: Partial<StatisticsDay> = {}): StatisticsDay {
   const counts = { new: 0, learning: 0, relearning: 0, again: 0, hard: 0, good: review, easy: 0, reviewAgain: 0 };
-  return { date, ...counts, review, time: 0 };
+  return { date, ...counts, review, time: 0, ...fields };
+}
+
+function figure(label: string) {
+  return screen.getByText(label, { exact: true }).nextSibling?.firstChild?.textContent;
 }
 
 function statistics(overrides: Partial<StatisticsData> = {}): StatisticsData {
@@ -109,5 +116,64 @@ describe("Statistics", () => {
     await screen.findByText("statistics.activity.empty");
 
     expect(read).toHaveBeenLastCalledWith({ deckId: testId(1) });
+  });
+
+  it("shows true retention, the grades, and the deck's desired retention", async () => {
+    const days = [reviewDay(TODAY, 8, { again: 1, good: 7, reviewAgain: 1 })];
+    renderStatistics(() => statistics({ days, desiredRetention: 90 }));
+
+    await screen.findByText("statistics.retention.true");
+    expect(figure("statistics.retention.true")).toBe("87.5%");
+    expect(figure("statistics.retention.desired")).toBe("90%");
+    expect(figure("statistics.retention.reviewed")).toBe("8");
+    expect(figure("fsrs.grades.again")).toBe("1");
+    expect(figure("fsrs.grades.good")).toBe("7");
+  });
+
+  it("shows a dash for retention and leaves out the desired retention for all decks without review cards", async () => {
+    renderStatistics(() => statistics({ days: [reviewDay(TODAY, 0, { new: 2 })] }));
+
+    await screen.findByText("statistics.retention.true");
+    expect(figure("statistics.retention.true")).toBe("—");
+    expect(screen.queryByText("statistics.retention.desired")).toBeNull();
+  });
+
+  it("forecasts the cards due over the next 30 days", async () => {
+    const forecast = [
+      { date: TODAY, count: 4 },
+      { date: "2024-04-02", count: 3 },
+    ];
+    renderStatistics(() => statistics({ forecast }));
+
+    expect((await screen.findByRole("img", { name: "statistics.forecast.chart" })).dataset.total).toBe("7");
+    expect(figure("statistics.forecast.today")).toBe("4");
+    expect(figure("statistics.forecast.total")).toBe("7");
+  });
+
+  it("says no cards come due instead of drawing an empty forecast", async () => {
+    renderStatistics(() => statistics());
+
+    expect(await screen.findByText("statistics.forecast.empty")).toBeTruthy();
+    expect(screen.queryByRole("img", { name: "statistics.forecast.chart" })).toBeNull();
+  });
+
+  it("counts the collection by state", async () => {
+    const cards = { new: 5, learning: 2, relearning: 1, review: 9, young: 4, mature: 5 };
+    renderStatistics(() => statistics({ cards }));
+
+    await screen.findByText("statistics.collection.young");
+    expect(figure("card.state.untouched")).toBe("5");
+    expect(figure("card.state.review")).toBe("9");
+    expect(figure("statistics.collection.young")).toBe("4");
+    expect(figure("statistics.collection.mature")).toBe("5");
+  });
+
+  it("sums the time spent and averages it per review", async () => {
+    const days = [reviewDay(TODAY, 4, { time: 120_000 })];
+    renderStatistics(() => statistics({ days }));
+
+    expect((await screen.findByRole("img", { name: "statistics.time.chart" })).dataset.total).toBe("2");
+    expect(figure("statistics.time.total")).toBe("statistics.time.minutes 2");
+    expect(figure("statistics.time.average")).toBe("statistics.time.seconds 30.0");
   });
 });

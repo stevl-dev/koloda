@@ -208,7 +208,7 @@ Backlog entries in the area: none.
   Commit: Add the Statistics page with activity
   Depends on: 1, 4, 5
 
-- [ ] 7. Add retention, forecast, collection, and time sections
+- [x] 7. Add retention, forecast, collection, and time sections
   Goal: Complete the page.
   Add the four remaining sections from Scope, using item 1's wrappers and item 5's functions.
   Retention shows the deck preset's desired retention only with one deck selected.

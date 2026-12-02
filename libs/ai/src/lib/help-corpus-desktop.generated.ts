@@ -1545,13 +1545,13 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
   {
     "id": "statistics",
     "title": "Statistics",
-    "summary": "Covers the Statistics page: its filters, how reviews are counted into learning days, and the activity it shows.",
+    "summary": "Covers the Statistics page: its filters, how reviews are counted into learning days, and its sections: activity, retention, forecast, collection, and time.",
     "intro": "# Statistics\n\n",
     "sections": [
       {
         "heading": "Scope",
         "depth": 2,
-        "markdown": "## Scope\n\nCovers the Statistics page: its filters, how reviews are counted into learning days, and the activity it shows.\nDoes not cover today's progress on the Dashboard; that is LESSONS.md (§Today's Progress).\nDoes not define the learning day itself; that is LEARNING-SETTINGS.md (§Learning Day).\nDoes not cover what happens to a card's reviews when it is reset or deleted; that is CARDS.md (§Review History).\n\n"
+        "markdown": "## Scope\n\nCovers the Statistics page: its filters, how reviews are counted into learning days, and its sections:\nactivity, retention, forecast, collection, and time.\nDoes not cover today's progress on the Dashboard; that is LESSONS.md (§Today's Progress).\nDoes not define the learning day itself; that is LEARNING-SETTINGS.md (§Learning Day).\nDoes not cover what happens to a card's reviews when it is reset or deleted; that is CARDS.md (§Review History).\n\n"
       },
       {
         "heading": "What it is",
@@ -1561,7 +1561,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Core model",
         "depth": 2,
-        "markdown": "## Core model\n\n- **Review** — one grade given to a card in a lesson, with the card's state before the grade and the time spent\n- **Learning day** — the day a review counts toward; see LEARNING-SETTINGS.md (§Learning Day)\n- **Deck filter** — all decks, or one deck\n- **Period** — how far back the period-bound figures reach: a month, 3 months, a year, or all time\n- **Activity** — reviews per learning day, the last year of reviews as a calendar, and streaks\n- **Streak** — consecutive learning days with at least one review\n\n"
+        "markdown": "## Core model\n\n- **Review** — one grade given to a card in a lesson, with the card's state before the grade and the time spent\n- **Learning day** — the day a review counts toward; see LEARNING-SETTINGS.md (§Learning Day)\n- **Deck filter** — all decks, or one deck\n- **Period** — how far back the period-bound figures reach: a month, 3 months, a year, or all time\n- **Activity** — reviews per learning day, the last year of reviews as a calendar, and streaks\n- **Streak** — consecutive learning days with at least one review\n- **True retention** — the share of reviews of cards in review state that were not graded Again\n- **Desired retention** — the retention the deck's preset aims for; see ALGORITHMS.md\n- **Young and mature** — a card in review is mature once it is scheduled 21 days or more apart, young before that\n\n"
       },
       {
         "heading": "Relationships",
@@ -1577,6 +1577,26 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
         "heading": "Activity",
         "depth": 2,
         "markdown": "## Activity\n\nThe activity section shows:\n\n- Reviews per learning day over the period, as bars split by the card's state before the grade:\n  new, learning, relearning, and review.\n  For a year the bars sum weeks, starting on Monday; for all time they sum calendar months.\n- A calendar of the last year of learning days, shaded by how many reviews each had.\n  The calendar does not follow the period.\n- The current streak and the longest streak, in days, over all time.\n\nThe current streak ends today.\nWhile today has no reviews yet, it ends yesterday instead, so an unfinished day does not break it.\nA day without reviews before that ends it.\n\nPointing at a bar or a calendar day shows its date and its counts.\n\nWhen the filtered reviews are empty, the section says so instead of showing charts.\n\n"
+      },
+      {
+        "heading": "Retention",
+        "depth": 2,
+        "markdown": "## Retention\n\nThe retention section counts the reviews in the period:\n\n- True retention, as a percentage.\n  With no reviews of cards in review state in the period, it shows a dash.\n- The deck preset's desired retention, next to it, when one deck is chosen.\n  With All decks it is not shown, since decks may use different presets.\n- How many reviews of cards in review state there were.\n- How many reviews got each grade, Again, Hard, Good, and Easy, with each one's share of them.\n\n"
+      },
+      {
+        "heading": "Forecast",
+        "depth": 2,
+        "markdown": "## Forecast\n\nThe forecast shows how many cards come due on each of the next 30 learning days, today included.\nCards that are already overdue count toward today.\nNew cards are left out, since they are not due until they are studied.\nIt also shows the cards due today and the cards due over the 30 days.\nThe forecast does not follow the period.\n\nWhen no card comes due in the 30 days, the section says so instead of showing a chart.\n\n"
+      },
+      {
+        "heading": "Collection",
+        "depth": 2,
+        "markdown": "## Collection\n\nThe collection section counts the cards by their state now: new, learning, relearning, and review.\nIt splits the cards in review into young and mature.\nIt does not follow the period.\n\n"
+      },
+      {
+        "heading": "Time",
+        "depth": 2,
+        "markdown": "## Time\n\nThe time section shows the time spent on reviews in the period:\n\n- The total, in minutes.\n- The average per review, in seconds; a dash when the period has no reviews.\n- Minutes per learning day, summed into weeks or months as the activity bars are.\n\nThe time of one review is capped at an hour when it is recorded, so a card left open counts at most that.\n\n"
       }
     ]
   },

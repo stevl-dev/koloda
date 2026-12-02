@@ -8,6 +8,10 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useState } from "react";
 import { StatisticsActivity } from "./statistics-activity";
+import { StatisticsCollection } from "./statistics-collection";
+import { StatisticsForecast } from "./statistics-forecast";
+import { StatisticsRetention } from "./statistics-retention";
+import { StatisticsTime } from "./statistics-time";
 
 const ALL_DECKS = "all";
 
@@ -72,7 +76,15 @@ export function Statistics() {
             </ToggleGroup>
           </div>
           <QueryState query={query}>
-            {(statistics) => <StatisticsActivity statistics={statistics} period={period} />}
+            {(statistics) => (
+              <div className="flex flex-col gap-10">
+                <StatisticsActivity statistics={statistics} period={period} />
+                <StatisticsRetention statistics={statistics} period={period} />
+                <StatisticsForecast statistics={statistics} />
+                <StatisticsCollection statistics={statistics} />
+                <StatisticsTime statistics={statistics} period={period} />
+              </div>
+            )}
           </QueryState>
         </div>
       </Layout.Container>
