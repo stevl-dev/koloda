@@ -166,6 +166,10 @@ function buildQueries(): Queries {
       queryKey: queryKeys.lessons.todayReviewTotals(),
       queryFn: unused,
     }),
+    getStatisticsQuery: (data) => ({
+      queryKey: queryKeys.statistics.detail(data),
+      queryFn: unused,
+    }),
     getLessonDataQuery: (params) => ({
       queryKey: queryKeys.lessons.data(params),
       queryFn: async () => null,
