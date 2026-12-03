@@ -1,7 +1,7 @@
 # Typed host commands from one Rust definition
 
-Status: draft
-Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/electron/IPC.md, libs/native-ipc/README.md, apps/electron/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/DECISIONS.md, agents/RUST.md, agents/DEPENDENCIES.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md, apps/electron-e2e/README.md, libs/e2e/README.md
+Status: ready
+Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/electron/IPC.md, libs/native-ipc/README.md, libs/native-host/README.md, crates/koloda/README.md, apps/electron/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/DECISIONS.md, agents/RUST.md, agents/DEPENDENCIES.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md, apps/electron-e2e/README.md, libs/e2e/README.md
 Flow: local
 
 ## Intent
@@ -61,18 +61,125 @@ Out:
 - [x] Desktop only, or both hosts? — both; a desktop-only C leaves the façade's copies.
 - [x] Do the generated types replace the Zod-inferred domain types? — no.
   Zod stays the source for web; a typecheck test holds the two in step.
-- [ ] Which generator: `ts-rs`, `specta`, napi-rs's own type definitions, or a build script of our own? — open
-- [ ] Where do the derives live: on the `crates/koloda` domain types, behind a feature, or on wrapper types in the
-  shared crate? The first adds a dependency to the core crate. — open
-- [ ] On the phone, one generic UniFFI export (`dispatch(command, json)`) or a generated export per command? — open
-- [ ] Which argument convention: `{ params }` for reads and `{ data }` for writes, or the plain object? — open
-- [ ] Do the sync host calls (`apps/electron/src-rust/src/sync.rs`, copied as `apps/mobile/src-rust/src/sync.rs`) join
-  the command list here, or in a later task? — open
-- [ ] Desktop keeps AI secrets out of the renderer; the phone gives them to JS by `docs/decisions/MOBILE-HOST.md`.
-  Is per-host exposure a field on the command, or a list each host keeps? — open
+- [x] Which generator: `ts-rs`, `specta`, napi-rs's own type definitions, or a build script of our own? — `ts-rs`.
+  At 2026-12-03 it is stable at 12.0.1 (crates.io), while `specta` 2 is a release candidate (`2.0.0-rc.28`) and
+  napi-rs's definitions do not reach the phone.
+  Item 1 proves it on the domain's serde attributes first; a failure there reopens this question.
+- [x] Where do the derives live? — on the `crates/koloda` domain types, behind an optional `ts` feature, so the server
+  and the sync crates do not compile the generator.
+  Wrapper types would copy every struct.
+- [x] On the phone, one generic UniFFI export or one per command? — one generic export, `dispatch(command, json)`.
+  The phone passes JSON strings already, so it loses no typing.
+- [x] Which argument convention? — the plain object; `{ params }` and `{ data }` carry nothing.
+- [x] Do the sync host calls join here? — no, a later task.
+  They have a thread of their own, network waits, and pushed events.
+  The Archive commit records them as a handoff in `tasks/DEFERRED.md`.
+- [x] Is per-host exposure a field on the command, or a list each host keeps? — a field on the command, so the rule sits
+  beside it; each host has a test for it.
 
 ## Plan
 
-Shaped once the open questions above are answered.
+- [ ] 1. Generate TS wire types for the domain from Rust
+  Goal: Add `ts-rs` 12 to `crates/koloda` as an optional dependency behind a new `ts` feature, pinned as neighboring
+  entries are.
+  Derive its `TS` trait, under `cfg_attr(feature = "ts", ...)`, on every domain type a data command takes or returns:
+  the argument and result types of the repo functions the desktop addon's data methods call
+  (`apps/electron/src-rust/src/lib.rs`), and the types they contain.
+  Export them to `libs/native-host/src/generated/` and commit the output.
+  Before relying on how `ts-rs` handles a serde attribute, read its installed source under `~/.cargo/registry/src`.
+  The domain uses `rename_all`, `rename`, `default`, `skip_serializing_if`, `tag`, `rename_all_fields`, `untagged`,
+  and 25 fields with `serialize_with` or `deserialize_with`; a field whose wire type the derive cannot see gets an
+  explicit `#[ts(type = ...)]` with a `// WHY:` naming the serde function.
+  The generated types describe the wire: timestamps are RFC 3339 strings, attachment bytes base64 strings.
+  Add `bun run check:host-types`: it regenerates the files and fails when they differ from the committed ones.
+  Run it from `check:rust-push`, so the CI `rust` job and `bun run check:push` both run it.
+  Update `crates/koloda/README.md` (the feature) and `libs/native-host/README.md` (the generated folder, and that no
+  one edits it by hand).
+  Constraints: no change to any serde attribute or to the wire; the server and sync crates do not enable `ts`;
+  nothing consumes the types yet.
+  Done when: `bun run check:host-types` passes on a clean tree and fails after a field is renamed in Rust;
+  `bun run check:rust-push` and `bun run typecheck` pass (forced: `npx tsc -b --force`).
+  If `ts-rs` cannot express a serde attribute without an override per type, stop and report: question 1 reopens.
+  Commit: Generate TS wire types for the domain from Rust
+  Depends on: none
+
+- [ ] 2. Check the generated wire types against the Zod domain types
+  Goal: In `libs/native-host`, add a type `FromWire<T>`: the type-level twin of `fromWire`, turning a string under a
+  key in `TIMESTAMP_FIELD_KEYS` (`@koloda/app`) into a `Date`, and leaving a conversation's `state` alone, as
+  `apps/electron/IPC.md` (§Conventions) says.
+  Add a typecheck test that, for each exported domain type, `FromWire<Generated>` and the Zod-inferred type of the
+  same name in `@koloda/srs`, `@koloda/app`, `@koloda/ai`, or `@koloda/settings` are assignable both ways.
+  Constraints: no product code change.
+  A pair that disagrees is reported to the human before the commit, with both shapes; the fix is theirs to choose.
+  Done when: the test is part of `bun run typecheck` and passes; it fails when a field is dropped on either side.
+  Commit: Check the generated wire types against the Zod domain types
+  Depends on: 1
+
+- [ ] 3. Add koloda-host with the data command list and dispatch
+  Goal: Add the crate `crates/koloda-host`, a workspace member with its own Nx project.
+  It lists every data command the desktop addon serves today (`apps/electron/IPC.md` §Data Commands, and
+  `get_ai_profile_secrets`), each with its name (the repo function's, such as `update_template`), argument and result
+  types, whether it tells the sync engine of a local change (product writes do; conversation, conversation image,
+  AI profile, and attachment writes do not), and its exposure: `renderer`, or `main-only` for
+  `get_ai_profile_secrets`.
+  `dispatch(db, name, args: serde_json::Value)` runs a command and returns its result as JSON; an unknown name fails
+  with an `AppError` code of its own.
+  A `ts` feature exports the command map as `HostCommands` (name to `{ args; result }`) and a `HOST_COMMANDS` list of
+  names with their flags into `libs/native-host/src/generated/`, which `check:host-types` covers.
+  Add `docs/decisions/HOST-COMMANDS.md`: a data command is defined once in `koloda-host`, both native hosts dispatch
+  through it, its TS types are generated, and Zod stays web's source.
+  Add the crate's `README.md`, and `check:rust-push` runs its tests.
+  Constraints: no host uses it yet; no change to `crates/koloda` beyond what dispatch needs.
+  Done when: `cargo test -p koloda-host` covers a read and a write on an in-memory database, the unknown name, and the
+  flags of `get_ai_profile_secrets`; `bun run check:push` passes.
+  Commit: Add koloda-host with the data command list and dispatch
+  Depends on: 1
+
+- [ ] 4. Pass desktop data command args as plain objects
+  Goal: Every data channel in `DataIpc` (`libs/native-ipc`) takes its argument as the plain object, not wrapped in
+  `{ params }` or `{ data }`: change the contract, the handlers in `apps/electron/src/data-ipc.ts`, and the call sites
+  in `apps/electron-react/src/app/queries.ts` and any other renderer caller.
+  Update `apps/electron/IPC.md` (§Conventions).
+  Constraints: TS only; no channel renamed; no Rust change; the AI, media, sync, optimizer, and window channels keep
+  their shapes.
+  Done when: `bun run check:push` passes; the desktop e2e suite passes (run with the human's approval).
+  Commit: Pass desktop data command args as plain objects
+  Depends on: none
+
+- [ ] 5. Dispatch desktop data commands through koloda-host
+  Goal: The addon gets one NAPI method, `call(name, args)`, which runs `koloda_host::dispatch` on the database thread
+  and notifies the sync engine when the command's flag says so; its per-command data methods go.
+  `KolodaDb` (`apps/electron/src/koloda-db.ts`) gets `call<C>(name, args)` typed from `HostCommands`, with results
+  through `FromWire`; main's own callers (the AI tool executor and file loader, media) use it.
+  `data-ipc.ts` registers one handler per `renderer` command in `HOST_COMMANDS`, all through one forwarder;
+  a `main-only` command gets no channel.
+  `DataIpc`'s data entries derive from `HostCommands`, and the channel names become the command names
+  (`cmd_update_template` becomes `update_template`); update the renderer's callers.
+  Replace the regex method-name test (`apps/electron/src/koloda-db.test.ts`) with a test that every registered data
+  channel is a `renderer` command and that `get_ai_profile_secrets` has no channel.
+  Update `apps/electron/IPC.md` (§Data Commands points at the generated list), `libs/native-ipc/README.md`, and
+  `apps/electron/README.md`.
+  Constraints: sync, optimizer, and AI streaming keep their own methods and channels; no wire change beyond names.
+  Done when: `bun run check:push` passes; the desktop e2e suite passes (run with the human's approval).
+  Commit: Dispatch desktop data commands through koloda-host
+  Depends on: 2, 3, 4
+
+- [ ] 6. Dispatch mobile data commands through koloda-host
+  Goal: The façade (`apps/mobile/src-rust/src/lib.rs`) gets one UniFFI export, `dispatch(name, args)` over JSON
+  strings, on the database worker, notifying sync by the command's flag; its copied data calls go.
+  Regenerate the bindings as `apps/mobile/README.md` says.
+  In `apps/mobile/src/host/`, a typed helper over `HostCommands` and `FromWire` replaces the per-call façade methods
+  in `queries.ts`, `ai-runtime.ts`, and `setup.ts`; the phone's JS reads AI secrets through it, as
+  `docs/decisions/MOBILE-HOST.md` allows.
+  Trim `apps/mobile/README.md` (§Copies) to what is still copied (the sync host), and update its device checks for
+  the calls that changed.
+  Add `agents/ADD-HOST-COMMAND.md` (define the command, regenerate, wire the query on both hosts, what each host
+  exposes, the checks to run) and its row in `agents/INDEX.md`.
+  Constraints: the sync host calls stay as they are; no screen changes.
+  Done when: `bun run check:push` passes; `nx run @koloda/mobile:build-android` and a Metro bundle
+  (`npx expo export --platform android`) succeed; the device checks for decks, cards, templates, presets, lessons,
+  settings, AI profiles, and the assistant pass on the emulator (run with the human's approval).
+  Commit: Dispatch mobile data commands through koloda-host
+  Depends on: 2, 3
 
 ## Outcome
