@@ -5,12 +5,12 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
-import type { KolodaFacade } from "../host/facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { SYNC_START_KEY } from "../host/start-sync";
 import { activateLanguage } from "../i18n";
 import { fakeFacade } from "../test/fake-facade";
+import type { FakeFacadeOverrides } from "../test/fake-facade";
 import { SyncPanel } from "./sync-panel";
 
 function statusWith(state: SyncState, overrides: Partial<SyncStatus> = {}): SyncStatus {
@@ -31,7 +31,7 @@ function statusWith(state: SyncState, overrides: Partial<SyncStatus> = {}): Sync
   };
 }
 
-async function renderPanel(status: SyncStatus, overrides: Partial<KolodaFacade> = {}) {
+async function renderPanel(status: SyncStatus, overrides: FakeFacadeOverrides = {}) {
   activateLanguage("en");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   client.setQueryData(queryKeys.sync.status(), status);

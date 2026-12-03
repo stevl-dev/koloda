@@ -1,4 +1,4 @@
-import type { AIProfile, AIRuntime, AISecrets } from "@koloda/ai";
+import type { AIRuntime, AISecrets } from "@koloda/ai";
 import {
   AIError,
   aiSecretsValidation,
@@ -10,16 +10,14 @@ import {
 } from "@koloda/ai";
 import { MOBILE_HELP_CORPUS } from "@koloda/ai/help/mobile";
 import type { SyncStatus } from "@koloda/app";
-import type { AllowedSettings, SettingsName } from "@koloda/settings";
 import { summarizeStatistics } from "@koloda/srs";
-import type { Algorithm, Card, Deck, LessonsResult, Statistics, Template, TodaysReviewTotals } from "@koloda/srs";
 import type { KolodaFacade } from "./facade";
-import { read, wireArgs } from "./facade";
+import { command, read } from "./facade";
 
-// INVARIANT: the only reader of `getAiProfileSecrets` (`docs/decisions/MOBILE-HOST.md`).
+// INVARIANT: the only caller of `get_ai_profile_secrets` (`docs/decisions/MOBILE-HOST.md`).
 // Secrets live in one call's scope: never in an atom, a query, a log line, or an error's details.
 async function loadSecrets(facade: KolodaFacade, profileId: string): Promise<AISecrets> {
-  const raw = await read<unknown>(() => facade.getAiProfileSecrets(profileId));
+  const raw: unknown = await command(facade, "get_ai_profile_secrets", { id: profileId });
   if (raw == null) throw new AIError("not-found.ai-profile", "No secrets loaded for AI profile");
   try {
     return aiSecretsValidation.parse(raw);
@@ -38,25 +36,25 @@ function installRandomUUID(facade: KolodaFacade): void {
 
 function createMobileToolExecutor(facade: KolodaFacade) {
   return createAssistantToolExecutor({
-    getDecks: () => read<Deck[]>(() => facade.getDecks()),
-    getTemplates: () => read<Template[]>(() => facade.getTemplates()),
-    getAlgorithms: () => read<Algorithm[]>(() => facade.getAlgorithms()),
-    getCards: ({ deckId }) => read<Card[]>(() => facade.getCards(wireArgs({ deckId }))),
+    getDecks: () => command(facade, "get_decks", null),
+    getTemplates: () => command(facade, "get_templates", null),
+    getAlgorithms: () => command(facade, "get_algorithms", null),
+    getCards: ({ deckId }) => command(facade, "get_cards", { deckId }),
     getCardCounts: async () => {
-      const rows = await read<Array<{ deckId: string; count: number }>>(() => facade.getCardCounts());
+      const rows = await command(facade, "get_card_counts", null);
       return Object.fromEntries(rows.map((row) => [row.deckId, row.count]));
     },
-    getSettings: async (name) =>
-      (await read<AllowedSettings<SettingsName> | null>(() => facade.getSettings(name)))?.content ?? null,
-    getAIProfiles: () => read<AIProfile[]>(() => facade.getAiProfiles()),
-    getLessons: (filters) => read<LessonsResult>(() => facade.getLessons(wireArgs({ dueAt: Date.now(), filters }))),
-    getTodaysReviewTotals: () => read<TodaysReviewTotals>(() => facade.getTodaysReviewTotals()),
+    getSettings: async (name) => (await command(facade, "get_settings", { name }))?.content ?? null,
+    getAIProfiles: () => command(facade, "get_ai_profiles", null),
+    // WHY: no `dueAt` crosses; Rust reads the lessons due as of now.
+    getLessons: (filters) => command(facade, "get_lessons", { filters }),
+    getTodaysReviewTotals: () => command(facade, "get_todays_review_totals", null),
     getStatisticsSummary: async ({ deckId, period }) =>
-      summarizeStatistics(await read<Statistics>(() => facade.getStatistics(wireArgs({ deckId }))), period),
+      summarizeStatistics(await command(facade, "get_statistics", { deckId }), period),
     getAppInfo: async () => ({ app: "mobile", syncStatus: await read<SyncStatus>(() => facade.syncStatus()) }),
     help: MOBILE_HELP_CORPUS,
-    createDeck: (input) => read<Deck>(() => facade.addDeck(wireArgs(input))),
-    setSettings: (name, content) => read(() => facade.setSettings(wireArgs({ name, content }))),
+    createDeck: (input) => command(facade, "add_deck", input),
+    setSettings: (name, content) => command(facade, "set_settings", { name, content }),
   });
 }
 

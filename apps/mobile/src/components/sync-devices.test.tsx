@@ -5,11 +5,11 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
-import type { KolodaFacade } from "../host/facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
 import { fakeFacade } from "../test/fake-facade";
+import type { FakeFacadeOverrides } from "../test/fake-facade";
 import { SyncDevices } from "./sync-devices";
 
 function device(id: string, name: string, overrides: Partial<SyncDevice> = {}): SyncDevice {
@@ -32,7 +32,7 @@ const COPY = device("copy", "Laptop copy", { forkedFromId: "laptop" });
 const INVITED = device("invited", "Tablet", { pairedById: "laptop" });
 const GONE = device("gone", "Old desktop", { isRevoked: true });
 
-async function renderDevices(overrides: Partial<KolodaFacade>) {
+async function renderDevices(overrides: FakeFacadeOverrides) {
   activateLanguage("en");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const store = createStore();

@@ -12,7 +12,7 @@ describe("seedDB", () => {
       resolvedOptions: () => ({ locale: deviceLocale }),
     } as Intl.DateTimeFormat);
     const seedDb = jest.fn((_data: string) => Promise.resolve());
-    const facade = fakeFacade({ getDbStatus: () => Promise.resolve("blank"), seedDb });
+    const facade = fakeFacade({ getDbStatus: () => Promise.resolve(JSON.stringify("blank")), seedDb });
 
     await seedDB(facade, (descriptor) => String(descriptor));
 

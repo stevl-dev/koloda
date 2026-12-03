@@ -150,7 +150,7 @@ async fn a_file_with_data_of_its_own_goes_on_to_the_server_to_join() {
     });
     let mut seed: Value = serde_json::from_str(&starter()).expect("starter json");
     seed["settings"] = settings.clone();
-    mobile.seed_db(seed.to_string()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), seed.to_string()).await.expect("seed");
     repo::decks::add_deck(
         &Database::init(&path).expect("second connection"),
         serde_json::from_value(

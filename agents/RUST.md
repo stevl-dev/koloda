@@ -44,8 +44,8 @@ Sync modules (`src/repo/sync/`) keep their internals in `src/repo/sync/README.md
   Register new modules in `tests/domain/main.rs` / `tests/integration/main.rs`;
   do not add a new `tests/*.rs` crate root.
 - Add the command to the list in `crates/koloda-host/src/commands.rs` and run `bun run gen:host-types`;
-  the desktop registers a channel for it by itself (`docs/decisions/HOST-COMMANDS.md`).
-- TS reaches it via `invoke("<command name>")` in `apps/electron-react/src/app/queries.ts`.
+  both hosts run it with no code of their own (`agents/ADD-HOST-COMMAND.md`).
+- TS reaches it via `invoke("<command name>")` on desktop and `command(facade, "<command name>", args)` on the phone.
 
 **Error codes** — add the const to `error_codes` in `src/app/error.rs`.
 

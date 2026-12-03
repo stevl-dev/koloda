@@ -302,7 +302,7 @@ describe("AssistantChat", () => {
       await fireEvent.press(screen.getByRole("button", { name: "Reset conversation" }));
 
       expect(await screen.findByLabelText("Message")).toBeTruthy();
-      expect(conversations.deleteConversation).toHaveBeenCalledWith("c1");
+      expect(conversations.deleteConversation).toHaveBeenCalledWith(JSON.stringify({ id: "c1" }));
       await waitFor(() => expect(conversations.rows.get("c1")?.state).not.toEqual({ schemaVersion: 2 }));
     });
 

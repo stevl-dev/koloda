@@ -5,7 +5,7 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { createStore, Provider } from "jotai";
-import type { KolodaFacade } from "../host/facade";
+import type { FakeFacadeOverrides } from "../test/fake-facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
@@ -31,7 +31,7 @@ function echo(data: string) {
   return Promise.resolve(JSON.stringify({ name: "learning", content: JSON.parse(data).content }));
 }
 
-async function renderForm(setSettings: KolodaFacade["setSettings"]) {
+async function renderForm(setSettings: NonNullable<FakeFacadeOverrides["setSettings"]>) {
   activateLanguage("en");
   const store = createStore();
   store.set(langAtom, "en");

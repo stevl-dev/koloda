@@ -3,11 +3,11 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
-import type { KolodaFacade } from "../host/facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
 import { fakeFacade } from "../test/fake-facade";
+import type { FakeFacadeOverrides } from "../test/fake-facade";
 import { InviteDevice } from "./invite-device";
 
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
@@ -18,7 +18,7 @@ function pairing(expiresAt: number) {
   return JSON.stringify({ code: "abcdefghij", expiresAt, serverUrl: "https://sync.example" });
 }
 
-async function renderInvite(overrides: Partial<KolodaFacade>) {
+async function renderInvite(overrides: FakeFacadeOverrides) {
   activateLanguage("en");
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   await render(

@@ -137,8 +137,8 @@ Shaping and budgets stay in `@koloda/ai`.
 
 **Mobile** — `apps/mobile/src/host/ai-runtime.ts`:
 
-- Build the executor over the UniFFI façade; a new read may first need a façade call copied from the desktop addon
-  (`apps/mobile/README.md` §Copies).
+- Build the executor over `command(facade, "<name>", args)`, one data command per helper; a new read may first need
+  a data command (`agents/ADD-HOST-COMMAND.md`).
 - Attach it as `executeTool`; the request passes `onToolEvent` through, as on the web.
 
 If `AssistantToolDataSource` gains a method, update every binder in the same change.

@@ -6,12 +6,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import type { ReactElement, ReactNode } from "react";
-import type { KolodaFacade } from "../host/facade";
 import { createMobileAIRuntime } from "../host/ai-runtime";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext, provideSharedQueries } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
 import { fakeFacade } from "./fake-facade";
+import type { FakeFacadeOverrides } from "./fake-facade";
 
 export const DECK_ID = "01900000-0000-7000-8000-000000000101";
 export const TEMPLATE_ID = "01900000-0000-7000-8000-000000000201";
@@ -80,7 +80,7 @@ type ProvidersProps = {
   children: ReactNode;
 };
 
-export function queryProviders(overrides: Partial<KolodaFacade>) {
+export function queryProviders(overrides: FakeFacadeOverrides) {
   activateLanguage("en");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   const store = createStore();
@@ -104,7 +104,7 @@ export function queryProviders(overrides: Partial<KolodaFacade>) {
   return { client, store, Providers };
 }
 
-export async function renderWithQueries(element: ReactElement, overrides: Partial<KolodaFacade>) {
+export async function renderWithQueries(element: ReactElement, overrides: FakeFacadeOverrides) {
   const { client, Providers } = queryProviders(overrides);
   await render(element, { wrapper: Providers });
   return { client };

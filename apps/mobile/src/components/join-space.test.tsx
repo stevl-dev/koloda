@@ -2,16 +2,16 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import type { KolodaFacade } from "../host/facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
 import { fakeFacade } from "../test/fake-facade";
+import type { FakeFacadeOverrides } from "../test/fake-facade";
 import { JoinSpace } from "./join-space";
 
 const SPACE = { spaceName: "Home", counts: { decks: 2, cards: 40, reviews: 300 }, bytes: 2_500_000 };
 
-async function renderJoin(overrides: Partial<KolodaFacade>) {
+async function renderJoin(overrides: FakeFacadeOverrides) {
   activateLanguage("en");
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } },

@@ -13,7 +13,7 @@ import { queryKeys } from "@koloda/core-react";
 import type { SyncQueries } from "@koloda/core-react";
 import { seedSettings } from "@koloda/native-host";
 import type { KolodaFacade } from "./facade";
-import { call, read, wireArgs } from "./facade";
+import { call, command, read, wireArgs } from "./facade";
 
 // INVARIANT: the same keys as the desktop's sync queries, so the shared sync screens' cache writes reach these.
 export type MobileSyncQueries = Pick<
@@ -42,9 +42,9 @@ export function createMobileSyncQueries(facade: KolodaFacade): MobileSyncQueries
     joinMutation: () => ({
       mutationFn: async (data: JoinData) => {
         // WHY: interface settings stay on each device, so joining keeps this phone's; a blank file seeds from them.
-        const current = await read<{ content: Partial<InterfaceSettings> } | null>(() =>
-          facade.getSettings("interface"),
-        );
+        const current = (await command(facade, "get_settings", { name: "interface" })) as {
+          content: Partial<InterfaceSettings>;
+        } | null;
         const settings = seedSettings(current?.content ?? {});
         return read<JoinedSpace>(() => facade.syncJoin(wireArgs({ ...data, settings })));
       },

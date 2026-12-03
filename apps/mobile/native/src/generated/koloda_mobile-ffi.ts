@@ -176,175 +176,20 @@ interface NativeModuleInterface {
     dbPath: Uint8Array,
     uniffi_out_err: UniffiRustCallStatus,
   ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_add_ai_profile(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_add_algorithm(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_add_card(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_add_cards(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_add_deck(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_add_template(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_attachment_file(
     uniffiSelf: bigint,
     id: Uint8Array,
     cacheDir: Uint8Array,
   ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_clone_algorithm(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_clone_template(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_delete_algorithm(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_delete_card(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_delete_cards(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_delete_conversation(
-    uniffiSelf: bigint,
-    id: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_delete_deck(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_delete_template(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_ai_profile_secrets(
-    uniffiSelf: bigint,
-    profileId: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_ai_profiles(
-    uniffiSelf: bigint,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_algorithm(
-    uniffiSelf: bigint,
-    id: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_algorithm_decks(
-    uniffiSelf: bigint,
-    id: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_algorithms(
-    uniffiSelf: bigint,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_card_counts(
-    uniffiSelf: bigint,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_cards(
-    uniffiSelf: bigint,
-    params: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_conversation(
-    uniffiSelf: bigint,
-    id: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_conversations(
-    uniffiSelf: bigint,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_db_status(
-    uniffiSelf: bigint,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_deck(
-    uniffiSelf: bigint,
-    id: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_decks(
-    uniffiSelf: bigint,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_lesson_data(
-    uniffiSelf: bigint,
-    params: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_lessons(
-    uniffiSelf: bigint,
-    params: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_reviews(
-    uniffiSelf: bigint,
-    params: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_settings(
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_dispatch(
     uniffiSelf: bigint,
     name: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_statistics(
-    uniffiSelf: bigint,
-    params: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_template(
-    uniffiSelf: bigint,
-    id: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_template_decks(
-    uniffiSelf: bigint,
-    id: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_templates(
-    uniffiSelf: bigint,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_get_todays_review_totals(
-    uniffiSelf: bigint,
+    args: Uint8Array,
   ): bigint;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_new_id(
     uniffiSelf: bigint,
     uniffi_out_err: UniffiRustCallStatus,
   ): Uint8Array;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_patch_settings(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_remove_ai_profile(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_reset_card_progress(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_seed_db(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_set_conversation(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_set_settings(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_submit_lesson_result(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_sync_accept_restore(
     uniffiSelf: bigint,
   ): bigint;
@@ -391,72 +236,11 @@ interface NativeModuleInterface {
     uniffiSelf: bigint,
     starter: Uint8Array,
   ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_update_ai_profile(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_update_algorithm(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_update_card(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_update_deck(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_update_template(
-    uniffiSelf: bigint,
-    data: Uint8Array,
-  ): bigint;
   ubrn_ffi_koloda_mobile_uniffi_contract_version(): number;
   ubrn_uniffi_koloda_mobile_checksum_constructor_kolodamobile_new(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_ai_profile(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_algorithm(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_card(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_cards(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_deck(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_add_template(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_attachment_file(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_clone_algorithm(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_clone_template(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_delete_algorithm(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_delete_card(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_delete_cards(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_delete_conversation(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_delete_deck(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_delete_template(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_ai_profile_secrets(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_ai_profiles(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_algorithm(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_algorithm_decks(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_algorithms(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_card_counts(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_cards(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_conversation(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_conversations(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_db_status(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_deck(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_decks(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_lesson_data(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_lessons(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_reviews(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_settings(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_statistics(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_template(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_template_decks(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_templates(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_get_todays_review_totals(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_dispatch(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_new_id(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_patch_settings(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_remove_ai_profile(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_reset_card_progress(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_seed_db(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_set_conversation(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_set_settings(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_submit_lesson_result(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_accept_restore(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_detach(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_devices(): number;
@@ -470,11 +254,6 @@ interface NativeModuleInterface {
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_start(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_status(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_tick(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_update_ai_profile(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_update_algorithm(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_update_card(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_update_deck(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_update_template(): number;
   ubrn_uniffi_internal_fn_method_kolodamobile_ffi__bless_pointer(
     pointer: bigint,
     uniffi_out_err: UniffiRustCallStatus,

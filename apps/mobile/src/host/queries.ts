@@ -1,17 +1,15 @@
-import type { AddAIProfileData, AIProfile, RemoveAIProfileData, UpdateAIProfileData } from "@koloda/ai";
+import type { AddAIProfileData, RemoveAIProfileData, UpdateAIProfileData } from "@koloda/ai";
 import { toConversationListItem } from "@koloda/app";
-import type { Conversation, DeleteConversationData, SetConversationData } from "@koloda/app";
+import type { DeleteConversationData, SetConversationData } from "@koloda/app";
 import { queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import type { AllowedSettings, PatchSettingsData, SetSettingsData, SettingsName } from "@koloda/settings";
 import type {
   Algorithm,
   Attachment,
-  Card,
   CloneAlgorithmData,
   CloneTemplateData,
   Deck,
-  DeckWithOnlyTitle,
   DeleteAlgorithmData,
   DeleteCardData,
   DeleteCardsData,
@@ -22,17 +20,12 @@ import type {
   GetReviewsData,
   InsertAlgorithmData,
   InsertCardData,
-  InsertCardsResponse,
   InsertDeckData,
   InsertTemplateData,
-  LessonData,
   LessonFilters,
   LessonResultData,
-  LessonsResult,
   ResetCardProgressData,
-  Review,
   Template,
-  TodaysReviewTotals,
   UpdateAlgorithmData,
   UpdateCardData,
   UpdateDeckData,
@@ -40,7 +33,7 @@ import type {
 } from "@koloda/srs";
 import type { QueryKey, QueryOptions } from "@tanstack/react-query";
 import type { KolodaFacade } from "./facade";
-import { call, read, wireArgs } from "./facade";
+import { call, command } from "./facade";
 import { createMobileSyncQueries } from "./sync-queries";
 import type { MobileSyncQueries } from "./sync-queries";
 
@@ -101,150 +94,151 @@ export function createMobileQueries(facade: KolodaFacade, cacheDir: string): Mob
   return {
     getDecksQuery: () => ({
       queryKey: queryKeys.decks.all(),
-      queryFn: () => read<Deck[]>(() => facade.getDecks()),
+      queryFn: () => command(facade, "get_decks", null),
     }),
     getDeckQuery: (id: Deck["id"]) => ({
       queryKey: queryKeys.decks.detail(id),
-      queryFn: () => read<Deck | null>(() => facade.getDeck(id)),
+      queryFn: () => command(facade, "get_deck", { id }),
     }),
     addDeckMutation: () => ({
-      mutationFn: (data: InsertDeckData) => read<Deck>(() => facade.addDeck(wireArgs(data))),
+      mutationFn: (data: InsertDeckData) => command(facade, "add_deck", data),
     }),
     updateDeckMutation: () => ({
-      mutationFn: (data: UpdateDeckData) => read<Deck>(() => facade.updateDeck(wireArgs(data))),
+      mutationFn: (data: UpdateDeckData) => command(facade, "update_deck", data),
     }),
     deleteDeckMutation: () => ({
-      mutationFn: (data: DeleteDeckData) => call(() => facade.deleteDeck(wireArgs(data))),
+      mutationFn: (data: DeleteDeckData) => command(facade, "delete_deck", data),
     }),
     getAlgorithmsQuery: () => ({
       queryKey: queryKeys.algorithms.all(),
-      queryFn: () => read<Algorithm[]>(() => facade.getAlgorithms()),
+      queryFn: () => command(facade, "get_algorithms", null),
     }),
     getAlgorithmQuery: (id: Algorithm["id"]) => ({
       queryKey: queryKeys.algorithms.detail(id),
-      queryFn: () => read<Algorithm | null>(() => facade.getAlgorithm(id)),
+      queryFn: () => command(facade, "get_algorithm", { id }),
     }),
     updateAlgorithmMutation: () => ({
-      mutationFn: (data: UpdateAlgorithmData) => read<Algorithm>(() => facade.updateAlgorithm(wireArgs(data))),
+      mutationFn: (data: UpdateAlgorithmData) => command(facade, "update_algorithm", data),
     }),
     addAlgorithmMutation: () => ({
-      mutationFn: (data: InsertAlgorithmData) => read<Algorithm>(() => facade.addAlgorithm(wireArgs(data))),
+      mutationFn: (data: InsertAlgorithmData) => command(facade, "add_algorithm", data),
     }),
     cloneAlgorithmMutation: () => ({
-      mutationFn: (data: CloneAlgorithmData) => read<Algorithm>(() => facade.cloneAlgorithm(wireArgs(data))),
+      mutationFn: (data: CloneAlgorithmData) => command(facade, "clone_algorithm", data),
     }),
     deleteAlgorithmMutation: () => ({
-      mutationFn: (data: DeleteAlgorithmData) => call(() => facade.deleteAlgorithm(wireArgs(data))),
+      mutationFn: (data: DeleteAlgorithmData) => command(facade, "delete_algorithm", data),
     }),
     getAlgorithmDecksQuery: (id: Algorithm["id"]) => ({
       queryKey: queryKeys.algorithms.decks(id),
-      queryFn: () => read<DeckWithOnlyTitle[]>(() => facade.getAlgorithmDecks(id)),
+      queryFn: () => command(facade, "get_algorithm_decks", { id }),
     }),
     getTemplatesQuery: () => ({
       queryKey: queryKeys.templates.all(),
-      queryFn: () => read<Template[]>(() => facade.getTemplates()),
+      queryFn: () => command(facade, "get_templates", null),
     }),
     getCardsQuery: (params: GetCardsParams) => ({
       queryKey: queryKeys.cards.deck(params),
-      queryFn: () => read<Card[]>(() => facade.getCards(wireArgs(params))),
+      queryFn: () => command(facade, "get_cards", params),
     }),
     getTemplateQuery: (id: Template["id"]) => ({
       queryKey: queryKeys.templates.detail(id),
-      queryFn: () => read<Template | null>(() => facade.getTemplate(id)),
+      queryFn: () => command(facade, "get_template", { id }),
     }),
     updateTemplateMutation: () => ({
-      mutationFn: (data: UpdateTemplateData) => read<Template>(() => facade.updateTemplate(wireArgs(data))),
+      mutationFn: (data: UpdateTemplateData) => command(facade, "update_template", data),
     }),
     addTemplateMutation: () => ({
-      mutationFn: (data: InsertTemplateData) => read<Template>(() => facade.addTemplate(wireArgs(data))),
+      mutationFn: (data: InsertTemplateData) => command(facade, "add_template", data),
     }),
     cloneTemplateMutation: () => ({
-      mutationFn: (data: CloneTemplateData) => read<Template>(() => facade.cloneTemplate(wireArgs(data))),
+      mutationFn: (data: CloneTemplateData) => command(facade, "clone_template", data),
     }),
     deleteTemplateMutation: () => ({
-      mutationFn: (data: DeleteTemplateData) => call(() => facade.deleteTemplate(wireArgs(data))),
+      mutationFn: (data: DeleteTemplateData) => command(facade, "delete_template", data),
     }),
     getTemplateDecksQuery: (id: Template["id"]) => ({
       queryKey: queryKeys.templates.decks(id),
-      queryFn: () => read<DeckWithOnlyTitle[]>(() => facade.getTemplateDecks(id)),
+      queryFn: () => command(facade, "get_template_decks", { id }),
     }),
     addCardMutation: () => ({
-      mutationFn: (data: InsertCardData) => read<Card>(() => facade.addCard(wireArgs(data))),
+      mutationFn: (data: InsertCardData) => command(facade, "add_card", data),
     }),
     addCardsMutation: () => ({
-      mutationFn: (data: InsertCardData[]) => read<InsertCardsResponse>(() => facade.addCards(wireArgs(data))),
+      mutationFn: (data: InsertCardData[]) => command(facade, "add_cards", data),
     }),
     updateCardMutation: () => ({
-      mutationFn: (data: UpdateCardData) => read<Card>(() => facade.updateCard(wireArgs(data))),
+      mutationFn: (data: UpdateCardData) => command(facade, "update_card", data),
     }),
     deleteCardMutation: () => ({
-      mutationFn: (data: DeleteCardData) => call(() => facade.deleteCard(wireArgs(data))),
+      mutationFn: (data: DeleteCardData) => command(facade, "delete_card", data),
     }),
     deleteCardsMutation: () => ({
-      mutationFn: (data: DeleteCardsData) => call(() => facade.deleteCards(wireArgs(data))),
+      mutationFn: (data: DeleteCardsData) => command(facade, "delete_cards", data),
     }),
     resetCardProgressMutation: () => ({
-      mutationFn: (data: ResetCardProgressData) => read<Card>(() => facade.resetCardProgress(wireArgs(data))),
+      mutationFn: (data: ResetCardProgressData) => command(facade, "reset_card_progress", data),
     }),
     getReviewsQuery: (params: GetReviewsData) => ({
       queryKey: queryKeys.reviews.card(params),
-      queryFn: () => read<Review[]>(() => facade.getReviews(wireArgs(params))),
+      queryFn: () => command(facade, "get_reviews", params),
     }),
     getSettingsQuery: <T extends SettingsName>(name: T) => ({
       queryKey: queryKeys.settings.detail(name),
-      // WHY: the façade returns any slice; `Queries` narrows the result to the requested `T`, as on desktop.
-      queryFn: async () =>
-        (await read<AllowedSettings<SettingsName> | null>(() => facade.getSettings(name))) as AllowedSettings<T> | null,
+      // WHY: the command returns any slice; `Queries` narrows the result to the requested `T`, as on desktop.
+      queryFn: async () => (await command(facade, "get_settings", { name })) as AllowedSettings<T> | null,
     }),
     setSettingsMutation: <T extends SettingsName>() => ({
-      mutationFn: (data: SetSettingsData<T>) => read<AllowedSettings<T>>(() => facade.setSettings(wireArgs(data))),
+      mutationFn: async (data: SetSettingsData<T>) =>
+        (await command(facade, "set_settings", data)) as AllowedSettings<T>,
     }),
     patchSettingsMutation: <T extends SettingsName>() => ({
-      mutationFn: (data: PatchSettingsData<T>) => read<AllowedSettings<T>>(() => facade.patchSettings(wireArgs(data))),
+      mutationFn: async (data: PatchSettingsData<T>) =>
+        (await command(facade, "patch_settings", data)) as AllowedSettings<T>,
     }),
     getTodayReviewTotalsQuery: () => ({
       queryKey: queryKeys.lessons.todayReviewTotals(),
-      queryFn: () => read<TodaysReviewTotals>(() => facade.getTodaysReviewTotals()),
+      queryFn: () => command(facade, "get_todays_review_totals", null),
     }),
     getLessonsQuery: (filters?: LessonFilters) => ({
       queryKey: queryKeys.lessons.all(filters),
-      queryFn: () => read<LessonsResult>(() => facade.getLessons(wireArgs({ dueAt: Date.now(), filters }))),
+      queryFn: () => command(facade, "get_lessons", { filters }),
     }),
     getLessonDataQuery: (params: GetLessonDataParams) => ({
       queryKey: queryKeys.lessons.data(params),
-      queryFn: () => read<LessonData | null>(() => facade.getLessonData(wireArgs(params))),
+      queryFn: () => command(facade, "get_lesson_data", params),
     }),
     getAIProfilesQuery: () => ({
       queryKey: queryKeys.ai.profiles(),
-      queryFn: () => read<AIProfile[]>(() => facade.getAiProfiles()),
+      queryFn: () => command(facade, "get_ai_profiles", null),
     }),
-    // WHY: the façade returns the stored profile, but `Queries` declares `void`, as desktop's adapter does.
+    // WHY: the command returns the stored profile, but `Queries` declares `void`, as desktop's adapter does.
     addAIProfileMutation: () => ({
       mutationFn: async (data: AddAIProfileData) => {
-        await call(() => facade.addAiProfile(wireArgs(data)));
+        await command(facade, "add_ai_profile", data);
       },
     }),
     updateAIProfileMutation: () => ({
       mutationFn: async (data: UpdateAIProfileData) => {
-        await call(() => facade.updateAiProfile(wireArgs(data)));
+        await command(facade, "update_ai_profile", data);
       },
     }),
     removeAIProfileMutation: () => ({
-      mutationFn: (data: RemoveAIProfileData) => call(() => facade.removeAiProfile(wireArgs(data))),
+      mutationFn: (data: RemoveAIProfileData) => command(facade, "remove_ai_profile", data),
     }),
     getConversationQuery: (id: string) => ({
       queryKey: queryKeys.conversations.detail(id),
-      queryFn: () => read<Conversation | null>(() => facade.getConversation(id)),
+      queryFn: () => command(facade, "get_conversation", { id }),
     }),
     getConversationsQuery: () => ({
       queryKey: queryKeys.conversations.all(),
-      queryFn: async () => (await read<Conversation[]>(() => facade.getConversations())).map(toConversationListItem),
+      queryFn: async () => (await command(facade, "get_conversations", null)).map(toConversationListItem),
     }),
     setConversationMutation: () => ({
-      mutationFn: (data: SetConversationData) => read<Conversation>(() => facade.setConversation(wireArgs(data))),
+      mutationFn: (data: SetConversationData) => command(facade, "set_conversation", data),
     }),
     deleteConversationMutation: () => ({
-      mutationFn: (data: DeleteConversationData) => call(() => facade.deleteConversation(data.id)),
+      mutationFn: (data: DeleteConversationData) => command(facade, "delete_conversation", { id: data.id }),
     }),
     sync: createMobileSyncQueries(facade),
     newId: () => facade.newId(),
@@ -254,7 +248,7 @@ export function createMobileQueries(facade: KolodaFacade, cacheDir: string): Mob
       staleTime: Infinity,
     }),
     submitLessonResultMutation: () => ({
-      mutationFn: (data: LessonResultData) => call(() => facade.submitLessonResult(wireArgs(data))),
+      mutationFn: (data: LessonResultData) => command(facade, "submit_lesson_result", data),
     }),
   };
 }

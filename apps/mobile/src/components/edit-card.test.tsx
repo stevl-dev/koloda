@@ -9,19 +9,23 @@ const CARD = card("c1", "Paris", "France");
 async function renderEdit(
   updateCard = returning({ ...CARD, content: { [FRONT]: { text: "Lyon" }, [BACK]: { text: "France" } } }),
 ) {
-  const onSaved = jest.fn();
+  // WHY: the list is read when the form returns; the refetch after the write may land later, from the stub.
+  const listAtSave: { current?: { content: Record<string, { text: string }> }[] } = {};
+  const onSaved = jest.fn(() => {
+    listAtSave.current = client.getQueryData(queryKeys.cards.deck({ deckId: DECK_ID }));
+  });
   const { client } = await renderWithQueries(<EditCard deckId={DECK_ID} cardId="c1" onSaved={onSaved} />, {
     getCards: returning([CARD]),
     getTemplate: returning(template()),
     updateCard,
   });
   await screen.findByDisplayValue("Paris");
-  return { client, onSaved, updateCard };
+  return { client, onSaved, updateCard, listAtSave };
 }
 
 describe("EditCard", () => {
   it("saves the edited content, puts the saved card in its deck's list, and returns", async () => {
-    const { client, onSaved, updateCard } = await renderEdit();
+    const { onSaved, updateCard, listAtSave } = await renderEdit();
 
     await fireEvent.changeText(screen.getByLabelText("Front"), "Lyon");
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
@@ -31,10 +35,7 @@ describe("EditCard", () => {
       id: "c1",
       values: { content: { [FRONT]: { text: "Lyon" }, [BACK]: { text: "France" } } },
     });
-    const list = client.getQueryData<{ content: Record<string, { text: string }> }[]>(
-      queryKeys.cards.deck({ deckId: DECK_ID }),
-    );
-    expect(list?.[0].content[FRONT].text).toBe("Lyon");
+    expect(listAtSave.current?.[0].content[FRONT].text).toBe("Lyon");
   });
 
   it("refuses a blank required field and shows why under it, without saving", async () => {

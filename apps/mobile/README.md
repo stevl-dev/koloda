@@ -12,6 +12,8 @@ Routes live in `src/app` (Expo Router): a native stack over native tabs.
 It shares the TypeScript domain libraries with the other apps; Metro resolves them from source.
 Data lives in `koloda`, in-process: `src-rust` (crate `koloda-mobile`) is a thin UniFFI façade over it,
 and `native` (`@koloda/mobile-native`) is the React Native module uniffi-bindgen-react-native generates for it.
+The façade's data calls are one export, `dispatch`, which runs a data command of `crates/koloda-host`
+(`docs/decisions/HOST-COMMANDS.md`); `command` in `src/host/facade.ts` types it over the generated `HostCommands`.
 `src/host` turns the façade's JSON payloads into the TS domain types and its errors into `AppError`.
 `src/cards` renders card markdown as native views from the `marked` tokens the desktop parses.
 Card images load from cache files `koloda-mobile` writes from the attachment bytes, under the app's cache directory.
@@ -374,21 +376,6 @@ Run on each platform after a change to the app.
 Code copied from another app instead of shared:
 
 - The database worker and the payload helpers in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`.
-- The card, template, and review calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: reading a deck's
-  cards, a template, and a card's reviews, and adding, editing, resetting, and deleting cards.
-- The deck, algorithm, and template calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: adding,
-  editing, and deleting a deck, and listing the algorithms and the templates.
-- The algorithm calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: reading, adding, cloning,
-  editing, and deleting an algorithm, and listing the decks that use one.
-- The template calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: adding, cloning, editing,
-  and deleting a template, and listing the decks that use one.
-- The AI profile calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: listing, adding, editing,
-  and removing a profile, and reading its secrets.
-- The conversation calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: reading, listing, saving,
-  and deleting a conversation.
-- The assistant's calls in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`: the card counts
-  `list_decks` reads, reading a deck and adding several cards, for proposed cards, and the statistics
-  `get_statistics` reads.
 - `src-rust/src/sync.rs`, from `apps/electron/src-rust/src/sync.rs`: the sync host, its wire shapes, its
   error codes, and every host call but creating a space.
 
@@ -518,3 +505,11 @@ What building and running the app showed:
   Metro warns of a require cycle between `assistant-engine.ts` and `conversation-runtime.ts` in `@koloda/assistant`.
 - Text typed through `adb shell input` makes Gboard treat it as a hardware keyboard and float a small toolbar, which
   does not resize the app, so the keyboard checks need typing on the screen's keyboard.
+- 2026-12-03, Android emulator (API 36, x86_64, debug build), after the data calls moved onto `dispatch`: decks,
+  cards, templates, presets, a lesson, interface settings, an AI profile and its models, and an assistant chat that
+  ran a tool all work, and each one's deletion too; the joined decks and the saved conversation survive a relaunch.
+  The assistant ran against the e2e suites' mock OpenAI-compatible provider, reached through `adb reverse`.
+- An emulator that is killed (here by the kernel when memory ran out) boots from its last snapshot, with the app that
+  was installed then: a new build installed before the kill is gone, and the old native module fails on the new JS
+  bindings (`uniffiEnsureInitialized`: "undefined is not a function").
+  Reinstall after the emulator restarts.

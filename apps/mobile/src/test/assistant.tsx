@@ -11,8 +11,8 @@ import AssistantScreen from "../app/(tabs)/assistant/index";
 import ConversationRoute from "../app/conversation/[id]/index";
 import ConversationModelRoute from "../app/conversation/[id]/model";
 import { AssistantHosts } from "../components/assistant-hosts";
-import type { KolodaFacade } from "../host/facade";
 import { queryProviders, returning } from "./cards";
+import type { FakeFacadeOverrides } from "./fake-facade";
 
 export const PROFILE = {
   id: "01900000-0000-7000-8000-000000000501",
@@ -30,11 +30,15 @@ export type Chat = (
   request: ChatStreamRequest,
 ) => Promise<undefined>;
 
+function idOf(args: string): string {
+  return (JSON.parse(args) as { id: string }).id;
+}
+
 // The conversation table as the façade keeps it: what a save writes, a read returns.
 export function conversationRows(rows = new Map<string, Row>()) {
   return {
     rows,
-    getConversation: jest.fn((id: string) => Promise.resolve(JSON.stringify(rows.get(id) ?? null))),
+    getConversation: jest.fn((args: string) => Promise.resolve(JSON.stringify(rows.get(idOf(args)) ?? null))),
     getConversations: jest.fn(() => Promise.resolve(JSON.stringify([...rows.values()]))),
     setConversation: jest.fn((data: string) => {
       const { updatedAt, ...saved } = JSON.parse(data) as Omit<Row, "createdAt" | "updatedAt"> & {
@@ -49,8 +53,8 @@ export function conversationRows(rows = new Map<string, Row>()) {
       rows.set(row.id, row);
       return Promise.resolve(JSON.stringify(row));
     }),
-    deleteConversation: jest.fn((id: string) => {
-      rows.delete(id);
+    deleteConversation: jest.fn((args: string) => {
+      rows.delete(idOf(args));
       return Promise.resolve();
     }),
   };
@@ -101,7 +105,7 @@ export type RenderOptions = {
   preferences?: AIProfileStateStorage;
   conversations?: ReturnType<typeof conversationRows>;
   /** Further façade calls the screens read, such as the deck that proposed cards go to. */
-  facade?: Partial<KolodaFacade>;
+  facade?: FakeFacadeOverrides;
   initialUrl?: string;
 };
 

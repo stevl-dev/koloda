@@ -15,9 +15,10 @@ function changing(output: unknown) {
 // The settings rows the façade keeps: what a save writes, a read returns.
 function settingsRows(rows: Record<string, Record<string, unknown>>) {
   return {
-    getSettings: jest.fn(async (name: string) =>
-      JSON.stringify(rows[name] ? { name, content: rows[name], createdAt: 1, updatedAt: null } : null),
-    ),
+    getSettings: jest.fn(async (args: string) => {
+      const { name } = JSON.parse(args) as { name: string };
+      return JSON.stringify(rows[name] ? { name, content: rows[name], createdAt: 1, updatedAt: null } : null);
+    }),
     setSettings: jest.fn(async (data: string) => {
       const { name, content } = JSON.parse(data) as { name: string; content: Record<string, unknown> };
       rows[name] = content;

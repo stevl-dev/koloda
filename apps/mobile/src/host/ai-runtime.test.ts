@@ -21,7 +21,9 @@ describe("createMobileAIRuntime", () => {
   it("chats with the profile's stored secrets and offers every tool the request names", async () => {
     const chat = jest.fn(async () => undefined);
     jest.mocked(createAIGenerationClient).mockReturnValue({ provider: "openrouter", listModels: jest.fn(), chat });
-    const facade = fakeFacade({ getAiProfileSecrets: async (id) => (id === "p1" ? JSON.stringify(secrets) : "null") });
+    const facade = fakeFacade({
+      getAiProfileSecrets: async (args) => (JSON.parse(args).id === "p1" ? JSON.stringify(secrets) : "null"),
+    });
     const onChunk = jest.fn();
     const { signal } = new AbortController();
 

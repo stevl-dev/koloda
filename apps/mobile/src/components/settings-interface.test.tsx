@@ -7,7 +7,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { createStore, Provider } from "jotai";
 import { Text } from "react-native";
 import { DARK_PALETTES, LIGHT_PALETTES, useAppColors } from "../colors";
-import type { KolodaFacade } from "../host/facade";
+import type { FakeFacadeOverrides } from "../test/fake-facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { activateLanguage, useCatalogFollowsLanguage } from "../i18n";
@@ -19,7 +19,7 @@ function Background() {
   return <Text testID="background">{useAppColors().background}</Text>;
 }
 
-async function renderSettings(patchSettings: KolodaFacade["patchSettings"]) {
+async function renderSettings(patchSettings: NonNullable<FakeFacadeOverrides["patchSettings"]>) {
   activateLanguage("en");
   const store = createStore();
   store.set(langAtom, "en");

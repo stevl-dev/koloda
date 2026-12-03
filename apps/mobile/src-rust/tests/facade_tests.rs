@@ -73,9 +73,21 @@ async fn a_new_database_seeds_and_lists_a_deck_with_its_due_cards() {
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
 
-    assert_eq!(mobile.get_db_status().await.expect("status"), "blank");
-    mobile.seed_db(starter_seed()).await.expect("seed");
-    assert_eq!(mobile.get_db_status().await.expect("status after seed"), "ok");
+    assert_eq!(
+        mobile
+            .dispatch("get_db_status".into(), "null".into())
+            .await
+            .expect("status"),
+        r#""blank""#
+    );
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
+    assert_eq!(
+        mobile
+            .dispatch("get_db_status".into(), "null".into())
+            .await
+            .expect("status after seed"),
+        r#""ok""#
+    );
 
     let db = other_connection(&path);
     let deck = repo::decks::add_deck(
@@ -98,18 +110,36 @@ async fn a_new_database_seeds_and_lists_a_deck_with_its_due_cards() {
         .collect();
     repo::cards::add_cards(&db, serde_json::from_value(Value::from(cards)).expect("card data")).expect("add cards");
 
-    let lessons: Value =
-        serde_json::from_str(&mobile.get_lessons(json!({}).to_string()).await.expect("lessons")).expect("lessons json");
+    let lessons: Value = serde_json::from_str(
+        &mobile
+            .dispatch("get_lessons".into(), json!({}).to_string())
+            .await
+            .expect("lessons"),
+    )
+    .expect("lessons json");
     let decks = lessons["decks"].as_array().expect("decks array");
     assert_eq!(decks.len(), 1);
     assert_eq!(decks[0]["id"], json!(deck.id));
     assert_eq!(decks[0]["untouched"], 3, "three new cards are due");
 
-    let learning: Value = serde_json::from_str(&mobile.get_settings("learning".to_string()).await.expect("settings"))
-        .expect("settings json");
+    let learning: Value = serde_json::from_str(
+        &mobile
+            .dispatch(
+                "get_settings".into(),
+                json!({ "name": "learning".to_string() }).to_string(),
+            )
+            .await
+            .expect("settings"),
+    )
+    .expect("settings json");
     assert_eq!(learning["content"]["learnAheadLimit"], json!([4, 0]));
-    let totals: Value =
-        serde_json::from_str(&mobile.get_todays_review_totals().await.expect("totals")).expect("totals json");
+    let totals: Value = serde_json::from_str(
+        &mobile
+            .dispatch("get_todays_review_totals".into(), "null".into())
+            .await
+            .expect("totals"),
+    )
+    .expect("totals json");
     assert_eq!(totals["reviewTotals"]["untouched"], 0, "nothing studied yet today");
 }
 
@@ -129,7 +159,10 @@ async fn a_malformed_payload_rejects_with_the_unknown_app_error() {
     let dir = tempfile::tempdir().expect("temp dir");
     let mobile = KolodaMobile::new(dir.path().join("koloda.db").to_string_lossy().into_owned()).expect("open");
 
-    let err = mobile.get_lessons("{".to_string()).await.expect_err("malformed params");
+    let err = mobile
+        .dispatch("get_lessons".into(), "{".to_string())
+        .await
+        .expect_err("malformed params");
 
     let MobileError::App { code, details } = err;
     assert_eq!(code, "unknown");
@@ -137,15 +170,38 @@ async fn a_malformed_payload_rejects_with_the_unknown_app_error() {
 }
 
 #[tokio::test]
+async fn an_unknown_command_rejects_with_its_own_app_error() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mobile = KolodaMobile::new(dir.path().join("koloda.db").to_string_lossy().into_owned()).expect("open");
+
+    let err = mobile
+        .dispatch("get_nothing".into(), "null".into())
+        .await
+        .expect_err("unknown command");
+
+    let MobileError::App { code, .. } = err;
+    assert_eq!(code, "host.unknown-command");
+}
+
+#[tokio::test]
 async fn a_settings_patch_changes_its_field_and_keeps_the_rest() {
     let dir = tempfile::tempdir().expect("temp dir");
     let mobile = KolodaMobile::new(dir.path().join("koloda.db").to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
 
     let patch = json!({ "name": "interface", "content": { "scheme": "dark" } }).to_string();
-    mobile.patch_settings(patch).await.expect("patch");
+    mobile.dispatch("patch_settings".into(), patch).await.expect("patch");
 
-    let row: Value = serde_json::from_str(&mobile.get_settings("interface".to_string()).await.expect("read")).unwrap();
+    let row: Value = serde_json::from_str(
+        &mobile
+            .dispatch(
+                "get_settings".into(),
+                json!({ "name": "interface".to_string() }).to_string(),
+            )
+            .await
+            .expect("read"),
+    )
+    .unwrap();
     assert_eq!(row["content"]["scheme"], "dark");
     assert_eq!(
         row["content"]["lightTheme"], "github-light",
@@ -157,13 +213,22 @@ async fn a_settings_patch_changes_its_field_and_keeps_the_rest() {
 async fn a_rejected_settings_write_keeps_the_saved_row() {
     let dir = tempfile::tempdir().expect("temp dir");
     let mobile = KolodaMobile::new(dir.path().join("koloda.db").to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
-    let saved = mobile.get_settings("learning".to_string()).await.expect("read");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
+    let saved = mobile
+        .dispatch(
+            "get_settings".into(),
+            json!({ "name": "learning".to_string() }).to_string(),
+        )
+        .await
+        .expect("read");
     let mut content: Value = serde_json::from_str::<Value>(&saved).unwrap()["content"].clone();
     content["dailyLimits"]["untouched"]["value"] = json!(101);
 
     let err = mobile
-        .set_settings(json!({ "name": "learning", "content": content }).to_string())
+        .dispatch(
+            "set_settings".into(),
+            json!({ "name": "learning", "content": content }).to_string(),
+        )
         .await
         .expect_err("a counted limit above Total");
 
@@ -173,7 +238,13 @@ async fn a_rejected_settings_write_keeps_the_saved_row() {
         "validation.settings-learning.daily-limits.untouched-exceeds-total"
     );
     assert_eq!(
-        mobile.get_settings("learning".to_string()).await.expect("read again"),
+        mobile
+            .dispatch(
+                "get_settings".into(),
+                json!({ "name": "learning".to_string() }).to_string()
+            )
+            .await
+            .expect("read again"),
         saved
     );
 }
@@ -274,14 +345,14 @@ async fn a_deck_lists_its_cards_and_each_card_reads_its_template() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let db = other_connection(&path);
     let deck_id = add_deck_with_cards(&db, &["uno", "dos"]);
     add_deck_with_cards(&db, &["one"]);
 
     let cards: Value = serde_json::from_str(
         &mobile
-            .get_cards(json!({ "deckId": deck_id }).to_string())
+            .dispatch("get_cards".into(), json!({ "deckId": deck_id }).to_string())
             .await
             .expect("cards"),
     )
@@ -297,14 +368,20 @@ async fn a_deck_lists_its_cards_and_each_card_reads_its_template() {
 
     let template: Value = serde_json::from_str(
         &mobile
-            .get_template(cards[0]["templateId"].as_str().unwrap().to_string())
+            .dispatch(
+                "get_template".into(),
+                json!({ "id": cards[0]["templateId"].as_str().unwrap().to_string() }).to_string(),
+            )
             .await
             .expect("template"),
     )
     .expect("template json");
     assert_eq!(template["content"]["fields"][0]["id"], FRONT);
     let missing = mobile
-        .get_template("01900000-0000-7000-8000-00000000ffff".to_string())
+        .dispatch(
+            "get_template".into(),
+            json!({ "id": "01900000-0000-7000-8000-00000000ffff".to_string() }).to_string(),
+        )
         .await
         .expect("missing");
     assert_eq!(missing, "null", "a template the database lacks reads as null");
@@ -315,12 +392,18 @@ async fn card_counts_list_each_deck_with_its_number_of_cards() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let db = other_connection(&path);
     let two = add_deck_with_cards(&db, &["uno", "dos"]);
     let one = add_deck_with_cards(&db, &["one"]);
 
-    let counts: Value = serde_json::from_str(&mobile.get_card_counts().await.expect("counts")).expect("counts json");
+    let counts: Value = serde_json::from_str(
+        &mobile
+            .dispatch("get_card_counts".into(), "null".into())
+            .await
+            .expect("counts"),
+    )
+    .expect("counts json");
 
     let mut counts: Vec<(String, i64)> = counts
         .as_array()
@@ -378,7 +461,7 @@ fn grade(db: &Database, card_id: &str, rating: i32, reviewed_at: i64) {
 // Reads a deck's cards through the façade.
 async fn deck_cards(mobile: &KolodaMobile, deck_id: &str) -> Vec<Value> {
     let json = mobile
-        .get_cards(json!({ "deckId": deck_id }).to_string())
+        .dispatch("get_cards".into(), json!({ "deckId": deck_id }).to_string())
         .await
         .expect("cards");
     serde_json::from_str::<Value>(&json)
@@ -393,7 +476,7 @@ async fn a_card_reads_only_its_own_reviews() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let db = other_connection(&path);
     let deck_id = add_deck_with_cards(&db, &["uno", "dos"]);
     let cards = deck_cards(&mobile, &deck_id).await;
@@ -404,7 +487,7 @@ async fn a_card_reads_only_its_own_reviews() {
 
     let reviews: Value = serde_json::from_str(
         &mobile
-            .get_reviews(json!({ "cardId": graded }).to_string())
+            .dispatch("get_reviews".into(), json!({ "cardId": graded }).to_string())
             .await
             .expect("reviews"),
     )
@@ -423,7 +506,7 @@ async fn a_card_edit_changes_its_content_and_a_blank_required_field_is_refused()
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let deck_id = add_deck_with_cards(&other_connection(&path), &["uno"]);
     let id = deck_cards(&mobile, &deck_id).await[0]["id"]
         .as_str()
@@ -433,11 +516,15 @@ async fn a_card_edit_changes_its_content_and_a_blank_required_field_is_refused()
     let edit = |front: &str| {
         json!({ "id": id, "values": { "content": { FRONT: { "text": front }, BACK: { "text": "one" } } } }).to_string()
     };
-    let saved: Value = serde_json::from_str(&mobile.update_card(edit("un")).await.expect("update")).expect("card json");
+    let saved: Value = serde_json::from_str(&mobile.dispatch("update_card".into(), edit("un")).await.expect("update"))
+        .expect("card json");
     assert_eq!(saved["content"][FRONT]["text"], "un");
     assert!(!saved["updatedAt"].is_null(), "an edit stamps the update time");
 
-    let MobileError::App { code, .. } = mobile.update_card(edit("")).await.expect_err("blank front");
+    let MobileError::App { code, .. } = mobile
+        .dispatch("update_card".into(), edit(""))
+        .await
+        .expect_err("blank front");
     assert_eq!(code, "validation.cards.content.field-empty");
     assert_eq!(
         deck_cards(&mobile, &deck_id).await[0]["content"][FRONT]["text"],
@@ -451,7 +538,7 @@ async fn a_card_added_on_the_phone_joins_its_deck_and_a_blank_required_field_is_
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let deck_id = add_deck_with_cards(&other_connection(&path), &[]);
     let add = |front: &str| {
         json!({
@@ -462,9 +549,13 @@ async fn a_card_added_on_the_phone_joins_its_deck_and_a_blank_required_field_is_
         .to_string()
     };
 
-    let added: Value = serde_json::from_str(&mobile.add_card(add("uno")).await.expect("add")).expect("card json");
+    let added: Value =
+        serde_json::from_str(&mobile.dispatch("add_card".into(), add("uno")).await.expect("add")).expect("card json");
     assert_eq!(added["state"], 0, "a new card is untouched");
-    let MobileError::App { code, .. } = mobile.add_card(add("")).await.expect_err("blank front");
+    let MobileError::App { code, .. } = mobile
+        .dispatch("add_card".into(), add(""))
+        .await
+        .expect_err("blank front");
     assert_eq!(code, "validation.cards.content.field-empty");
 
     let cards = deck_cards(&mobile, &deck_id).await;
@@ -477,7 +568,7 @@ async fn cards_added_together_each_get_their_own_answer() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let deck_id = add_deck_with_cards(&other_connection(&path), &[]);
     let card = |front: &str| {
         json!({
@@ -489,7 +580,10 @@ async fn cards_added_together_each_get_their_own_answer() {
 
     let response: Value = serde_json::from_str(
         &mobile
-            .add_cards(json!([card("uno"), card(""), card("dos")]).to_string())
+            .dispatch(
+                "add_cards".into(),
+                json!([card("uno"), card(""), card("dos")]).to_string(),
+            )
             .await
             .expect("add"),
     )
@@ -510,13 +604,22 @@ async fn a_deck_reads_by_its_id_and_a_missing_one_reads_as_null() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let deck_id = add_deck_with_cards(&other_connection(&path), &[]);
 
-    let deck: Value = serde_json::from_str(&mobile.get_deck(deck_id.clone()).await.expect("deck")).expect("deck json");
+    let deck: Value = serde_json::from_str(
+        &mobile
+            .dispatch("get_deck".into(), json!({ "id": deck_id.clone() }).to_string())
+            .await
+            .expect("deck"),
+    )
+    .expect("deck json");
     assert_eq!(deck["id"], deck_id.as_str());
     let missing = mobile
-        .get_deck("01900000-0000-7000-8000-00000000ffff".to_string())
+        .dispatch(
+            "get_deck".into(),
+            json!({ "id": "01900000-0000-7000-8000-00000000ffff".to_string() }).to_string(),
+        )
         .await
         .expect("missing");
     assert_eq!(missing, "null");
@@ -525,7 +628,7 @@ async fn a_deck_reads_by_its_id_and_a_missing_one_reads_as_null() {
 // Reads a card's reviews through the façade.
 async fn card_reviews(mobile: &KolodaMobile, card_id: &str) -> Vec<Value> {
     let json = mobile
-        .get_reviews(json!({ "cardId": card_id }).to_string())
+        .dispatch("get_reviews".into(), json!({ "cardId": card_id }).to_string())
         .await
         .expect("reviews");
     serde_json::from_str::<Value>(&json)
@@ -540,7 +643,7 @@ async fn deleting_a_card_removes_it_and_its_reviews_and_keeps_the_rest() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let db = other_connection(&path);
     let deck_id = add_deck_with_cards(&db, &["uno", "dos"]);
     let cards = deck_cards(&mobile, &deck_id).await;
@@ -548,7 +651,7 @@ async fn deleting_a_card_removes_it_and_its_reviews_and_keeps_the_rest() {
     grade(&db, deleted, 3, 1_800_000_000_000);
 
     mobile
-        .delete_card(json!({ "id": deleted }).to_string())
+        .dispatch("delete_card".into(), json!({ "id": deleted }).to_string())
         .await
         .expect("delete");
 
@@ -566,7 +669,7 @@ async fn resetting_progress_makes_a_graded_card_untouched_and_removes_its_review
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let db = other_connection(&path);
     let deck_id = add_deck_with_cards(&db, &["uno"]);
     let id = deck_cards(&mobile, &deck_id).await[0]["id"]
@@ -577,7 +680,7 @@ async fn resetting_progress_makes_a_graded_card_untouched_and_removes_its_review
 
     let reset: Value = serde_json::from_str(
         &mobile
-            .reset_card_progress(json!({ "id": id }).to_string())
+            .dispatch("reset_card_progress".into(), json!({ "id": id }).to_string())
             .await
             .expect("reset"),
     )
@@ -594,13 +697,13 @@ async fn deleting_several_cards_removes_only_those() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let deck_id = add_deck_with_cards(&other_connection(&path), &["uno", "dos", "tres"]);
     let cards = deck_cards(&mobile, &deck_id).await;
     let ids: Vec<&Value> = cards.iter().map(|card| &card["id"]).collect();
 
     mobile
-        .delete_cards(json!({ "ids": [ids[0], ids[2]] }).to_string())
+        .dispatch("delete_cards".into(), json!({ "ids": [ids[0], ids[2]] }).to_string())
         .await
         .expect("delete");
 
@@ -614,7 +717,7 @@ async fn a_deck_added_on_the_phone_lists_with_the_seeded_algorithm_and_template_
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
 
     let ids = |json: String| -> Vec<Value> {
         let list: Value = serde_json::from_str(&json).expect("list json");
@@ -625,11 +728,17 @@ async fn a_deck_added_on_the_phone_lists_with_the_seeded_algorithm_and_template_
             .collect()
     };
     assert_eq!(
-        ids(mobile.get_algorithms().await.expect("algorithms")),
+        ids(mobile
+            .dispatch("get_algorithms".into(), "null".into())
+            .await
+            .expect("algorithms")),
         [SEED_ALGORITHM_SIMPLE_ID]
     );
     assert_eq!(
-        ids(mobile.get_templates().await.expect("templates")),
+        ids(mobile
+            .dispatch("get_templates".into(), "null".into())
+            .await
+            .expect("templates")),
         [SEED_TEMPLATE_TYPE_ID]
     );
 
@@ -637,14 +746,22 @@ async fn a_deck_added_on_the_phone_lists_with_the_seeded_algorithm_and_template_
         json!({ "title": title, "algorithmId": SEED_ALGORITHM_SIMPLE_ID, "templateId": SEED_TEMPLATE_TYPE_ID })
             .to_string()
     };
-    let added: Value =
-        serde_json::from_str(&mobile.add_deck(add("  Spanish ")).await.expect("add")).expect("deck json");
+    let added: Value = serde_json::from_str(
+        &mobile
+            .dispatch("add_deck".into(), add("  Spanish "))
+            .await
+            .expect("add"),
+    )
+    .expect("deck json");
     assert_eq!(added["title"], "Spanish", "the title is trimmed");
-    let MobileError::App { code, .. } = mobile.add_deck(add("   ")).await.expect_err("blank title");
+    let MobileError::App { code, .. } = mobile
+        .dispatch("add_deck".into(), add("   "))
+        .await
+        .expect_err("blank title");
     assert_eq!(code, "validation.common.title.too-short");
 
     assert_eq!(
-        ids(mobile.get_decks().await.expect("decks")),
+        ids(mobile.dispatch("get_decks".into(), "null".into()).await.expect("decks")),
         [added["id"].clone()],
         "only the valid deck was added"
     );
@@ -655,7 +772,7 @@ async fn a_deck_edit_changes_its_title_and_notes_and_a_blank_title_keeps_the_dec
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let deck_id = add_deck_with_cards(&other_connection(&path), &[]);
     let edit = |title: &str| {
         json!({
@@ -670,14 +787,23 @@ async fn a_deck_edit_changes_its_title_and_notes_and_a_blank_title_keeps_the_dec
         .to_string()
     };
 
-    let saved: Value =
-        serde_json::from_str(&mobile.update_deck(edit("Italian")).await.expect("update")).expect("deck json");
+    let saved: Value = serde_json::from_str(
+        &mobile
+            .dispatch("update_deck".into(), edit("Italian"))
+            .await
+            .expect("update"),
+    )
+    .expect("deck json");
     assert_eq!(saved["title"], "Italian");
     assert_eq!(saved["notes"], "Verbs first");
 
-    let MobileError::App { code, .. } = mobile.update_deck(edit(" ")).await.expect_err("blank title");
+    let MobileError::App { code, .. } = mobile
+        .dispatch("update_deck".into(), edit(" "))
+        .await
+        .expect_err("blank title");
     assert_eq!(code, "validation.common.title.too-short");
-    let decks: Value = serde_json::from_str(&mobile.get_decks().await.expect("decks")).expect("decks json");
+    let decks: Value = serde_json::from_str(&mobile.dispatch("get_decks".into(), "null".into()).await.expect("decks"))
+        .expect("decks json");
     assert_eq!(decks[0]["title"], "Italian", "a refused edit keeps the deck");
 }
 
@@ -686,7 +812,7 @@ async fn deleting_a_deck_removes_its_cards_and_their_reviews_and_keeps_the_other
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let db = other_connection(&path);
     let deleted = add_deck_with_cards(&db, &["uno", "dos"]);
     let kept = add_deck_with_cards(&db, &["one"]);
@@ -697,11 +823,12 @@ async fn deleting_a_deck_removes_its_cards_and_their_reviews_and_keeps_the_other
     grade(&db, &graded, 3, 1_800_000_000_000);
 
     mobile
-        .delete_deck(json!({ "id": deleted }).to_string())
+        .dispatch("delete_deck".into(), json!({ "id": deleted }).to_string())
         .await
         .expect("delete");
 
-    let decks: Value = serde_json::from_str(&mobile.get_decks().await.expect("decks")).expect("decks json");
+    let decks: Value = serde_json::from_str(&mobile.dispatch("get_decks".into(), "null".into()).await.expect("decks"))
+        .expect("decks json");
     assert_eq!(decks.as_array().expect("decks array").len(), 1);
     assert_eq!(decks[0]["id"], kept);
     assert!(
@@ -721,7 +848,7 @@ async fn a_template_edit_saves_its_content_and_a_locked_template_refuses_removin
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let added = mobile.new_id();
     assert_ne!(added, mobile.new_id(), "each id is new");
     let edit = |fields: Value, layout: Value| {
@@ -737,14 +864,17 @@ async fn a_template_edit_saves_its_content_and_a_locked_template_refuses_removin
 
     let saved: Value = serde_json::from_str(
         &mobile
-            .update_template(edit(
-                json!([front, back, extra]),
-                json!([
-                    { "field": BACK, "operation": "display" },
-                    { "field": FRONT, "operation": "type" },
-                    { "field": added, "operation": "reveal" },
-                ]),
-            ))
+            .dispatch(
+                "update_template".into(),
+                edit(
+                    json!([front, back, extra]),
+                    json!([
+                        { "field": BACK, "operation": "display" },
+                        { "field": FRONT, "operation": "type" },
+                        { "field": added, "operation": "reveal" },
+                    ]),
+                ),
+            )
             .await
             .expect("update"),
     )
@@ -768,16 +898,22 @@ async fn a_template_edit_saves_its_content_and_a_locked_template_refuses_removin
     )
     .expect("add card");
     let MobileError::App { code, .. } = mobile
-        .update_template(edit(
-            json!([front, back]),
-            json!([{ "field": FRONT, "operation": "display" }, { "field": BACK, "operation": "reveal" }]),
-        ))
+        .dispatch(
+            "update_template".into(),
+            edit(
+                json!([front, back]),
+                json!([{ "field": FRONT, "operation": "display" }, { "field": BACK, "operation": "reveal" }]),
+            ),
+        )
         .await
         .expect_err("locked");
     assert_eq!(code, "validation.templates.update-locked");
     let kept: Value = serde_json::from_str(
         &mobile
-            .get_template(SEED_TEMPLATE_TYPE_ID.to_string())
+            .dispatch(
+                "get_template".into(),
+                json!({ "id": SEED_TEMPLATE_TYPE_ID.to_string() }).to_string(),
+            )
             .await
             .expect("template"),
     )
@@ -795,7 +931,7 @@ async fn a_template_added_on_the_phone_keeps_its_fields_and_a_clone_copies_the_s
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let (front, back) = (mobile.new_id(), mobile.new_id());
     let add = |title: &str| {
         json!({
@@ -811,18 +947,29 @@ async fn a_template_added_on_the_phone_keeps_its_fields_and_a_clone_copies_the_s
         .to_string()
     };
 
-    let added: Value =
-        serde_json::from_str(&mobile.add_template(add(" Words ")).await.expect("add")).expect("template json");
+    let added: Value = serde_json::from_str(
+        &mobile
+            .dispatch("add_template".into(), add(" Words "))
+            .await
+            .expect("add"),
+    )
+    .expect("template json");
     assert_eq!(added["title"], "Words", "the title is trimmed");
     assert_eq!(added["content"]["fields"][0]["id"], front);
     assert_eq!(added["content"]["fields"][1]["title"], "Ответ");
-    let MobileError::App { code, .. } = mobile.add_template(add(" ")).await.expect_err("blank title");
+    let MobileError::App { code, .. } = mobile
+        .dispatch("add_template".into(), add(" "))
+        .await
+        .expect_err("blank title");
     assert_eq!(code, "validation.common.title.too-short");
 
     add_deck_with_cards(&other_connection(&path), &["uno"]);
     let source: Value = serde_json::from_str(
         &mobile
-            .get_template(SEED_TEMPLATE_TYPE_ID.to_string())
+            .dispatch(
+                "get_template".into(),
+                json!({ "id": SEED_TEMPLATE_TYPE_ID.to_string() }).to_string(),
+            )
             .await
             .expect("source"),
     )
@@ -830,7 +977,10 @@ async fn a_template_added_on_the_phone_keeps_its_fields_and_a_clone_copies_the_s
     assert_eq!(source["isLocked"], true);
     let cloned: Value = serde_json::from_str(
         &mobile
-            .clone_template(json!({ "sourceId": SEED_TEMPLATE_TYPE_ID, "title": "Copy" }).to_string())
+            .dispatch(
+                "clone_template".into(),
+                json!({ "sourceId": SEED_TEMPLATE_TYPE_ID, "title": "Copy" }).to_string(),
+            )
             .await
             .expect("clone"),
     )
@@ -839,8 +989,13 @@ async fn a_template_added_on_the_phone_keeps_its_fields_and_a_clone_copies_the_s
     assert_eq!(cloned["title"], "Copy");
     assert_eq!(cloned["content"], source["content"]);
     assert_eq!(cloned["isLocked"], false, "the clone has no cards of its own");
-    let templates: Value =
-        serde_json::from_str(&mobile.get_templates().await.expect("templates")).expect("templates json");
+    let templates: Value = serde_json::from_str(
+        &mobile
+            .dispatch("get_templates".into(), "null".into())
+            .await
+            .expect("templates"),
+    )
+    .expect("templates json");
     assert_eq!(templates.as_array().expect("templates array").len(), 3);
 }
 
@@ -849,14 +1004,17 @@ async fn a_template_no_deck_or_card_uses_is_deleted_and_one_a_deck_uses_is_refus
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let clone = |title: &str| {
         let mobile = &mobile;
         let title = title.to_string();
         async move {
             let cloned: Value = serde_json::from_str(
                 &mobile
-                    .clone_template(json!({ "sourceId": SEED_TEMPLATE_TYPE_ID, "title": title }).to_string())
+                    .dispatch(
+                        "clone_template".into(),
+                        json!({ "sourceId": SEED_TEMPLATE_TYPE_ID, "title": title }).to_string(),
+                    )
                     .await
                     .expect("clone"),
             )
@@ -868,7 +1026,8 @@ async fn a_template_no_deck_or_card_uses_is_deleted_and_one_a_deck_uses_is_refus
     let used = clone("Used").await;
     let deck: Value = serde_json::from_str(
         &mobile
-            .add_deck(
+            .dispatch(
+                "add_deck".into(),
                 json!({ "title": "Spanish", "algorithmId": SEED_ALGORITHM_SIMPLE_ID, "templateId": used }).to_string(),
             )
             .await
@@ -876,26 +1035,36 @@ async fn a_template_no_deck_or_card_uses_is_deleted_and_one_a_deck_uses_is_refus
     )
     .expect("deck json");
 
-    let decks: Value = serde_json::from_str(&mobile.get_template_decks(used.clone()).await.expect("template decks"))
-        .expect("decks json");
+    let decks: Value = serde_json::from_str(
+        &mobile
+            .dispatch("get_template_decks".into(), json!({ "id": used.clone() }).to_string())
+            .await
+            .expect("template decks"),
+    )
+    .expect("decks json");
     assert_eq!(decks, json!([{ "id": deck["id"], "title": "Spanish" }]));
     let MobileError::App { code, .. } = mobile
-        .delete_template(json!({ "id": used }).to_string())
+        .dispatch("delete_template".into(), json!({ "id": used }).to_string())
         .await
         .expect_err("used by a deck");
     assert_eq!(code, "validation.templates.delete-used");
 
     mobile
-        .delete_template(json!({ "id": unused }).to_string())
+        .dispatch("delete_template".into(), json!({ "id": unused }).to_string())
         .await
         .expect("delete");
-    let ids: Vec<Value> = serde_json::from_str::<Value>(&mobile.get_templates().await.expect("templates"))
-        .expect("templates json")
-        .as_array()
-        .expect("templates array")
-        .iter()
-        .map(|template| template["id"].clone())
-        .collect();
+    let ids: Vec<Value> = serde_json::from_str::<Value>(
+        &mobile
+            .dispatch("get_templates".into(), "null".into())
+            .await
+            .expect("templates"),
+    )
+    .expect("templates json")
+    .as_array()
+    .expect("templates array")
+    .iter()
+    .map(|template| template["id"].clone())
+    .collect();
     assert_eq!(ids, [json!(SEED_TEMPLATE_TYPE_ID), json!(used)]);
 }
 
@@ -904,11 +1073,14 @@ async fn an_algorithm_edit_saves_its_parameters_and_an_invalid_retention_keeps_t
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let read = |json: String| -> Value { serde_json::from_str(&json).expect("algorithm json") };
     let mut content = read(
         mobile
-            .get_algorithm(SEED_ALGORITHM_SIMPLE_ID.to_string())
+            .dispatch(
+                "get_algorithm".into(),
+                json!({ "id": SEED_ALGORITHM_SIMPLE_ID.to_string() }).to_string(),
+            )
             .await
             .expect("algorithm"),
     )["content"]
@@ -923,7 +1095,12 @@ async fn an_algorithm_edit_saves_its_parameters_and_an_invalid_retention_keeps_t
             .to_string()
     };
 
-    let saved = read(mobile.update_algorithm(edit(&content)).await.expect("update"));
+    let saved = read(
+        mobile
+            .dispatch("update_algorithm".into(), edit(&content))
+            .await
+            .expect("update"),
+    );
     assert_eq!(saved["title"], "Cramming");
     assert_eq!(saved["notes"], "Short");
     assert_eq!(saved["content"]["retention"], 85.0);
@@ -934,11 +1111,17 @@ async fn an_algorithm_edit_saves_its_parameters_and_an_invalid_retention_keeps_t
 
     let mut invalid = content.clone();
     invalid["retention"] = json!(100);
-    let MobileError::App { code, .. } = mobile.update_algorithm(edit(&invalid)).await.expect_err("retention");
+    let MobileError::App { code, .. } = mobile
+        .dispatch("update_algorithm".into(), edit(&invalid))
+        .await
+        .expect_err("retention");
     assert_eq!(code, "validation.algorithm.fsrs.retention");
     let kept = read(
         mobile
-            .get_algorithm(SEED_ALGORITHM_SIMPLE_ID.to_string())
+            .dispatch(
+                "get_algorithm".into(),
+                json!({ "id": SEED_ALGORITHM_SIMPLE_ID.to_string() }).to_string(),
+            )
             .await
             .expect("algorithm"),
     );
@@ -953,32 +1136,44 @@ async fn an_algorithm_added_on_the_phone_keeps_its_parameters_and_a_clone_copies
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let read = |json: String| -> Value { serde_json::from_str(&json).expect("algorithm json") };
     let source = read(
         mobile
-            .get_algorithm(SEED_ALGORITHM_SIMPLE_ID.to_string())
+            .dispatch(
+                "get_algorithm".into(),
+                json!({ "id": SEED_ALGORITHM_SIMPLE_ID.to_string() }).to_string(),
+            )
             .await
             .expect("source"),
     );
     let add = |title: &str| json!({ "title": title, "content": source["content"] }).to_string();
 
-    let added = read(mobile.add_algorithm(add(" Cramming ")).await.expect("add"));
+    let added = read(
+        mobile
+            .dispatch("add_algorithm".into(), add(" Cramming "))
+            .await
+            .expect("add"),
+    );
     assert_eq!(added["title"], "Cramming", "the title is trimmed");
     assert_eq!(added["content"]["learningSteps"], source["content"]["learningSteps"]);
-    let MobileError::App { code, .. } = mobile.add_algorithm(add(" ")).await.expect_err("blank title");
+    let MobileError::App { code, .. } = mobile
+        .dispatch("add_algorithm".into(), add(" "))
+        .await
+        .expect_err("blank title");
     assert_eq!(code, "validation.common.title.too-short");
 
     mobile
-        .update_algorithm(
-            json!({ "id": added["id"], "values": { "title": "Cramming", "notes": "Short", "content": added["content"] } })
-                .to_string(),
-        )
+        .dispatch("update_algorithm".into(), json!({ "id": added["id"], "values": { "title": "Cramming", "notes": "Short", "content": added["content"] } })
+                .to_string(),)
         .await
         .expect("notes");
     let cloned = read(
         mobile
-            .clone_algorithm(json!({ "sourceId": added["id"], "title": "Copy" }).to_string())
+            .dispatch(
+                "clone_algorithm".into(),
+                json!({ "sourceId": added["id"], "title": "Copy" }).to_string(),
+            )
             .await
             .expect("clone"),
     );
@@ -993,18 +1188,22 @@ async fn deleting_an_algorithm_moves_its_decks_to_the_successor_and_the_default_
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let read = |json: String| -> Value { serde_json::from_str(&json).expect("json") };
     let cloned = read(
         mobile
-            .clone_algorithm(json!({ "sourceId": SEED_ALGORITHM_SIMPLE_ID, "title": "Cramming" }).to_string())
+            .dispatch(
+                "clone_algorithm".into(),
+                json!({ "sourceId": SEED_ALGORITHM_SIMPLE_ID, "title": "Cramming" }).to_string(),
+            )
             .await
             .expect("clone"),
     );
     let deleted = cloned["id"].as_str().expect("clone id").to_string();
     let deck = read(
         mobile
-            .add_deck(
+            .dispatch(
+                "add_deck".into(),
                 json!({ "title": "Spanish", "algorithmId": deleted, "templateId": SEED_TEMPLATE_TYPE_ID }).to_string(),
             )
             .await
@@ -1013,7 +1212,10 @@ async fn deleting_an_algorithm_moves_its_decks_to_the_successor_and_the_default_
     assert_eq!(
         read(
             mobile
-                .get_algorithm_decks(deleted.clone())
+                .dispatch(
+                    "get_algorithm_decks".into(),
+                    json!({ "id": deleted.clone() }).to_string()
+                )
                 .await
                 .expect("algorithm decks")
         ),
@@ -1021,18 +1223,29 @@ async fn deleting_an_algorithm_moves_its_decks_to_the_successor_and_the_default_
     );
 
     let MobileError::App { code, .. } = mobile
-        .delete_algorithm(json!({ "id": SEED_ALGORITHM_SIMPLE_ID, "successorId": deleted }).to_string())
+        .dispatch(
+            "delete_algorithm".into(),
+            json!({ "id": SEED_ALGORITHM_SIMPLE_ID, "successorId": deleted }).to_string(),
+        )
         .await
         .expect_err("the default");
     assert_eq!(code, "validation.algorithms.delete-default");
 
     mobile
-        .delete_algorithm(json!({ "id": deleted, "successorId": SEED_ALGORITHM_SIMPLE_ID }).to_string())
+        .dispatch(
+            "delete_algorithm".into(),
+            json!({ "id": deleted, "successorId": SEED_ALGORITHM_SIMPLE_ID }).to_string(),
+        )
         .await
         .expect("delete");
-    let algorithms = read(mobile.get_algorithms().await.expect("algorithms"));
+    let algorithms = read(
+        mobile
+            .dispatch("get_algorithms".into(), "null".into())
+            .await
+            .expect("algorithms"),
+    );
     assert_eq!(algorithms.as_array().expect("algorithms array").len(), 1);
-    let decks = read(mobile.get_decks().await.expect("decks"));
+    let decks = read(mobile.dispatch("get_decks".into(), "null".into()).await.expect("decks"));
     assert_eq!(
         decks[0]["algorithmId"], SEED_ALGORITHM_SIMPLE_ID,
         "the deck moved to the successor"
@@ -1064,11 +1277,12 @@ async fn an_ai_profile_lists_without_its_key_and_only_the_secrets_read_returns_i
     koloda::app::secrets::set_test_secret_store(Some(std::sync::Arc::new(MemoryStore::default()))).expect("store");
     let dir = tempfile::tempdir().expect("temp dir");
     let mobile = KolodaMobile::new(dir.path().join("koloda.db").to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
 
     let added: Value = serde_json::from_str(
         &mobile
-            .add_ai_profile(
+            .dispatch(
+                "add_ai_profile".into(),
                 json!({ "title": "Router", "secrets": { "provider": "openrouter", "apiKey": "sk-first" } }).to_string(),
             )
             .await
@@ -1078,7 +1292,13 @@ async fn an_ai_profile_lists_without_its_key_and_only_the_secrets_read_returns_i
     let id = added["id"].as_str().expect("id").to_string();
     assert_eq!(added["secrets"]["apiKey"], Value::Null);
 
-    let listed: Value = serde_json::from_str(&mobile.get_ai_profiles().await.expect("list")).expect("json");
+    let listed: Value = serde_json::from_str(
+        &mobile
+            .dispatch("get_ai_profiles".into(), "null".into())
+            .await
+            .expect("list"),
+    )
+    .expect("json");
     assert_eq!(
         listed[0]["secrets"]["apiKey"],
         Value::Null,
@@ -1087,21 +1307,30 @@ async fn an_ai_profile_lists_without_its_key_and_only_the_secrets_read_returns_i
     assert_eq!(listed[0]["hasSecrets"], true);
 
     mobile
-        .update_ai_profile(
+        .dispatch(
+            "update_ai_profile".into(),
             json!({ "id": id, "secrets": { "provider": "openrouter", "apiKey": "sk-second" } }).to_string(),
         )
         .await
         .expect("update");
-    let secrets: Value =
-        serde_json::from_str(&mobile.get_ai_profile_secrets(id.clone()).await.expect("secrets")).expect("json");
+    let secrets: Value = serde_json::from_str(
+        &mobile
+            .dispatch("get_ai_profile_secrets".into(), json!({ "id": id.clone() }).to_string())
+            .await
+            .expect("secrets"),
+    )
+    .expect("json");
     assert_eq!(secrets, json!({ "provider": "openrouter", "apiKey": "sk-second" }));
 
     mobile
-        .remove_ai_profile(json!({ "id": id }).to_string())
+        .dispatch("remove_ai_profile".into(), json!({ "id": id }).to_string())
         .await
         .expect("remove");
     assert_eq!(
-        mobile.get_ai_profile_secrets(id).await.expect("secrets after remove"),
+        mobile
+            .dispatch("get_ai_profile_secrets".into(), json!({ "id": id }).to_string())
+            .await
+            .expect("secrets after remove"),
         "null"
     );
     koloda::app::secrets::set_test_secret_store(None).expect("reset store");
@@ -1111,28 +1340,61 @@ async fn an_ai_profile_lists_without_its_key_and_only_the_secrets_read_returns_i
 async fn a_conversation_saves_lists_reads_and_deletes() {
     let dir = tempfile::tempdir().expect("temp dir");
     let mobile = KolodaMobile::new(dir.path().join("koloda.db").to_string_lossy().into_owned()).expect("open");
-    mobile.seed_db(starter_seed()).await.expect("seed");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let id = mobile.new_id();
     let state = json!({ "schemaVersion": 1, "messages": [{ "id": "m1", "role": "user" }] });
 
     mobile
-        .set_conversation(json!({ "id": id, "title": "Hello", "state": state }).to_string())
+        .dispatch(
+            "set_conversation".into(),
+            json!({ "id": id, "title": "Hello", "state": state }).to_string(),
+        )
         .await
         .expect("set");
     mobile
-        .set_conversation(json!({ "id": id, "title": "Hello again", "state": state }).to_string())
+        .dispatch(
+            "set_conversation".into(),
+            json!({ "id": id, "title": "Hello again", "state": state }).to_string(),
+        )
         .await
         .expect("set again");
 
-    let read: Value = serde_json::from_str(&mobile.get_conversation(id.clone()).await.expect("get")).expect("json");
+    let read: Value = serde_json::from_str(
+        &mobile
+            .dispatch("get_conversation".into(), json!({ "id": id.clone() }).to_string())
+            .await
+            .expect("get"),
+    )
+    .expect("json");
     assert_eq!(read["title"], "Hello again", "a second save replaces the first");
     assert_eq!(read["state"], state, "the state comes back as it was saved");
-    let listed: Value = serde_json::from_str(&mobile.get_conversations().await.expect("list")).expect("json");
+    let listed: Value = serde_json::from_str(
+        &mobile
+            .dispatch("get_conversations".into(), "null".into())
+            .await
+            .expect("list"),
+    )
+    .expect("json");
     assert_eq!(listed.as_array().map(Vec::len), Some(1));
     assert_eq!(listed[0]["id"], id.as_str());
 
-    mobile.delete_conversation(id.clone()).await.expect("delete");
-    assert_eq!(mobile.get_conversation(id).await.expect("get after delete"), "null");
-    let listed: Value = serde_json::from_str(&mobile.get_conversations().await.expect("list")).expect("json");
+    mobile
+        .dispatch("delete_conversation".into(), json!({ "id": id.clone() }).to_string())
+        .await
+        .expect("delete");
+    assert_eq!(
+        mobile
+            .dispatch("get_conversation".into(), json!({ "id": id }).to_string())
+            .await
+            .expect("get after delete"),
+        "null"
+    );
+    let listed: Value = serde_json::from_str(
+        &mobile
+            .dispatch("get_conversations".into(), "null".into())
+            .await
+            .expect("list"),
+    )
+    .expect("json");
     assert_eq!(listed, json!([]));
 }

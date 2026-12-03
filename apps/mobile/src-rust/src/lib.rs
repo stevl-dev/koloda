@@ -1,24 +1,12 @@
 //! UniFFI façade over `koloda` for `apps/mobile`, as `apps/electron/src-rust` is over NAPI.
 //!
+//! Data commands go through one export, `dispatch`, over `koloda-host` (`docs/decisions/HOST-COMMANDS.md`).
 //! Payloads cross as JSON strings in the shapes the desktop addon takes and returns;
 //! `apps/mobile/src/host` converts them to and from the TS domain types.
 
 use koloda::app::db::Database;
 use koloda::app::error::{error_codes, AppError};
-use koloda::app::init::{self as init_mod, DbStatus, SeedData};
 use koloda::app::secrets::SecretStore;
-use koloda::domain::ai::{AddProfileData, RemoveProfileData, UpdateProfileData};
-use koloda::domain::algorithms::{CloneAlgorithmData, DeleteAlgorithmData, InsertAlgorithmData, UpdateAlgorithmData};
-use koloda::domain::cards::{
-    DeleteCardData, DeleteCardsData, GetCardsParams, InsertCardData, ResetCardProgressData, UpdateCardData,
-};
-use koloda::domain::conversations::SetConversationInput;
-use koloda::domain::decks::{DeleteDeckData, InsertDeckData, UpdateDeckData};
-use koloda::domain::lessons::{GetLessonDataParams, GetLessonsParams, LessonResultData};
-use koloda::domain::reviews::GetReviewsData;
-use koloda::domain::settings::SettingsName;
-use koloda::domain::statistics::GetStatisticsData;
-use koloda::domain::templates::{CloneTemplateData, DeleteTemplateData, InsertTemplateData, UpdateTemplateData};
 use koloda::repo;
 use koloda_sync::error::SyncError;
 use std::collections::HashMap;
@@ -31,20 +19,6 @@ use sync::SyncHost;
 use tokio::sync::oneshot;
 
 mod sync;
-
-#[derive(serde::Deserialize)]
-struct SettingsWrite {
-    name: String,
-    content: serde_json::Value,
-}
-
-impl SettingsWrite {
-    fn parse(json: &str) -> Result<(SettingsName, serde_json::Value), MobileError> {
-        let write: SettingsWrite = from_wire(json)?;
-        let name = write.name.parse::<SettingsName>().map_err(|e| unknown(e.to_string()))?;
-        Ok((name, write.content))
-    }
-}
 
 uniffi::setup_scaffolding!();
 
@@ -192,21 +166,6 @@ impl KolodaMobile {
         queue(&self.jobs, "Database", work).await
     }
 
-    // INVARIANT: every product write goes through here; the engine syncs a write only once it hears of it.
-    async fn run_write<T, F>(&self, work: F) -> Result<T, MobileError>
-    where
-        T: Send + 'static,
-        F: FnOnce(&Database) -> Result<T, MobileError> + Send + 'static,
-    {
-        let sync = Arc::clone(&self.sync);
-        self.run(move |db| {
-            let value = work(db)?;
-            sync.notify_local_change();
-            Ok(value)
-        })
-        .await
-    }
-
     async fn run_sync<T, F>(&self, work: F) -> Result<T, MobileError>
     where
         T: Send + 'static,
@@ -339,348 +298,24 @@ impl KolodaMobile {
         uuid::Uuid::now_v7().to_string()
     }
 
-    pub async fn get_db_status(&self) -> Result<String, MobileError> {
-        self.run(|db| {
-            Ok(match init_mod::get_db_status(db)? {
-                DbStatus::Blank => "blank".to_string(),
-                DbStatus::Ok => "ok".to_string(),
-            })
-        })
-        .await
-    }
-
-    pub async fn seed_db(&self, data: String) -> Result<(), MobileError> {
-        // WHY: `run`, not `run_write`: the database is blank, so it is in no space yet, and joining one backfills
-        // these rows. The engine has nothing to hear about.
+    // INVARIANT: every data command runs here, on the database worker, so calls keep their order.
+    // WHY: the engine syncs a product write only once it hears of it; the command's flag says which ones are.
+    // Unlike desktop's renderer, the phone's JS may call `main-only` commands: it reads AI secrets per request
+    // (`docs/decisions/MOBILE-HOST.md`).
+    pub async fn dispatch(&self, name: String, args: String) -> Result<String, MobileError> {
+        let sync = Arc::clone(&self.sync);
         self.run(move |db| {
-            let data: SeedData = from_wire(&data)?;
-            Ok(init_mod::seed_db(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn get_decks(&self) -> Result<String, MobileError> {
-        self.run(|db| to_wire(&repo::decks::get_decks(db)?)).await
-    }
-
-    pub async fn get_deck(&self, id: String) -> Result<String, MobileError> {
-        self.run(move |db| to_wire(&repo::decks::get_deck(db, &id)?)).await
-    }
-
-    pub async fn add_deck(&self, data: String) -> Result<String, MobileError> {
-        self.run_write(move |db| {
-            let data: InsertDeckData = from_wire(&data)?;
-            to_wire(&repo::decks::add_deck(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn update_deck(&self, data: String) -> Result<String, MobileError> {
-        self.run_write(move |db| {
-            let data: UpdateDeckData = from_wire(&data)?;
-            to_wire(&repo::decks::update_deck(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn delete_deck(&self, data: String) -> Result<(), MobileError> {
-        self.run_write(move |db| {
-            let data: DeleteDeckData = from_wire(&data)?;
-            Ok(repo::decks::delete_deck(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn get_algorithms(&self) -> Result<String, MobileError> {
-        self.run(|db| to_wire(&repo::algorithms::get_algorithms(db)?)).await
-    }
-
-    pub async fn get_algorithm(&self, id: String) -> Result<String, MobileError> {
-        self.run(move |db| to_wire(&repo::algorithms::get_algorithm(db, &id)?))
-            .await
-    }
-
-    pub async fn add_algorithm(&self, data: String) -> Result<String, MobileError> {
-        self.run_write(move |db| {
-            let data: InsertAlgorithmData = from_wire(&data)?;
-            to_wire(&repo::algorithms::add_algorithm(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn clone_algorithm(&self, data: String) -> Result<String, MobileError> {
-        self.run_write(move |db| {
-            let data: CloneAlgorithmData = from_wire(&data)?;
-            to_wire(&repo::algorithms::clone_algorithm(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn delete_algorithm(&self, data: String) -> Result<(), MobileError> {
-        self.run_write(move |db| {
-            let data: DeleteAlgorithmData = from_wire(&data)?;
-            Ok(repo::algorithms::delete_algorithm(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn get_algorithm_decks(&self, id: String) -> Result<String, MobileError> {
-        self.run(move |db| to_wire(&repo::algorithms::get_algorithm_decks(db, &id)?))
-            .await
-    }
-
-    pub async fn update_algorithm(&self, data: String) -> Result<String, MobileError> {
-        self.run_write(move |db| {
-            let data: UpdateAlgorithmData = from_wire(&data)?;
-            to_wire(&repo::algorithms::update_algorithm(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn get_templates(&self) -> Result<String, MobileError> {
-        self.run(|db| to_wire(&repo::templates::get_templates(db)?)).await
-    }
-
-    pub async fn get_cards(&self, params: String) -> Result<String, MobileError> {
-        self.run(move |db| {
-            let params: GetCardsParams = from_wire(&params)?;
-            to_wire(&repo::cards::get_cards(db, &params.deck_id)?)
-        })
-        .await
-    }
-
-    pub async fn get_card_counts(&self) -> Result<String, MobileError> {
-        self.run(|db| to_wire(&repo::cards::get_card_counts(db)?)).await
-    }
-
-    pub async fn add_cards(&self, data: String) -> Result<String, MobileError> {
-        self.run_write(move |db| {
-            let data: Vec<InsertCardData> = from_wire(&data)?;
-            to_wire(&repo::cards::add_cards(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn add_card(&self, data: String) -> Result<String, MobileError> {
-        self.run_write(move |db| {
-            let data: InsertCardData = from_wire(&data)?;
-            to_wire(&repo::cards::add_card(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn update_card(&self, data: String) -> Result<String, MobileError> {
-        self.run_write(move |db| {
-            let data: UpdateCardData = from_wire(&data)?;
-            to_wire(&repo::cards::update_card(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn delete_card(&self, data: String) -> Result<(), MobileError> {
-        self.run_write(move |db| {
-            let data: DeleteCardData = from_wire(&data)?;
-            Ok(repo::cards::delete_card(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn delete_cards(&self, data: String) -> Result<(), MobileError> {
-        self.run_write(move |db| {
-            let data: DeleteCardsData = from_wire(&data)?;
-            Ok(repo::cards::delete_cards(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn reset_card_progress(&self, data: String) -> Result<String, MobileError> {
-        self.run_write(move |db| {
-            let data: ResetCardProgressData = from_wire(&data)?;
-            to_wire(&repo::cards::reset_card_progress(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn get_template(&self, id: String) -> Result<String, MobileError> {
-        self.run(move |db| to_wire(&repo::templates::get_template(db, &id)?))
-            .await
-    }
-
-    pub async fn add_template(&self, data: String) -> Result<String, MobileError> {
-        self.run_write(move |db| {
-            let data: InsertTemplateData = from_wire(&data)?;
-            to_wire(&repo::templates::add_template(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn clone_template(&self, data: String) -> Result<String, MobileError> {
-        self.run_write(move |db| {
-            let data: CloneTemplateData = from_wire(&data)?;
-            to_wire(&repo::templates::clone_template(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn delete_template(&self, data: String) -> Result<(), MobileError> {
-        self.run_write(move |db| {
-            let data: DeleteTemplateData = from_wire(&data)?;
-            Ok(repo::templates::delete_template(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn get_template_decks(&self, id: String) -> Result<String, MobileError> {
-        self.run(move |db| to_wire(&repo::templates::get_template_decks(db, &id)?))
-            .await
-    }
-
-    pub async fn update_template(&self, data: String) -> Result<String, MobileError> {
-        self.run_write(move |db| {
-            let data: UpdateTemplateData = from_wire(&data)?;
-            to_wire(&repo::templates::update_template(db, data)?)
+            let args: serde_json::Value = from_wire(&args)?;
+            let result = koloda_host::dispatch(db, &name, args)?;
+            if koloda_host::command(&name).is_some_and(|command| command.notifies_sync) {
+                sync.notify_local_change();
+            }
+            to_wire(&result)
         })
         .await
     }
 
     pub async fn attachment_file(&self, id: String, cache_dir: String) -> Result<Option<String>, MobileError> {
         self.run(move |db| cached_image(db, &id, &cache_dir)).await
-    }
-
-    pub async fn get_settings(&self, name: String) -> Result<String, MobileError> {
-        self.run(move |db| {
-            let name = name.parse::<SettingsName>().map_err(|e| unknown(e.to_string()))?;
-            to_wire(&repo::settings::get_settings(db, name)?)
-        })
-        .await
-    }
-
-    pub async fn set_settings(&self, data: String) -> Result<String, MobileError> {
-        self.run_write(move |db| {
-            let (name, content) = SettingsWrite::parse(&data)?;
-            to_wire(&repo::settings::set_settings(db, name, content)?)
-        })
-        .await
-    }
-
-    pub async fn patch_settings(&self, data: String) -> Result<String, MobileError> {
-        self.run_write(move |db| {
-            let (name, patch) = SettingsWrite::parse(&data)?;
-            to_wire(&repo::settings::patch_settings(db, name, patch)?)
-        })
-        .await
-    }
-
-    pub async fn get_todays_review_totals(&self) -> Result<String, MobileError> {
-        self.run(|db| to_wire(&repo::reviews::get_todays_review_totals(db)?))
-            .await
-    }
-
-    pub async fn get_statistics(&self, params: String) -> Result<String, MobileError> {
-        self.run(move |db| {
-            let params: GetStatisticsData = from_wire(&params)?;
-            to_wire(&repo::statistics::get_statistics(db, params)?)
-        })
-        .await
-    }
-
-    pub async fn get_lessons(&self, params: String) -> Result<String, MobileError> {
-        self.run(move |db| {
-            let params: GetLessonsParams = from_wire(&params)?;
-            to_wire(&repo::lessons::get_lessons(db, params)?)
-        })
-        .await
-    }
-
-    pub async fn get_lesson_data(&self, params: String) -> Result<String, MobileError> {
-        self.run(move |db| {
-            let params: GetLessonDataParams = from_wire(&params)?;
-            to_wire(&repo::lessons::get_lesson_data(db, &params)?)
-        })
-        .await
-    }
-
-    pub async fn get_reviews(&self, params: String) -> Result<String, MobileError> {
-        self.run(move |db| {
-            let params: GetReviewsData = from_wire(&params)?;
-            to_wire(&repo::reviews::get_reviews(db, params)?)
-        })
-        .await
-    }
-
-    pub async fn submit_lesson_result(&self, data: String) -> Result<(), MobileError> {
-        self.run_write(move |db| {
-            let data: LessonResultData = from_wire(&data)?;
-            Ok(repo::lessons::submit_lesson_result(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn get_ai_profiles(&self) -> Result<String, MobileError> {
-        self.run(|db| to_wire(&repo::ai::get_ai_profiles(db)?)).await
-    }
-
-    // INVARIANT: the only call that returns usable secrets; only `src/host/ai-runtime.ts` calls it, per request
-    // (`docs/decisions/MOBILE-HOST.md`).
-    pub async fn get_ai_profile_secrets(&self, profile_id: String) -> Result<String, MobileError> {
-        self.run(move |db| to_wire(&repo::ai::get_ai_profile_secrets(db, &profile_id)?))
-            .await
-    }
-
-    // WHY: `run`, not `run_write`: AI profiles are device-local and capture nothing for sync.
-    pub async fn add_ai_profile(&self, data: String) -> Result<String, MobileError> {
-        self.run(move |db| {
-            let data: AddProfileData = from_wire(&data)?;
-            to_wire(&repo::ai::add_ai_profile(db, data.title, data.secrets)?)
-        })
-        .await
-    }
-
-    pub async fn update_ai_profile(&self, data: String) -> Result<String, MobileError> {
-        self.run(move |db| {
-            let data: UpdateProfileData = from_wire(&data)?;
-            to_wire(&repo::ai::update_ai_profile(
-                db,
-                &data.id,
-                data.title,
-                data.secrets,
-                data.whitelist_model_ids,
-                data.image_input_model_ids,
-                data.pdf_input_model_ids,
-            )?)
-        })
-        .await
-    }
-
-    pub async fn remove_ai_profile(&self, data: String) -> Result<(), MobileError> {
-        self.run(move |db| {
-            let data: RemoveProfileData = from_wire(&data)?;
-            Ok(repo::ai::remove_ai_profile(db, &data.id)?)
-        })
-        .await
-    }
-
-    pub async fn get_conversation(&self, id: String) -> Result<String, MobileError> {
-        self.run(move |db| to_wire(&repo::conversations::get_conversation(db, &id)?))
-            .await
-    }
-
-    pub async fn get_conversations(&self) -> Result<String, MobileError> {
-        self.run(|db| to_wire(&repo::conversations::get_conversations(db)?))
-            .await
-    }
-
-    // WHY: `run`, not `run_write`: conversations are device-local and capture nothing for sync.
-    pub async fn set_conversation(&self, data: String) -> Result<String, MobileError> {
-        self.run(move |db| {
-            let data: SetConversationInput = from_wire(&data)?;
-            to_wire(&repo::conversations::set_conversation(db, data)?)
-        })
-        .await
-    }
-
-    pub async fn delete_conversation(&self, id: String) -> Result<(), MobileError> {
-        self.run(move |db| Ok(repo::conversations::delete_conversation(db, &id)?))
-            .await
     }
 }

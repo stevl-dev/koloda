@@ -181,7 +181,12 @@ Out:
   Commit: Dispatch desktop data commands through koloda-host
   Depends on: 2, 3, 4
 
-- [ ] 6. Dispatch mobile data commands through koloda-host
+- [x] 6. Dispatch mobile data commands through koloda-host
+  Done: `build-android`, the Metro bundle, and the device checks on the emulator pass (`apps/mobile/README.md`
+  §Findings, 2026-12-03).
+  Beyond the plan: the Jest fake façade keys a command's stub by its name in camelCase, so the screen tests kept
+  their stubs; the `EditCard` save test reads the list when the save returns, since the refetch after it raced the
+  assertion; the phone no longer sends `dueAt` to `get_lessons`.
   Goal: The façade (`apps/mobile/src-rust/src/lib.rs`) gets one UniFFI export, `dispatch(name, args)` over JSON
   strings, on the database worker, notifying sync by the command's flag; its copied data calls go.
   Regenerate the bindings as `apps/mobile/README.md` says.

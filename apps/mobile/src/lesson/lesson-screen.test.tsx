@@ -9,11 +9,11 @@ import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
 import { Alert, Text } from "react-native";
 import LessonRoute from "../app/lesson";
-import type { KolodaFacade } from "../host/facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
 import { fakeFacade } from "../test/fake-facade";
+import type { FakeFacadeOverrides } from "../test/fake-facade";
 import { LessonScreen } from "./lesson-screen";
 
 // WHY: the swipe runs on Reanimated's UI runtime, which Jest lacks; this test grades with the buttons.
@@ -89,7 +89,7 @@ type ProvidersProps = {
   children: ReactNode;
 };
 
-function providers(overrides: Partial<KolodaFacade> = {}) {
+function providers(overrides: FakeFacadeOverrides = {}) {
   activateLanguage("en");
   const queries = createMobileQueries(fakeFacade({ ...responses, ...overrides }), "/cache");
   const store = createStore();
@@ -109,7 +109,7 @@ function providers(overrides: Partial<KolodaFacade> = {}) {
   };
 }
 
-async function renderLesson(overrides: Partial<KolodaFacade> = {}) {
+async function renderLesson(overrides: FakeFacadeOverrides = {}) {
   await render(<LessonScreen type="total" deckId={DECK} onDone={() => {}} />, { wrapper: providers(overrides) });
 }
 

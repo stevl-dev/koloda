@@ -64,7 +64,8 @@ const CARDS = [
   card("c4", "Madrid", "Spain", { templateId: OTHER_TEMPLATE_ID }),
 ];
 
-function getTemplate(id: string) {
+function getTemplate(args: string) {
+  const { id } = JSON.parse(args) as { id: string };
   return Promise.resolve(
     JSON.stringify(id === OTHER_TEMPLATE_ID ? template({ id: OTHER_TEMPLATE_ID, title: "Cities" }) : template()),
   );

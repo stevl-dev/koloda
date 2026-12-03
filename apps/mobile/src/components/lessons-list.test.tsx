@@ -53,7 +53,8 @@ describe("LessonsList", () => {
     const { getLessons, onStart } = await renderList(lessons);
 
     expect(await screen.findByText("All decks")).toBeTruthy();
-    expect(typeof JSON.parse(getLessons.mock.calls[0][0]).dueAt).toBe("number");
+    // WHY: no `dueAt` crosses; Rust reads the lessons due as of now.
+    expect(JSON.parse(getLessons.mock.calls[0][0])).not.toHaveProperty("dueAt");
     const [allDecksReview, spanishReview] = screen.getAllByRole("button", { name: "Review 7" });
     await fireEvent.press(spanishReview);
     expect(onStart).toHaveBeenLastCalledWith("review", lessons.decks[0].id);

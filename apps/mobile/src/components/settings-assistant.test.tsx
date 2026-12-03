@@ -5,11 +5,11 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { createStore, Provider } from "jotai";
-import type { KolodaFacade } from "../host/facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
 import { fakeFacade } from "../test/fake-facade";
+import type { FakeFacadeOverrides } from "../test/fake-facade";
 import { SettingsAssistant } from "./settings-assistant";
 
 // The device's `ai` settings as the façade keeps them: a patch merges into them, and a read returns them.
@@ -24,7 +24,7 @@ function aiSettings(assistant?: object) {
   };
 }
 
-function setup(facade: Partial<KolodaFacade>) {
+function setup(facade: FakeFacadeOverrides) {
   activateLanguage("en");
   const store = createStore();
   store.set(langAtom, "en");
