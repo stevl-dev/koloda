@@ -193,7 +193,8 @@ test("reverts a user message and restores it", async ({ page }) => {
 
     const revertBanner = page.getByText("Messages reverted");
     await expect(revertBanner).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Prompt input" })).toHaveValue("Message to revert");
+    // WHY: the composer is a contenteditable (`TokenField`), which has text, not a value.
+    await expect(page.getByRole("textbox", { name: "Prompt input" })).toHaveText("Message to revert");
     await expect(log.getByText("Reply before revert.")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Restore" }).click();
@@ -341,7 +342,7 @@ test("empty submit keeps a pending revert untouched", async ({ page }) => {
     const revertBanner = page.getByText("Messages reverted");
     await expect(revertBanner).toBeVisible();
     const prompt = page.getByRole("textbox", { name: "Prompt input" });
-    await expect(prompt).toHaveValue("Message to revert");
+    await expect(prompt).toHaveText("Message to revert");
 
     // Clear the pre-filled revert prompt and submit empty.
     await prompt.fill("");
