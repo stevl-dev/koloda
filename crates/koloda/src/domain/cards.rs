@@ -44,12 +44,14 @@ impl CardState {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CardContentField {
     pub text: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Card {
     pub id: String,
@@ -62,6 +64,7 @@ pub struct Card {
         deserialize_with = "deserialize_optional_timestamp",
         serialize_with = "serialize_optional_timestamp"
     )]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
     pub due_at: Option<i64>,
     // INVARIANT: wire/DTO are numbers; untouched is 0, never JSON null.
     // Twin of `@koloda/srs` `z.number().default(0)` and CARDS.md §Scheduling Data.
@@ -82,6 +85,7 @@ pub struct Card {
         deserialize_with = "deserialize_optional_timestamp",
         serialize_with = "serialize_optional_timestamp"
     )]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
     pub last_reviewed_at: Option<i64>,
     // WHY: accepts the RFC 3339 string `serialize_timestamp` emits, so the wire shape round-trips.
     #[serde(
@@ -89,16 +93,19 @@ pub struct Card {
         deserialize_with = "deserialize_timestamp",
         serialize_with = "serialize_timestamp"
     )]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub created_at: i64,
     #[serde(
         default,
         deserialize_with = "deserialize_optional_timestamp",
         serialize_with = "serialize_optional_timestamp"
     )]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
     pub updated_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CardCount {
     pub deck_id: String,
@@ -106,6 +113,7 @@ pub struct CardCount {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct InsertCardData {
     pub deck_id: String,
@@ -113,6 +121,7 @@ pub struct InsertCardData {
     pub content: CardContent,
     pub state: Option<i32>,
     #[serde(default, deserialize_with = "deserialize_optional_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
     pub due_at: Option<i64>,
     pub stability: Option<f64>,
     pub stability_fast: Option<f64>,
@@ -122,16 +131,19 @@ pub struct InsertCardData {
     pub reps: Option<i32>,
     pub lapses: Option<i32>,
     #[serde(default, deserialize_with = "deserialize_optional_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
     pub last_reviewed_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateCardValues {
     pub content: CardContent,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateCardData {
     pub id: String,
@@ -139,11 +151,13 @@ pub struct UpdateCardData {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateCardProgress {
     pub id: String,
     pub state: i32,
     #[serde(deserialize_with = "deserialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub due_at: i64,
     pub stability: f64,
     pub stability_fast: f64,
@@ -153,22 +167,26 @@ pub struct UpdateCardProgress {
     pub reps: i32,
     pub lapses: i32,
     #[serde(default, deserialize_with = "deserialize_optional_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
     pub last_reviewed_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct DeleteCardData {
     pub id: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct DeleteCardsData {
     pub ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResetCardProgressData {
     pub id: String,
@@ -179,6 +197,7 @@ pub struct ResetCardProgressData {
 /// Success items omit `error` (serialize as `{}`); failures keep the structured
 /// `code`/`details` so consumers can translate codes instead of parsing strings.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct AddCardsItemResult {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -186,6 +205,7 @@ pub struct AddCardsItemResult {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct AddCardsItemError {
     pub code: String,

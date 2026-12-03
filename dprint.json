@@ -33,6 +33,7 @@
     "**/locales/*.ts",
     "**/routeTree.gen.ts",
     "libs/ai/src/lib/help-corpus-*.generated.ts",
+    "libs/native-host/src/generated",
     "**/_journal.json",
     "**/*_snapshot.json",
     "apps/mobile/native/src"

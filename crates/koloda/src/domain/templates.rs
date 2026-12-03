@@ -14,6 +14,7 @@ const FIELD_TYPES: &[&str] = &["text", "markdown"];
 const LAYOUT_OPERATIONS: &[&str] = &["display", "reveal", "type"];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Template {
     pub id: String,
@@ -25,16 +26,19 @@ pub struct Template {
     pub notes: Option<String>,
     // WHY: accepts the RFC 3339 string `serialize_timestamp` emits, so the wire shape round-trips.
     #[serde(deserialize_with = "deserialize_timestamp", serialize_with = "serialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub created_at: i64,
     #[serde(
         default,
         deserialize_with = "deserialize_optional_timestamp",
         serialize_with = "serialize_optional_timestamp"
     )]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
     pub updated_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct TemplateContent {
     pub fields: Vec<TemplateField>,
@@ -42,6 +46,7 @@ pub struct TemplateContent {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct TemplateField {
     pub id: String,
@@ -52,6 +57,7 @@ pub struct TemplateField {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct TemplateLayoutItem {
     pub field: String,
@@ -59,6 +65,7 @@ pub struct TemplateLayoutItem {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct InsertTemplateData {
     pub title: String,
@@ -66,6 +73,7 @@ pub struct InsertTemplateData {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateTemplateValues {
     pub title: String,
@@ -76,6 +84,7 @@ pub struct UpdateTemplateValues {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateTemplateData {
     pub id: String,
@@ -83,6 +92,7 @@ pub struct UpdateTemplateData {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CloneTemplateData {
     pub title: String,
@@ -90,12 +100,14 @@ pub struct CloneTemplateData {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct DeleteTemplateData {
     pub id: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct TemplateDeck {
     pub id: String,

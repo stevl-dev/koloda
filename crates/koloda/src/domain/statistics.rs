@@ -21,6 +21,7 @@ pub const MATURE_INTERVAL_DAYS: f64 = 21.0;
 pub const FORECAST_DAYS: usize = 30;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct GetStatisticsData {
     #[serde(default)]
@@ -37,6 +38,7 @@ pub struct StatisticsReview {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StatisticsDay {
     /// Local calendar date the learning day starts on, `YYYY-MM-DD`.
@@ -56,6 +58,7 @@ pub struct StatisticsDay {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StatisticsCards {
     pub new: i64,
@@ -68,6 +71,7 @@ pub struct StatisticsCards {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StatisticsForecastDay {
     pub date: String,
@@ -75,6 +79,7 @@ pub struct StatisticsForecastDay {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Statistics {
     /// Today's learning day, named as `days` name theirs.

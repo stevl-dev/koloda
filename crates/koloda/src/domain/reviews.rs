@@ -19,6 +19,7 @@ const RATING_MAX: i32 = 4;
 /// `state` through `learning_steps` and both `due_at` and `last_reviewed_at` are the card's values before the grade.
 /// `reviewed_at` is when the grade happened in the scheduler; `created_at` is when the row was written.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Review {
     pub id: String,
@@ -28,14 +29,17 @@ pub struct Review {
     // INVARIANT: required timestamp — ts-fsrs always supplies the pre-review `dueAt`. Twin of `@koloda/srs` `z.date()`.
     // Card `due_at` stays optional (untouched rows).
     #[serde(deserialize_with = "deserialize_timestamp", serialize_with = "serialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub due_at: i64,
     #[serde(
         default,
         deserialize_with = "deserialize_optional_timestamp",
         serialize_with = "serialize_optional_timestamp"
     )]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
     pub last_reviewed_at: Option<i64>,
     #[serde(deserialize_with = "deserialize_timestamp", serialize_with = "serialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub reviewed_at: i64,
     pub stability: f64,
     pub stability_fast: f64,
@@ -48,10 +52,12 @@ pub struct Review {
     // shape round-trips — `Review` is output-only today, but the asymmetry would
     // otherwise hide from the serde wire tests.
     #[serde(deserialize_with = "deserialize_timestamp", serialize_with = "serialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub created_at: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct InsertReviewData {
     pub card_id: String,
@@ -60,10 +66,13 @@ pub struct InsertReviewData {
     // INVARIANT: required timestamp — ts-fsrs always supplies the pre-review `dueAt`. Twin of `@koloda/srs` `z.date()`.
     // Card `due_at` stays optional (untouched rows).
     #[serde(deserialize_with = "deserialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub due_at: i64,
     #[serde(default, deserialize_with = "deserialize_optional_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
     pub last_reviewed_at: Option<i64>,
     #[serde(deserialize_with = "deserialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub reviewed_at: i64,
     pub stability: f64,
     pub stability_fast: f64,
@@ -89,6 +98,7 @@ impl InsertReviewData {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct GetReviewsData {
     pub card_id: String,
@@ -102,6 +112,7 @@ pub struct GetReviewTotalsParams {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewTotals {
     pub untouched: i64,
@@ -111,6 +122,7 @@ pub struct ReviewTotals {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct TodaysReviewTotalsMeta {
     pub is_untouched_over_the_limit: bool,
@@ -120,6 +132,7 @@ pub struct TodaysReviewTotalsMeta {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct TodaysReviewTotals {
     pub daily_limits: DailyLimits,

@@ -10,6 +10,7 @@ use crate::domain::time::{
 };
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Algorithm {
     pub id: String,
@@ -20,16 +21,19 @@ pub struct Algorithm {
     pub notes: Option<String>,
     // WHY: accepts the RFC 3339 string `serialize_timestamp` emits, so the wire shape round-trips.
     #[serde(deserialize_with = "deserialize_timestamp", serialize_with = "serialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub created_at: i64,
     #[serde(
         default,
         deserialize_with = "deserialize_optional_timestamp",
         serialize_with = "serialize_optional_timestamp"
     )]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
     pub updated_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct InsertAlgorithmData {
     pub title: String,
@@ -37,6 +41,7 @@ pub struct InsertAlgorithmData {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateAlgorithmValues {
     pub title: String,
@@ -47,6 +52,7 @@ pub struct UpdateAlgorithmValues {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateAlgorithmData {
     pub id: String,
@@ -54,6 +60,7 @@ pub struct UpdateAlgorithmData {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CloneAlgorithmData {
     pub title: String,
@@ -61,6 +68,7 @@ pub struct CloneAlgorithmData {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct DeleteAlgorithmData {
     pub id: String,
@@ -77,6 +85,7 @@ pub enum AlgorithmRevisionActor {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct AlgorithmDeck {
     pub id: String,

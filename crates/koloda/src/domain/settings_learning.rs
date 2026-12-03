@@ -115,6 +115,7 @@ fn day_starts_at_error(value: &str) -> AppError {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct DailyLimits {
     #[serde(default = "default_daily_limits_total")]
@@ -226,6 +227,7 @@ fn default_learn_ahead_limit() -> LearnAheadLimit {
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CountedDailyLimit {
     pub value: Option<u32>,

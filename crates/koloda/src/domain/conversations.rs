@@ -11,6 +11,7 @@ use crate::domain::time::{
 };
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Conversation {
     pub id: String,
@@ -24,16 +25,19 @@ pub struct Conversation {
         serialize_with = "serialize_timestamp",
         deserialize_with = "deserialize_timestamp"
     )]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub created_at: i64,
     #[serde(
         default,
         serialize_with = "serialize_optional_timestamp",
         deserialize_with = "deserialize_optional_timestamp"
     )]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
     pub updated_at: Option<i64>,
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SetConversationInput {
     pub id: String,
@@ -41,5 +45,6 @@ pub struct SetConversationInput {
     #[serde(default)]
     pub title: Option<String>,
     #[serde(default, deserialize_with = "deserialize_optional_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
     pub updated_at: Option<i64>,
 }

@@ -16,6 +16,8 @@
     "test:rust": "nx run koloda:test && nx run koloda-sync-proto:test && nx run koloda-server:test && nx run koloda-sync:test",
     "gen:help": "bun run tools/generate-help-corpus.ts",
     "gen:tab-icons": "bun run tools/generate-tab-icons.ts",
+    "gen:host-types": "bun run tools/generate-host-types.ts",
+    "check:host-types": "bun run tools/generate-host-types.ts --check",
     "check:workspace-deps": "bunx vitest run --config tools/vitest.config.mjs --configLoader runner --exclude tools/docs.test.ts && bun run tools/check-workspace-deps.ts",
     "check:docs": "bunx vitest run --config tools/vitest.config.mjs --configLoader runner tools/docs.test.ts",
     "check:i18n": "bun run tools/check-i18n.ts",
@@ -29,7 +31,7 @@
     "land": "bun run tools/land.ts",
     "check:rust": "nx run koloda:lint",
     "check:rust-deps": "bun run tools/check-rust-deps.ts",
-    "check:rust-push": "bun run check:rust-deps && nx run koloda:lint && nx run koloda:test && nx run koloda-sync-proto:test && nx run koloda-server:test && nx run koloda-sync:test && nx run @koloda/electron:test-rust && nx run @koloda/mobile:test-rust",
+    "check:rust-push": "bun run check:rust-deps && bun run check:host-types && nx run koloda:lint && nx run koloda:test && nx run koloda-sync-proto:test && nx run koloda-server:test && nx run koloda-sync:test && nx run @koloda/electron:test-rust && nx run @koloda/mobile:test-rust",
     "check:ts": "bun run lint && bun run check:dead-code && bun run typecheck && bun run test:libs && bun run test:app-unit && bun run check:workspace-deps && bun run check:docs && bun run check:i18n",
     "check:web-all": "bun run check:ts && nx run web-e2e:e2e",
     "prepare": "git config core.hooksPath tools/hooks"

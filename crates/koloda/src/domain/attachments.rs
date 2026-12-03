@@ -25,6 +25,7 @@ pub const MIME_PDF: &str = "application/pdf";
 pub const MIME_TEXT: &str = "text/plain";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Attachment {
     pub id: String,
@@ -33,6 +34,7 @@ pub struct Attachment {
     pub width: Option<u32>,
     pub height: Option<u32>,
     #[serde(deserialize_with = "deserialize_timestamp", serialize_with = "serialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub created_at: i64,
 }
 
@@ -74,9 +76,11 @@ impl AddAttachmentData {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SweepAttachmentsData {
     #[serde(deserialize_with = "deserialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub created_before: i64,
 }
 

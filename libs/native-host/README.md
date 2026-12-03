@@ -15,6 +15,10 @@ The web app has no Rust core and does not use it.
 - `src/lib/starter.ts` — the starter content and the settings a blank database starts with, the same on every
   native host; `SyncStarter` and `SeedSettings` mirror the Rust payloads.
 - `src/lib/sync-events.ts` — `SyncEvent` and `SyncKind`, the sync engine's events (mirrors Rust `EventWire`).
+- `src/generated/` — the types of the data commands' arguments and results, generated from the `koloda` domain types
+  by ts-rs. Nothing edits them by hand: `bun run gen:host-types` rewrites them, and `bun run check:host-types`, in the
+  push gate, fails when they differ from Rust.
+  A timestamp is a `Date`, as JS code holds it on either side of `toWire` and `fromWire`.
 
 ### Does NOT own (prevent scope creep)
 

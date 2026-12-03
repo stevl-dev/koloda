@@ -11,6 +11,7 @@ use crate::domain::common;
 use crate::domain::time::{deserialize_timestamp, serialize_timestamp};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct AIProfile {
     pub id: String,
@@ -30,6 +31,7 @@ pub struct AIProfile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pdf_input_model_ids: Option<Vec<String>>,
     #[serde(serialize_with = "serialize_timestamp", deserialize_with = "deserialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub created_at: i64,
 }
 
@@ -45,6 +47,7 @@ where
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "provider", rename_all = "camelCase")]
 pub enum AISecrets {
     #[serde(rename = "openai")]

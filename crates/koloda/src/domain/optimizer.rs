@@ -31,6 +31,7 @@ pub struct ReviewRecord {
 
 /// Applies an optimization's weights (TS twin: `ApplyAlgorithmOptimizationData` in `@koloda/srs`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ApplyAlgorithmOptimizationData {
     pub id: String,

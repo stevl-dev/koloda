@@ -176,5 +176,5 @@
     "browser": true
   },
   "globals": {},
-  "ignorePatterns": ["**/routeTree.gen.ts"]
+  "ignorePatterns": ["**/routeTree.gen.ts", "libs/native-host/src/generated/**"]
 }

@@ -8,6 +8,7 @@ pub const LEARNING_STEP_UNITS: &[&str] = &["s", "m", "h", "d"];
 pub const FSRS7_WEIGHT_COUNT: usize = 34;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct AlgorithmFSRS {
     #[serde(rename = "type")]

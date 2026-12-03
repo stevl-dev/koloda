@@ -79,7 +79,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Generate TS wire types for the domain from Rust
+- [x] 1. Generate TS types for the domain from Rust
   Goal: Add `ts-rs` 12 to `crates/koloda` as an optional dependency behind a new `ts` feature, pinned as neighboring
   entries are.
   Derive its `TS` trait, under `cfg_attr(feature = "ts", ...)`, on every domain type a data command takes or returns:
@@ -90,7 +90,8 @@ Out:
   The domain uses `rename_all`, `rename`, `default`, `skip_serializing_if`, `tag`, `rename_all_fields`, `untagged`,
   and 25 fields with `serialize_with` or `deserialize_with`; a field whose wire type the derive cannot see gets an
   explicit `#[ts(type = ...)]` with a `// WHY:` naming the serde function.
-  The generated types describe the wire: timestamps are RFC 3339 strings, attachment bytes base64 strings.
+  The generated types are what JS code holds: a timestamp is a `Date` (`ts(type = "Date")`), since `toWire` sends any
+  `Date` as epoch ms and `fromWire` revives the RFC 3339 string under `TIMESTAMP_FIELD_KEYS`.
   Add `bun run check:host-types`: it regenerates the files and fails when they differ from the committed ones.
   Run it from `check:rust-push`, so the CI `rust` job and `bun run check:push` both run it.
   Update `crates/koloda/README.md` (the feature) and `libs/native-host/README.md` (the generated folder, and that no
@@ -100,19 +101,19 @@ Out:
   Done when: `bun run check:host-types` passes on a clean tree and fails after a field is renamed in Rust;
   `bun run check:rust-push` and `bun run typecheck` pass (forced: `npx tsc -b --force`).
   If `ts-rs` cannot express a serde attribute without an override per type, stop and report: question 1 reopens.
-  Commit: Generate TS wire types for the domain from Rust
+  Commit: Generate TS types for the domain from Rust
   Depends on: none
 
-- [ ] 2. Check the generated wire types against the Zod domain types
-  Goal: In `libs/native-host`, add a type `FromWire<T>`: the type-level twin of `fromWire`, turning a string under a
-  key in `TIMESTAMP_FIELD_KEYS` (`@koloda/app`) into a `Date`, and leaving a conversation's `state` alone, as
-  `apps/electron/IPC.md` (§Conventions) says.
-  Add a typecheck test that, for each exported domain type, `FromWire<Generated>` and the Zod-inferred type of the
-  same name in `@koloda/srs`, `@koloda/app`, `@koloda/ai`, or `@koloda/settings` are assignable both ways.
+- [ ] 2. Check the generated types against the Zod domain types
+  Goal: In `libs/native-host`, add a typecheck test that, for each generated type, it and the Zod-inferred type of
+  the same name in `@koloda/srs`, `@koloda/app`, `@koloda/ai`, or `@koloda/settings` are assignable both ways.
+  A field that differs only in optionality gets a `ts(optional)` or similar attribute in Rust, not a wire change.
+  Add a unit test that every `Date` field of a type a command returns is under a key in `TIMESTAMP_FIELD_KEYS`
+  (`@koloda/app`); under any other key `fromWire` leaves the string, and the generated type would lie.
   Constraints: no product code change.
   A pair that disagrees is reported to the human before the commit, with both shapes; the fix is theirs to choose.
   Done when: the test is part of `bun run typecheck` and passes; it fails when a field is dropped on either side.
-  Commit: Check the generated wire types against the Zod domain types
+  Commit: Check the generated types against the Zod domain types
   Depends on: 1
 
 - [ ] 3. Add koloda-host with the data command list and dispatch
@@ -149,8 +150,7 @@ Out:
 - [ ] 5. Dispatch desktop data commands through koloda-host
   Goal: The addon gets one NAPI method, `call(name, args)`, which runs `koloda_host::dispatch` on the database thread
   and notifies the sync engine when the command's flag says so; its per-command data methods go.
-  `KolodaDb` (`apps/electron/src/koloda-db.ts`) gets `call<C>(name, args)` typed from `HostCommands`, with results
-  through `FromWire`; main's own callers (the AI tool executor and file loader, media) use it.
+  `KolodaDb` (`apps/electron/src/koloda-db.ts`) gets `call<C>(name, args)` typed from `HostCommands`; main's own callers (the AI tool executor and file loader, media) use it.
   `data-ipc.ts` registers one handler per `renderer` command in `HOST_COMMANDS`, all through one forwarder;
   a `main-only` command gets no channel.
   `DataIpc`'s data entries derive from `HostCommands`, and the channel names become the command names
@@ -168,7 +168,7 @@ Out:
   Goal: The façade (`apps/mobile/src-rust/src/lib.rs`) gets one UniFFI export, `dispatch(name, args)` over JSON
   strings, on the database worker, notifying sync by the command's flag; its copied data calls go.
   Regenerate the bindings as `apps/mobile/README.md` says.
-  In `apps/mobile/src/host/`, a typed helper over `HostCommands` and `FromWire` replaces the per-call façade methods
+  In `apps/mobile/src/host/`, a typed helper over `HostCommands` replaces the per-call façade methods
   in `queries.ts`, `ai-runtime.ts`, and `setup.ts`; the phone's JS reads AI secrets through it, as
   `docs/decisions/MOBILE-HOST.md` allows.
   Trim `apps/mobile/README.md` (§Copies) to what is still copied (the sync host), and update its device checks for

@@ -8,6 +8,10 @@ autotests = false
 [lints]
 workspace = true
 
+[[example]]
+name = "export_ts"
+required-features = ["ts"]
+
 [[test]]
 name = "domain"
 path = "tests/domain/main.rs"
@@ -31,6 +35,9 @@ sha2 = "0.10"
 koloda-sync-proto = { path = "../koloda-sync-proto" }
 # WHY: exact pin — a bump can change fitted weights or the default model version (docs/decisions/FSRS-OPTIMIZER.md).
 fsrs = "=7.0.0"
+# WHY: `no-serde-warnings`: ts-rs warns on every `serialize_with` and `deserialize_with`; each such field on an
+# exported type has been checked, and timestamps carry an explicit `ts(type = "Date")`.
+ts-rs = { version = "12", optional = true, features = ["serde-json-impl", "no-serde-warnings"] }
 
 # WHY: keyring has no default store; without a platform feature it falls back to an in-memory mock and keys
 # vanish on restart. Each supported OS names its native store; other targets fail to build instead.
@@ -48,6 +55,10 @@ windows-sys = { version = "0.61.2", features = ["Win32_Security_Credentials"] }
 chrono-tz = "0.10"
 ciborium = "0.2"
 rusqlite = { version = "0.33", features = ["bundled", "backup"] }
+
+[features]
+# Generates the TS types of the data commands (`libs/native-host/src/generated/`); only the exporter enables it.
+ts = ["dep:ts-rs"]
 
 [package.metadata.cargo-machete]
 # WHY: the `strum_macros::EnumString` derive expands to `::strum::ParseError`; no source names `strum` itself.

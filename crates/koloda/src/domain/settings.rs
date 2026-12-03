@@ -17,6 +17,7 @@ use crate::domain::time::{
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Display, EnumString, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[strum(serialize_all = "kebab_case")]
 #[serde(rename_all = "kebab-case")]
 pub enum SettingsName {
@@ -27,6 +28,7 @@ pub enum SettingsName {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     pub id: i64,
@@ -35,12 +37,14 @@ pub struct Settings {
     // WHY: accepts the RFC 3339 string `serialize_timestamp` emits, so the wire shape
     // round-trips. Storage stays unix-ms integers (agents/DB.md); only the wire changes.
     #[serde(deserialize_with = "deserialize_timestamp", serialize_with = "serialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub created_at: i64,
     #[serde(
         default,
         deserialize_with = "deserialize_optional_timestamp",
         serialize_with = "serialize_optional_timestamp"
     )]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
     pub updated_at: Option<i64>,
 }
 

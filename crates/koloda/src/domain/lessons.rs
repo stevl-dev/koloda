@@ -12,6 +12,7 @@ use crate::domain::reviews::InsertReviewData;
 use crate::domain::time::{default_now, deserialize_timestamp};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LessonDeck {
     pub id: String,
@@ -23,6 +24,7 @@ pub struct LessonDeck {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LessonsResult {
     pub total: LessonAmounts,
@@ -30,12 +32,14 @@ pub struct LessonsResult {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LessonFilters {
     pub deck_ids: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LessonAmounts {
     pub untouched: i64,
@@ -54,6 +58,7 @@ impl LessonAmounts {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LessonTemplateLayoutItem {
     pub field: Option<TemplateField>,
@@ -63,6 +68,7 @@ pub struct LessonTemplateLayoutItem {
 // The lesson session consumes `layout` only; title and timestamps stay on the admin template.
 // Twin of `@koloda/srs` `LessonTemplate`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LessonTemplate {
     pub id: String,
@@ -72,6 +78,7 @@ pub struct LessonTemplate {
 // Slim projection for grading — the session reads `content` only. Twin of web `LessonAlgorithm`
 // (`lessonAlgorithmRowSchema` in `@koloda/srs`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LessonAlgorithm {
     pub id: String,
@@ -81,6 +88,7 @@ pub struct LessonAlgorithm {
 // INVARIANT: loaders return `None` when no cards match — never an empty struct.
 // Twin of web SQLite `null`; NAPI/IPC is `Option` / `LessonData | null`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LessonData {
     pub cards: Vec<Card>,
@@ -90,9 +98,11 @@ pub struct LessonData {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct GetLessonDataParams {
     #[serde(default = "default_now", deserialize_with = "deserialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub due_at: i64,
     pub filters: LessonFilters,
     pub amounts: LessonAmounts,
@@ -105,6 +115,7 @@ impl GetLessonDataParams {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LessonResultData {
     pub card: UpdateCardProgress,
@@ -136,9 +147,11 @@ fn validate_lesson_amount(value: i64) -> Result<(), AppError> {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct GetLessonsParams {
     #[serde(default = "default_now", deserialize_with = "deserialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
     pub due_at: i64,
     pub filters: Option<LessonFilters>,
 }
