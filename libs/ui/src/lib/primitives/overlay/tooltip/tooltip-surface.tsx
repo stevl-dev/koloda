@@ -39,6 +39,9 @@ export function TooltipSurface({ arrowRef, placement, tooltipRef }: TooltipSurfa
     setGeometry((current) => (isSameTooltipSurfaceGeometry(current, nextGeometry) ? current : nextGeometry));
   }, [arrowRef, placement, tooltipRef]);
 
+  // WHY: no dependency list. React Aria moves the arrow by re-rendering with a new offset style while placement and
+  // size stay the same, so a dependency list or the ResizeObserver below would miss the move. It runs only while a
+  // tooltip is open.
   useLayoutEffect(() => {
     updateGeometry();
   });

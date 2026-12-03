@@ -285,21 +285,18 @@ Entries are grouped under one heading per package directory.
 
 ## libs/ui
 
-- Improvement, Later: the tooltip surface measures itself after every render.
-  Evidence: at `1c0661bb`, `libs/ui/src/lib/primitives/overlay/tooltip/tooltip-surface.tsx:42-44` has a layout effect
-  with no dependency list, and no comment says why.
-  Kind: skipped
-  Source: `tasks/archive/ui-audit.md`, finding 17
-  Deferred because: React Aria moves the arrow by re-rendering with a new offset, which a dependency list or the
-  `ResizeObserver` would miss; it runs only while a tooltip is open.
-
 - Improvement, Later: `motionSettingAtom` is typed `string`, with `""` as a sentinel.
   Evidence: at `1c0661bb`, `libs/ui/src/lib/hooks/use-motion-settings.ts:5` is `atom("")`.
   Any value but `"on"` or `"off"` means System, and `libs/settings-react/src/lib/wire-ui-preferences.ts:75` relies on
   `""` as "not wired yet".
+  At `3e7d520b`, `MOTION_SETTINGS` in `libs/app/src/lib/settings-interface.ts` is a `Record<string, …>`, so
+  `InterfaceSettings` types `motion` as `string`.
+  `persistCache` in `wire-ui-preferences.ts` uses `""` as "not set yet" for scheme, both themes, and motion, and
+  `INTERFACE_SETTING_ATOMS` in `libs/settings-react` maps every interface setting to a `PrimitiveAtom<string>`.
   Kind: skipped
   Source: `tasks/archive/ui-audit.md`, finding 25
   Deferred because: `@koloda/app` has no motion union to type it with, and its sibling atoms are untyped too.
+  Typing motion alone would split it from them; the fix types scheme, themes, and motion together and replaces `""`.
   `mobile-settings` moved it to `libs/core-react/src/lib/atoms.ts`, so the mobile app can read it.
 
 ## Repository
