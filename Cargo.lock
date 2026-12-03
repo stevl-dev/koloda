@@ -1660,8 +1660,8 @@ dependencies = [
 name = "koloda-electron"
 version = "0.0.1"
 dependencies = [
- "base64 0.22.1",
  "koloda",
+ "koloda-host",
  "koloda-sync",
  "koloda-sync-proto",
  "napi",

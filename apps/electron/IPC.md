@@ -37,29 +37,18 @@ Main-to-renderer pushes arrive on `window.electronAPI.on(channel, callback)` sub
 
 ## Data Commands
 
-Each handler maps 1:1 to a `KolodaDb` NAPI method backed by `crates/koloda` repos over SQLite.
-The full method list lives in `src-rust/src/lib.rs`.
+The data commands are defined once in `crates/koloda-host` (`docs/decisions/HOST-COMMANDS.md`); their list, with
+each command's sync flag and exposure, is `HOST_COMMANDS` in `libs/native-host/src/generated/HostCommandList.ts`.
 
-- Lifecycle: `get_db_status`, `seed_db`
-- Cards: `cmd_get_cards`, `cmd_add_card`, `cmd_add_cards`, `cmd_update_card`,
-  `cmd_delete_card`, `cmd_delete_cards`, `cmd_reset_card_progress`
-- Presets (algorithms): `cmd_get_algorithms`, `cmd_get_algorithm`, `cmd_get_algorithm_decks`,
-  `cmd_add_algorithm`, `cmd_clone_algorithm`, `cmd_update_algorithm`, `cmd_delete_algorithm`,
-  `cmd_apply_algorithm_optimization` (see §FSRS Optimizer)
-- Decks: `cmd_get_decks`, `cmd_get_deck`, `cmd_add_deck`, `cmd_update_deck`, `cmd_delete_deck`
-- Templates: `cmd_get_templates`, `cmd_get_template`, `cmd_get_template_decks`,
-  `cmd_add_template`, `cmd_clone_template`, `cmd_update_template`, `cmd_delete_template`
-- Settings: `cmd_get_settings`, `cmd_set_settings`, `cmd_patch_settings`
-- Conversations: `cmd_get_conversation`, `cmd_get_conversations`, `cmd_set_conversation`, `cmd_delete_conversation`
-- Lessons and reviews: `cmd_get_lessons`, `cmd_get_lesson_data`, `cmd_submit_lesson_result`,
-  `cmd_get_reviews`, `cmd_get_todays_review_totals`, `cmd_get_statistics`
-- Attachments: `cmd_get_attachment` (meta plus base64 bytes, or `null`), `cmd_add_attachment` (base64 bytes),
-  `cmd_sweep_attachments`
-- Conversation images, with the same shapes: `cmd_get_conversation_attachment`, `cmd_add_conversation_attachment`,
-  `cmd_sweep_conversation_attachments`
-- AI profiles: `cmd_get_ai_profiles`, `cmd_add_ai_profile`, `cmd_update_ai_profile`, `cmd_remove_ai_profile`
+- `src/data-ipc.ts` registers one channel per `renderer` command, named after it (`update_template`), all through
+  one forwarder to the addon's `call(name, args)`.
+- The addon runs the command on its database thread and, for a product write, tells the sync engine.
+- A command with no argument takes `null`, and one with no result answers `null`.
+- Attachment bytes cross as base64 both ways: `get_attachment` and `get_conversation_attachment` return the
+  metadata with `bytes`, or `null`; `add_attachment` and `add_conversation_attachment` take `{ bytes, width?,
+  height? }`.
 
-There is deliberately no command for reading AI profile secrets.
+`get_ai_profile_secrets` is `main-only`: it has no channel, and only `ai-ipc.ts` calls it.
 Secrets load main-side only; see the AI streaming section.
 
 ## AI Streaming (`src/ai-ipc.ts`)
@@ -90,7 +79,7 @@ and reads the bytes only when it calls the provider.
   - Fetched through Chromium's network stack on an in-memory session, so the system proxy and certificates apply.
   - Times out; aborts a body past the attachment size cap with `validation.attachments.too-large`.
   - Network failure, timeout, and a non-2xx status are `attachments.fetch`.
-  - The bytes go through `KolodaDb.addAttachment`, so the repo sniffs, hashes, and dedupes them.
+  - The bytes go through the `add_attachment` command, so the repo sniffs, hashes, and dedupes them.
 
 ## Sync (`src/sync-ipc.ts`)
 
@@ -150,7 +139,7 @@ Runs queue on that thread in call order.
   - Closing that window cancels the run.
 - `cmd_cancel_algorithm_optimization` `{ requestId }` — flags the run and returns at once; the run resolves as
   `cancelled`. An unknown or finished `requestId` is ignored.
-- `cmd_apply_algorithm_optimization` `{ data: { id, basedOn, weights } }` — a data command: replaces only the weights,
+- `apply_algorithm_optimization` `{ id, basedOn, weights }` — a data command: replaces only the weights,
   records a revision by the optimizer, and recomputes the memory of the cards in the algorithm's decks.
   It fails with `algorithms.optimizer.stale` when the stored parameters no longer equal `basedOn`.
 

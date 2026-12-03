@@ -37,7 +37,8 @@ The TS/Rust mirroring rationale is `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`.
 - Window state & UI prefs: `src/window-state.ts` / `src/ui-prefs.ts` — `window-state.json` bounds and
   `ui-prefs.json` colors persisted in user data.
 - Window IPC: `src/window-ipc.ts` — `window:*` channels plus the shutdown ack. See `IPC.md`.
-- Data IPC: `src/data-ipc.ts` — `cmd_*` channels over the NAPI addon. See `IPC.md`.
+- Data IPC: `src/data-ipc.ts` — one channel per `renderer` data command of `crates/koloda-host`, forwarded to the
+  addon's `call`. See `IPC.md`.
 - AI IPC: `src/ai-ipc.ts` — model listing, streaming chat with per-request abort, main-side tool executor. See `IPC.md`.
 - Media IPC: `src/media-ipc.ts` — fetches a pasted image URL in main and stores it as an attachment. See `IPC.md`.
 - Sync IPC: `src/sync-ipc.ts` — the sync engine's commands, its events forwarded to every window, a nudge on resume.

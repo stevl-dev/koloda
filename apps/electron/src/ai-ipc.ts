@@ -17,30 +17,7 @@ import type { WebContents } from "electron";
 import { handleIpc, sendPush } from "./ipc-handlers";
 import type { KolodaDb } from "./koloda-db";
 
-export type AiProfileSecretsSource = {
-  getAiProfileSecrets: (profileId: string) => Promise<unknown>;
-};
-
-// INVARIANT: the data methods are picked from the NAPI mirror, so a mirror change
-// fails to compile here. Secrets are typed apart: the mirror omits them on purpose.
-type AiIpcDb = Pick<
-  KolodaDb,
-  | "getDecks"
-  | "getTemplates"
-  | "getAlgorithms"
-  | "getCards"
-  | "getCardCounts"
-  | "getSettings"
-  | "getAiProfiles"
-  | "getLessons"
-  | "getTodaysReviewTotals"
-  | "getStatistics"
-  | "syncStatus"
-  | "addDeck"
-  | "setSettings"
-  | "getConversationAttachment"
-> &
-  AiProfileSecretsSource;
+type AiIpcDb = Pick<KolodaDb, "call" | "syncStatus">;
 
 // INVARIANT: Correlate concurrent streams by requestId; abort must cancel only that run.
 const activeControllers = new Map<string, AbortController>();
@@ -70,7 +47,7 @@ function throwIpcError(error: unknown): never {
 async function loadSecrets(db: AiIpcDb, profileId: string): Promise<AISecrets> {
   let raw: unknown;
   try {
-    raw = await db.getAiProfileSecrets(profileId);
+    raw = await db.call("get_ai_profile_secrets", { id: profileId });
   } catch (error) {
     // WHY: NAPI AppError reasons are JSON `{ code, details }`.
     if (error instanceof Error) {
@@ -119,20 +96,22 @@ function toToolErrorMessage(error: unknown): string {
 
 function createChatToolExecutor(db: AiIpcDb) {
   return createAssistantToolExecutor({
-    getDecks: () => db.getDecks(),
-    getTemplates: () => db.getTemplates(),
-    getAlgorithms: () => db.getAlgorithms(),
-    getCards: ({ deckId }) => db.getCards({ deckId }),
-    getCardCounts: async () => Object.fromEntries((await db.getCardCounts()).map((row) => [row.deckId, row.count])),
-    getSettings: async (name) => (await db.getSettings({ name }))?.content ?? null,
-    getAIProfiles: () => db.getAiProfiles(),
-    getLessons: (filters) => db.getLessons({ dueAt: Date.now(), filters }),
-    getTodaysReviewTotals: () => db.getTodaysReviewTotals(),
-    getStatisticsSummary: async ({ deckId, period }) => summarizeStatistics(await db.getStatistics({ deckId }), period),
+    getDecks: () => db.call("get_decks", null),
+    getTemplates: () => db.call("get_templates", null),
+    getAlgorithms: () => db.call("get_algorithms", null),
+    getCards: ({ deckId }) => db.call("get_cards", { deckId }),
+    getCardCounts: async () =>
+      Object.fromEntries((await db.call("get_card_counts", null)).map((row) => [row.deckId, row.count])),
+    getSettings: async (name) => (await db.call("get_settings", { name }))?.content ?? null,
+    getAIProfiles: () => db.call("get_ai_profiles", null),
+    getLessons: (filters) => db.call("get_lessons", { filters }),
+    getTodaysReviewTotals: () => db.call("get_todays_review_totals", null),
+    getStatisticsSummary: async ({ deckId, period }) =>
+      summarizeStatistics(await db.call("get_statistics", { deckId }), period),
     getAppInfo: async () => ({ app: "desktop", syncStatus: await db.syncStatus() }),
     help: DESKTOP_HELP_CORPUS,
-    createDeck: (input) => db.addDeck(input),
-    setSettings: (name, content) => db.setSettings({ name, content }),
+    createDeck: (input) => db.call("add_deck", input),
+    setSettings: (name, content) => db.call("set_settings", { name, content }),
   });
 }
 
@@ -151,7 +130,7 @@ function sendToolEvent(sender: WebContents, requestId: string, toolEvent: Assist
 }
 
 async function loadChatFile(db: AiIpcDb, attachmentId: string) {
-  const attachment = await db.getConversationAttachment({ id: attachmentId });
+  const attachment = await db.call("get_conversation_attachment", { id: attachmentId });
   return attachment && { bytes: Buffer.from(attachment.bytes, "base64"), mime: attachment.mime };
 }
 

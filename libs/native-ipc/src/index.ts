@@ -5,24 +5,14 @@
 // - `PushIpc`: the main-to-renderer push channels, sent through `sendPush` and received through `subscribe`.
 //
 // Each command maps to `{ args; result }` — the shapes crossing
-// `window.electronAPI.invoke` before `toWire`/`fromWire` coercion. A data command takes its argument as the plain
-// object, unwrapped; the AI, media, sync, and optimizer commands keep their own shapes.
+// `window.electronAPI.invoke` before `toWire`/`fromWire` coercion. The data commands come from `HostCommands`
+// (`crates/koloda-host`), one channel per `renderer` command, named after it; the AI, media, sync, and optimizer
+// commands are declared here.
 //
-// INVARIANT: there is deliberately no channel for AI profile secrets. Secrets
-// load main-side only (`ai-ipc.ts`); do not add a `cmd_*` entry for them.
+// INVARIANT: there is deliberately no channel for AI profile secrets. `get_ai_profile_secrets` is `main-only`, so
+// `HostDataIpc` leaves it out; secrets load main-side only (`ai-ipc.ts`).
+import type { AIModel, ChatStreamChunk, ChatStreamRequest, StreamUsage } from "@koloda/ai";
 import type {
-  AddAIProfileData,
-  AIModel,
-  AIProfile,
-  ChatStreamChunk,
-  ChatStreamRequest,
-  RemoveAIProfileData,
-  StreamUsage,
-  UpdateAIProfileData,
-} from "@koloda/ai";
-import type {
-  Conversation,
-  DeleteConversationData,
   CreateSpaceData,
   ImportMode,
   IssuedPairing,
@@ -30,78 +20,18 @@ import type {
   JoinedSpace,
   PreviewRequest,
   SpacePreview,
-  SetConversationData,
   SyncDevice,
   SyncStatus,
 } from "@koloda/app";
-import type { SeedSettings, SyncEvent, SyncStarter } from "@koloda/native-host";
-import type { AllowedSettings, PatchSettingsData, SetSettingsData, SettingsName } from "@koloda/settings";
 import type {
-  AddAttachmentData,
-  Algorithm,
-  AlgorithmOptimization,
-  ApplyAlgorithmOptimizationData,
-  Attachment,
-  Card,
-  CloneAlgorithmData,
-  CloneTemplateData,
-  ConversationAttachment,
-  Deck,
-  DeckWithOnlyTitle,
-  DeleteAlgorithmData,
-  DeleteCardData,
-  DeleteCardsData,
-  DeleteDeckData,
-  DeleteTemplateData,
-  GetCardsParams,
-  GetLessonDataParams,
-  GetReviewsData,
-  GetStatisticsData,
-  InsertAlgorithmData,
-  InsertCardData,
-  InsertCardsResponse,
-  InsertDeckData,
-  InsertTemplateData,
-  LessonData,
-  LessonFilters,
-  LessonResultData,
-  LessonsResult,
-  ResetCardProgressData,
-  Review,
-  Statistics,
-  SweepAttachmentsData,
-  Template,
-  TodaysReviewTotals,
-  UpdateAlgorithmData,
-  UpdateCardData,
-  UpdateDeckData,
-  UpdateTemplateData,
-} from "@koloda/srs";
-
-/** Lifecycle status reported by `get_db_status` (mirrors Rust `DbStatus`). */
-export type DbStatus = "blank" | "ok";
-
-/** First-run payload for `seed_db` (mirrors Rust `SeedData`). */
-export type SeedDbData = {
-  algorithm: InsertAlgorithmData;
-  template: InsertTemplateData;
-  settings: SeedSettings;
-};
-
-/** Attachment read by `cmd_get_attachment`, with its bytes base64-encoded for the NAPI wire. */
-export type AttachmentContentWire = Attachment & { bytes: string };
-
-/** Conversation file read by `cmd_get_conversation_attachment`, with its bytes base64-encoded for the NAPI wire. */
-export type ConversationAttachmentContentWire = ConversationAttachment & { bytes: string };
-
-/** Payload for `cmd_add_attachment`, with its bytes base64-encoded for the NAPI wire. */
-export type AddAttachmentWire = Omit<AddAttachmentData, "bytes"> & { bytes: string };
-
-/** Lesson queue query for `cmd_get_lessons` (mirrors Rust `GetLessonsParams`). */
-export type GetLessonsParams = {
-  dueAt: number;
-  filters?: LessonFilters;
-};
+  HostCommandArgs,
+  HostCommandResult,
+  RendererCommandName,
+  SeedSettings,
+  SyncEvent,
+  SyncStarter,
+} from "@koloda/native-host";
+import type { AlgorithmOptimization, Attachment } from "@koloda/srs";
 
 /**
  * Main-to-renderer push channel for AI streaming (see `AiStreamEvent`).
@@ -195,75 +125,14 @@ export interface PushIpc {
 
 export type PushChannel = keyof PushIpc;
 
-export interface DataIpc {
-  get_db_status: { args: undefined; result: DbStatus };
-  seed_db: { args: SeedDbData; result: void };
+/** The data commands the renderer may call, each channel named after its command (`@koloda/native-host`). */
+export type HostDataIpc = {
+  [C in RendererCommandName]: { args: HostCommandArgs<C>; result: HostCommandResult<C> };
+};
 
-  cmd_get_cards: { args: GetCardsParams; result: Card[] };
-  cmd_add_card: { args: InsertCardData; result: Card };
-  cmd_add_cards: { args: InsertCardData[]; result: InsertCardsResponse };
-  cmd_update_card: { args: UpdateCardData; result: Card };
-  cmd_delete_card: { args: DeleteCardData; result: void };
-  cmd_delete_cards: { args: DeleteCardsData; result: void };
-  cmd_reset_card_progress: { args: ResetCardProgressData; result: Card };
-
-  cmd_get_algorithms: { args: undefined; result: Algorithm[] };
-  cmd_get_algorithm: { args: { id: string }; result: Algorithm | null };
-  cmd_add_algorithm: { args: InsertAlgorithmData; result: Algorithm };
-  cmd_clone_algorithm: { args: CloneAlgorithmData; result: Algorithm };
-  cmd_update_algorithm: { args: UpdateAlgorithmData; result: Algorithm };
-  cmd_delete_algorithm: { args: DeleteAlgorithmData; result: void };
-  cmd_get_algorithm_decks: { args: { id: string }; result: DeckWithOnlyTitle[] };
-  cmd_apply_algorithm_optimization: { args: ApplyAlgorithmOptimizationData; result: Algorithm };
-
-  cmd_get_decks: { args: undefined; result: Deck[] };
-  cmd_get_deck: { args: { id: string }; result: Deck | null };
-  cmd_add_deck: { args: InsertDeckData; result: Deck };
-  cmd_update_deck: { args: UpdateDeckData; result: Deck };
-  cmd_delete_deck: { args: DeleteDeckData; result: void };
-
-  cmd_get_templates: { args: undefined; result: Template[] };
-  cmd_get_template: { args: { id: string }; result: Template | null };
-  cmd_add_template: { args: InsertTemplateData; result: Template };
-  cmd_clone_template: { args: CloneTemplateData; result: Template };
-  cmd_update_template: { args: UpdateTemplateData; result: Template };
-  cmd_delete_template: { args: DeleteTemplateData; result: void };
-  cmd_get_template_decks: { args: { id: string }; result: DeckWithOnlyTitle[] };
-
-  cmd_get_settings: { args: { name: SettingsName }; result: AllowedSettings<SettingsName> | null };
-  cmd_set_settings: { args: SetSettingsData<SettingsName>; result: AllowedSettings<SettingsName> };
-  cmd_patch_settings: { args: PatchSettingsData<SettingsName>; result: AllowedSettings<SettingsName> };
-
-  cmd_get_conversation: { args: { id: string }; result: Conversation | null };
-  cmd_get_conversations: { args: undefined; result: Conversation[] };
-  cmd_set_conversation: { args: SetConversationData; result: Conversation };
-  cmd_delete_conversation: { args: DeleteConversationData; result: void };
-
-  cmd_get_lessons: { args: GetLessonsParams; result: LessonsResult };
-  cmd_get_lesson_data: { args: GetLessonDataParams; result: LessonData | null };
-  // WHY: Rust `submit_lesson_result` returns `Result<()>`, so main replies with
-  // `undefined`; the renderer's old `invoke<Review>` generic was never real.
-  cmd_submit_lesson_result: { args: LessonResultData; result: void };
-
-  cmd_get_reviews: { args: GetReviewsData; result: Review[] };
-  cmd_get_todays_review_totals: { args: undefined; result: TodaysReviewTotals };
-  cmd_get_statistics: { args: GetStatisticsData; result: Statistics };
-
-  cmd_get_attachment: { args: { id: string }; result: AttachmentContentWire | null };
-  cmd_add_attachment: { args: AddAttachmentWire; result: Attachment };
-  cmd_sweep_attachments: { args: SweepAttachmentsData; result: void };
-
-  cmd_get_conversation_attachment: { args: { id: string }; result: ConversationAttachmentContentWire | null };
-  cmd_add_conversation_attachment: { args: AddAttachmentWire; result: ConversationAttachment };
-  cmd_sweep_conversation_attachments: { args: SweepAttachmentsData; result: void };
-
+export interface DataIpc extends HostDataIpc {
   // Media commands (`media-ipc.ts`): the fetch runs in main, which CORS does not apply to.
   cmd_add_attachment_from_url: { args: { url: string }; result: Attachment };
-
-  cmd_get_ai_profiles: { args: undefined; result: AIProfile[] };
-  cmd_add_ai_profile: { args: AddAIProfileData; result: AIProfile };
-  cmd_update_ai_profile: { args: UpdateAIProfileData; result: AIProfile };
-  cmd_remove_ai_profile: { args: RemoveAIProfileData; result: void };
 
   // AI assistant commands (`ai-ipc.ts`). Secrets load main-side only.
   // `cmd_ai_chat_stream` returns immediately; the run streams events on
@@ -325,8 +194,8 @@ export type SyncChannel =
 /** Channels registered by `optimizer-ipc.ts`, which sends progress to the window that started the run. */
 export type OptimizerChannel = "cmd_optimize_algorithm" | "cmd_cancel_algorithm_optimization";
 
-/** Channels served by the `KolodaDb`-backed handler table in `data-ipc.ts`. */
-export type DataOnlyChannel = Exclude<DataChannel, AiChannel | MediaChannel | SyncChannel | OptimizerChannel>;
+/** Channels served by `data-ipc.ts`, one per `renderer` data command. */
+export type DataOnlyChannel = RendererCommandName;
 
 export type IpcArgs<C extends DataChannel> = DataIpc[C]["args"];
 

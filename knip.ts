@@ -53,9 +53,9 @@ const config: KnipConfig = {
       entry: ["public/theme-boot.js"],
     },
   },
-  // WHY: TanStack Router, uniffi-bindgen-react-native, and ts-rs (`bun run gen:host-types`) generate these whole,
+  // WHY: TanStack Router and uniffi-bindgen-react-native generate these whole,
   // including exports nothing imports.
-  ignore: ["libs/app-react/src/lib/routeTree.gen.ts", "apps/mobile/native/src/**", "libs/native-host/src/generated/**"],
+  ignore: ["libs/app-react/src/lib/routeTree.gen.ts", "apps/mobile/native/src/**"],
   // WHY: `"types": ["*"]` in `tsconfig.base.json` includes every `@types` package; it is not a module.
   ignoreUnresolved: [/^\*$/],
 };

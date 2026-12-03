@@ -7,4 +7,4 @@ import type { AddCardsItemError } from "./AddCardsItemError";
  * Success items omit `error` (serialize as `{}`); failures keep the structured
  * `code`/`details` so consumers can translate codes instead of parsing strings.
  */
-export type AddCardsItemResult = { error: AddCardsItemError | null, };
+export type AddCardsItemResult = { error?: AddCardsItemError, };

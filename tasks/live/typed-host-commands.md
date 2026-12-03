@@ -158,7 +158,13 @@ Out:
   Commit: Pass desktop data command args as plain objects
   Depends on: none
 
-- [ ] 5. Dispatch desktop data commands through koloda-host
+- [x] 5. Dispatch desktop data commands through koloda-host
+  Done: the desktop e2e suite passed but for two assistant revert tests that assert `toHaveValue` on the composer,
+  a contenteditable since `adbebd67`; the next commit fixes them.
+  Beyond the plan: `AIProfile.title` became an optional key in Zod (`optionalProfileTitleSchema`), as the notes
+  schema is; conversation files got their own `ConversationAttachment` result in `koloda-host` for their wider MIME
+  type; main imports `@koloda/native-host/host-commands`, since the root barrel loads Lingui macros; the NAPI mirror
+  parity test stays beside the new channel test, for the sync and optimizer methods.
   Goal: The addon gets one NAPI method, `call(name, args)`, which runs `koloda_host::dispatch` on the database thread
   and notifies the sync engine when the command's flag says so; its per-command data methods go.
   `KolodaDb` (`apps/electron/src/koloda-db.ts`) gets `call<C>(name, args)` typed from `HostCommands`; main's own callers (the AI tool executor and file loader, media) use it.

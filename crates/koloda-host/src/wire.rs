@@ -6,6 +6,7 @@ use base64::prelude::{Engine as _, BASE64_STANDARD};
 use koloda::app::error::{error_codes, AppError};
 use koloda::domain::attachments::{AddAttachmentData, Attachment};
 use koloda::domain::settings::SettingsName;
+use koloda::domain::time::{deserialize_timestamp, serialize_timestamp};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -70,4 +71,50 @@ impl AttachmentContent {
             bytes: BASE64_STANDARD.encode(bytes),
         }
     }
+}
+
+// WHY: the conversation store shares `Attachment` with card attachments in Rust, but also takes PDF and text files
+// (docs/decisions/MEDIA-STORAGE.md); this copy gives TS the wider MIME type. Twin of `@koloda/srs`
+// `ConversationAttachment`.
+/// A conversation file's metadata.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ConversationAttachment {
+    pub id: String,
+    #[cfg_attr(
+        feature = "ts",
+        ts(
+            type = "\"image/png\" | \"image/jpeg\" | \"image/gif\" | \"image/webp\" | \"image/avif\" | \"application/pdf\" | \"text/plain\""
+        )
+    )]
+    pub mime: String,
+    pub size: i64,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    #[serde(deserialize_with = "deserialize_timestamp", serialize_with = "serialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
+    pub created_at: i64,
+}
+
+impl From<Attachment> for ConversationAttachment {
+    fn from(attachment: Attachment) -> Self {
+        Self {
+            id: attachment.id,
+            mime: attachment.mime,
+            size: attachment.size,
+            width: attachment.width,
+            height: attachment.height,
+            created_at: attachment.created_at,
+        }
+    }
+}
+
+/// A conversation file's metadata with its bytes in base64.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct ConversationAttachmentContent {
+    #[serde(flatten)]
+    pub attachment: ConversationAttachment,
+    pub bytes: String,
 }

@@ -38,7 +38,7 @@ function parseElectronError(error: unknown): ConstructorParameters<typeof AppErr
 
 // WHY: `cmd` is a contract key, so channel names and arg/result shapes are
 // machine-checked against `DataIpc` (`@koloda/native-ipc`). Channels with
-// `args: undefined` still pass `undefined` explicitly.
+// `args: undefined` still pass `undefined` explicitly; a data command with no argument takes `null`.
 export async function invoke<C extends DataChannel>(channel: C, args: IpcArgs<C>): Promise<IpcResult<C>> {
   try {
     const wire = args === undefined ? args : toWire(args);

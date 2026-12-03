@@ -11,7 +11,10 @@ mod wire;
 pub use commands::{dispatch, HostCommand, HOST_COMMANDS};
 #[cfg(feature = "ts")]
 pub use commands::{host_command_list_ts, HostCommandTypes, HostCommandsTs};
-pub use wire::{AddAttachmentArgs, AttachmentContent, IdArgs, SettingsNameArgs, SettingsWriteArgs};
+pub use wire::{
+    AddAttachmentArgs, AttachmentContent, ConversationAttachment, ConversationAttachmentContent, IdArgs,
+    SettingsNameArgs, SettingsWriteArgs,
+};
 
 /// Who may call a command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

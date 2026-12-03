@@ -253,7 +253,6 @@
         "@koloda/ai": "workspace:*",
         "@koloda/app": "workspace:*",
         "@koloda/native-host": "workspace:*",
-        "@koloda/settings": "workspace:*",
         "@koloda/srs": "workspace:*",
       },
     },

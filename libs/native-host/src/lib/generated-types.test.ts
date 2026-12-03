@@ -24,6 +24,7 @@ import type {
   Card as ZCard,
   CloneAlgorithmData as ZCloneAlgorithmData,
   CloneTemplateData as ZCloneTemplateData,
+  ConversationAttachment as ZConversationAttachment,
   Deck as ZDeck,
   DeleteAlgorithmData as ZDeleteAlgorithmData,
   DeleteCardData as ZDeleteCardData,
@@ -123,6 +124,7 @@ import type { AddProfileData as GAddProfileData } from "../generated/AddProfileD
 import type { RemoveProfileData as GRemoveProfileData } from "../generated/RemoveProfileData";
 import type { UpdateProfileData as GUpdateProfileData } from "../generated/UpdateProfileData";
 import type { GetCardsParams as GGetCardsParams } from "../generated/GetCardsParams";
+import type { ConversationAttachment as GConversationAttachment } from "../generated/ConversationAttachment";
 import type { HostCommands } from "../generated/HostCommands";
 import type { JsonValue } from "../generated/serde_json/JsonValue";
 
@@ -172,6 +174,8 @@ assignable<Json<GRemoveProfileData>, Json<ZRemoveProfileData>>();
 assignable<Json<ZRemoveProfileData>, Json<GRemoveProfileData>>();
 assignable<Json<GUpdateProfileData>, Json<ZUpdateProfileData>>();
 assignable<Json<ZUpdateProfileData>, Json<GUpdateProfileData>>();
+assignable<Json<GConversationAttachment>, Json<ZConversationAttachment>>();
+assignable<Json<ZConversationAttachment>, Json<GConversationAttachment>>();
 assignable<Json<GAIProfile>, Json<ZAIProfile>>();
 assignable<Json<ZAIProfile>, Json<GAIProfile>>();
 assignable<Json<GAISecrets>, Json<ZAISecrets>>();

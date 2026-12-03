@@ -209,6 +209,7 @@ pub struct ResetCardProgressData {
 #[serde(rename_all = "camelCase")]
 pub struct AddCardsItemResult {
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub error: Option<AddCardsItemError>,
 }
 
@@ -218,6 +219,7 @@ pub struct AddCardsItemResult {
 pub struct AddCardsItemError {
     pub code: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub details: Option<String>,
 }
 

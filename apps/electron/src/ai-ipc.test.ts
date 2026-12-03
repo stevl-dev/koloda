@@ -51,8 +51,13 @@ function flush() {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
-function registered(db: Record<string, unknown> = {}) {
-  registerAiIpc({ getAiProfileSecrets: async () => SECRETS, ...db } as unknown as Parameters<typeof registerAiIpc>[0]);
+type Commands = Record<string, (args: never) => unknown>;
+
+// WHY: the stub answers `db.call` by command name; a test overrides the commands it drives.
+function registered(commands: Commands = {}) {
+  const all: Commands = { get_ai_profile_secrets: async () => SECRETS, ...commands };
+  const call = (name: string, args: never) => all[name]?.(args);
+  registerAiIpc({ call } as unknown as Parameters<typeof registerAiIpc>[0]);
   const sender = { send: vi.fn(), isDestroyed: () => false };
   const invoke = (channel: string, args: unknown) => electron.handlers.get(channel)?.({ sender }, args);
   const start = (requestId: string, request = REQUEST) =>
@@ -104,7 +109,7 @@ describe("desktop AI chat streams", () => {
 
   it("reports an abort during the secrets read as aborted and never starts the chat", async () => {
     const secrets = deferred<unknown>();
-    const { start, abort, events } = registered({ getAiProfileSecrets: () => secrets.promise });
+    const { start, abort, events } = registered({ get_ai_profile_secrets: () => secrets.promise });
 
     const started = start("req-a");
     abort("req-a");
@@ -142,7 +147,7 @@ describe("desktop chat files", () => {
     const getConversationAttachment = vi.fn(async ({ id }: { id: string }) =>
       id === "img-1" ? { id, mime: "image/png", size: 3, bytes: Buffer.from([1, 2, 3]).toString("base64") } : null,
     );
-    const { start } = registered({ getConversationAttachment });
+    const { start } = registered({ get_conversation_attachment: getConversationAttachment });
 
     // WHY: the renderer strips functions, so the request arrives without a loader.
     await start("req-a");
@@ -172,9 +177,9 @@ describe("desktop assistant settings tool", () => {
       createdAt: new Date(),
     };
     const { start } = registered({
-      getSettings: async ({ name }: { name: string }) =>
+      get_settings: async ({ name }: { name: string }) =>
         name === "interface" ? { content: { language: "ru" } } : null,
-      getAiProfiles: async () => [profile],
+      get_ai_profiles: async () => [profile],
     });
     await start("req-a", { ...REQUEST, tools: ["get_settings"] });
     const execute = chats[0]!.request.executeTool as ToolExecutor;
@@ -194,31 +199,30 @@ describe("desktop assistant lessons tool", () => {
     clientChat.mockReset();
   });
 
-  it("reads one deck's counts due as of now", async () => {
+  // WHY: no `dueAt` crosses; Rust reads the lessons due as of now.
+  it("reads one deck's counts", async () => {
     const chats = pendingChats();
     const deckId = "01900000-0000-7000-8000-000000000002";
     const counts = { untouched: 3, learn: 0, review: 1, total: 4 };
-    const getLessons = vi.fn(async (_params: { dueAt: number }) => ({
+    const getLessons = vi.fn(async (_params: { filters?: { deckIds?: string[] } }) => ({
       total: counts,
       decks: [{ id: deckId, title: "Spanish", ...counts }],
     }));
     const limit = { value: null, counts: true };
     const { start } = registered({
-      getLessons,
-      getTodaysReviewTotals: async () => ({
+      get_lessons: getLessons,
+      get_todays_review_totals: async () => ({
         dailyLimits: { total: null, untouched: limit, learn: limit, review: limit },
         reviewTotals: { untouched: 0, learn: 0, review: 0, total: 0 },
       }),
-      getSettings: async () => ({ content: { dayStartsAt: "04:00" } }),
+      get_settings: async () => ({ content: { dayStartsAt: "04:00" } }),
     });
     await start("req-a", { ...REQUEST, tools: ["get_lessons_today"] });
     const execute = chats[0]!.request.executeTool as ToolExecutor;
-    const before = Date.now();
 
     const output = await execute("get_lessons_today", { deckId });
 
-    expect(getLessons).toHaveBeenCalledWith({ dueAt: expect.any(Number), filters: { deckIds: [deckId] } });
-    expect(getLessons.mock.calls[0]![0].dueAt).toBeGreaterThanOrEqual(before);
+    expect(getLessons).toHaveBeenCalledWith({ filters: { deckIds: [deckId] } });
     expect(output).toMatchObject({ deck: { deckId, title: "Spanish" }, types: { new: { available: 3 } } });
   });
 });

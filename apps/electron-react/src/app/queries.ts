@@ -54,187 +54,186 @@ export const queriesFn = (): Queries => ({
     queryKey: queryKeys.settings.detail(name),
     // WHY: the contract types the result per channel (`AllowedSettings<SettingsName>`);
     // `Queries` narrows it to the requested `T`, so the adapter asserts here.
-    queryFn: async () => (await invoke("cmd_get_settings", { name })) as AllowedSettings<T> | null,
+    queryFn: async () => (await invoke("get_settings", { name })) as AllowedSettings<T> | null,
   }),
   setSettingsMutation: <T extends SettingsName>() => ({
-    mutationFn: async (data: SetSettingsData<T>) => (await invoke("cmd_set_settings", data)) as AllowedSettings<T>,
+    mutationFn: async (data: SetSettingsData<T>) => (await invoke("set_settings", data)) as AllowedSettings<T>,
   }),
   patchSettingsMutation: <T extends SettingsName>() => ({
-    mutationFn: async (data: PatchSettingsData<T>) => (await invoke("cmd_patch_settings", data)) as AllowedSettings<T>,
+    mutationFn: async (data: PatchSettingsData<T>) => (await invoke("patch_settings", data)) as AllowedSettings<T>,
   }),
   getConversationQuery: (id: string) => ({
     queryKey: queryKeys.conversations.detail(id),
-    queryFn: () => invoke("cmd_get_conversation", { id }),
+    queryFn: () => invoke("get_conversation", { id }),
   }),
   getConversationsQuery: () => ({
     queryKey: queryKeys.conversations.all(),
     queryFn: async (): Promise<ConversationListItem[]> => {
       // INVARIANT: hasTurns is derived here from opaque `state`. Do not parse state in Rust.
-      const rows = await invoke("cmd_get_conversations", undefined);
+      const rows = await invoke("get_conversations", null);
       return rows.map(toConversationListItem);
     },
   }),
   setConversationMutation: () => ({
-    mutationFn: (data: SetConversationData) => invoke("cmd_set_conversation", data),
+    mutationFn: (data: SetConversationData) => invoke("set_conversation", data),
   }),
   deleteConversationMutation: () => ({
-    mutationFn: (data: DeleteConversationData) => invoke("cmd_delete_conversation", { id: data.id }),
+    mutationFn: (data: DeleteConversationData) => invoke("delete_conversation", { id: data.id }),
   }),
   getAlgorithmsQuery: () => ({
     queryKey: queryKeys.algorithms.all(),
-    queryFn: () => invoke("cmd_get_algorithms", undefined),
+    queryFn: () => invoke("get_algorithms", null),
   }),
   getAlgorithmQuery: (id: Algorithm["id"]) => ({
     queryKey: queryKeys.algorithms.detail(id),
-    queryFn: () => invoke("cmd_get_algorithm", { id }),
+    queryFn: () => invoke("get_algorithm", { id }),
   }),
   addAlgorithmMutation: () => ({
-    mutationFn: (data: InsertAlgorithmData) => invoke("cmd_add_algorithm", data),
+    mutationFn: (data: InsertAlgorithmData) => invoke("add_algorithm", data),
   }),
   cloneAlgorithmMutation: () => ({
-    mutationFn: (data: CloneAlgorithmData) => invoke("cmd_clone_algorithm", data),
+    mutationFn: (data: CloneAlgorithmData) => invoke("clone_algorithm", data),
   }),
   updateAlgorithmMutation: () => ({
-    mutationFn: (data: UpdateAlgorithmData) => invoke("cmd_update_algorithm", data),
+    mutationFn: (data: UpdateAlgorithmData) => invoke("update_algorithm", data),
   }),
   deleteAlgorithmMutation: () => ({
-    mutationFn: (data: DeleteAlgorithmData) => invoke("cmd_delete_algorithm", data),
+    mutationFn: (data: DeleteAlgorithmData) => invoke("delete_algorithm", data),
   }),
   getAlgorithmDecksQuery: (id: Algorithm["id"]) => ({
     queryKey: queryKeys.algorithms.decks(id),
-    queryFn: () => invoke("cmd_get_algorithm_decks", { id }),
+    queryFn: () => invoke("get_algorithm_decks", { id }),
   }),
   getDecksQuery: () => ({
     queryKey: queryKeys.decks.all(),
-    queryFn: () => invoke("cmd_get_decks", undefined),
+    queryFn: () => invoke("get_decks", null),
   }),
   getDeckQuery: (id: Deck["id"]) => ({
     queryKey: queryKeys.decks.detail(id),
-    queryFn: () => invoke("cmd_get_deck", { id }),
+    queryFn: () => invoke("get_deck", { id }),
   }),
   addDeckMutation: () => ({
-    mutationFn: (data: InsertDeckData) => invoke("cmd_add_deck", data),
+    mutationFn: (data: InsertDeckData) => invoke("add_deck", data),
   }),
   updateDeckMutation: () => ({
-    mutationFn: (data: UpdateDeckData) => invoke("cmd_update_deck", data),
+    mutationFn: (data: UpdateDeckData) => invoke("update_deck", data),
   }),
   deleteDeckMutation: () => ({
-    mutationFn: (data: DeleteDeckData) => invoke("cmd_delete_deck", data),
+    mutationFn: (data: DeleteDeckData) => invoke("delete_deck", data),
   }),
   getTemplatesQuery: () => ({
     queryKey: queryKeys.templates.all(),
-    queryFn: () => invoke("cmd_get_templates", undefined),
+    queryFn: () => invoke("get_templates", null),
   }),
   getTemplateQuery: (id: Template["id"]) => ({
     queryKey: queryKeys.templates.detail(id),
-    queryFn: () => invoke("cmd_get_template", { id }),
+    queryFn: () => invoke("get_template", { id }),
   }),
   addTemplateMutation: () => ({
-    mutationFn: (data: InsertTemplateData) => invoke("cmd_add_template", data),
+    mutationFn: (data: InsertTemplateData) => invoke("add_template", data),
   }),
   cloneTemplateMutation: () => ({
-    mutationFn: (data: CloneTemplateData) => invoke("cmd_clone_template", data),
+    mutationFn: (data: CloneTemplateData) => invoke("clone_template", data),
   }),
   updateTemplateMutation: () => ({
-    mutationFn: (data: UpdateTemplateData) => invoke("cmd_update_template", data),
+    mutationFn: (data: UpdateTemplateData) => invoke("update_template", data),
   }),
   deleteTemplateMutation: () => ({
-    mutationFn: (data: DeleteTemplateData) => invoke("cmd_delete_template", data),
+    mutationFn: (data: DeleteTemplateData) => invoke("delete_template", data),
   }),
   getTemplateDecksQuery: (id: Template["id"]) => ({
     queryKey: queryKeys.templates.decks(id),
-    queryFn: () => invoke("cmd_get_template_decks", { id }),
+    queryFn: () => invoke("get_template_decks", { id }),
   }),
   getCardsQuery: (params: GetCardsParams) => ({
     queryKey: queryKeys.cards.deck(params),
-    queryFn: () => invoke("cmd_get_cards", params),
+    queryFn: () => invoke("get_cards", params),
   }),
   addCardMutation: () => ({
-    mutationFn: (data: InsertCardData) => invoke("cmd_add_card", data),
+    mutationFn: (data: InsertCardData) => invoke("add_card", data),
   }),
   addCardsMutation: () => ({
-    mutationFn: (data: InsertCardData[]) => invoke("cmd_add_cards", data),
+    mutationFn: (data: InsertCardData[]) => invoke("add_cards", data),
   }),
   updateCardMutation: () => ({
-    mutationFn: (data: UpdateCardData) => invoke("cmd_update_card", data),
+    mutationFn: (data: UpdateCardData) => invoke("update_card", data),
   }),
   deleteCardMutation: () => ({
-    mutationFn: (data: DeleteCardData) => invoke("cmd_delete_card", data),
+    mutationFn: (data: DeleteCardData) => invoke("delete_card", data),
   }),
   deleteCardsMutation: () => ({
-    mutationFn: (data: DeleteCardsData) => invoke("cmd_delete_cards", data),
+    mutationFn: (data: DeleteCardsData) => invoke("delete_cards", data),
   }),
   resetCardProgressMutation: () => ({
-    mutationFn: (data: ResetCardProgressData) => invoke("cmd_reset_card_progress", data),
+    mutationFn: (data: ResetCardProgressData) => invoke("reset_card_progress", data),
   }),
   getLessonsQuery: (filters?: LessonFilters) => ({
     queryKey: queryKeys.lessons.all(filters),
-    queryFn: () => invoke("cmd_get_lessons", { dueAt: Date.now(), filters }),
+    queryFn: () => invoke("get_lessons", { filters }),
   }),
   getTodayReviewTotalsQuery: () => ({
     queryKey: queryKeys.lessons.todayReviewTotals(),
-    queryFn: () => invoke("cmd_get_todays_review_totals", undefined),
+    queryFn: () => invoke("get_todays_review_totals", null),
   }),
   getLessonDataQuery: (params: GetLessonDataParams) => ({
     queryKey: queryKeys.lessons.data(params),
-    queryFn: () => invoke("cmd_get_lesson_data", params),
+    queryFn: () => invoke("get_lesson_data", params),
   }),
   getStatisticsQuery: (params: GetStatisticsData) => ({
     queryKey: queryKeys.statistics.detail(params),
-    queryFn: () => invoke("cmd_get_statistics", params),
+    queryFn: () => invoke("get_statistics", params),
   }),
   submitLessonResultMutation: () => ({
-    mutationFn: (data: LessonResultData) => invoke("cmd_submit_lesson_result", data),
+    mutationFn: (data: LessonResultData) => invoke("submit_lesson_result", data),
   }),
   getReviewsQuery: (params: GetReviewsData) => ({
     queryKey: queryKeys.reviews.card(params),
-    queryFn: () => invoke("cmd_get_reviews", params),
+    queryFn: () => invoke("get_reviews", params),
   }),
   getAttachmentQuery: (id: Attachment["id"]) => ({
     queryKey: queryKeys.attachments.detail(id),
     queryFn: async () => {
-      const attachment = await invoke("cmd_get_attachment", { id });
+      const attachment = await invoke("get_attachment", { id });
       return attachment && { ...attachment, bytes: base64ToBytes(attachment.bytes) };
     },
   }),
   addAttachmentMutation: () => ({
-    mutationFn: (data: AddAttachmentData) =>
-      invoke("cmd_add_attachment", { ...data, bytes: bytesToBase64(data.bytes) }),
+    mutationFn: (data: AddAttachmentData) => invoke("add_attachment", { ...data, bytes: bytesToBase64(data.bytes) }),
   }),
   sweepAttachmentsMutation: () => ({
-    mutationFn: (data: SweepAttachmentsData) => invoke("cmd_sweep_attachments", data),
+    mutationFn: (data: SweepAttachmentsData) => invoke("sweep_attachments", data),
   }),
   getConversationAttachmentQuery: (id: ConversationAttachment["id"]) => ({
     queryKey: queryKeys.conversationAttachments.detail(id),
     queryFn: async () => {
-      const attachment = await invoke("cmd_get_conversation_attachment", { id });
+      const attachment = await invoke("get_conversation_attachment", { id });
       return attachment && { ...attachment, bytes: base64ToBytes(attachment.bytes) };
     },
   }),
   addConversationAttachmentMutation: () => ({
     mutationFn: (data: AddAttachmentData) =>
-      invoke("cmd_add_conversation_attachment", { ...data, bytes: bytesToBase64(data.bytes) }),
+      invoke("add_conversation_attachment", { ...data, bytes: bytesToBase64(data.bytes) }),
   }),
   sweepConversationAttachmentsMutation: () => ({
-    mutationFn: (data: SweepAttachmentsData) => invoke("cmd_sweep_conversation_attachments", data),
+    mutationFn: (data: SweepAttachmentsData) => invoke("sweep_conversation_attachments", data),
   }),
   getAIProfilesQuery: () => ({
     queryKey: queryKeys.ai.profiles(),
-    queryFn: () => invoke("cmd_get_ai_profiles", undefined),
+    queryFn: () => invoke("get_ai_profiles", null),
   }),
   addAIProfileMutation: () => ({
     // WHY: the contract returns the stored AIProfile, but `Queries` declares
     // `void` (no consumer reads the value) — the adapter drops it.
     mutationFn: async (data: AddAIProfileData) => {
-      await invoke("cmd_add_ai_profile", data);
+      await invoke("add_ai_profile", data);
     },
   }),
   updateAIProfileMutation: () => ({
     mutationFn: async (data: UpdateAIProfileData) => {
-      await invoke("cmd_update_ai_profile", data);
+      await invoke("update_ai_profile", data);
     },
   }),
   removeAIProfileMutation: () => ({
-    mutationFn: (data: RemoveAIProfileData) => invoke("cmd_remove_ai_profile", data),
+    mutationFn: (data: RemoveAIProfileData) => invoke("remove_ai_profile", data),
   }),
 });

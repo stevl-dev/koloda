@@ -15,12 +15,17 @@ export const requiredEntityTitleSchema = z
   .transform((value) => value.trim())
   .pipe(z.string().min(1, tooShort).max(ENTITY_TITLE_MAX_LENGTH, tooLong));
 
-/** Optional AI profile title — whitespace-only becomes absent; otherwise trim then max 128 UTF-16 units. */
-export const optionalProfileTitleSchema = z.preprocess((val: string | null | undefined) => {
-  if (val === undefined || val === null) return undefined;
-  const trimmed = val.trim();
-  return trimmed.length === 0 ? undefined : trimmed;
-}, z.string().max(PROFILE_TITLE_MAX_LENGTH, tooLong).optional()) as z.ZodType<string | undefined, string | undefined>;
+/**
+ * Optional AI profile title — whitespace-only becomes absent; otherwise trim then max 128 UTF-16 units.
+ * `.optional()` sits outermost so the object key stays optional in inferred types, as the native hosts leave it out.
+ */
+export const optionalProfileTitleSchema = (
+  z.preprocess((val: string | null | undefined) => {
+    if (val === undefined || val === null) return undefined;
+    const trimmed = val.trim();
+    return trimmed.length === 0 ? undefined : trimmed;
+  }, z.string().max(PROFILE_TITLE_MAX_LENGTH, tooLong).optional()) as z.ZodType<string | undefined, string | undefined>
+).optional();
 
 /**
  * Optional deck / algorithm / template notes — plain text. Whitespace-only and DB

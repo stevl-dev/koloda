@@ -135,7 +135,7 @@ export function registerMediaIpc(db: KolodaDb) {
       // WHY: Chromium's network stack, not Node's fetch, so the system proxy and certificate store apply. The
       // in-memory session and `credentials: "omit"` keep the app's cookies and data out of the request.
       const bytes = await fetchImageBytes(url, fetchHop, AbortSignal.timeout(FETCH_TIMEOUT_MS));
-      return db.addAttachment({ bytes: Buffer.from(bytes).toString("base64") });
+      return db.call("add_attachment", { bytes: Buffer.from(bytes).toString("base64") });
     },
   });
 }

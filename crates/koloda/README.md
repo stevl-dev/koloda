@@ -7,7 +7,7 @@ Not an npm package — consumed by Electron (NAPI) command layer.
 ## Where it sits
 
 Consumed by `apps/electron`.
-TS apps reach it through `invoke("cmd_*")` in their `queries.ts`.
+TS apps reach its repos through the data commands of `crates/koloda-host` (`docs/decisions/HOST-COMMANDS.md`).
 Mirrors `@koloda/srs` + `@koloda/app` domain types and the repo surface of `@koloda/db-sqlite`.
 Deliberate divergence: `get_conversations` returns full rows including opaque `state`
 where `@koloda/db-sqlite` returns trimmed list items — `hasTurns` derives from `state` in TS only

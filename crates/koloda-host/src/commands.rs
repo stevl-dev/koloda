@@ -28,7 +28,10 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::wire::{AddAttachmentArgs, AttachmentContent, IdArgs, SettingsNameArgs, SettingsWriteArgs};
+use crate::wire::{
+    AddAttachmentArgs, AttachmentContent, ConversationAttachment, ConversationAttachmentContent, IdArgs,
+    SettingsNameArgs, SettingsWriteArgs,
+};
 use crate::Exposure;
 
 /// A command's name and the flags its host acts on.
@@ -60,6 +63,17 @@ fn attachment_content(
         return Ok(None);
     };
     Ok(bytes()?.map(|bytes| AttachmentContent::new(attachment, &bytes)))
+}
+
+fn conversation_attachment_content(db: &Database, id: &str) -> Result<Option<ConversationAttachmentContent>, AppError> {
+    let content = attachment_content(
+        repo::conversation_attachments::get_conversation_attachment(db, id),
+        || repo::conversation_attachments::get_conversation_attachment_bytes(db, id),
+    )?;
+    Ok(content.map(|content| ConversationAttachmentContent {
+        attachment: content.attachment.into(),
+        bytes: content.bytes,
+    }))
 }
 
 /// The TS of a command's types: `HostCommands` maps each name to one of these.
@@ -189,11 +203,10 @@ host_commands! {
         |db, args| repo::attachments::add_attachment(db, args.decode()?);
     sweep_attachments(SweepAttachmentsData) -> (), sync: false, Renderer,
         |db, data| repo::attachments::sweep_attachments(db, data);
-    get_conversation_attachment(IdArgs) -> Option<AttachmentContent>, sync: false, Renderer,
-        |db, p| attachment_content(repo::conversation_attachments::get_conversation_attachment(db, &p.id),
-            || repo::conversation_attachments::get_conversation_attachment_bytes(db, &p.id));
-    add_conversation_attachment(AddAttachmentArgs) -> Attachment, sync: false, Renderer,
-        |db, args| repo::conversation_attachments::add_conversation_attachment(db, args.decode()?);
+    get_conversation_attachment(IdArgs) -> Option<ConversationAttachmentContent>, sync: false, Renderer,
+        |db, p| conversation_attachment_content(db, &p.id);
+    add_conversation_attachment(AddAttachmentArgs) -> ConversationAttachment, sync: false, Renderer,
+        |db, args| repo::conversation_attachments::add_conversation_attachment(db, args.decode()?).map(Into::into);
     sweep_conversation_attachments(SweepAttachmentsData) -> (), sync: false, Renderer,
         |db, data| repo::conversation_attachments::sweep_conversation_attachments(db, data);
 

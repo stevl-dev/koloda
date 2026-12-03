@@ -9,9 +9,9 @@ import { describe, expect, it } from "vitest";
 // "db.getX is not a function". Both surfaces are parsed from source at test
 // time (no pinned copy) — same pattern as libs/app error-parity.
 //
-// Deliberately unmirrored, main-only secrets (see koloda-db.ts INVARIANT).
-// A new main-only method must be added here consciously.
-const RUST_ONLY_METHODS = ["getAiProfileSecrets"] as const;
+// The data commands go through `call`; this keeps the sync and optimizer methods in step.
+// A method mirrored on purpose by neither side must be added here consciously.
+const RUST_ONLY_METHODS = [] as const;
 
 const RUST_LIB_RS = resolve(dirname(fileURLToPath(import.meta.url)), "../src-rust/src/lib.rs");
 const MIRROR_TS = resolve(dirname(fileURLToPath(import.meta.url)), "koloda-db.ts");

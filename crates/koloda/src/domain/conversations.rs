@@ -43,10 +43,13 @@ pub struct Conversation {
 #[serde(rename_all = "camelCase")]
 pub struct SetConversationInput {
     pub id: String,
+    // WHY: the state is opaque to Rust; `@koloda/assistant` owns its shape.
+    #[cfg_attr(feature = "ts", ts(type = "unknown"))]
     pub state: Value,
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub title: Option<String>,
     #[serde(default, deserialize_with = "deserialize_optional_timestamp")]
-    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null", optional = nullable))]
     pub updated_at: Option<i64>,
 }

@@ -11,6 +11,11 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./host-commands": {
+      "types": "./src/lib/host-commands.ts",
+      "import": "./src/lib/host-commands.ts",
+      "default": "./src/lib/host-commands.ts"
+    },
     "./package.json": "./package.json"
   },
   "dependencies": {

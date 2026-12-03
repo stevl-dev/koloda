@@ -43,10 +43,9 @@ Sync modules (`src/repo/sync/`) keep their internals in `src/repo/sync/README.md
   Larger entities split these by concern.
   Register new modules in `tests/domain/main.rs` / `tests/integration/main.rs`;
   do not add a new `tests/*.rs` crate root.
-- Register the command in `apps/electron/src-rust/src/lib.rs`.
-- Expose it as `ipcMain.handle("cmd_*", …)` in `apps/electron/src/data-ipc.ts` —
-  the `#[napi]` method alone is not reachable from the renderer.
-- TS reaches it via `invoke("cmd_*")` in `apps/electron-react/src/app/queries.ts`.
+- Add the command to the list in `crates/koloda-host/src/commands.rs` and run `bun run gen:host-types`;
+  the desktop registers a channel for it by itself (`docs/decisions/HOST-COMMANDS.md`).
+- TS reaches it via `invoke("<command name>")` in `apps/electron-react/src/app/queries.ts`.
 
 **Error codes** — add the const to `error_codes` in `src/app/error.rs`.
 
