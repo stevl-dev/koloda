@@ -21,8 +21,9 @@ pub struct Template {
     pub title: String,
     pub content: TemplateContent,
     pub is_locked: bool,
-    // WHY: absent notes round-trip as NULL — `default` accepts a missing key on the wire.
-    #[serde(default)]
+    // WHY: empty notes are left out, as web's Zod rows leave them out; `default` accepts a missing key or `null`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub notes: Option<String>,
     // WHY: accepts the RFC 3339 string `serialize_timestamp` emits, so the wire shape round-trips.
     #[serde(deserialize_with = "deserialize_timestamp", serialize_with = "serialize_timestamp")]
@@ -52,6 +53,9 @@ pub struct TemplateField {
     pub id: String,
     pub title: String,
     #[serde(rename = "type")]
+    // WHY: Rust keeps a `String` and validates it on write; the union is the TS type's, held in step by
+    // `libs/native-host/src/lib/generated-types.test.ts`.
+    #[cfg_attr(feature = "ts", ts(type = "\"text\" | \"markdown\""))]
     pub field_type: String,
     pub is_required: bool,
 }
@@ -61,6 +65,9 @@ pub struct TemplateField {
 #[serde(rename_all = "camelCase")]
 pub struct TemplateLayoutItem {
     pub field: String,
+    // WHY: Rust keeps a `String` and validates it on write; the union is the TS type's, held in step by
+    // `libs/native-host/src/lib/generated-types.test.ts`.
+    #[cfg_attr(feature = "ts", ts(type = "\"type\" | \"display\" | \"reveal\""))]
     pub operation: String,
 }
 
@@ -80,6 +87,7 @@ pub struct UpdateTemplateValues {
     pub content: TemplateContent,
     // WHY: full-update semantics like the TS layer — None clears the note (stores NULL).
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub notes: Option<String>,
 }
 

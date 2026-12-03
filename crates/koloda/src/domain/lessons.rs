@@ -35,6 +35,7 @@ pub struct LessonsResult {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LessonFilters {
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_ids: Option<Vec<String>>,
 }
 
@@ -61,7 +62,13 @@ impl LessonAmounts {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LessonTemplateLayoutItem {
+    // WHY: a layout row whose field is gone leaves the key out, as web's `convertTemplateToLessonTemplate` does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub field: Option<TemplateField>,
+    // WHY: Rust keeps a `String` and validates it on write; the union is the TS type's, held in step by
+    // `libs/native-host/src/lib/generated-types.test.ts`.
+    #[cfg_attr(feature = "ts", ts(type = "\"type\" | \"display\" | \"reveal\""))]
     pub operation: String,
 }
 
@@ -102,7 +109,8 @@ pub struct LessonData {
 #[serde(rename_all = "camelCase")]
 pub struct GetLessonDataParams {
     #[serde(default = "default_now", deserialize_with = "deserialize_timestamp")]
-    #[cfg_attr(feature = "ts", ts(type = "Date"))]
+    // WHY: no host sends it; Rust defaults it to now.
+    #[cfg_attr(feature = "ts", ts(skip))]
     pub due_at: i64,
     pub filters: LessonFilters,
     pub amounts: LessonAmounts,
@@ -151,7 +159,9 @@ fn validate_lesson_amount(value: i64) -> Result<(), AppError> {
 #[serde(rename_all = "camelCase")]
 pub struct GetLessonsParams {
     #[serde(default = "default_now", deserialize_with = "deserialize_timestamp")]
-    #[cfg_attr(feature = "ts", ts(type = "Date"))]
+    // WHY: no host sends it; Rust defaults it to now.
+    #[cfg_attr(feature = "ts", ts(skip))]
     pub due_at: i64,
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub filters: Option<LessonFilters>,
 }

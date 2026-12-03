@@ -40,7 +40,7 @@ fn test_lessons_result_serializes_wire_shape() {
 }
 
 /// Pins the lesson-template projection: slim lesson DTO (`id` + `layout` only) whose
-/// layout items carry `field` null when the referenced field is gone.
+/// layout items leave `field` out when the referenced field is gone, and accept `null` for it.
 #[test]
 fn test_lesson_template_layout_allows_missing_field() {
     let template = LessonTemplate {
@@ -73,13 +73,17 @@ fn test_lesson_template_layout_allows_missing_field() {
                     "field": { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
                     "operation": "display",
                 },
-                { "field": null, "operation": "reveal" },
+                { "operation": "reveal" },
             ],
         })
     );
 
     let back: LessonTemplate = serde_json::from_value(value).unwrap();
     assert_eq!(back, template);
+
+    let from_null: LessonTemplateLayoutItem =
+        serde_json::from_value(json!({ "field": null, "operation": "reveal" })).unwrap();
+    assert_eq!(from_null.field, None);
 }
 
 /// Pins the lesson-query input contract: `dueAt` accepts the ISO 8601 strings

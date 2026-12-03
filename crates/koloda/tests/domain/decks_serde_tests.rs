@@ -14,7 +14,7 @@ fn deck_fixture() -> Deck {
 }
 
 /// Pins the exact JSON the NAPI layer hands the renderer for a deck row:
-/// camelCase keys, timestamps as RFC 3339 strings.
+/// camelCase keys, timestamps as RFC 3339 strings, empty `notes` left out as web's rows leave it out.
 #[test]
 fn test_deck_serializes_wire_shape() {
     let value = serde_json::to_value(deck_fixture()).unwrap();
@@ -26,7 +26,6 @@ fn test_deck_serializes_wire_shape() {
             "title": "German",
             "algorithmId": "01900000-0000-7000-8000-000000000001",
             "templateId": "01900000-0000-7000-8000-000000000002",
-            "notes": null,
             "createdAt": "2023-11-14T21:56:40+00:00",
             "updatedAt": "2023-11-14T22:20:00+00:00",
         })
@@ -42,7 +41,7 @@ fn test_deck_serializes_null_updated_at() {
     let value = serde_json::to_value(&deck).unwrap();
 
     assert_eq!(value["updatedAt"], serde_json::Value::Null);
-    assert_eq!(value.as_object().unwrap().len(), 7, "key set must not change");
+    assert_eq!(value.as_object().unwrap().len(), 6, "key set must not change");
 }
 
 #[test]

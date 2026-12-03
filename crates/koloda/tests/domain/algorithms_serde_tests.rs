@@ -42,7 +42,6 @@ fn test_algorithm_serializes_wire_shape() {
                 "relearningSteps": [[10, "m"]],
                 "maximumInterval": 3650,
             },
-            "notes": null,
             "createdAt": "2023-11-14T21:56:40+00:00",
             "updatedAt": null,
         })

@@ -66,7 +66,7 @@ export function isTypedAnswerCorrect(typed: string, correct: string) {
   return typed.trim().toLowerCase() === correct.trim().toLowerCase();
 }
 
-export type LessonTemplateLayoutItem = Modify<TemplateLayoutItem, { field: TemplateField | undefined }>;
+export type LessonTemplateLayoutItem = Modify<TemplateLayoutItem, { field?: TemplateField }>;
 
 // The lesson session consumes `layout` only; title and timestamps stay on the admin `Template`.
 // Twin of Rust `LessonTemplate` (`domain/lessons.rs`).

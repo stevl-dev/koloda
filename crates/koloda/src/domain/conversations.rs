@@ -19,6 +19,8 @@ pub struct Conversation {
     // INVARIANT: `state` is an opaque assistant UI blob owned by TS
     // (`libs/assistant-react/.../conversation-reducer`, persistence coerce/normalize).
     // Rust stores and returns it without interpreting shape.
+    // WHY: the state is opaque to Rust; `@koloda/assistant` owns its shape.
+    #[cfg_attr(feature = "ts", ts(type = "unknown"))]
     pub state: Value,
     #[serde(
         default = "default_now",

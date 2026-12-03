@@ -15,6 +15,9 @@ use crate::domain::time::{deserialize_timestamp, serialize_timestamp};
 #[serde(rename_all = "camelCase")]
 pub struct AIProfile {
     pub id: String,
+    // WHY: an untitled profile leaves the key out, as the TS `AIProfile` declares it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub title: Option<String>,
     pub secrets: AISecrets,
     // WHY: Advisory in stored rows. Public reads set it from key presence, because a
@@ -22,13 +25,16 @@ pub struct AIProfile {
     pub has_secrets: bool,
     // WHY: Unset = all models. A present array is the allowlist (`[]` means none).
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub whitelist_model_ids: Option<Vec<String>>,
     // WHY: the user's answer for models whose provider does not say whether they accept images
     // (AI-MODEL-INPUT.md §Switches). A provider's own answer wins over this list.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub image_input_model_ids: Option<Vec<String>>,
     // WHY: the same, for PDF files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub pdf_input_model_ids: Option<Vec<String>>,
     #[serde(serialize_with = "serialize_timestamp", deserialize_with = "deserialize_timestamp")]
     #[cfg_attr(feature = "ts", ts(type = "Date"))]
@@ -70,6 +76,7 @@ pub enum AISecrets {
         #[serde(rename = "baseUrl")]
         base_url: String,
         #[serde(rename = "apiKey", default, deserialize_with = "deserialize_api_key")]
+        #[cfg_attr(feature = "ts", ts(optional = nullable))]
         api_key: Option<String>,
     },
     #[serde(rename = "lmstudio")]
@@ -77,6 +84,7 @@ pub enum AISecrets {
         #[serde(rename = "baseUrl")]
         base_url: String,
         #[serde(rename = "apiKey", default, deserialize_with = "deserialize_api_key")]
+        #[cfg_attr(feature = "ts", ts(optional = nullable))]
         api_key: Option<String>,
     },
     #[serde(rename = "opencodeGo")]
@@ -114,6 +122,7 @@ pub enum AISecrets {
         #[serde(rename = "baseUrl")]
         base_url: String,
         #[serde(rename = "apiKey", default, deserialize_with = "deserialize_api_key")]
+        #[cfg_attr(feature = "ts", ts(optional = nullable))]
         api_key: Option<String>,
         // INVARIANT: settings JSON keeps only the names, each with a `null` value; the values live in the
         // keyring (`repo::ai`). On input a `null` value keeps the value stored under that name, and a name

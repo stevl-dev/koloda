@@ -63,7 +63,6 @@ fn test_template_serializes_wire_shape() {
                 ],
             },
             "isLocked": true,
-            "notes": null,
             "createdAt": "2023-11-14T21:56:40+00:00",
             "updatedAt": null,
         })

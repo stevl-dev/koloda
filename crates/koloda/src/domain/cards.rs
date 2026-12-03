@@ -119,19 +119,27 @@ pub struct InsertCardData {
     pub deck_id: String,
     pub template_id: String,
     pub content: CardContent,
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub state: Option<i32>,
     #[serde(default, deserialize_with = "deserialize_optional_timestamp")]
-    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null", optional = nullable))]
     pub due_at: Option<i64>,
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub stability: Option<f64>,
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub stability_fast: Option<f64>,
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub difficulty: Option<f64>,
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub scheduled_days: Option<f64>,
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub learning_steps: Option<i32>,
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub reps: Option<i32>,
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub lapses: Option<i32>,
     #[serde(default, deserialize_with = "deserialize_optional_timestamp")]
-    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null", optional = nullable))]
     pub last_reviewed_at: Option<i64>,
 }
 

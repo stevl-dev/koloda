@@ -16,6 +16,12 @@
   "references": [
     {
       "path": "./tsconfig.lib.json"
+    },
+    {
+      "path": "../ai/tsconfig.lib.json"
+    },
+    {
+      "path": "../settings/tsconfig.lib.json"
     }
   ]
 }

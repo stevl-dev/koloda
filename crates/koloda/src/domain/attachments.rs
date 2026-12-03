@@ -29,6 +29,12 @@ pub const MIME_TEXT: &str = "text/plain";
 #[serde(rename_all = "camelCase")]
 pub struct Attachment {
     pub id: String,
+    // WHY: Rust keeps a `String` and validates it on write; the union is the TS type's, held in step by
+    // `libs/native-host/src/lib/generated-types.test.ts`.
+    #[cfg_attr(
+        feature = "ts",
+        ts(type = "\"image/png\" | \"image/jpeg\" | \"image/gif\" | \"image/webp\" | \"image/avif\"")
+    )]
     pub mime: String,
     pub size: i64,
     pub width: Option<u32>,

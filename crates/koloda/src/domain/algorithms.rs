@@ -16,8 +16,9 @@ pub struct Algorithm {
     pub id: String,
     pub title: String,
     pub content: AlgorithmFSRS,
-    // WHY: absent notes round-trip as NULL — `default` accepts a missing key on the wire.
-    #[serde(default)]
+    // WHY: empty notes are left out, as web's Zod rows leave them out; `default` accepts a missing key or `null`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub notes: Option<String>,
     // WHY: accepts the RFC 3339 string `serialize_timestamp` emits, so the wire shape round-trips.
     #[serde(deserialize_with = "deserialize_timestamp", serialize_with = "serialize_timestamp")]
@@ -48,6 +49,7 @@ pub struct UpdateAlgorithmValues {
     pub content: AlgorithmFSRS,
     // WHY: full-update semantics like the TS layer — None clears the note (stores NULL).
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub notes: Option<String>,
 }
 
@@ -72,6 +74,7 @@ pub struct CloneAlgorithmData {
 #[serde(rename_all = "camelCase")]
 pub struct DeleteAlgorithmData {
     pub id: String,
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub successor_id: Option<String>,
 }
 

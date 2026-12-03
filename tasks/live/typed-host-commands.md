@@ -76,6 +76,11 @@ Out:
   The Archive commit records them as a handoff in `tasks/DEFERRED.md`.
 - [x] Is per-host exposure a field on the command, or a list each host keeps? — a field on the command, so the rule sits
   beside it; each host has a test for it.
+- [x] Item 2 found five result fields that the native hosts sent as `null` while web and the TS types leave them out:
+  `notes` of `Deck`, `Algorithm`, and `Template`, `AIProfile.title`, and `LessonTemplateLayoutItem.field`.
+  Widen the TS types, or make Rust leave them out? — Rust leaves an empty one out
+  (`skip_serializing_if = "Option::is_none"`) and still accepts `null` or a missing key (human, 2026-12-03).
+  Desktop and the phone now store an untitled AI profile in settings without `title`, as web does.
 
 ## Plan
 
@@ -104,13 +109,14 @@ Out:
   Commit: Generate TS types for the domain from Rust
   Depends on: none
 
-- [ ] 2. Check the generated types against the Zod domain types
+- [x] 2. Check the generated types against the Zod domain types
   Goal: In `libs/native-host`, add a typecheck test that, for each generated type, it and the Zod-inferred type of
   the same name in `@koloda/srs`, `@koloda/app`, `@koloda/ai`, or `@koloda/settings` are assignable both ways.
   A field that differs only in optionality gets a `ts(optional)` or similar attribute in Rust, not a wire change.
   Add a unit test that every `Date` field of a type a command returns is under a key in `TIMESTAMP_FIELD_KEYS`
   (`@koloda/app`); under any other key `fromWire` leaves the string, and the generated type would lie.
-  Constraints: no product code change.
+  Constraints: no product code change, except the five result fields the human chose to leave out when empty
+  (§Open questions).
   A pair that disagrees is reported to the human before the commit, with both shapes; the fix is theirs to choose.
   Done when: the test is part of `bun run typecheck` and passes; it fails when a field is dropped on either side.
   Commit: Check the generated types against the Zod domain types

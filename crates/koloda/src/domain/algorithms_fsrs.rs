@@ -12,6 +12,9 @@ pub const FSRS7_WEIGHT_COUNT: usize = 34;
 #[serde(rename_all = "camelCase")]
 pub struct AlgorithmFSRS {
     #[serde(rename = "type")]
+    // WHY: Rust keeps a `String` and validates it on write; the union is the TS type's, held in step by
+    // `libs/native-host/src/lib/generated-types.test.ts`.
+    #[cfg_attr(feature = "ts", ts(type = "\"fsrs\""))]
     pub algorithm_type: String,
     pub retention: f64,
     pub weights: String,

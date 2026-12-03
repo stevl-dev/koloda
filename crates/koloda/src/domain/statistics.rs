@@ -25,6 +25,7 @@ pub const FORECAST_DAYS: usize = 30;
 #[serde(rename_all = "camelCase")]
 pub struct GetStatisticsData {
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_id: Option<String>,
 }
 

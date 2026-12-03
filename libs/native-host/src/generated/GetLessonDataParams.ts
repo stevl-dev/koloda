@@ -2,4 +2,4 @@
 import type { LessonAmounts } from "./LessonAmounts";
 import type { LessonFilters } from "./LessonFilters";
 
-export type GetLessonDataParams = { dueAt: Date, filters: LessonFilters, amounts: LessonAmounts, };
+export type GetLessonDataParams = { filters: LessonFilters, amounts: LessonAmounts, };

@@ -2,8 +2,8 @@ use koloda::domain::ai::{AIProfile, AISecrets};
 use serde_json::json;
 
 /// Pins the absent-vs-empty distinction on the model allowlist (`[]` means
-/// none, absence means all models) and the redacted-secret shape: stored
-/// rows keep `secrets` with `apiKey: null` under the provider tag.
+/// none, absence means all models), an untitled profile leaving `title` out, and the
+/// redacted-secret shape: stored rows keep `secrets` with `apiKey: null` under the provider tag.
 #[test]
 fn test_redacted_profile_keeps_empty_allowlist_and_null_key() {
     let profile = AIProfile {
@@ -23,7 +23,6 @@ fn test_redacted_profile_keeps_empty_allowlist_and_null_key() {
         value,
         json!({
             "id": "profile-1",
-            "title": null,
             "secrets": { "provider": "openrouter", "apiKey": null },
             "hasSecrets": false,
             "whitelistModelIds": [],
