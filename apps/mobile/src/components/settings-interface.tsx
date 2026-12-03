@@ -7,6 +7,7 @@ import {
   MOTION_SETTINGS,
   SCHEMES,
 } from "@koloda/app";
+import type { DarkTheme, LightTheme, MotionSetting, Scheme } from "@koloda/app";
 import { darkThemeAtom, langAtom, lightThemeAtom, motionSettingAtom, schemeAtom } from "@koloda/core-react";
 import { useInterfaceSettingWriteError, useInterfaceSettingWriteWith } from "@koloda/settings-react/interface-settings";
 import { msg } from "@lingui/core/macro";
@@ -47,25 +48,25 @@ export function SettingsInterface() {
         label={_(msg`mobile.settings.interface.scheme`)}
         choices={Object.entries(SCHEMES).map(([value, label]) => ({ value, label: _(label) }))}
         value={scheme}
-        onChange={(value) => write("scheme", value)}
+        onChange={(value) => write("scheme", value as Scheme)}
       />
       <ChoiceGroup
         label={_(msg`mobile.settings.interface.light-theme`)}
         choices={Object.entries(LIGHT_THEMES).map(([value, label]) => ({ value, label }))}
         value={lightTheme}
-        onChange={(value) => write("lightTheme", value)}
+        onChange={(value) => write("lightTheme", value as LightTheme)}
       />
       <ChoiceGroup
         label={_(msg`mobile.settings.interface.dark-theme`)}
         choices={Object.entries(DARK_THEMES).map(([value, label]) => ({ value, label }))}
         value={darkTheme}
-        onChange={(value) => write("darkTheme", value)}
+        onChange={(value) => write("darkTheme", value as DarkTheme)}
       />
       <ChoiceGroup
         label={_(msg`mobile.settings.interface.motion`)}
         choices={Object.entries(MOTION_SETTINGS).map(([value, label]) => ({ value, label: _(label) }))}
         value={motion}
-        onChange={(value) => write("motion", value)}
+        onChange={(value) => write("motion", value as MotionSetting)}
       />
       <TimestampFormatChoices kind="date" write={write} />
       <TimestampFormatChoices kind="time" write={write} />

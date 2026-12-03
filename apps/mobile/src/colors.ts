@@ -81,7 +81,6 @@ export function useAppColors(): AppColors {
   const isDark = useIsDark();
   const lightTheme = useAtomValue(lightThemeAtom);
   const darkTheme = useAtomValue(darkThemeAtom);
-  // WHY: the theme atoms are empty until boot reads the saved settings; the boot screen shows the default themes.
   return isDark
     ? (DARK_PALETTES[darkTheme] ?? DARK_PALETTES[DEFAULT_INTERFACE_SETTINGS.darkTheme]!)
     : (LIGHT_PALETTES[lightTheme] ?? LIGHT_PALETTES[DEFAULT_INTERFACE_SETTINGS.lightTheme]!);

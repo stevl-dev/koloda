@@ -8,19 +8,27 @@ import { useLingui } from "@lingui/react";
 import { useAtomValue } from "jotai";
 import type { PrimitiveAtom } from "jotai";
 import type { ReactNode } from "react";
+import type { InterfaceValues } from "./interface-setting-atoms";
 import { useInterfaceSettingWrite } from "./use-interface-setting-write";
 
-type ThemeMap = Record<string, string>;
+type ThemeField = "lightTheme" | "darkTheme";
 
-type ColorThemePickerProps = Partial<SelectProps<{ id: string }>> & {
-  themes: ThemeMap;
-  atom: PrimitiveAtom<string>;
-  field: "lightTheme" | "darkTheme";
+type ColorThemePickerProps<F extends ThemeField> = Partial<SelectProps<{ id: string }>> & {
+  themes: Record<string, string>;
+  atom: PrimitiveAtom<InterfaceValues[F]>;
+  field: F;
   label: ReactNode;
   ariaLabel: MessageDescriptor;
 };
 
-function ColorThemePicker({ themes, atom, field, label, ariaLabel, ...props }: ColorThemePickerProps) {
+function ColorThemePicker<F extends ThemeField>({
+  themes,
+  atom,
+  field,
+  label,
+  ariaLabel,
+  ...props
+}: ColorThemePickerProps<F>) {
   const { _ } = useLingui();
   const value = useAtomValue(atom);
   const write = useInterfaceSettingWrite();
@@ -34,7 +42,7 @@ function ColorThemePicker({ themes, atom, field, label, ariaLabel, ...props }: C
       items={items}
       value={value}
       onChange={(key) => {
-        if (key) write(field, key.toString());
+        if (key) write(field, key.toString() as InterfaceValues[F]);
       }}
       {...props}
     >

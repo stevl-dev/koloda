@@ -23,7 +23,7 @@ export function useAppHotkeys() {
   const write = useInterfaceSettingWrite();
 
   const toggleColorScheme = useCallback(() => {
-    const index = SCHEME_CYCLE.indexOf(store.get(schemeAtom) as (typeof SCHEME_CYCLE)[number]);
+    const index = SCHEME_CYCLE.indexOf(store.get(schemeAtom));
     write("scheme", SCHEME_CYCLE[(index + 1) % SCHEME_CYCLE.length]);
   }, [store, write]);
 

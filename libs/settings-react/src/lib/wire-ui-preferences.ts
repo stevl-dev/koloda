@@ -6,11 +6,11 @@ import { readUiPreferencesCache, writeUiPreferencesCache } from "./ui-preference
 type Store = ReturnType<typeof createStore>;
 
 export function wireUiPreferences(store: Store) {
-  const cached = readUiPreferencesCache();
-  const scheme = cached?.scheme ?? DEFAULT_INTERFACE_SETTINGS.scheme;
-  const lightTheme = cached?.lightTheme ?? DEFAULT_INTERFACE_SETTINGS.lightTheme;
-  const darkTheme = cached?.darkTheme ?? DEFAULT_INTERFACE_SETTINGS.darkTheme;
-  const motion = cached?.motion ?? DEFAULT_INTERFACE_SETTINGS.motion;
+  const cached = readUiPreferencesCache() ?? DEFAULT_INTERFACE_SETTINGS;
+  store.set(schemeAtom, cached.scheme);
+  store.set(lightThemeAtom, cached.lightTheme);
+  store.set(darkThemeAtom, cached.darkTheme);
+  store.set(motionSettingAtom, cached.motion);
 
   const prefersColorScheme = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -28,20 +28,20 @@ export function wireUiPreferences(store: Store) {
     persistCache(store);
   });
 
-  store.set(schemeAtom, scheme);
+  function applyThemes() {
+    document.documentElement.dataset.lightTheme = store.get(lightThemeAtom);
+    document.documentElement.dataset.darkTheme = store.get(darkThemeAtom);
+  }
 
   store.sub(lightThemeAtom, () => {
-    document.documentElement.dataset.lightTheme = store.get(lightThemeAtom);
+    applyThemes();
     persistCache(store);
   });
 
   store.sub(darkThemeAtom, () => {
-    document.documentElement.dataset.darkTheme = store.get(darkThemeAtom);
+    applyThemes();
     persistCache(store);
   });
-
-  store.set(lightThemeAtom, lightTheme);
-  store.set(darkThemeAtom, darkTheme);
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -58,7 +58,12 @@ export function wireUiPreferences(store: Store) {
     persistCache(store);
   });
 
-  store.set(motionSettingAtom, motion);
+  // WHY: the starting values are set before the subscriptions exist, and an atom already holding the default
+  // would notify no subscriber anyway, so wiring applies them here.
+  onPrefersColorSchemeChange(prefersColorScheme);
+  applyThemes();
+  onReducedMotionChange(prefersReducedMotion);
+  persistCache(store);
 
   // WHY: theme-boot.js sets an inline surface color before CSS; drop it once tokens apply
   document.documentElement.style.removeProperty("background-color");
@@ -70,8 +75,5 @@ function persistCache(store: Store) {
   const lightTheme = store.get(lightThemeAtom);
   const darkTheme = store.get(darkThemeAtom);
   const motion = store.get(motionSettingAtom);
-  // WHY: store.sub fires on each partial store.set during wiring; empty atom defaults
-  // make this skip until all four are set so we don't merge "" into koloda-ui-prefs.
-  if (!scheme || !lightTheme || !darkTheme || !motion) return;
   writeUiPreferencesCache({ scheme, lightTheme, darkTheme, motion });
 }

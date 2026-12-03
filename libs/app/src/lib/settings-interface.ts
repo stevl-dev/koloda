@@ -12,32 +12,37 @@ export const LOCALES = LANGUAGES.map(({ id }) => id);
 
 const DEFAULT_LOCALE = LOCALES[0];
 
-export const SCHEMES: Record<string, MessageDescriptor> = {
+export const SCHEMES = {
   light: msg`scheme.light`,
   dark: msg`scheme.dark`,
   system: msg`scheme.system`,
-};
+} satisfies Record<string, MessageDescriptor>;
 
-export const LIGHT_THEMES: Record<string, string> = {
+export const LIGHT_THEMES = {
   "atom-one-light": "Atom One Light",
   "github-light": "GitHub Light",
-};
+} satisfies Record<string, string>;
 
-export const DARK_THEMES: Record<string, string> = {
+export const DARK_THEMES = {
   "atom-one-dark": "Atom One Dark",
   "github-dark": "GitHub Dark",
-};
+} satisfies Record<string, string>;
 
-export const MOTION_SETTINGS: Record<string, MessageDescriptor> = {
+export const MOTION_SETTINGS = {
   on: msg`motion.on`,
   off: msg`motion.off`,
   system: msg`motion.system`,
-};
+} satisfies Record<string, MessageDescriptor>;
 
-const SCHEME_KEYS = Object.keys(SCHEMES) as [string, ...string[]];
-const LIGHT_THEME_KEYS = Object.keys(LIGHT_THEMES) as [string, ...string[]];
-const DARK_THEME_KEYS = Object.keys(DARK_THEMES) as [string, ...string[]];
-const MOTION_KEYS = Object.keys(MOTION_SETTINGS) as [string, ...string[]];
+export type Scheme = keyof typeof SCHEMES;
+export type LightTheme = keyof typeof LIGHT_THEMES;
+export type DarkTheme = keyof typeof DARK_THEMES;
+export type MotionSetting = keyof typeof MOTION_SETTINGS;
+
+const SCHEME_KEYS = Object.keys(SCHEMES) as [Scheme, ...Scheme[]];
+const LIGHT_THEME_KEYS = Object.keys(LIGHT_THEMES) as [LightTheme, ...LightTheme[]];
+const DARK_THEME_KEYS = Object.keys(DARK_THEMES) as [DarkTheme, ...DarkTheme[]];
+const MOTION_KEYS = Object.keys(MOTION_SETTINGS) as [MotionSetting, ...MotionSetting[]];
 
 const LATIN_LETTER = /[a-z]/i;
 const TIMESTAMP_PATTERN_MAX_LENGTH = 64;

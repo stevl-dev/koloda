@@ -13,7 +13,7 @@ vi.mock("@koloda/core-react", async () => {
   const { atom } = await import("jotai");
 
   return {
-    motionSettingAtom: atom(""),
+    motionSettingAtom: atom("system"),
     useAppHotkey: (
       hotkeys: Parameters<typeof matchesAnyHotkey>[1],
       callback: (event: KeyboardEvent) => void,

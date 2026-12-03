@@ -1,4 +1,5 @@
 import { DARK_THEMES, LIGHT_THEMES } from "@koloda/app";
+import type { DarkTheme, LightTheme } from "@koloda/app";
 import { darkThemeAtom, lightThemeAtom, queriesAtom, schemeAtom } from "@koloda/core-react";
 import { Select } from "@koloda/ui";
 import { useMutation } from "@tanstack/react-query";
@@ -31,9 +32,13 @@ export function ThemeSelect() {
         // WHY: picking a theme also picks its side, so the app shows the theme that was picked.
         const scheme = isDark ? "dark" : "light";
         setScheme(scheme);
-        if (isDark) setDarkTheme(id);
-        else setLightTheme(id);
-        mutate({ name: "interface", content: isDark ? { scheme, darkTheme: id } : { scheme, lightTheme: id } });
+        if (isDark) {
+          setDarkTheme(id as DarkTheme);
+          mutate({ name: "interface", content: { scheme, darkTheme: id as DarkTheme } });
+        } else {
+          setLightTheme(id as LightTheme);
+          mutate({ name: "interface", content: { scheme, lightTheme: id as LightTheme } });
+        }
       }}
     >
       {sections.map(({ id, title, themes }) => (

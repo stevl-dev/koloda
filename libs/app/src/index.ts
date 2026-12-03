@@ -47,7 +47,7 @@ export {
   getLanguageCode,
   interfaceSettingsValidation,
 } from "./lib/settings-interface";
-export type { InterfaceSettings } from "./lib/settings-interface";
+export type { DarkTheme, InterfaceSettings, LightTheme, MotionSetting, Scheme } from "./lib/settings-interface";
 export {
   SEED_ALGORITHM_COMPLEX_ID,
   SEED_ALGORITHM_SIMPLE_ID,

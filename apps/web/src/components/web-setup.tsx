@@ -1,4 +1,5 @@
 import { ERROR_MESSAGES, formatAppError, SCHEMES } from "@koloda/app";
+import type { Scheme } from "@koloda/app";
 import { COLOR_SCHEME_PICKER_LABEL, LanguagePicker } from "@koloda/settings-react";
 import { langAtom, queryKeys, schemeAtom } from "@koloda/core-react";
 import {
@@ -153,7 +154,7 @@ export function WebSetup() {
           disallowEmptySelection
           isDisabled={isPending}
           selectedKeys={[scheme]}
-          onSelectionChange={([value]) => setScheme(value.toString())}
+          onSelectionChange={([value]) => setScheme(value.toString() as Scheme)}
         >
           {SCHEME_ITEMS.map(({ id, label, Icon }) => (
             <ToggleGroup.Item id={id} key={id} aria-label={_(label)} variants={{ size: "icon" }}>

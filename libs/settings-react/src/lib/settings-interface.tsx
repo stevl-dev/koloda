@@ -1,4 +1,5 @@
 import { ERROR_MESSAGES, formatAppError, MOTION_SETTINGS, SCHEMES } from "@koloda/app";
+import type { MotionSetting, Scheme } from "@koloda/app";
 import { motionSettingAtom, schemeAtom } from "@koloda/core-react";
 import { ErrorMessage, FormLayout, ToggleGroup } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
@@ -32,7 +33,7 @@ export function SettingsInterface() {
         <ToggleGroup
           disallowEmptySelection
           selectedKeys={[scheme]}
-          onSelectionChange={([value]) => write("scheme", value.toString())}
+          onSelectionChange={([value]) => write("scheme", value.toString() as Scheme)}
         >
           <ToggleGroup.Item id="light">{_(SCHEMES.light)}</ToggleGroup.Item>
           <ToggleGroup.Item id="dark">{_(SCHEMES.dark)}</ToggleGroup.Item>
@@ -45,7 +46,7 @@ export function SettingsInterface() {
         <ToggleGroup
           disallowEmptySelection
           selectedKeys={[motion]}
-          onSelectionChange={([value]) => write("motion", value.toString())}
+          onSelectionChange={([value]) => write("motion", value.toString() as MotionSetting)}
         >
           {Object.entries(MOTION_SETTINGS).map(([id, t]) => (
             <ToggleGroup.Item id={id} key={id}>

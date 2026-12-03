@@ -1,4 +1,5 @@
 import { SCHEMES } from "@koloda/app";
+import type { Scheme } from "@koloda/app";
 import { schemeAtom } from "@koloda/core-react";
 import { MoonIcon, Select, SunIcon, SystemThemeIcon } from "@koloda/ui";
 import type { SelectProps } from "@koloda/ui";
@@ -27,7 +28,7 @@ export function ColorSchemePicker(props: ColorSchemePickerProps) {
       items={ITEMS}
       value={scheme}
       onChange={(key) => {
-        if (key) setScheme(key.toString());
+        if (key) setScheme(key.toString() as Scheme);
       }}
       {...props}
     >

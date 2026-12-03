@@ -4,17 +4,16 @@ import type { Queries } from "@koloda/core-react";
 import type { AllowedSettings, PatchSettingsData } from "@koloda/settings";
 import { useMutation, useMutationState, useQueryClient } from "@tanstack/react-query";
 import { useAtomValue, useStore } from "jotai";
-import type { PrimitiveAtom } from "jotai";
 import { useCallback } from "react";
-import { INTERFACE_SETTING_ATOMS } from "./interface-setting-atoms";
-import type { InterfaceField } from "./interface-setting-atoms";
+import { INTERFACE_SETTING_ATOMS, setInterfaceSettingAtom } from "./interface-setting-atoms";
+import type { InterfaceField, InterfaceValues } from "./interface-setting-atoms";
 
 const INTERFACE_WRITE_KEY = ["settings", "interface", "write"];
 
 type InterfaceWriteContext = {
-  atom: PrimitiveAtom<string>;
-  previous: string;
-  value: string;
+  field: InterfaceField;
+  previous: InterfaceValues[InterfaceField];
+  value: InterfaceValues[InterfaceField];
 };
 
 export function useInterfaceSettingWrite() {
@@ -39,15 +38,16 @@ export function useInterfaceSettingWriteWith(patchSettingsMutation: Queries["pat
     ...patchSettingsMutation<"interface">(),
     mutationKey: INTERFACE_WRITE_KEY,
     onMutate: ({ content }): InterfaceWriteContext => {
-      const [field, value] = Object.entries(content)[0] as [InterfaceField, string];
-      const atom = INTERFACE_SETTING_ATOMS[field];
-      const previous = store.get(atom);
-      store.set(atom, value);
-      return { atom, previous, value };
+      const [field, value] = Object.entries(content)[0] as [InterfaceField, InterfaceValues[InterfaceField]];
+      const previous = store.get(INTERFACE_SETTING_ATOMS[field]);
+      setInterfaceSettingAtom(store, field, value);
+      return { field, previous, value };
     },
     onError: (_error, _variables, context) => {
       // WHY: a later write to the same field already moved the atom on; do not undo it.
-      if (context && store.get(context.atom) === context.value) store.set(context.atom, context.previous);
+      if (context && store.get(INTERFACE_SETTING_ATOMS[context.field]) === context.value) {
+        setInterfaceSettingAtom(store, context.field, context.previous);
+      }
     },
     onSuccess: (settings) => {
       queryClient.setQueryData(queryKeys.settings.detail("interface"), settings);
@@ -55,7 +55,8 @@ export function useInterfaceSettingWriteWith(patchSettingsMutation: Queries["pat
   });
 
   return useCallback(
-    (field: InterfaceField, value: string) => mutate({ name: "interface", content: { [field]: value } }),
+    <F extends InterfaceField>(field: F, value: InterfaceValues[F]) =>
+      mutate({ name: "interface", content: { [field]: value } }),
     [mutate],
   );
 }

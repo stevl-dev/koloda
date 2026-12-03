@@ -1,4 +1,4 @@
-import { motionSettingAtom, schemeAtom } from "@koloda/core-react";
+import { lightThemeAtom, motionSettingAtom, schemeAtom } from "@koloda/core-react";
 import { createStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UI_PREFERENCES_STORAGE_KEY } from "./ui-preferences-cache";
@@ -40,6 +40,8 @@ const originalMatchMedia = window.matchMedia;
 beforeEach(() => {
   localStorage.clear();
   root.className = "";
+  root.removeAttribute("data-light-theme");
+  root.removeAttribute("data-dark-theme");
 });
 
 afterEach(() => {
@@ -118,7 +120,25 @@ describe("wireUiPreferences", () => {
     expect(root.classList.contains("motion")).toBe(true);
   });
 
-  it("writes the device cache only with all four values set", () => {
+  it("reads a cache with a value this build does not know as none", () => {
+    stubDevice({ isDark: false, isReduced: false });
+    localStorage.setItem(UI_PREFERENCES_STORAGE_KEY, JSON.stringify({ scheme: "dark", lightTheme: "retired-theme" }));
+
+    const store = createStore();
+    wireUiPreferences(store);
+
+    expect([store.get(schemeAtom), store.get(lightThemeAtom)]).toEqual(["system", "github-light"]);
+  });
+
+  it("applies the default themes when nothing is cached", () => {
+    stubDevice({ isDark: false, isReduced: false });
+
+    wireUiPreferences(createStore());
+
+    expect([root.dataset.lightTheme, root.dataset.darkTheme]).toEqual(["github-light", "github-dark"]);
+  });
+
+  it("writes all four values to the device cache when wired", () => {
     stubDevice({ isDark: false, isReduced: false });
     const setItem = vi.spyOn(Storage.prototype, "setItem");
 

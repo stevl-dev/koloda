@@ -1,20 +1,24 @@
+import { interfaceSettingsValidation } from "@koloda/app";
+
 export const UI_PREFERENCES_STORAGE_KEY = "koloda-ui-prefs";
 
-type UiPreferencesCache = {
-  scheme?: string;
-  lightTheme?: string;
-  darkTheme?: string;
-  motion?: string;
-};
+const uiPreferencesCacheValidation = interfaceSettingsValidation.pick({
+  scheme: true,
+  lightTheme: true,
+  darkTheme: true,
+  motion: true,
+});
 
+type UiPreferencesCache = ReturnType<typeof uiPreferencesCacheValidation.parse>;
+
+// WHY: a missing value reads as its default, and a cache with a value this build does not know reads as none, as a
+// cache that is not JSON does.
 export function readUiPreferencesCache(): UiPreferencesCache | null {
   try {
     const raw = localStorage.getItem(UI_PREFERENCES_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== "object") return null;
-
-    return parsed as UiPreferencesCache;
+    const parsed = uiPreferencesCacheValidation.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }
