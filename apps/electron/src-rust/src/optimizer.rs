@@ -67,14 +67,10 @@ impl OptimizerHost {
         let outcome = repo::optimizer::get_optimization_input(&self.db, algorithm_id).and_then(|input| {
             thread::scope(|scope| {
                 let training = scope.spawn(|| optimize(&input, progress));
-                let mut reported = None;
+                let mut reporter = ProgressReporter::default();
                 while !training.is_finished() {
                     thread::sleep(PROGRESS_INTERVAL);
-                    let (current, total) = progress_counts(progress);
-                    if total > 0 && reported != Some(current) {
-                        reported = Some(current);
-                        on_progress(current, total);
-                    }
+                    reporter.poll(progress_counts(progress), &on_progress);
                 }
                 training.join().unwrap_or_else(|_| {
                     Err(AppError::new(
@@ -93,8 +89,25 @@ impl OptimizerHost {
     }
 }
 
+// WHY: split from the poll loop so tests can feed it counts; a small history trains in less than one poll interval.
+#[derive(Default)]
+struct ProgressReporter {
+    reported: Option<usize>,
+}
+
+impl ProgressReporter {
+    fn poll(&mut self, (current, total): (usize, usize), on_progress: &impl Fn(usize, usize)) {
+        if total > 0 && self.reported != Some(current) {
+            self.reported = Some(current);
+            on_progress(current, total);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+
     use koloda::domain::algorithms::InsertAlgorithmData;
     use serde_json::json;
 
@@ -155,6 +168,23 @@ mod tests {
 
         assert_eq!(outcome, OptimizationOutcome::Cancelled);
         assert!(host.lock_runs().is_empty(), "the cancelled run leaves no entry");
+    }
+
+    #[test]
+    fn progress_is_reported_only_once_known_and_only_when_it_moves() {
+        let reports = RefCell::new(Vec::new());
+        let on_progress = |current, total| reports.borrow_mut().push((current, total));
+        let mut reporter = ProgressReporter::default();
+
+        // Before training sizes its work, the total is zero.
+        reporter.poll((0, 0), &on_progress);
+        reporter.poll((0, 10), &on_progress);
+        reporter.poll((0, 10), &on_progress);
+        reporter.poll((4, 10), &on_progress);
+        reporter.poll((4, 10), &on_progress);
+        reporter.poll((10, 10), &on_progress);
+
+        assert_eq!(*reports.borrow(), vec![(0, 10), (4, 10), (10, 10)]);
     }
 
     #[test]

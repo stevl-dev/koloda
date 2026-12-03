@@ -12,16 +12,6 @@ An entry leaves when a change resolves it, when it moves to the backlog, or when
 Entries are grouped under one heading per package directory.
 `agents/TASKS.md` (§Deferred work) holds the rules for the entry shape and for adding, reading, and removing entries.
 
-## apps/electron
-
-- Improvement, Later: no test runs the optimizer host's progress reporting, which reports only when progress moved.
-  Evidence: at `b23dc2b7`, `apps/electron/src-rust/src/optimizer.rs:68` skips a report when `current` is unchanged;
-  both host tests pass `|_, _| {}` on a history too small to train.
-  Kind: skipped
-  Source: `tasks/archive/rust-addons-tests-audit.md`, finding 1
-  Deferred because: training a small history takes about 30 ms, under the 200 ms poll, so a test cannot reach the
-  repeat check without control over timing.
-
 ## apps/mobile
 
 - Handoff: run the hands-on device checks on an Android phone: feel, swipe frame rate, and release-build cold start.
