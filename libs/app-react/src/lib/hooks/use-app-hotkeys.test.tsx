@@ -1,3 +1,4 @@
+import type { Scheme } from "@koloda/app";
 import { langAtom, queriesAtom, schemeAtom } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -14,7 +15,7 @@ function Probe() {
 
 type Patch = { name: string; content: Record<string, string> };
 
-async function renderAppHotkeys(scheme: string, lang: string) {
+async function renderAppHotkeys(scheme: Scheme, lang: string) {
   const patches: Patch[] = [];
   const queries = {
     getSettingsQuery: (name: string) => ({
