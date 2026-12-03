@@ -1,59 +1,237 @@
-import type { Statistics, StatisticsDay, StatisticsForecastDay } from "@koloda/srs";
+import { DEFAULT_LEARNING_SETTINGS } from "@koloda/app";
+import { addDays, FORECAST_DAYS, learningDayDate, MATURE_INTERVAL_DAYS } from "@koloda/srs";
+import type { Statistics, StatisticsCards, StatisticsDay, StatisticsForecastDay } from "@koloda/srs";
+import { SAMPLE_DECK, SAMPLE_NEW_DECK } from "./deck-samples";
 
-const DAY_MS = 86_400_000;
+// Sample statistics, simulated: each deck's cards are introduced and reviewed day by day,
+// so the activity, retention, collection, and forecast tell one story and All decks sums the decks.
 
-function isoDate(offsetDays: number) {
-  return new Date(Date.now() + offsetDays * DAY_MS).toISOString().slice(0, 10);
-}
+type DeckPlan = {
+  seed: number;
+  cards: number;
+  startDaysAgo: number;
+  newPerDay: number;
+};
 
-// WHY: a fixed wave, not random numbers, so the catalog shows the same charts on every load.
-function wave(index: number, scale: number) {
-  return Math.max(0, Math.round((Math.sin(index * 0.9) + Math.sin(index * 0.23) + 1.1) * scale));
-}
+const DECK_PLANS: Record<string, DeckPlan> = {
+  [SAMPLE_DECK.id]: { seed: 11, cards: 1500, startDaysAgo: 400, newPerDay: 4 },
+  [SAMPLE_NEW_DECK.id]: { seed: 29, cards: 300, startDaysAgo: 36, newPerDay: 8 },
+};
 
-function sampleDay(daysAgo: number): StatisticsDay | null {
-  // WHY: every fifth day has no reviews, so the heatmap and streaks show gaps.
-  if (daysAgo % 5 === 3) return null;
-  const review = wave(daysAgo, 18);
-  const reviewAgain = Math.round(review * 0.12);
-  const learning = wave(daysAgo + 2, 4);
-  const relearning = reviewAgain;
-  const isNewDay = daysAgo < 120;
-  const fresh = isNewDay ? wave(daysAgo + 5, 5) : 0;
-  const total = fresh + learning + relearning + review;
-  const again = reviewAgain + Math.round(learning * 0.3);
-  const easy = Math.round(total * 0.15);
-  const hard = Math.round(total * 0.1);
-  return {
-    date: isoDate(-daysAgo),
-    new: fresh,
-    learning,
-    relearning,
-    review,
-    again,
-    hard,
-    good: Math.max(0, total - again - hard - easy),
-    easy,
-    reviewAgain,
-    time: total * 8_500,
+// WHY: the presets' retention; both sample decks use the FSRS defaults of the sample algorithm.
+const DESIRED_RETENTION = 90;
+// WHY: today is under way, so part of its due cards are still due and count in the forecast.
+const TODAY_DONE_SHARE = 0.45;
+const VACATION = { fromDaysAgo: 214, toDaysAgo: 200 };
+const SECOND = 1000;
+
+const NEW = 0;
+const LEARNING = 1;
+const REVIEW = 2;
+const RELEARNING = 3;
+
+type SimCard = { state: number; interval: number; due: number; lastReview: number };
+type Grade = "again" | "hard" | "good" | "easy";
+
+// WHY: a seeded generator, not Math.random, so the catalog shows the same charts on every load.
+function mulberry32(seed: number) {
+  let value = seed;
+  return () => {
+    value = (value + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(value ^ (value >>> 15), 1 | value);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
   };
 }
 
-const SAMPLE_DAYS = Array.from({ length: 400 }, (_, index) => sampleDay(399 - index)).filter(
-  (day): day is StatisticsDay => day !== null && day.new + day.learning + day.relearning + day.review > 0,
-);
+function pickGrade(roll: number, again: number, hard: number, good: number): Grade {
+  if (roll < again) return "again";
+  if (roll < again + hard) return "hard";
+  if (roll < again + hard + good) return "good";
+  return "easy";
+}
 
-const SAMPLE_FORECAST: StatisticsForecastDay[] = Array.from({ length: 30 }, (_, index) => ({
-  date: isoDate(index),
-  count: wave(index + 7, 14),
-})).filter(({ count }) => count > 0);
+const TODAY = learningDayDate(new Date(), DEFAULT_LEARNING_SETTINGS.dayStartsAt);
+const SPAN = Math.max(...Object.values(DECK_PLANS).map(({ startDaysAgo }) => startDaysAgo));
+
+// WHY: one calendar for all decks, since the user studies every deck on the days they study at all.
+const STUDY_DAYS = (() => {
+  const random = mulberry32(7);
+  return Array.from({ length: SPAN + 1 }, (_, index) => {
+    const daysAgo = SPAN - index;
+    const weekday = new Date(addDays(TODAY, -daysAgo)).getUTCDay();
+    const skipChance = weekday === 0 || weekday === 6 ? 0.3 : 0.07;
+    const isVacation = daysAgo <= VACATION.fromDaysAgo && daysAgo >= VACATION.toDaysAgo;
+    return daysAgo === 0 || (!isVacation && random() >= skipChance);
+  });
+})();
+
+function simulateDeck({ seed, cards: cardCount, startDaysAgo, newPerDay }: DeckPlan) {
+  const random = mulberry32(seed);
+  const cards: SimCard[] = Array.from({ length: cardCount }, () => ({
+    state: NEW,
+    interval: 0,
+    due: 0,
+    lastReview: 0,
+  }));
+  const days: StatisticsDay[] = [];
+  let introduced = 0;
+
+  for (let t = SPAN - startDaysAgo; t <= SPAN; t++) {
+    if (!STUDY_DAYS[t]) continue;
+    const isToday = t === SPAN;
+    const day: StatisticsDay = {
+      date: addDays(TODAY, t - SPAN),
+      new: 0,
+      learning: 0,
+      relearning: 0,
+      review: 0,
+      again: 0,
+      hard: 0,
+      good: 0,
+      easy: 0,
+      reviewAgain: 0,
+      time: 0,
+    };
+
+    const count = (state: "new" | "learning" | "relearning" | "review", grade: Grade, seconds: number) => {
+      day[state] += 1;
+      day[grade] += 1;
+      if (state === "review" && grade === "again") day.reviewAgain += 1;
+      const spent = (grade === "again" ? seconds + 4 : seconds) * (0.6 + random() * 0.8);
+      day.time += Math.round(spent * SECOND);
+    };
+
+    const schedule = (card: SimCard, interval: number) => {
+      card.state = REVIEW;
+      card.interval = Math.max(1, Math.round(interval * (0.95 + random() * 0.1)));
+      card.due = t + card.interval;
+    };
+
+    const relearn = (card: SimCard) => {
+      const grade = pickGrade(random(), 0.15, 0, 0.85);
+      count("relearning", grade, 11);
+      if (grade === "again") card.due = t + 1;
+      else schedule(card, card.interval);
+    };
+
+    const due = cards.filter((card) => card.state !== NEW && card.due <= t).sort((a, b) => a.due - b.due);
+    const studied = isToday ? due.slice(0, Math.round(due.length * TODAY_DONE_SHARE)) : due;
+
+    for (const card of studied) {
+      if (card.state === LEARNING) {
+        const grade = pickGrade(random(), 0.12, 0.1, 0.68);
+        count("learning", grade, 9);
+        if (grade === "good") schedule(card, 3);
+        else if (grade === "easy") schedule(card, 6);
+        else card.due = t + 1;
+      } else if (card.state === RELEARNING) {
+        relearn(card);
+      } else {
+        const elapsed = t - card.lastReview;
+        // WHY: recall falls as a card goes overdue, so the vacation shows as a dip in retention.
+        const isRecalled = random() < 0.9 ** (elapsed / card.interval) + 0.01;
+        if (isRecalled) {
+          const grade = pickGrade(random(), 0, 0.1, 0.76);
+          count("review", grade, 6.5);
+          const factor = grade === "hard" ? 1.2 : grade === "good" ? 2.4 : 3.3;
+          schedule(card, Math.min(400, Math.max(card.interval + 1, elapsed * factor)));
+        } else {
+          count("review", "again", 6.5);
+          card.state = RELEARNING;
+          card.interval = Math.max(1, Math.round(card.interval * 0.25));
+          // WHY: today's lapses wait for their relearning step, so the collection shows cards in relearning.
+          if (isToday) card.due = t;
+          else relearn(card);
+        }
+      }
+      card.lastReview = t;
+    }
+
+    const newToday = Math.min(isToday ? Math.round(newPerDay / 2) : newPerDay, cardCount - introduced);
+    for (const card of cards.slice(introduced, introduced + newToday)) {
+      const grade = pickGrade(random(), 0.22, 0.08, 0.6);
+      count("new", grade, 15);
+      card.state = LEARNING;
+      card.due = t + 1;
+      card.lastReview = t;
+      if (grade === "again") count("learning", "good", 9);
+      if (grade === "easy") schedule(card, 4);
+    }
+    introduced += newToday;
+
+    if (day.new + day.learning + day.relearning + day.review > 0) days.push(day);
+  }
+
+  const collection: StatisticsCards = { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 };
+  const forecast = Array.from({ length: FORECAST_DAYS }, () => 0);
+  for (const card of cards) {
+    if (card.state === NEW) collection.new += 1;
+    if (card.state === LEARNING) collection.learning += 1;
+    if (card.state === RELEARNING) collection.relearning += 1;
+    if (card.state === REVIEW) {
+      collection.review += 1;
+      if (card.interval >= MATURE_INTERVAL_DAYS) collection.mature += 1;
+      else collection.young += 1;
+    }
+    const index = Math.max(0, card.due - SPAN);
+    if (card.state !== NEW && index < FORECAST_DAYS) forecast[index] += 1;
+  }
+
+  return { days, cards: collection, forecast };
+}
+
+const DECK_SIMULATIONS = new Map(Object.entries(DECK_PLANS).map(([deckId, plan]) => [deckId, simulateDeck(plan)]));
+
+function toForecastDays(counts: readonly number[]): StatisticsForecastDay[] {
+  return counts.map((count, index) => ({ date: addDays(TODAY, index), count })).filter(({ count }) => count > 0);
+}
+
+function sumDecks() {
+  const byDate = new Map<string, StatisticsDay>();
+  const cards: StatisticsCards = { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 };
+  const forecast = Array.from({ length: FORECAST_DAYS }, () => 0);
+
+  for (const simulation of DECK_SIMULATIONS.values()) {
+    for (const day of simulation.days) {
+      const sum = byDate.get(day.date);
+      if (!sum) {
+        byDate.set(day.date, { ...day });
+        continue;
+      }
+      for (const key of Object.keys(day) as (keyof StatisticsDay)[]) {
+        if (key !== "date") sum[key] += day[key];
+      }
+    }
+    for (const key of Object.keys(cards) as (keyof StatisticsCards)[]) cards[key] += simulation.cards[key];
+    simulation.forecast.forEach((count, index) => {
+      forecast[index] += count;
+    });
+  }
+
+  const days = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  return { days, cards, forecast };
+}
+
+const ALL_DECKS = sumDecks();
 
 export function sampleStatistics(deckId?: string): Statistics {
+  const simulation = deckId ? DECK_SIMULATIONS.get(deckId) : ALL_DECKS;
+  if (!simulation) {
+    return {
+      today: TODAY,
+      days: [],
+      cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 },
+      forecast: [],
+      desiredRetention: DESIRED_RETENTION,
+    };
+  }
+
   return {
-    today: isoDate(0),
-    days: SAMPLE_DAYS,
-    cards: { new: 140, learning: 12, relearning: 6, review: 860, young: 310, mature: 550 },
-    forecast: SAMPLE_FORECAST,
-    desiredRetention: deckId ? 90 : null,
+    today: TODAY,
+    days: simulation.days,
+    cards: simulation.cards,
+    forecast: toForecastDays(simulation.forecast),
+    desiredRetention: deckId ? DESIRED_RETENTION : null,
   };
 }

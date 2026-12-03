@@ -1,5 +1,14 @@
 import { subscribeToPageUnload, useAssistantEngineHost, useConversationSaveHost } from "@koloda/assistant-react";
-import { AiIcon, AlgorithmsIcon, DecksIcon, HomeIcon, Layout, SettingsIcon, TemplatesIcon } from "@koloda/ui";
+import {
+  AiIcon,
+  AlgorithmsIcon,
+  DecksIcon,
+  HomeIcon,
+  Layout,
+  SettingsIcon,
+  StatisticsIcon,
+  TemplatesIcon,
+} from "@koloda/ui";
 import type { IconComponent } from "@koloda/ui";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -16,6 +25,7 @@ type NavItemProps = {
 
 const appMenu: NavItemProps[] = [
   { to: "/", label: msg`nav.home`, icon: HomeIcon, hasPage: true },
+  { to: "/statistics", label: msg`nav.statistics`, icon: StatisticsIcon, hasPage: true },
   { to: "/decks", label: msg`nav.decks`, icon: DecksIcon, hasPage: true },
   { to: "/algorithms", label: msg`nav.algorithms`, icon: AlgorithmsIcon, hasPage: true },
   { to: "/templates", label: msg`nav.templates`, icon: TemplatesIcon, hasPage: true },
