@@ -233,6 +233,7 @@ impl From<AppError> for AddCardsItemError {
 pub type AddCardsResponse = Vec<AddCardsItemResult>;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct GetCardsParams {
     pub deck_id: String,

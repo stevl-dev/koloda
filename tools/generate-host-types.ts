@@ -1,5 +1,5 @@
 /**
- * Writes the TS types of the native hosts' data commands, generated from Rust by `crates/koloda/examples/export_ts.rs`,
+ * Writes the TS types of the native hosts' data commands, generated from Rust by `crates/koloda-host/examples/export_ts.rs`,
  * into `libs/native-host/src/generated/`. With `--check` it writes nothing and fails when the committed files differ.
  *
  * Usage: bun run gen:host-types | bun run check:host-types
@@ -15,7 +15,7 @@ const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const HOST_TYPES_DIR = join(root, "libs/native-host/src/generated");
 
 function exportTypes(dir: string) {
-  const args = ["run", "--quiet", "-p", "koloda", "--features", "ts", "--example", "export_ts", "--", dir];
+  const args = ["run", "--quiet", "-p", "koloda-host", "--features", "ts", "--example", "export_ts", "--", dir];
   const result = spawnSync("cargo", args, { cwd: root, stdio: "inherit" });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }

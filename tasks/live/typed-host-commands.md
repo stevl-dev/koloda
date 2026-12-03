@@ -122,7 +122,11 @@ Out:
   Commit: Check the generated types against the Zod domain types
   Depends on: 1
 
-- [ ] 3. Add koloda-host with the data command list and dispatch
+- [x] 3. Add koloda-host with the data command list and dispatch
+  Done: the exporter moved from `crates/koloda` to `crates/koloda-host`, since `HostCommands` reaches every argument
+  and result type; it writes `HostCommandList.ts` (`HOST_COMMANDS`) beside them.
+  For items 5 and 6: a command without an argument takes `null` (`()`), a unit result is `null`,
+  `get_ai_profile_secrets` takes `{ id }` where the addon took a bare string, and attachment bytes are base64 both ways.
   Goal: Add the crate `crates/koloda-host`, a workspace member with its own Nx project.
   It lists every data command the desktop addon serves today (`apps/electron/IPC.md` §Data Commands, and
   `get_ai_profile_secrets`), each with its name (the repo function's, such as `update_template`), argument and result

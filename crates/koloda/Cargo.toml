@@ -8,10 +8,6 @@ autotests = false
 [lints]
 workspace = true
 
-[[example]]
-name = "export_ts"
-required-features = ["ts"]
-
 [[test]]
 name = "domain"
 path = "tests/domain/main.rs"

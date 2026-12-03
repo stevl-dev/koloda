@@ -37,9 +37,9 @@ Rust is the source of truth for the AI provider enum and secrets redaction; `@ko
   Domain validation returns it so codes stay aligned with `@koloda/app`; domain must not import `rusqlite`.
 - Migrations: `migrations/` — owned Refinery SQL embedded via `embed_migrations!`.
   Product SQL source for both hosts (`agents/DB.md`).
-- TS types: the `ts` feature derives `ts_rs::TS` on the domain types the data commands take and return, and
-  `examples/export_ts.rs` writes them to `libs/native-host/src/generated/` (`bun run gen:host-types`).
-  Only the exporter enables the feature.
+- TS types: the `ts` feature derives `ts_rs::TS` on the domain types the data commands take and return;
+  `crates/koloda-host` exports them with its command map (`bun run gen:host-types`).
+  Only that exporter enables the feature.
 
 ### Does NOT own (prevent scope creep)
 

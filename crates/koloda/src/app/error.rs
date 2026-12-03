@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 
 pub mod error_codes {
     pub const UNKNOWN: &str = "unknown";
+    // A host was asked for a data command `koloda-host` does not list.
+    pub const HOST_UNKNOWN_COMMAND: &str = "host.unknown-command";
 
     pub const DB_GET: &str = "db.get";
     pub const DB_ADD: &str = "db.add";

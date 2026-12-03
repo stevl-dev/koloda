@@ -4,6 +4,7 @@ members = [
     "crates/koloda-sync-proto",
     "crates/koloda-server",
     "crates/koloda-sync",
+    "crates/koloda-host",
     "apps/electron/src-rust",
     "apps/mobile/src-rust",
     "apps/mobile/src-rust/vault",

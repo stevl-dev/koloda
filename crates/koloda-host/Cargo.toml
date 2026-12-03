@@ -1,0 +1,28 @@
+[package]
+name = "koloda-host"
+version = "0.0.1"
+edition = "2021"
+# One explicit test binary (`dispatch`). Do not add `tests/*.rs` crate roots.
+autotests = false
+
+[lints]
+workspace = true
+
+[[example]]
+name = "export_ts"
+required-features = ["ts"]
+
+[[test]]
+name = "dispatch"
+path = "tests/dispatch.rs"
+
+[dependencies]
+koloda = { path = "../koloda" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+base64 = "0.22"
+ts-rs = { version = "12", optional = true }
+
+[features]
+# WHY: only the exporter enables it; the hosts compile the command list without the generator.
+ts = ["dep:ts-rs", "koloda/ts"]

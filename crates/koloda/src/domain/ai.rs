@@ -136,8 +136,10 @@ pub enum AISecrets {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct AddProfileData {
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub title: Option<String>,
     pub secrets: AISecrets,
 }
@@ -152,24 +154,31 @@ where
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateProfileData {
     pub id: String,
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub title: Option<String>,
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub secrets: Option<AISecrets>,
     // WHY: `undefined` leaves the stored allowlist unchanged; `null` clears it
     // (show all models); an array replaces it (`[]` is an empty allowlist).
     #[serde(default, deserialize_with = "deserialize_optional_patch")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "Array<string> | null"))]
     pub whitelist_model_ids: Option<Option<Vec<String>>>,
     // WHY: `undefined` leaves the stored list unchanged; an array replaces it.
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub image_input_model_ids: Option<Vec<String>>,
     // WHY: as `image_input_model_ids`.
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub pdf_input_model_ids: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct RemoveProfileData {
     pub id: String,

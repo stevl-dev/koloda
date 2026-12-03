@@ -1,0 +1,36 @@
+# Host Commands
+
+## Ruling
+
+- A data command of the native hosts is defined once, in `crates/koloda-host`: its name (the repo function's),
+  argument and result types, whether it tells the sync engine of a local change, and who may call it.
+- Both native hosts run data commands through `koloda_host::dispatch`, over JSON: the desktop addon (NAPI) and the
+  phone's façade (UniFFI).
+  A host keeps its own code only for what is not a repo call: the sync host calls, the FSRS optimizer, AI streaming,
+  and files on the device.
+- The host notifies the sync engine after a command whose `notifies_sync` is true; `dispatch` does not.
+- A `main-only` command never gets a desktop renderer channel; today that is `get_ai_profile_secrets`.
+  The phone's JS may call it (`docs/decisions/MOBILE-HOST.md`).
+- The TS types of the commands are generated from Rust into `libs/native-host/src/generated/`
+  (`bun run gen:host-types`): `HostCommands` maps each name to `{ args; result }`, and `HOST_COMMANDS` lists the
+  names with their flags.
+  The push gate fails when the committed files differ from Rust.
+- Zod stays the source of web's types.
+  A typecheck test holds each generated type and its Zod twin in step, both ways.
+
+## Why
+
+A method per command in each host, and TS types written per call, are four copies of one command that drift apart.
+One list keeps the sync flag and the exposure beside the command, where a reviewer sees them.
+
+## Applies when
+
+- A data command is added, removed, renamed, or changes its argument, result, or flags.
+- A change to the desktop addon's or the phone façade's data calls, or to `HostCommands` consumers.
+- Web-only changes do not need this file; web calls `@koloda/db-sqlite` directly.
+
+## Rejected designs
+
+- No per-command NAPI method or UniFFI export — that is the copying this ruling removes.
+- No TS types written by hand for a command — they drift from Rust; generate them.
+- No generated types replacing the Zod types — web has no Rust, and Zod validates its inputs.

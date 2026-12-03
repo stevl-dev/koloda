@@ -2,12 +2,18 @@
  * Holds the TS types generated from Rust (`src/generated`) in step with the Zod domain types of the same name, and
  * the generated results' timestamps in step with `fromWire`. Both checks run under `tsc -b`, not at test time.
  *
- * A generated type without a Zod twin here is either nested in a checked one (`TemplateLayoutItem`, `LessonAlgorithm`)
- * or a command argument or result that the hosts' command table types.
+ * A generated type without a Zod twin here is nested in a checked one (`TemplateLayoutItem`, `LessonAlgorithm`),
+ * or exists only at the host boundary (`IdArgs`, `AttachmentContent`).
  */
 import type { TIMESTAMP_FIELD_KEYS } from "@koloda/app/db";
 import { expectTypeOf, it } from "vitest";
-import type { AIProfile as ZAIProfile, AISecrets as ZAISecrets } from "@koloda/ai";
+import type {
+  AddAIProfileData as ZAddProfileData,
+  AIProfile as ZAIProfile,
+  AISecrets as ZAISecrets,
+  RemoveAIProfileData as ZRemoveProfileData,
+  UpdateAIProfileData as ZUpdateProfileData,
+} from "@koloda/ai";
 import type { Conversation as ZConversation } from "@koloda/app";
 import type { SettingsName as ZSettingsName } from "@koloda/settings";
 import type {
@@ -24,6 +30,7 @@ import type {
   DeleteCardsData as ZDeleteCardsData,
   DeleteDeckData as ZDeleteDeckData,
   DeleteTemplateData as ZDeleteTemplateData,
+  GetCardsParams as ZGetCardsParams,
   GetLessonDataParams as ZGetLessonDataParams,
   GetReviewsData as ZGetReviewsData,
   GetStatisticsData as ZGetStatisticsData,
@@ -62,14 +69,11 @@ import type {
 } from "@koloda/srs";
 import type { AIProfile as GAIProfile } from "../generated/AIProfile";
 import type { AISecrets as GAISecrets } from "../generated/AISecrets";
-import type { AddCardsItemResult as GAddCardsItemResult } from "../generated/AddCardsItemResult";
 import type { Algorithm as GAlgorithm } from "../generated/Algorithm";
-import type { AlgorithmDeck as GAlgorithmDeck } from "../generated/AlgorithmDeck";
 import type { AlgorithmFSRS as GAlgorithmFSRS } from "../generated/AlgorithmFSRS";
 import type { ApplyAlgorithmOptimizationData as GApplyAlgorithmOptimizationData } from "../generated/ApplyAlgorithmOptimizationData";
 import type { Attachment as GAttachment } from "../generated/Attachment";
 import type { Card as GCard } from "../generated/Card";
-import type { CardCount as GCardCount } from "../generated/CardCount";
 import type { CloneAlgorithmData as GCloneAlgorithmData } from "../generated/CloneAlgorithmData";
 import type { CloneTemplateData as GCloneTemplateData } from "../generated/CloneTemplateData";
 import type { Conversation as GConversation } from "../generated/Conversation";
@@ -97,7 +101,6 @@ import type { LessonTemplateLayoutItem as GLessonTemplateLayoutItem } from "../g
 import type { LessonsResult as GLessonsResult } from "../generated/LessonsResult";
 import type { ResetCardProgressData as GResetCardProgressData } from "../generated/ResetCardProgressData";
 import type { Review as GReview } from "../generated/Review";
-import type { Settings as GSettings } from "../generated/Settings";
 import type { SettingsName as GSettingsName } from "../generated/SettingsName";
 import type { Statistics as GStatistics } from "../generated/Statistics";
 import type { StatisticsCards as GStatisticsCards } from "../generated/StatisticsCards";
@@ -105,7 +108,6 @@ import type { StatisticsDay as GStatisticsDay } from "../generated/StatisticsDay
 import type { StatisticsForecastDay as GStatisticsForecastDay } from "../generated/StatisticsForecastDay";
 import type { SweepAttachmentsData as GSweepAttachmentsData } from "../generated/SweepAttachmentsData";
 import type { Template as GTemplate } from "../generated/Template";
-import type { TemplateDeck as GTemplateDeck } from "../generated/TemplateDeck";
 import type { TemplateField as GTemplateField } from "../generated/TemplateField";
 import type { TodaysReviewTotals as GTodaysReviewTotals } from "../generated/TodaysReviewTotals";
 import type { UpdateAlgorithmData as GUpdateAlgorithmData } from "../generated/UpdateAlgorithmData";
@@ -117,6 +119,11 @@ import type { UpdateDeckData as GUpdateDeckData } from "../generated/UpdateDeckD
 import type { UpdateDeckValues as GUpdateDeckValues } from "../generated/UpdateDeckValues";
 import type { UpdateTemplateData as GUpdateTemplateData } from "../generated/UpdateTemplateData";
 import type { UpdateTemplateValues as GUpdateTemplateValues } from "../generated/UpdateTemplateValues";
+import type { AddProfileData as GAddProfileData } from "../generated/AddProfileData";
+import type { RemoveProfileData as GRemoveProfileData } from "../generated/RemoveProfileData";
+import type { UpdateProfileData as GUpdateProfileData } from "../generated/UpdateProfileData";
+import type { GetCardsParams as GGetCardsParams } from "../generated/GetCardsParams";
+import type { HostCommands } from "../generated/HostCommands";
 import type { JsonValue } from "../generated/serde_json/JsonValue";
 
 // WHY: `k?: T` and `k: T | undefined` are one JSON shape, since `toWire` drops `undefined`; Zod outputs the second
@@ -157,6 +164,14 @@ it("normalizes optional keys and keeps null distinct", () => {
 });
 
 // Each generated type matches its Zod twin both ways. Type-only: tsc checks these calls, which do nothing at run time.
+assignable<Json<GAddProfileData>, Json<ZAddProfileData>>();
+assignable<Json<ZAddProfileData>, Json<GAddProfileData>>();
+assignable<Json<GGetCardsParams>, Json<ZGetCardsParams>>();
+assignable<Json<ZGetCardsParams>, Json<GGetCardsParams>>();
+assignable<Json<GRemoveProfileData>, Json<ZRemoveProfileData>>();
+assignable<Json<ZRemoveProfileData>, Json<GRemoveProfileData>>();
+assignable<Json<GUpdateProfileData>, Json<ZUpdateProfileData>>();
+assignable<Json<ZUpdateProfileData>, Json<GUpdateProfileData>>();
 assignable<Json<GAIProfile>, Json<ZAIProfile>>();
 assignable<Json<ZAIProfile>, Json<GAIProfile>>();
 assignable<Json<GAISecrets>, Json<ZAISecrets>>();
@@ -264,21 +279,5 @@ assignable<Json<ZUpdateTemplateValues>, Json<GUpdateTemplateValues>>();
 
 // WHY: `fromWire` revives a timestamp only under `TIMESTAMP_FIELD_KEYS`; a `Date` under another key would reach JS as a string.
 it("keeps every Date in a command result under a timestamp key", () => {
-  expectTypeOf<Exclude<DateKeys<GAIProfile>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GAddCardsItemResult>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GAlgorithm>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GAlgorithmDeck>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GAttachment>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GCard>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GCardCount>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GConversation>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GDeck>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GLessonData>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GLessonsResult>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GReview>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GSettings>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GStatistics>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GTemplate>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GTemplateDeck>, TimestampKey>>().toBeNever();
-  expectTypeOf<Exclude<DateKeys<GTodaysReviewTotals>, TimestampKey>>().toBeNever();
+  expectTypeOf<Exclude<DateKeys<HostCommands[keyof HostCommands]["result"]>, TimestampKey>>().toBeNever();
 });

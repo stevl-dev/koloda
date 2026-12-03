@@ -1673,6 +1673,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "koloda-host"
+version = "0.0.1"
+dependencies = [
+ "base64 0.22.1",
+ "koloda",
+ "serde",
+ "serde_json",
+ "ts-rs",
+]
+
+[[package]]
 name = "koloda-mobile"
 version = "0.0.1"
 dependencies = [

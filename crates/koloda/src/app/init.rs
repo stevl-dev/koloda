@@ -12,6 +12,7 @@ use crate::domain::templates::InsertTemplateData;
 use crate::repo::{algorithms, settings, templates};
 
 #[derive(serde::Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "lowercase")]
 pub enum DbStatus {
     Blank,
@@ -19,6 +20,7 @@ pub enum DbStatus {
 }
 
 #[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SeedData {
     pub algorithm: InsertAlgorithmData,
@@ -27,10 +29,15 @@ pub struct SeedData {
 }
 
 #[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+// WHY: `unknown` in TS: the host stores each content as given, and a TS settings type need not fit `JsonValue`.
 pub struct SeedSettings {
+    #[cfg_attr(feature = "ts", ts(type = "unknown"))]
     pub interface: Value,
+    #[cfg_attr(feature = "ts", ts(type = "unknown"))]
     pub learning: Value,
+    #[cfg_attr(feature = "ts", ts(type = "unknown"))]
     pub hotkeys: Value,
 }
 

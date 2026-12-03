@@ -138,6 +138,10 @@ msgid "db.update"
 msgstr "Не удалось обновить данные"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "host.unknown-command"
+msgstr "Приложение запросило у базы данных неизвестную команду"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "keyring"
 msgstr "Не удалось получить доступ к системному хранилищу ключей"
 

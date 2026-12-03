@@ -138,6 +138,10 @@ msgid "db.update"
 msgstr "Failed to update data"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "host.unknown-command"
+msgstr "The app asked its database for an unknown command"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "keyring"
 msgstr "Failed to access the system keyring"
 

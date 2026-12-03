@@ -8,6 +8,7 @@ export type FormError = (StandardSchemaV1.Issue | ZodIssue) & { details?: string
 
 export const ERROR_MESSAGES = {
   unknown: msg`unknown`,
+  "host.unknown-command": msg`host.unknown-command`,
   "ai.http": ({ status }: any) => msg`ai.http ${status}`,
   "ai.network": msg`ai.network`,
   "ai.invalid-response": msg`ai.invalid-response`,

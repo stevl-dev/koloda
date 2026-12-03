@@ -1,0 +1,26 @@
+{
+  "name": "koloda-host",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "crates/koloda-host/src",
+  "projectType": "library",
+  "tags": ["lang:rust"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "rust",
+        "{workspaceRoot}/crates/koloda/**/*",
+        "{workspaceRoot}/crates/koloda-sync-proto/**/*",
+        "!{workspaceRoot}/crates/**/*.md"
+      ],
+      "options": {
+        "command": "cargo test -p koloda-host",
+        "forwardAllArgs": false,
+        "env": {
+          "CARGO_TARGET_DIR": "dist/target/koloda"
+        }
+      }
+    }
+  }
+}

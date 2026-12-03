@@ -70,6 +70,7 @@ read those, and stay out of the rest.
 | Sync engine on native devices (`crates/koloda-sync`: cycle, runner, pairing, fork, restore, attachments) | `crates/koloda-sync/README.md`, `crates/koloda-sync-proto/PROTOCOL.md` |
 | Mobile app (`apps/mobile`, its façade crate `apps/mobile/src-rust`, `@koloda/mobile-native`) | `apps/mobile/README.md`, `docs/decisions/MOBILE-HOST.md`, `agents/VERIFY.md` |
 | Desktop Rust addon (`apps/electron/src-rust`, hosts the sync engine) | `apps/electron/README.md`; add `apps/electron/IPC.md` when a channel changes |
+| Native host data command (`crates/koloda-host`, its generated TS types) | `crates/koloda-host/README.md`, `docs/decisions/HOST-COMMANDS.md`, `libs/native-host/README.md` |
 | Sync server (`crates/koloda-server`: routes, envelope log, pairing, quotas, backup, restore, CLI) | `crates/koloda-server/README.md`, `crates/koloda-sync-proto/PROTOCOL.md` |
 | Sync server database (`crates/koloda-server/src/migrations/server/`, `space/`; not the desktop series, so not `DB.md`) | `crates/koloda-server/README.md` (§Data directory); add `crates/koloda-sync-proto/PROTOCOL.md` when devices see the change |
 | Docker image or compose example (`crates/koloda-server/Dockerfile`, `deploy/`, `.dockerignore`) | `crates/koloda-server/README.md` (§Docker) |
@@ -115,6 +116,7 @@ Consult them yourself when a change crosses a boundary.
 
 - `agents/BACKWARDS-COMPATIBILITY.md` — deletion policy, no shims.
 - `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md` — why TS and Rust both exist, and who owns persistence on each host.
+- `docs/decisions/HOST-COMMANDS.md` — the native hosts' data commands, defined once in Rust with generated TS types.
 - `docs/decisions/APP-ROLES.md` — which apps are products and which are demos; product-only features are allowed.
 - `libs/*/README.md`, `apps/*/README.md` — per-package "Where it sits" and "Does NOT own" boundaries.
 - `apps/electron/IPC.md` — the desktop renderer ↔ main IPC channel contract.
