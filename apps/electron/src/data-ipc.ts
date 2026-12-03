@@ -16,38 +16,38 @@ type DataHandler = (
 // annotations give each handler its checked arg type.
 const dataHandlers = {
   get_db_status: (db) => db.getDbStatus(),
-  seed_db: (db, { data }: IpcArgs<"seed_db">) => db.seedDb(data),
+  seed_db: (db, data: IpcArgs<"seed_db">) => db.seedDb(data),
 
-  cmd_get_cards: (db, { params }: IpcArgs<"cmd_get_cards">) => db.getCards(params),
-  cmd_add_card: (db, { data }: IpcArgs<"cmd_add_card">) => db.addCard(data),
-  cmd_add_cards: (db, { data }: IpcArgs<"cmd_add_cards">) => db.addCards(data),
-  cmd_update_card: (db, { data }: IpcArgs<"cmd_update_card">) => db.updateCard(data),
-  cmd_delete_card: (db, { data }: IpcArgs<"cmd_delete_card">) => db.deleteCard(data),
-  cmd_delete_cards: (db, { data }: IpcArgs<"cmd_delete_cards">) => db.deleteCards(data),
-  cmd_reset_card_progress: (db, { data }: IpcArgs<"cmd_reset_card_progress">) => db.resetCardProgress(data),
+  cmd_get_cards: (db, params: IpcArgs<"cmd_get_cards">) => db.getCards(params),
+  cmd_add_card: (db, data: IpcArgs<"cmd_add_card">) => db.addCard(data),
+  cmd_add_cards: (db, data: IpcArgs<"cmd_add_cards">) => db.addCards(data),
+  cmd_update_card: (db, data: IpcArgs<"cmd_update_card">) => db.updateCard(data),
+  cmd_delete_card: (db, data: IpcArgs<"cmd_delete_card">) => db.deleteCard(data),
+  cmd_delete_cards: (db, data: IpcArgs<"cmd_delete_cards">) => db.deleteCards(data),
+  cmd_reset_card_progress: (db, data: IpcArgs<"cmd_reset_card_progress">) => db.resetCardProgress(data),
 
   cmd_get_algorithms: (db) => db.getAlgorithms(),
   cmd_get_algorithm: (db, args: IpcArgs<"cmd_get_algorithm">) => db.getAlgorithm(args),
-  cmd_add_algorithm: (db, { data }: IpcArgs<"cmd_add_algorithm">) => db.addAlgorithm(data),
-  cmd_clone_algorithm: (db, { data }: IpcArgs<"cmd_clone_algorithm">) => db.cloneAlgorithm(data),
-  cmd_update_algorithm: (db, { data }: IpcArgs<"cmd_update_algorithm">) => db.updateAlgorithm(data),
-  cmd_delete_algorithm: (db, { data }: IpcArgs<"cmd_delete_algorithm">) => db.deleteAlgorithm(data),
+  cmd_add_algorithm: (db, data: IpcArgs<"cmd_add_algorithm">) => db.addAlgorithm(data),
+  cmd_clone_algorithm: (db, data: IpcArgs<"cmd_clone_algorithm">) => db.cloneAlgorithm(data),
+  cmd_update_algorithm: (db, data: IpcArgs<"cmd_update_algorithm">) => db.updateAlgorithm(data),
+  cmd_delete_algorithm: (db, data: IpcArgs<"cmd_delete_algorithm">) => db.deleteAlgorithm(data),
   cmd_get_algorithm_decks: (db, args: IpcArgs<"cmd_get_algorithm_decks">) => db.getAlgorithmDecks(args),
-  cmd_apply_algorithm_optimization: (db, { data }: IpcArgs<"cmd_apply_algorithm_optimization">) =>
+  cmd_apply_algorithm_optimization: (db, data: IpcArgs<"cmd_apply_algorithm_optimization">) =>
     db.applyAlgorithmOptimization(data),
 
   cmd_get_decks: (db) => db.getDecks(),
   cmd_get_deck: (db, args: IpcArgs<"cmd_get_deck">) => db.getDeck(args),
-  cmd_add_deck: (db, { data }: IpcArgs<"cmd_add_deck">) => db.addDeck(data),
-  cmd_update_deck: (db, { data }: IpcArgs<"cmd_update_deck">) => db.updateDeck(data),
-  cmd_delete_deck: (db, { data }: IpcArgs<"cmd_delete_deck">) => db.deleteDeck(data),
+  cmd_add_deck: (db, data: IpcArgs<"cmd_add_deck">) => db.addDeck(data),
+  cmd_update_deck: (db, data: IpcArgs<"cmd_update_deck">) => db.updateDeck(data),
+  cmd_delete_deck: (db, data: IpcArgs<"cmd_delete_deck">) => db.deleteDeck(data),
 
   cmd_get_templates: (db) => db.getTemplates(),
   cmd_get_template: (db, args: IpcArgs<"cmd_get_template">) => db.getTemplate(args),
-  cmd_add_template: (db, { data }: IpcArgs<"cmd_add_template">) => db.addTemplate(data),
-  cmd_clone_template: (db, { data }: IpcArgs<"cmd_clone_template">) => db.cloneTemplate(data),
-  cmd_update_template: (db, { data }: IpcArgs<"cmd_update_template">) => db.updateTemplate(data),
-  cmd_delete_template: (db, { data }: IpcArgs<"cmd_delete_template">) => db.deleteTemplate(data),
+  cmd_add_template: (db, data: IpcArgs<"cmd_add_template">) => db.addTemplate(data),
+  cmd_clone_template: (db, data: IpcArgs<"cmd_clone_template">) => db.cloneTemplate(data),
+  cmd_update_template: (db, data: IpcArgs<"cmd_update_template">) => db.updateTemplate(data),
+  cmd_delete_template: (db, data: IpcArgs<"cmd_delete_template">) => db.deleteTemplate(data),
   cmd_get_template_decks: (db, args: IpcArgs<"cmd_get_template_decks">) => db.getTemplateDecks(args),
 
   cmd_get_settings: (db, args: IpcArgs<"cmd_get_settings">) => db.getSettings(args),
@@ -59,29 +59,29 @@ const dataHandlers = {
   cmd_set_conversation: (db, args: IpcArgs<"cmd_set_conversation">) => db.setConversation(args),
   cmd_delete_conversation: (db, args: IpcArgs<"cmd_delete_conversation">) => db.deleteConversation(args),
 
-  cmd_get_lessons: (db, { params }: IpcArgs<"cmd_get_lessons">) => db.getLessons(params),
-  cmd_get_lesson_data: (db, { params }: IpcArgs<"cmd_get_lesson_data">) => db.getLessonData(params),
-  cmd_submit_lesson_result: (db, { data }: IpcArgs<"cmd_submit_lesson_result">) => db.submitLessonResult(data),
+  cmd_get_lessons: (db, params: IpcArgs<"cmd_get_lessons">) => db.getLessons(params),
+  cmd_get_lesson_data: (db, params: IpcArgs<"cmd_get_lesson_data">) => db.getLessonData(params),
+  cmd_submit_lesson_result: (db, data: IpcArgs<"cmd_submit_lesson_result">) => db.submitLessonResult(data),
 
-  cmd_get_reviews: (db, { params }: IpcArgs<"cmd_get_reviews">) => db.getReviews(params),
+  cmd_get_reviews: (db, params: IpcArgs<"cmd_get_reviews">) => db.getReviews(params),
   cmd_get_todays_review_totals: (db) => db.getTodaysReviewTotals(),
-  cmd_get_statistics: (db, { params }: IpcArgs<"cmd_get_statistics">) => db.getStatistics(params),
+  cmd_get_statistics: (db, params: IpcArgs<"cmd_get_statistics">) => db.getStatistics(params),
 
   cmd_get_attachment: (db, args: IpcArgs<"cmd_get_attachment">) => db.getAttachment(args),
-  cmd_add_attachment: (db, { data }: IpcArgs<"cmd_add_attachment">) => db.addAttachment(data),
-  cmd_sweep_attachments: (db, { data }: IpcArgs<"cmd_sweep_attachments">) => db.sweepAttachments(data),
+  cmd_add_attachment: (db, data: IpcArgs<"cmd_add_attachment">) => db.addAttachment(data),
+  cmd_sweep_attachments: (db, data: IpcArgs<"cmd_sweep_attachments">) => db.sweepAttachments(data),
 
   cmd_get_conversation_attachment: (db, args: IpcArgs<"cmd_get_conversation_attachment">) =>
     db.getConversationAttachment(args),
-  cmd_add_conversation_attachment: (db, { data }: IpcArgs<"cmd_add_conversation_attachment">) =>
+  cmd_add_conversation_attachment: (db, data: IpcArgs<"cmd_add_conversation_attachment">) =>
     db.addConversationAttachment(data),
-  cmd_sweep_conversation_attachments: (db, { data }: IpcArgs<"cmd_sweep_conversation_attachments">) =>
+  cmd_sweep_conversation_attachments: (db, data: IpcArgs<"cmd_sweep_conversation_attachments">) =>
     db.sweepConversationAttachments(data),
 
   cmd_get_ai_profiles: (db) => db.getAiProfiles(),
-  cmd_add_ai_profile: (db, { data }: IpcArgs<"cmd_add_ai_profile">) => db.addAiProfile(data),
-  cmd_update_ai_profile: (db, { data }: IpcArgs<"cmd_update_ai_profile">) => db.updateAiProfile(data),
-  cmd_remove_ai_profile: (db, { data }: IpcArgs<"cmd_remove_ai_profile">) => db.removeAiProfile(data),
+  cmd_add_ai_profile: (db, data: IpcArgs<"cmd_add_ai_profile">) => db.addAiProfile(data),
+  cmd_update_ai_profile: (db, data: IpcArgs<"cmd_update_ai_profile">) => db.updateAiProfile(data),
+  cmd_remove_ai_profile: (db, data: IpcArgs<"cmd_remove_ai_profile">) => db.removeAiProfile(data),
 } satisfies { [C in DataOnlyChannel]: (db: KolodaDb, args: IpcArgs<C>) => IpcResult<C> | Promise<IpcResult<C>> };
 
 export function registerDataIpc(db: KolodaDb) {

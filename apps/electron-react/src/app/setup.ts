@@ -18,5 +18,5 @@ export async function seedDB({ t, ...settings }: SeedOptions): Promise<void> {
     ...starterContent(t),
     settings: seedSettings(settings),
   };
-  await invoke("seed_db", { data });
+  await invoke("seed_db", data);
 }

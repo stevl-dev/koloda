@@ -5,9 +5,8 @@
 // - `PushIpc`: the main-to-renderer push channels, sent through `sendPush` and received through `subscribe`.
 //
 // Each command maps to `{ args; result }` — the shapes crossing
-// `window.electronAPI.invoke` before `toWire`/`fromWire` coercion. Data-command
-// arg conventions mirror the `KolodaDb` NAPI signatures: `{ params }` for reads,
-// `{ data }` for writes, or the plain object where the method takes one.
+// `window.electronAPI.invoke` before `toWire`/`fromWire` coercion. A data command takes its argument as the plain
+// object, unwrapped; the AI, media, sync, and optimizer commands keep their own shapes.
 //
 // INVARIANT: there is deliberately no channel for AI profile secrets. Secrets
 // load main-side only (`ai-ipc.ts`); do not add a `cmd_*` entry for them.
@@ -198,37 +197,37 @@ export type PushChannel = keyof PushIpc;
 
 export interface DataIpc {
   get_db_status: { args: undefined; result: DbStatus };
-  seed_db: { args: { data: SeedDbData }; result: void };
+  seed_db: { args: SeedDbData; result: void };
 
-  cmd_get_cards: { args: { params: GetCardsParams }; result: Card[] };
-  cmd_add_card: { args: { data: InsertCardData }; result: Card };
-  cmd_add_cards: { args: { data: InsertCardData[] }; result: InsertCardsResponse };
-  cmd_update_card: { args: { data: UpdateCardData }; result: Card };
-  cmd_delete_card: { args: { data: DeleteCardData }; result: void };
-  cmd_delete_cards: { args: { data: DeleteCardsData }; result: void };
-  cmd_reset_card_progress: { args: { data: ResetCardProgressData }; result: Card };
+  cmd_get_cards: { args: GetCardsParams; result: Card[] };
+  cmd_add_card: { args: InsertCardData; result: Card };
+  cmd_add_cards: { args: InsertCardData[]; result: InsertCardsResponse };
+  cmd_update_card: { args: UpdateCardData; result: Card };
+  cmd_delete_card: { args: DeleteCardData; result: void };
+  cmd_delete_cards: { args: DeleteCardsData; result: void };
+  cmd_reset_card_progress: { args: ResetCardProgressData; result: Card };
 
   cmd_get_algorithms: { args: undefined; result: Algorithm[] };
   cmd_get_algorithm: { args: { id: string }; result: Algorithm | null };
-  cmd_add_algorithm: { args: { data: InsertAlgorithmData }; result: Algorithm };
-  cmd_clone_algorithm: { args: { data: CloneAlgorithmData }; result: Algorithm };
-  cmd_update_algorithm: { args: { data: UpdateAlgorithmData }; result: Algorithm };
-  cmd_delete_algorithm: { args: { data: DeleteAlgorithmData }; result: void };
+  cmd_add_algorithm: { args: InsertAlgorithmData; result: Algorithm };
+  cmd_clone_algorithm: { args: CloneAlgorithmData; result: Algorithm };
+  cmd_update_algorithm: { args: UpdateAlgorithmData; result: Algorithm };
+  cmd_delete_algorithm: { args: DeleteAlgorithmData; result: void };
   cmd_get_algorithm_decks: { args: { id: string }; result: DeckWithOnlyTitle[] };
-  cmd_apply_algorithm_optimization: { args: { data: ApplyAlgorithmOptimizationData }; result: Algorithm };
+  cmd_apply_algorithm_optimization: { args: ApplyAlgorithmOptimizationData; result: Algorithm };
 
   cmd_get_decks: { args: undefined; result: Deck[] };
   cmd_get_deck: { args: { id: string }; result: Deck | null };
-  cmd_add_deck: { args: { data: InsertDeckData }; result: Deck };
-  cmd_update_deck: { args: { data: UpdateDeckData }; result: Deck };
-  cmd_delete_deck: { args: { data: DeleteDeckData }; result: void };
+  cmd_add_deck: { args: InsertDeckData; result: Deck };
+  cmd_update_deck: { args: UpdateDeckData; result: Deck };
+  cmd_delete_deck: { args: DeleteDeckData; result: void };
 
   cmd_get_templates: { args: undefined; result: Template[] };
   cmd_get_template: { args: { id: string }; result: Template | null };
-  cmd_add_template: { args: { data: InsertTemplateData }; result: Template };
-  cmd_clone_template: { args: { data: CloneTemplateData }; result: Template };
-  cmd_update_template: { args: { data: UpdateTemplateData }; result: Template };
-  cmd_delete_template: { args: { data: DeleteTemplateData }; result: void };
+  cmd_add_template: { args: InsertTemplateData; result: Template };
+  cmd_clone_template: { args: CloneTemplateData; result: Template };
+  cmd_update_template: { args: UpdateTemplateData; result: Template };
+  cmd_delete_template: { args: DeleteTemplateData; result: void };
   cmd_get_template_decks: { args: { id: string }; result: DeckWithOnlyTitle[] };
 
   cmd_get_settings: { args: { name: SettingsName }; result: AllowedSettings<SettingsName> | null };
@@ -240,31 +239,31 @@ export interface DataIpc {
   cmd_set_conversation: { args: SetConversationData; result: Conversation };
   cmd_delete_conversation: { args: DeleteConversationData; result: void };
 
-  cmd_get_lessons: { args: { params: GetLessonsParams }; result: LessonsResult };
-  cmd_get_lesson_data: { args: { params: GetLessonDataParams }; result: LessonData | null };
+  cmd_get_lessons: { args: GetLessonsParams; result: LessonsResult };
+  cmd_get_lesson_data: { args: GetLessonDataParams; result: LessonData | null };
   // WHY: Rust `submit_lesson_result` returns `Result<()>`, so main replies with
   // `undefined`; the renderer's old `invoke<Review>` generic was never real.
-  cmd_submit_lesson_result: { args: { data: LessonResultData }; result: void };
+  cmd_submit_lesson_result: { args: LessonResultData; result: void };
 
-  cmd_get_reviews: { args: { params: GetReviewsData }; result: Review[] };
+  cmd_get_reviews: { args: GetReviewsData; result: Review[] };
   cmd_get_todays_review_totals: { args: undefined; result: TodaysReviewTotals };
-  cmd_get_statistics: { args: { params: GetStatisticsData }; result: Statistics };
+  cmd_get_statistics: { args: GetStatisticsData; result: Statistics };
 
   cmd_get_attachment: { args: { id: string }; result: AttachmentContentWire | null };
-  cmd_add_attachment: { args: { data: AddAttachmentWire }; result: Attachment };
-  cmd_sweep_attachments: { args: { data: SweepAttachmentsData }; result: void };
+  cmd_add_attachment: { args: AddAttachmentWire; result: Attachment };
+  cmd_sweep_attachments: { args: SweepAttachmentsData; result: void };
 
   cmd_get_conversation_attachment: { args: { id: string }; result: ConversationAttachmentContentWire | null };
-  cmd_add_conversation_attachment: { args: { data: AddAttachmentWire }; result: ConversationAttachment };
-  cmd_sweep_conversation_attachments: { args: { data: SweepAttachmentsData }; result: void };
+  cmd_add_conversation_attachment: { args: AddAttachmentWire; result: ConversationAttachment };
+  cmd_sweep_conversation_attachments: { args: SweepAttachmentsData; result: void };
 
   // Media commands (`media-ipc.ts`): the fetch runs in main, which CORS does not apply to.
   cmd_add_attachment_from_url: { args: { url: string }; result: Attachment };
 
   cmd_get_ai_profiles: { args: undefined; result: AIProfile[] };
-  cmd_add_ai_profile: { args: { data: AddAIProfileData }; result: AIProfile };
-  cmd_update_ai_profile: { args: { data: UpdateAIProfileData }; result: AIProfile };
-  cmd_remove_ai_profile: { args: { data: RemoveAIProfileData }; result: void };
+  cmd_add_ai_profile: { args: AddAIProfileData; result: AIProfile };
+  cmd_update_ai_profile: { args: UpdateAIProfileData; result: AIProfile };
+  cmd_remove_ai_profile: { args: RemoveAIProfileData; result: void };
 
   // AI assistant commands (`ai-ipc.ts`). Secrets load main-side only.
   // `cmd_ai_chat_stream` returns immediately; the run streams events on

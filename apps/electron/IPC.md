@@ -21,8 +21,8 @@ Main-to-renderer pushes arrive on `window.electronAPI.on(channel, callback)` sub
   The renderer revives a string to a `Date` only under the shared `TIMESTAMP_FIELD_KEYS` (`@koloda/app/db`),
   and never inside a conversation's `state`; a timestamp under any other key stays a string.
   Attachment bytes cross as base64 strings; `toWire` would walk a `Uint8Array` as a plain object.
-- Data-command args mirror the `KolodaDb` NAPI method signatures — `{ params }` for reads, `{ data }` for writes,
-  or the plain object where the method takes one.
+- A data command takes its argument as the plain object, not wrapped in `{ params }` or `{ data }`.
+  The AI, media, sync, and optimizer commands keep their own shapes.
 - Channel names and arg/result shapes are machine-checked against the `DataIpc` contract in `libs/native-ipc`
   (`@koloda/native-ipc`), which both processes compile against. The contract covers every data, AI, media, sync,
   and optimizer command.

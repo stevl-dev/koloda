@@ -146,7 +146,8 @@ Out:
   Commit: Add koloda-host with the data command list and dispatch
   Depends on: 1
 
-- [ ] 4. Pass desktop data command args as plain objects
+- [x] 4. Pass desktop data command args as plain objects
+  Done: committed after `bun run check:push`; the desktop e2e suite runs once after item 5 (human, 2026-12-03).
   Goal: Every data channel in `DataIpc` (`libs/native-ipc`) takes its argument as the plain object, not wrapped in
   `{ params }` or `{ data }`: change the contract, the handlers in `apps/electron/src/data-ipc.ts`, and the call sites
   in `apps/electron-react/src/app/queries.ts` and any other renderer caller.

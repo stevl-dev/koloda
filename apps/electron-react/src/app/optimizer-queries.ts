@@ -26,6 +26,6 @@ export const createOptimizerQueries = (): OptimizerQueries => ({
     }
   },
   applyOptimizationMutation: () => ({
-    mutationFn: (data: ApplyAlgorithmOptimizationData) => invoke("cmd_apply_algorithm_optimization", { data }),
+    mutationFn: (data: ApplyAlgorithmOptimizationData) => invoke("cmd_apply_algorithm_optimization", data),
   }),
 });
