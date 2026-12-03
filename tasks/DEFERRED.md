@@ -262,14 +262,6 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/assistant-chat-runs-architecture.md`, finding F4
   Deferred because: the human kept the import direction and the module slots; the map now names the host's file.
 
-- Improvement, Later: the engine event adapter knows one tool by name.
-  Evidence: at `467d8b36`, `libs/assistant-react/src/lib/runs/add-deck-query-invalidation.ts:35` checks
-  `ASSISTANT_TOOL_SPECS.add_deck.name`.
-  The architecture review gave findings no classification or severity.
-  Kind: skipped
-  Source: `tasks/archive/assistant-chat-runs-architecture.md`, finding F4
-  Deferred because: the review called it a note, not a finding to act on.
-
 ## libs/db-sqlite
 
 - Improvement, Later: web keeps a second implementation of every repo, and audit after audit finds a host-only defect.
