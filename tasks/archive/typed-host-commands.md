@@ -1,6 +1,6 @@
 # Typed host commands from one Rust definition
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/electron/IPC.md, libs/native-ipc/README.md, libs/native-host/README.md, crates/koloda/README.md, apps/electron/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/DECISIONS.md, agents/RUST.md, agents/DEPENDENCIES.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md, apps/electron-e2e/README.md, libs/e2e/README.md
 Flow: local
 
@@ -205,3 +205,19 @@ Out:
   Depends on: 2, 3
 
 ## Outcome
+
+Each native host data command is defined once, in `crates/koloda-host`: name, argument and result types, sync flag,
+and exposure (`docs/decisions/HOST-COMMANDS.md`).
+`bun run gen:host-types` generates its TS types into `libs/native-host/src/generated/`; the push gate fails when they
+drift, and a typecheck test holds them to the Zod types both ways.
+The desktop addon has one data method, `call(name, args)`, and main registers one channel per `renderer` command;
+the phone's façade has one UniFFI export, `dispatch(name, args)`, typed by `command` in `apps/mobile/src/host`.
+About 54 per-command NAPI methods and 50 UniFFI exports are gone, with the hand-written `DataIpc` entries.
+Five result fields the hosts sent as `null` are now left out, as web does (option A).
+Also fixed: two desktop and two web e2e revert tests that asserted `toHaveValue` on the composer (`a1dd7793`).
+`agents/ADD-HOST-COMMAND.md` says how to add a command.
+Left for later: the sync host calls and the database worker stay copied (`tasks/DEFERRED.md`, apps/mobile).
+
+Spec: none — no user-visible behavior changed; the host boundary is below a spec's grain.
+Review: none
+Change rounds: 0

@@ -94,17 +94,16 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/mobile-algorithms-templates.md`
   Deferred because: scrolling while the finger rests needs a frame loop, and templates have few fields.
 
-- Handoff: share the Rust host code the mobile façade copied from the desktop addon.
-  Evidence: at `f49ddbd3`, `apps/mobile/README.md` (§Copies) lists the database worker and payload helpers in
-  `apps/mobile/src-rust/src/lib.rs` and the sync host in `apps/mobile/src-rust/src/sync.rs`.
+- Handoff: share the sync host calls and the database worker the mobile façade copied from the desktop addon.
+  Evidence: at `33a15cf8`, `apps/mobile/README.md` (§Copies) lists the database worker and payload helpers in
+  `apps/mobile/src-rust/src/lib.rs` and the sync host in `apps/mobile/src-rust/src/sync.rs`, copied from
+  `apps/electron/src-rust`.
   At `98d0c69e`, `mobile-sync` copied every desktop sync host call but creating a space into `sync.rs`.
-  At `22ae7cd1`, `mobile-ai-chat` copied the five AI profile calls into `lib.rs`.
-  At `7fcd9b77`, `mobile-assistant-chat` copied the four conversation calls into `lib.rs`.
-  At `a4996681`, `mobile-assistant-tools` copied `get_card_counts`, `get_deck`, and `add_cards` into `lib.rs`.
-  At `f4e9c431`, `statistics` copied `get_statistics` into `lib.rs`.
+  `typed-host-commands` moved the data calls into `crates/koloda-host`; the sync host calls stayed out of it.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`, question 5
-  Deferred because: it is the same question as the Repository needs-decision entry on the desktop command path.
+  Deferred because: sync host calls have a thread of their own, network waits, and pushed events, so they do not fit
+  `koloda_host::dispatch` (`tasks/archive/typed-host-commands.md`, question on sync host calls).
 
 - Handoff: bring attached files and mentions to the phone's assistant.
   Evidence: at `193a29cf`, `docs/specs/ASSISTANT-CONVERSATIONS.md` (§Mobile App) says the phone leaves them out.
@@ -276,20 +275,6 @@ Entries are grouped under one heading per package directory.
   Rule disagreements are covered by the shared rule cases.
 
 ## Repository
-
-- Improvement, Later: the desktop command path restates the data command list in eight files.
-  Evidence: at `99e4fdf2`, `updateTemplate` is written by hand in ten places; six of them, from
-  `apps/electron-react/src/app/queries.ts:136` to `apps/electron/src-rust/src/lib.rs:482`, forward the same payload.
-  Adding the attachment commands touched all eight files in each of `5cce133d`, `aba158b9`, and `b6714ae7`.
-  Data commands use three argument conventions (`apps/electron/IPC.md:24`), and every NAPI method takes and returns
-  `serde_json::Value`.
-  Options: A, do nothing; B, one argument convention, `KolodaDb` derived from `DataIpc`, and one forwarder in main
-  (about 4 commits, roughly −250 lines); C, one typed dispatch in Rust with TS types generated from it
-  (about 10 commits, a new dependency, reverses `ipc-typed-contract`).
-  Kind: needs-decision
-  Source: `tasks/archive/host-persistence-architecture.md`, finding F4
-  Deferred because: it waited for the mobile host verdict, now a go (`docs/decisions/MOBILE-HOST.md`); the go keeps
-  a second Rust façade over the command list, which is evidence for C that B would have to be redone against.
 
 - Risk, Later: the conversation list query loads every conversation's full state on both hosts.
   Evidence: at `1c0661bb`, web selects and parses `state` per row (`libs/db-sqlite/src/lib/conversations.ts:20-28`), and
