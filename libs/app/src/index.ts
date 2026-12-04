@@ -5,6 +5,7 @@ export {
   conversationListItemSchema,
   conversationRowSchema,
   getActiveConversationId,
+  getLatestRunId,
   setActiveConversationId,
   toConversationListItem,
 } from "./lib/conversations";

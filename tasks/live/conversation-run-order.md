@@ -73,7 +73,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Find a conversation's latest run by `startedAt`
+- [x] 1. Find a conversation's latest run by `startedAt`
   Goal: add `getLatestRunId(runs)` to `libs/app/src/lib/conversations.ts`, exported through the package entry.
   It returns the id of the run with the greatest `startedAt`; on a tie, the later key; `undefined` for no runs.
   `startedAt` is a `Date` in memory and an ISO string in a saved row; a missing or unparsable one sorts first.

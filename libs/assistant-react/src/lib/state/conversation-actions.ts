@@ -1,5 +1,5 @@
 import type { ModelParameter } from "@koloda/ai";
-import { generateUUID } from "@koloda/app";
+import { generateUUID, getLatestRunId } from "@koloda/app";
 import { atom } from "jotai";
 import { dropRuns } from "./conversation-run-helpers";
 import type { CardStatus, ConversationReducerState, PromptAttachment } from "./conversation-types";
@@ -222,12 +222,11 @@ export const cloneConversationAtom = atom(null, (get, set, payload: CloneConvers
 
   // WHY: The clone starts out as read. `unreadConversationIdsAtom`
   // treats a conversation as read when `lastReadRunId` matches the
-  // latest run id; setting it to the cloned run map's last key makes
+  // latest run id; setting it to the cloned runs' latest makes
   // the unread indicator stay hidden. If the clone ends up with no
   // runs (only-streaming source) the unread atom short-circuits on
   // empty runs, so `null` is fine there too.
-  const clonedRunIds = Object.keys(runs);
-  const latestClonedRunId = clonedRunIds.length > 0 ? clonedRunIds[clonedRunIds.length - 1]! : null;
+  const latestClonedRunId = getLatestRunId(runs) ?? null;
 
   const cloned: ConversationReducerState = {
     ...source,

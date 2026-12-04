@@ -178,6 +178,25 @@ describe("cloneConversationAtom", () => {
     expect(store.get(unreadConversationIdsAtom).has(newId)).toBe(false);
   });
 
+  // WHY: desktop and mobile reload `runs` with sorted keys, so the latest run can be any key.
+  it("sets lastReadRunId to the run that started last, not the last key", () => {
+    const store = createStore();
+    store.set(
+      upsertConversationAtom,
+      makeConversation("A", {
+        messages: [...messagePair("r1", "Q1", "A1"), ...messagePair("r2", "Q2", "A2")],
+        runs: {
+          r1: { ...makeRun("r1", "success"), startedAt: new Date(2) },
+          r2: makeRun("r2", "success"),
+        },
+      }),
+    );
+
+    const newId = store.set(cloneConversationAtom, { sourceId: "A" })!;
+
+    expect(store.get(conversationsAtom)[newId].lastReadRunId).toBe("r1");
+  });
+
   it("bumps the new conversation's pending-save counter so the clone is persisted on restore", () => {
     const store = createStore();
     store.set(

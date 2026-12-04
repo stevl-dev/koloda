@@ -1,3 +1,4 @@
+import { getLatestRunId } from "@koloda/app";
 import type { UIMessage } from "ai";
 import type { AssistantRun, ConversationReducerState, RevertState } from "./conversation-types";
 import { isReasoningActivity } from "./conversation-types";
@@ -85,17 +86,16 @@ export function hasRetryableTurn(state: ConversationReducerState, runId: string)
 }
 
 export function findLatestErroredRun(state: ConversationReducerState): AssistantRun | null {
-  const ids = Object.keys(state.runs);
-  for (let i = ids.length - 1; i >= 0; i--) {
-    const run = state.runs[ids[i]];
-    if (run && run.status === "failed" && run.error) {
-      // INVARIANT: Dismissing hides the panel until a newer failure
-      // (ASSISTANT-CONVERSATIONS.md §Dismissing Errors). Never fall through
-      // to an older failed run.
-      return run.id === state.dismissedRunErrorId ? null : run;
-    }
-  }
-  return null;
+  const failedRuns = Object.fromEntries(
+    Object.entries(state.runs).filter(([, run]) => run.status === "failed" && run.error),
+  );
+  const latestRunId = getLatestRunId(failedRuns);
+  const run = latestRunId === undefined ? undefined : failedRuns[latestRunId];
+  if (!run) return null;
+  // INVARIANT: Dismissing hides the panel until a newer failure
+  // (ASSISTANT-CONVERSATIONS.md §Dismissing Errors). Never fall through
+  // to an older failed run.
+  return run.id === state.dismissedRunErrorId ? null : run;
 }
 
 export function clearActiveIfRun(draft: ConversationReducerState, runId: string) {

@@ -79,17 +79,36 @@ export function conversationHasTurns(state: unknown): boolean {
   return false;
 }
 
+// INVARIANT: The latest run is the one that started last, never the last key of `runs`.
+// Desktop and mobile save `state` through `serde_json`, which sorts object keys, and run ids are v4 UUIDs,
+// so a reloaded conversation's key order is random. A tie goes to the later key.
+// `startedAt` is a Date in memory and an ISO string in a saved row; a missing or unparsable one counts as earliest.
+export function getLatestRunId(runs: Record<string, unknown>): string | undefined {
+  let latestRunId: string | undefined;
+  let latestStartedAt = -Infinity;
+  for (const [runId, run] of Object.entries(runs)) {
+    const startedAt = run != null && typeof run === "object" ? (run as Record<string, unknown>).startedAt : undefined;
+    const time =
+      startedAt instanceof Date ? startedAt.getTime() : typeof startedAt === "string" ? Date.parse(startedAt) : NaN;
+    const startTime = Number.isNaN(time) ? -Infinity : time;
+    if (startTime >= latestStartedAt) {
+      latestRunId = runId;
+      latestStartedAt = startTime;
+    }
+  }
+  return latestRunId;
+}
+
 // INVARIANT: The saved-row twin of the assistant's live unread rule
-// (`unreadConversationIdsAtom`): the latest run is the last key of `runs`, and
-// it is unread until `lastReadRunId` names it. A saved streaming run counts as
-// finished, because restore turns it into an interrupted run.
+// (`unreadConversationIdsAtom`): the latest run (`getLatestRunId`) is unread until
+// `lastReadRunId` names it. A saved streaming run counts as finished, because
+// restore turns it into an interrupted run.
 export function conversationIsUnread(state: unknown): boolean {
   if (state == null || typeof state !== "object") return false;
   const record = state as Record<string, unknown>;
   const runs = record.runs;
   if (runs == null || typeof runs !== "object" || Array.isArray(runs)) return false;
-  const runIds = Object.keys(runs);
-  const latestRunId = runIds[runIds.length - 1];
+  const latestRunId = getLatestRunId(runs as Record<string, unknown>);
   return latestRunId !== undefined && latestRunId !== record.lastReadRunId;
 }
 

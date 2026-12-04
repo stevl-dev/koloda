@@ -1,4 +1,4 @@
-import { conversationHasTurns } from "@koloda/app";
+import { conversationHasTurns, getLatestRunId } from "@koloda/app";
 import { atom } from "jotai";
 import { findLatestErroredRun, getVisibleMessages } from "./conversation-run-helpers";
 import { getMessageRunId } from "./assistant-messages";
@@ -101,9 +101,8 @@ export const activeRunConversationIdsAtom = membershipStableSetAtom((store) => {
 export const unreadConversationIdsAtom = membershipStableSetAtom((store) => {
   const unread = new Set<string>();
   for (const [id, state] of Object.entries(store)) {
-    const runIds = Object.keys(state.runs);
-    if (runIds.length === 0) continue;
-    const latestRunId = runIds[runIds.length - 1]!;
+    const latestRunId = getLatestRunId(state.runs);
+    if (latestRunId === undefined) continue;
     const latestRun = state.runs[latestRunId];
     if (!latestRun) continue;
     if (latestRun.status === "streaming") continue;

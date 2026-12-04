@@ -985,6 +985,21 @@ describe("conversationReducer", () => {
       expect(findLatestErroredRun(state)?.id).toBe("r3");
     });
 
+    // WHY: desktop and mobile reload `runs` with sorted keys, so the newest failure can be any key.
+    it("takes the failure that started last, not the last key", () => {
+      let state = reduce([["submitTurn", { runId: "r1", text: "one", kind: "chat-text", assistantText: "" }]]);
+      state = conversationReducer(state, ["runFailed", { runId: "r1", error: { message: "boom" } }]);
+      state = conversationReducer(state, [
+        "submitTurn",
+        { runId: "r2", text: "two", kind: "chat-text", assistantText: "" },
+      ]);
+      state = conversationReducer(state, ["runFailed", { runId: "r2", error: { message: "boom" } }]);
+      const r1StartedLast = new Date(state.runs["r2"].startedAt.getTime() + 1);
+      state = { ...state, runs: { ...state.runs, r1: { ...state.runs["r1"], startedAt: r1StartedLast } } };
+
+      expect(findLatestErroredRun(state)?.id).toBe("r1");
+    });
+
     it("does not clear dismissedRunErrorId when restarting a different run", () => {
       let state = reduce([
         ["submitTurn", { runId: "r1", text: "hello", kind: "chat-text", assistantText: "" }],

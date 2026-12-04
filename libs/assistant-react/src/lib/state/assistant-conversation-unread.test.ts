@@ -75,18 +75,31 @@ describe("unreadConversationIdsAtom", () => {
     expect(unread.has("C")).toBe(true);
   });
 
-  it("uses the last key in the runs map as the latest run id", () => {
+  // WHY: desktop and mobile reload `runs` with sorted keys, so the latest run can be any key.
+  it("takes the run that started last as the latest run, not the last key", () => {
     const store = createStore();
     store.set(
       upsertConversationAtom,
       makeConversation("A", {
         runs: {
-          r1: makeRun("r1", "success"),
-          r2: makeRun("r2", "streaming"),
+          r1: { ...makeRun("r1", "streaming"), startedAt: new Date(2) },
+          r2: makeRun("r2", "success"),
         },
       }),
     );
-    expect(store.get(unreadConversationIdsAtom).has("A")).toBe(false);
+    store.set(
+      upsertConversationAtom,
+      makeConversation("B", {
+        runs: {
+          r1: { ...makeRun("r1", "success"), startedAt: new Date(2) },
+          r2: makeRun("r2", "success"),
+        },
+        lastReadRunId: "r1",
+      }),
+    );
+    const unread = store.get(unreadConversationIdsAtom);
+    expect(unread.has("A")).toBe(false);
+    expect(unread.has("B")).toBe(false);
   });
 
   it("bumps lastReadRunId to the run that just finished in the current conversation (created via newConversation)", () => {
@@ -242,6 +255,20 @@ describe("setCurrentConversationIdAtom mark-read side effect", () => {
     store.set(setCurrentConversationIdAtom, "A");
 
     expect(store.get(unreadConversationIdsAtom).has("A")).toBe(false);
+    expect(store.get(conversationsAtom)["A"].lastReadRunId).toBe("r1");
+  });
+
+  it("marks the run that started last read, not the last key", () => {
+    const store = createStore();
+    store.set(
+      upsertConversationAtom,
+      makeConversation("A", {
+        runs: { r1: { ...makeRun("r1", "success"), startedAt: new Date(2) }, r2: makeRun("r2", "success") },
+      }),
+    );
+
+    store.set(setCurrentConversationIdAtom, "A");
+
     expect(store.get(conversationsAtom)["A"].lastReadRunId).toBe("r1");
   });
 

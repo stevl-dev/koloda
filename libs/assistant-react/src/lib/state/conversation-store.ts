@@ -1,3 +1,4 @@
+import { getLatestRunId } from "@koloda/app";
 import { atom } from "jotai";
 import type { Getter, Setter } from "jotai";
 import type { Store } from "jotai/vanilla/store";
@@ -174,8 +175,7 @@ export const setCurrentConversationIdAtom = atom(null, (get, set, id: string | n
   if (id) {
     const state = get(conversationsAtom)[id];
     if (state) {
-      const runIds = Object.keys(state.runs);
-      const latestRunId = runIds[runIds.length - 1];
+      const latestRunId = getLatestRunId(state.runs);
       const latestRun = latestRunId ? state.runs[latestRunId] : undefined;
       if (latestRun && latestRun.status !== "streaming" && latestRun.id !== state.lastReadRunId) {
         dispatchToConversation(id, ["markRead", { runId: latestRun.id }])(get, set);
