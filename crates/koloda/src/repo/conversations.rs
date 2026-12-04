@@ -40,7 +40,7 @@ pub fn get_conversation(db: &Database, id: &str) -> Result<Option<Conversation>,
 }
 
 // INVARIANT: selects only columns `conversations_list_idx` covers, so the list never reads a row's `state`.
-// Public so a test can check the query plan of this exact statement.
+// WHY: public so a test can check the query plan of this exact statement.
 pub const LIST_CONVERSATIONS_SQL: &str = r#"
     SELECT id, title, created_at, updated_at, has_turns, is_unread
     FROM conversations
