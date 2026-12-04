@@ -91,7 +91,7 @@ Facts the items rely on, read at `95f88710`:
   `toConversationListItem` applies them to a full row on every list read on all three hosts.
 - `crates/koloda/tests/repo-cases/conversations.json` holds the list cases both repos run.
 
-- [ ] 1. Add the conversation summary columns and the list's covering index
+- [x] 1. Add the conversation summary columns and the list's covering index
   Goal: The `conversations` table holds whether each conversation has a turn and whether it is unread,
   filled in for existing rows, and an index the list can be read from alone.
   - Add `crates/koloda/src/migrations/V20__conversation_summary.sql`:

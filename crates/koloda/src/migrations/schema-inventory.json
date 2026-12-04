@@ -484,11 +484,25 @@
           "dflt_value": null
         },
         {
+          "name": "has_turns",
+          "type": "INTEGER",
+          "notnull": 1,
+          "pk": 0,
+          "dflt_value": "0"
+        },
+        {
           "name": "id",
           "type": "TEXT",
           "notnull": 1,
           "pk": 1,
           "dflt_value": null
+        },
+        {
+          "name": "is_unread",
+          "type": "INTEGER",
+          "notnull": 1,
+          "pk": 0,
+          "dflt_value": "0"
         },
         {
           "name": "state",
@@ -514,11 +528,15 @@
       ],
       "indexes": [
         {
-          "name": "conversations_updated_at_idx",
+          "name": "conversations_list_idx",
           "unique": 0,
           "columns": [
             "updated_at",
-            "created_at"
+            "created_at",
+            "id",
+            "title",
+            "has_turns",
+            "is_unread"
           ]
         },
         {
