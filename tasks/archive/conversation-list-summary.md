@@ -1,6 +1,6 @@
 # Conversation list reads a summary, not every state
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, agents/DB.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/RUST.md, crates/koloda-host/README.md, docs/decisions/HOST-COMMANDS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -154,3 +154,25 @@ Facts the items rely on, read at `95f88710`:
   `apps/electron-react`, and `apps/mobile` pass; `bun run check:push` passes.
   Commit: Read the conversation list from its summary columns
   Depends on: 2
+
+## Outcome
+
+The conversation list on web, desktop, and mobile reads `id`, `title`, the timestamps, `has_turns`, and `is_unread`
+from `conversations_list_idx` alone, and never reads a conversation's `state`.
+
+- `V20__conversation_summary.sql` adds both columns, fills them for existing rows with SQLite JSON functions, and
+  replaces `conversations_updated_at_idx` with the covering `conversations_list_idx`.
+  A web-engine test checks the backfill against `conversationHasTurns` and `conversationIsUnread` over 12 states;
+  it caught `=` carrying NULL into the NOT NULL columns, so the migration uses `IS`.
+- The save path computes the summary in TS; both repos store it as given, and Rust still never reads `state`.
+- Rust's `get_conversations` returns a new `ConversationListItem`; desktop and mobile pass the rows through.
+  `toConversationListItem` stays for the design-system app's sample conversations.
+- Shared repo cases show the list returns the saved summary, not one read from `state`, and does not fail on a
+  `state` that is not JSON; a query-plan test on each repo pins the covering index.
+- Item 2's repo case became an integration test on each repo, since the summary cannot be read back until item 3.
+- Self-review added one commit: a comment line without its tag.
+- Found and left for later: desktop and mobile save `state` with sorted keys (`tasks/DEFERRED.md`).
+
+Spec: none — the list shows and behaves as before; only its cost changed.
+Review: not run
+Change rounds: 0
