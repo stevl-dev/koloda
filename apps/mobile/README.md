@@ -95,6 +95,10 @@ A library moves to a new phone by joining its sync space.
   Run it after editing one of those icons; `bun run check:workspace-deps` runs the test that fails until then.
 - `nx run @koloda/mobile:test` — Jest unit tests; `bun run test:app-unit` runs them.
 - `nx run @koloda/mobile:typecheck`
+- `nx run @koloda/mobile:bundle` — bundles the JS for Android with `expo export`, as a release build does;
+  `bun run check:push` and CI run it.
+  Debug builds load the JS from Metro, so a module Metro cannot resolve (`node:fs`, once) passes Jest and the type
+  check and fails only here.
 - `nx run @koloda/mobile:lingui-extract` and `nx run @koloda/mobile:lingui-compile` — the English and Russian catalogs.
 
 ## Device checks

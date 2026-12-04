@@ -1,6 +1,6 @@
 /**
  * Push gate. Runs the TypeScript, Rust, and format tracks together and waits for all of them.
- * TypeScript is `check:ts` (oxlint, knip, tsc -b, lib tests, app unit tests, workspace-deps, docs, i18n).
+ * TypeScript is `check:ts` (oxlint, knip, tsc -b, lib tests, app unit tests, the mobile JS bundle, workspace-deps, docs, i18n).
  * Rust is `cargo machete` (skipped locally when not installed), clippy, then the crates' tests and the desktop addon's,
  * sharing dist/target/koloda.
  * Format is `dprint check`, including rustfmt on `.rs`.

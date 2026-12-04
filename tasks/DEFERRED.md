@@ -114,11 +114,11 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/mobile-ai-chat.md`, question 5
   Deferred because: it is decided with the release-build work, for sync and AI together.
 
-- Handoff: an Android build job in CI.
+- Handoff: an Android build job in CI: cross-build `koloda-mobile` and run Gradle.
   Evidence: at `f49ddbd3`, `bun run check:push` and the CI job `checks` run the mobile Jest tests, typecheck, and
   `koloda-mobile`'s Rust tests on the desktop target, but nothing cross-builds for Android or runs Gradle.
-  Nothing bundles the JS either: the debug build loads it from Metro, so at `3e1be8cc` a bundle that failed on
-  `node:fs` passed every check; `mobile-assistant-chat` found it with `npx expo export --platform android`.
+  The JS bundle is checked: `check:ts` runs `nx run @koloda/mobile:bundle`, which fails on the `node:fs` import
+  that passed every check at `3e1be8cc`.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`, question 6
   Deferred because: the job needs the Android SDK, NDK, and a JDK on the runner, and is a CI task of its own.

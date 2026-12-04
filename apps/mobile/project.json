@@ -69,6 +69,17 @@
         "cwd": "apps/mobile/android"
       }
     },
+    "bundle": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "outputs": [
+        "{projectRoot}/dist/bundle"
+      ],
+      "options": {
+        "command": "bunx expo export --platform android --output-dir dist/bundle",
+        "cwd": "apps/mobile"
+      }
+    },
     "typecheck": {
       "executor": "nx:run-commands",
       "options": {
