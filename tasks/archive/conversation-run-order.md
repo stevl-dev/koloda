@@ -1,6 +1,6 @@
 # A conversation's latest run does not depend on the order of `runs`
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, agents/DB.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md
 Flow: local
 
@@ -105,3 +105,21 @@ Out:
   Depends on: 1
 
 ## Outcome
+
+On every host, a conversation's latest run is the one that started last, whatever the order of `runs` keys.
+The unread dot, marking a conversation read when it opens, the error panel, and clone all use that rule.
+
+- `getLatestRunId` in `@koloda/app` holds the rule; a tie goes to the later key, and a missing or unparsable
+  `startedAt` counts as earliest.
+- `V21__conversation_unread_by_start.sql` recomputes `is_unread` for saved rows by the same rule.
+  The parity test runs V20, then V21, against `conversationIsUnread` over 20 states.
+  It showed that `json_type` fails on a run stored as a bare string, so the ordering uses a nested `CASE`.
+- `migrate.integration.test.ts` assumed the newest file changes the schema; V21 changes only data,
+  so it checks the recorded names instead.
+- `serde_json`'s `preserve_order` stays off: no reader depends on key order any more.
+- `V20`'s comment still says the latest run is the last key; applied files cannot change, so `V21`'s comment
+  corrects it.
+
+Spec: none — the specs already say "most recent run"; the code now matches them on desktop and mobile.
+Review: not run
+Change rounds: 0
