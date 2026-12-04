@@ -1,6 +1,6 @@
 # A conversation's latest run does not depend on the order of `runs`
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, agents/DB.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md
 Flow: local
 
@@ -63,19 +63,43 @@ Out:
   `normalizeRestoredConversation` and `toPersistedState`
   (`libs/assistant-react/src/lib/persistence/conversation-persistence.ts`) handle each run on its own;
   no restore step reads which run is last.
-- [ ] 2. How is "the latest run" found? — open.
-  Proposal: the run with the greatest `startedAt`; on a tie, the later key.
+- [x] 2. How is "the latest run" found? — The run with the greatest `startedAt`; on a tie, the later key.
   It fixes rows already saved without touching their `state`.
-  The other choice is the run of the last message that names one, but a run that failed before any reply still
-  has its user message, and revert hides messages while their runs stay.
-- [ ] 3. Enable `serde_json`'s `preserve_order` as well? — open.
-  Proposal: no.
+  Not the run of the last message that names one: revert hides messages while their runs stay.
+- [x] 3. Enable `serde_json`'s `preserve_order` as well? — No.
   Once no reader depends on key order, it changes nothing a user sees,
   and Cargo would switch it on for every crate built beside `koloda`, sync and server included.
-- [ ] 4. Flow: `local` (the default) or `remote`? — open
+- [x] 4. Flow: `local` or `remote`? — `local`.
 
 ## Plan
 
-Written once the open questions are answered.
+- [ ] 1. Find a conversation's latest run by `startedAt`
+  Goal: add `getLatestRunId(runs)` to `libs/app/src/lib/conversations.ts`, exported through the package entry.
+  It returns the id of the run with the greatest `startedAt`; on a tie, the later key; `undefined` for no runs.
+  `startedAt` is a `Date` in memory and an ISO string in a saved row; a missing or unparsable one sorts first.
+  An `INVARIANT` comment says why key order is not used (desktop and mobile save `state` through `serde_json`,
+  which sorts keys, and run ids are v4 UUIDs).
+  Use it in `conversationIsUnread` (and fix its comment), `unreadConversationIdsAtom`
+  (`conversation-selectors.ts`), the open-conversation mark-read in `conversation-store.ts`,
+  `findLatestErroredRun` (the latest failed run with an error, by the same rule), and `cloneConversationAtom`'s
+  `lastReadRunId` (`conversation-actions.ts`).
+  Constraints: TS only; no change to what `state` stores or to the specs.
+  Done when: `conversations.test.ts` covers the rule (keys out of start order, a tie, `Date` and string,
+  missing `startedAt`), and the unread, clone, and errored-run tests each gain a case whose keys are out of start
+  order; `@koloda/app` and `@koloda/assistant-react` tests and `bun run typecheck` pass.
+  Commit: Find a conversation's latest run by start time, not key order
+  Depends on: none
+
+- [ ] 2. Recompute `is_unread` for saved conversations
+  Goal: add `crates/koloda/src/migrations/V21__conversation_unread_by_start.sql`, which recomputes `is_unread`
+  for every row by item 1's rule: the `runs` entry with the greatest `$.startedAt`, ties to the later `json_each`
+  id, compared with `$.lastReadRunId`.
+  Point `conversation-summary-backfill.integration.test.ts` at `V21`'s statement for `is_unread`
+  (`has_turns` stays `V20`'s), and add rows whose keys are out of start order, a tie, and a missing `startedAt`.
+  Remove the `tasks/DEFERRED.md` entry under `## crates/koloda`, and its heading.
+  Constraints: SQL both engines run (SQLite 3.44); do not edit `V20`; no schema change, so no inventory update.
+  Done when: the backfill parity test passes, `cargo test -p koloda` passes, and `bun run check:docs` passes.
+  Commit: Recompute saved conversations' unread state by run start time
+  Depends on: 1
 
 ## Outcome
