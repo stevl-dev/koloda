@@ -29,6 +29,7 @@ describe("execution port streamStart requestId", () => {
     store.set(aiRuntimeAtom, {
       listModels: async () => [],
       chat,
+      subscribeSettingsSaved: () => () => {},
     });
 
     const engine = ensureAssistantEngine(store);
@@ -79,6 +80,7 @@ describe("execution port chat tool callback", () => {
     store.set(aiRuntimeAtom, {
       listModels: async () => [],
       chat,
+      subscribeSettingsSaved: () => () => {},
     });
     const engine = ensureAssistantEngine(store);
     await engine.dispatch({

@@ -1,6 +1,6 @@
 import type { AIRuntime, AssistantToolEvent, ChatStreamChunk } from "@koloda/ai";
 import { AIError } from "@koloda/ai";
-import { AI_STREAM_CHANNEL } from "@koloda/native-ipc";
+import { AI_SETTINGS_SAVED_CHANNEL, AI_STREAM_CHANNEL } from "@koloda/native-ipc";
 import type { ElectronBridge } from "@koloda/native-ipc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createElectronAIRuntime } from "./ai-runtime";
@@ -254,6 +254,18 @@ describe("createElectronAIRuntime", () => {
 
     const runtime = createElectronAIRuntime();
     await expect(runtime.listModels("profile-1")).rejects.toEqual(new AIError("unknown", message));
+  });
+
+  it("passes the settings main reports saved to a subscriber, whatever request made them, until it unsubscribes", () => {
+    const listener = vi.fn();
+    const unsubscribe = createElectronAIRuntime().subscribeSettingsSaved(listener);
+    const changes = [{ field: "interface.language", from: "en", to: "ru" }];
+
+    emit(AI_SETTINGS_SAVED_CHANNEL, { changes });
+    unsubscribe();
+    emit(AI_SETTINGS_SAVED_CHANNEL, { changes });
+
+    expect(listener.mock.calls).toEqual([[changes]]);
   });
 
   it("fails the stream waiter when chat start invoke rejects", async () => {

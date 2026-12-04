@@ -11,7 +11,7 @@
 //
 // INVARIANT: there is deliberately no channel for AI profile secrets. `get_ai_profile_secrets` is `main-only`, so
 // `HostDataIpc` leaves it out; secrets load main-side only (`ai-ipc.ts`).
-import type { AIModel, ChatStreamChunk, ChatStreamRequest, StreamUsage } from "@koloda/ai";
+import type { AIModel, ChatStreamChunk, ChatStreamRequest, SettingsChange, StreamUsage } from "@koloda/ai";
 import type {
   CreateSpaceData,
   ImportMode,
@@ -38,6 +38,9 @@ import type { AlgorithmOptimization, Attachment } from "@koloda/srs";
  * Single source of truth for `ai-ipc.ts` and the renderer runtime adapter.
  */
 export const AI_STREAM_CHANNEL = "ai:stream";
+
+/** Main-to-renderer push channel for the settings changes `change_settings` saved (see `AiSettingsSavedEvent`). */
+export const AI_SETTINGS_SAVED_CHANNEL = "ai:settings-saved";
 
 /** Main-to-renderer push channel for sync engine events (see `SyncEvent`). */
 export const SYNC_EVENT_CHANNEL = "sync:event";
@@ -110,6 +113,12 @@ export type AiStreamEvent =
   | { requestId: string; type: "error"; code: string; message: string };
 
 /**
+ * The changes one `change_settings` call saved, sent on `AI_SETTINGS_SAVED_CHANNEL` to the window whose run made it.
+ * Not keyed by `requestId`: it is sent even after the run ended, when nothing listens for the run's stream.
+ */
+export type AiSettingsSavedEvent = { changes: SettingsChange[] };
+
+/**
  * Training progress of one `cmd_optimize_algorithm` run, sent on `OPTIMIZER_PROGRESS_CHANNEL`
  * to the window that started it. `current` counts up to `total` training steps.
  */
@@ -118,6 +127,7 @@ export type OptimizerProgressEvent = { requestId: string; current: number; total
 /** Main-to-renderer pushes, each channel to its payload; main sends and the renderer subscribes through this map. */
 export interface PushIpc {
   [AI_STREAM_CHANNEL]: AiStreamEvent;
+  [AI_SETTINGS_SAVED_CHANNEL]: AiSettingsSavedEvent;
   [SYNC_EVENT_CHANNEL]: SyncEvent;
   [OPTIMIZER_PROGRESS_CHANNEL]: OptimizerProgressEvent;
   [APP_SHUTDOWN_REQUEST_CHANNEL]: undefined;

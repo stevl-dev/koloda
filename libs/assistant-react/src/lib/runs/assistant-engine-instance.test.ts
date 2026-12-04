@@ -27,7 +27,7 @@ function seedStreamingRun(store: Store, conversationId: string) {
 }
 
 function submit(store: Store, conversationId: string, chat: AIRuntime["chat"]): Promise<void> {
-  store.set(aiRuntimeAtom, { listModels: async () => [], chat });
+  store.set(aiRuntimeAtom, { listModels: async () => [], chat, subscribeSettingsSaved: () => () => {} });
   return ensureAssistantEngine(store).dispatch({
     type: "submit",
     conversationId,

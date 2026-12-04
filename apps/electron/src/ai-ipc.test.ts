@@ -1,7 +1,7 @@
 import type * as KolodaAi from "@koloda/ai";
 import type { AIProfile, ChatStreamRequest } from "@koloda/ai";
 import { AIError } from "@koloda/ai";
-import { AI_STREAM_CHANNEL } from "@koloda/native-ipc";
+import { AI_SETTINGS_SAVED_CHANNEL, AI_STREAM_CHANNEL } from "@koloda/native-ipc";
 import type { AiStreamEvent } from "@koloda/native-ipc";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerAiIpc } from "./ai-ipc";
@@ -68,7 +68,7 @@ function registered(commands: Commands = {}) {
       .filter(([channel]) => channel === AI_STREAM_CHANNEL)
       .map(([, event]) => event as AiStreamEvent)
       .filter((event) => event.requestId === requestId);
-  return { start, abort, events };
+  return { start, abort, events, sender };
 }
 
 function pendingChats(): ChatCall[] {
@@ -189,6 +189,36 @@ describe("desktop assistant settings tool", () => {
     expect(output).toMatchObject({
       interface: { language: "ru" },
       ai: { profiles: [{ title: "OR", provider: "openrouter", allowedModels: "all", hasKey: true }] },
+    });
+  });
+});
+
+describe("desktop assistant change_settings tool", () => {
+  afterEach(() => {
+    electron.handlers.clear();
+    clientChat.mockReset();
+  });
+
+  it("pushes a save that lands after the run was aborted to the window that ran it", async () => {
+    const chats = pendingChats();
+    const save = deferred<unknown>();
+    const { start, abort, sender } = registered({
+      get_settings: async ({ name }: { name: string }) =>
+        name === "interface" ? { content: { language: "en", scheme: "light" } } : null,
+      set_settings: () => save.promise,
+    });
+    await start("req-a", { ...REQUEST, tools: ["change_settings"] });
+    const execute = chats[0]!.request.executeTool as ToolExecutor;
+
+    const changing = execute("change_settings", { changes: [{ field: "interface.language", value: "ru" }] });
+    await flush();
+    // The user cancels while the save is under way; the save still lands.
+    abort("req-a");
+    save.resolve(null);
+    await changing;
+
+    expect(sender.send).toHaveBeenCalledWith(AI_SETTINGS_SAVED_CHANNEL, {
+      changes: [{ field: "interface.language", from: "en", to: "ru" }],
     });
   });
 });

@@ -11,7 +11,7 @@ import {
 } from "@koloda/ai";
 import { DESKTOP_HELP_CORPUS } from "@koloda/ai/help/desktop";
 import type { AiChannel, AiStreamEvent } from "@koloda/native-ipc";
-import { AI_STREAM_CHANNEL } from "@koloda/native-ipc";
+import { AI_SETTINGS_SAVED_CHANNEL, AI_STREAM_CHANNEL } from "@koloda/native-ipc";
 import { summarizeStatistics } from "@koloda/srs/statistics-views";
 import type { WebContents } from "electron";
 import { handleIpc, sendPush } from "./ipc-handlers";
@@ -94,7 +94,7 @@ function toToolErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function createChatToolExecutor(db: AiIpcDb) {
+function createChatToolExecutor(db: AiIpcDb, sender: WebContents) {
   return createAssistantToolExecutor({
     getDecks: () => db.call("get_decks", null),
     getTemplates: () => db.call("get_templates", null),
@@ -112,6 +112,9 @@ function createChatToolExecutor(db: AiIpcDb) {
     help: DESKTOP_HELP_CORPUS,
     createDeck: (input) => db.call("add_deck", input),
     setSettings: (name, content) => db.call("set_settings", { name, content }),
+    onSettingsSaved: (changes) => {
+      if (!sender.isDestroyed()) sendPush(sender, AI_SETTINGS_SAVED_CHANNEL, { changes });
+    },
   });
 }
 
@@ -146,7 +149,7 @@ function bindChatTools(
   if (request.tools == null || request.tools.length === 0) return { ...request, loadFile };
   return {
     ...request,
-    executeTool: createChatToolExecutor(db),
+    executeTool: createChatToolExecutor(db, sender),
     helpCorpus: DESKTOP_HELP_CORPUS,
     onToolEvent: (toolEvent) => sendToolEvent(sender, requestId, toolEvent),
     loadFile,

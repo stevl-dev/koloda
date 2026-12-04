@@ -2,7 +2,7 @@ import { registerAddDeckQueryInvalidator } from "./add-deck-query-invalidation";
 import { ensureAssistantEngine } from "./assistant-engine-instance";
 import type { AssistantJotaiStore } from "./assistant-engine-instance";
 import { SHUTDOWN_FLUSH_TIMEOUT_MS } from "@koloda/assistant";
-import { refreshKinds } from "@koloda/core-react";
+import { aiRuntimeAtom, refreshKinds } from "@koloda/core-react";
 import {
   conversationsAtom,
   dispatchToConversationOnStore,
@@ -10,7 +10,8 @@ import {
 } from "../state/conversation-store";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { useStore } from "jotai";
+import { useAtomValue, useStore } from "jotai";
+import { notifySettingsChanged } from "./settings-change-notification";
 
 function interruptAllStreamingRuns(store: AssistantJotaiStore): void {
   const conversations = store.get(conversationsAtom);
@@ -67,6 +68,7 @@ export type AssistantHostSignals = {
 export function useAssistantEngineHost({ subscribeShutdown, subscribeSuspend }: AssistantHostSignals): void {
   const store = useStore();
   const queryClient = useQueryClient();
+  const aiRuntime = useAtomValue(aiRuntimeAtom);
 
   ensureAssistantEngine(store);
 
@@ -83,6 +85,9 @@ export function useAssistantEngineHost({ subscribeShutdown, subscribeSuspend }: 
       refreshKinds(queryClientRef.current, ["decks"]);
     });
   }, []);
+
+  // WHY: change_settings writes from the host binder too, and reports each save whether or not its run is still going.
+  useLayoutEffect(() => aiRuntime.subscribeSettingsSaved(notifySettingsChanged), [aiRuntime]);
 
   // INVARIANT: AI-route/chat unmount must not dispose engine or persistence queues.
   useEffect(() => subscribeShutdown?.(() => void shutdownAssistantGracefully(store)), [store, subscribeShutdown]);

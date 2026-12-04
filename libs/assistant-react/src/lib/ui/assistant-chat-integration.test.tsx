@@ -235,6 +235,7 @@ function createMockAIRuntime(): AIRuntime {
         );
       });
     },
+    subscribeSettingsSaved: () => () => {},
   };
 }
 

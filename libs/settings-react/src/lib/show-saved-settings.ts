@@ -9,13 +9,12 @@ import { setInterfaceSettingAtoms } from "./interface-controls/interface-setting
 export function showSavedSettings(
   store: ReturnType<typeof createStore>,
   queryClient: QueryClient,
-  // WHY: null when a change may have saved without a recorded result, so every row it can touch refreshes.
-  values: Array<{ field: SettingsChangeField; value: unknown }> | null,
+  values: Array<{ field: SettingsChangeField; value: unknown }>,
 ): void {
   const interfaceValues: Record<string, string> = {};
-  let hasLearning = values === null;
-  let hasInterface = values === null;
-  for (const { field, value } of values ?? []) {
+  let hasLearning = false;
+  let hasInterface = false;
+  for (const { field, value } of values) {
     const { row, path } = splitSettingsChangeField(field);
     if (row === "learning") hasLearning = true;
     if (row === "interface") {

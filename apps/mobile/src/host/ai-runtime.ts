@@ -1,4 +1,4 @@
-import type { AIRuntime, AISecrets } from "@koloda/ai";
+import type { AIRuntime, AISecrets, SettingsChange } from "@koloda/ai";
 import {
   AIError,
   aiSecretsValidation,
@@ -34,7 +34,7 @@ function installRandomUUID(facade: KolodaFacade): void {
   scope.crypto.randomUUID ??= () => facade.newId();
 }
 
-function createMobileToolExecutor(facade: KolodaFacade) {
+function createMobileToolExecutor(facade: KolodaFacade, onSettingsSaved: (changes: SettingsChange[]) => void) {
   return createAssistantToolExecutor({
     getDecks: () => command(facade, "get_decks", null),
     getTemplates: () => command(facade, "get_templates", null),
@@ -55,12 +55,16 @@ function createMobileToolExecutor(facade: KolodaFacade) {
     help: MOBILE_HELP_CORPUS,
     createDeck: (input) => command(facade, "add_deck", input),
     setSettings: (name, content) => command(facade, "set_settings", { name, content }),
+    onSettingsSaved,
   });
 }
 
 export function createMobileAIRuntime(facade: KolodaFacade): AIRuntime {
   installRandomUUID(facade);
-  const executeTool = createMobileToolExecutor(facade);
+  const settingsSavedListeners = new Set<(changes: SettingsChange[]) => void>();
+  const executeTool = createMobileToolExecutor(facade, (changes) => {
+    for (const listener of settingsSavedListeners) listener(changes);
+  });
   return {
     listModels: async (profileId) => {
       const secrets = await loadSecrets(facade, profileId);
@@ -73,6 +77,10 @@ export function createMobileAIRuntime(facade: KolodaFacade): AIRuntime {
         onChunk,
         abortSignal,
       );
+    },
+    subscribeSettingsSaved: (listener) => {
+      settingsSavedListeners.add(listener);
+      return () => settingsSavedListeners.delete(listener);
     },
   };
 }

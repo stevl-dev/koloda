@@ -1,15 +1,24 @@
+import type { SettingsChange } from "@koloda/ai";
 import { queryKeys, schemeAtom } from "@koloda/core-react";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { renderAssistant, send, streaming } from "../test/assistant";
+import type { Chat } from "../test/assistant";
 
-const toDark = { changes: [{ field: "interface.scheme", from: "light", to: "dark" }] };
+const toDark = { changes: [{ field: "interface.scheme", from: "light", to: "dark" }] } satisfies {
+  changes: SettingsChange[];
+};
 
-function changing(output: unknown) {
-  return streaming([
+// A run whose change_settings call saves, which the host reports before the tool's result streams.
+function changing(output: { changes: SettingsChange[] }): Chat {
+  const steps = streaming([
     { kind: "toolCall", call: { id: "t1", name: "change_settings", input: {} } },
     { kind: "toolResult", callId: "t1", output },
     { kind: "text", text: "Done." },
   ]);
+  return (onChunk, signal, request, reportSaved) => {
+    reportSaved(output.changes);
+    return steps(onChunk, signal, request, reportSaved);
+  };
 }
 
 // The settings rows the façade keeps: what a save writes, a read returns.

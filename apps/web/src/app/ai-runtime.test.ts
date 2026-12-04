@@ -131,6 +131,26 @@ describe("web assistant change_settings tool", () => {
     await db.close();
   });
 
+  it("reports a saved change to the runtime's subscribers until they unsubscribe", async () => {
+    const db = await openLearningDb();
+    clientChat.mockClear();
+    const runtime = createWebAIRuntime(db);
+    const listener = vi.fn();
+    const unsubscribe = runtime.subscribeSettingsSaved(listener);
+    const request = { messages: [], input: { prompt: "" }, tools: ["change_settings"] };
+    await runtime.chat("profile-1", request as never, () => {}, new AbortController().signal);
+    const execute = clientChat.mock.calls[0]![0].executeTool as ToolExecutor;
+
+    await execute("change_settings", { changes: [{ field: "learning.dayStartsAt", value: "04:00" }] });
+    unsubscribe();
+    await execute("change_settings", { changes: [{ field: "learning.dayStartsAt", value: "06:00" }] });
+
+    expect(listener.mock.calls).toEqual([
+      [[{ field: "learning.dayStartsAt", from: DEFAULT_LEARNING_SETTINGS.dayStartsAt, to: "04:00" }]],
+    ]);
+    await db.close();
+  });
+
   it("rejects a counted limit above Total as the learning screen does, and keeps the row", async () => {
     const db = await openLearningDb();
     const execute = await toolExecutor(db);

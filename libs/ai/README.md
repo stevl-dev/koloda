@@ -90,7 +90,8 @@ This README owns the package boundary.
   DeepSeek, xAI, and Ollama/Cloud report `false`: their packages drop or refuse a PDF sent as inline bytes.
 - Reasoning extraction: `model-reasoning-extraction.ts` — `wrapModelWithReasoningExtraction`
   strips ` thinking`-tagged chain-of-thought from the text stream.
-- Host runtime contract: `runtime.ts` — `AIRuntime` (`listModels` / `chat` by `profileId`).
+- Host runtime contract: `runtime.ts` — `AIRuntime` (`listModels` / `chat` by `profileId`, and
+  `subscribeSettingsSaved`, which reports each `change_settings` save even after its run ended).
   Hosts implement; shared React injects via `aiRuntimeAtom`.
 
 ### Does NOT own (prevent scope creep)

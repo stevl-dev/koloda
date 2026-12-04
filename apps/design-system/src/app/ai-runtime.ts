@@ -5,4 +5,5 @@ import { SAMPLE_AI_MODELS } from "./assistant-samples";
 export const aiRuntime: AIRuntime = {
   listModels: async () => SAMPLE_AI_MODELS,
   chat: () => Promise.reject(new Error("The design system app has no AI provider")),
+  subscribeSettingsSaved: () => () => {},
 };

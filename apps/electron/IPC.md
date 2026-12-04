@@ -27,8 +27,9 @@ Main-to-renderer pushes arrive on `window.electronAPI.on(channel, callback)` sub
   (`@koloda/native-ipc`), which both processes compile against. The contract covers every data, AI, media, sync,
   and optimizer command.
   Its `PushIpc` map ties each push channel to its payload: `AiStreamEvent` on `AI_STREAM_CHANNEL` (`ai:stream`),
-  `SyncEvent` on `SYNC_EVENT_CHANNEL` (`sync:event`), `OptimizerProgressEvent` on `OPTIMIZER_PROGRESS_CHANNEL`
-  (`optimizer:progress`), and no payload on `APP_SHUTDOWN_REQUEST_CHANNEL`.
+  `AiSettingsSavedEvent` on `AI_SETTINGS_SAVED_CHANNEL` (`ai:settings-saved`), `SyncEvent` on `SYNC_EVENT_CHANNEL`
+  (`sync:event`), `OptimizerProgressEvent` on `OPTIMIZER_PROGRESS_CHANNEL` (`optimizer:progress`), and no payload on
+  `APP_SHUTDOWN_REQUEST_CHANNEL`.
   Main sends through `sendPush` (`src/ipc-handlers.ts`) and the renderer listens through `subscribe` (`electron.ts`),
   both typed by that map.
   The window and close-handshake commands are in its `WindowIpc` map, with their payload types.
@@ -69,6 +70,9 @@ The three commands and the `AiStreamEvent` union are part of the `DataIpc` contr
 
 Functions do not cross IPC: the renderer strips them, and main recreates the assistant tool executor
 over `KolodaDb`, streaming tool events back on the same channel.
+Each `change_settings` save is also pushed on `ai:settings-saved` to the window that ran it, with its changes.
+That push is not keyed by `requestId` and is sent even after the run was aborted: the run's stream drops a result
+that lands after an abort, so it is the only report of that save.
 A request names its files by conversation file id and name; main recreates the file loader over `KolodaDb`
 and reads the bytes only when it calls the provider.
 

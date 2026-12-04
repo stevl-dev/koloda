@@ -36,6 +36,7 @@ function streamingRuntime() {
         });
       },
     ),
+    subscribeSettingsSaved: () => () => {},
   };
 }
 

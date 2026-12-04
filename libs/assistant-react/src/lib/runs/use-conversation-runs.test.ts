@@ -50,6 +50,7 @@ function createHarness() {
       if (!profileId) throw new Error("Missing profile identity");
       return chatStreamGenerator(request, onChunk, signal);
     },
+    subscribeSettingsSaved: () => () => {},
   });
   ensureAssistantEngine(store);
 

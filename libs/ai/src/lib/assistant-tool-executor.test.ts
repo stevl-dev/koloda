@@ -92,6 +92,9 @@ function makeDataSource(overrides: Partial<Parameters<typeof createAssistantTool
     setSettings: async (): Promise<unknown> => {
       throw new Error("setSettings should not be called");
     },
+    onSettingsSaved: () => {
+      throw new Error("onSettingsSaved should not be called");
+    },
     getSettings: async (name: "learning" | "interface" | "hotkeys" | "ai"): Promise<unknown> => settingsRows[name],
     getAIProfiles: async (): Promise<AIProfile[]> => [],
     getLessons: async ({ deckIds }: { deckIds?: string[] }): Promise<AssistantToolLessons> => {
@@ -667,16 +670,18 @@ describe("createAssistantToolExecutor", () => {
 
     function changeSource(overrides: Partial<Parameters<typeof createAssistantToolExecutor>[0]> = {}) {
       const setSettings = vi.fn(async (_name: string, content: unknown) => content);
+      const onSettingsSaved = vi.fn();
       const data = makeDataSource({
         getSettings: async (name) => (name === "learning" ? learningRow : name === "interface" ? interfaceRow : null),
         setSettings,
+        onSettingsSaved,
         ...overrides,
       });
-      return { executor: createAssistantToolExecutor(data), setSettings };
+      return { executor: createAssistantToolExecutor(data), setSettings, onSettingsSaved };
     }
 
-    it("saves each touched row whole, learning first, and returns each field's old and new value", async () => {
-      const { executor, setSettings } = changeSource();
+    it("saves each touched row whole, learning first, and returns and reports each field's old and new value", async () => {
+      const { executor, setSettings, onSettingsSaved } = changeSource();
 
       const output = await executor("change_settings", {
         changes: [
@@ -703,6 +708,7 @@ describe("createAssistantToolExecutor", () => {
           { field: "learning.dailyLimits.total", from: 200, to: null },
         ],
       });
+      expect(onSettingsSaved.mock.calls).toEqual([[(output as { changes: unknown }).changes]]);
     });
 
     it("writes only the row a call touches and drops a value that already matches", async () => {
@@ -719,12 +725,13 @@ describe("createAssistantToolExecutor", () => {
       expect(output).toEqual({ changes: [{ field: "learning.dayStartsAt", from: "05:00", to: "04:00" }] });
     });
 
-    it("writes nothing and says so when every value already matches", async () => {
-      const { executor, setSettings } = changeSource();
+    it("writes and reports nothing and says so when every value already matches", async () => {
+      const { executor, setSettings, onSettingsSaved } = changeSource();
 
       const output = await executor("change_settings", { changes: [{ field: "interface.language", value: "en" }] });
 
       expect(setSettings).not.toHaveBeenCalled();
+      expect(onSettingsSaved).not.toHaveBeenCalled();
       expect(output).toEqual({ changes: [], message: expect.stringMatching(/nothing was changed/) });
     });
 
@@ -761,13 +768,13 @@ describe("createAssistantToolExecutor", () => {
       expect(setSettings).not.toHaveBeenCalled();
     });
 
-    it("puts the learning row back when the interface save fails", async () => {
+    it("puts the learning row back and reports nothing when the interface save fails", async () => {
       const rejection = new Error("validation.settings-interface.date-format");
       const setSettings = vi.fn(async (name: string, content: unknown) => {
         if (name === "interface") throw rejection;
         return content;
       });
-      const { executor } = changeSource({ setSettings });
+      const { executor, onSettingsSaved } = changeSource({ setSettings });
 
       await expect(
         executor("change_settings", {
@@ -782,6 +789,37 @@ describe("createAssistantToolExecutor", () => {
         ["interface", { ...interfaceRow, dateFormat: "nonsense" }],
         ["learning", learningRow],
       ]);
+      expect(onSettingsSaved).not.toHaveBeenCalled();
+    });
+
+    it("reports a save that lands after the run was canceled", async () => {
+      const controller = new AbortController();
+      let markSaving!: () => void;
+      const isSaving = new Promise<void>((resolve) => {
+        markSaving = resolve;
+      });
+      let releaseSave!: () => void;
+      const setSettings = vi.fn(
+        (_name: string, content: unknown) =>
+          new Promise<unknown>((resolve) => {
+            releaseSave = () => resolve(content);
+            markSaving();
+          }),
+      );
+      const { executor, onSettingsSaved } = changeSource({ setSettings });
+
+      const changing = executor(
+        "change_settings",
+        { changes: [{ field: "interface.language", value: "ru" }] },
+        controller.signal,
+      );
+      await isSaving;
+      // The user cancels while the save is under way; the save still lands.
+      controller.abort();
+      releaseSave();
+      await changing;
+
+      expect(onSettingsSaved.mock.calls).toEqual([[[{ field: "interface.language", from: "en", to: "ru" }]]]);
     });
 
     it("does not write when the run is canceled during its reads", async () => {

@@ -63,6 +63,28 @@ describe("createMobileAIRuntime", () => {
     });
   });
 
+  it("reports a saved settings change to the runtime's subscribers", async () => {
+    const facade = fakeFacade({
+      getAiProfileSecrets: async () => JSON.stringify(secrets),
+      getSettings: async () => JSON.stringify({ content: { language: "en", scheme: "light" } }),
+      setSettings: async () => {},
+    });
+    let handed: ChatStreamRequest | undefined;
+    const chat = jest.fn(async (chatRequest: ChatStreamRequest) => {
+      handed = chatRequest;
+      return undefined;
+    });
+    jest.mocked(createAIGenerationClient).mockReturnValue({ provider: "openrouter", listModels: jest.fn(), chat });
+    const runtime = createMobileAIRuntime(facade);
+    const listener = jest.fn();
+    runtime.subscribeSettingsSaved(listener);
+    await runtime.chat("p1", request, () => {}, new AbortController().signal);
+
+    await handed?.executeTool?.("change_settings", { changes: [{ field: "interface.language", value: "ru" }] });
+
+    expect(listener.mock.calls).toEqual([[[{ field: "interface.language", from: "en", to: "ru" }]]]);
+  });
+
   it("tells the model it runs in the mobile app, with the phone's sync state", async () => {
     const facade = fakeFacade({
       getAiProfileSecrets: async () => JSON.stringify(secrets),

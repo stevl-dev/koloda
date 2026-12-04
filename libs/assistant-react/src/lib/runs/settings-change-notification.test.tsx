@@ -1,4 +1,4 @@
-import type { AIRuntime, ChatStreamRequest } from "@koloda/ai";
+import type { AIRuntime, ChatStreamRequest, SettingsChange } from "@koloda/ai";
 import { aiRuntimeAtom } from "@koloda/core-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
@@ -23,7 +23,18 @@ describe("settings change notification", () => {
 
   function mount(chat: AIRuntime["chat"]) {
     const store = createStore();
-    store.set(aiRuntimeAtom, { listModels: async () => [], chat });
+    const listeners = new Set<(changes: SettingsChange[]) => void>();
+    const reportSaved = (changes: SettingsChange[]) => {
+      for (const listener of listeners) listener(changes);
+    };
+    store.set(aiRuntimeAtom, {
+      listModels: async () => [],
+      chat,
+      subscribeSettingsSaved: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    });
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const handler = vi.fn();
     registerSettingsChangeHandler(handler);
@@ -36,14 +47,14 @@ describe("settings change notification", () => {
         );
       },
     });
-    return { store, handler, unmount: view.unmount };
+    return { store, handler, reportSaved, listeners, unmount: view.unmount };
   }
 
   async function runChat(store: ReturnType<typeof createStore>) {
     store.set(upsertConversationAtom, makeConversation("conv-1"));
     dispatchToConversationOnStore(store, "conv-1", [
       "submitTurn",
-      { runId: "run-1", text: "use the dark scheme", kind: "chat-text", assistantText: "" },
+      { runId: "run-1", text: "switch to Russian", kind: "chat-text", assistantText: "" },
     ]);
     await getAssistantEngine().dispatch({
       type: "submit",
@@ -57,39 +68,37 @@ describe("settings change notification", () => {
     });
   }
 
-  it("passes the saved values once, for a recorded success that changed something", async () => {
-    const { store, handler, unmount } = mount(async (_profileId, request: ChatStreamRequest) => {
+  it("passes the saved values once per reported save, not again for the recorded tool result", async () => {
+    let reportSaved!: (changes: SettingsChange[]) => void;
+    const mounted = mount(async (_profileId, request: ChatStreamRequest) => {
       const onToolEvent = request.onToolEvent;
       if (!onToolEvent) throw new Error("expected onToolEvent");
-      const input = { changes: [{ field: "interface.scheme", value: "dark" }] };
-      onToolEvent({ kind: "toolCall", call: { id: "err", name: "change_settings", input } });
-      onToolEvent({ kind: "toolResult", callId: "err", error: "validation.settings-interface.scheme" });
-      onToolEvent({ kind: "toolCall", call: { id: "same", name: "change_settings", input } });
-      onToolEvent({ kind: "toolResult", callId: "same", output: { changes: [], message: "nothing was changed" } });
-      onToolEvent({ kind: "toolCall", call: { id: "ok", name: "change_settings", input } });
+      const changes: SettingsChange[] = [{ field: "interface.scheme", from: "light", to: "dark" }];
       onToolEvent({
-        kind: "toolResult",
-        callId: "ok",
-        output: { changes: [{ field: "interface.scheme", from: "light", to: "dark" }] },
+        kind: "toolCall",
+        call: { id: "ok", name: "change_settings", input: { changes: [{ field: "interface.scheme", value: "dark" }] } },
       });
+      reportSaved(changes);
+      onToolEvent({ kind: "toolResult", callId: "ok", output: { changes } });
     });
+    reportSaved = mounted.reportSaved;
 
-    await runChat(store);
+    await runChat(mounted.store);
 
-    expect(handler.mock.calls).toEqual([[[{ field: "interface.scheme", value: "dark" }]]]);
-    unmount();
+    expect(mounted.handler.mock.calls).toEqual([[[{ field: "interface.scheme", value: "dark" }]]]);
+    mounted.unmount();
   });
 
-  it("passes unknown values when the run is canceled while the change is still saving", async () => {
+  it("passes a language saved after the run was canceled", async () => {
     let markSaving!: () => void;
     const isSaving = new Promise<void>((resolve) => {
       markSaving = resolve;
     });
-    const { store, handler, unmount } = mount(async (_profileId, request: ChatStreamRequest, _onChunk, abortSignal) => {
-      const onToolEvent = request.onToolEvent;
-      if (!onToolEvent) throw new Error("expected onToolEvent");
-      const input = { changes: [{ field: "interface.scheme", value: "dark" }] };
-      onToolEvent({ kind: "toolCall", call: { id: "ok", name: "change_settings", input } });
+    const mounted = mount(async (_profileId, request: ChatStreamRequest, _onChunk, abortSignal) => {
+      request.onToolEvent?.({
+        kind: "toolCall",
+        call: { id: "ok", name: "change_settings", input: { changes: [{ field: "interface.language", value: "ru" }] } },
+      });
       markSaving();
       // The host save never sees the signal; only the stream does.
       await new Promise<never>((_resolve, reject) => {
@@ -98,15 +107,24 @@ describe("settings change notification", () => {
       return undefined;
     });
 
-    void runChat(store);
+    void runChat(mounted.store);
     await isSaving;
-    expect(handler).not.toHaveBeenCalled();
-
     await getAssistantEngine().dispatch({ type: "cancel", conversationId: "conv-1", runId: "run-1" });
+    expect(mounted.handler).not.toHaveBeenCalled();
 
-    await vi.waitFor(() => {
-      expect(handler.mock.calls).toEqual([[null]]);
-    });
+    // The save lands after the cancel ended the run.
+    mounted.reportSaved([{ field: "interface.language", from: "en", to: "ru" }]);
+
+    expect(mounted.handler.mock.calls).toEqual([[[{ field: "interface.language", value: "ru" }]]]);
+    mounted.unmount();
+  });
+
+  it("stops listening when the host unmounts", () => {
+    const { listeners, unmount } = mount(async () => undefined);
+    expect(listeners.size).toBe(1);
+
     unmount();
+
+    expect(listeners.size).toBe(0);
   });
 });

@@ -82,6 +82,8 @@ type AssistantToolDataSource = {
    * Rejects, writing nothing, when the content fails it.
    */
   setSettings: (name: SettingsChangeRow, content: Record<string, unknown>) => Promise<unknown>;
+  /** Called once a `change_settings` save lands, even after its run ended; the host's `subscribeSettingsSaved` reports it. */
+  onSettingsSaved: (changes: SettingsChange[]) => void;
 };
 
 /**
@@ -248,6 +250,7 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
       // WHY: as in add_deck, never start a write for a run the user canceled during the reads.
       abortSignal?.throwIfAborted();
       await saveSettingsRows(rows, next, data.setSettings);
+      data.onSettingsSaved(applied);
       return shapeChangeSettingsOutput(applied);
     }
     if (name === "get_lessons_today") {

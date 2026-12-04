@@ -46,13 +46,4 @@ describe("showSavedSettings", () => {
     expect(isStale(interfaceRow)).toBe(false);
     expect(store.get(schemeAtom)).toBe("light");
   });
-
-  it("refreshes both rows without touching an atom when the saved values are unknown", () => {
-    const { store, queryClient, isStale, learning, interfaceRow } = setup();
-
-    showSavedSettings(store, queryClient, null);
-
-    expect([isStale(learning), isStale(interfaceRow)]).toEqual([true, true]);
-    expect([store.get(langAtom), store.get(schemeAtom)]).toEqual(["en", "light"]);
-  });
 });

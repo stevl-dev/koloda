@@ -1,4 +1,4 @@
-import type { AIRuntime, AISecrets } from "@koloda/ai";
+import type { AIRuntime, AISecrets, SettingsChange } from "@koloda/ai";
 import { createAIGenerationClient, createAssistantToolExecutor, fetchModels, wrapAIError } from "@koloda/ai";
 import { DESKTOP_HELP_CORPUS } from "@koloda/ai/help/desktop";
 import { AppError } from "@koloda/app";
@@ -21,7 +21,7 @@ import {
 import { summarizeStatistics } from "@koloda/srs";
 import { getAIProfiles, loadAIProfileSecrets } from "./ai";
 
-function createWebToolExecutor(db: DB) {
+function createWebToolExecutor(db: DB, onSettingsSaved: (changes: SettingsChange[]) => void) {
   return createAssistantToolExecutor({
     getDecks: () => getDecks(db),
     getTemplates: () => getTemplates(db),
@@ -38,6 +38,7 @@ function createWebToolExecutor(db: DB) {
     help: DESKTOP_HELP_CORPUS,
     createDeck: (input) => addDeck(db, input),
     setSettings: (name, content) => setSettings(db, { name, content }),
+    onSettingsSaved,
   });
 }
 
@@ -52,7 +53,10 @@ async function loadWebFile(db: DB, attachmentId: string) {
 // INVARIANT: Web host adapter. Loads usable secrets from SQLite only at call
 // time inside this module — never expose them to shared React / React Query.
 export function createWebAIRuntime(db: DB): AIRuntime {
-  const webToolExecutor = createWebToolExecutor(db);
+  const settingsSavedListeners = new Set<(changes: SettingsChange[]) => void>();
+  const webToolExecutor = createWebToolExecutor(db, (changes) => {
+    for (const listener of settingsSavedListeners) listener(changes);
+  });
   // WHY: every SQLite statement persists through IndexedDB, so a storage write
   // failure (real quota exhaustion, e2e write-failure sim) fails the secrets
   // read too. Chat must survive that — keep the last successfully loaded
@@ -96,6 +100,10 @@ export function createWebAIRuntime(db: DB): AIRuntime {
           : request;
       const loadFile = (attachmentId: string) => loadWebFile(db, attachmentId);
       return client.chat({ ...requestWithExecutor, loadFile }, onChunk, abortSignal);
+    },
+    subscribeSettingsSaved: (listener) => {
+      settingsSavedListeners.add(listener);
+      return () => settingsSavedListeners.delete(listener);
     },
   };
 }

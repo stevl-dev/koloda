@@ -1,4 +1,12 @@
-import type { AIModel, AIProfile, AIRuntime, AssistantToolEvent, ChatStreamChunk, ChatStreamRequest } from "@koloda/ai";
+import type {
+  AIModel,
+  AIProfile,
+  AIRuntime,
+  AssistantToolEvent,
+  ChatStreamChunk,
+  ChatStreamRequest,
+  SettingsChange,
+} from "@koloda/ai";
 import { resetAssistantEngineForTests, setAIProfileStateStorage } from "@koloda/assistant-react/engine";
 import type { AIProfileStateStorage } from "@koloda/assistant-react/engine";
 import { aiRuntimeAtom } from "@koloda/core-react";
@@ -28,6 +36,8 @@ export type Chat = (
   onChunk: (chunk: ChatStreamChunk) => void,
   signal: AbortSignal,
   request: ChatStreamRequest,
+  /** Reports a settings save to the runtime's subscribers, as the host's tool executor does. */
+  reportSaved: (changes: SettingsChange[]) => void,
 ) => Promise<undefined>;
 
 function idOf(args: string): string {
@@ -135,14 +145,25 @@ export async function renderAssistant({
     ...facade,
   });
   const queue = [...chats];
+  const settingsSavedListeners = new Set<(changes: SettingsChange[]) => void>();
+  const reportSaved = (changes: SettingsChange[]) => {
+    for (const listener of settingsSavedListeners) listener(changes);
+  };
   const chat = jest.fn<ReturnType<AIRuntime["chat"]>, Parameters<AIRuntime["chat"]>>(
     (_profileId, request, onChunk, signal) => {
       const next = queue.shift();
       if (!next) throw new Error("no chat scripted");
-      return next(onChunk, signal, request);
+      return next(onChunk, signal, request, reportSaved);
     },
   );
-  store.set(aiRuntimeAtom, { listModels: async (profileId) => models[profileId] ?? [], chat });
+  store.set(aiRuntimeAtom, {
+    listModels: async (profileId) => models[profileId] ?? [],
+    chat,
+    subscribeSettingsSaved: (listener) => {
+      settingsSavedListeners.add(listener);
+      return () => settingsSavedListeners.delete(listener);
+    },
+  });
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <Providers>

@@ -79,8 +79,7 @@ A saved change shows at once in the open app, as the same change made on a setti
 It shows whether or not the chat is open.
 
 If the user cancels the run before the save starts, nothing is saved.
-A save already under way finishes, and the open app refreshes the settings from what was saved.
-A language saved that way is not applied to the open app.
+A save already under way finishes, and it shows at once in the open app as any other change does, language included.
 
 A changed learning setting reaches the user's other devices through sync like any other learning change.
 Interface settings stay on this device.

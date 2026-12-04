@@ -97,10 +97,10 @@ describe("ProposedCards", () => {
   });
 
   it("keeps Add disabled while the run can still propose more cards", async () => {
-    const stillProposing: Chat = (onChunk, signal, request) => {
+    const stillProposing: Chat = (onChunk, signal, request, reportSaved) => {
       request.onToolEvent?.({ kind: "toolCall", call: { id: "t1", name: "propose_cards", input: {} } });
       request.onToolEvent?.({ kind: "toolResult", callId: "t1", output: PROPOSAL });
-      return holding("")(onChunk, signal, request);
+      return holding("")(onChunk, signal, request, reportSaved);
     };
     await renderAssistant({
       chats: [stillProposing],

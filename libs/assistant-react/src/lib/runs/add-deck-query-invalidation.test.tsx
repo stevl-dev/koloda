@@ -12,7 +12,7 @@ import { getAssistantEngine } from "./assistant-engine-instance";
 import { useAssistantEngineHost } from "./use-assistant-engine-host";
 
 function createRuntime(chat: AIRuntime["chat"]): AIRuntime {
-  return { listModels: async () => [], chat };
+  return { listModels: async () => [], chat, subscribeSettingsSaved: () => () => {} };
 }
 
 describe("add_deck query invalidation", () => {

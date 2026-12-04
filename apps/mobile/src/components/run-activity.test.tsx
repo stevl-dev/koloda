@@ -38,9 +38,9 @@ describe("RunActivityList", () => {
   });
 
   it("hides the pending status while a call runs, and marks it canceled when the run is stopped", async () => {
-    const waitingOnTool: Chat = (onChunk, signal, request) => {
+    const waitingOnTool: Chat = (onChunk, signal, request, reportSaved) => {
       request.onToolEvent?.({ kind: "toolCall", call: { id: "t1", name: "list_decks", input: {} } });
-      return holding("")(onChunk, signal, request);
+      return holding("")(onChunk, signal, request, reportSaved);
     };
     await renderAssistant({ chats: [waitingOnTool], initialUrl: "/conversation/new" });
 

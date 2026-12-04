@@ -2,7 +2,7 @@ import type { AIRuntime, ChatStreamChunk, ChatStreamRequest, OnToolEvent, Stream
 import { AIError, isAIError } from "@koloda/ai";
 import { isAppError } from "@koloda/app";
 import type { AiStreamEvent } from "@koloda/native-ipc";
-import { AI_STREAM_CHANNEL } from "@koloda/native-ipc";
+import { AI_SETTINGS_SAVED_CHANNEL, AI_STREAM_CHANNEL } from "@koloda/native-ipc";
 import { invoke, subscribe } from "./electron";
 
 // WHY: `invoke` throws AppError whose `.message` is the code (details live on
@@ -149,5 +149,7 @@ export function createElectronAIRuntime(): AIRuntime {
       }
       return waiter.promise;
     },
+
+    subscribeSettingsSaved: (listener) => subscribe(AI_SETTINGS_SAVED_CHANNEL, ({ changes }) => listener(changes)),
   };
 }
