@@ -30,7 +30,11 @@ export function useDragState(keys: readonly string[]): DragState {
   useEffect(() => {
     activeIndex.value = -1;
     offset.value = 0;
-    layouts.value = layouts.value.slice(0, order.split("\n").length);
+    const count = order.split("\n").length;
+    layouts.modify((rows) => {
+      "worklet";
+      return rows.slice(0, count);
+    });
   }, [order, activeIndex, offset, layouts]);
 
   return useMemo(() => ({ activeIndex, offset, layouts }), [activeIndex, offset, layouts]);
@@ -89,9 +93,15 @@ export function DraggableRow({ index, drag, gap, onDrop, handle, children }: Dra
       style={[styles.row, animatedStyle]}
       onLayout={(event) => {
         const { y, height } = event.nativeEvent.layout;
-        const next = [...layouts.value];
-        next[index] = { y, height };
-        layouts.value = next;
+        // WHY: `modify` runs on the UI thread against its current array. A JS write reaches the UI thread later, and a
+        // JS read until then returns the old array, so copying `layouts.value` in JS let rows laid out in the same
+        // tick undo each other's entries, and a drag of the first row did not move it.
+        layouts.modify((rows) => {
+          "worklet";
+          const next = rows.slice();
+          next[index] = { y, height };
+          return next;
+        });
       }}
     >
       <GestureDetector gesture={pan}>{handle}</GestureDetector>

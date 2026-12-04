@@ -257,6 +257,7 @@ Run on each platform after a change to the app.
   Desktop loses the template after it syncs.
 - [ ] On a template's editor, press and hold a field's handle, then drag it below the next field: the other fields make
   room, and the field stays where it is dropped; the layout keeps its order. A layout row drags the same way.
+  Right after the editor opens, the first field drags as well as the others.
   A quick drag on a handle scrolls the screen and lifts nothing, and the screen does not scroll while a row is lifted.
   Both work on a template cards use. With TalkBack, a handle's actions move its row up and down.
   With Motion Off, the rows making room jump instead of sliding. Save keeps both orders, and desktop shows them after
@@ -517,3 +518,10 @@ What building and running the app showed:
   was installed then: a new build installed before the kill is gone, and the old native module fails on the new JS
   bindings (`uniffiEnsureInitialized`: "undefined is not a function").
   Reinstall after the emulator restarts.
+- 2026-12-04, Android emulator (API 36, x86_64, debug build), after `layouts` moved to `modify`: right after the
+  Default template's editor opened, the first field dragged below the second, the next field made room, and the drop
+  kept the new order; the field dragged back, and the first layout row dragged below the second.
+  The touches came from `adb shell input motionevent`.
+  Discard after the layout reorder put the rows back but swapped their selected operations on screen; the saved
+  template was unchanged on reopening.
+  Not diagnosed: each row is keyed by its field, but its `form.Field` is named by index (`content.layout[i].operation`).

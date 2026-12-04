@@ -123,16 +123,6 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/mobile-app.md`, question 6
   Deferred because: the job needs the Android SDK, NDK, and a JDK on the runner, and is a CI task of its own.
 
-- Handoff: reorder template fields and layout rows by drag reliably on mobile.
-  Evidence: on 2026-12-01 a hand drag on the emulator reordered the second field but not the first.
-  At `6e5ee806`, each row's `onLayout` in `apps/mobile/src/components/draggable-row.tsx` copies the shared `layouts`
-  array from JS and sets its own entry; a JS read returns the old array until the UI thread applies the write,
-  so rows laid out in the same tick overwrite each other.
-  `mobile-emulator-fixes` item 1 fixed the same pattern in the lesson card.
-  Kind: handoff
-  Source: `tasks/archive/mobile-emulator-fixes.md`, question 2
-  Deferred because: the human takes it later.
-
 - Handoff: remove the leave-lesson dialog's empty message area on mobile.
   Evidence: at `6e5ee806`, `apps/mobile/src/lesson/use-leave-confirmation.ts` passes no message to `Alert.alert`,
   and React Native's Android alert always sets one (`''`), so an empty area shows.
