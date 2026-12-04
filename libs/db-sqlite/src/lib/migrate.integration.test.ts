@@ -86,7 +86,8 @@ describe("getStatus", () => {
           await db.exec(sql);
           await db.run("INSERT INTO _migrations (name, checksum, created_at) VALUES (?, ?, 0)", [name, sha256(sql)]);
         }
-        expect(await dumpSchema(db)).not.toEqual(await dumpSchema(expected));
+        // WHY: names, not the schema, because the newest file may change only data.
+        expect(await getAppliedMigrationNames(db)).toEqual(series.slice(0, -1).map(({ name }) => name));
 
         expect(await getStatus(db)).toBe("ok");
 

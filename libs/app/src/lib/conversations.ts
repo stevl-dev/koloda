@@ -83,6 +83,7 @@ export function conversationHasTurns(state: unknown): boolean {
 // Desktop and mobile save `state` through `serde_json`, which sorts object keys, and run ids are v4 UUIDs,
 // so a reloaded conversation's key order is random. A tie goes to the later key.
 // `startedAt` is a Date in memory and an ISO string in a saved row; a missing or unparsable one counts as earliest.
+// `V21__conversation_unread_by_start.sql` is the SQL twin for saved rows.
 export function getLatestRunId(runs: Record<string, unknown>): string | undefined {
   let latestRunId: string | undefined;
   let latestStartedAt = -Infinity;

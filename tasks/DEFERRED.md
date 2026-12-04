@@ -141,19 +141,6 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/mobile-emulator-fixes.md`, question 1
   Deferred because: the human takes it later.
 
-## crates/koloda
-
-- Handoff: keep the order of a conversation's `runs` when desktop and mobile save it.
-  Evidence: at `727ff61a`, `crates/koloda/src/repo/conversations.rs` (`set_conversation`) stores
-  `input.state.to_string()` from a `serde_json::Value`, and nothing enables `serde_json`'s `preserve_order`
-  (`cargo tree -e features -i serde_json -p koloda`), so object keys are saved sorted.
-  Run ids are v4 UUIDs (`generateUUID`, `libs/app/src/lib/utility.ts`), so a saved row's last `runs` key is not its
-  latest run; `conversationIsUnread` and the `V20` backfill read that order, and restore may too.
-  New saves are unaffected: the save computes the summary from the in-memory state.
-  Kind: handoff
-  Source: `tasks/archive/conversation-list-summary.md`
-  Deferred because: found during the task and outside its scope; what restore reads from the run order needs checking.
-
 ## crates/koloda-server
 
 - Product decision, Later: 100 wrong pairing codes a minute, server-wide, lock pairing for every space.

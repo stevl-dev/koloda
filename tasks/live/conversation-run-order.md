@@ -90,12 +90,14 @@ Out:
   Commit: Find a conversation's latest run by start time, not key order
   Depends on: none
 
-- [ ] 2. Recompute `is_unread` for saved conversations
+- [x] 2. Recompute `is_unread` for saved conversations
   Goal: add `crates/koloda/src/migrations/V21__conversation_unread_by_start.sql`, which recomputes `is_unread`
   for every row by item 1's rule: the `runs` entry with the greatest `$.startedAt`, ties to the later `json_each`
   id, compared with `$.lastReadRunId`.
   Point `conversation-summary-backfill.integration.test.ts` at `V21`'s statement for `is_unread`
   (`has_turns` stays `V20`'s), and add rows whose keys are out of start order, a tie, and a missing `startedAt`.
+  `migrate.integration.test.ts` checked that a returning visitor's schema lacked the newest file;
+  a data-only file breaks that, so it checks the recorded names instead.
   Remove the `tasks/DEFERRED.md` entry under `## crates/koloda`, and its heading.
   Constraints: SQL both engines run (SQLite 3.44); do not edit `V20`; no schema change, so no inventory update.
   Done when: the backfill parity test passes, `cargo test -p koloda` passes, and `bun run check:docs` passes.
