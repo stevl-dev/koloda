@@ -87,13 +87,6 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/mobile-algorithms-templates.md`, question 2
   Deferred because: it needs an optimizer worker in the façade and progress that JS polls for.
 
-- Handoff: scroll the template editor while a dragged row nears the screen's top or bottom edge.
-  Evidence: at `0b61d6ac`, `apps/mobile/src/components/draggable-row.tsx` moves a row only within what the screen
-  shows; a longer move takes two drags with a scroll between them.
-  Kind: handoff
-  Source: `tasks/archive/mobile-algorithms-templates.md`
-  Deferred because: scrolling while the finger rests needs a frame loop, and templates have few fields.
-
 - Handoff: share the sync host calls and the database worker the mobile façade copied from the desktop addon.
   Evidence: at `33a15cf8`, `apps/mobile/README.md` (§Copies) lists the database worker and payload helpers in
   `apps/mobile/src-rust/src/lib.rs` and the sync host in `apps/mobile/src-rust/src/sync.rs`, copied from
@@ -155,20 +148,10 @@ Entries are grouped under one heading per package directory.
   codes a second keep previews and claims refused for all spaces, with no token.
   Kind: skipped
   Source: `tasks/archive/sync-correctness-security.md`, finding 9
-  Deferred because: `crates/koloda-sync-proto/PROTOCOL.md` §Pairing states the limit and accepts it.
+  Deferred because: `crates/koloda-sync-proto/PROTOCOL.md` §Pairing states the limit but not whether v1 accepts
+  the lockout; the human kept it open.
 
 ## crates/koloda-sync
-
-- Risk, Later: a bootstrap under a bounded tick restarts each tick, so a snapshot past one tick's budget never ends.
-  Evidence: at `1c0661bb`, `crates/koloda-sync-proto/PROTOCOL.md:1375-1377` states the limit;
-  the desktop host does not call `Engine::tick`.
-  At `98d0c69e`, the mobile host ticks in the background but skips while the space downloads
-  (`apps/mobile/src-rust/src/sync.rs`, `is_tick_due`), so the download runs only while the app is open.
-  The report gave R findings no severity.
-  Kind: skipped
-  Source: `tasks/archive/sync-audit-fixes.md`, finding R2
-  Deferred because: the mobile host avoids it by not ticking through a download (`tasks/archive/mobile-sync.md`,
-  question 5).
 
 - Handoff: no test forces an upload nudge to land between a fetch's `404` and its deferral.
   Evidence: at `1c0661bb`, the engine releases waiting fetches after a running cycle ends
@@ -178,32 +161,7 @@ Entries are grouped under one heading per package directory.
   Deferred because: forcing the order needs an engine hook after `note_upload` (`crates/koloda-sync/src/engine.rs`);
   the harness's `Fault::After` and request observer cannot, since socket messages are handled on their own task.
 
-- Improvement, Later: a pending credential is stored two ways.
-  Evidence: at `162eced7`, a claim or a creation keeps its nonce in `sync_enrolling`
-  (`crates/koloda/src/repo/sync/mod.rs:131-229`); a fork keeps it in `sync_state.fork_nonce`
-  (`crates/koloda/src/repo/sync/switch.rs:74-97`, `crates/koloda-sync/src/fork.rs`).
-  Both pair it with `sync.pending_token.<nonce>`.
-  The architecture review gave findings no classification or severity.
-  Kind: skipped
-  Source: `tasks/archive/sync-engine-architecture.md`, finding 3
-  Deferred because: no archived finding or fix commit traces to the difference, and the review proposed nothing.
-
-- Improvement, Later: `crates/koloda-sync/src/engine.rs` is the hot file.
-  Evidence: at `99e4fdf2`, it changed in 35 of 62 engine-source commits; 12 of those touched 6 or more engine files.
-  The architecture review gave findings no classification or severity.
-  Kind: skipped
-  Source: `tasks/archive/sync-engine-architecture.md`, finding 5
-  Deferred because: the review proposed nothing; the task took the cycle-ending and restore jobs out of it.
-
 ## crates/koloda-sync-proto
-
-- Improvement, Later: `PROTOCOL.md` moves with nearly every engine change.
-  Evidence: at `99e4fdf2`, 55 of 62 engine-source commits (89%) edit `crates/koloda-sync-proto/PROTOCOL.md`,
-  and 127 of the sync area's 187; the file has 2,050 lines at `162eced7`.
-  The architecture review gave findings no classification or severity.
-  Kind: skipped
-  Source: `tasks/archive/sync-engine-architecture.md`, finding 6
-  Deferred because: splitting the contract is a protocol-area question, outside the reviewed area.
 
 - Handoff: deletes cascade in one transaction; chunked `sync_delete_jobs` are a later optimization.
   Evidence: at `1c0661bb`, `crates/koloda-sync-proto/PROTOCOL.md:474`, `:528`, and `:1869` say chunked deletes may come
@@ -220,37 +178,6 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/media-audit.md`
   Deferred because: left for the mobile phase (`sync-transport` Out); `mobile-app` kept images always downloading.
-
-## libs/assistant-react
-
-- Improvement, Later: a run's terminal status enters the store from the UI or the shell, then again from the engine.
-  Evidence: at `467d8b36`, user cancel writes `cancelRun` and `markRead` itself
-  (`libs/assistant-react/src/lib/runs/use-assistant-session.ts:74-78`), and shutdown writes `interruptRun`
-  (`runs/use-assistant-engine-host.ts:20-21`); the engine then repeats it, and `transitionRun` ignores the repeat
-  (`state/conversation-run-lifecycle.ts:58`).
-  Retry eligibility is checked three times: `hasRetryableTurn` (`runs/use-run-orchestration.ts:63`),
-  an untyped read in `libs/assistant/src/lib/conversation-runtime.ts:279-281`, and `transitionRun`.
-  The architecture review gave findings no classification or severity.
-  Kind: skipped
-  Source: `tasks/archive/assistant-chat-runs-architecture.md`, finding F1
-  Deferred because: the duplicate writes are harmless; take it when a change to cancel or shutdown is planned.
-
-- Improvement, Later: outside the engine path, marking a conversation dirty is still a manual touch beside each change.
-  Evidence: at `467d8b36`, 39 lines in 8 non-test files of `libs/assistant-react/src` name a touch helper,
-  imports and definitions included; the restore path touches four times (`persistence/use-conversation-restore.ts`).
-  The architecture review gave findings no classification or severity.
-  Kind: skipped
-  Source: `tasks/archive/assistant-chat-runs-architecture.md`, finding F3
-  Deferred because: dirty derived from `conversationsAtom` identity was not taken (`agents/ASSISTANT-MAP.md`).
-
-- Improvement, Later: four `persistence/` files import from `runs/`, and the shell keeps four module slots.
-  Evidence: at `467d8b36`, `libs/assistant-react/src/lib/persistence/conversation-write-adapter.ts:3-5`,
-  `use-conversation-persistence.ts:3`, `use-conversation-restore.ts:6` and `use-conversation-save-host.ts:11-12`
-  import `runs/assistant-engine-instance.ts` or `runs/assistant-persistence-host.ts`.
-  The architecture review gave findings no classification or severity.
-  Kind: skipped
-  Source: `tasks/archive/assistant-chat-runs-architecture.md`, finding F4
-  Deferred because: the human kept the import direction and the module slots; the map now names the host's file.
 
 ## libs/db-sqlite
 
