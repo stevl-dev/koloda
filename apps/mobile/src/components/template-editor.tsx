@@ -168,7 +168,10 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
                   renderItem={(item, i) => {
                     const fieldNumber = i + 1;
                     return (
-                      <View style={[styles.row, { borderColor: colors.border }]}>
+                      // WHY: keyed by position. A row is keyed by its field and its form fields by index; a form
+                      // field renamed in place reads its value under the old name until the form changes again, so
+                      // Discard after a reorder showed another row's values. A new key mounts them under the new name.
+                      <View key={i} style={[styles.row, { borderColor: colors.border }]}>
                         <form.Field name={`content.fields[${i}].title`}>
                           {(field) => (
                             <TextInput
@@ -255,7 +258,8 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
                         fields.find((field) => field.id === item.field)?.title ||
                         _(msg`mobile.templates.untitled-field`);
                       return (
-                        <View style={[styles.row, { borderColor: colors.border }]}>
+                        // WHY: keyed by position, as each field's row above.
+                        <View key={i} style={[styles.row, { borderColor: colors.border }]}>
                           <form.Field name={`content.layout[${i}].operation`}>
                             {(field) => (
                               <ChoiceGroup

@@ -220,6 +220,21 @@ describe("TemplateEditor", () => {
       expect(values.content.layout.map(({ field }: { field: string }) => field)).toEqual([BACK, FRONT]);
     });
 
+    it("discards a reorder back to each row's saved values", async () => {
+      await renderEditor();
+
+      await screen.findByLabelText("Reorder field 1");
+      await move("Reorder field 1", "moveDown");
+      await move("Reorder layout row 1", "moveDown");
+      await fireEvent.press(screen.getByRole("button", { name: "Discard" }));
+
+      expect(screen.getByLabelText("Field 1 title").props.value).toBe("Front");
+      expect(choice("Field 1 type", "Markdown")).toBeSelected();
+      expect(choice("Field 2 type", "Text")).toBeSelected();
+      expect(choice("1. Front", "Display")).toBeSelected();
+      expect(choice("2. Back", "Reveal")).toBeSelected();
+    });
+
     it("offers no move up on the first row and no move down on the last", async () => {
       await renderEditor();
 

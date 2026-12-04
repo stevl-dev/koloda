@@ -524,4 +524,7 @@ What building and running the app showed:
   The touches came from `adb shell input motionevent`.
   Discard after the layout reorder put the rows back but swapped their selected operations on screen; the saved
   template was unchanged on reopening.
-  Not diagnosed: each row is keyed by its field, but its `form.Field` is named by index (`content.layout[i].operation`).
+  The cause: each row is keyed by its field and its `form.Field`s by index, and a `form.Field` renamed in place keeps
+  the value under its old name until the form changes again; field titles and types did the same.
+  Each row's form fields are now keyed by position, and the same reorder and Discard then showed each row's saved
+  operation.
