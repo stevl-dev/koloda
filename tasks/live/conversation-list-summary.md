@@ -135,7 +135,7 @@ Facts the items rely on, read at `95f88710`:
   Commit: Save the conversation summary with each conversation
   Depends on: 1
 
-- [ ] 3. Read the conversation list from its summary
+- [x] 3. Read the conversation list from its summary
   Goal: The list query on web, desktop, and mobile reads id, title, timestamps, and the summary columns from the
   covering index, and never `state`.
   - Rust: a `ConversationListItem` domain type (`id`, `title`, `created_at`, `updated_at`, `has_turns`,

@@ -31,7 +31,16 @@ export const PROFILE = {
 } as unknown as AIProfile;
 
 // WHY: the façade takes timestamps as epoch milliseconds and returns ISO strings, which the host revives into Dates.
-type Row = { id: string; title: string | null; state: unknown; createdAt: string; updatedAt?: string | null };
+type Row = {
+  id: string;
+  title: string | null;
+  state: unknown;
+  createdAt: string;
+  updatedAt?: string | null;
+  // The list's summary, stored as the save gives it; a seeded row without it lists as a read draft.
+  hasTurns?: boolean;
+  isUnread?: boolean;
+};
 export type Chat = (
   onChunk: (chunk: ChatStreamChunk) => void,
   signal: AbortSignal,
@@ -49,7 +58,21 @@ export function conversationRows(rows = new Map<string, Row>()) {
   return {
     rows,
     getConversation: jest.fn((args: string) => Promise.resolve(JSON.stringify(rows.get(idOf(args)) ?? null))),
-    getConversations: jest.fn(() => Promise.resolve(JSON.stringify([...rows.values()]))),
+    // As the Rust repo lists them: the stored summary, never `state`.
+    getConversations: jest.fn(() =>
+      Promise.resolve(
+        JSON.stringify(
+          [...rows.values()].map(({ id, title, createdAt, updatedAt, hasTurns, isUnread }) => ({
+            id,
+            title,
+            createdAt,
+            updatedAt: updatedAt ?? null,
+            hasTurns: hasTurns ?? false,
+            isUnread: isUnread ?? false,
+          })),
+        ),
+      ),
+    ),
     setConversation: jest.fn((data: string) => {
       const { updatedAt, ...saved } = JSON.parse(data) as Omit<Row, "createdAt" | "updatedAt"> & {
         createdAt?: string;

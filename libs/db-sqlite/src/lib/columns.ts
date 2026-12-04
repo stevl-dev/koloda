@@ -20,6 +20,11 @@ export const SETTINGS_SELECT = "id, name, content, created_at AS createdAt, upda
 
 export const CONVERSATION_SELECT = "id, title, state, created_at AS createdAt, updated_at AS updatedAt";
 
+// INVARIANT: only columns `conversations_list_idx` covers, so the list never reads a row's `state`.
+export const CONVERSATION_LIST_SQL = `SELECT id, title, created_at AS createdAt, updated_at AS updatedAt,
+  has_turns AS hasTurns, is_unread AS isUnread
+  FROM conversations ORDER BY updated_at DESC, created_at DESC`;
+
 export const TEMPLATE_LOCKED_SELECT = `EXISTS(
   SELECT 1 FROM cards c
   WHERE c.template_id = t.id

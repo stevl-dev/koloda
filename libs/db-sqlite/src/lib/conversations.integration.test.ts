@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TestDb } from "../test/test-helpers";
 import { createTestDb } from "../test/test-helpers";
+import { CONVERSATION_LIST_SQL } from "./columns";
 import { deleteConversation, getConversation, getConversations, setConversation } from "./conversations";
 
 describe("conversations repository integration", () => {
@@ -143,39 +144,6 @@ describe("conversations repository integration", () => {
   });
 
   // WHY: the hasTurns and isUnread rules are tested in @koloda/app; this proves the repo maps list rows through them.
-  it("lists items derived from stored state, without the state column", async () => {
-    const { db } = testDb;
-    const createdAt = new Date(1700000000000);
-    await setConversation(db, {
-      hasTurns: false,
-      isUnread: false,
-      id: "draft",
-      title: null,
-      state: { id: "draft", createdAt, messages: [], runs: {}, activeRunId: null, promptInput: "soon" },
-    });
-    await setConversation(db, {
-      hasTurns: false,
-      isUnread: false,
-      id: "with-turn",
-      title: "hello",
-      state: {
-        id: "with-turn",
-        createdAt,
-        messages: [{ id: "msg-1", role: "user", parts: [{ type: "text", text: "hello" }] }],
-        runs: { r1: { id: "r1", status: "success" } },
-        activeRunId: null,
-      },
-    });
-
-    const list = await getConversations(db);
-    const byId = Object.fromEntries(list.map((item) => [item.id, item]));
-
-    expect(byId.draft).toMatchObject({ hasTurns: false, isUnread: false });
-    expect(byId["with-turn"]).toMatchObject({ hasTurns: true, isUnread: true });
-    // INVARIANT: the list projection must not ship `state`.
-    expect(list.some((item) => "state" in item)).toBe(false);
-  });
-
   it("stores the summary it is given and replaces it on upsert", async () => {
     const { db } = testDb;
     // WHY: the state says neither, so stored values can only have come from the input.
@@ -188,6 +156,12 @@ describe("conversations repository integration", () => {
 
     expect(await save(true, false)).toEqual({ hasTurns: 1, isUnread: 0 });
     expect(await save(false, true)).toEqual({ hasTurns: 0, isUnread: 1 });
+  });
+
+  it("reads the list from the covering list index alone", async () => {
+    const plan = await testDb.db.all(`EXPLAIN QUERY PLAN ${CONVERSATION_LIST_SQL}`);
+
+    expect(plan.map((row) => row.detail)).toEqual(["SCAN conversations USING COVERING INDEX conversations_list_idx"]);
   });
 
   it("deletes a conversation", async () => {

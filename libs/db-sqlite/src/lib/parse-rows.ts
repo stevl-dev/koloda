@@ -13,7 +13,7 @@ import type { SqlRow, SqlValue } from "./db";
 // is JSON text, cards.state/reviews.state are integers whose NULL means "new" (0).
 const DATE_KEYS: ReadonlySet<string> = new Set(TIMESTAMP_FIELD_KEYS);
 const JSON_KEYS = new Set(["content", "state"]);
-const BOOL_KEYS = new Set(["isIgnored", "isLocked"]);
+const BOOL_KEYS = new Set(["isIgnored", "isLocked", "hasTurns", "isUnread"]);
 const ZERO_KEYS = new Set([
   "stability",
   "stabilityFast",

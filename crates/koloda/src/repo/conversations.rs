@@ -5,7 +5,7 @@ use rusqlite::{params, OptionalExtension};
 use crate::app::db::{parse_json_column, Database};
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::get_current_timestamp;
-use crate::domain::conversations::{Conversation, SetConversationInput};
+use crate::domain::conversations::{Conversation, ConversationListItem, SetConversationInput};
 
 fn get_conversation_row(row: &rusqlite::Row<'_>) -> Result<Conversation, rusqlite::Error> {
     let state_str: String = row.get(2)?;
@@ -39,18 +39,29 @@ pub fn get_conversation(db: &Database, id: &str) -> Result<Option<Conversation>,
     })
 }
 
-pub fn get_conversations(db: &Database) -> Result<Vec<Conversation>, AppError> {
+// INVARIANT: selects only columns `conversations_list_idx` covers, so the list never reads a row's `state`.
+// Public so a test can check the query plan of this exact statement.
+pub const LIST_CONVERSATIONS_SQL: &str = r#"
+    SELECT id, title, created_at, updated_at, has_turns, is_unread
+    FROM conversations
+    ORDER BY updated_at DESC, created_at DESC
+"#;
+
+pub fn get_conversations(db: &Database) -> Result<Vec<ConversationListItem>, AppError> {
     throw_known_error(error_codes::DB_GET, || {
         db.with_conn(|conn| {
-            let mut stmt = conn.prepare(
-                r#"
-                SELECT id, title, state, created_at, updated_at
-                FROM conversations
-                ORDER BY updated_at DESC, created_at DESC
-                "#,
-            )?;
+            let mut stmt = conn.prepare(LIST_CONVERSATIONS_SQL)?;
 
-            let rows = stmt.query_map([], get_conversation_row)?;
+            let rows = stmt.query_map([], |row| {
+                Ok(ConversationListItem {
+                    id: row.get(0)?,
+                    title: row.get(1)?,
+                    created_at: row.get(2)?,
+                    updated_at: row.get(3)?,
+                    has_turns: row.get(4)?,
+                    is_unread: row.get(5)?,
+                })
+            })?;
             let mut conversations = Vec::new();
             for row in rows {
                 conversations.push(row?);

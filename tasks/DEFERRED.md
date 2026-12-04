@@ -191,13 +191,3 @@ Entries are grouped under one heading per package directory.
   Deferred because: shared `.sql` files fit no read both hosts run (§Rejected designs of
   `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`), and a WASM `koloda` for web needs a new decision.
   Rule disagreements are covered by the shared rule cases.
-
-## Repository
-
-- Risk, Later: the conversation list query loads every conversation's full state on both hosts.
-  Evidence: at `1c0661bb`, web selects and parses `state` per row (`libs/db-sqlite/src/lib/conversations.ts:20-28`), and
-  desktop derives `hasTurns` in the renderer from every full row (`apps/electron-react/src/app/queries.ts:70`).
-  Kind: skipped
-  Source: `tasks/archive/assistant-conversation-list-audit.md`, finding 10
-  Deferred because: no cost is measured, and a summary column should cover `hasTurns` and `isUnread` at once, with a
-  schema change on both hosts (question 3).

@@ -13,7 +13,7 @@ use koloda::domain::cards::{
     AddCardsResponse, Card, CardCount, DeleteCardData, DeleteCardsData, GetCardsParams, InsertCardData,
     ResetCardProgressData, UpdateCardData,
 };
-use koloda::domain::conversations::{Conversation, SetConversationInput};
+use koloda::domain::conversations::{Conversation, ConversationListItem, SetConversationInput};
 use koloda::domain::decks::{Deck, DeleteDeckData, InsertDeckData, UpdateDeckData};
 use koloda::domain::lessons::{GetLessonDataParams, GetLessonsParams, LessonData, LessonResultData, LessonsResult};
 use koloda::domain::optimizer::ApplyAlgorithmOptimizationData;
@@ -177,7 +177,7 @@ host_commands! {
 
     get_conversation(IdArgs) -> Option<Conversation>, sync: false, Renderer,
         |db, p| repo::conversations::get_conversation(db, &p.id);
-    get_conversations(()) -> Vec<Conversation>, sync: false, Renderer,
+    get_conversations(()) -> Vec<ConversationListItem>, sync: false, Renderer,
         |db, ()| repo::conversations::get_conversations(db);
     set_conversation(SetConversationInput) -> Conversation, sync: false, Renderer,
         |db, input| repo::conversations::set_conversation(db, input);

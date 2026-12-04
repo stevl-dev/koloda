@@ -38,6 +38,23 @@ pub struct Conversation {
     pub updated_at: Option<i64>,
 }
 
+/// A conversation list row: the stored summary of `state`, never `state` itself (mirrors `ConversationListItem`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ConversationListItem {
+    pub id: String,
+    pub title: Option<String>,
+    #[serde(serialize_with = "serialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
+    pub created_at: i64,
+    #[serde(serialize_with = "serialize_optional_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
+    pub updated_at: Option<i64>,
+    pub has_turns: bool,
+    pub is_unread: bool,
+}
+
 #[derive(Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

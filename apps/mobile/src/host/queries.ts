@@ -1,5 +1,4 @@
 import type { AddAIProfileData, RemoveAIProfileData, UpdateAIProfileData } from "@koloda/ai";
-import { toConversationListItem } from "@koloda/app";
 import type { DeleteConversationData, SetConversationData } from "@koloda/app";
 import { queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
@@ -232,7 +231,7 @@ export function createMobileQueries(facade: KolodaFacade, cacheDir: string): Mob
     }),
     getConversationsQuery: () => ({
       queryKey: queryKeys.conversations.all(),
-      queryFn: async () => (await command(facade, "get_conversations", null)).map(toConversationListItem),
+      queryFn: () => command(facade, "get_conversations", null),
     }),
     setConversationMutation: () => ({
       mutationFn: (data: SetConversationData) => command(facade, "set_conversation", data),

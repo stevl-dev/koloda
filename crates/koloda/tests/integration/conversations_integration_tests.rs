@@ -382,7 +382,7 @@ fn delete_conversation_only_removes_targeted_row() {
     let ids: Vec<String> = repo::get_conversations(&db)
         .expect("query should succeed")
         .into_iter()
-        .map(|c: Conversation| c.id)
+        .map(|c| c.id)
         .collect();
 
     assert_eq!(ids.len(), 2);
@@ -455,4 +455,21 @@ fn set_conversation_stores_the_summary_it_is_given_and_replaces_it_on_upsert() {
 
     assert_eq!(save(true, false), (true, false), "insert stores the given summary");
     assert_eq!(save(false, true), (false, true), "upsert replaces it");
+}
+
+#[test]
+fn get_conversations_reads_only_the_covering_list_index() {
+    let db = test_db();
+    let plan: Vec<String> = db
+        .with_conn(|conn| {
+            let mut stmt = conn.prepare(&format!("EXPLAIN QUERY PLAN {}", repo::LIST_CONVERSATIONS_SQL))?;
+            let rows = stmt.query_map([], |row| row.get::<_, String>(3))?;
+            Ok(rows.collect::<Result<Vec<_>, _>>()?)
+        })
+        .expect("plan should read");
+
+    assert_eq!(
+        plan,
+        vec!["SCAN conversations USING COVERING INDEX conversations_list_idx".to_string()]
+    );
 }

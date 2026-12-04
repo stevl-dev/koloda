@@ -1,11 +1,6 @@
-import {
-  conversationListItemSchema,
-  conversationRowSchema,
-  throwKnownError,
-  toConversationListItem,
-} from "@koloda/app";
+import { conversationListItemSchema, conversationRowSchema, throwKnownError } from "@koloda/app";
 import type { DeleteConversationData, SetConversationData } from "@koloda/app";
-import { CONVERSATION_SELECT } from "./columns";
+import { CONVERSATION_LIST_SQL, CONVERSATION_SELECT } from "./columns";
 import type { DB } from "./db";
 import { parseRow, parseRowOrNull, parseRows } from "./parse-rows";
 import { nowMs } from "./sql";
@@ -19,11 +14,7 @@ export async function getConversation(db: DB, id: string) {
 
 export async function getConversations(db: DB) {
   return throwKnownError("db.get", async () => {
-    const result = await db.all(
-      `SELECT ${CONVERSATION_SELECT} FROM conversations ORDER BY updated_at DESC, created_at DESC`,
-    );
-    const rows = parseRows(conversationRowSchema, result);
-    return parseRows(conversationListItemSchema, rows.map(toConversationListItem));
+    return parseRows(conversationListItemSchema, await db.all(CONVERSATION_LIST_SQL));
   });
 }
 

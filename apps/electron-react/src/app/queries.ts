@@ -1,7 +1,6 @@
 import type { AddAIProfileData, RemoveAIProfileData, UpdateAIProfileData } from "@koloda/ai";
-import type { ConversationListItem, DeleteConversationData, SetConversationData } from "@koloda/app";
+import type { DeleteConversationData, SetConversationData } from "@koloda/app";
 import type { AllowedSettings, PatchSettingsData, SetSettingsData, SettingsName } from "@koloda/settings";
-import { toConversationListItem } from "@koloda/app";
 import { queryKeys } from "@koloda/core-react";
 import type { AppStatus, Queries } from "@koloda/core-react";
 import type {
@@ -68,11 +67,7 @@ export const queriesFn = (): Queries => ({
   }),
   getConversationsQuery: () => ({
     queryKey: queryKeys.conversations.all(),
-    queryFn: async (): Promise<ConversationListItem[]> => {
-      // INVARIANT: hasTurns is derived here from opaque `state`. Do not parse state in Rust.
-      const rows = await invoke("get_conversations", null);
-      return rows.map(toConversationListItem);
-    },
+    queryFn: () => invoke("get_conversations", null),
   }),
   setConversationMutation: () => ({
     mutationFn: (data: SetConversationData) => invoke("set_conversation", data),

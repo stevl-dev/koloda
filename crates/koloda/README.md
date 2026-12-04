@@ -9,10 +9,8 @@ Not an npm package — consumed by Electron (NAPI) command layer.
 Consumed by `apps/electron`.
 TS apps reach its repos through the data commands of `crates/koloda-host` (`docs/decisions/HOST-COMMANDS.md`).
 Mirrors `@koloda/srs` + `@koloda/app` domain types and the repo surface of `@koloda/db-sqlite`.
-Deliberate divergence: `get_conversations` returns full rows including opaque `state`
-where `@koloda/db-sqlite` returns trimmed list items — `hasTurns` derives from `state` in TS only
-(`libs/app` invariant),
-so each sidebar query ships every state over NAPI+IPC to the renderer.
+`get_conversations` returns list items from the `has_turns` and `is_unread` columns, as `@koloda/db-sqlite` does.
+TS computes both from `state` on each save (`libs/app` invariant); Rust stores them as given and never reads `state`.
 Rust is the source of truth for the AI provider enum and secrets redaction; `@koloda/ai` mirrors those.
 
 ## Architectural Map
