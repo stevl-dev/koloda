@@ -319,6 +319,8 @@ The mobile app runs lessons with fewer choices than the desktop and web apps.
 - There are no lesson hotkeys.
 - The back button, the back gesture, and the screen's back control close the lesson, as the dialog close control
   does (§Phases).
+- The confirmation (§Early Termination) is only its two choices, "Continue studying" and "End session".
+  "End session" does what "Close" does.
 
 A revealed card is graded with the buttons or with a swipe:
 

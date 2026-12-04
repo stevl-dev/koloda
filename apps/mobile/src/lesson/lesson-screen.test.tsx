@@ -7,7 +7,7 @@ import { router, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
-import { Alert, Text } from "react-native";
+import { Text, TurboModuleRegistry } from "react-native";
 import LessonRoute from "../app/lesson";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
@@ -210,48 +210,78 @@ describe("LessonScreen", () => {
 describe("Leaving a lesson", () => {
   afterEach(() => jest.restoreAllMocks());
 
+  // Android's dialog module, with the constants React Native's own module has.
+  const DIALOG_CONSTANTS = {
+    buttonClicked: "buttonClicked",
+    dismissed: "dismissed",
+    buttonPositive: -1,
+    buttonNegative: -2,
+  };
+
   async function openLesson() {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const showAlert = jest.fn();
+    const getEnforcing = TurboModuleRegistry.getEnforcing;
+    jest
+      .spyOn(TurboModuleRegistry, "getEnforcing")
+      .mockImplementation((name: string) =>
+        name === "DialogManagerAndroid"
+          ? ({ getConstants: () => DIALOG_CONSTANTS, showAlert } as never)
+          : getEnforcing(name),
+      );
     const result = await renderRouter(
       { _layout: () => <Stack />, index: () => <Text>Lessons</Text>, lesson: LessonRoute },
       { initialUrl: "/", wrapper: providers({ submitLessonResult: () => Promise.resolve() }) },
     );
     await act(() => router.push(`/lesson?type=total&deckId=${DECK}`));
-    return { ...result, alert };
+    return { ...result, showAlert };
   }
 
-  function answer(alert: jest.SpyInstance, choice: "Continue studying" | "Close") {
-    const buttons: { text: string; onPress: () => void }[] = alert.mock.lastCall[2];
-    return act(() => buttons.find(({ text }) => text === choice)!.onPress());
+  function answer(showAlert: jest.Mock, choice: "Continue studying" | "End session" | "dismiss") {
+    const [config, , onAction] = showAlert.mock.lastCall;
+    if (choice === "dismiss") return act(() => onAction(DIALOG_CONSTANTS.dismissed));
+    const buttonKey =
+      config.buttonPositive === choice ? DIALOG_CONSTANTS.buttonPositive : DIALOG_CONSTANTS.buttonNegative;
+    return act(() => onAction(DIALOG_CONSTANTS.buttonClicked, buttonKey));
   }
 
-  it("asks mid-study, keeps the card on Continue studying, and leaves on Close", async () => {
-    const { alert, getPathname } = await openLesson();
+  it("asks mid-study with only its two buttons, keeps the card on Continue studying, and leaves on End session", async () => {
+    const { showAlert, getPathname } = await openLesson();
     await fireEvent.press(await screen.findByText("Start"));
     expect(await screen.findByText("uno")).toBeTruthy();
 
     await act(() => router.back());
-    expect(alert).toHaveBeenCalledTimes(1);
+    expect(showAlert).toHaveBeenCalledTimes(1);
+    // WHY: no title and no message, so Android draws no empty block above the buttons.
+    expect(showAlert.mock.lastCall[0]).toEqual({
+      buttonNegative: "Continue studying",
+      buttonPositive: "End session",
+      cancelable: true,
+    });
     expect(getPathname()).toBe("/lesson");
 
     // The card stays as it was and can still be revealed.
-    await answer(alert, "Continue studying");
+    await answer(showAlert, "Continue studying");
     expect(screen.getByText("uno")).toBeTruthy();
     await fireEvent.press(screen.getByText("Continue"));
     expect(screen.getByText("answer uno")).toBeTruthy();
 
     await act(() => router.back());
-    expect(alert).toHaveBeenCalledTimes(2);
-    await answer(alert, "Close");
+    await answer(showAlert, "dismiss");
+    expect(getPathname()).toBe("/lesson");
+    expect(screen.getByText("answer uno")).toBeTruthy();
+
+    await act(() => router.back());
+    expect(showAlert).toHaveBeenCalledTimes(3);
+    await answer(showAlert, "End session");
     expect(getPathname()).toBe("/");
   });
 
   it("leaves the init screen without asking", async () => {
-    const { alert, getPathname } = await openLesson();
+    const { showAlert, getPathname } = await openLesson();
     expect(await screen.findByText("Start")).toBeTruthy();
 
     await act(() => router.back());
-    expect(alert).not.toHaveBeenCalled();
+    expect(showAlert).not.toHaveBeenCalled();
     expect(getPathname()).toBe("/");
   });
 });

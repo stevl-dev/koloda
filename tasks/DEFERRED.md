@@ -25,6 +25,8 @@ Entries are grouped under one heading per package directory.
   Evidence: at `abb4c255`, `apps/mobile/app.json` lists Android only, and no Swift vault registers on iOS.
   It also answers whether uniffi-bindgen-react-native's async calls work on iOS.
   At `98d0c69e`, background sync registers through `expo-background-task`, which needs BGTaskScheduler set up on iOS.
+  After `7b1e4398`, the leave-lesson dialog calls Android's dialog module directly
+  (`apps/mobile/src/lesson/use-leave-confirmation.ts`), so iOS needs a dialog of its own there.
   Kind: handoff
   Source: `tasks/archive/mobile-spike.md`, question 10
   Deferred because: no Mac with Xcode was available.
@@ -122,14 +124,6 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`, question 6
   Deferred because: the job needs the Android SDK, NDK, and a JDK on the runner, and is a CI task of its own.
-
-- Handoff: remove the leave-lesson dialog's empty message area on mobile.
-  Evidence: at `6e5ee806`, `apps/mobile/src/lesson/use-leave-confirmation.ts` passes no message to `Alert.alert`,
-  and React Native's Android alert always sets one (`''`), so an empty area shows.
-  Desktop's dialog has no title or message, only "Continue studying" and "Close".
-  Kind: handoff
-  Source: `tasks/archive/mobile-emulator-fixes.md`, question 1
-  Deferred because: the human takes it later.
 
 ## crates/koloda-server
 

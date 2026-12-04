@@ -157,7 +157,8 @@ Run on each platform after a change to the app.
   A short card that fits the screen grades all four once revealed, up included.
   Each grade button shows its arrow, and a drag shows the grade it would give on the card.
 - [ ] Mid-lesson, the back button, the back gesture, and the header's back control each ask before ending it.
-  "Continue studying" keeps the card as it was, and "Close" returns to the Lessons tab.
+  The dialog shows only "Continue studying" and "End session", with no empty space above them.
+  "Continue studying" keeps the card as it was, and "End session" returns to the Lessons tab.
   On the init screen and the done screen, back leaves at once.
 - [ ] Reveal a card too long for the screen; scrolling it up and down grades nothing.
   At its top a swipe down grades Hard, and at its bottom a swipe up grades Easy.

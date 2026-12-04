@@ -643,16 +643,12 @@ msgid "mobile.lesson.init.start"
 msgstr "Начать"
 
 #: src/lesson/use-leave-confirmation.ts
-msgid "mobile.lesson.leave.close"
-msgstr "Закрыть"
-
-#: src/lesson/use-leave-confirmation.ts
 msgid "mobile.lesson.leave.continue"
 msgstr "Продолжить изучение"
 
 #: src/lesson/use-leave-confirmation.ts
-msgid "mobile.lesson.leave.title"
-msgstr "Завершить урок?"
+msgid "mobile.lesson.leave.end"
+msgstr "Завершить сессию"
 
 #: src/lesson/lesson-screen.tsx
 msgid "mobile.lesson.load-failed"
