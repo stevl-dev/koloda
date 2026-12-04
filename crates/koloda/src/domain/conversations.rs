@@ -52,4 +52,8 @@ pub struct SetConversationInput {
     #[serde(default, deserialize_with = "deserialize_optional_timestamp")]
     #[cfg_attr(feature = "ts", ts(type = "Date | null", optional = nullable))]
     pub updated_at: Option<i64>,
+    // INVARIANT: the list's summary of `state`, computed by TS (`conversationHasTurns`, `conversationIsUnread`);
+    // stored as given, never derived here.
+    pub has_turns: bool,
+    pub is_unread: bool,
 }

@@ -122,6 +122,8 @@ describe("conversation attachments repository integration", () => {
 
     // The refs sit in two places of one state, and a card-style ref does not count.
     await setConversation(db, {
+      hasTurns: false,
+      isUnread: false,
       id: "conversation-1",
       state: {
         messages: [{ parts: [{ type: "file", url: `conversation-attachment:${named.id}` }] }],

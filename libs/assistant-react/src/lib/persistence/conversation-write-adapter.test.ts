@@ -8,7 +8,7 @@ import {
   registerAssistantPersistenceWriteAdapter,
   resetAssistantEngineForTests,
 } from "../runs/assistant-persistence-host";
-import { makeConversation } from "../state/assistant-conversation.fixtures";
+import { makeConversation, makeRun, messagePair } from "../state/assistant-conversation.fixtures";
 import {
   conversationsAtom,
   currentConversationIdAtom,
@@ -63,6 +63,41 @@ describe("buildWriteConversation", () => {
     expect(payload.title).toBe("hello world");
     expect(payload.updatedAt?.getTime()).toBe(createdAt.getTime());
     expect(store.get(conversationsAtom)["draft-1"]).toBeDefined();
+  });
+
+  it("saves the list summary of the state it writes", async () => {
+    const store = createStore();
+    store.set(upsertConversationAtom, makeConversation("draft", { messages: [] }));
+    for (const [id, lastReadRunId] of [
+      ["read", "run-1"],
+      ["unread", null],
+    ] as const) {
+      store.set(
+        upsertConversationAtom,
+        makeConversation(id, {
+          messages: messagePair("run-1", "hi", "hello"),
+          runs: { "run-1": makeRun("run-1", "success") },
+          lastReadRunId,
+        }),
+      );
+    }
+    const setConversationFn = vi.fn(async (data: SetConversationData) => makeRow(data));
+    const write = buildWriteConversation({
+      store,
+      setConversationFn,
+      setSaveStatus: vi.fn(),
+      setQueryConversation: vi.fn(),
+      updateConversationsList: vi.fn(),
+      isTombstoned: () => false,
+    });
+
+    for (const id of ["draft", "read", "unread"]) await write(id);
+
+    expect(setConversationFn.mock.calls.map(([{ id, hasTurns, isUnread }]) => ({ id, hasTurns, isUnread }))).toEqual([
+      { id: "draft", hasTurns: false, isUnread: false },
+      { id: "read", hasTurns: true, isUnread: false },
+      { id: "unread", hasTurns: true, isUnread: true },
+    ]);
   });
 
   it("writes a wiped prompt as a null title and does not skip the row", async () => {

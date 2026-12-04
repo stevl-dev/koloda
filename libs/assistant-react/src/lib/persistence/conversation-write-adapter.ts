@@ -1,4 +1,5 @@
 import { computeConversationTitle } from "@koloda/ai";
+import { conversationHasTurns, conversationIsUnread } from "@koloda/app";
 import type { Conversation, SetConversationData } from "@koloda/app";
 import { ensureAssistantEngine } from "../runs/assistant-engine-instance";
 import { ensureAssistantPersistenceHost } from "../runs/assistant-persistence-host";
@@ -60,6 +61,8 @@ export function buildWriteConversation({
       state: structuredClone(persistState),
       title,
       updatedAt: persistState.updatedAt,
+      hasTurns: conversationHasTurns(persistState),
+      isUnread: conversationIsUnread(persistState),
     };
 
     // WHY: re-check after cloning — a delete can land between snapshot and write.

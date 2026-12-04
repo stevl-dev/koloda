@@ -76,12 +76,14 @@ pub fn set_conversation(db: &Database, input: SetConversationInput) -> Result<Co
             // hazard in db-sqlite `conversations.integration.test.ts`.
             conn.execute(
                 r#"
-                INSERT INTO conversations (id, title, state, created_at, updated_at)
-                VALUES (?1, ?2, ?3, ?4, COALESCE(?5, ?6))
+                INSERT INTO conversations (id, title, state, created_at, updated_at, has_turns, is_unread)
+                VALUES (?1, ?2, ?3, ?4, COALESCE(?5, ?6), ?7, ?8)
                 ON CONFLICT(id) DO UPDATE SET
                     title = excluded.title,
                     state = excluded.state,
-                    updated_at = COALESCE(?5, ?6)
+                    updated_at = COALESCE(?5, ?6),
+                    has_turns = excluded.has_turns,
+                    is_unread = excluded.is_unread
                 "#,
                 params![
                     input.id,
@@ -90,6 +92,8 @@ pub fn set_conversation(db: &Database, input: SetConversationInput) -> Result<Co
                     now,
                     input.updated_at,
                     now,
+                    input.has_turns,
+                    input.is_unread,
                 ],
             )?;
             Ok(())

@@ -1347,14 +1347,15 @@ async fn a_conversation_saves_lists_reads_and_deletes() {
     mobile
         .dispatch(
             "set_conversation".into(),
-            json!({ "id": id, "title": "Hello", "state": state }).to_string(),
+            json!({ "id": id, "title": "Hello", "state": state, "hasTurns": true, "isUnread": false }).to_string(),
         )
         .await
         .expect("set");
     mobile
         .dispatch(
             "set_conversation".into(),
-            json!({ "id": id, "title": "Hello again", "state": state }).to_string(),
+            json!({ "id": id, "title": "Hello again", "state": state, "hasTurns": true, "isUnread": false })
+                .to_string(),
         )
         .await
         .expect("set again");

@@ -33,8 +33,19 @@ describe("conversations repository integration", () => {
       runs: { "run-1": { ...state.runs["run-1"], startedAt: startedAt.toISOString() } },
     };
 
-    const saved = await setConversation(db, { id: "conv-1", state, title: "My title" });
-    await setConversation(db, { id: "conv-untitled", state: { ...state, id: "conv-untitled" } });
+    const saved = await setConversation(db, {
+      hasTurns: false,
+      isUnread: false,
+      id: "conv-1",
+      state,
+      title: "My title",
+    });
+    await setConversation(db, {
+      hasTurns: false,
+      isUnread: false,
+      id: "conv-untitled",
+      state: { ...state, id: "conv-untitled" },
+    });
     const loaded = await getConversation(db, "conv-1");
     const untitled = await getConversation(db, "conv-untitled");
     const list = await getConversations(db);
@@ -57,8 +68,8 @@ describe("conversations repository integration", () => {
       messages: [{ id: "msg-1", role: "user", parts: [{ type: "text", text: "hi" }] }],
     };
 
-    await setConversation(db, { id: "conv-1", state, title: "Old title" });
-    await setConversation(db, { id: "conv-1", state: nextState, title: "New title" });
+    await setConversation(db, { hasTurns: false, isUnread: false, id: "conv-1", state, title: "Old title" });
+    await setConversation(db, { hasTurns: false, isUnread: false, id: "conv-1", state: nextState, title: "New title" });
     const loaded = await getConversation(db, "conv-1");
 
     expect(loaded).toMatchObject({
@@ -80,14 +91,14 @@ describe("conversations repository integration", () => {
     };
     const pinned = new Date(1650000000000);
 
-    await setConversation(db, { id, state, updatedAt: pinned });
+    await setConversation(db, { hasTurns: false, isUnread: false, id, state, updatedAt: pinned });
     const reloaded = await getConversation(db, id);
     expect(reloaded!.updatedAt).toEqual(pinned);
 
     // A follow-up save that explicitly passes the same timestamp must not
     // advance it. This guards against model/profile/parameter changes silently
     // bumping the sidebar order.
-    const after = await setConversation(db, { id, state, updatedAt: pinned });
+    const after = await setConversation(db, { hasTurns: false, isUnread: false, id, state, updatedAt: pinned });
     expect(after.updatedAt).toEqual(pinned);
   });
 
@@ -105,7 +116,7 @@ describe("conversations repository integration", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(1_750_000_000_000);
 
-    const saved = await setConversation(db, { id, state });
+    const saved = await setConversation(db, { hasTurns: false, isUnread: false, id, state });
 
     expect(saved.updatedAt).toEqual(new Date(1_750_000_000_000));
   });
@@ -123,9 +134,9 @@ describe("conversations repository integration", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
 
     vi.setSystemTime(1_000);
-    await setConversation(db, { id: "conv-created", state });
+    await setConversation(db, { hasTurns: false, isUnread: false, id: "conv-created", state });
     vi.setSystemTime(2_000);
-    const updated = await setConversation(db, { id: "conv-created", state });
+    const updated = await setConversation(db, { hasTurns: false, isUnread: false, id: "conv-created", state });
 
     expect(updated.createdAt).toEqual(new Date(1_000));
     expect(updated.updatedAt).toEqual(new Date(2_000));
@@ -136,11 +147,15 @@ describe("conversations repository integration", () => {
     const { db } = testDb;
     const createdAt = new Date(1700000000000);
     await setConversation(db, {
+      hasTurns: false,
+      isUnread: false,
       id: "draft",
       title: null,
       state: { id: "draft", createdAt, messages: [], runs: {}, activeRunId: null, promptInput: "soon" },
     });
     await setConversation(db, {
+      hasTurns: false,
+      isUnread: false,
       id: "with-turn",
       title: "hello",
       state: {
@@ -161,11 +176,25 @@ describe("conversations repository integration", () => {
     expect(list.some((item) => "state" in item)).toBe(false);
   });
 
+  it("stores the summary it is given and replaces it on upsert", async () => {
+    const { db } = testDb;
+    // WHY: the state says neither, so stored values can only have come from the input.
+    const save = async (hasTurns: boolean, isUnread: boolean) => {
+      await setConversation(db, { id: "conv-summary", state: {}, hasTurns, isUnread });
+      return db.get("SELECT has_turns AS hasTurns, is_unread AS isUnread FROM conversations WHERE id = ?", [
+        "conv-summary",
+      ]);
+    };
+
+    expect(await save(true, false)).toEqual({ hasTurns: 1, isUnread: 0 });
+    expect(await save(false, true)).toEqual({ hasTurns: 0, isUnread: 1 });
+  });
+
   it("deletes a conversation", async () => {
     const { db } = testDb;
     const state = { id: "conv-1", createdAt: new Date(1700000000000), messages: [], runs: {}, activeRunId: null };
-    await setConversation(db, { id: "conv-1", state });
-    await setConversation(db, { id: "conv-2", state: { ...state, id: "conv-2" } });
+    await setConversation(db, { hasTurns: false, isUnread: false, id: "conv-1", state });
+    await setConversation(db, { hasTurns: false, isUnread: false, id: "conv-2", state: { ...state, id: "conv-2" } });
 
     await deleteConversation(db, { id: "conv-1" });
 

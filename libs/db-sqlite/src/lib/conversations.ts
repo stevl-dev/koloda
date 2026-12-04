@@ -27,19 +27,24 @@ export async function getConversations(db: DB) {
   });
 }
 
-export async function setConversation(db: DB, { id, state, title, updatedAt }: SetConversationData) {
+export async function setConversation(
+  db: DB,
+  { id, state, title, updatedAt, hasTurns, isUnread }: SetConversationData,
+) {
   return throwKnownError("db.update", async () => {
     const now = nowMs();
     const nextUpdatedAt = updatedAt ? updatedAt.getTime() : now;
 
     await db.run(
-      `INSERT INTO conversations (id, title, state, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO conversations (id, title, state, created_at, updated_at, has_turns, is_unread)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          title = excluded.title,
          state = excluded.state,
-         updated_at = excluded.updated_at`,
-      [id, title ?? null, JSON.stringify(state), now, nextUpdatedAt],
+         updated_at = excluded.updated_at,
+         has_turns = excluded.has_turns,
+         is_unread = excluded.is_unread`,
+      [id, title ?? null, JSON.stringify(state), now, nextUpdatedAt, hasTurns ? 1 : 0, isUnread ? 1 : 0],
     );
 
     const result = await getConversation(db, id);

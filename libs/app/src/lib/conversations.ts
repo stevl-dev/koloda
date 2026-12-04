@@ -36,6 +36,10 @@ export type SetConversationData = {
   state: unknown;
   title?: string | null;
   updatedAt?: Date | null;
+  // INVARIANT: the list's summary of `state`, from `conversationHasTurns` and `conversationIsUnread`.
+  // The repos store it as given; the list reads it instead of every state.
+  hasTurns: boolean;
+  isUnread: boolean;
 };
 
 export type DeleteConversationData = Pick<Conversation, "id">;

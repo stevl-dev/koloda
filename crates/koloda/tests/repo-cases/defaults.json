@@ -28,7 +28,9 @@
     "title": "Deck"
   },
   "conversation": {
-    "state": {}
+    "state": {},
+    "hasTurns": false,
+    "isUnread": false
   },
   "card": {
     "content": {

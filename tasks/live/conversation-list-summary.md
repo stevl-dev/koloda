@@ -118,7 +118,7 @@ Facts the items rely on, read at `95f88710`:
   Commit: Add conversation summary columns and a covering list index
   Depends on: none
 
-- [ ] 2. Write the conversation summary on every save
+- [x] 2. Write the conversation summary on every save
   Goal: Each conversation save stores `has_turns` and `is_unread` as the TS rules compute them.
   - `SetConversationData` and `SetConversationInput` gain required `hasTurns` and `isUnread`
     (`has_turns`, `is_unread` in Rust, serialized camelCase as the struct's other fields are).
@@ -130,7 +130,8 @@ Facts the items rely on, read at `95f88710`:
     `crates/koloda/tests/repo-cases/defaults.json`, the design-system queries, and tests.
   Constraints: the list still reads `state`; no read changes.
   Done when: a write-adapter test shows a save stores the summary of the state it saves (a draft, a read run,
-  an unread run); a repo case on both hosts shows a saved summary round-trips; `bun run check:push` passes.
+  an unread run); an integration test on each repo shows the insert stores the given summary and the upsert
+  replaces it (a repo case cannot read it back until item 3's list does); `bun run check:push` passes.
   Commit: Save the conversation summary with each conversation
   Depends on: 1
 

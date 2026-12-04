@@ -162,6 +162,8 @@ pub fn add_conversation(db: &Database, id: &str, state: serde_json::Value) -> St
             state,
             title: None,
             updated_at: None,
+            has_turns: false,
+            is_unread: false,
         },
     )
     .expect("conversation should be created");

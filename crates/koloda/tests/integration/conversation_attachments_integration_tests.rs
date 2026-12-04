@@ -172,6 +172,8 @@ fn sweep_removes_only_old_images_no_conversation_names() {
             }),
             title: None,
             updated_at: None,
+            has_turns: false,
+            is_unread: false,
         },
     )
     .expect("conversation should be saved");

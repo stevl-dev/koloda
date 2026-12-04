@@ -17,6 +17,8 @@ fn set(
             state,
             title: None,
             updated_at: None,
+            has_turns: false,
+            is_unread: false,
         },
     )
 }
@@ -85,6 +87,8 @@ fn set_conversation_upserts_existing_row_and_advances_updated_at() {
             state: json!({"version": 2}),
             title: None,
             updated_at: None,
+            has_turns: false,
+            is_unread: false,
         },
     )
     .expect("upsert should succeed");
@@ -133,6 +137,8 @@ fn set_conversation_with_explicit_updated_at_preserves_timestamp() {
             state: json!({"v": 1}),
             title: None,
             updated_at: Some(provided),
+            has_turns: false,
+            is_unread: false,
         },
     )
     .expect("insert with explicit updated_at should succeed");
@@ -168,6 +174,8 @@ fn set_conversation_insert_with_explicit_updated_at_sorts_to_top() {
             state: json!({}),
             title: None,
             updated_at: Some(1_700_000_000_000),
+            has_turns: false,
+            is_unread: false,
         },
     )
     .expect("older insert should succeed");
@@ -182,6 +190,8 @@ fn set_conversation_insert_with_explicit_updated_at_sorts_to_top() {
             state: json!({"messages": ["hi"]}),
             title: Some("hi".to_string()),
             updated_at: Some(newer_stamp),
+            has_turns: false,
+            is_unread: false,
         },
     )
     .expect("brand-new insert should succeed");
@@ -236,6 +246,8 @@ fn set_conversation_persists_explicit_title() {
             state: json!({"messages": []}),
             title: Some("My conversation".to_string()),
             updated_at: None,
+            has_turns: false,
+            is_unread: false,
         },
     )
     .expect("set should succeed");
@@ -267,6 +279,8 @@ fn set_conversation_upsert_replaces_title() {
             state: json!({"v": 1}),
             title: Some("Old title".to_string()),
             updated_at: None,
+            has_turns: false,
+            is_unread: false,
         },
     )
     .expect("initial insert should succeed");
@@ -278,6 +292,8 @@ fn set_conversation_upsert_replaces_title() {
             state: json!({"v": 2}),
             title: Some("New title".to_string()),
             updated_at: None,
+            has_turns: false,
+            is_unread: false,
         },
     )
     .expect("upsert should succeed");
@@ -297,6 +313,8 @@ fn set_conversation_upsert_can_clear_title_with_null() {
             state: json!({}),
             title: Some("Has title".to_string()),
             updated_at: None,
+            has_turns: false,
+            is_unread: false,
         },
     )
     .expect("initial insert should succeed");
@@ -308,6 +326,8 @@ fn set_conversation_upsert_can_clear_title_with_null() {
             state: json!({}),
             title: None,
             updated_at: None,
+            has_turns: false,
+            is_unread: false,
         },
     )
     .expect("upsert should succeed");
@@ -404,4 +424,35 @@ fn unconditional_upsert_recreates_row_after_delete() {
         repo::get_conversation(&db, id).expect("query should succeed").is_some(),
         "unconditional upsert recreates the row"
     );
+}
+
+#[test]
+fn set_conversation_stores_the_summary_it_is_given_and_replaces_it_on_upsert() {
+    let db = test_db();
+    let save = |has_turns: bool, is_unread: bool| {
+        repo::set_conversation(
+            &db,
+            SetConversationInput {
+                id: "conv-summary".to_string(),
+                // WHY: the state says neither, so stored values can only have come from the input.
+                state: json!({}),
+                title: None,
+                updated_at: None,
+                has_turns,
+                is_unread,
+            },
+        )
+        .expect("set should succeed");
+        db.with_conn(|conn| {
+            Ok(conn.query_row(
+                "SELECT has_turns, is_unread FROM conversations WHERE id = 'conv-summary'",
+                [],
+                |row| Ok((row.get::<_, bool>(0)?, row.get::<_, bool>(1)?)),
+            )?)
+        })
+        .expect("summary should read")
+    };
+
+    assert_eq!(save(true, false), (true, false), "insert stores the given summary");
+    assert_eq!(save(false, true), (false, true), "upsert replaces it");
 }

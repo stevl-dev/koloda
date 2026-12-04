@@ -61,10 +61,17 @@ fn test_set_conversation_input_deserialization_accepts_f64_updated_at() {
         "id": "conv-1",
         "state": {"messages": []},
         "updatedAt": 1_700_000_001_000_f64,
+        "hasTurns": true,
+        "isUnread": false,
     });
 
     let input: SetConversationInput =
         serde_json::from_value(data).expect("f64 updatedAt from JS wire format should deserialize");
 
     assert_eq!(input.updated_at, Some(1_700_000_001_000));
+    assert_eq!(
+        (input.has_turns, input.is_unread),
+        (true, false),
+        "the summary reads from camelCase keys"
+    );
 }
