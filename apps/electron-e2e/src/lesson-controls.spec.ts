@@ -78,31 +78,31 @@ test("terminates lesson mid-study with confirmation and returns to dashboard", a
   // Press "Escape" to trigger termination confirmation dialog
   await page.keyboard.press("Escape");
 
-  // Verify termination dialog offers both "Continue studying" and "Close" options
+  // Verify termination dialog offers both "Continue studying" and "End session" options
   const terminationDialog = page.getByRole("dialog").filter({
     has: page.getByRole("button", { name: "Continue studying" }),
   });
   await expect(terminationDialog).toBeVisible();
 
   const continueButton = terminationDialog.getByRole("button", { name: "Continue studying" });
-  const closeButton = terminationDialog.getByRole("button", { name: "Close", exact: true });
+  const endButton = terminationDialog.getByRole("button", { name: "End session" });
 
   await expect(continueButton).toBeVisible();
-  await expect(closeButton).toBeVisible();
+  await expect(endButton).toBeVisible();
 
   // Click "Continue studying" — should dismiss dialog and resume lesson
   await continueButton.click();
   await expect(terminationDialog).not.toBeVisible();
   await expect(page.getByRole("button", { name: "Good" })).toBeVisible();
 
-  // Press "Escape" again and this time choose "Close" to terminate the lesson
+  // Press "Escape" again and this time choose "End session" to terminate the lesson
   await page.keyboard.press("Escape");
 
   const terminationDialog2 = page.getByRole("dialog").filter({
     has: page.getByRole("button", { name: "Continue studying" }),
   });
   await expect(terminationDialog2).toBeVisible();
-  await terminationDialog2.getByRole("button", { name: "Close", exact: true }).click();
+  await terminationDialog2.getByRole("button", { name: "End session" }).click();
 
   // Verify lesson is closed and user is redirected to dashboard
   await expect(lessonDialog).not.toBeVisible();

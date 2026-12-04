@@ -509,7 +509,7 @@ msgstr "Continue"
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-termination.tsx
 msgid "lesson.content.termination.accept"
-msgstr "Close"
+msgstr "End session"
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-termination.tsx
 msgid "lesson.content.termination.refuse"

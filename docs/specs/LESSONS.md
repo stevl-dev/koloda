@@ -293,9 +293,9 @@ Closing is in §Phases.
 
 Closing while cards are loading or being studied asks for confirmation; see §Phases.
 
-The confirmation offers "Continue studying" or "Close".
+The confirmation offers "Continue studying" or "End session".
 "Continue studying" dismisses the confirmation and leaves the current card as it was.
-"Close" ends the lesson immediately.
+"End session" ends the lesson immediately.
 
 Ending a lesson mid-study does not undo grades that were already saved.
 What happens to results not yet saved is in §Persisting Results.
@@ -319,8 +319,7 @@ The mobile app runs lessons with fewer choices than the desktop and web apps.
 - There are no lesson hotkeys.
 - The back button, the back gesture, and the screen's back control close the lesson, as the dialog close control
   does (§Phases).
-- The confirmation (§Early Termination) is only its two choices, "Continue studying" and "End session".
-  "End session" does what "Close" does.
+- The confirmation (§Early Termination) is only its two choices, with no title or message.
 
 A revealed card is graded with the buttons or with a swipe:
 

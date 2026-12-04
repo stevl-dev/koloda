@@ -1485,7 +1485,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Early Termination",
         "depth": 2,
-        "markdown": "## Early Termination\n\nClosing while cards are loading or being studied asks for confirmation; see §Phases.\n\nThe confirmation offers \"Continue studying\" or \"Close\".\n\"Continue studying\" dismisses the confirmation and leaves the current card as it was.\n\"Close\" ends the lesson immediately.\n\nEnding a lesson mid-study does not undo grades that were already saved.\nWhat happens to results not yet saved is in §Persisting Results.\n\n"
+        "markdown": "## Early Termination\n\nClosing while cards are loading or being studied asks for confirmation; see §Phases.\n\nThe confirmation offers \"Continue studying\" or \"End session\".\n\"Continue studying\" dismisses the confirmation and leaves the current card as it was.\n\"End session\" ends the lesson immediately.\n\nEnding a lesson mid-study does not undo grades that were already saved.\nWhat happens to results not yet saved is in §Persisting Results.\n\n"
       }
     ]
   },
