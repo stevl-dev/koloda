@@ -1,8 +1,8 @@
 # Android build job in CI
 
-Status: draft
+Status: ready
 Guides: apps/mobile/README.md, agents/VERIFY.md, agents/MARKDOWN.md
-Flow: local
+Flow: remote
 
 ## Intent
 
@@ -46,18 +46,17 @@ Decided at scheduling:
 
 - Separate, path-filtered workflow, not part of `checks`.
 - Release build for `arm64-v8a` only.
-- Flow `local`: the branch is first pushed by `bun run land`.
-  `land` waits only for `checks`, so the new workflow's first real run is the land push of this branch,
-  and its first cache save is the next push to `main` that touches its paths, or a `workflow_dispatch` on `main`.
-  Until then the job is checked by running its commands on this machine (each item's Done when).
+- Flow `remote`, switched at approval: each commit is pushed, so the new workflow runs on this branch as it grows.
+  Its first cache save is still on `main`: the push of the landed tip, or a `workflow_dispatch` there.
 
 ## Open questions
 
-- [ ] Should the bindings-freshness check (regenerate, then `git diff --exit-code`) also run in the required
-  `checks`, since it needs only a desktop build of `koloda-mobile`? — open; the task puts it in the Android job only.
+- [x] Should the bindings-freshness check (regenerate, then `git diff --exit-code`) also run in the required
+  `checks`, since it needs only a desktop build of `koloda-mobile`? — no; approved as planned, in the Android job only.
 - [ ] The workflow repeats the build steps of `build-android-release` with narrower ABIs instead of calling the Nx
   target, which builds two Rust targets and two React Native ABIs.
-  Is that duplication acceptable, or should the targets take the ABI list as an argument? — open
+  Is that duplication acceptable, or should the targets take the ABI list as an argument? — acceptable;
+  approved as planned, with a comment tying the workflow to the targets.
 
 ## Plan
 
@@ -100,10 +99,8 @@ Decided at scheduling:
   Do not change `ci.yml`, `tools/land.ts`, or the Nx targets.
   No caches in this item.
   Pin every action to a major version, as `ci.yml` does.
-  Done when: the workflow file parses (`bunx --bun js-yaml .github/workflows/android.yml` or an equivalent
-  YAML load); with the human's approval, the build steps from `prebuild` through `git diff --exit-code` run on this
-  machine and pass, and the run's wall time is recorded in the commit body;
-  `bun run check:push` passes.
+  Done when: the workflow file parses; `bun run check:push` passes;
+  the workflow's run on the pushed branch passes, and its wall time is recorded in the task file.
   Commit: Build the Android release APK in CI
   Depends on: none
 
@@ -119,7 +116,7 @@ Decided at scheduling:
   If a cache is larger, exclude what does not save build time (Gradle's build outputs, the generated `android/`
   project), and say what was excluded in a comment.
   Constraints: touch only `.github/workflows/android.yml`, and `apps/mobile/README.md` if it names the caches.
-  Done when: the workflow file parses; `bun run check:push` passes.
+  Done when: the workflow file parses; `bun run check:push` passes; the workflow's run on the pushed branch passes.
   The first save happens on `main` after landing; the Outcome records that it was not observed before landing.
   Commit: Cache Cargo and Gradle in the Android workflow
   Depends on: 1
