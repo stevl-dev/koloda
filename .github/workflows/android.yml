@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      # React Native's `ndkVersion` (node_modules/react-native/gradle/libs.versions.toml).
+      # WHY: React Native's `ndkVersion` (node_modules/react-native/gradle/libs.versions.toml).
       # The runner points ANDROID_NDK_HOME at a newer NDK, and cargo-ndk reads it first.
       NDK_VERSION: 27.1.12297006
     steps:
@@ -73,7 +73,7 @@ jobs:
             "platforms;android-37.0" "build-tools;37.0.0" "ndk;$NDK_VERSION" "platform-tools" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
-      # Before Cache Cargo: one of its workspaces is under node_modules.
+      # WHY: before Cache Cargo, because one of its workspaces is under node_modules.
       - name: Install
         run: bun install --frozen-lockfile
 
