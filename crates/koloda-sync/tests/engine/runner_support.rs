@@ -19,7 +19,7 @@ pub const SILENT_FOR: Duration = Duration::from_secs(75);
 pub const FIRST_RETRY: Duration = Duration::from_secs(1);
 
 /// How long a test waits for the runner to reach a state before it fails.
-const PATIENCE: Duration = Duration::from_secs(20);
+pub const PATIENCE: Duration = Duration::from_secs(20);
 
 #[derive(Clone, Default)]
 pub struct ManualTimer(Arc<TimerInner>);

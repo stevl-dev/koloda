@@ -16,7 +16,7 @@ use koloda_sync_proto::transport::ErrorCode;
 
 use crate::common::{error_reply, proxy_page, Device, Fault, Space, TestServer, SERVER_URL};
 use crate::fixtures::{links, seed_data, seed_settings, Library, BACK, FRONT};
-use crate::runner_support::{channel_sink, wait_for, ManualTimer, POLL, SILENT_FOR};
+use crate::runner_support::{channel_sink, wait_for, ManualTimer, PATIENCE, POLL, SILENT_FOR};
 
 const ATTACHMENTS: &str = "/attachments/";
 const DAY_MS: u64 = 24 * 60 * 60 * 1000;
@@ -315,6 +315,63 @@ fn a_fetch_waiting_for_an_upload_runs_once_another_device_uploads_it() {
         fetched,
         Event::AttachmentsFetched { ids: images.clone() },
         "the upload's nudge released the fetch, with no time passing"
+    );
+    assert_eq!(b.image(&images[0]), a.image(&images[0]));
+}
+
+#[test]
+fn an_upload_nudge_between_a_fetchs_404_and_its_wait_releases_it_once_the_cycle_ends() {
+    let space = Space::new();
+    let a = &space.device;
+    let images = card_with_images(a, 1, 2_000).images;
+    a.transport.fault_when(
+        Method::Put,
+        ATTACHMENTS,
+        Fault::Reply(error_reply(500, ErrorCode::Internal)),
+    );
+    a.engine.sync_now().expect("A's upload waits out its backoff");
+    let b = space.server.join(a);
+    b.transport.serve_events();
+    let timer = ManualTimer::default();
+    let (sink, events) = channel_sink();
+    b.engine
+        .start_runner(sink, Arc::new(timer.clone()))
+        .expect("the runner starts");
+    timer.wait_for_sleep(SILENT_FOR);
+    let (noted, uploads_noted) = channel();
+    b.engine
+        .on_upload_noted(move || {
+            let _sent = noted.send(()).is_ok();
+        })
+        .expect("the hook is set");
+    // WHY: B's second fetch is answered `404` and that reply waits; A uploads meanwhile, and the reply arrives only
+    // once B's socket has noted the upload, so the nudge lands inside B's cycle before the fetch is deferred.
+    let (held, reply_held) = channel();
+    let (go, reply_goes) = channel::<()>();
+    b.transport.fault_when(
+        Method::Get,
+        ATTACHMENTS,
+        Fault::Then(Box::new(move || {
+            held.send(()).expect("the test waits for the held reply");
+            reply_goes.recv().expect("the test lets the reply arrive");
+        })),
+    );
+    b.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
+    b.engine.nudge();
+
+    reply_held.recv_timeout(PATIENCE).expect("B fetches again");
+    a.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
+    a.engine.sync_now().expect("A uploads the image");
+    uploads_noted
+        .recv_timeout(PATIENCE)
+        .expect("B's socket notes the upload");
+    go.send(()).expect("the held reply arrives");
+    let fetched = wait_for(&events, |event| matches!(event, Event::AttachmentsFetched { .. }));
+
+    assert_eq!(
+        fetched,
+        Event::AttachmentsFetched { ids: images.clone() },
+        "the nudge noted during the cycle released the fetch it deferred, with no time passing"
     );
     assert_eq!(b.image(&images[0]), a.image(&images[0]));
 }

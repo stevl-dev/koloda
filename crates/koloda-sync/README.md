@@ -92,6 +92,8 @@ A delete that fails then emits `Event::Error` and the call succeeds; a re-attach
 - `tests/engine/` — one test binary; `common.rs` calls `koloda-server`'s router in process through a `Transport`,
   on a server clock offset from system time; its backup and restore swap the router every device calls.
   Events sockets run over an in-memory pipe, and only once a test serves them.
+  The tests link the crate with its `test-hooks` feature, which no host enables: seams such as
+  `Engine::on_upload_noted` that order a socket's work against a cycle's without sleeps.
 
 ### Does NOT own (prevent scope creep)
 

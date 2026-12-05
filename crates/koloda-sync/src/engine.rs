@@ -62,6 +62,8 @@ pub(crate) struct Shared {
     pub(crate) listen_target: watch::Sender<Option<Session>>,
     pub(crate) is_listening: AtomicBool,
     pub(crate) metered: Mutex<Metered>,
+    #[cfg(feature = "test-hooks")]
+    upload_noted: Mutex<Option<Box<dyn Fn() + Send>>>,
 }
 
 /// What every call to the enrolled space needs, read once per cycle.
@@ -108,6 +110,8 @@ impl Engine {
                 listen_target: watch::Sender::new(None),
                 is_listening: AtomicBool::new(false),
                 metered: Mutex::new(Metered::default()),
+                #[cfg(feature = "test-hooks")]
+                upload_noted: Mutex::new(None),
             }),
         })
     }
@@ -119,6 +123,13 @@ impl Engine {
         self.runtime
             .spawn(Arc::clone(&self.shared).listen_forever(Arc::clone(&timer)));
         self.runtime.spawn(Arc::clone(&self.shared).run_forever(timer));
+        Ok(())
+    }
+
+    /// Calls `hook` each time the events socket has noted an upload nudge, before it releases any fetch.
+    #[cfg(feature = "test-hooks")]
+    pub fn on_upload_noted(&self, hook: impl Fn() + Send + 'static) -> Result<(), SyncError> {
+        *self.shared.lock(&self.shared.upload_noted)? = Some(Box::new(hook));
         Ok(())
     }
 
@@ -499,9 +510,16 @@ impl Shared {
     /// just before the upload landed is deferred after the nudge arrives, and only a release once the cycle ends
     /// reaches it.
     pub(crate) fn note_upload(&self) -> Result<bool, SyncError> {
-        let mut run = self.lock(&self.run_state)?;
-        run.is_upload_nudged |= run.is_syncing;
-        Ok(!run.is_syncing)
+        let is_syncing = {
+            let mut run = self.lock(&self.run_state)?;
+            run.is_upload_nudged |= run.is_syncing;
+            run.is_syncing
+        };
+        #[cfg(feature = "test-hooks")]
+        if let Some(hook) = self.lock(&self.upload_noted)?.as_ref() {
+            hook();
+        }
+        Ok(!is_syncing)
     }
 
     pub(crate) fn note_quota(&self, is_over_quota: bool) -> Result<(), SyncError> {

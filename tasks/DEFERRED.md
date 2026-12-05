@@ -112,16 +112,6 @@ Entries are grouped under one heading per package directory.
   Deferred because: `crates/koloda-sync-proto/PROTOCOL.md` §Pairing states the limit but not whether v1 accepts
   the lockout; the human kept it open.
 
-## crates/koloda-sync
-
-- Handoff: no test forces an upload nudge to land between a fetch's `404` and its deferral.
-  Evidence: at `1c0661bb`, the engine releases waiting fetches after a running cycle ends
-  (`crates/koloda-sync/src/attachments.rs:136`); the harness has no hook between the `404` and the deferral.
-  Kind: handoff
-  Source: `tasks/archive/sync-late-images.md`
-  Deferred because: forcing the order needs an engine hook after `note_upload` (`crates/koloda-sync/src/engine.rs`);
-  the harness's `Fault::After` and request observer cannot, since socket messages are handled on their own task.
-
 ## crates/koloda-sync-proto
 
 - Handoff: deletes cascade in one transaction; chunked `sync_delete_jobs` are a later optimization.

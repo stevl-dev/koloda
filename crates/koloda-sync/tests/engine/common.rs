@@ -681,6 +681,9 @@ pub enum Fault {
     Reply(Response),
     /// The server handles the request, then these other requests, and the first reply arrives.
     After(Vec<Request>),
+    /// The server handles the request, then this runs on a thread of its own, and the reply arrives once it returns.
+    /// The engine's runtime stays free meanwhile, so its other tasks, such as the events socket, go on.
+    Then(Box<dyn FnOnce() + Send>),
 }
 
 /// Calls the router in process. Each queued fault applies once, to the next request whose URL contains its pattern.
@@ -780,6 +783,20 @@ impl Transport for RouterTransport {
                     forward(&self.routes, request).await;
                     Err(TransportError("the reply was lost".to_string()))
                 }
+                Some(Fault::Then(between)) => {
+                    let response = forward(&self.routes, request).await;
+                    // WHY: a thread outside every runtime, since the step may block on another engine's runtime.
+                    let (done, finished) = tokio::sync::oneshot::channel();
+                    std::thread::spawn(move || {
+                        between();
+                        // WHY: a transport call the engine dropped no longer waits for the step.
+                        let _sent = done.send(()).is_ok();
+                    });
+                    finished
+                        .await
+                        .expect("the step between the reply and its arrival returns");
+                    Ok(response)
+                }
                 Some(Fault::After(others)) => {
                     let response = forward(&self.routes, request).await;
                     for other in others {
@@ -800,7 +817,7 @@ impl Transport for RouterTransport {
             self.record(&request);
             match self.take_fault(&request) {
                 Some(Fault::Reply(_)) => return Ok(Opened::Refused),
-                Some(Fault::LoseReply | Fault::After(_)) => {
+                Some(Fault::LoseReply | Fault::After(_) | Fault::Then(_)) => {
                     return Err(TransportError("the upgrade was lost".to_string()))
                 }
                 None => {}

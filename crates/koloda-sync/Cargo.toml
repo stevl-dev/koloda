@@ -28,11 +28,17 @@ url = "2.5"
 uuid = { version = "1.0", features = ["v4"] }
 zstd = "0.14"
 
+[features]
+# WHY: seams the engine tests need to order events across tasks; no host enables it.
+test-hooks = []
+
 [dev-dependencies]
 axum = "0.8"
 hyper = { version = "1", features = ["client", "http1", "server"] }
 hyper-util = { version = "0.1", features = ["service", "tokio"] }
 koloda-server = { path = "../koloda-server" }
+# WHY: the engine tests link the crate with its test seams on.
+koloda-sync = { path = ".", features = ["test-hooks"] }
 rusqlite = { version = "0.33", features = ["bundled", "backup"] }
 serde_json = "1.0"
 tempfile = "3"

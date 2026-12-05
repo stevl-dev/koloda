@@ -1750,6 +1750,7 @@ dependencies = [
  "hyper-util",
  "koloda",
  "koloda-server",
+ "koloda-sync",
  "koloda-sync-proto",
  "reqwest",
  "rusqlite",
