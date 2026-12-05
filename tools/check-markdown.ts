@@ -10,7 +10,7 @@
  *   With no arguments, checks .md files changed against origin/main (or main)
  *   plus uncommitted edits.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -35,7 +35,11 @@ function changedMarkdown(): string[] {
   const committed = base ? git(["diff", "--name-only", "--diff-filter=d", `${base}...HEAD`]) : [];
   const uncommitted = git(["diff", "--name-only", "--diff-filter=d", "HEAD"]);
   const untracked = git(["ls-files", "--others", "--exclude-standard"]);
-  return [...new Set([...committed, ...uncommitted, ...untracked])].filter((file) => file.endsWith(".md"));
+  // WHY: a file the branch added and the working tree has since moved or deleted (a task file at Archive) is still
+  // in the committed diff; there is nothing left to read.
+  return [...new Set([...committed, ...uncommitted, ...untracked])].filter(
+    (file) => file.endsWith(".md") && existsSync(join(root, file)),
+  );
 }
 
 function isExempt(line: string): boolean {
