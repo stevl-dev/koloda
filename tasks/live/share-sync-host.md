@@ -73,7 +73,7 @@ Decided at scheduling:
 
 ## Plan
 
-- [ ] 1. Move the sync host into koloda-host and run desktop on it
+- [x] 1. Move the sync host into koloda-host and run desktop on it
   Goal: add `crates/koloda-host/src/sync.rs` (`koloda_host::sync`) from `apps/electron/src-rust/src/sync.rs`,
   and make the desktop addon use it.
   It holds the `sync_error_codes`, every wire shape and its `From` conversions, `error_code`, `to_app_error`,
@@ -99,7 +99,7 @@ Decided at scheduling:
   Commit: Share the desktop sync host through koloda-host
   Depends on: none
 
-- [ ] 2. Run the phone's sync host on koloda-host
+- [x] 2. Run the phone's sync host on koloda-host
   Goal: delete the copy in `apps/mobile/src-rust/src/sync.rs` and make `KolodaMobile` call `koloda_host::sync`.
   The façade keeps `EventQueue` (and its two tests), `event_json` if `EventQueue` still needs it,
   `BACKGROUND_BUDGET`, and the binding glue.

@@ -26,7 +26,7 @@ use koloda_sync::disk::SystemDisk;
 use koloda_sync::engine::Engine;
 use koloda_sync::error::SyncError;
 use koloda_sync::pairing::ImportMode;
-use koloda_sync::runner::{Event, EventSink, TokioTimer};
+use koloda_sync::runner::{Budget, Event, EventSink, TokioTimer};
 use koloda_sync::status::{State, Status, Stop};
 use koloda_sync::transport::HttpTransport;
 use koloda_sync_proto::transport::{ErrorCode, Platform};
@@ -137,6 +137,13 @@ pub struct JoinedWire {
     status: StatusWire,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TickedWire {
+    has_run: bool,
+    is_done: bool,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ImportModeWire {
@@ -162,14 +169,46 @@ impl SyncHost {
     }
 
     // WHY: JS starts sync on every load; a reload must not start a second engine or runner.
-    // The first call's secret store and sink stay; a later call's are dropped.
+    // The first call's sink stays, and the secret store of the call that started the engine; later ones are dropped.
     pub fn start(
         &self,
         starter: StarterWire,
         secrets: Arc<dyn SecretStore>,
         sink: Arc<dyn EventSink>,
     ) -> Result<Status, SyncError> {
-        let engine = match self.engine.get() {
+        let engine = self.start_engine(starter, secrets)?;
+        self.sink.get_or_init(|| sink);
+        let status = engine.status()?;
+        if is_in_space(&status) {
+            self.start_runner()?;
+        }
+        Ok(status)
+    }
+
+    // INVARIANT: starts no runner. A background run wakes a process the system may have just started for it, and a
+    // runner there would keep syncing until the system kills the process; the app starts one when it opens.
+    pub fn tick(
+        &self,
+        starter: StarterWire,
+        secrets: Arc<dyn SecretStore>,
+        budget: Budget,
+    ) -> Result<TickedWire, SyncError> {
+        let engine = self.start_engine(starter, secrets)?;
+        if !is_tick_due(&engine.status()?) {
+            return Ok(TickedWire {
+                has_run: false,
+                is_done: true,
+            });
+        }
+        let ticked = engine.tick(budget)?;
+        Ok(TickedWire {
+            has_run: true,
+            is_done: ticked.is_done,
+        })
+    }
+
+    fn start_engine(&self, starter: StarterWire, secrets: Arc<dyn SecretStore>) -> Result<&Engine, SyncError> {
+        Ok(match self.engine.get() {
             Some(engine) => engine,
             None => {
                 let engine = Engine::start(
@@ -185,13 +224,7 @@ impl SyncHost {
                 )?;
                 self.engine.get_or_init(|| engine)
             }
-        };
-        self.sink.get_or_init(|| sink);
-        let status = engine.status()?;
-        if is_in_space(&status) {
-            self.start_runner()?;
-        }
-        Ok(status)
+        })
     }
 
     pub fn create_space(&self, data: CreateSpaceWire) -> Result<Status, SyncError> {
@@ -330,6 +363,13 @@ fn platform() -> Platform {
     } else {
         Platform::DesktopLinux
     }
+}
+
+// INVARIANT: no tick while the space downloads. A bounded tick that spends its budget mid-snapshot starts the
+// snapshot over on its next lease (PROTOCOL.md §Bootstrap), so ticking through a large one never ends; the download
+// runs while the app is open. A file waiting for the Add or Replace choice syncs nothing either.
+fn is_tick_due(status: &Status) -> bool {
+    is_in_space(status) && !matches!(status.state, State::Bootstrapping | State::ImportPending)
 }
 
 fn is_in_space(status: &Status) -> bool {
@@ -639,6 +679,24 @@ mod tests {
         ];
         for (state, expected) in cases {
             assert_eq!(is_in_space(&status(state.clone())), expected, "{state:?}");
+        }
+    }
+
+    #[test]
+    fn a_background_tick_runs_only_in_a_space_whose_download_and_choice_are_behind_it() {
+        let cases = [
+            (State::NotEnrolled, false),
+            (State::ImportPending, false),
+            (State::Bootstrapping, false),
+            (State::Stopped(Stop::Revoked), false),
+            (State::Stopped(Stop::Restored), false),
+            (State::Idle, true),
+            (State::Syncing, true),
+            (State::Stopped(Stop::Unreachable), true),
+        ];
+        for (state, is_due) in cases {
+            let label = format!("{state:?}");
+            assert_eq!(is_tick_due(&status(state)), is_due, "{label}");
         }
     }
 

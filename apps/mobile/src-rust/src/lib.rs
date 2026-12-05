@@ -8,14 +8,16 @@ use koloda::app::db::Database;
 use koloda::app::error::{error_codes, AppError};
 use koloda::app::secrets::SecretStore;
 use koloda::repo;
+use koloda_host::sync::{ImportModeWire, JoinWire, PreviewRequestWire, StarterWire, StatusWire, SyncHost};
 use koloda_sync::error::SyncError;
+use koloda_sync::runner::EventSink;
 use std::collections::HashMap;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
-use sync::SyncHost;
+use sync::{EventQueue, BACKGROUND_BUDGET};
 use tokio::sync::oneshot;
 
 mod sync;
@@ -144,7 +146,7 @@ fn registered_vault() -> Result<Arc<dyn SecretStore>, MobileError> {
 }
 
 fn sync_error(err: SyncError) -> MobileError {
-    sync::to_app_error(err).into()
+    koloda_host::sync::to_app_error(err).into()
 }
 
 // INVARIANT: one FIFO database worker — calls run in call order, as on desktop, so a read issued after a write
@@ -155,6 +157,7 @@ pub struct KolodaMobile {
     jobs: Sender<Job<Database>>,
     sync: Arc<SyncHost>,
     sync_jobs: Sender<Job<Arc<SyncHost>>>,
+    events: Arc<EventQueue>,
 }
 
 impl KolodaMobile {
@@ -198,6 +201,7 @@ impl KolodaMobile {
             jobs: spawn_worker("koloda-db", db)?,
             sync_jobs: spawn_worker("koloda-sync-host", Arc::clone(&sync))?,
             sync,
+            events: Arc::new(EventQueue::default()),
         });
         opened.insert(db_path, Arc::clone(&mobile));
         Ok(mobile)
@@ -205,10 +209,11 @@ impl KolodaMobile {
 
     pub async fn sync_start(&self, starter: String) -> Result<String, MobileError> {
         let secrets = registered_vault()?;
+        let events: Arc<dyn EventSink> = Arc::clone(&self.events) as Arc<dyn EventSink>;
         self.run_sync(move |sync| {
-            let starter: sync::StarterWire = from_wire(&starter)?;
-            let status = sync.start(starter, secrets).map_err(sync_error)?;
-            to_wire(&sync::StatusWire::from(status))
+            let starter: StarterWire = from_wire(&starter)?;
+            let status = sync.start(starter, secrets, events).map_err(sync_error)?;
+            to_wire(&StatusWire::from(status))
         })
         .await
     }
@@ -219,20 +224,20 @@ impl KolodaMobile {
     pub async fn sync_tick(&self, starter: String) -> Result<String, MobileError> {
         let secrets = registered_vault()?;
         self.run_sync(move |sync| {
-            let starter: sync::StarterWire = from_wire(&starter)?;
-            to_wire(&sync.tick(starter, secrets).map_err(sync_error)?)
+            let starter: StarterWire = from_wire(&starter)?;
+            to_wire(&sync.tick(starter, secrets, BACKGROUND_BUDGET).map_err(sync_error)?)
         })
         .await
     }
 
     pub async fn sync_events(&self) -> Vec<String> {
-        self.sync.events().await
+        self.events.take().await
     }
 
     pub async fn sync_status(&self) -> Result<String, MobileError> {
         let sync = Arc::clone(&self.sync);
         self.run(move |_db| {
-            to_wire(&sync::StatusWire::from(
+            to_wire(&StatusWire::from(
                 sync.engine().and_then(|e| e.status()).map_err(sync_error)?,
             ))
         })
@@ -241,7 +246,7 @@ impl KolodaMobile {
 
     pub async fn sync_preview(&self, data: String) -> Result<String, MobileError> {
         self.run_sync(move |sync| {
-            let data: sync::PreviewRequestWire = from_wire(&data)?;
+            let data: PreviewRequestWire = from_wire(&data)?;
             to_wire(&sync.preview(data).map_err(sync_error)?)
         })
         .await
@@ -249,7 +254,7 @@ impl KolodaMobile {
 
     pub async fn sync_join(&self, data: String) -> Result<String, MobileError> {
         self.run_sync(move |sync| {
-            let data: sync::JoinWire = from_wire(&data)?;
+            let data: JoinWire = from_wire(&data)?;
             to_wire(&sync.join(data).map_err(sync_error)?)
         })
         .await
@@ -257,14 +262,14 @@ impl KolodaMobile {
 
     pub async fn sync_import(&self, mode: String) -> Result<String, MobileError> {
         self.run_sync(move |sync| {
-            let mode: sync::ImportModeWire = from_wire(&mode)?;
-            to_wire(&sync::StatusWire::from(sync.import(mode).map_err(sync_error)?))
+            let mode: ImportModeWire = from_wire(&mode)?;
+            to_wire(&StatusWire::from(sync.import(mode).map_err(sync_error)?))
         })
         .await
     }
 
     pub async fn sync_accept_restore(&self) -> Result<String, MobileError> {
-        self.run_sync(|sync| to_wire(&sync::StatusWire::from(sync.accept_restore().map_err(sync_error)?)))
+        self.run_sync(|sync| to_wire(&StatusWire::from(sync.accept_restore().map_err(sync_error)?)))
             .await
     }
 
@@ -284,7 +289,7 @@ impl KolodaMobile {
     }
 
     pub async fn sync_detach(&self) -> Result<String, MobileError> {
-        self.run_sync(|sync| to_wire(&sync::StatusWire::from(sync.detach().map_err(sync_error)?)))
+        self.run_sync(|sync| to_wire(&StatusWire::from(sync.detach().map_err(sync_error)?)))
             .await
     }
 

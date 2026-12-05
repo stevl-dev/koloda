@@ -1692,7 +1692,6 @@ dependencies = [
  "koloda-host",
  "koloda-mobile-vault",
  "koloda-sync",
- "koloda-sync-proto",
  "serde",
  "serde_json",
  "tempfile",

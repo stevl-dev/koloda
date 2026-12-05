@@ -2,7 +2,7 @@ import { queryKeys, refreshKinds } from "@koloda/core-react";
 import type { SyncEvent } from "@koloda/native-host";
 import type { QueryClient } from "@tanstack/react-query";
 
-// The `koloda-mobile` event wire (`src-rust/src/sync.rs` `EventWire`), which hands JS the engine's errors too.
+// The native hosts' event wire (`EventWire` in `crates/koloda-host/src/sync.rs`) also hands JS the engine's errors.
 export type MobileSyncEvent = SyncEvent | { type: "error"; message: string };
 
 // WHY: not shared with desktop's `applySyncEvent`: a fetched image refreshes its cache-file query here,

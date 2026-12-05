@@ -17,7 +17,8 @@ The façade's data calls are one export, `dispatch`, which runs a data command o
 `src/host` turns the façade's JSON payloads into the TS domain types and its errors into `AppError`.
 `src/cards` renders card markdown as native views from the `marked` tokens the desktop parses.
 Card images load from cache files `koloda-mobile` writes from the attachment bytes, under the app's cache directory.
-`koloda-mobile` also hosts the `koloda-sync` engine; `src/host/start-sync.ts` starts it once the database is seeded.
+`koloda-mobile` also runs the sync host desktop runs (`koloda_host::sync`), with its own event queue;
+`src/host/start-sync.ts` starts it once the database is seeded.
 The engine reads secrets from a vault the host registers first: `modules/koloda-secrets`, a local Expo module in
 Kotlin over the Android Keystore, which calls Rust through the Kotlin bindings, so sync tokens never reach JS.
 AI keys live in the same vault; JS reads them only to send a provider request (`docs/decisions/MOBILE-HOST.md`).
@@ -388,8 +389,6 @@ Run on each platform after a change to the app.
 Code copied from another app instead of shared:
 
 - The database worker and the payload helpers in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`.
-- `src-rust/src/sync.rs`, from `apps/electron/src-rust/src/sync.rs`: the sync host, its wire shapes, its
-  error codes, and every host call but creating a space.
 
 ## Findings
 
