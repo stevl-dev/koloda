@@ -1,6 +1,6 @@
 # Share the sync host between desktop and the phone
 
-Status: ready
+Status: done
 Guides: crates/koloda-host/README.md, docs/decisions/HOST-COMMANDS.md, agents/DECISIONS.md, apps/electron/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, crates/koloda-sync/README.md, agents/RUST.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: remote
 
@@ -127,3 +127,24 @@ Decided at scheduling:
   Depends on: 2
 
 ## Outcome
+
+The sync host both native hosts run is written once, in `koloda_host::sync`: `SyncHost` with every call either makes
+(`create_space` and `tick` included), its wire shapes, the `sync.*` error codes, and `platform()` for every target.
+A host passes in its secret store and its event sink; desktop keeps only `JsSink` (napi) and the phone `EventQueue`
+and `BACKGROUND_BUDGET`.
+The worker both hosts queue calls on is `koloda_host::worker`; each host keeps its own `queue`.
+Nothing that crosses to JS changed; the phone's bindings regenerate unchanged.
+`docs/decisions/HOST-COMMANDS.md` rules the sync host into `koloda-host`, outside `dispatch`;
+`apps/mobile/README.md` §Copies is gone.
+Also: the `test-rust` targets of desktop and the phone gained `crates/koloda-host` as an input,
+and `libs/app`'s error-parity test reads the codes from `crates/koloda-host/src/sync.rs`.
+
+Checked: `bun run check:push` on every item, CI `checks` and the Android workflow on the tip,
+and the desktop sync e2e spec (`apps/electron-e2e/src/sync.spec.ts`).
+One push-gate run failed in the mobile Jest suite under load and passed on rerun.
+The first e2e run failed before any sync code, with another server on port 3000; the rerun passed.
+The phone's Sync device checks have not run; they stay in `tasks/DEFERRED.md`.
+
+Spec: none — no user-visible behavior changed; the host boundary is below a spec's grain.
+Review: blocking 1 (DECISIONS §Ruling over diary), nit 1
+Change rounds: 0

@@ -76,6 +76,8 @@ Entries are grouped under one heading per package directory.
   At `f4e9c431`, `statistics` gave the façade `get_statistics` for the assistant's `get_statistics` tool and
   regenerated the bindings; no native build has run since, and no check covers the tool on the phone.
   At `b9433d94`, the CI workflow `Android` built the release APK for `arm64-v8a`; no device check ran on it.
+  At `b81d46b0`, `share-sync-host` moved the phone's sync host into `koloda_host::sync`; the Sync checks cover it, and
+  none has run.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
@@ -89,17 +91,6 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/mobile-algorithms-templates.md`, question 2
   Deferred because: it needs an optimizer worker in the façade and progress that JS polls for.
-
-- Handoff: share the sync host calls and the database worker the mobile façade copied from the desktop addon.
-  Evidence: at `33a15cf8`, `apps/mobile/README.md` (§Copies) lists the database worker and payload helpers in
-  `apps/mobile/src-rust/src/lib.rs` and the sync host in `apps/mobile/src-rust/src/sync.rs`, copied from
-  `apps/electron/src-rust`.
-  At `98d0c69e`, `mobile-sync` copied every desktop sync host call but creating a space into `sync.rs`.
-  `typed-host-commands` moved the data calls into `crates/koloda-host`; the sync host calls stayed out of it.
-  Kind: handoff
-  Source: `tasks/archive/mobile-app.md`, question 5
-  Deferred because: sync host calls have a thread of their own, network waits, and pushed events, so they do not fit
-  `koloda_host::dispatch` (`tasks/archive/typed-host-commands.md`, question on sync host calls).
 
 - Handoff: bring attached files and mentions to the phone's assistant.
   Evidence: at `193a29cf`, `docs/specs/ASSISTANT-CONVERSATIONS.md` (§Mobile App) says the phone leaves them out.
