@@ -60,7 +60,7 @@ Decided at scheduling:
 
 ## Plan
 
-- [ ] 1. Build the Android release APK in a CI workflow
+- [x] 1. Build the Android release APK in a CI workflow
   Goal: add `.github/workflows/android.yml`, a workflow apart from `ci.yml`, with one job that builds the mobile
   app's release APK for `arm64-v8a` and checks the tree is clean afterwards.
   Triggers: `push` on every branch, `main` included, with a `paths` filter, and `workflow_dispatch`.
@@ -102,9 +102,11 @@ Decided at scheduling:
   Done when: the workflow file parses; `bun run check:push` passes;
   the workflow's run on the pushed branch passes, and its wall time is recorded in the task file.
   Commit: Build the Android release APK in CI
+  Result: run 47502165380 passed with no cache in 20m51s:
+  Gradle 12m33s, bindings 4m10s (with `bunx ubrn` compiling itself), the `arm64-v8a` cross-build 2m47s.
   Depends on: none
 
-- [ ] 2. Cache Cargo and Gradle in the Android workflow
+- [x] 2. Cache Cargo and Gradle in the Android workflow
   Goal: give the job from item 1 caches saved only from `main`, as `ci.yml` does, so branch runs restore them.
   Cargo: `Swatinem/rust-cache@v2` with `save-if` on `main`, a `shared-key` or `key` of its own so it does not
   collide with `ci.yml`'s entries, and `workspaces` set to the target directory the Android build writes

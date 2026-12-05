@@ -73,13 +73,36 @@ jobs:
             "platforms;android-37.0" "build-tools;37.0.0" "ndk;$NDK_VERSION" "platform-tools" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
+      # Before Cache Cargo: one of its workspaces is under node_modules.
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      # Two workspaces: the repo's, which builds koloda-mobile for the desktop
+      # (bindings) and the phone (ubrn), and uniffi-bindgen-react-native's own,
+      # which `bunx ubrn` compiles on its first run. The job id keeps the key
+      # apart from ci.yml's. As in ci.yml, only main saves.
+      # Also caches ~/.cargo/bin, so a restored cargo-ndk skips the install below.
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            node_modules/uniffi-bindgen-react-native -> target
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
       # The version on the development machine. It has no prebuilt binary in
       # taiki-e/install-action.
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --version 4.1.2 --locked
 
-      - name: Install
-        run: bun install --frozen-lockfile
+      # Caches the Gradle User Home: the wrapper, dependencies, and transforms.
+      # It writes only on the default branch, so branches restore main's entry.
+      # WHY: `basic` is the open-source GitHub Actions cache; the default,
+      # `enhanced`, is a commercial caching service.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       - name: Prebuild
         run: bunx nx run @koloda/mobile:prebuild
