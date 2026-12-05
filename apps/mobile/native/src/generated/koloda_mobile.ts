@@ -208,17 +208,31 @@ const FfiConverterTypeMobileError = (() => {
 })();
 
 export interface KolodaMobileLike {
+  /**
+   * `{ current, total }` of a running optimization; `None` once it ended, or before training sizes its work.
+   */
+  algorithmOptimizationProgress(requestId: string): string | undefined;
   attachmentFile(
     id: string,
     cacheDir: string,
     asyncOpts_?: { signal: AbortSignal },
   ) /*throws*/ : Promise<string | undefined>;
+  cancelAlgorithmOptimization(requestId: string): void;
   dispatch(
     name: string,
     args: string,
     asyncOpts_?: { signal: AbortSignal },
   ) /*throws*/ : Promise<string>;
   newId(): string;
+  /**
+   * Runs a registered optimization and returns its outcome, as JSON in the shape desktop returns.
+   */
+  optimizeAlgorithm(
+    requestId: string,
+    id: string,
+    asyncOpts_?: { signal: AbortSignal },
+  ) /*throws*/ : Promise<string>;
+  registerAlgorithmOptimization(requestId: string): void;
   syncAcceptRestore(asyncOpts_?: {
     signal: AbortSignal;
   }) /*throws*/ : Promise<string>;
@@ -288,6 +302,27 @@ export class KolodaMobile
       uniffiTypeKolodaMobileObjectFactory.bless(pointer);
   }
 
+  /**
+   * `{ current, total }` of a running optimization; `None` once it ended, or before training sizes its work.
+   */
+  algorithmOptimizationProgress(requestId: string): string | undefined {
+    const __rb: Uint8Array = uniffiCaller.rustCall(
+      /*caller:*/ (callStatus) => {
+        return nativeModule().ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_algorithm_optimization_progress(
+          uniffiTypeKolodaMobileObjectFactory.clonePointer(this),
+          FfiConverterString.lower(requestId, nativeModule().rustbuffer_alloc),
+          callStatus,
+        );
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
+    try {
+      return FfiConverterOptionalString.lift(__rb);
+    } finally {
+      nativeModule().rustbuffer_free(__rb);
+    }
+  }
+
   async attachmentFile(
     id: string,
     cacheDir: string,
@@ -337,6 +372,19 @@ export class KolodaMobile
       }
       throw __error;
     }
+  }
+
+  cancelAlgorithmOptimization(requestId: string): void {
+    uniffiCaller.rustCall(
+      /*caller:*/ (callStatus) => {
+        nativeModule().ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_cancel_algorithm_optimization(
+          uniffiTypeKolodaMobileObjectFactory.clonePointer(this),
+          FfiConverterString.lower(requestId, nativeModule().rustbuffer_alloc),
+          callStatus,
+        );
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
   }
 
   async dispatch(
@@ -405,6 +453,76 @@ export class KolodaMobile
     } finally {
       nativeModule().rustbuffer_free(__rb);
     }
+  }
+
+  /**
+   * Runs a registered optimization and returns its outcome, as JSON in the shape desktop returns.
+   */
+  async optimizeAlgorithm(
+    requestId: string,
+    id: string,
+    asyncOpts_?: { signal: AbortSignal },
+  ): Promise<string> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+      return await uniffiRustCallAsync(
+        /*rustCaller:*/ uniffiCaller,
+        /*rustFutureFunc:*/ () => {
+          return nativeModule().ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_optimize_algorithm(
+            uniffiTypeKolodaMobileObjectFactory.clonePointer(this),
+            FfiConverterString.lower(
+              requestId,
+              nativeModule().rustbuffer_alloc,
+            ),
+            FfiConverterString.lower(id, nativeModule().rustbuffer_alloc),
+          );
+        },
+        /*pollFunc:*/ nativeModule()
+          .ubrn_ffi_koloda_mobile_rust_future_poll_rust_buffer,
+        /*cancelFunc:*/ nativeModule()
+          .ubrn_ffi_koloda_mobile_rust_future_cancel_rust_buffer,
+        /*completeFunc:*/ nativeModule()
+          .ubrn_ffi_koloda_mobile_rust_future_complete_rust_buffer,
+        /*freeFunc:*/ nativeModule()
+          .ubrn_ffi_koloda_mobile_rust_future_free_rust_buffer,
+        // Async returns always go through the JS-side converter: the
+        // completed future's value is deserialized here by the
+        // per-callable return-type converter.
+        // Borrowed view over foreign memory: the call site owns the free,
+        // as on the sync paths. Unconditional — a no-op where buffers are
+        // already JS-owned.
+        /*liftFunc:*/ (__rb) => {
+          try {
+            return FfiConverterString.lift(__rb);
+          } finally {
+            nativeModule().rustbuffer_free(__rb);
+          }
+        },
+        /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+        /*asyncOpts:*/ asyncOpts_,
+        /*errorHandler:*/ FfiConverterTypeMobileError.lift.bind(
+          FfiConverterTypeMobileError,
+        ),
+      );
+    } catch (__error: any) {
+      if (uniffiIsDebug && __error instanceof Error) {
+        __error.stack = __stack;
+      }
+      throw __error;
+    }
+  }
+
+  registerAlgorithmOptimization(requestId: string): void {
+    uniffiCaller.rustCall(
+      /*caller:*/ (callStatus) => {
+        nativeModule().ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_register_algorithm_optimization(
+          uniffiTypeKolodaMobileObjectFactory.clonePointer(this),
+          FfiConverterString.lower(requestId, nativeModule().rustbuffer_alloc),
+          callStatus,
+        );
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
   }
 
   async syncAcceptRestore(asyncOpts_?: {
@@ -1100,11 +1218,27 @@ function uniffiEnsureInitialized() {
     );
   }
   if (
+    nativeModule().ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_algorithm_optimization_progress() !==
+    18506
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      "uniffi_koloda_mobile_checksum_method_kolodamobile_algorithm_optimization_progress",
+    );
+  }
+  if (
     nativeModule().ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_attachment_file() !==
     54987
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       "uniffi_koloda_mobile_checksum_method_kolodamobile_attachment_file",
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_cancel_algorithm_optimization() !==
+    18280
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      "uniffi_koloda_mobile_checksum_method_kolodamobile_cancel_algorithm_optimization",
     );
   }
   if (
@@ -1121,6 +1255,22 @@ function uniffiEnsureInitialized() {
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       "uniffi_koloda_mobile_checksum_method_kolodamobile_new_id",
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_optimize_algorithm() !==
+    3627
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      "uniffi_koloda_mobile_checksum_method_kolodamobile_optimize_algorithm",
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_register_algorithm_optimization() !==
+    34521
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      "uniffi_koloda_mobile_checksum_method_kolodamobile_register_algorithm_optimization",
     );
   }
   if (

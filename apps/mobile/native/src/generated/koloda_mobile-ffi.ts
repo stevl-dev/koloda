@@ -176,11 +176,21 @@ interface NativeModuleInterface {
     dbPath: Uint8Array,
     uniffi_out_err: UniffiRustCallStatus,
   ): bigint;
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_algorithm_optimization_progress(
+    uniffiSelf: bigint,
+    requestId: Uint8Array,
+    uniffi_out_err: UniffiRustCallStatus,
+  ): Uint8Array;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_attachment_file(
     uniffiSelf: bigint,
     id: Uint8Array,
     cacheDir: Uint8Array,
   ): bigint;
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_cancel_algorithm_optimization(
+    uniffiSelf: bigint,
+    requestId: Uint8Array,
+    uniffi_out_err: UniffiRustCallStatus,
+  ): void;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_dispatch(
     uniffiSelf: bigint,
     name: Uint8Array,
@@ -190,6 +200,16 @@ interface NativeModuleInterface {
     uniffiSelf: bigint,
     uniffi_out_err: UniffiRustCallStatus,
   ): Uint8Array;
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_optimize_algorithm(
+    uniffiSelf: bigint,
+    requestId: Uint8Array,
+    id: Uint8Array,
+  ): bigint;
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_register_algorithm_optimization(
+    uniffiSelf: bigint,
+    requestId: Uint8Array,
+    uniffi_out_err: UniffiRustCallStatus,
+  ): void;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_sync_accept_restore(
     uniffiSelf: bigint,
   ): bigint;
@@ -238,9 +258,13 @@ interface NativeModuleInterface {
   ): bigint;
   ubrn_ffi_koloda_mobile_uniffi_contract_version(): number;
   ubrn_uniffi_koloda_mobile_checksum_constructor_kolodamobile_new(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_algorithm_optimization_progress(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_attachment_file(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_cancel_algorithm_optimization(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_dispatch(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_new_id(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_optimize_algorithm(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_register_algorithm_optimization(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_accept_restore(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_detach(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_devices(): number;

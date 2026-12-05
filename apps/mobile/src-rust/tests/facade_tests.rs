@@ -1399,3 +1399,61 @@ async fn a_conversation_saves_lists_reads_and_deletes() {
     .expect("json");
     assert_eq!(listed, json!([]));
 }
+
+async fn seeded(dir: &tempfile::TempDir) -> std::sync::Arc<KolodaMobile> {
+    let path = dir.path().join("koloda.db");
+    let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
+    mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
+    mobile
+}
+
+#[tokio::test]
+async fn an_optimization_outcome_crosses_as_desktops_json() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mobile = seeded(&dir).await;
+
+    mobile.register_algorithm_optimization("run".into());
+    let outcome = mobile
+        .optimize_algorithm("run".into(), SEED_ALGORITHM_SIMPLE_ID.into())
+        .await
+        .expect("the run ends");
+
+    let outcome: Value = serde_json::from_str(&outcome).expect("JSON");
+    assert_eq!(
+        outcome["status"], "notEnoughData",
+        "a seeded library has no reviews: {outcome}"
+    );
+    assert_eq!(
+        mobile.algorithm_optimization_progress("run".into()),
+        None,
+        "an ended run has no progress"
+    );
+}
+
+#[tokio::test]
+async fn an_optimization_cancelled_before_it_starts_resolves_cancelled() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mobile = seeded(&dir).await;
+
+    mobile.register_algorithm_optimization("run".into());
+    mobile.cancel_algorithm_optimization("run".into());
+    let outcome = mobile
+        .optimize_algorithm("run".into(), SEED_ALGORITHM_SIMPLE_ID.into())
+        .await
+        .expect("a cancelled run is not an error");
+
+    assert_eq!(outcome, r#"{"status":"cancelled"}"#);
+}
+
+#[tokio::test]
+async fn an_optimization_that_was_not_registered_fails_and_has_no_progress() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mobile = seeded(&dir).await;
+
+    let started = mobile
+        .optimize_algorithm("unregistered".into(), SEED_ALGORITHM_SIMPLE_ID.into())
+        .await;
+
+    assert!(matches!(started, Err(MobileError::App { .. })), "{started:?}");
+    assert_eq!(mobile.algorithm_optimization_progress("unregistered".into()), None);
+}

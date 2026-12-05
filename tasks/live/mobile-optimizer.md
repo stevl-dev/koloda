@@ -84,15 +84,17 @@ Out:
   Commit: Share the optimizer host through koloda-host
   Depends on: none
 
-- [ ] 2. Run optimizations through the phone's façade
+- [x] 2. Run optimizations through the phone's façade
   Goal: `KolodaMobile` gains an optimizer worker (`koloda-optimizer`, from `koloda_host::worker`) and three exports:
   `optimize_algorithm(request_id, id) -> String` (the outcome as JSON, in the shape desktop returns),
   `algorithm_optimization_progress(request_id) -> Option<String>` (`{ current, total }` JSON, `None` when the run is
   not registered or has no total yet), and `cancel_algorithm_optimization(request_id)`.
-  The start registers the run before it queues, so a cancel right after finds it; progress and cancel do not queue.
+  A fourth, synchronous export, `register_algorithm_optimization(request_id)`, registers the run before JS starts
+  it: an async export runs only once JS polls its future, so a cancel right after the start could miss the run.
+  Progress, cancel, and register do not queue.
   Regenerate and commit the bindings (`nx run @koloda/mobile-native:bindings`).
   Add `apps/mobile/src/host/optimizer.ts`: `createOptimizerQueries()` returns an `OptimizerQueries` whose
-  `optimizeAlgorithm` mints a request id, starts the run, polls progress every 250 ms until the run settles, calls
+  `optimizeAlgorithm` mints a request id, registers and starts the run, polls progress every 250 ms until the run settles, calls
   `onProgress` when it moves, and cancels on abort; `applyOptimizationMutation` dispatches
   `apply_algorithm_optimization`.
   Set it into `optimizerQueriesAtom` where the phone sets `aiRuntimeAtom`.

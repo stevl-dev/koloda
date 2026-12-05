@@ -1,6 +1,6 @@
 import { interfaceSettingsValidation } from "@koloda/app";
 import { setAIProfileStateStorage } from "@koloda/assistant-react/engine";
-import { aiRuntimeAtom } from "@koloda/core-react";
+import { aiRuntimeAtom, optimizerQueriesAtom } from "@koloda/core-react";
 import { setInterfaceSettingAtoms } from "@koloda/settings-react/interface-settings";
 import { useLingui } from "@lingui/react";
 import { msg } from "@lingui/core/macro";
@@ -15,6 +15,7 @@ import { provideSharedQueries, useMobileQueries } from "../host/queries-context"
 import { activateLanguage } from "../i18n";
 import { seedDB } from "../host/setup";
 import { createMobileAIRuntime } from "../host/ai-runtime";
+import { createOptimizerQueries } from "../host/optimizer";
 import { createPreferencesStorage } from "../host/preferences";
 import { registerBackgroundSync } from "../host/background-sync";
 import { startSync, SYNC_START_KEY } from "../host/start-sync";
@@ -42,6 +43,7 @@ export function Boot({ facade, children }: BootProps) {
       activateLanguage(settings.language);
       setInterfaceSettingAtoms(store, settings);
       store.set(aiRuntimeAtom, createMobileAIRuntime(facade));
+      store.set(optimizerQueriesAtom, createOptimizerQueries(facade));
       provideSharedQueries(store, queries);
       setAIProfileStateStorage(createPreferencesStorage());
       return true;

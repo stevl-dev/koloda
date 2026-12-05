@@ -38,6 +38,11 @@ impl OptimizerHost {
         progress
     }
 
+    /// The progress of a run registered and not yet ended.
+    pub fn registered(&self, request_id: &str) -> Option<OptimizationProgress> {
+        self.lock_runs().get(request_id).cloned()
+    }
+
     pub fn cancel(&self, request_id: &str) {
         if let Some(progress) = self.lock_runs().get(request_id) {
             request_abort(progress);

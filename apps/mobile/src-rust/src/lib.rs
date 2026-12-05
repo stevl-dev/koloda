@@ -8,6 +8,7 @@ use koloda::app::db::Database;
 use koloda::app::error::{error_codes, AppError};
 use koloda::app::secrets::SecretStore;
 use koloda::repo;
+use koloda_host::optimizer::OptimizerHost;
 use koloda_host::sync::{ImportModeWire, JoinWire, PreviewRequestWire, StarterWire, StatusWire, SyncHost};
 use koloda_host::worker::{self, Job};
 use koloda_sync::error::SyncError;
@@ -139,7 +140,8 @@ fn sync_error(err: SyncError) -> MobileError {
 }
 
 // INVARIANT: one FIFO database worker — calls run in call order, as on desktop, so a read issued after a write
-// sees it. Sync calls that wait on the network queue on a second worker of their own.
+// sees it. Sync calls that wait on the network queue on a second worker of their own, and optimization runs, which
+// train for seconds, on a third.
 // Each call returns a Promise to JS, so neither SQLite nor the network blocks the JS thread.
 #[derive(uniffi::Object)]
 pub struct KolodaMobile {
@@ -147,6 +149,8 @@ pub struct KolodaMobile {
     sync: Arc<SyncHost>,
     sync_jobs: Sender<Job<Arc<SyncHost>>>,
     events: Arc<EventQueue>,
+    optimizer: Arc<OptimizerHost>,
+    optimizer_jobs: Sender<Job<Arc<OptimizerHost>>>,
 }
 
 impl KolodaMobile {
@@ -186,11 +190,14 @@ impl KolodaMobile {
         }
         let db = Database::init(db_path.clone())?;
         let sync = Arc::new(SyncHost::new(db.clone()));
+        let optimizer = Arc::new(OptimizerHost::new(db.clone()));
         let mobile = Arc::new(Self {
             jobs: spawn_worker("koloda-db", db)?,
             sync_jobs: spawn_worker("koloda-sync-host", Arc::clone(&sync))?,
             sync,
             events: Arc::new(EventQueue::default()),
+            optimizer_jobs: spawn_worker("koloda-optimizer", Arc::clone(&optimizer))?,
+            optimizer,
         });
         opened.insert(db_path, Arc::clone(&mobile));
         Ok(mobile)
@@ -284,6 +291,42 @@ impl KolodaMobile {
 
     pub fn sync_nudge(&self) {
         self.sync.nudge();
+    }
+
+    // INVARIANT: JS registers a run before it starts it. An async export runs only once JS polls its future, so a
+    // cancel sent right after the start could arrive before the run exists; this call is synchronous.
+    pub fn register_algorithm_optimization(&self, request_id: String) {
+        self.optimizer.register(&request_id);
+    }
+
+    /// Runs a registered optimization and returns its outcome, as JSON in the shape desktop returns.
+    pub async fn optimize_algorithm(&self, request_id: String, id: String) -> Result<String, MobileError> {
+        let progress = self
+            .optimizer
+            .registered(&request_id)
+            .ok_or_else(|| unknown(format!("optimization {request_id} was not registered")))?;
+        queue(
+            &self.optimizer_jobs,
+            "Optimizer",
+            move |optimizer: &Arc<OptimizerHost>| {
+                // WHY: no callback; JS reads progress with `algorithm_optimization_progress`.
+                let outcome = optimizer.run(&request_id, &id, &progress, |_, _| {})?;
+                to_wire(&outcome)
+            },
+        )
+        .await
+    }
+
+    /// `{ current, total }` of a running optimization; `None` once it ended, or before training sizes its work.
+    // WHY: synchronous and not queued, so it never waits behind the run it reads.
+    pub fn algorithm_optimization_progress(&self, request_id: String) -> Option<String> {
+        let (current, total) = self.optimizer.progress(&request_id)?;
+        Some(serde_json::json!({ "current": current, "total": total }).to_string())
+    }
+
+    // WHY: synchronous and not queued, so it never waits behind the run it cancels.
+    pub fn cancel_algorithm_optimization(&self, request_id: String) {
+        self.optimizer.cancel(&request_id);
     }
 
     // WORKAROUND: Hermes has no `crypto.getRandomValues`, which the `uuid` package the TS domain libs mint ids with
