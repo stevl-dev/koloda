@@ -1,6 +1,6 @@
 # Optimize a preset's weights on the phone
 
-Status: ready
+Status: done
 Guides: docs/specs/ALGORITHMS.md, docs/decisions/FSRS-OPTIMIZER.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, crates/koloda-host/README.md, docs/decisions/HOST-COMMANDS.md, apps/electron/README.md, agents/RUST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/MARKDOWN.md, agents/VERIFY.md
 Flow: remote
 
@@ -130,3 +130,26 @@ Out:
   Depends on: 2
 
 ## Outcome
+
+The phone optimizes a preset's weights as desktop does.
+Optimize weights on the preset editor, unavailable with unsaved changes, opens a screen that starts the run at once,
+shows its progress, and shows the result, the reviews used, and the two scores, with Apply and Discard or Close.
+Cancel and going back cancel the run; a refused apply shows its error with Try again.
+Both hosts run one `OptimizerHost`, now in `koloda_host::optimizer`; desktop keeps only its napi progress callback.
+The phone's façade gained `register_algorithm_optimization`, `optimize_algorithm`,
+`algorithm_optimization_progress`, and `cancel_algorithm_optimization`, on a `koloda-optimizer` worker.
+JS polls progress every 250 ms (`apps/mobile/src/host/optimizer.ts`).
+The register call was not in the approved plan: an async export runs only once JS polls its future, so a cancel
+right after the start could miss the run; item 2 records it.
+`docs/specs/ALGORITHMS.md`, `docs/decisions/FSRS-OPTIMIZER.md`, `docs/decisions/HOST-COMMANDS.md`,
+`docs/help/CONCEPTS.md`, and the READMEs say so, and `apps/mobile/README.md` gained a device check for optimizing.
+
+Checked: `bun run check:push` on every item, CI `checks` and the Android workflow on each item's commit,
+a Metro bundle (`nx run @koloda/mobile:bundle`), and the desktop optimize e2e spec
+(`apps/electron-e2e/src/algorithm-optimize.spec.ts`).
+How long training takes on a phone, and whether the app stays responsive, is untested; the device check asks, and it
+joins the device-check handoff in `tasks/DEFERRED.md`.
+
+Spec: docs/specs/ALGORITHMS.md
+Review: blocking 2 (CODE-DOCUMENTATION §Strict Commenting Rules, twice: a prop comment and a getter doc that narrate)
+Change rounds: 0

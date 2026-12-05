@@ -78,19 +78,13 @@ Entries are grouped under one heading per package directory.
   At `b9433d94`, the CI workflow `Android` built the release APK for `arm64-v8a`; no device check ran on it.
   At `b81d46b0`, `share-sync-host` moved the phone's sync host into `koloda_host::sync`; the Sync checks cover it, and
   none has run.
+  At `42c02dbd`, `mobile-optimizer` added the check for optimizing a preset's weights, which also times a run on
+  the phone; none has run, though the Android workflow and a Metro bundle passed there.
+  It also needs a fresh native build: the façade gained the optimizer calls.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
   (`tasks/archive/mobile-lesson-parity.md`, question 4).
-
-- Handoff: optimize a preset's weights on the phone.
-  Evidence: at `0b61d6ac`, the mobile preset editor has no optimization (`docs/specs/ALGORITHMS.md` §Mobile App);
-  desktop's runs on a worker of its own and reports progress through a JS callback
-  (`apps/electron/src-rust/src/lib.rs`, `optimize_algorithm`), and mobile takes no callbacks from Rust
-  (`apps/mobile/README.md` §Findings, 2026-11-25).
-  Kind: handoff
-  Source: `tasks/archive/mobile-algorithms-templates.md`, question 2
-  Deferred because: it needs an optimizer worker in the façade and progress that JS polls for.
 
 - Handoff: bring attached files and mentions to the phone's assistant.
   Evidence: at `193a29cf`, `docs/specs/ASSISTANT-CONVERSATIONS.md` (§Mobile App) says the phone leaves them out.
