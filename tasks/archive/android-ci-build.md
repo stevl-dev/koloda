@@ -1,6 +1,6 @@
 # Android build job in CI
 
-Status: ready
+Status: done
 Guides: apps/mobile/README.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: remote
 
@@ -124,3 +124,18 @@ Decided at scheduling:
   Depends on: 1
 
 ## Outcome
+
+The CI workflow `Android` (`.github/workflows/android.yml`) builds the mobile app's release APK for `arm64-v8a`
+with R8 on, on every push that changes the app's native inputs, and by hand.
+It is not a required check; `bun run land` waits only for `checks`.
+It fails when the build leaves tracked files changed, which catches bindings that were not regenerated.
+It caches Cargo (two workspaces, the repo's and uniffi-bindgen-react-native's) and the Gradle User Home,
+saved only from `main`.
+`apps/mobile/README.md` (§Running) describes it.
+
+Every branch run was cold, since only `main` saves caches: 20m51s, 16m48s, and 20m47s, with Gradle 10–12 minutes.
+The first cache save and its size, and how much a restore saves, were not observed before landing.
+
+Spec: none — CI only; no user-visible behavior changes.
+Review: blocking 1 (CODE-DOCUMENTATION §Strict Commenting Rules)
+Change rounds: 0

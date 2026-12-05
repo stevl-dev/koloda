@@ -75,6 +75,7 @@ Entries are grouped under one heading per package directory.
   `mobile-assistant-chat` deferred it with the rest (its question 1).
   At `f4e9c431`, `statistics` gave the façade `get_statistics` for the assistant's `get_statistics` tool and
   regenerated the bindings; no native build has run since, and no check covers the tool on the phone.
+  At `b9433d94`, the CI workflow `Android` built the release APK for `arm64-v8a`; no device check ran on it.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
@@ -115,15 +116,6 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/mobile-ai-chat.md`, question 5
   Deferred because: it is decided with the release-build work, for sync and AI together.
-
-- Handoff: an Android build job in CI: cross-build `koloda-mobile` and run Gradle.
-  Evidence: at `f49ddbd3`, `bun run check:push` and the CI job `checks` run the mobile Jest tests, typecheck, and
-  `koloda-mobile`'s Rust tests on the desktop target, but nothing cross-builds for Android or runs Gradle.
-  The JS bundle is checked: `check:ts` runs `nx run @koloda/mobile:bundle`, which fails on the `node:fs` import
-  that passed every check at `3e1be8cc`.
-  Kind: handoff
-  Source: `tasks/archive/mobile-app.md`, question 6
-  Deferred because: the job needs the Android SDK, NDK, and a JDK on the runner, and is a CI task of its own.
 
 ## crates/koloda-server
 
