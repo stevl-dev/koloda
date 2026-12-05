@@ -384,12 +384,6 @@ Run on each platform after a change to the app.
 - [ ] Join a space and send the app to the background while the space downloads; a forced background run downloads
   nothing, and the download goes on once the app opens.
 
-## Copies
-
-Code copied from another app instead of shared:
-
-- The database worker and the payload helpers in `src-rust/src/lib.rs`, from `apps/electron/src-rust/src/lib.rs`.
-
 ## Findings
 
 What building and running the app showed:

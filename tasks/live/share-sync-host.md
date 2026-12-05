@@ -115,7 +115,7 @@ Decided at scheduling:
   Commit: Run the phone's sync host on koloda-host
   Depends on: 1
 
-- [ ] 3. Share the host worker through koloda-host
+- [x] 3. Share the host worker through koloda-host
   Goal: move `Job` and `spawn_worker` from both façades' `lib.rs` into `koloda-host` (a `worker` module).
   `spawn_worker` returns `std::io::Result`; each host maps the error into its own (`napi::Error`, `MobileError`).
   Each host keeps its `queue`, which returns its binding's promise or future.

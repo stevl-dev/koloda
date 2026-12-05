@@ -4,15 +4,15 @@ use koloda::app::secrets::get_secret_store;
 use koloda_host::sync::{
     CreateSpaceWire, ImportModeWire, JoinWire, PreviewRequestWire, StarterWire, StatusWire, SyncHost,
 };
+use koloda_host::worker::{self, Job};
 use napi::bindgen_prelude::*;
 use napi::threadsafe_function::{ThreadSafeCallContext, ThreadsafeFunctionCallMode};
 use napi::{Env, JsFunction, JsObject};
 use napi_derive::napi;
 use optimizer::{OptimizerHost, ProgressCallback};
 use std::panic::{self, AssertUnwindSafe};
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::Sender;
 use std::sync::Arc;
-use std::thread;
 use sync::{EventCallback, JsSink};
 
 #[cfg(debug_assertions)]
@@ -53,19 +53,8 @@ fn extract_id(params: serde_json::Value) -> Result<String> {
     from_wire::<P>(params).map(|p| p.id)
 }
 
-type Job<C> = Box<dyn FnOnce(&C) + Send>;
-
 fn spawn_worker<C: Send + 'static>(name: &str, context: C) -> Result<Sender<Job<C>>> {
-    let (jobs, queue) = mpsc::channel::<Job<C>>();
-    thread::Builder::new()
-        .name(name.to_string())
-        .spawn(move || {
-            for job in queue {
-                job(&context);
-            }
-        })
-        .map_err(|e| to_napi_error(AppError::new(error_codes::UNKNOWN, Some(e.to_string()))))?;
-    Ok(jobs)
+    worker::spawn(name, context).map_err(|e| to_napi_error(AppError::new(error_codes::UNKNOWN, Some(e.to_string()))))
 }
 
 fn queue<C, T, F>(env: Env, jobs: &Sender<Job<C>>, worker: &'static str, work: F) -> Result<JsObject>

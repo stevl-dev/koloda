@@ -9,14 +9,14 @@ use koloda::app::error::{error_codes, AppError};
 use koloda::app::secrets::SecretStore;
 use koloda::repo;
 use koloda_host::sync::{ImportModeWire, JoinWire, PreviewRequestWire, StarterWire, StatusWire, SyncHost};
+use koloda_host::worker::{self, Job};
 use koloda_sync::error::SyncError;
 use koloda_sync::runner::EventSink;
 use std::collections::HashMap;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, OnceLock};
-use std::thread;
 use sync::{EventQueue, BACKGROUND_BUDGET};
 use tokio::sync::oneshot;
 
@@ -99,19 +99,8 @@ fn cached_image(db: &Database, id: &str, cache_dir: &str) -> Result<Option<Strin
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 
-type Job<C> = Box<dyn FnOnce(&C) + Send>;
-
 fn spawn_worker<C: Send + 'static>(name: &str, context: C) -> Result<Sender<Job<C>>, MobileError> {
-    let (jobs, queue) = mpsc::channel::<Job<C>>();
-    thread::Builder::new()
-        .name(name.to_string())
-        .spawn(move || {
-            for job in queue {
-                job(&context);
-            }
-        })
-        .map_err(|e| unknown(e.to_string()))?;
-    Ok(jobs)
+    worker::spawn(name, context).map_err(|e| unknown(e.to_string()))
 }
 
 async fn queue<C, T, F>(jobs: &Sender<Job<C>>, worker: &'static str, work: F) -> Result<T, MobileError>
