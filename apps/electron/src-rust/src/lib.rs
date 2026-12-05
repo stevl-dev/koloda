@@ -1,15 +1,15 @@
 use koloda::app::db::Database;
 use koloda::app::error::{error_codes, AppError};
 use koloda::app::secrets::get_secret_store;
+use koloda_host::optimizer::OptimizerHost;
 use koloda_host::sync::{
     CreateSpaceWire, ImportModeWire, JoinWire, PreviewRequestWire, StarterWire, StatusWire, SyncHost,
 };
 use koloda_host::worker::{self, Job};
 use napi::bindgen_prelude::*;
-use napi::threadsafe_function::{ThreadSafeCallContext, ThreadsafeFunctionCallMode};
+use napi::threadsafe_function::{ErrorStrategy, ThreadSafeCallContext, ThreadsafeFunction, ThreadsafeFunctionCallMode};
 use napi::{Env, JsFunction, JsObject};
 use napi_derive::napi;
-use optimizer::{OptimizerHost, ProgressCallback};
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::mpsc::Sender;
 use std::sync::Arc;
@@ -17,8 +17,9 @@ use sync::{EventCallback, JsSink};
 
 #[cfg(debug_assertions)]
 mod e2e_secrets;
-mod optimizer;
 mod sync;
+
+type ProgressCallback = ThreadsafeFunction<serde_json::Value, ErrorStrategy::Fatal>;
 
 fn to_napi_error(err: AppError) -> Error {
     let error_json = serde_json::json!({

@@ -17,6 +17,9 @@ The ruling is `docs/decisions/HOST-COMMANDS.md`.
 - `src/lib.rs` — crate root, `Exposure`, and `command` (find a command by name).
 - `src/commands.rs` — the command list: one `host_commands!` line per command, which builds `HOST_COMMANDS`,
   `dispatch`, and the TS command map.
+- `src/optimizer.rs` — the FSRS optimizer host both native hosts run (`OptimizerHost`): runs registered by request
+  id, cancelled by it, and run one at a time; progress goes to a callback (desktop) or is read by request id (the
+  phone, whose JS polls).
 - `src/sync.rs` — the sync host both native hosts run (`SyncHost`): the engine a database file starts, its runner,
   the wire shapes their JS reads, and the `sync.*` error codes (`libs/app` `error-parity.test.ts` parses them).
   The host passes in its secret store and its event sink.
@@ -33,7 +36,8 @@ The ruling is `docs/decisions/HOST-COMMANDS.md`.
 - Domain types, validation, and repos — `koloda`
 - Threads, the event sink, the secret store lookup, and the transport to JS — each host
 - The sync engine — `koloda-sync`
-- The FSRS optimizer, AI streaming, device files — each host's own code
+- Training and applying weights — `koloda::domain::optimizer`
+- AI streaming, device files — each host's own code
 - Web's types — the Zod schemas in `@koloda/srs`, `@koloda/app`, `@koloda/ai`, and `@koloda/settings`
 
 ## Read next

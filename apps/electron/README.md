@@ -55,7 +55,8 @@ The TS/Rust mirroring rationale is `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`.
   It runs the shared sync host (`koloda_host::sync`) on the same database; its host calls that wait on the
   network run on a sync thread of their own, and product writes tell it to sync.
   `src-rust/src/sync.rs` is the desktop's event sink, which calls the renderer's listener.
-  `src-rust/src/optimizer.rs` runs FSRS optimization on a thread of its own and reports its progress.
+  It runs FSRS optimization through the shared optimizer host (`koloda_host::optimizer`) on a thread of its own,
+  and reports its progress to the window that started it.
   `src-rust/src/e2e_secrets.rs`, in debug builds only, keeps secrets in the file `KOLODA_E2E_SECRETS` names,
   for `apps/electron-e2e`.
 - Bundling scripts: `scripts/` —

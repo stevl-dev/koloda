@@ -6,9 +6,10 @@
 //! The host runs [`dispatch`] on its database thread; it alone knows how to reach the sync engine.
 //!
 //! [`sync`] is the sync host both run on a thread of their own; it is not a data command.
-//! [`worker`] is the thread each host queues its calls on.
+//! [`optimizer`] runs FSRS weight optimization, and [`worker`] is the thread each host queues its calls on.
 
 mod commands;
+pub mod optimizer;
 pub mod sync;
 mod wire;
 pub mod worker;

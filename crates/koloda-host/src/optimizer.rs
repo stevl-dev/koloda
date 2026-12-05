@@ -1,6 +1,8 @@
-//! FSRS weight optimization for the desktop (`docs/decisions/FSRS-OPTIMIZER.md`).
+//! FSRS weight optimization for both native hosts (`docs/decisions/FSRS-OPTIMIZER.md`).
 //!
 //! Runs queue on a thread of their own: training takes seconds and must not hold up the database or sync threads.
+//! Desktop reports progress to a callback from [`OptimizerHost::run`]; the phone's JS, which takes no callbacks from
+//! Rust, reads it with [`OptimizerHost::progress`].
 
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -13,10 +15,6 @@ use koloda::domain::optimizer::{
     is_aborted, new_progress, optimize, progress_counts, request_abort, OptimizationOutcome, OptimizationProgress,
 };
 use koloda::repo;
-use napi::threadsafe_function::{ErrorStrategy, ThreadsafeFunction};
-
-pub type ProgressCallback = ThreadsafeFunction<serde_json::Value, ErrorStrategy::Fatal>;
-
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(200);
 
 pub struct OptimizerHost {
@@ -49,8 +47,8 @@ impl OptimizerHost {
     // WHY: reads through its own handle to the one connection, as the sync host does. A write still queued on the
     // database thread may land after this read: the run then misses that write's reviews, and applying refuses
     // weights whose parameters changed.
-    // WHY: progress goes to a plain `(current, total)` callback, not the NAPI function, so tests can run the host
-    // without a JS environment; `lib.rs` wraps the `ThreadsafeFunction`.
+    // WHY: progress goes to a plain `(current, total)` callback, so tests run the host without a JS environment;
+    // desktop wraps its napi function in it, and the phone passes one that does nothing.
     pub fn run(
         &self,
         request_id: &str,
@@ -82,6 +80,12 @@ impl OptimizerHost {
         });
         self.lock_runs().remove(request_id);
         outcome
+    }
+
+    /// A registered run's training steps done and planned; `None` once it ended, or while its total is unknown.
+    pub fn progress(&self, request_id: &str) -> Option<(usize, usize)> {
+        let (current, total) = progress_counts(self.lock_runs().get(request_id)?);
+        (total > 0).then_some((current, total))
     }
 
     fn lock_runs(&self) -> MutexGuard<'_, HashMap<String, OptimizationProgress>> {
@@ -185,6 +189,21 @@ mod tests {
         reporter.poll((10, 10), &on_progress);
 
         assert_eq!(*reports.borrow(), vec![(0, 10), (4, 10), (10, 10)]);
+    }
+
+    #[test]
+    fn progress_is_none_before_training_sizes_its_work_and_after_the_run_ends() {
+        let (host, algorithm_id) = host_with_algorithm();
+        let progress = host.register("polled");
+
+        // Before training sizes its work, the total is zero.
+        let before = host.progress("polled");
+        host.run("polled", &algorithm_id, &progress, |_, _| {})
+            .expect("the run ends");
+
+        assert_eq!(before, None);
+        assert_eq!(host.progress("polled"), None, "an ended run has no progress");
+        assert_eq!(host.progress("unknown"), None);
     }
 
     #[test]

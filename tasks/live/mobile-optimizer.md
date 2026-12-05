@@ -61,13 +61,14 @@ Out:
   desktop's dialog does. — a screen, as planned (approved with the plan).
 - [x] What happens to a run when the app goes to the background?
   The plan does nothing special: the run goes on while the process lives, and the screen shows its result on return.
-  §Mobile App would say only that leaving the screen cancels it. — nothing special, as planned (approved with the plan).
-- [x] How often does JS poll progress? The plan polls every 250 ms, near desktop's 200 ms progress interval. — 250 ms (approved with the
-  plan).
+  §Mobile App would say only that leaving the screen cancels it.
+  — nothing special, as planned (approved with the plan).
+- [x] How often does JS poll progress? The plan polls every 250 ms, near desktop's 200 ms progress interval.
+  — 250 ms (approved with the plan).
 
 ## Plan
 
-- [ ] 1. Share the optimizer host through koloda-host
+- [x] 1. Share the optimizer host through koloda-host
   Goal: move `OptimizerHost` and `ProgressReporter`, with their tests, from `apps/electron/src-rust/src/optimizer.rs`
   into `crates/koloda-host/src/optimizer.rs` (`koloda_host::optimizer`).
   Add `OptimizerHost::progress(&self, request_id) -> Option<(usize, usize)>`: the run's `progress_counts` while it

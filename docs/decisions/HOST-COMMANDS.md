@@ -6,11 +6,12 @@
   argument and result types, whether it tells the sync engine of a local change, and who may call it.
 - Both native hosts run data commands through `koloda_host::dispatch`, over JSON: the desktop addon (NAPI) and the
   phone's façade (UniFFI).
-  A host keeps its own code only for what is not a repo call: the FSRS optimizer, AI streaming, and files on the
-  device.
+  A host keeps its own code only for what is not a repo call: AI streaming and files on the device.
 - The sync host calls are not data commands: they wait on the network, run on a thread of their own, and push events.
   Both hosts run the one `SyncHost` in `koloda_host::sync`, with its wire shapes and `sync.*` error codes.
   A host passes in its secret store and its event sink, and keeps only those and its binding glue.
+- FSRS optimization runs are not data commands either: they train for seconds on a thread of their own.
+  Both hosts run the one `OptimizerHost` in `koloda_host::optimizer`; a host reports progress its own way.
 - The host notifies the sync engine after a command whose `notifies_sync` is true; `dispatch` does not.
 - A `main-only` command never gets a desktop renderer channel; today that is `get_ai_profile_secrets`.
   The phone's JS may call it (`docs/decisions/MOBILE-HOST.md`).
