@@ -1,6 +1,6 @@
 # Optimize a preset's weights on the phone
 
-Status: draft
+Status: ready
 Guides: docs/specs/ALGORITHMS.md, docs/decisions/FSRS-OPTIMIZER.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, crates/koloda-host/README.md, docs/decisions/HOST-COMMANDS.md, apps/electron/README.md, agents/RUST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/MARKDOWN.md, agents/VERIFY.md
 Flow: remote
 
@@ -56,13 +56,14 @@ Out:
 
 ## Open questions
 
-- [ ] Is the optimize flow its own screen, pushed from the editor like Clone, or a sheet over the editor?
+- [x] Is the optimize flow its own screen, pushed from the editor like Clone, or a sheet over the editor?
   The plan uses a screen (`preset/[id]/optimize`): going back from it cancels a running optimization, as closing
-  desktop's dialog does. — open
-- [ ] What happens to a run when the app goes to the background?
+  desktop's dialog does. — a screen, as planned (approved with the plan).
+- [x] What happens to a run when the app goes to the background?
   The plan does nothing special: the run goes on while the process lives, and the screen shows its result on return.
-  §Mobile App would say only that leaving the screen cancels it. — open
-- [ ] How often does JS poll progress? The plan polls every 250 ms, near desktop's 200 ms progress interval. — open
+  §Mobile App would say only that leaving the screen cancels it. — nothing special, as planned (approved with the plan).
+- [x] How often does JS poll progress? The plan polls every 250 ms, near desktop's 200 ms progress interval. — 250 ms (approved with the
+  plan).
 
 ## Plan
 
