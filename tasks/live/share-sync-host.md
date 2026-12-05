@@ -1,6 +1,6 @@
 # Share the sync host between desktop and the phone
 
-Status: draft
+Status: ready
 Guides: crates/koloda-host/README.md, docs/decisions/HOST-COMMANDS.md, agents/DECISIONS.md, apps/electron/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, crates/koloda-sync/README.md, agents/RUST.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: remote
 
@@ -65,11 +65,11 @@ Decided at scheduling:
 
 ## Open questions
 
-- [ ] Does the phone's `SyncHost::start` take the sink on each call, as desktop's does, or does the shared type take
+- [x] Does the phone's `SyncHost::start` take the sink on each call, as desktop's does, or does the shared type take
   it once at construction?
   Desktop only has its callback at `start`; the phone has its queue from `new`.
   The plan takes the sink at `start` and keeps the first one (`OnceLock`), as desktop does today,
-  so the phone passes its queue on each `start`. — open
+  so the phone passes its queue on each `start`. — at `start`, as planned (approved with the plan).
 
 ## Plan
 
