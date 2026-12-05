@@ -20,7 +20,6 @@ type OptimizationState =
 
 export type OptimizePresetProps = {
   algorithmId: Algorithm["id"];
-  // Called when the user is done with the screen: after Cancel, Discard, Close, or an applied result.
   onDone: () => void;
 };
 
