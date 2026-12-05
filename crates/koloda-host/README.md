@@ -6,9 +6,10 @@ Not an npm package and not linked by the web host, which calls `@koloda/db-sqlit
 
 ## Where it sits
 
-It links `koloda` and nothing else of ours.
+It links `koloda`, and `koloda-sync` and `koloda-sync-proto` for the sync host.
 The desktop addon (`apps/electron/src-rust`) and the phone's façade (`apps/mobile/src-rust`) call `dispatch` on
 their database thread, and notify the sync engine after a command whose `notifies_sync` is true.
+They run the sync host's calls on a sync thread of their own.
 The ruling is `docs/decisions/HOST-COMMANDS.md`.
 
 ## Architectural Map
@@ -16,6 +17,9 @@ The ruling is `docs/decisions/HOST-COMMANDS.md`.
 - `src/lib.rs` — crate root, `Exposure`, and `command` (find a command by name).
 - `src/commands.rs` — the command list: one `host_commands!` line per command, which builds `HOST_COMMANDS`,
   `dispatch`, and the TS command map.
+- `src/sync.rs` — the sync host both native hosts run (`SyncHost`): the engine a database file starts, its runner,
+  the wire shapes their JS reads, and the `sync.*` error codes (`libs/app` `error-parity.test.ts` parses them).
+  The host passes in its secret store and its event sink.
 - `src/wire.rs` — argument and result types that exist only at the host boundary (`IdArgs`, settings arguments,
   attachment bytes as base64).
 - `examples/export_ts.rs` — writes `HostCommands`, every type it reaches, and `HOST_COMMANDS` to
@@ -26,8 +30,9 @@ The ruling is `docs/decisions/HOST-COMMANDS.md`.
 ### Does NOT own (prevent scope creep)
 
 - Domain types, validation, and repos — `koloda`
-- Threads, the sync engine, and the transport to JS — each host
-- Sync host calls, the FSRS optimizer, AI streaming, device files — each host's own code
+- Threads, the event sink, the secret store lookup, and the transport to JS — each host
+- The sync engine — `koloda-sync`
+- The FSRS optimizer, AI streaming, device files — each host's own code
 - Web's types — the Zod schemas in `@koloda/srs`, `@koloda/app`, `@koloda/ai`, and `@koloda/settings`
 
 ## Read next

@@ -1663,13 +1663,11 @@ dependencies = [
  "koloda",
  "koloda-host",
  "koloda-sync",
- "koloda-sync-proto",
  "napi",
  "napi-build",
  "napi-derive",
  "serde",
  "serde_json",
- "uuid",
 ]
 
 [[package]]
@@ -1678,9 +1676,12 @@ version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
  "koloda",
+ "koloda-sync",
+ "koloda-sync-proto",
  "serde",
  "serde_json",
  "ts-rs",
+ "uuid",
 ]
 
 [[package]]

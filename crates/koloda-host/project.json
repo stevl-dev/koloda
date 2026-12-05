@@ -11,6 +11,7 @@
       "inputs": [
         "rust",
         "{workspaceRoot}/crates/koloda/**/*",
+        "{workspaceRoot}/crates/koloda-sync/**/*",
         "{workspaceRoot}/crates/koloda-sync-proto/**/*",
         "!{workspaceRoot}/crates/**/*.md"
       ],

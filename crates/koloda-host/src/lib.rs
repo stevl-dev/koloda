@@ -4,8 +4,11 @@
 //! Each command is a repo call with a JSON argument and a JSON result, and two flags the host acts on:
 //! whether it tells the sync engine of a local change, and whether the desktop renderer may call it.
 //! The host runs [`dispatch`] on its database thread; it alone knows how to reach the sync engine.
+//!
+//! [`sync`] is the sync host both run on a thread of their own; it is not a data command.
 
 mod commands;
+pub mod sync;
 mod wire;
 
 pub use commands::{dispatch, HostCommand, HOST_COMMANDS};

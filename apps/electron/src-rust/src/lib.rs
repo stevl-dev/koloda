@@ -1,5 +1,9 @@
 use koloda::app::db::Database;
 use koloda::app::error::{error_codes, AppError};
+use koloda::app::secrets::get_secret_store;
+use koloda_host::sync::{
+    CreateSpaceWire, ImportModeWire, JoinWire, PreviewRequestWire, StarterWire, StatusWire, SyncHost,
+};
 use napi::bindgen_prelude::*;
 use napi::threadsafe_function::{ThreadSafeCallContext, ThreadsafeFunctionCallMode};
 use napi::{Env, JsFunction, JsObject};
@@ -9,9 +13,7 @@ use std::panic::{self, AssertUnwindSafe};
 use std::sync::mpsc::{self, Sender};
 use std::sync::Arc;
 use std::thread;
-use sync::{
-    CreateSpaceWire, EventCallback, ImportModeWire, JoinWire, PreviewRequestWire, StarterWire, StatusWire, SyncHost,
-};
+use sync::{EventCallback, JsSink};
 
 #[cfg(debug_assertions)]
 mod e2e_secrets;
@@ -36,7 +38,7 @@ fn from_wire<T: serde::de::DeserializeOwned>(value: serde_json::Value) -> Result
 }
 
 fn sync_error(err: koloda_sync::error::SyncError) -> Error {
-    to_napi_error(sync::to_app_error(err))
+    to_napi_error(koloda_host::sync::to_app_error(err))
 }
 
 fn to_value<T: serde::Serialize>(val: &T) -> Result<serde_json::Value> {
@@ -212,7 +214,10 @@ impl KolodaDb {
             .create_threadsafe_function(0, |ctx: ThreadSafeCallContext<serde_json::Value>| Ok(vec![ctx.value]))?;
         self.run_sync(env, move |sync| {
             let starter: StarterWire = from_wire(starter)?;
-            let status = sync.start(starter, on_event).map_err(sync_error)?;
+            let secrets = get_secret_store().map_err(to_napi_error)?;
+            let status = sync
+                .start(starter, secrets, Arc::new(JsSink(on_event)))
+                .map_err(sync_error)?;
             to_value(&StatusWire::from(status))
         })
     }

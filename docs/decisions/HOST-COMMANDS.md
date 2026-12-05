@@ -6,8 +6,11 @@
   argument and result types, whether it tells the sync engine of a local change, and who may call it.
 - Both native hosts run data commands through `koloda_host::dispatch`, over JSON: the desktop addon (NAPI) and the
   phone's façade (UniFFI).
-  A host keeps its own code only for what is not a repo call: the sync host calls, the FSRS optimizer, AI streaming,
-  and files on the device.
+  A host keeps its own code only for what is not a repo call: the FSRS optimizer, AI streaming, and files on the
+  device.
+- The sync host calls are not data commands: they wait on the network, run on a thread of their own, and push events.
+  Both hosts run the one `SyncHost` in `koloda_host::sync`, with its wire shapes and `sync.*` error codes.
+  A host passes in its secret store and its event sink, and keeps only those and its binding glue.
 - The host notifies the sync engine after a command whose `notifies_sync` is true; `dispatch` does not.
 - A `main-only` command never gets a desktop renderer channel; today that is `get_ai_profile_secrets`.
   The phone's JS may call it (`docs/decisions/MOBILE-HOST.md`).
@@ -26,11 +29,13 @@ One list keeps the sync flag and the exposure beside the command, where a review
 ## Applies when
 
 - A data command is added, removed, renamed, or changes its argument, result, or flags.
-- A change to the desktop addon's or the phone façade's data calls, or to `HostCommands` consumers.
+- A change to the desktop addon's or the phone façade's data calls or sync host calls, or to `HostCommands`
+  consumers.
 - Web-only changes do not need this file; web calls `@koloda/db-sqlite` directly.
 
 ## Rejected designs
 
 - No per-command NAPI method or UniFFI export — that is the copying this ruling removes.
+- No copy of the sync host in a host's crate — the phone's copy of desktop's drifted until it was shared.
 - No TS types written by hand for a command — they drift from Rust; generate them.
 - No generated types replacing the Zod types — web has no Rust, and Zod validates its inputs.

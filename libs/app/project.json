@@ -16,7 +16,7 @@
         "default",
         "^default",
         "{workspaceRoot}/crates/koloda/src/app/error.rs",
-        "{workspaceRoot}/apps/electron/src-rust/src/sync.rs",
+        "{workspaceRoot}/crates/koloda-host/src/sync.rs",
         "{workspaceRoot}/crates/koloda/src/domain/settings_interface.rs",
         "{workspaceRoot}/crates/koloda/src/domain/settings_hotkeys.rs",
         "{workspaceRoot}/crates/koloda/src/domain/seed_ids.rs",

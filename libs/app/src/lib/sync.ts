@@ -1,4 +1,4 @@
-// INVARIANT: mirrors the desktop addon's sync wire shapes (`apps/electron/src-rust/src/sync.rs`, `StatusWire`).
+// INVARIANT: mirrors the native hosts' sync wire shapes (`crates/koloda-host/src/sync.rs`, `StatusWire`).
 // Only the desktop and mobile apps sync; the web demo never sees these.
 
 export type SyncStop =

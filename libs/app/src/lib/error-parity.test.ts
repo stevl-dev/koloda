@@ -10,7 +10,7 @@ import { ERROR_MESSAGES } from "./error";
 // the source file at test time (no pinned copy), so a code added on the Rust
 // side fails here until the message table catches up. TS-only codes are
 // allow-listed below; they are produced client-side or in Electron main, not by koloda.
-// The desktop addon's `sync_error_codes` (`apps/electron/src-rust/src/sync.rs`) are
+// The native hosts' `sync_error_codes` (`crates/koloda-host/src/sync.rs`) are
 // parsed the same way.
 //
 // When adding a Rust error code:
@@ -49,7 +49,7 @@ const TS_ONLY_ERROR_CODES = [
 // that, Nx replays a cached pass after they change. A new read outside the package needs the same entry.
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RUST_ERROR_RS = resolve(HERE, "../../../../crates/koloda/src/app/error.rs");
-const ADDON_SYNC_RS = resolve(HERE, "../../../../apps/electron/src-rust/src/sync.rs");
+const HOST_SYNC_RS = resolve(HERE, "../../../../crates/koloda-host/src/sync.rs");
 
 function codesInModule(path: string, module: string): string[] {
   const source = readFileSync(path, "utf8");
@@ -60,7 +60,7 @@ function codesInModule(path: string, module: string): string[] {
 }
 
 function rustErrorCodes(): string[] {
-  return [...codesInModule(RUST_ERROR_RS, "error_codes"), ...codesInModule(ADDON_SYNC_RS, "sync_error_codes")];
+  return [...codesInModule(RUST_ERROR_RS, "error_codes"), ...codesInModule(HOST_SYNC_RS, "sync_error_codes")];
 }
 
 describe("ERROR_MESSAGES parity", () => {

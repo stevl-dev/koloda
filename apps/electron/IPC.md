@@ -87,7 +87,7 @@ and reads the bytes only when it calls the provider.
 
 ## Sync (`src/sync-ipc.ts`)
 
-The `koloda-sync` engine runs inside the addon on the app's database (`src-rust/src/sync.rs`).
+The `koloda-sync` engine runs inside the addon on the app's database (`koloda_host::sync`, in `crates/koloda-host`).
 Its host calls wait on the network, so they run on a sync thread of their own, never on the database thread.
 `cmd_sync_status` only reads, so it runs on the database thread; `cmd_sync_nudge` waits on neither.
 Every product write command tells the engine a local commit happened; conversations, conversation images,
@@ -127,8 +127,8 @@ AI profiles, and attachment writes capture nothing and do not.
   - `status` `{ status }` — the status after each change of state;
   - `attachmentsFetched` `{ ids }` — these images arrived.
 - An engine `error` event goes to main's log only; the status already says why sync stopped.
-- Failures cross as `{ code, details }` with a `sync.*` code (`sync_error_codes` in `src-rust/src/sync.rs`), or the
-  `koloda` code of a local failure.
+- Failures cross as `{ code, details }` with a `sync.*` code (`sync_error_codes` in `crates/koloda-host/src/sync.rs`),
+  or the `koloda` code of a local failure.
 
 ## FSRS Optimizer (`src/optimizer-ipc.ts`)
 
