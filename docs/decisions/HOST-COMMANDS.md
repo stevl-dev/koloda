@@ -36,6 +36,6 @@ One list keeps the sync flag and the exposure beside the command, where a review
 ## Rejected designs
 
 - No per-command NAPI method or UniFFI export — that is the copying this ruling removes.
-- No copy of the sync host in a host's crate — the phone's copy of desktop's drifted until it was shared.
+- No copy of the sync host in a host's crate — two copies of the same calls drift apart.
 - No TS types written by hand for a command — they drift from Rust; generate them.
 - No generated types replacing the Zod types — web has no Rust, and Zod validates its inputs.

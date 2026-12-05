@@ -198,7 +198,7 @@ impl KolodaMobile {
 
     pub async fn sync_start(&self, starter: String) -> Result<String, MobileError> {
         let secrets = registered_vault()?;
-        let events: Arc<dyn EventSink> = Arc::clone(&self.events) as Arc<dyn EventSink>;
+        let events: Arc<dyn EventSink> = self.events.clone();
         self.run_sync(move |sync| {
             let starter: StarterWire = from_wire(&starter)?;
             let status = sync.start(starter, secrets, events).map_err(sync_error)?;
