@@ -2,7 +2,8 @@
 
 ## Ruling
 
-- Fitting FSRS weights to review history runs in Rust, in `koloda` on the desktop, through the `fsrs` crate.
+- Fitting FSRS weights to review history runs in Rust, in `koloda` on the native hosts (desktop and the phone),
+  through the `fsrs` crate.
 - Scheduling stays in TypeScript (`@koloda/srs` over ts-fsrs), as `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md` says.
   The optimizer never schedules cards and never rewrites review rows.
 - The only handoff between the two is an algorithm's weights string.
@@ -30,8 +31,8 @@
 
 ## Why
 
-The reviews live in the SQLite database Rust owns on the desktop, and the `fsrs` crate is the reference optimizer.
-Running it there keeps review history off IPC.
+The reviews live in the SQLite database Rust owns on each native host, and the `fsrs` crate is the reference optimizer.
+Running it there keeps review history off IPC and out of the phone's JS.
 The fitted weights only predict well if training sees days the way the scheduler does,
 so the two must change together.
 The scores the user compares only describe the scheduler if they use the weights it will grade with, after clipping.
@@ -41,7 +42,7 @@ and it lands in the same commit as the weights, so no device sees new weights be
 ## Applies when
 
 - A change touches `crates/koloda/src/domain/optimizer.rs`, `crates/koloda/src/repo/optimizer.rs`,
-  `apply_algorithm_optimization`, or the desktop commands that run them.
+  `apply_algorithm_optimization`, `koloda_host::optimizer`, or the desktop and phone calls that run them.
 - A change alters how ts-fsrs stores a graded card's memory (stability, fast stability, difficulty).
 - A change bumps the `fsrs` crate or ts-fsrs, or changes how ts-fsrs counts elapsed days or clips weights.
 - A change touches the FSRS weight count or format on either side.

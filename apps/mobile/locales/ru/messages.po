@@ -13,6 +13,10 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/components/optimize-preset.tsx
+msgid "{reviewCount, plural, other {mobile.presets.optimize.review-count}}"
+msgstr "На основе {reviewCount, plural, one {# повторения} few {# повторений} many {# повторений} other {# повторения}}."
+
 #: src/components/run-activity.tsx
 msgid "mobile.assistant.activity"
 msgstr "Вызовы инструментов"
@@ -800,6 +804,72 @@ msgstr "Новый алгоритм"
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.notes"
 msgstr "Заметки"
+
+#: src/components/preset-editor.tsx
+msgid "mobile.presets.optimize"
+msgstr "Оптимизировать веса"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.apply"
+msgstr "Применить"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.cancel"
+msgstr "Отмена"
+
+#: src/components/optimize-preset.tsx
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.close"
+msgstr "Закрыть"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.discard"
+msgstr "Отказаться"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.improved"
+msgstr "Найдены веса, которые лучше подходят к вашим повторениям."
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.no-improvement"
+msgstr "Текущие веса уже лучше всего подходят к вашим повторениям."
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.not-enough-data"
+msgstr "Пока недостаточно повторений. Веса подбираются по карточкам, которые повторяли снова в другой день."
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.retry"
+msgstr "Попробовать снова"
+
+#: src/components/optimize-preset.tsx
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.running"
+msgstr "Подбираем веса по вашим повторениям…"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.scores.caption"
+msgstr "Ошибка предсказания, чем меньше, тем лучше"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.scores.current"
+msgstr "Текущие"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.scores.found"
+msgstr "Новые"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.scores.log-loss"
+msgstr "Log loss"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.scores.rmse"
+msgstr "RMSE"
+
+#: src/app/preset/[id]/optimize.tsx
+msgid "mobile.presets.optimize.title"
+msgstr "Оптимизация весов"
 
 #: src/components/preset-editor.tsx
 #: src/components/preset-editor.tsx

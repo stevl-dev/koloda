@@ -28,7 +28,7 @@ Web implements `Queries` with `@koloda/db-sqlite`; desktop implements it via Ele
   `attachment-from-url.ts` — `addAttachmentFromUrlAtom` (set only by the desktop app);
   `sync.ts` — `syncQueriesAtom`, the sync engine's calls, and `fetchedAttachmentsAtom`, the images it downloaded
   (both set only by the desktop app);
-  `optimizer.ts` — `optimizerQueriesAtom`, FSRS optimization runs and apply (set only by the desktop app).
+  `optimizer.ts` — `optimizerQueriesAtom`, FSRS optimization runs and apply (set by the desktop and mobile apps).
 - Hotkeys: `hooks/use-app-hotkey.ts` — registration via TanStack Hotkeys;
   `use-hotkeys-status.ts` — runtime scope holds; `use-hotkeys-settings.ts` — the user's bindings.
 - Misc: `hooks/use-timestamp-formatter.ts` (dates and times in the user's formats),

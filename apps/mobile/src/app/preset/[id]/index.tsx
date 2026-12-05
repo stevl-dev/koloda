@@ -20,6 +20,7 @@ export default function PresetRoute() {
       <PresetEditor
         algorithmId={id}
         onClone={() => router.push({ pathname: "/preset/[id]/clone", params: { id } })}
+        onOptimize={() => router.push({ pathname: "/preset/[id]/optimize", params: { id } })}
         onDeleted={() => router.dismissTo("/more/presets")}
       />
     </KeyboardAvoidingView>

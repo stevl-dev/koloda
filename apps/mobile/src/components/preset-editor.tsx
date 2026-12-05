@@ -38,10 +38,11 @@ type StepUnit = (typeof LEARNING_STEPS_UNITS)[number]["id"];
 export type PresetEditorProps = {
   algorithmId: Algorithm["id"];
   onClone: () => void;
+  onOptimize: () => void;
   onDeleted: () => void;
 };
 
-export function PresetEditor({ algorithmId, onClone, onDeleted }: PresetEditorProps) {
+export function PresetEditor({ algorithmId, onClone, onOptimize, onDeleted }: PresetEditorProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const { getAlgorithmQuery } = useMobileQueries();
@@ -51,16 +52,17 @@ export function PresetEditor({ algorithmId, onClone, onDeleted }: PresetEditorPr
   if (data === undefined) return null;
   if (data === null)
     return <Text style={[styles.message, { color: colors.text }]}>{_(msg`mobile.presets.missing`)}</Text>;
-  return <PresetEditorForm algorithm={data} onClone={onClone} onDeleted={onDeleted} />;
+  return <PresetEditorForm algorithm={data} onClone={onClone} onOptimize={onOptimize} onDeleted={onDeleted} />;
 }
 
 type PresetEditorFormProps = {
   algorithm: Algorithm;
   onClone: () => void;
+  onOptimize: () => void;
   onDeleted: () => void;
 };
 
-function PresetEditorForm({ algorithm, onClone, onDeleted }: PresetEditorFormProps) {
+function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetEditorFormProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const formatTimestamp = useTimestampFormatter();
@@ -275,6 +277,12 @@ function PresetEditorForm({ algorithm, onClone, onDeleted }: PresetEditorFormPro
           {errorText("maximumInterval")}
         </View>
         <View style={styles.field}>
+          {/* INVARIANT: optimization starts from the saved parameters, so it waits for unsaved changes (§Optimization). */}
+          <form.Subscribe selector={(state) => state.isDirty}>
+            {(isDirty) => (
+              <ActionButton label={_(msg`mobile.presets.optimize`)} isDisabled={isDirty} onPress={onOptimize} />
+            )}
+          </form.Subscribe>
           <ActionButton label={_(msg`mobile.presets.clone`)} onPress={onClone} />
         </View>
         <DeletePreset algorithm={algorithm} onDeleted={onDeleted} />

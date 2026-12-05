@@ -29,6 +29,8 @@ The vault is a UniFFI component of its own, `src-rust/vault` (crate `koloda-mobi
 library; the JS bindings leave it out, and `src-rust/vault/src/lib.rs` says why.
 JS takes the engine's events by calling `syncEvents` again and again, not through a callback;
 `src-rust/src/sync.rs` (`EventQueue`) says why.
+FSRS optimization runs the optimizer host desktop runs (`koloda_host::optimizer`) on a thread of its own;
+JS reads a run's progress every 250 ms (`src/host/optimizer.ts`) for the same reason.
 Background sync is a WorkManager task (`src/host/background-sync.ts`) that runs a bounded `syncTick`.
 The bundle's entry, `index.ts`, defines it before the router loads, since a background run mounts no screen.
 It targets Android only for now; iOS comes in a follow-up.
@@ -236,7 +238,14 @@ Run on each platform after a change to the app.
   removes it.
   Weights that are not 34 numbers show an error under them and save nothing; Discard restores the saved values.
   With the form untouched, a rename made on desktop shows in it once the phone syncs.
-  The keyboard covers neither the field being edited nor Save, and there is no optimization.
+  The keyboard covers neither the field being edited nor Save.
+- [ ] On a preset whose decks have reviews on several days, Optimize weights is disabled while the editor has an
+  unsaved change, and after Discard opens the optimization screen, which starts at once and shows its progress.
+  Note how long a run takes and whether the app stays responsive while it trains.
+  Cancel during a run returns to the editor; so does back, and starting again runs from the start.
+  A finished run shows the reviews used and the two scores; Apply returns to the editor with the new weights, and
+  desktop has them after a sync. Discard returns with the weights unchanged.
+  On a fresh preset no deck uses, the screen says there are not enough reviews.
 - [ ] "New preset" on More → Presets opens a title form; adding opens the new preset's editor with the default
   parameters, and back returns to More → Presets, which lists it; desktop has it after a sync.
   Clone on a preset with notes opens a title form; cloning opens the clone's editor with the source's parameters and

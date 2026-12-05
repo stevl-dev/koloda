@@ -13,6 +13,10 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/components/optimize-preset.tsx
+msgid "{reviewCount, plural, other {mobile.presets.optimize.review-count}}"
+msgstr "Based on {reviewCount, plural, one {# review} other {# reviews}}."
+
 #: src/components/run-activity.tsx
 msgid "mobile.assistant.activity"
 msgstr "Tool calls"
@@ -800,6 +804,72 @@ msgstr "New preset"
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.notes"
 msgstr "Notes"
+
+#: src/components/preset-editor.tsx
+msgid "mobile.presets.optimize"
+msgstr "Optimize weights"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.apply"
+msgstr "Apply"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.cancel"
+msgstr "Cancel"
+
+#: src/components/optimize-preset.tsx
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.close"
+msgstr "Close"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.discard"
+msgstr "Discard"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.improved"
+msgstr "Found weights that fit your reviews better."
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.no-improvement"
+msgstr "The current weights already fit your reviews best."
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.not-enough-data"
+msgstr "Not enough reviews yet. Weights are learned from cards reviewed again on a later day."
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.retry"
+msgstr "Try again"
+
+#: src/components/optimize-preset.tsx
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.running"
+msgstr "Fitting the weights to your reviews…"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.scores.caption"
+msgstr "Prediction error, lower is better"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.scores.current"
+msgstr "Current"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.scores.found"
+msgstr "New"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.scores.log-loss"
+msgstr "Log loss"
+
+#: src/components/optimize-preset.tsx
+msgid "mobile.presets.optimize.scores.rmse"
+msgstr "RMSE"
+
+#: src/app/preset/[id]/optimize.tsx
+msgid "mobile.presets.optimize.title"
+msgstr "Optimize weights"
 
 #: src/components/preset-editor.tsx
 #: src/components/preset-editor.tsx

@@ -107,7 +107,7 @@ Out:
   Commit: Run optimizations through the phone's façade
   Depends on: 1
 
-- [ ] 3. Optimize a preset from the phone's editor
+- [x] 3. Optimize a preset from the phone's editor
   Goal: the preset editor shows Optimize, unavailable while the editor has unsaved changes, as §Optimization says.
   It opens a screen (`app/preset/[id]/optimize.tsx`, component in `src/components`) that starts the run at once
   and shows: progress while it runs, with Cancel; then Not enough reviews, Already the best fit, or New weights,

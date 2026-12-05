@@ -112,7 +112,7 @@ Weights are the thirty-four numbers FSRS-7 uses to model memory.
 They decide how fast memory fades and how much each grade changes it.
 
 The built-in weights fit an average learner.
-On the desktop app, the user can fit them to their own reviews; see ALGORITHMS.md (§Optimization).
+On the desktop and mobile apps, the user can fit them to their own reviews; see ALGORITHMS.md (§Optimization).
 The fitted weights predict that user's memory better, so the chosen retention is met more closely.
 Editing weights by hand is possible but rarely useful.
 

@@ -11,6 +11,7 @@ type RenderOptions = {
 };
 
 async function renderEditor({ saved = algorithm(), rejection }: RenderOptions = {}) {
+  const onOptimize = jest.fn();
   // WHY: the algorithm refetch after a save reads what the save wrote, as the database would.
   let stored = saved;
   const updateAlgorithm = jest.fn((data: string) => {
@@ -20,7 +21,7 @@ async function renderEditor({ saved = algorithm(), rejection }: RenderOptions = 
     return Promise.resolve(JSON.stringify(stored));
   });
   const { client } = await renderWithQueries(
-    <PresetEditor algorithmId={ID} onClone={jest.fn()} onDeleted={jest.fn()} />,
+    <PresetEditor algorithmId={ID} onClone={jest.fn()} onOptimize={onOptimize} onDeleted={jest.fn()} />,
     {
       getAlgorithm: () => Promise.resolve(JSON.stringify(stored)),
       updateAlgorithm,
@@ -29,7 +30,7 @@ async function renderEditor({ saved = algorithm(), rejection }: RenderOptions = 
       getSettings: returning(null),
     },
   );
-  return { client, updateAlgorithm };
+  return { client, updateAlgorithm, onOptimize };
 }
 
 async function save(updateAlgorithm: jest.Mock) {
@@ -129,6 +130,18 @@ describe("PresetEditor", () => {
     expect(screen.getByLabelText("Retention, %").props.value).toBe("90");
     expect(screen.getByLabelText("Learning step 2")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Discard" })).toBeDisabled();
+  });
+
+  it("offers Optimize for the saved preset only", async () => {
+    const { onOptimize } = await renderEditor();
+    const optimize = await screen.findByRole("button", { name: "Optimize weights" });
+
+    await fireEvent.changeText(screen.getByLabelText("Retention, %"), "80");
+    expect(optimize).toBeDisabled();
+    await fireEvent.press(screen.getByRole("button", { name: "Discard" }));
+    await fireEvent.press(optimize);
+
+    expect(onOptimize).toHaveBeenCalledTimes(1);
   });
 
   it("takes a change synced from desktop into an untouched part and keeps the user's edit", async () => {

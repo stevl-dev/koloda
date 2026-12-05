@@ -113,7 +113,7 @@ Optimization fits an algorithm's weights to the user's own review history.
 Only the weights change.
 Retention, fuzz, learning steps, relearning steps, and maximum interval stay as they are.
 
-The desktop app offers optimization from the algorithm editor.
+The desktop app offers optimization from the algorithm editor, and the mobile app from the preset editor.
 The web app offers no optimization and shows nothing in its place.
 
 Optimization learns from the reviews of the cards in decks that use the algorithm when it starts.
@@ -124,7 +124,7 @@ It starts from the saved parameters.
 It is unavailable while the editor has unsaved changes.
 
 While it runs, the user sees its progress and can cancel it.
-Closing the optimization dialog also cancels it.
+Closing the optimization dialog, or leaving the mobile app's optimization screen, also cancels it.
 A cancelled optimization changes nothing.
 
 An optimization ends with one of these results:
@@ -222,7 +222,12 @@ The mobile app lists its algorithms on a Presets screen, opened from the More ta
 - A change synced from another device shows in a part the user has not touched yet.
   The title, the notes, and the parameters together are each one part.
 - A preset deleted on another device while its editor is open says it no longer exists.
-- It has no optimization, and shows nothing in its place.
+- Optimize weights on the editor opens an optimization screen that starts at once, as §Optimization says.
+  It is unavailable while the editor has unsaved changes.
+  The screen shows the run's progress and Cancel, then the result with Apply and Discard, or Close.
+  Cancel, Discard, Close, going back, and an applied result return to the editor; the editor then shows the new
+  weights.
+  A refused or failed apply shows its error on the screen, with Try again.
 - "New preset" on the Presets screen adds a preset as §Adding Algorithms says.
   After the add, the new preset's editor opens in place of the form, instead of a link to it.
 - Clone on the editor clones the preset as §Cloning Algorithms says, and then opens the clone's editor the same way.

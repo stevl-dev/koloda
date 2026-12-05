@@ -1,4 +1,4 @@
-import { aiRuntimeAtom, langAtom } from "@koloda/core-react";
+import { aiRuntimeAtom, langAtom, optimizerQueriesAtom } from "@koloda/core-react";
 import type { Card, Deck, Template } from "@koloda/srs";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
@@ -7,6 +7,7 @@ import { render } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import type { ReactElement, ReactNode } from "react";
 import { createMobileAIRuntime } from "../host/ai-runtime";
+import { createOptimizerQueries } from "../host/optimizer";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext, provideSharedQueries } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
@@ -88,6 +89,7 @@ export function queryProviders(overrides: FakeFacadeOverrides) {
   const facade = fakeFacade(overrides);
   // INVARIANT: the same runtime over the same façade that boot sets, so a screen's model list reads the stubbed calls.
   store.set(aiRuntimeAtom, createMobileAIRuntime(facade));
+  store.set(optimizerQueriesAtom, createOptimizerQueries(facade));
   const queries = createMobileQueries(facade, "/cache");
   provideSharedQueries(store, queries);
   function Providers({ children }: ProvidersProps) {
