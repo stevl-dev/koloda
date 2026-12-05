@@ -99,6 +99,12 @@ A library moves to a new phone by joining its sync space.
   `bun run check:push` and CI run it.
   Debug builds load the JS from Metro, so a module Metro cannot resolve (`node:fs`, once) passes Jest and the type
   check and fails only here.
+- The CI workflow `Android` (`.github/workflows/android.yml`) builds the release APK for `arm64-v8a` with R8 on.
+  It runs on pushes that change the app, its Rust crates, the toolchain, or a lockfile, and by hand from GitHub.
+  It is not a required check, so `bun run land` does not wait for it.
+  Its steps mirror `build-android-release` narrowed to one ABI; change them together.
+  It fails when the build leaves tracked files changed.
+  A change in `native/src` means the façade's API changed without `bindings` being rerun.
 - `nx run @koloda/mobile:lingui-extract` and `nx run @koloda/mobile:lingui-compile` — the English and Russian catalogs.
 
 ## Device checks

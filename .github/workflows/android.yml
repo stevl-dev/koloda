@@ -1,0 +1,112 @@
+name: Android
+
+# Builds the mobile app's release APK for arm64-v8a, the ABI phones run, with R8 on.
+# Not a required check: the main ruleset requires only `checks` in ci.yml, and
+# `bun run land` waits only for that. A cold build takes far longer than `checks`.
+#
+# The build steps mirror the `build-android-release` targets in
+# apps/mobile/project.json and apps/mobile/native/project.json, narrowed to one
+# ABI. Change them together.
+on:
+  push:
+    branches: ["**"]
+    # The app's native inputs. A later `!` pattern drops markdown-only changes.
+    paths:
+      - ".github/workflows/android.yml"
+      - "apps/mobile/**"
+      - "crates/koloda/**"
+      - "crates/koloda-host/**"
+      - "crates/koloda-sync/**"
+      - "crates/koloda-sync-proto/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "package.json"
+      - "bun.lock"
+      - "!**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      # React Native's `ndkVersion` (node_modules/react-native/gradle/libs.versions.toml).
+      # The runner points ANDROID_NDK_HOME at a newer NDK, and cargo-ndk reads it first.
+      NDK_VERSION: 27.1.12297006
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      # Installs the toolchain pinned in rust-toolchain.toml, then the phone target,
+      # which stays out of that file (apps/mobile/README.md, Platform setup).
+      - name: Set up Rust
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-linux-android
+          rustc --version
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # The runner image preinstalls the SDK; sdkmanager skips what is present.
+      # WHY: `yes` dies of SIGPIPE when sdkmanager exits, which pipefail would
+      # report as a failure.
+      - name: Install Android SDK packages
+        run: |
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-37.0" "build-tools;37.0.0" "ndk;$NDK_VERSION" "platform-tools" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      # The version on the development machine. It has no prebuilt binary in
+      # taiki-e/install-action.
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --version 4.1.2 --locked
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Prebuild
+        run: bunx nx run @koloda/mobile:prebuild
+
+      - name: Generate bindings
+        run: bunx nx run @koloda/mobile-native:bindings
+
+      - name: Build koloda-mobile
+        working-directory: apps/mobile/native
+        run: bunx ubrn build android --native-bindings --release --config ubrn.config.yaml --targets arm64-v8a
+
+      - name: Build APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+
+      # INVARIANT: the build regenerates committed files (the bindings, and what
+      # prebuild writes into package.json). Any change means a commit left them stale.
+      - name: Require a clean tree
+        run: |
+          status=$(git status --porcelain)
+          if [[ -n "$status" ]]; then
+            echo "$status"
+            git diff
+            if grep -q 'apps/mobile/native/src' <<< "$status"; then
+              echo "::error::The bindings are stale: run nx run @koloda/mobile-native:bindings and commit native/src."
+            else
+              echo "::error::The build changed tracked files."
+            fi
+            exit 1
+          fi
