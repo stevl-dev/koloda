@@ -21,9 +21,6 @@ pub(crate) const TOMBSTONE: &str = "";
 // INVARIANT: compaction and deletes keep every version a bootstrap lease pins; `end_lease` removes it later.
 const UNPINNED: &str = "NOT EXISTS (SELECT 1 FROM lease_items i WHERE i.lane = versions.lane AND i.seq = versions.seq)";
 
-pub(crate) const LIVE_REVIEWS: &str = "SELECT v.id FROM versions v JOIN heads h ON h.lane = v.lane AND h.seq = v.seq
-     WHERE v.kind = 'reviews' AND v.grp = 'row' AND v.parent = ?1";
-
 pub(crate) const LIVE_REVIEW_COUNT: &str =
     "SELECT count(*) FROM versions v JOIN heads h ON h.lane = v.lane AND h.seq = v.seq
      WHERE v.kind = 'reviews' AND v.grp = 'row' AND v.parent = ?1";
@@ -108,22 +105,7 @@ pub(crate) fn delete(tx: &Connection, entry: &Entry<'_>) -> Result<Outcome, ApiE
     if is_fenced(tx, header.kind, &header.id)? {
         return Ok(Outcome::Stale);
     }
-    let cards = cascaded_cards(tx, header.kind, &header.id)?;
-    // WHY: a deck delete runs two statements per review in one push transaction, millions for a large deck, so every
-    // statement of the cascade is prepared once and reused.
-    for card in &cards {
-        let mut statement = tx.prepare_cached(LIVE_REVIEWS)?;
-        let reviews = statement
-            .query_map(params![card], |row| row.get::<_, String>(0))?
-            .collect::<Result<Vec<_>, _>>()?;
-        for review in reviews {
-            remove(tx, Kind::Reviews, &review, entry.now_ms)?;
-        }
-        remove(tx, Kind::Cards, card, entry.now_ms)?;
-        // WHY: cards get fences because their own updates and deletes name them; reviews need none, since a review
-        // of a fenced card is already refused by its parent.
-        fence(tx, Kind::Cards, card)?;
-    }
+    remove_descendants(tx, header.kind, &header.id, entry.now_ms)?;
     remove(tx, header.kind, &header.id, entry.now_ms)?;
     fence(tx, header.kind, &header.id)?;
     install(tx, entry, None)?;
@@ -410,6 +392,56 @@ fn fence(tx: &Connection, kind: Kind, id: &str) -> Result<(), ApiError> {
         "INSERT OR IGNORE INTO deleted_ids (kind, id) VALUES (?1, ?2)",
         params![kind.as_wire(), id],
     )?;
+    Ok(())
+}
+
+// WHY: the cascade's cards and reviews are listed before any head goes, since the lists are read through the heads
+// the cascade removes. A temp table keeps them on this connection only, and the transaction rolls it back with the push.
+pub(crate) const CASCADE_TABLE: &str = "CREATE TEMP TABLE IF NOT EXISTS cascade (kind text NOT NULL, id text NOT NULL,
+     PRIMARY KEY (kind, id))";
+
+pub(crate) const CASCADE_REVIEWS: &str = "INSERT OR IGNORE INTO temp.cascade (kind, id)
+     SELECT 'reviews', v.id FROM versions v JOIN heads h ON h.lane = v.lane AND h.seq = v.seq
+     WHERE v.kind = 'reviews' AND v.grp = 'row' AND v.parent IN (SELECT id FROM temp.cascade WHERE kind = 'cards')";
+
+pub(crate) const CASCADE_HEADS: &str = "DELETE FROM heads WHERE (kind, id) IN (SELECT kind, id FROM temp.cascade)";
+
+pub(crate) fn cascade_versions() -> String {
+    format!(
+        "DELETE FROM versions WHERE (lane, seq) IN
+             (SELECT lane, seq FROM heads WHERE (kind, id) IN (SELECT kind, id FROM temp.cascade))
+         AND {UNPINNED}"
+    )
+}
+
+/// Removes the live cards a tombstone of `(kind, id)` takes with it and their reviews, and fences the cards.
+///
+/// WHY: a set of statements over the whole cascade, not a few per row: a deck of a million reviews took about 50
+/// seconds under the space writer lock one review at a time.
+fn remove_descendants(tx: &Connection, kind: Kind, id: &str, now_ms: u64) -> Result<(), ApiError> {
+    let cards = match kind {
+        Kind::Decks => LIVE_DECK_CARDS,
+        Kind::Templates => LIVE_TEMPLATE_CARDS,
+        Kind::Cards => "SELECT ?1 AS id",
+        Kind::Algorithms | Kind::Reviews | Kind::AlgorithmRevisions | Kind::SettingsLearning => return Ok(()),
+    };
+    tx.execute(CASCADE_TABLE, [])?;
+    tx.execute("DELETE FROM temp.cascade", [])?;
+    tx.execute(
+        &format!("INSERT OR IGNORE INTO temp.cascade (kind, id) SELECT 'cards', id FROM ({cards})"),
+        params![id],
+    )?;
+    tx.execute(CASCADE_REVIEWS, [])?;
+    attachments::unlink_cards(tx, "SELECT id FROM temp.cascade WHERE kind = 'cards'", now_ms)?;
+    tx.execute(&cascade_versions(), [])?;
+    tx.execute(CASCADE_HEADS, [])?;
+    // WHY: cards get fences because their own updates and deletes name them; reviews need none, since a review of a
+    // fenced card is already refused by its parent.
+    tx.execute(
+        "INSERT OR IGNORE INTO deleted_ids (kind, id) SELECT kind, id FROM temp.cascade WHERE kind = 'cards'",
+        [],
+    )?;
+    tx.execute("DELETE FROM temp.cascade", [])?;
     Ok(())
 }
 

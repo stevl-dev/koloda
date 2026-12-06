@@ -96,6 +96,9 @@ async fn a_deck_delete_removes_and_fences_its_cards_and_reviews() {
                 (4, card_create("card-b", "deck", "template", at)),
                 (5, child(Kind::Reviews, "review-a", "card-a", Group::Row, at)),
                 (6, child(Kind::Cards, "card-a", "deck", Group::Scheduling, at)),
+                (7, create(Kind::Decks, "other-deck")),
+                (8, card_create("other-card", "other-deck", "template", at)),
+                (9, child(Kind::Reviews, "other-review", "other-card", Group::Row, at)),
             ],
         )
         .await
@@ -104,14 +107,14 @@ async fn a_deck_delete_removes_and_fences_its_cards_and_reviews() {
     let deleted = push_each(
         &harness,
         &home,
-        7,
+        10,
         vec![tombstone(Kind::Decks, "deck", None, stamp(2, 0, 1))],
     )
     .await;
     let after = push_each(
         &harness,
         &home,
-        8,
+        11,
         vec![
             child(Kind::Cards, "card-a", "deck", Group::Content, stamp(3, 0, 1)),
             child(Kind::Reviews, "review-b", "card-a", Group::Row, stamp(3, 0, 1)),
@@ -138,8 +141,13 @@ async fn a_deck_delete_removes_and_fences_its_cards_and_reviews() {
     );
     assert_eq!(
         counts(&harness, &home).await,
-        vec![("templates".to_string(), 1)],
-        "no head of the deck, its cards, or their reviews is left"
+        vec![
+            ("cards".to_string(), 1),
+            ("decks".to_string(), 1),
+            ("reviews".to_string(), 1),
+            ("templates".to_string(), 1)
+        ],
+        "no head of the deck, its cards, or their reviews is left, and another deck keeps its own"
     );
 }
 

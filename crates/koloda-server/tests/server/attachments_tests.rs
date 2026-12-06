@@ -364,16 +364,32 @@ async fn deleting_a_deck_unlinks_the_attachments_of_its_cards() {
     let harness = Harness::new();
     let home = harness.create_space("Home").await;
     let (id, body) = image(15, 10);
+    let (shared, shared_body) = image(16, 10);
     put(&harness, &home, &id, &body).await.ok();
+    put(&harness, &home, &shared, &shared_body).await.ok();
     push_parents(&harness, &home).await;
-    push_one(&harness, &home, 3, card(&[&id])).await;
+    push_one(&harness, &home, 3, card(&[&id, &shared])).await;
+    push_one(
+        &harness,
+        &home,
+        4,
+        write(Kind::Decks, "other-deck", Group::Create, stamp(1, 1, 1)),
+    )
+    .await;
+    let other_card = card_create("other-card", "other-deck", "template", stamp(1, 2, 1));
+    push_one(&harness, &home, 5, linking(other_card, &[&shared])).await;
     let linked = unlinked_since(&harness, &home, &id);
     harness.clock.advance(1_000);
 
-    push_one(&harness, &home, 4, tombstone(Kind::Decks, "deck", None, stamp(9, 0, 1))).await;
+    push_one(&harness, &home, 6, tombstone(Kind::Decks, "deck", None, stamp(9, 0, 1))).await;
 
     assert_eq!(linked, Some(None));
     assert_eq!(unlinked_since(&harness, &home, &id), Some(Some(START_MS + 1_000)));
+    assert_eq!(
+        unlinked_since(&harness, &home, &shared),
+        Some(None),
+        "a card of another deck still links it"
+    );
 }
 
 const DAY_MS: u64 = 24 * 60 * 60 * 1000;

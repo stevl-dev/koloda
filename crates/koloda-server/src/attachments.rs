@@ -248,6 +248,21 @@ fn load(server: &Server, space_id: Uuid, id: &str) -> Result<Option<AttachmentBo
     }
 }
 
+/// Removes the refs of every card `cards` selects, and starts `unlinked_since` for each attachment that loses its
+/// last ref, as `link` with no ids does for one card.
+pub(crate) fn unlink_cards(tx: &Connection, cards: &str, now_ms: u64) -> Result<(), ApiError> {
+    tx.execute(
+        &format!(
+            "UPDATE attachments SET unlinked_since = coalesce(unlinked_since, ?1)
+             WHERE id IN (SELECT attachment FROM attachment_refs WHERE card IN ({cards}))
+             AND NOT EXISTS (SELECT 1 FROM attachment_refs r WHERE r.attachment = attachments.id AND r.card NOT IN ({cards}))"
+        ),
+        params![now_ms],
+    )?;
+    tx.execute(&format!("DELETE FROM attachment_refs WHERE card IN ({cards})"), [])?;
+    Ok(())
+}
+
 /// Replaces the attachments `card` links with `ids`, and moves `unlinked_since` for every attachment that gained or
 /// lost its last ref.
 pub(crate) fn link(tx: &Connection, card: &str, ids: &[String], now_ms: u64) -> Result<(), ApiError> {

@@ -102,10 +102,16 @@ Entries are grouped under one heading per package directory.
 
 - Handoff: deletes cascade in one transaction; chunked `sync_delete_jobs` are a later optimization.
   Evidence: at `1c0661bb`, `crates/koloda-sync-proto/PROTOCOL.md:474`, `:528`, and `:1869` say chunked deletes may come
-  later; until then a space below its disk reserve refuses every push, deletes included (`sync-holds` Outcome).
+  later.
+  After `4a8e3931`, the server's cascade is set-based (`crates/koloda-server/src/log.rs`, `remove_descendants`).
+  On a desktop, deleting a deck of 50k cards and 1M reviews holds the space writer lock for 15.6 s, down from 49 s.
+  The device's `delete_deck` takes 2.7 s for the same deck.
+  Most of the server's time is the per-row counter triggers and index upkeep on `versions` and `heads`.
+  Chunking would not let a space below its disk reserve take deletes usefully (`sync-holds` Outcome).
+  Space databases have no `auto_vacuum`, so a delete frees no disk on the volume.
   Kind: handoff
   Source: `tasks/archive/sync-apply.md`
-  Deferred because: a later scale task; v1 accepts the cost under the writer lock.
+  Deferred because: a later scale task; 15.6 s for an extreme deck does not yet justify chunking's partial states.
 
 - Handoff: a per-device download policy for images (always, on unmetered networks, on demand).
   Evidence: at `1c0661bb`, `crates/koloda-sync-proto/PROTOCOL.md:1757-1758`: "Until device policy exists, every queued

@@ -28,10 +28,13 @@ fn heads_steps(conn: &Connection, statement: &str) -> Vec<String> {
 fn heads_reads_search_an_index() {
     let dir = tempfile::tempdir().unwrap();
     let conn = db::open_space(&dir.path().join("space.db")).unwrap();
+    conn.execute(log::CASCADE_TABLE, []).unwrap();
     let statements = [
         ("pull page", pull::PAGE.to_string()),
         ("lease end", log::LEASE_ONLY_VERSIONS.to_string()),
-        ("reviews of a cascaded card", log::LIVE_REVIEWS.to_string()),
+        ("reviews of the cascaded cards", log::CASCADE_REVIEWS.to_string()),
+        ("versions of the cascade", log::cascade_versions()),
+        ("heads of the cascade", log::CASCADE_HEADS.to_string()),
         ("cascade review count", log::LIVE_REVIEW_COUNT.to_string()),
         ("live cards of a deck", log::LIVE_DECK_CARDS.to_string()),
         ("live cards of a template", log::LIVE_TEMPLATE_CARDS.to_string()),
