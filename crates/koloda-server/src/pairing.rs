@@ -1,10 +1,10 @@
 //! Pairing codes: issue, preview, and claim (`PROTOCOL.md` §Pairing).
 //!
 //! A code is 10 Crockford base32 characters, single use, valid for 10 minutes; only its hash is stored.
-//! Wrong codes are limited per client address and server-wide, because a wrong code names no space.
+//! Wrong codes are limited per client address, and per /64 for IPv6; there is no server-wide limit (`PROTOCOL.md`).
 
 use std::collections::HashMap;
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -28,7 +28,6 @@ use crate::spaces::checked_name;
 pub(crate) const CODE_TTL_MS: u64 = 10 * 60 * 1000;
 pub(crate) const GUESS_WINDOW_MS: u64 = 60 * 1000;
 pub(crate) const GUESSES_PER_ADDRESS: u32 = 10;
-pub(crate) const GUESSES_SERVER_WIDE: u32 = 100;
 // WHY: preview and claim take no token, so anyone can send one; a real one is under 1 KiB.
 const MAX_PAIRING_BODY_BYTES: usize = 16 * 1024;
 const CODE_CHARS: usize = 10;
@@ -38,7 +37,6 @@ const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 #[derive(Default)]
 pub(crate) struct Guesses {
     window_start: u64,
-    server_wide: u32,
     by_address: HashMap<IpAddr, u32>,
 }
 
@@ -250,9 +248,15 @@ fn guarded<T>(server: &Server, address: IpAddr, attempt: impl FnOnce() -> Result
 
 fn address(peer: Peer) -> IpAddr {
     // WHY: a request without a socket peer (in-process callers) shares one bucket instead of escaping the limit.
-    peer.map_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED), |Extension(ConnectInfo(peer))| {
-        peer.ip()
-    })
+    let Some(Extension(ConnectInfo(peer))) = peer else {
+        return IpAddr::V4(Ipv4Addr::UNSPECIFIED);
+    };
+    // WHY: a dual-stack socket reports IPv4 clients as `::ffff:a.b.c.d`; masking those to /64 would merge them all.
+    match peer.ip().to_canonical() {
+        // WHY: one IPv6 host routinely holds a whole /64, so a per-address limit there counts the /64.
+        IpAddr::V6(ip) => IpAddr::V6(Ipv6Addr::from(u128::from(ip) & !u128::from(u64::MAX))),
+        ip @ IpAddr::V4(_) => ip,
+    }
 }
 
 fn failed() -> ApiError {
@@ -272,7 +276,7 @@ impl Guesses {
             };
         }
         let by_address = self.by_address.get(&address).copied().unwrap_or(0);
-        if by_address >= GUESSES_PER_ADDRESS || self.server_wide >= GUESSES_SERVER_WIDE {
+        if by_address >= GUESSES_PER_ADDRESS {
             return Err(ApiError::new(
                 StatusCode::TOO_MANY_REQUESTS,
                 ErrorCode::RateLimited,
@@ -284,6 +288,5 @@ impl Guesses {
 
     fn record_failure(&mut self, address: IpAddr) {
         *self.by_address.entry(address).or_default() += 1;
-        self.server_wide += 1;
     }
 }

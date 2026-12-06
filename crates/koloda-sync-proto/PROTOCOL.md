@@ -1742,9 +1742,13 @@ Nothing keeps syncing afterwards.
   A pending claim skips the preview, since the server answers the preview of a claimed code `pairing_failed`.
   The space id and server URL it kept stand in for the preview's.
 - **Failures**: a used, expired, or wrong code fails alike with `pairing_failed`, so a reply never says which.
-  Wrong codes are limited per client address and server-wide, because a wrong code names no space.
-  After 10 failures from one address, or 100 in all, previews and claims get `429 rate_limited` until the minute's
-  window ends.
+  Wrong codes are limited per client address.
+  After 10 failures from one address, its previews and claims get `429 rate_limited` until the minute's window ends.
+  An IPv6 address counts as its /64, since one host often holds a whole /64.
+  An IPv4-mapped IPv6 address counts as its IPv4 address.
+  There is no server-wide limit: a few addresses could use it up and lock pairing for every space.
+  A code's 50 bits make one unneeded.
+  A million wrong codes a minute find a given code in its 10 minutes with odds under 1 in 100 million.
   The address is the connection's, so behind a reverse proxy every client shares the proxy's.
   The per-address limit then acts as one server-wide limit of 10 a minute; v1 accepts that.
 - **Break-glass**: the setup token can issue a pairing code for an existing space.
@@ -1993,6 +1997,8 @@ Propose one again only with a new decision (§Rulings).
   Devices join with pairing codes (§Constraints).
 - No pairing code in a URL path.
   Codes travel only in request bodies (§Endpoints).
+- No server-wide limit on wrong pairing codes.
+  A few addresses could keep pairing locked for every space, and a code's 50 bits need no such limit (§Pairing).
 - No buffering of a pulled envelope until a missing row arrives (§Pull cursor).
   An arrival whose row is absent resolves on the spot (§Arrivals).
   Push holds are a separate mechanism (§Push outcomes).

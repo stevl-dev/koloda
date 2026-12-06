@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 
 use axum::http::StatusCode;
 use koloda_sync_proto::registry::{Group, Kind, Lane};
@@ -233,29 +233,35 @@ async fn used_expired_and_wrong_codes_fail_alike() {
     }
 }
 
+async fn guess(harness: &Harness, address: SocketAddr) -> (StatusCode, ErrorCode) {
+    harness
+        .post("/v1/pairings/preview")
+        .peer(address)
+        .body(&PreviewPairing {
+            code: "0000000000".to_string(),
+        })
+        .send::<PairingPreview>()
+        .await
+        .error()
+}
+
+fn rate_limited() -> (StatusCode, ErrorCode) {
+    (StatusCode::TOO_MANY_REQUESTS, ErrorCode::RateLimited)
+}
+
 #[tokio::test]
-async fn wrong_codes_are_limited_per_address_and_server_wide() {
+async fn wrong_codes_are_limited_per_address_and_not_server_wide() {
     let harness = Harness::new();
     let home = harness.create_space("Home").await;
-    let guess = |address: SocketAddr| {
-        harness
-            .post("/v1/pairings/preview")
-            .peer(address)
-            .body(&PreviewPairing {
-                code: "0000000000".to_string(),
-            })
-            .send::<PairingPreview>()
-    };
 
     for attempt in 1..=10 {
-        let answer = guess(peer(1)).await;
         assert_eq!(
-            answer.error().1,
+            guess(&harness, peer(1)).await.1,
             ErrorCode::PairingFailed,
             "guess {attempt} is within the address limit"
         );
     }
-    let limited = guess(peer(1)).await;
+    let limited = guess(&harness, peer(1)).await;
     let pairing = issue(&harness, &home, &home.token, None).await;
     let right_code_while_limited = harness
         .post("/v1/pairings/claim")
@@ -263,29 +269,66 @@ async fn wrong_codes_are_limited_per_address_and_server_wide() {
         .body(&claim_request(&pairing.code, "Phone", nonce("phone")))
         .send::<PairingClaim>()
         .await;
-    assert_eq!(limited.error(), (StatusCode::TOO_MANY_REQUESTS, ErrorCode::RateLimited));
-    assert_eq!(
-        right_code_while_limited.error(),
-        (StatusCode::TOO_MANY_REQUESTS, ErrorCode::RateLimited)
-    );
+    assert_eq!(limited, rate_limited());
+    assert_eq!(right_code_while_limited.error(), rate_limited());
 
-    // Nine more addresses use up the server-wide limit of 100.
-    for address in 2..=10 {
+    // WHY: with a server-wide limit, a few addresses guessing would lock pairing for every space (`PROTOCOL.md`
+    // §Pairing); 200 wrong codes are twice the limit the server once had.
+    for address in 2..=20 {
         for _ in 0..10 {
-            assert_eq!(guess(peer(address)).await.error().1, ErrorCode::PairingFailed);
+            assert_eq!(guess(&harness, peer(address)).await.1, ErrorCode::PairingFailed);
         }
     }
-    let fresh_address = guess(peer(11)).await;
-    assert_eq!(
-        fresh_address.error(),
-        (StatusCode::TOO_MANY_REQUESTS, ErrorCode::RateLimited)
-    );
+    let claimed = harness
+        .post("/v1/pairings/claim")
+        .peer(peer(21))
+        .body(&claim_request(&pairing.code, "Phone", nonce("phone")))
+        .send::<PairingClaim>()
+        .await
+        .ok();
+    assert_eq!(claimed.enrollment.space_id, home.space_id);
 
     harness.clock.advance(60 * 1000);
     assert_eq!(
-        guess(peer(1)).await.error().1,
+        guess(&harness, peer(1)).await.1,
         ErrorCode::PairingFailed,
         "a new window forgets earlier guesses"
+    );
+}
+
+#[tokio::test]
+async fn ipv6_addresses_share_a_limit_per_64_and_mapped_ipv4_keeps_its_own() {
+    let harness = Harness::new();
+    let ipv6 =
+        |net: u16, interface: u16| SocketAddr::from((Ipv6Addr::new(0x2001, 0xdb8, 0, net, 0, 0, 0, interface), 4000));
+    let mapped = |last_octet: u8| SocketAddr::from((Ipv4Addr::new(203, 0, 113, last_octet).to_ipv6_mapped(), 4000));
+
+    for interface in 1..=10 {
+        assert_eq!(guess(&harness, ipv6(1, interface)).await.1, ErrorCode::PairingFailed);
+    }
+    assert_eq!(
+        guess(&harness, ipv6(1, 11)).await,
+        rate_limited(),
+        "another address in the same /64"
+    );
+    assert_eq!(
+        guess(&harness, ipv6(2, 1)).await.1,
+        ErrorCode::PairingFailed,
+        "the next /64 has its own limit"
+    );
+
+    for _ in 0..10 {
+        assert_eq!(guess(&harness, mapped(1)).await.1, ErrorCode::PairingFailed);
+    }
+    assert_eq!(
+        guess(&harness, peer(1)).await,
+        rate_limited(),
+        "a mapped address is the same IPv4 client"
+    );
+    assert_eq!(
+        guess(&harness, mapped(2)).await.1,
+        ErrorCode::PairingFailed,
+        "mapped IPv4 clients are not merged into one /64"
     );
 }
 

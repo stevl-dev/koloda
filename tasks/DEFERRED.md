@@ -102,16 +102,6 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/mobile-ai-chat.md`, question 5
   Deferred because: it is decided with the release-build work, for sync and AI together.
 
-## crates/koloda-server
-
-- Product decision, Later: 100 wrong pairing codes a minute, server-wide, lock pairing for every space.
-  Evidence: at `3e7db94e`, `crates/koloda-server/src/pairing.rs:29-31` and `:256-272`: ten addresses at two wrong
-  codes a second keep previews and claims refused for all spaces, with no token.
-  Kind: skipped
-  Source: `tasks/archive/sync-correctness-security.md`, finding 9
-  Deferred because: `crates/koloda-sync-proto/PROTOCOL.md` §Pairing states the limit but not whether v1 accepts
-  the lockout; the human kept it open.
-
 ## crates/koloda-sync-proto
 
 - Handoff: deletes cascade in one transaction; chunked `sync_delete_jobs` are a later optimization.
