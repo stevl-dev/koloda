@@ -117,7 +117,7 @@ Out:
   Commit: Attach files from the phone's composer
   Depends on: 1
 
-- [ ] 3. Add the image and PDF input switches to the phone's models screen
+- [x] 3. Add the image and PDF input switches to the phone's models screen
   Goal: The phone's models screen (`apps/mobile/src/components/ai-profile-models.tsx`) shows "Accepts images" and
   "Accepts PDF" beside a model whose input is unknown, as `docs/specs/AI-MODEL-INPUT.md` (§Switches) says, and saves
   them with the allowlist in the profile's `imageInputModelIds` and `pdfInputModelIds`, as desktop's

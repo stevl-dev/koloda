@@ -297,6 +297,10 @@ Run on each platform after a change to the app.
 - [ ] On a profile, Models lists the provider's models; with All, the checkboxes are disabled.
   Choosing Selected, checking two models, and saving keeps only those; reopening shows them checked.
   With the network off, the list says it could not load and Try again loads it once the network is back.
+- [ ] On an OpenAI-compatible profile, Models shows "Accepts images" and "Accepts PDF" off under each model; on an
+  OpenRouter profile, under none.
+  Turning on "Accepts images" for a model and saving lets an assistant chat on it attach an image; reopening Models
+  shows the switch on.
 - [ ] The first run of the AI packages under Hermes: add a profile for a provider with a key, and for Ollama or
   LM Studio on the network; each one's Models lists its models.
 - [ ] The Assistant tab on a fresh install says there are no conversations; "New conversation" with no profile

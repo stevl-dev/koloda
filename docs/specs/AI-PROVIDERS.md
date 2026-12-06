@@ -350,7 +350,6 @@ The mobile app keeps its own profiles under Settings, AI; they do not sync, so a
   A rejected field shows its error under the field and keeps the draft.
   A failed delete shows its error in the editor, which stays open.
 - Models in a profile's editor opens the allowlist on a screen of its own.
-- The phone has no switches for image or PDF input.
 - The chat's model picker offers a profile's allowed models, as §Allowlist says, and their levels, as §Reasoning Effort
   says.
 - A plain `http` base URL must be this phone or a private network (§Plain HTTP); the phone refuses any other.

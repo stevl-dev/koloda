@@ -7,6 +7,7 @@ import {
   isSettingsModelRowSelected,
   setAllowlistMode,
   setAllowlistModelSelected,
+  setInputModel,
   toWhitelistModelIdsUpdate,
 } from "@koloda/settings-react/ai-settings";
 import type { AllowlistDraft } from "@koloda/settings-react/ai-settings";
@@ -20,6 +21,7 @@ import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
 import { refreshAIProfiles } from "./ai-profile-fields";
 import { ChoiceGroup } from "./choice-group";
+import { LabeledSwitch } from "./labeled-switch";
 
 export type AIProfileModelsProps = {
   profile: AIProfile;
@@ -35,11 +37,21 @@ export function AIProfileModels({ profile, onSaved }: AIProfileModelsProps) {
   const { byProfileId } = useAIProfilesModels([profile.id]);
   const models = byProfileId[profile.id];
   const [draft, setDraft] = useState<AllowlistDraft>(() => createAllowlistDraft(profile.whitelistModelIds));
+  const [imageInputIds, setImageInputIds] = useState(() => profile.imageInputModelIds ?? []);
+  const [pdfInputIds, setPdfInputIds] = useState(() => profile.pdfInputModelIds ?? []);
   const [search, setSearch] = useState("");
   const rows = buildSettingsModelRows(models?.models ?? [], draft, search);
 
   const save = () =>
-    update.mutate({ id: profile.id, whitelistModelIds: toWhitelistModelIdsUpdate(draft) }, { onSuccess: onSaved });
+    update.mutate(
+      {
+        id: profile.id,
+        whitelistModelIds: toWhitelistModelIdsUpdate(draft),
+        imageInputModelIds: imageInputIds,
+        pdfInputModelIds: pdfInputIds,
+      },
+      { onSuccess: onSaved },
+    );
 
   return (
     <View style={styles.screen}>
@@ -86,21 +98,44 @@ export function AIProfileModels({ profile, onSaved }: AIProfileModelsProps) {
           renderItem={({ item }) => {
             const isChecked = isSettingsModelRowSelected(draft, item.id);
             const isDisabled = draft.mode === "all";
+            const { name } = item;
             return (
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityLabel={item.name}
-                accessibilityState={{ checked: isChecked, disabled: isDisabled }}
-                disabled={isDisabled}
-                onPress={() => setDraft((current) => setAllowlistModelSelected(current, item.id, !isChecked))}
-                style={[styles.model, { borderColor: colors.border }]}
-              >
-                <Text style={{ color: isDisabled ? colors.muted : colors.text }}>{isChecked ? "☑" : "☐"}</Text>
-                <View style={styles.modelText}>
-                  <Text style={{ color: isDisabled ? colors.muted : colors.text }}>{item.name}</Text>
-                  {item.name !== item.id && <Text style={{ color: colors.muted }}>{item.id}</Text>}
-                </View>
-              </Pressable>
+              <View style={[styles.model, { borderColor: colors.border }]}>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={name}
+                  accessibilityState={{ checked: isChecked, disabled: isDisabled }}
+                  disabled={isDisabled}
+                  onPress={() => setDraft((current) => setAllowlistModelSelected(current, item.id, !isChecked))}
+                  style={styles.modelCheckbox}
+                >
+                  <Text style={{ color: isDisabled ? colors.muted : colors.text }}>{isChecked ? "☑" : "☐"}</Text>
+                  <View style={styles.modelText}>
+                    <Text style={{ color: isDisabled ? colors.muted : colors.text }}>{name}</Text>
+                    {name !== item.id && <Text style={{ color: colors.muted }}>{item.id}</Text>}
+                  </View>
+                </Pressable>
+                {(item.hasUnknownImageInput || item.hasUnknownPdfInput) && (
+                  <View style={styles.inputs}>
+                    {item.hasUnknownImageInput && (
+                      <LabeledSwitch
+                        text={_(msg`mobile.settings.ai.models.image-input`)}
+                        accessibilityLabel={_(msg`mobile.settings.ai.models.image-input.label ${name}`)}
+                        value={imageInputIds.includes(item.id)}
+                        onChange={(isOn) => setImageInputIds((current) => setInputModel(current, item.id, isOn))}
+                      />
+                    )}
+                    {item.hasUnknownPdfInput && (
+                      <LabeledSwitch
+                        text={_(msg`mobile.settings.ai.models.pdf-input`)}
+                        accessibilityLabel={_(msg`mobile.settings.ai.models.pdf-input.label ${name}`)}
+                        value={pdfInputIds.includes(item.id)}
+                        onChange={(isOn) => setPdfInputIds((current) => setInputModel(current, item.id, isOn))}
+                      />
+                    )}
+                  </View>
+                )}
+              </View>
             );
           }}
         />
@@ -124,17 +159,12 @@ const styles = StyleSheet.create({
   controls: { padding: 16, gap: 12 },
   message: { padding: 16 },
   input: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 16 },
+  model: { paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   // WHY: each model stays tall enough to tap.
-  model: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
+  modelCheckbox: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12 },
   modelText: { flex: 1 },
+  // WHY: the switches line up under the model's name, past its checkbox.
+  inputs: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, paddingLeft: 28 },
   actions: { padding: 16, gap: 8 },
   row: { flexDirection: "row" },
 });

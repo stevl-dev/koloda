@@ -131,6 +131,19 @@ describe("attaching files in the phone's assistant", () => {
     expect(screen.getByText("notes.txt")).toBeTruthy();
   });
 
+  it("attaches an image to a model of unknown input once its Accepts images switch is on", async () => {
+    await renderAssistant({
+      profiles: [{ ...PROFILE, imageInputModelIds: ["unknown"] }],
+      models: { [PROFILE.id]: [{ id: "unknown", name: "Unknown" } as AIModel] },
+      facade: storedFiles(),
+      initialUrl: "/conversation/new",
+    });
+
+    await attach(IMAGE);
+
+    expect(await screen.findByTestId("conversation-image")).toBeTruthy();
+  });
+
   it("removes an attached file from the prompt", async () => {
     await renderWith(READER);
     await attach(TEXT);
