@@ -1,6 +1,6 @@
 # Image download policy
 
-Status: ready
+Status: done
 Guides: apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/VERIFY.md, crates/koloda-sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-host/README.md, docs/specs/SYNC.md, docs/decisions/STORAGE-BUCKETS.md, agents/DEPENDENCIES.md, agents/RUST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md
 Flow: local
 
@@ -121,3 +121,26 @@ Out:
   Depends on: 2
 
 ## Outcome
+
+- The engine takes a device-local image policy (`crates/koloda-sync/src/images.rs`): Always, Unmetered, or WhenShown,
+  with whether the network is metered.
+  `due_transfers` and `next_transfer_due` take which fetches may run (`Fetches`) and filter in SQL, so held fetches
+  never starve uploads and the runner never wakes for them.
+  Held fetches keep their place and still count in the status.
+  Asked-for ids live in memory until their fetch stores them.
+- `SyncHost` keeps the policy a host set before start and hands it to the engine under the lock that installs it; the
+  engine itself starts outside that lock, since the phone sets the policy from its UI thread.
+  The phone's façade gained `sync_set_image_downloads` and `sync_request_images`.
+- The phone has "Download images" under Settings → Sync (Always by default), saved in `preferences.json` as
+  `koloda:image-policy`; all preferences now share one storage per process (`appPreferences`).
+  It reports the policy and `@react-native-community/netinfo`'s `isConnectionExpensive` before sync starts, on every
+  network change, and before a background run; a network the system has not costed counts as metered.
+  A card image whose bytes are missing asks the engine for them.
+- Desktop and the CLI never set the policy; the engine's other metered pauses stay off on the phone (question 3).
+- Docs: `PROTOCOL.md` §Download and §Metered networks, the sync and media specs, `STORAGE-BUCKETS.md`, the help
+  corpus, and four device checks in `apps/mobile/README.md`.
+- Manual verify: not run; the device checks need a fresh native build and join the deferred mobile device checks.
+
+Spec: docs/specs/MEDIA.md, docs/specs/SYNC.md
+Review: blocking 1 (REVIEW §Blocking, correctness: the host held the policy lock across the engine start)
+Change rounds: 0

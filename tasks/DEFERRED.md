@@ -84,6 +84,10 @@ Entries are grouped under one heading per package directory.
   After `4aac25cb`, release builds allow plain http, and the phone refuses an AI base URL on http to a public host.
   The Settings → AI check changed and a release-build chat over http to the local network was added; none has run.
   It also needs a fresh native build: `plugins/with-cleartext-traffic.js` changes the manifest.
+  At `e2c5556f`, `image-download-policy` added the checks for Settings → Sync's "Download images": Always, Not on
+  mobile data with a network change and a background run, and When shown; none has run.
+  It also needs a fresh native build: `@react-native-community/netinfo` is native, and the façade gained the image
+  policy calls.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
@@ -112,15 +116,6 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/sync-apply.md`
   Deferred because: a later scale task; 15.6 s for an extreme deck does not yet justify chunking's partial states.
-
-- Handoff: a per-device download policy for images (always, on unmetered networks, on demand).
-  Evidence: at `1c0661bb`, `crates/koloda-sync-proto/PROTOCOL.md:1757-1758`: "Until device policy exists, every queued
-  fetch runs."
-  The mobile app downloads every image too (`docs/specs/SYNC.md` §Platform Availability); the policy is to become a
-  setting.
-  Kind: handoff
-  Source: `tasks/archive/media-audit.md`
-  Deferred because: left for the mobile phase (`sync-transport` Out); `mobile-app` kept images always downloading.
 
 ## libs/db-sqlite
 
