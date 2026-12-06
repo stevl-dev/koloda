@@ -86,7 +86,7 @@ Out:
   Commit: Store, send, and sweep the phone's attached files
   Depends on: none
 
-- [ ] 2. Attach files from the phone's composer
+- [x] 2. Attach files from the phone's composer
   Goal: The phone's composer attaches images, PDF files, and text files, as `docs/specs/ASSISTANT-MESSAGES.md`
   (§Attaching Files) says, through an attach button only.
   Add `expo-document-picker` 58.0.5 (question 1).

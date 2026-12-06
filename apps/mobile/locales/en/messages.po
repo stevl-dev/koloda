@@ -29,6 +29,10 @@ msgstr "{seconds} s"
 msgid "mobile.assistant.activity.running"
 msgstr "Running"
 
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.attach"
+msgstr "Attach"
+
 #: src/components/proposed-cards.tsx
 msgid "mobile.assistant.cards.add"
 msgstr "Add cards"
@@ -107,6 +111,18 @@ msgstr "No conversations yet."
 #: src/components/conversations-list.tsx
 msgid "mobile.assistant.error"
 msgstr "The conversations could not be loaded."
+
+#: src/components/conversation-files.tsx
+msgid "mobile.assistant.files.image"
+msgstr "Attached image"
+
+#: src/components/conversation-files.tsx
+msgid "mobile.assistant.files.remove"
+msgstr "Remove file"
+
+#: src/components/conversation-files.tsx
+msgid "mobile.assistant.files.unnamed"
+msgstr "File"
 
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.load-error"

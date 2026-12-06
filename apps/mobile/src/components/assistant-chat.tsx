@@ -1,4 +1,9 @@
-import { getTextMessageContent, replaceMentionsWithTitles } from "@koloda/ai";
+import {
+  conversationAttachmentUrl,
+  getMessageFiles,
+  getTextMessageContent,
+  replaceMentionsWithTitles,
+} from "@koloda/ai";
 import { formatGenerateError } from "@koloda/ai/app-error";
 import { useAIChatValidation } from "@koloda/ai-react/profiles";
 import type { AssistantRun } from "@koloda/assistant-react/engine";
@@ -6,11 +11,13 @@ import {
   assistantErroredRunAtom,
   assistantIsProcessingAtom,
   assistantMessagesAtom,
+  assistantPromptAttachmentsAtom,
   assistantPromptInputAtom,
   assistantRevertStateAtom,
   assistantRunsAtom,
   closeConversationAtom,
   getAssistantTurnCopyText,
+  getInputStates,
   getMessageRunId,
   getUserMessageTimestamp,
   saveStatusAtom,
@@ -18,6 +25,8 @@ import {
   startParamlessConversationAtom,
   useAssistantProfileSelection,
   useAssistantSession,
+  useBlockedFileReasons,
+  useConversationFileAttach,
   useConversationPersistence,
   useMessageTimestampLabel,
 } from "@koloda/assistant-react/engine";
@@ -33,7 +42,9 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, Vi
 import { CardMarkdown } from "../cards/card-markdown";
 import type { CardMarkdownProps } from "../cards/card-markdown";
 import { useAppColors } from "../colors";
+import { pickConversationFiles } from "../host/conversation-files";
 import { appLinkHref } from "./app-links";
+import { ConversationFileList, PromptAttachments } from "./conversation-files";
 import { ConversationRecovery } from "./conversation-recovery";
 import { ProposedCards } from "./proposed-cards";
 import { RunActivityList } from "./run-activity";
@@ -63,6 +74,7 @@ export function AssistantChat({
   const messages = useAtomValue(assistantMessagesAtom);
   const runs = useAtomValue(assistantRunsAtom);
   const promptInput = useAtomValue(assistantPromptInputAtom);
+  const promptAttachments = useAtomValue(assistantPromptAttachmentsAtom);
   const isProcessing = useAtomValue(assistantIsProcessingAtom);
   const erroredRun = useAtomValue(assistantErroredRunAtom);
   const revertState = useAtomValue(assistantRevertStateAtom);
@@ -80,12 +92,20 @@ export function AssistantChat({
     modelName: selection.modelName,
     modelParameters: selection.modelParameters,
   });
+  const profile = selection.profiles.find((candidate) => candidate.id === selection.profileId);
+  const inputs = getInputStates(
+    selection.modelId,
+    selection.models.find((model) => model.id === selection.modelId),
+    profile,
+  );
+  const fileAttach = useConversationFileAttach({ inputs, onConversationIdChange });
+  const blockedReasons = useBlockedFileReasons(inputs);
   const { canSubmit, canCancel, showMissingSecretsWarning } = useAIChatValidation({
     profileId: selection.profileId,
     modelId: selection.modelId,
     prompt: promptInput.trim(),
-    hasAttachments: false,
-    areAttachmentsBlocked: false,
+    hasAttachments: promptAttachments.length > 0,
+    areAttachmentsBlocked: blockedReasons.length > 0,
     isLoading: isProcessing,
     hasRequiredSecrets: selection.missingSecretFieldLabels.length === 0,
     isModelsLoading: selection.isModelsLoading,
@@ -123,6 +143,13 @@ export function AssistantChat({
     if (text != null) setPromptInput(text);
   };
 
+  // WHY: a picker that fails to open attaches nothing; the attach button stays for another try.
+  const attachFiles = () => {
+    pickConversationFiles()
+      .then(fileAttach.attach)
+      .catch(() => {});
+  };
+
   const restore = () => {
     const text = controller.restore();
     if (text != null) setPromptInput(text);
@@ -135,7 +162,6 @@ export function AssistantChat({
       : null;
   const hasNoProfiles = !selection.areProfilesLoading && selection.profiles.length === 0;
   const missingFields = selection.missingSecretFieldLabels.join(", ");
-  const profile = selection.profiles.find((candidate) => candidate.id === selection.profileId);
   const profileTitle = profile && (profile.title || _(msg`mobile.settings.ai.untitled`));
 
   if (isRestoring) return <ActivityIndicator style={styles.message} color={colors.muted} />;
@@ -221,7 +247,15 @@ export function AssistantChat({
           </Text>
         </Pressable>
       )}
+      <PromptAttachments feedback={fileAttach.feedback} blockedReasons={blockedReasons} />
       <View style={[styles.composer, { borderColor: colors.border }]}>
+        {inputs && (
+          <TextButton
+            label={_(msg`mobile.assistant.attach`)}
+            isDisabled={fileAttach.isAttaching}
+            onPress={attachFiles}
+          />
+        )}
         <TextInput
           accessibilityLabel={_(msg`mobile.assistant.prompt`)}
           placeholder={_(msg`mobile.assistant.prompt`)}
@@ -262,11 +296,18 @@ function ChatMessage({ message, run, timestamp, canRetry, onRetry, onRevert, res
 
   if (message.role === "user") {
     const shownText = replaceMentionsWithTitles(text);
+    const files = getMessageFiles(message).map(({ attachmentId, ...file }) => ({
+      ...file,
+      url: conversationAttachmentUrl(attachmentId),
+    }));
     return (
       <View style={styles.userTurn}>
-        <View style={[styles.user, { backgroundColor: colors.codeBackground }]}>
-          <Text style={[styles.userText, { color: colors.text }]}>{shownText}</Text>
-        </View>
+        <ConversationFileList files={files} />
+        {shownText !== "" && (
+          <View style={[styles.user, { backgroundColor: colors.codeBackground }]}>
+            <Text style={[styles.userText, { color: colors.text }]}>{shownText}</Text>
+          </View>
+        )}
         <View style={styles.actions}>
           {text !== "" && (
             <TextButton

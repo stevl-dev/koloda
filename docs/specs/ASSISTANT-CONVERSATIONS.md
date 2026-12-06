@@ -283,5 +283,7 @@ Its conversations stay on the phone, as its AI profiles do.
 - Sending the app to the background interrupts every streaming run and saves it, as closing the app does.
   The assistant takes a new prompt when the app returns.
 - A conversation whose restore is blocked shows the recovery screen, as §Restore says; Delete stays in its header.
+- Files attach as ASSISTANT-MESSAGES.md (§Attaching Files) says, through the Attach button beside the prompt only.
+  It opens the system file picker, which offers every file; a file of no accepted kind shows its error.
 
-The phone leaves out attached files and mentions.
+The phone leaves out mentions.

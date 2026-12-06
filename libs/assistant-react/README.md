@@ -97,6 +97,7 @@ The one exception is `upsertConversationAtom`, which the design-system app needs
 `@koloda/assistant-react/engine` (`src/engine.ts`) is for hosts that render without a DOM.
 It exports the shell hosts, the session, conversation persistence, profile selection, the store atoms a chat screen
 reads and writes, the rules a chat screen renders by (a turn's copy text, a message's sent time, a list row's age),
+the rules and the flow that attach a file to a prompt, given a host's way of reading it (`AttachableFile`),
 delete, clone, the reset of a blocked conversation, and the engine reset for a host's tests.
 Everything it loads comes from `state/`, `runs/`, `persistence/`, the root profile hooks, and the `ui/` modules that
 render nothing: the `use-*.ts` hooks and `conversation-list-age.ts`.

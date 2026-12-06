@@ -33,16 +33,16 @@ msgstr "Файл"
 msgid "ai.chat.images.alt"
 msgstr "Прикреплённое изображение"
 
-#: ../../libs/assistant-react/src/lib/ui/assistant-chat.tsx
+#: ../../libs/assistant-react/src/lib/ui/use-conversation-file-attach.ts
 msgid "ai.chat.images.blocked"
 msgstr "В разговоре есть изображения, а выбранная модель их не принимает. Выберите модель, которая принимает изображения."
 
-#: ../../libs/assistant-react/src/lib/ui/assistant-prompt-attachments.tsx
+#: ../../libs/assistant-react/src/lib/ui/use-conversation-file-attach.ts
 msgid "ai.chat.images.unknown"
 msgstr "Неизвестно, принимает ли эта модель изображения. Включите это в списке моделей в настройках ИИ."
 
 #: ../../libs/assistant-react/src/lib/ui/assistant-prompt-attachments.test.tsx
-#: ../../libs/assistant-react/src/lib/ui/assistant-prompt-attachments.tsx
+#: ../../libs/assistant-react/src/lib/ui/use-conversation-file-attach.ts
 msgid "ai.chat.images.unsupported"
 msgstr "Эта модель не принимает изображения"
 
@@ -81,16 +81,16 @@ msgstr "У вас нет ни одного профиля ИИ"
 msgid "ai.chat.no-profiles.add"
 msgstr "Добавить профиль"
 
-#: ../../libs/assistant-react/src/lib/ui/assistant-chat.tsx
+#: ../../libs/assistant-react/src/lib/ui/use-conversation-file-attach.ts
 msgid "ai.chat.pdf.blocked"
 msgstr "В разговоре есть PDF, а выбранная модель их не принимает. Выберите модель, которая принимает PDF."
 
 #: ../../libs/assistant-react/src/lib/ui/assistant-prompt-attachments.test.tsx
-#: ../../libs/assistant-react/src/lib/ui/assistant-prompt-attachments.tsx
+#: ../../libs/assistant-react/src/lib/ui/use-conversation-file-attach.ts
 msgid "ai.chat.pdf.unknown"
 msgstr "Неизвестно, принимает ли эта модель PDF. Включите это в списке моделей в настройках ИИ."
 
-#: ../../libs/assistant-react/src/lib/ui/assistant-prompt-attachments.tsx
+#: ../../libs/assistant-react/src/lib/ui/use-conversation-file-attach.ts
 msgid "ai.chat.pdf.unsupported"
 msgstr "Эта модель не принимает PDF"
 

@@ -18,7 +18,7 @@ import type { AssistantRun, RunToolCall } from "../state/conversation-types";
 import { isReasoningActivity } from "../state/conversation-types";
 import { assistantActiveRunIdAtom, assistantMessagesAtom, assistantRunsAtom } from "../state/conversation-selectors";
 import { ConversationFileChip, ConversationImage } from "./assistant-prompt-attachments";
-import { getConversationFileKindOfMime } from "./conversation-files";
+import { getConversationFileKindOfMime } from "../state/conversation-file-rules";
 import { CopyMessageButton } from "./copy-message-button";
 import { MessageTimestamp } from "./message-timestamp";
 import { RevertMessageButton } from "./revert-message-button";

@@ -29,6 +29,10 @@ msgstr "{seconds} с"
 msgid "mobile.assistant.activity.running"
 msgstr "Выполняется"
 
+#: src/components/assistant-chat.tsx
+msgid "mobile.assistant.attach"
+msgstr "Прикрепить"
+
 #: src/components/proposed-cards.tsx
 msgid "mobile.assistant.cards.add"
 msgstr "Добавить карточки"
@@ -107,6 +111,18 @@ msgstr "Разговоров пока нет."
 #: src/components/conversations-list.tsx
 msgid "mobile.assistant.error"
 msgstr "Не удалось загрузить разговоры."
+
+#: src/components/conversation-files.tsx
+msgid "mobile.assistant.files.image"
+msgstr "Прикреплённое изображение"
+
+#: src/components/conversation-files.tsx
+msgid "mobile.assistant.files.remove"
+msgstr "Убрать файл"
+
+#: src/components/conversation-files.tsx
+msgid "mobile.assistant.files.unnamed"
+msgstr "Файл"
 
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.load-error"

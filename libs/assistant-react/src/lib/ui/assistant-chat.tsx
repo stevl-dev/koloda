@@ -14,7 +14,6 @@ import {
   useAIChatValidation,
   useAutoScroll,
 } from "@koloda/ai-react";
-import { getMessageFiles } from "@koloda/ai";
 import type { Mention } from "@koloda/ai";
 import { formatGenerateError } from "@koloda/ai/app-error";
 import { ERROR_MESSAGES, formatAppError } from "@koloda/app";
@@ -49,7 +48,8 @@ import {
   assistantRevertStateAtom,
 } from "../state/conversation-selectors";
 import { saveStatusAtom } from "../state/conversation-store";
-import { getInputStates, getRefusedKinds } from "./conversation-files";
+import { getInputStates } from "../state/conversation-file-rules";
+import { useBlockedFileReasons } from "./use-conversation-file-attach";
 import { RevertBanner } from "./revert-banner";
 import { useAssistantChatHotkeys } from "./use-assistant-chat-hotkeys";
 import { useAssistantMessageRenderer } from "./use-assistant-message-renderer";
@@ -74,8 +74,6 @@ export type AssistantChatProps = {
   /** Resolves and opens `koloda:` links in replies; without it they show as text. Keep its identity stable. */
   appLinks?: AssistantAppLinks;
 };
-
-const BLOCKED_REASONS = { image: msg`ai.chat.images.blocked`, pdf: msg`ai.chat.pdf.blocked` };
 
 export function AssistantChat({ appLinks, ...props }: AssistantChatProps) {
   return (
@@ -154,12 +152,7 @@ function AssistantChatContent({
     profiles.find((p) => p.id === profileId),
   );
   const fileAttach = useAssistantFileAttach({ inputs, onConversationIdChange });
-  // WHY: every turn resends the whole history, so a file in any visible message needs a model that takes its kind.
-  const sentMediaTypes = useMemo(
-    () => [...messages.flatMap(getMessageFiles), ...promptAttachments].map(({ mediaType }) => mediaType),
-    [messages, promptAttachments],
-  );
-  const blockedReasons = getRefusedKinds(sentMediaTypes, inputs).map((kind) => BLOCKED_REASONS[kind]);
+  const blockedReasons = useBlockedFileReasons(inputs);
   const areAttachmentsBlocked = blockedReasons.length > 0;
 
   const { isRestoring, isDeleted, loadError, handleDismissSave, retrySave, retryLoad, blockedRestore } =

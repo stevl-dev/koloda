@@ -360,6 +360,15 @@ Run on each platform after a change to the app.
 - [ ] Ask "Where do I change the daily limits?": the answer names Settings → Learning on the phone, not a desktop
   screen, and links to it.
   Ask where presets are: the answer names More → Presets.
+- [ ] With a model that accepts images and PDF, Attach in an assistant chat opens the system file picker; picking an
+  image, a PDF, and a `.md` file shows the image's thumbnail and the two files' names above the prompt.
+  Sending with or without text shows them on the message, and the reply reads all three.
+- [ ] Attach a file larger than its cap, a `.docx`, and an image with a model that does not accept images; each says
+  why, and the others still attach.
+  Remove takes a file off the prompt.
+- [ ] Revert a prompt that had files; they are back above the prompt.
+  Switch to a model that does not accept images in a conversation that has one; Send is disabled and says why.
+- [ ] Force-quit and reopen with files attached to an unsent prompt; they are still there.
 - [ ] Under Findings: the cold start to the Lessons tab in a release build, and a feel verdict for the phone.
 - [ ] On Android, under Findings: the swipe frame rate in the performance monitor.
 - [ ] After a fresh install, Settings → Sync shows the engine's status (not in a space), not an error.

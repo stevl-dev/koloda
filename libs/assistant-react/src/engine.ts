@@ -11,15 +11,27 @@ export type { AssistantHostSignals, HostSignalSubscription } from "./lib/runs/us
 export { getAssistantTurnCopyText, getMessageRunId, getUserMessageTimestamp } from "./lib/state/assistant-messages";
 export {
   cloneConversationAtom,
+  removeAssistantPromptAttachmentAtom,
   setAssistantPromptInputAtom,
   startParamlessConversationAtom,
 } from "./lib/state/conversation-actions";
+export {
+  ATTACHABLE_FILE_TYPES,
+  checkFileFormat,
+  checkFileSize,
+  getConversationFileKindOfMime,
+  getDeclaredFileKind,
+  getInputStates,
+  isUntypedFileType,
+} from "./lib/state/conversation-file-rules";
+export type { ConversationFileKind, InputStates } from "./lib/state/conversation-file-rules";
 export {
   activeRunConversationIdsAtom,
   assistantConversationCanCloneAtom,
   assistantErroredRunAtom,
   assistantIsProcessingAtom,
   assistantMessagesAtom,
+  assistantPromptAttachmentsAtom,
   assistantPromptInputAtom,
   assistantRevertStateAtom,
   assistantRunsAtom,
@@ -33,6 +45,8 @@ export type { AIProfileStateStorage } from "./lib/state/ai-profile-state";
 export { isReasoningActivity } from "./lib/state/conversation-types";
 export type { AssistantRun, RunActivity, RunToolCall } from "./lib/state/conversation-types";
 export { useConversationListAgeLabel } from "./lib/ui/conversation-list-age";
+export { useBlockedFileReasons, useConversationFileAttach } from "./lib/ui/use-conversation-file-attach";
+export type { AttachableFile, AttachFeedback } from "./lib/ui/use-conversation-file-attach";
 export { useDeleteConversation } from "./lib/ui/use-delete-conversation";
 export { useMessageTimestampLabel } from "./lib/ui/use-message-timestamp-label";
 export { useAddProposedCards, useUnavailableWriteTarget } from "./lib/ui/use-proposed-cards";
