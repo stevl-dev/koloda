@@ -478,9 +478,9 @@ The cascade deletes reviews, cards, then the root in the same transaction.
 That holds for a local delete and for an applied remote tombstone.
 A tombstone is terminal: no later create or update of that entity applies, regardless of stamp.
 
-Very large deletes may later move to chunked `sync_delete_jobs` that run under a maintenance budget.
-Repository reads would then treat an active deletion scope as absent while physical descendants remain.
-That changes when rows are physically removed, not what is logically dead.
+A delete stays one transaction however large it is.
+Chunking it was considered and declined: every repository read would have to treat a deletion in progress as absent
+while its rows remain, to save a wait that only that space's writes see (§Cascades by ancestry and header refs).
 
 ### Cascades by ancestry and header refs
 
@@ -532,7 +532,8 @@ Reviews never get tombstones of their own.
 Card ids are fenced; reviews need no fence, because their card's fence already refuses them.
 A tombstone for an id already fenced, by its own tombstone or a cascade, is `stale`.
 A 50k-card deck delete is a single envelope, and the server and a device each remove it in one transaction.
-v1 accepts that cost under the space's writer lock; chunked deletes may come later on both sides (§Tombstones).
+The server takes it under the space's writer lock, so that space's other writes wait for it; pulls and other spaces
+do not.
 
 A card's `deck_id` and `template_id` are fixed at creation and never appear in an update group.
 That is what makes the cascade by ancestry a single envelope (`docs/decisions/FIXED-CARD-PARENTS.md`).
@@ -1917,7 +1918,6 @@ Only native hosts write them; they are device-local runtime state, never synced.
 | `sync_cohorts` | `commit_id` | Members, `local` / `uncertain` / `fixed`, original stamp, whether a member was consumed |
 | `sync_tombstones` | `(kind, id)` | Stamp, sender, hints, parent (a card's deck) |
 | `sync_held` | `sender_seq` | Consumed `held` envelopes and their reason |
-| `sync_delete_jobs` | `(kind, id)` | Resumable local cascade for chunked deletes; not built while a delete cascades in one transaction (§Deletes) |
 | `sync_attachment_queue` | `(id, direction)` | Pending uploads and fetches |
 | `sync_heal_cutoffs` | `sender` | Each sender's cutoff while a heal runs (§Server restore) |
 
