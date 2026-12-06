@@ -209,6 +209,13 @@ export async function renderAssistant({
   return { chat, client, store, conversations, view };
 }
 
+// WHY: the prompt shows its text as styled children, not as `value`, so a mention can show in the link color.
+export function promptText(): string {
+  const collect = (node: ReturnType<typeof screen.getByLabelText> | string): string =>
+    typeof node === "string" ? node : node.children.map(collect).join("");
+  return collect(screen.getByLabelText("Message"));
+}
+
 export async function send(prompt: string) {
   await fireEvent.changeText(await screen.findByLabelText("Message"), prompt);
   await waitFor(() => expect(screen.getByRole("button", { name: "Send" })).toBeEnabled());

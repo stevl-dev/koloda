@@ -128,6 +128,18 @@ msgstr "Файл"
 msgid "mobile.assistant.load-error"
 msgstr "Не удалось загрузить разговор."
 
+#: src/components/prompt-mention-input.tsx
+msgid "mobile.assistant.mention.algorithm"
+msgstr "Алгоритм"
+
+#: src/components/prompt-mention-input.tsx
+msgid "mobile.assistant.mention.deck"
+msgstr "Колода"
+
+#: src/components/prompt-mention-input.tsx
+msgid "mobile.assistant.mention.template"
+msgstr "Шаблон"
+
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.missing-secrets {missingFields}"
 msgstr "В профиле не хватает: {missingFields}"

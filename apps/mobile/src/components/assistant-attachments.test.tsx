@@ -3,7 +3,7 @@ import type { AttachableFile, ConversationFileKind } from "@koloda/assistant-rea
 import { AppError } from "@koloda/app";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { pickConversationFiles } from "../host/conversation-files";
-import { conversationRows, PROFILE, renderAssistant, replying, send } from "../test/assistant";
+import { conversationRows, PROFILE, promptText, renderAssistant, replying, send } from "../test/assistant";
 
 jest.mock("../host/conversation-files", () => ({ pickConversationFiles: jest.fn() }));
 
@@ -163,7 +163,7 @@ describe("attaching files in the phone's assistant", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Revert" }));
 
-    expect(screen.getByLabelText("Message").props.value).toBe("Read this");
+    expect(promptText()).toBe("Read this");
     expect(screen.getByRole("button", { name: "Remove file" })).toBeTruthy();
   });
 

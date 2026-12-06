@@ -131,7 +131,7 @@ Out:
   Commit: Add the image and PDF input switches to the phone's models screen
   Depends on: 2
 
-- [ ] 4. Mention decks, templates, and presets in the phone's prompt
+- [x] 4. Mention decks, templates, and presets in the phone's prompt
   Goal: The phone's prompt offers mentions as `docs/specs/ASSISTANT-MESSAGES.md` (§Mentions) says.
   Typing `@` at the start or after a space opens a list of the user's decks, templates, and presets, sorted by title,
   each row naming its kind; text after `@` filters it by title, ignoring case; it closes when nothing matches, and

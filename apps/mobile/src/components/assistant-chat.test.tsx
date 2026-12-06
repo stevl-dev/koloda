@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { Alert } from "react-native";
-import { conversationRows, holding, renderAssistant, replying, send } from "../test/assistant";
+import { conversationRows, holding, promptText, renderAssistant, replying, send } from "../test/assistant";
 import type { Chat } from "../test/assistant";
 
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
@@ -18,7 +18,7 @@ describe("AssistantChat", () => {
     expect(await screen.findByText("How do I learn?")).toBeTruthy();
     expect(await screen.findByText("spaced")).toBeTruthy();
     expect(screen.queryByText(/\*\*/)).toBeNull();
-    expect(screen.getByLabelText("Message").props.value).toBe("");
+    expect(promptText()).toBe("");
   });
 
   it("stops a streaming run and keeps what it streamed", async () => {
@@ -77,12 +77,12 @@ describe("AssistantChat", () => {
     // WHY: the list is inverted, so the newest prompt's Revert comes first.
     await fireEvent.press(screen.getAllByRole("button", { name: "Revert" })[0]);
 
-    expect(screen.getByLabelText("Message").props.value).toBe("Second");
+    expect(promptText()).toBe("Second");
     expect(screen.queryByText("Second reply")).toBeNull();
     expect(screen.getByText("First reply")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Restore" }));
 
-    expect(screen.getByLabelText("Message").props.value).toBe("A draft");
+    expect(promptText()).toBe("A draft");
     expect(screen.getByText("Second reply")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
   });
@@ -118,7 +118,7 @@ describe("AssistantChat", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Revert" }));
 
     expect(screen.queryByText("Half an ans")).toBeNull();
-    expect(screen.getByLabelText("Message").props.value).toBe("Tell me");
+    expect(promptText()).toBe("Tell me");
     expect(await screen.findByRole("button", { name: "Send" })).toBeEnabled();
   });
 
@@ -273,7 +273,7 @@ describe("AssistantChat", () => {
     await waitFor(() => expect(conversations.rows.size).toBe(2));
     expect(screen.getByText("Original reply")).toBeTruthy();
     expect(screen.getByText("Copy me")).toBeTruthy();
-    expect(screen.getByLabelText("Message").props.value).toBe("");
+    expect(promptText()).toBe("");
     await act(() => router.back());
     expect(await screen.findByRole("button", { name: "New conversation" })).toBeTruthy();
   });

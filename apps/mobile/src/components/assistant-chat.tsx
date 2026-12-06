@@ -2,6 +2,7 @@ import {
   conversationAttachmentUrl,
   getMessageFiles,
   getTextMessageContent,
+  parseMentionText,
   replaceMentionsWithTitles,
 } from "@koloda/ai";
 import { formatGenerateError } from "@koloda/ai/app-error";
@@ -45,6 +46,7 @@ import { useAppColors } from "../colors";
 import { pickConversationFiles } from "../host/conversation-files";
 import { appLinkHref } from "./app-links";
 import { ConversationFileList, PromptAttachments } from "./conversation-files";
+import { MentionList, useMentionables, useMentionPrompt } from "./prompt-mention-input";
 import { ConversationRecovery } from "./conversation-recovery";
 import { ProposedCards } from "./proposed-cards";
 import { RunActivityList } from "./run-activity";
@@ -136,6 +138,11 @@ export function AssistantChat({
     const mintedId = applyPromptInput(text);
     if (mintedId) onConversationIdChange(mintedId);
   };
+  const mentionPrompt = useMentionPrompt({
+    value: promptInput,
+    onChange: setPromptInput,
+    mentions: useMentionables(),
+  });
 
   // WHY: revert and restore return the prompt text the input adopts; the controller does not own the input.
   const revert = (userMessageId: string) => {
@@ -248,6 +255,7 @@ export function AssistantChat({
         </Pressable>
       )}
       <PromptAttachments feedback={fileAttach.feedback} blockedReasons={blockedReasons} />
+      <MentionList matches={mentionPrompt.matches} onPick={mentionPrompt.pick} />
       <View style={[styles.composer, { borderColor: colors.border }]}>
         {inputs && (
           <TextButton
@@ -261,8 +269,7 @@ export function AssistantChat({
           placeholder={_(msg`mobile.assistant.prompt`)}
           placeholderTextColor={colors.muted}
           multiline
-          value={promptInput}
-          onChangeText={setPromptInput}
+          {...mentionPrompt.inputProps}
           style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
         />
         {canCancel ? (
@@ -305,7 +312,15 @@ function ChatMessage({ message, run, timestamp, canRetry, onRetry, onRevert, res
         <ConversationFileList files={files} />
         {shownText !== "" && (
           <View style={[styles.user, { backgroundColor: colors.codeBackground }]}>
-            <Text style={[styles.userText, { color: colors.text }]}>{shownText}</Text>
+            <Text style={[styles.userText, { color: colors.text }]}>
+              {parseMentionText(text).map((part, index) =>
+                part.type === "text" ? (
+                  part.text
+                ) : (
+                  <Text key={index} style={{ color: colors.link }}>{`@${part.mention.title}`}</Text>
+                ),
+              )}
+            </Text>
           </View>
         )}
         <View style={styles.actions}>

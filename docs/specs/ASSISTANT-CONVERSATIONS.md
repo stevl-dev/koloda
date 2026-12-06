@@ -285,5 +285,6 @@ Its conversations stay on the phone, as its AI profiles do.
 - A conversation whose restore is blocked shows the recovery screen, as §Restore says; Delete stays in its header.
 - Files attach as ASSISTANT-MESSAGES.md (§Attaching Files) says, through the Attach button beside the prompt only.
   It opens the system file picker, which offers every file; a file of no accepted kind shows its error.
-
-The phone leaves out mentions.
+- Mentions follow ASSISTANT-MESSAGES.md (§Mentions); a tap picks an item, and the keyboard rules there do not apply.
+  A mention shows as `@` and its title in the link color, in the prompt and in a sent message, in place of a chip.
+  An edit that reaches into a mention removes it whole.

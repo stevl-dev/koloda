@@ -373,6 +373,13 @@ Run on each platform after a change to the app.
 - [ ] Revert a prompt that had files; they are back above the prompt.
   Switch to a model that does not accept images in a conversation that has one; Send is disabled and says why.
 - [ ] Force-quit and reopen with files attached to an unsent prompt; they are still there.
+- [ ] In an assistant chat, typing `@` lists the decks, templates, and presets by title, each naming its kind;
+  typing after it filters the list, and `me@` opens none.
+  Tapping a deck shows `@` and its title in the link color, and the caret sits after it and a space.
+- [ ] Backspace at the end of a mention removes it whole; tapping inside it and typing removes it too.
+  Typing right before or after it leaves it.
+- [ ] Send a prompt with a mention: the message shows it in the link color, the reply knows the deck, and Copy
+  copies `@` and its title; Revert puts the mention back in the prompt, and typing after it still works.
 - [ ] Under Findings: the cold start to the Lessons tab in a release build, and a feel verdict for the phone.
 - [ ] On Android, under Findings: the swipe frame rate in the performance monitor.
 - [ ] After a fresh install, Settings → Sync shows the engine's status (not in a space), not an error.

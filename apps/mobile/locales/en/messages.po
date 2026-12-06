@@ -128,6 +128,18 @@ msgstr "File"
 msgid "mobile.assistant.load-error"
 msgstr "The conversation could not be loaded."
 
+#: src/components/prompt-mention-input.tsx
+msgid "mobile.assistant.mention.algorithm"
+msgstr "Preset"
+
+#: src/components/prompt-mention-input.tsx
+msgid "mobile.assistant.mention.deck"
+msgstr "Deck"
+
+#: src/components/prompt-mention-input.tsx
+msgid "mobile.assistant.mention.template"
+msgstr "Template"
+
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.missing-secrets {missingFields}"
 msgstr "This profile is missing: {missingFields}"
