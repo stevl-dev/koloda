@@ -1,4 +1,6 @@
-// WHY: cap-sized payloads are 5 MiB; spreading them into String.fromCharCode overflows the
+// Bytes cross a native host's JSON wire as base64 (`koloda-host` `AddAttachmentArgs`).
+
+// WHY: a payload is up to a 20 MiB conversation PDF; spreading it into String.fromCharCode overflows the
 // call stack, so encoding goes through bounded chunks.
 const CHUNK_SIZE = 0x8000;
 

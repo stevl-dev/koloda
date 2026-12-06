@@ -20,6 +20,7 @@ import { watchNetwork } from "../host/image-downloads";
 import { appPreferences } from "../host/preferences";
 import { registerBackgroundSync } from "../host/background-sync";
 import { startSync, SYNC_START_KEY } from "../host/start-sync";
+import { useConversationFileSweep } from "../host/use-conversation-file-sweep";
 
 export type BootProps = {
   facade: KolodaFacade;
@@ -51,6 +52,7 @@ export function Boot({ facade, children }: BootProps) {
     },
     staleTime: Infinity,
   });
+  useConversationFileSweep(isSuccess);
   // WHY: a sync that cannot start leaves the app usable; the Sync screen reports it.
   useQuery({
     queryKey: SYNC_START_KEY,

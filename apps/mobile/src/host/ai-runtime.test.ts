@@ -37,6 +37,24 @@ describe("createMobileAIRuntime", () => {
     );
   });
 
+  it("reads a request's files from the conversation's stored files", async () => {
+    const chat = jest.fn(async (_request: ChatStreamRequest) => undefined);
+    jest.mocked(createAIGenerationClient).mockReturnValue({ provider: "openrouter", listModels: jest.fn(), chat });
+    const facade = fakeFacade({
+      getAiProfileSecrets: async () => JSON.stringify(secrets),
+      getConversationAttachment: async (args) =>
+        JSON.parse(args).id === "f1"
+          ? JSON.stringify({ id: "f1", bytes: "aGk=", mime: "text/plain", size: 2, width: null, height: null })
+          : "null",
+    });
+
+    await createMobileAIRuntime(facade).chat("p1", request, jest.fn(), new AbortController().signal);
+    const { loadFile } = chat.mock.calls[0][0];
+
+    expect(await loadFile?.("f1")).toEqual({ bytes: new Uint8Array([0x68, 0x69]), mime: "text/plain" });
+    expect(await loadFile?.("gone")).toBeNull();
+  });
+
   function ollamaAt(baseUrl: string) {
     const chat = jest.fn(async () => undefined);
     jest.mocked(createAIGenerationClient).mockReturnValue({ provider: "ollama", listModels: jest.fn(), chat });

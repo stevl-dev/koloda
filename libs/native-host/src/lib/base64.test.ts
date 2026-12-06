@@ -1,15 +1,16 @@
-import { ATTACHMENT_MAX_BYTES } from "@koloda/srs";
 import { describe, expect, it } from "vitest";
 import { base64ToBytes, bytesToBase64 } from "./base64";
 
 describe("base64 codec", () => {
-  it("round-trips a cap-sized payload with every byte value", () => {
-    const bytes = new Uint8Array(ATTACHMENT_MAX_BYTES);
+  // WHY: the largest file a host sends, a conversation PDF (`CONVERSATION_PDF_MAX_BYTES` in `@koloda/srs`, whose root
+  // loads Lingui macros that do not run here).
+  it("round-trips a payload of the largest file with every byte value", () => {
+    const bytes = new Uint8Array(20 * 1024 * 1024);
     for (let i = 0; i < bytes.length; i++) bytes[i] = (i * 7) % 256;
 
     const decoded = base64ToBytes(bytesToBase64(bytes));
 
-    // WHY: toEqual walks 5 MiB element by element (seconds); Buffer.compare is a memcmp.
+    // WHY: toEqual walks 20 MiB element by element (seconds); Buffer.compare is a memcmp.
     expect(Buffer.compare(decoded, bytes)).toBe(0);
   });
 

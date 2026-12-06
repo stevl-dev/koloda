@@ -34,7 +34,7 @@ import type {
   UpdateDeckData,
   UpdateTemplateData,
 } from "@koloda/srs";
-import { base64ToBytes, bytesToBase64 } from "./base64";
+import { base64ToBytes, bytesToBase64 } from "@koloda/native-host";
 import { invoke } from "./electron";
 import { getStatus, seedDB } from "./setup";
 

@@ -1,4 +1,4 @@
-import type { AIRuntime, AISecrets, SettingsChange } from "@koloda/ai";
+import type { AIRuntime, AISecrets, ConversationFile, SettingsChange } from "@koloda/ai";
 import {
   AIError,
   aiSecretsValidation,
@@ -11,6 +11,7 @@ import {
 import { MOBILE_HELP_CORPUS } from "@koloda/ai/help/mobile";
 import { isPlainHttpToPublicHost } from "@koloda/settings-react/ai-settings";
 import type { SyncStatus } from "@koloda/app";
+import { base64ToBytes } from "@koloda/native-host";
 import { summarizeStatistics } from "@koloda/srs";
 import type { KolodaFacade } from "./facade";
 import { command, read } from "./facade";
@@ -67,6 +68,11 @@ function createMobileToolExecutor(facade: KolodaFacade, onSettingsSaved: (change
   });
 }
 
+async function loadChatFile(facade: KolodaFacade, id: string): Promise<ConversationFile | null> {
+  const attachment = await command(facade, "get_conversation_attachment", { id });
+  return attachment && { bytes: base64ToBytes(attachment.bytes), mime: attachment.mime };
+}
+
 export function createMobileAIRuntime(facade: KolodaFacade): AIRuntime {
   installRandomUUID(facade);
   const settingsSavedListeners = new Set<(changes: SettingsChange[]) => void>();
@@ -81,7 +87,7 @@ export function createMobileAIRuntime(facade: KolodaFacade): AIRuntime {
     chat: async (profileId, request, onChunk, abortSignal) => {
       const secrets = await loadSecrets(facade, profileId);
       return createAIGenerationClient(secrets).chat(
-        { ...request, executeTool, helpCorpus: MOBILE_HELP_CORPUS },
+        { ...request, executeTool, helpCorpus: MOBILE_HELP_CORPUS, loadFile: (id) => loadChatFile(facade, id) },
         onChunk,
         abortSignal,
       );

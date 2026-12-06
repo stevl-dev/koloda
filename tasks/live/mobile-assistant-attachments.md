@@ -70,7 +70,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Store, send, and sweep the phone's attached files
+- [x] 1. Store, send, and sweep the phone's attached files
   Goal: The phone stores a conversation's files and sends them to the model; no screen attaches one yet.
   `createMobileQueries` (`apps/mobile/src/host/queries.ts`) implements `getConversationAttachmentQuery`,
   `addConversationAttachmentMutation`, and `sweepConversationAttachmentsMutation` over the existing host commands,
@@ -79,13 +79,10 @@ Out:
   `get_conversation_attachment` as desktop's `loadChatFile` does (`apps/electron/src/ai-ipc.ts`).
   Once per app session, the phone removes files no saved conversation uses that were attached more than a day earlier,
   as desktop's `use-attachment-sweep.ts` does (`docs/specs/ASSISTANT-CONVERSATIONS.md` §What Doesn't Get Saved).
-  Move the rules in `libs/assistant-react/src/lib/ui/conversation-files.ts` that need no DOM (file kinds, accepted
-  types, size limits, `getInputStates`, `getRefusedKinds`) to a module the DOM-free `./engine` entry exports
-  (`libs/assistant-react/README.md` §DOM-free entry); reading a DOM `File` stays with desktop.
+  Bytes cross the wire as base64 on both native hosts, so desktop's codec moves to `@koloda/native-host`.
   Constraints: desktop and web behave as before; no UI change.
-  Done when: Jest tests show a run's prompt file reaching the model request through `loadFile`, and the sweep
-  running once per session; the moved rules keep their tests; `bun run test:libs`, the mobile Jest suite, and the
-  typecheck pass.
+  Done when: Jest tests show the runtime's `loadFile` reading a stored file, and the sweep running once per session;
+  `bun run test:libs`, the mobile Jest suite, and the typecheck pass.
   Commit: Store, send, and sweep the phone's attached files
   Depends on: none
 
@@ -93,6 +90,10 @@ Out:
   Goal: The phone's composer attaches images, PDF files, and text files, as `docs/specs/ASSISTANT-MESSAGES.md`
   (§Attaching Files) says, through an attach button only.
   Add `expo-document-picker` 58.0.5 (question 1).
+  Move the attach rules in `libs/assistant-react` that need no DOM (file kinds, accepted types, size and format
+  checks, `getInputStates`, `getRefusedKinds`, and the attach flow of `useAssistantFileAttach`) to modules the
+  DOM-free `./engine` entry exports (`libs/assistant-react/README.md` §DOM-free entry), so both hosts attach by the
+  same rules; reading a DOM `File`, paste, and drop stay with desktop.
   The button sits beside the prompt and is hidden while no model is selected; it picks several files of the accepted
   kinds.
   Each picked file is typed by its type, then its extension, then its first bytes for an image; it is checked for
@@ -107,11 +108,12 @@ Out:
   In `docs/specs/ASSISTANT-CONVERSATIONS.md` (§Mobile App), the phone attaches files through the button only, and
   leaves out only mentions until item 4; run `bun run gen:help`.
   Add device checks to `apps/mobile/README.md` (§Device checks).
-  Constraints: phone only; English and Russian strings; the native module needs a fresh native build, which the
-  human runs with the device checks.
-  Done when: Jest tests cover the button's absence with no model, attaching each kind, a too-large and a mistyped
-  file, a refused kind, removing a file, the submit block, a sent message's files, and revert; `check:i18n`,
-  `check:docs`, lint, and the mobile typecheck pass, and a Metro bundle (`nx run @koloda/mobile:bundle`) builds.
+  Constraints: desktop and web behave as before; English and Russian strings; the native module needs a fresh native
+  build, which the human runs with the device checks.
+  Done when: the moved rules keep their tests; Jest tests cover the button's absence with no model, attaching each
+  kind, a too-large and a mistyped file, a refused kind, removing a file, the submit block, a sent message's files,
+  and revert; `check:i18n`, `check:docs`, lint, and the mobile typecheck pass, and a Metro bundle
+  (`nx run @koloda/mobile:bundle`) builds.
   Commit: Attach files from the phone's composer
   Depends on: 1
 

@@ -4,10 +4,12 @@ import { queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import type { AllowedSettings, PatchSettingsData, SetSettingsData, SettingsName } from "@koloda/settings";
 import type {
+  AddAttachmentData,
   Algorithm,
   Attachment,
   CloneAlgorithmData,
   CloneTemplateData,
+  ConversationAttachment,
   Deck,
   DeleteAlgorithmData,
   DeleteCardData,
@@ -24,12 +26,14 @@ import type {
   LessonFilters,
   LessonResultData,
   ResetCardProgressData,
+  SweepAttachmentsData,
   Template,
   UpdateAlgorithmData,
   UpdateCardData,
   UpdateDeckData,
   UpdateTemplateData,
 } from "@koloda/srs";
+import { base64ToBytes, bytesToBase64 } from "@koloda/native-host";
 import type { QueryKey, QueryOptions } from "@tanstack/react-query";
 import type { KolodaFacade } from "./facade";
 import { call, command } from "./facade";
@@ -85,6 +89,9 @@ export type MobileQueries = Pick<
   | "getConversationsQuery"
   | "setConversationMutation"
   | "deleteConversationMutation"
+  | "getConversationAttachmentQuery"
+  | "addConversationAttachmentMutation"
+  | "sweepConversationAttachmentsMutation"
 > & {
   // WHY: native images load from files, so the phone reads a card image as a cache file path, not as bytes.
   getAttachmentFileQuery: (id: Attachment["id"]) => QueryOptions<string | null> & { queryKey: QueryKey };
@@ -222,6 +229,20 @@ export function createMobileQueries(
     getLessonDataQuery: (params: GetLessonDataParams) => ({
       queryKey: queryKeys.lessons.data(params),
       queryFn: () => command(facade, "get_lesson_data", params),
+    }),
+    getConversationAttachmentQuery: (id: ConversationAttachment["id"]) => ({
+      queryKey: queryKeys.conversationAttachments.detail(id),
+      queryFn: async () => {
+        const attachment = await command(facade, "get_conversation_attachment", { id });
+        return attachment && { ...attachment, bytes: base64ToBytes(attachment.bytes) };
+      },
+    }),
+    addConversationAttachmentMutation: () => ({
+      mutationFn: (data: AddAttachmentData) =>
+        command(facade, "add_conversation_attachment", { ...data, bytes: bytesToBase64(data.bytes) }),
+    }),
+    sweepConversationAttachmentsMutation: () => ({
+      mutationFn: (data: SweepAttachmentsData) => command(facade, "sweep_conversation_attachments", data),
     }),
     getAIProfilesQuery: () => ({
       queryKey: queryKeys.ai.profiles(),
