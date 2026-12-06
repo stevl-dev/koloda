@@ -1441,8 +1441,8 @@ The engine reports the pause, with the estimate when one is known.
 A heal or backfill left with rows once the allowance is spent waits too, whichever counted work spent it.
 The host can allow bulk transfers on the network, which lifts every pause until it reports another network.
 Another network lifts them too, and starts a new allowance.
-A device policy for image downloads (always, on unmetered networks, or on demand) may later decide which transfers
-are bulk; until then every image transfer is.
+Every image transfer counts as bulk here.
+The device's image policy (§Download) is apart from these pauses and only holds fetches back.
 
 ## Recovery
 
@@ -1803,8 +1803,10 @@ A transfer that gets no reply, or a `5xx` that is not a sync reply, ends the cyc
 
 Applying a card `create` or a winning `content` that links an id with no local attachment row enqueues a fetch.
 Snapshot apply does the same.
-Device policy decides when it runs: always, on unmetered networks, or on demand when a card is shown.
-Until device policy exists, every queued fetch runs.
+The device's image policy decides when it runs: always, only on a network the host does not report as metered, or
+only once a shown card asks for its image.
+A host that sets no policy runs every queued fetch, and an upload runs whatever the policy.
+A fetch the policy holds keeps its place and backoff, the status still counts it, and the runner does not wake for it.
 A fetch whose attachment arrived meanwhile drops before it runs.
 So does a retry after `404` that no local card links any more.
 A first attempt skips that check, because it scans every card; one whose card went first costs a download that the

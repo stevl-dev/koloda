@@ -7,6 +7,7 @@ use koloda::domain::attachments::SweepAttachmentsData;
 use koloda::domain::cards::{CardContentField, UpdateCardData, UpdateCardValues};
 use koloda::repo::attachments::{get_attachment_bytes, sweep_attachments};
 use koloda::repo::cards::update_card;
+use koloda_sync::images::{ImageDownloads, ImagePolicy};
 use koloda_sync::metered::Network;
 use koloda_sync::pairing::ImportMode;
 use koloda_sync::runner::{Budget, Event};
@@ -431,6 +432,69 @@ fn a_due_fetch_does_not_wake_the_runner_while_a_bootstrap_waits_on_a_metered_net
         status.fetches, 1,
         "the due fetch did not run, and the runner idles at the poll"
     );
+}
+
+#[test]
+fn not_on_mobile_data_holds_fetches_on_a_metered_network_until_another_network() {
+    let space = Space::new();
+    let b = due_fetches(&space, 1);
+    b.engine
+        .set_image_downloads(ImageDownloads {
+            policy: ImagePolicy::Unmetered,
+            is_metered: true,
+        })
+        .expect("the policy is set");
+    let fetches_before = b.transfers(Method::Get);
+    let timer = ManualTimer::default();
+    let (sink, events) = channel_sink();
+
+    b.engine
+        .start_runner(sink, Arc::new(timer.clone()))
+        .expect("the runner starts");
+    timer.wait_for_sleep(POLL);
+    let while_metered = (b.transfers(Method::Get), b.queued());
+    b.engine
+        .set_image_downloads(ImageDownloads {
+            policy: ImagePolicy::Unmetered,
+            is_metered: false,
+        })
+        .expect("the network changes");
+    wait_for(&events, |event| matches!(event, Event::AttachmentsFetched { .. }));
+
+    assert_eq!(
+        while_metered,
+        (fetches_before, (0, 1)),
+        "the held fetch neither ran nor woke the runner before the poll"
+    );
+    assert_eq!(b.queued(), (0, 0), "an unmetered network runs it at once");
+}
+
+#[test]
+fn when_shown_fetches_only_the_images_a_shown_card_asks_for_and_uploads_still_go() {
+    let space = Space::new();
+    let a = &space.device;
+    let when_shown = ImageDownloads {
+        policy: ImagePolicy::WhenShown,
+        is_metered: true,
+    };
+    a.engine.set_image_downloads(when_shown).expect("A's policy is set");
+    let images = card_with_images(a, 2, 2_000).images;
+    a.engine.sync_now().expect("A syncs");
+    let b = space.server.join(a);
+    b.engine.set_image_downloads(when_shown).expect("B's policy is set");
+
+    b.engine.sync_now().expect("B syncs");
+    let before_asking = b.transfers(Method::Get);
+    b.engine
+        .request_images(vec![images[0].clone()])
+        .expect("a shown card asks for its image");
+    b.engine.sync_now().expect("B syncs again");
+
+    assert_eq!(a.transfers(Method::Put), 2, "A uploads whatever its policy");
+    assert_eq!(before_asking, 0, "no image downloads until a card asks");
+    assert_eq!(b.image(&images[0]), a.image(&images[0]));
+    assert_eq!(b.image(&images[1]), None);
+    assert_eq!(b.queued(), (0, 1), "the image no card asked for still waits");
 }
 
 #[test]

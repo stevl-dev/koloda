@@ -28,6 +28,7 @@ use crate::devices::DeviceSummary;
 use crate::disk::FreeSpace;
 use crate::error::{Ending, SyncError};
 use crate::events::is_past;
+use crate::images::{ImageDownloads, Images};
 use crate::metered::{Metered, Network};
 use crate::pairing::{ImportMode, IssuedPairing, Joined, Preview};
 use crate::runner::{Budget, Event, EventSink, Spending, Ticked, Timer, Triggers};
@@ -62,6 +63,7 @@ pub(crate) struct Shared {
     pub(crate) listen_target: watch::Sender<Option<Session>>,
     pub(crate) is_listening: AtomicBool,
     pub(crate) metered: Mutex<Metered>,
+    pub(crate) images: Mutex<Images>,
     #[cfg(feature = "test-hooks")]
     upload_noted: Mutex<Option<Box<dyn Fn() + Send>>>,
 }
@@ -110,6 +112,7 @@ impl Engine {
                 listen_target: watch::Sender::new(None),
                 is_listening: AtomicBool::new(false),
                 metered: Mutex::new(Metered::default()),
+                images: Mutex::new(Images::default()),
                 #[cfg(feature = "test-hooks")]
                 upload_noted: Mutex::new(None),
             }),
@@ -151,6 +154,16 @@ impl Engine {
     /// Lets bulk transfers run on this metered network, until the host reports another; the runner syncs now.
     pub fn allow_metered(&self) -> Result<(), SyncError> {
         self.shared.allow_metered()
+    }
+
+    /// Which image fetches run, by this device's policy and its network; another value than the last syncs now.
+    pub fn set_image_downloads(&self, downloads: ImageDownloads) -> Result<(), SyncError> {
+        self.shared.set_image_downloads(downloads)
+    }
+
+    /// A shown card needs these images; under `ImagePolicy::WhenShown` their fetches run, and the runner syncs now.
+    pub fn request_images(&self, ids: Vec<String>) -> Result<(), SyncError> {
+        self.shared.request_images(ids)
     }
 
     /// Creates a space on the server and enrolls this file as its creator.

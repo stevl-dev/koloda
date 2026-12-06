@@ -81,18 +81,39 @@ pub fn finish_attachment_check(db: &Database) -> Result<(), AppError> {
     })
 }
 
+/// Which queued fetches may run; uploads always may. The device's image policy decides
+/// (`crates/koloda-sync-proto/PROTOCOL.md` §Download).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fetches<'a> {
+    All,
+    Only(&'a [String]),
+}
+
+impl Fetches<'_> {
+    /// The ids as the JSON array `json_each` reads, or NULL for every fetch.
+    fn to_sql(self) -> Result<Option<String>, AppError> {
+        match self {
+            Fetches::All => Ok(None),
+            Fetches::Only(ids) => Ok(Some(serde_json::to_string(ids).map_err(protocol_error)?)),
+        }
+    }
+}
+
 // INVARIANT: one page of due transfers after a `(next_attempt_at, direction, id)` key, in the order of
 // `sync_attachment_queue_due_idx`, so each page searches the index instead of scanning and sorting the queue.
+// WHY: `?6` filters fetches in SQL, so held fetches never fill a page that a due upload should have had.
 pub(super) const DUE_PAGE: &str = r#"
     SELECT id, direction, attempts, next_attempt_at FROM sync_attachment_queue
     WHERE next_attempt_at <= ?1 AND (next_attempt_at, direction, id) > (?2, ?3, ?4)
+    AND (direction = 'upload' OR ?6 IS NULL OR id IN (SELECT value FROM json_each(?6)))
     ORDER BY next_attempt_at, direction, id
     LIMIT ?5
 "#;
 
-/// Up to `limit` transfers due at `now`, oldest first. A fetch whose attachment arrived meanwhile is dropped instead of
-/// listed, and so is a retry that no local card links any more.
-pub fn due_transfers(db: &Database, now: i64, limit: usize) -> Result<Vec<Transfer>, AppError> {
+/// Up to `limit` transfers due at `now` that `fetches` lets run, oldest first. A fetch whose attachment arrived
+/// meanwhile is dropped instead of listed, and so is a retry that no local card links any more.
+pub fn due_transfers(db: &Database, now: i64, limit: usize, fetches: Fetches<'_>) -> Result<Vec<Transfer>, AppError> {
+    let only = fetches.to_sql()?;
     throw_known_error(error_codes::DB_GET, || {
         db.with_transaction(|tx| {
             let page_size = i64::try_from(limit).map_err(protocol_error)?;
@@ -102,7 +123,7 @@ pub fn due_transfers(db: &Database, now: i64, limit: usize) -> Result<Vec<Transf
             let mut after = (i64::MIN, String::new(), String::new());
             while due.len() < limit {
                 let page = statement
-                    .query_map(params![now, after.0, after.1, after.2, page_size], |row| {
+                    .query_map(params![now, after.0, after.1, after.2, page_size, only], |row| {
                         Ok((
                             row.get::<_, String>(0)?,
                             row.get::<_, String>(1)?,
@@ -137,9 +158,11 @@ pub fn due_transfers(db: &Database, now: i64, limit: usize) -> Result<Vec<Transf
     })
 }
 
-/// When the earliest queued transfer that waits on time is due, which may be past; `None` when none is queued. An
-/// upload that waits for room is left out: it goes once a device record shows room (`release_deferred_uploads`).
-pub fn next_transfer_due(db: &Database) -> Result<Option<i64>, AppError> {
+/// When the earliest queued transfer that waits on time and that `fetches` lets run is due, which may be past; `None`
+/// when none is queued. An upload that waits for room is left out: it goes once a device record shows room
+/// (`release_deferred_uploads`).
+pub fn next_transfer_due(db: &Database, fetches: Fetches<'_>) -> Result<Option<i64>, AppError> {
+    let only = fetches.to_sql()?;
     throw_known_error(error_codes::DB_GET, || {
         db.with_conn(|conn| {
             // INVARIANT: in the order of `sync_attachment_queue_due_idx`, so the read walks the index and stops at the
@@ -148,10 +171,11 @@ pub fn next_transfer_due(db: &Database) -> Result<Option<i64>, AppError> {
                 .query_row(
                     r#"
                     SELECT next_attempt_at FROM sync_attachment_queue WHERE is_waiting_for_room = 0
+                    AND (direction = 'upload' OR ?1 IS NULL OR id IN (SELECT value FROM json_each(?1)))
                     ORDER BY next_attempt_at, direction, id
                     LIMIT 1
                     "#,
-                    [],
+                    params![only],
                     |row| row.get(0),
                 )
                 .optional()?)

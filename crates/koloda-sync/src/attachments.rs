@@ -9,7 +9,7 @@ use koloda::app::utility::get_current_timestamp;
 use koloda::domain::attachments::AddAttachmentData;
 use koloda::repo::sync::attachments::{
     defer_for_room, defer_transfer, due_transfers, finish_attachment_check, finish_transfer, next_transfer_due,
-    queue_missing_uploads, release_waiting_fetches, store_fetched, upload_source, Direction, Transfer,
+    queue_missing_uploads, release_waiting_fetches, store_fetched, upload_source, Direction, Fetches, Transfer,
 };
 use koloda::repo::sync::sync_state;
 use koloda_sync_proto::transport::{AttachmentBody, Empty, ErrorCode, MissingAttachments, MAX_MISSING_IDS};
@@ -73,6 +73,7 @@ impl Shared {
         let mut fetched = Vec::new();
         let result = self.transfer_due(session, generation, &mut fetched).await;
         if !fetched.is_empty() {
+            self.forget_requested(&fetched)?;
             self.emit(Event::AttachmentsFetched { ids: fetched });
         }
         result
@@ -87,8 +88,9 @@ impl Shared {
         let mut moved = 0;
         loop {
             let now = get_current_timestamp()?;
+            let allowed = self.allowed_fetches()?;
             let due = self
-                .blocking(move |shared| due_transfers(&shared.db, now, DUE_BATCH))
+                .blocking(move |shared| due_transfers(&shared.db, now, DUE_BATCH, fetches(allowed.as_deref())))
                 .await?;
             if due.is_empty() {
                 return Ok(false);
@@ -121,7 +123,12 @@ impl Shared {
         if !self.has_bulk_room()? {
             return Ok(None);
         }
-        let Some(due_at) = self.blocking(|shared| next_transfer_due(&shared.db)).await? else {
+        // WHY: a fetch the image policy holds is not waited for, or the runner would wake to move nothing.
+        let allowed = self.allowed_fetches()?;
+        let Some(due_at) = self
+            .blocking(move |shared| next_transfer_due(&shared.db, fetches(allowed.as_deref())))
+            .await?
+        else {
             return Ok(None);
         };
         let now = get_current_timestamp()?;
@@ -292,4 +299,8 @@ fn is_refused_by_proxy(error: &SyncError) -> bool {
             ..
         }
     )
+}
+
+fn fetches(allowed: Option<&[String]>) -> Fetches<'_> {
+    allowed.map_or(Fetches::All, Fetches::Only)
 }

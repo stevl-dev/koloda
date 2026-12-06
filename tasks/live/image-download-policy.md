@@ -61,14 +61,14 @@ Out:
 
 ## Plan
 
-- [ ] 1. Let an image policy decide which queued fetches run
+- [x] 1. Let an image policy decide which queued fetches run
   Goal: The engine takes a device-local image policy and runs only the fetches it allows.
   Add to `crates/koloda-sync` a type the host passes, with the policy (`Always`, `Unmetered`, `WhenShown`) and
   whether the network is metered; the default is `Always` on an unmetered network, today's behavior.
   `Engine` gains a call that sets it and a call that asks for a list of image ids now.
   A fetch may run when the policy is `Always`, when it is `Unmetered` on an unmetered network, or when it is
   `WhenShown` and its id was asked for.
-  Asked-for ids live in memory, drop once their fetch finishes or drops, and fire a trigger so a cycle runs.
+  Asked-for ids live in memory until their fetch stores them, and fire a trigger so a cycle runs.
   Setting the policy fires a trigger too when it lets more fetches run.
   Uploads always run.
   `due_transfers` and `next_transfer_due` in `crates/koloda/src/repo/sync/attachments.rs` take which fetches may

@@ -5,7 +5,7 @@ use koloda::repo::attachments::{add_attachment, get_attachment, get_attachment_b
 use koloda::repo::cards::delete_card;
 use koloda::repo::sync::attachments::{
     defer_for_room, defer_transfer, due_transfers, finish_transfer, next_transfer_due, queue_missing_uploads,
-    release_deferred_uploads, release_waiting_fetches, store_fetched, upload_source, Direction, Transfer,
+    release_deferred_uploads, release_waiting_fetches, store_fetched, upload_source, Direction, Fetches, Transfer,
 };
 use koloda::repo::sync::outbox::{push_batch, settle_push};
 use koloda_sync_proto::payload::{CardContent, CardCreate, CardScheduling, InitialProductTs, Payload};
@@ -109,7 +109,7 @@ fn upload(id: &str) -> Transfer {
 }
 
 fn due_now(db: &Database) -> Vec<Transfer> {
-    let mut due = due_transfers(db, i64::MAX, 100).expect("due transfers read");
+    let mut due = due_transfers(db, i64::MAX, 100, Fetches::All).expect("due transfers read");
     due.sort_by(|left, right| left.id.cmp(&right.id));
     due
 }
@@ -214,7 +214,7 @@ fn a_fetch_the_server_could_not_serve_waits_longer_each_time() {
     for _ in 0..11 {
         defer_transfer(&db, &fetch_of(&missing), at).unwrap();
         let mut next = at;
-        while due_transfers(&db, next, 10).unwrap().is_empty() {
+        while due_transfers(&db, next, 10, Fetches::All).unwrap().is_empty() {
             next += MINUTE_MS;
         }
         delays.push(next - at);
@@ -245,13 +245,13 @@ fn an_upload_waiting_for_room_goes_at_once_with_a_fresh_backoff_once_released() 
     release_deferred_uploads(&db).unwrap();
 
     assert_eq!(
-        due_transfers(&db, at, 10).unwrap(),
+        due_transfers(&db, at, 10, Fetches::All).unwrap(),
         vec![upload(&waiting)],
         "the upload is due at once; one the server failed on, and the fetch, keep their backoff"
     );
     defer_transfer(&db, &upload(&waiting), at).unwrap();
     assert!(
-        due_transfers(&db, at + MINUTE_MS, 10)
+        due_transfers(&db, at + MINUTE_MS, 10, Fetches::All)
             .unwrap()
             .contains(&upload(&waiting)),
         "its next wait starts again from one minute"
@@ -278,14 +278,14 @@ fn released_fetches_go_at_once_with_a_fresh_backoff_and_uploads_keep_theirs() {
         released, 1,
         "only the fetch that waits; the one not tried yet is due already"
     );
-    let mut due = due_transfers(&db, at, 10).unwrap();
+    let mut due = due_transfers(&db, at, 10, Fetches::All).unwrap();
     due.sort_by(|left, right| left.id.cmp(&right.id));
     let mut expected = vec![fetch(&waiting), fetch(&first_try)];
     expected.sort_by(|left, right| left.id.cmp(&right.id));
     assert_eq!(due, expected, "the upload the server failed on keeps its backoff");
     defer_transfer(&db, &fetch(&waiting), at).unwrap();
     assert!(
-        due_transfers(&db, at + MINUTE_MS, 10)
+        due_transfers(&db, at + MINUTE_MS, 10, Fetches::All)
             .unwrap()
             .contains(&fetch(&waiting)),
         "its next wait starts again from one minute"
@@ -296,7 +296,7 @@ fn released_fetches_go_at_once_with_a_fresh_backoff_and_uploads_keep_theirs() {
 fn the_next_transfer_due_is_the_earliest_wait_that_is_not_for_room() {
     let db = test_db();
     let fixture = enrolled_deck(&db);
-    let none_queued = next_transfer_due(&db).unwrap();
+    let none_queued = next_transfer_due(&db, Fetches::All).unwrap();
     let waiting = add_attachment(&db, png(17)).unwrap().id;
     let faulted = add_attachment(&db, png(18)).unwrap().id;
     let missing = id_of(&png(19));
@@ -309,13 +309,53 @@ fn the_next_transfer_due_is_the_earliest_wait_that_is_not_for_room() {
     }
     defer_transfer(&db, &fetch(&missing), at).unwrap();
 
-    let due = next_transfer_due(&db).unwrap();
+    let due = next_transfer_due(&db, Fetches::All).unwrap();
 
     assert_eq!(none_queued, None);
     assert_eq!(
         due,
         Some(at + MINUTE_MS),
         "the fetch's one-minute wait ends first; the upload waiting for room, due earlier, is left out"
+    );
+}
+
+#[test]
+fn only_the_fetches_the_policy_lets_run_are_due_or_waited_for() {
+    let db = test_db();
+    let fixture = enrolled_deck(&db);
+    let held_upload = add_attachment(&db, png(21)).unwrap().id;
+    let (asked, other) = (id_of(&png(22)), id_of(&png(23)));
+    queue_missing_uploads(&db, std::slice::from_ref(&held_upload)).unwrap();
+    pull_card(&db, &fixture, CARD, &[&asked, &other]);
+    let at = 1_000_000;
+    defer_transfer(&db, &upload(&held_upload), at + HOUR_MS).unwrap();
+    let only_asked = [asked.clone()];
+    let due = |now, fetches| {
+        let mut due = due_transfers(&db, now, 10, fetches).unwrap();
+        due.sort_by(|left, right| left.id.cmp(&right.id));
+        due
+    };
+
+    let none_allowed = due(at, Fetches::Only(&[]));
+    let asked_allowed = due(at, Fetches::Only(&only_asked));
+    let upload_later = due(at + 2 * HOUR_MS, Fetches::Only(&[]));
+    let none_waited_for = next_transfer_due(&db, Fetches::Only(&[])).unwrap();
+
+    assert_eq!(
+        none_allowed,
+        Vec::<Transfer>::new(),
+        "no fetch is due while the policy holds them all"
+    );
+    assert_eq!(asked_allowed, vec![fetch(&asked)]);
+    assert_eq!(
+        upload_later,
+        vec![upload(&held_upload)],
+        "an upload runs whatever the policy"
+    );
+    assert_eq!(
+        none_waited_for,
+        Some(at + HOUR_MS + MINUTE_MS),
+        "the held fetches, due now, are not waited for; the upload's wait is"
     );
 }
 
@@ -359,7 +399,7 @@ fn unwanted_fetches_past_one_page_do_not_hide_a_due_upload_behind_them() {
     })
     .unwrap();
 
-    let due = due_transfers(&db, 0, 16).unwrap();
+    let due = due_transfers(&db, 0, 16, Fetches::All).unwrap();
 
     assert_eq!(due, vec![upload(&upload_id)]);
     assert_eq!(
