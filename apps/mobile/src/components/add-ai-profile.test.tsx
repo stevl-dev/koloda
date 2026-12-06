@@ -63,15 +63,20 @@ describe("AddAIProfile", () => {
     expect(onAdded).not.toHaveBeenCalled();
   });
 
-  it("warns while a key would go over plain http to a public host, and not to the local network", async () => {
-    await renderAdd();
+  it("refuses plain http to a public host under the base URL, and adds plain http to the local network", async () => {
+    const { addAiProfile } = await renderAdd();
 
-    await fireEvent.press(screen.getByRole("radio", { name: "OpenAI-compatible" }));
-    await fireEvent.changeText(screen.getByLabelText("API key"), "sk-123");
-    await fireEvent.changeText(screen.getByLabelText("Base URL"), "http://example.com/v1");
-    expect(screen.getByText(/sent unencrypted over http/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("radio", { name: "Ollama" }));
+    await fireEvent.changeText(screen.getByLabelText("Base URL"), "http://example.com:11434");
+    await fireEvent.press(screen.getByRole("button", { name: "Add profile" }));
+    expect(await screen.findByText(/Plain http works only for this phone or the local network/)).toBeTruthy();
+    expect(addAiProfile).not.toHaveBeenCalled();
 
-    await fireEvent.changeText(screen.getByLabelText("Base URL"), "http://192.168.1.10:8000/v1");
-    expect(screen.queryByText(/sent unencrypted over http/)).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText("Base URL"), "http://192.168.1.10:11434");
+    await fireEvent.press(screen.getByRole("button", { name: "Add profile" }));
+    await waitFor(() => expect(addAiProfile).toHaveBeenCalled());
+    expect(JSON.parse(addAiProfile.mock.calls[0][0])).toEqual({
+      secrets: { provider: "ollama", baseUrl: "http://192.168.1.10:11434" },
+    });
   });
 });

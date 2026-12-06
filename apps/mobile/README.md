@@ -75,6 +75,11 @@ A restore onto another phone would bring back `koloda.db` with the old phone's d
 as one device, and the vault's encrypted preferences without the Keystore key that decrypts them.
 A library moves to a new phone by joining its sync space.
 
+Release builds allow plain http (`plugins/with-cleartext-traffic.js`), so an AI server on the local network works.
+Android cannot allow it for private addresses only, so the app keeps it there itself.
+An AI base URL may use http only to this phone or a private network (`docs/specs/AI-PROVIDERS.md` §Mobile App).
+Sync takes http only to this phone (`docs/specs/SYNC.md` §Servers).
+
 ## Running
 
 - `nx run @koloda/mobile:start` — the Metro dev server.
@@ -283,8 +288,9 @@ Run on each platform after a change to the app.
   "Add a profile" with OpenRouter and a key adds it; the list shows it with its provider, and it is still there after
   a force-quit.
   Adding with no key shows an error under the key and keeps the title.
-  An OpenAI-compatible address `http://example.com/v1` with a key warns that it goes unencrypted;
-  `http://192.168.1.10:8000/v1` does not.
+  An OpenAI-compatible address `http://example.com/v1` shows an error under the base URL and is not added;
+  `http://192.168.1.10:8000/v1` is added.
+  On a release build, a chat with a profile on `http://` at a local network address gets replies.
 - [ ] Opening a profile shows its key only as "Replace the stored key"; a title-only save keeps the key working, and
   Replace with a new key saves it.
   Delete asks first; Cancel keeps the profile, and Delete returns to the list without it.

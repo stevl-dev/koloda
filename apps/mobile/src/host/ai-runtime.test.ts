@@ -37,6 +37,28 @@ describe("createMobileAIRuntime", () => {
     );
   });
 
+  function ollamaAt(baseUrl: string) {
+    const chat = jest.fn(async () => undefined);
+    jest.mocked(createAIGenerationClient).mockReturnValue({ provider: "ollama", listModels: jest.fn(), chat });
+    const facade = fakeFacade({ getAiProfileSecrets: async () => JSON.stringify({ provider: "ollama", baseUrl }) });
+    const run = createMobileAIRuntime(facade).chat("p1", request, jest.fn(), new AbortController().signal);
+    return { chat, run };
+  }
+
+  it("refuses a stored base URL on plain http to a public host before any request", async () => {
+    const { run } = ollamaAt("http://example.com:11434");
+
+    await expect(run).rejects.toMatchObject({ code: "ai.plain-http-public-host" });
+    expect(createAIGenerationClient).not.toHaveBeenCalled();
+  });
+
+  it("sends to a stored base URL on plain http to the local network", async () => {
+    const { chat, run } = ollamaAt("http://192.168.1.10:11434");
+
+    await run;
+    expect(chat).toHaveBeenCalled();
+  });
+
   // Runs a tool the way the provider client would, through the executor the runtime handed it.
   async function runTool(facade: ReturnType<typeof fakeFacade>, name: string, input: unknown = {}) {
     let handed: ChatStreamRequest | undefined;

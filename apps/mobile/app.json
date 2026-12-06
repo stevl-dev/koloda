@@ -14,7 +14,8 @@
     },
     "plugins": [
       "expo-router",
-      "./plugins/with-tab-icons"
+      "./plugins/with-tab-icons",
+      "./plugins/with-cleartext-traffic"
     ],
     "updates": {
       "enabled": false

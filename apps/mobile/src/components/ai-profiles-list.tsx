@@ -1,6 +1,6 @@
 import { AI_PROVIDER_LABELS } from "@koloda/ai";
 import type { AIProfile } from "@koloda/ai";
-import { isStoredSecretSentOverPlainHttp } from "@koloda/settings-react/ai-settings";
+import { isPlainHttpToPublicHost } from "@koloda/settings-react/ai-settings";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
@@ -56,8 +56,8 @@ export function AIProfilesList({ onOpenProfile, onAdd, onOpenAssistant }: AIProf
             {item.title || _(msg`mobile.settings.ai.untitled`)}
           </Text>
           <Text style={{ color: colors.muted }}>{AI_PROVIDER_LABELS[item.secrets.provider]}</Text>
-          {isStoredSecretSentOverPlainHttp(item) && (
-            <Text style={{ color: colors.muted }}>{_(msg`mobile.settings.ai.plain-http.profile`)}</Text>
+          {"baseUrl" in item.secrets && isPlainHttpToPublicHost(item.secrets.baseUrl) && (
+            <Text style={{ color: colors.muted }}>{_(msg`mobile.settings.ai.plain-http.refused`)}</Text>
           )}
         </Pressable>
       )}

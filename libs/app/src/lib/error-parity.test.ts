@@ -20,6 +20,7 @@ import { ERROR_MESSAGES } from "./error";
 const TS_ONLY_ERROR_CODES = [
   "ai.http",
   "ai.network",
+  "ai.plain-http-public-host",
   "ai.invalid-response",
   "ai.aborted",
   "ai.unsupported-input",

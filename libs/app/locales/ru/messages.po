@@ -98,6 +98,10 @@ msgid "ai.network"
 msgstr "Не удалось связаться с провайдером (ошибка сети или блокировка CORS в браузере)"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "ai.plain-http-public-host"
+msgstr "По http можно подключаться только к этому телефону или локальной сети. Для этого адреса нужен https."
+
+#: ../../libs/app/src/lib/error.ts
 msgid "ai.unsupported-input"
 msgstr "Эта модель не принимает один из прикреплённых файлов"
 

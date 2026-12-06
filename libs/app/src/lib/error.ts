@@ -11,6 +11,7 @@ export const ERROR_MESSAGES = {
   "host.unknown-command": msg`host.unknown-command`,
   "ai.http": ({ status }: any) => msg`ai.http ${status}`,
   "ai.network": msg`ai.network`,
+  "ai.plain-http-public-host": msg`ai.plain-http-public-host`,
   "ai.invalid-response": msg`ai.invalid-response`,
   "ai.aborted": msg`ai.aborted`,
   "ai.unsupported-input": msg`ai.unsupported-input`,

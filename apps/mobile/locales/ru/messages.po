@@ -1050,12 +1050,8 @@ msgid "mobile.settings.ai.new"
 msgstr "Новый профиль ИИ"
 
 #: src/components/ai-profiles-list.tsx
-msgid "mobile.settings.ai.plain-http.profile"
-msgstr "Его API-ключ или заголовки отправляются по http без шифрования."
-
-#: src/components/ai-profile-fields.tsx
-msgid "mobile.settings.ai.plain-http.warning"
-msgstr "API-ключ и заголовки будут отправлены по http без шифрования. Используйте https или адрес на этом телефоне или в локальной сети."
+msgid "mobile.settings.ai.plain-http.refused"
+msgstr "Его базовый адрес использует http к публичному серверу, а телефон такие адреса не открывает. Замените его на https."
 
 #: src/components/add-ai-profile.tsx
 msgid "mobile.settings.ai.provider"

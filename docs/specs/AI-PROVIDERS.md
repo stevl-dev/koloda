@@ -184,7 +184,8 @@ If form validation passes but save rejects, the error is shown in the form.
 ### Plain HTTP
 
 A base URL may use plain `http`, so a key sent to it travels unencrypted.
-The app does not refuse such a URL: Ollama, LM Studio, and similar servers on the local network are reached that way.
+Desktop and web do not refuse such a URL.
+Ollama, LM Studio, and similar servers on the local network are reached that way.
 
 Instead, the add and edit dialogs warn below the base URL while all of these hold:
 
@@ -352,4 +353,4 @@ The mobile app keeps its own profiles under Settings, AI; they do not sync, so a
 - The phone has no switches for image or PDF input.
 - The chat's model picker offers a profile's allowed models, as §Allowlist says, and their levels, as §Reasoning Effort
   says.
-- Plain HTTP warns as §Plain HTTP says, with this phone in place of this machine.
+- A plain `http` base URL must be this phone or a private network (§Plain HTTP); the phone refuses any other.

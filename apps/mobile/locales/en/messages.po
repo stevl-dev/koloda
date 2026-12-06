@@ -1050,12 +1050,8 @@ msgid "mobile.settings.ai.new"
 msgstr "New AI profile"
 
 #: src/components/ai-profiles-list.tsx
-msgid "mobile.settings.ai.plain-http.profile"
-msgstr "Its API key or headers are sent unencrypted over http."
-
-#: src/components/ai-profile-fields.tsx
-msgid "mobile.settings.ai.plain-http.warning"
-msgstr "The API key and headers will be sent unencrypted over http. Use https, or an address on this phone or your local network."
+msgid "mobile.settings.ai.plain-http.refused"
+msgstr "Its base URL uses plain http to a public host, which this phone refuses. Edit it to use https."
 
 #: src/components/add-ai-profile.tsx
 msgid "mobile.settings.ai.provider"

@@ -81,6 +81,9 @@ Entries are grouped under one heading per package directory.
   At `42c02dbd`, `mobile-optimizer` added the check for optimizing a preset's weights, which also times a run on
   the phone; none has run, though the Android workflow and a Metro bundle passed there.
   It also needs a fresh native build: the façade gained the optimizer calls.
+  After `4aac25cb`, release builds allow plain http, and the phone refuses an AI base URL on http to a public host.
+  The Settings → AI check changed and a release-build chat over http to the local network was added; none has run.
+  It also needs a fresh native build: `plugins/with-cleartext-traffic.js` changes the manifest.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
@@ -94,13 +97,6 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/mobile-assistant-chat.md`
   Deferred because: `mobile-assistant-chat` brought only the chat; parity is the second task `mobile-ai-chat` named.
-
-- Handoff: allow plain HTTP in mobile release builds, for a sync server or an AI server on the local network.
-  Evidence: at `3e1be8cc`, Android blocks cleartext traffic in release builds by default, and `apps/mobile/app.json`
-  does not allow it; debug builds do.
-  Kind: handoff
-  Source: `tasks/archive/mobile-ai-chat.md`, question 5
-  Deferred because: it is decided with the release-build work, for sync and AI together.
 
 ## crates/koloda-sync-proto
 

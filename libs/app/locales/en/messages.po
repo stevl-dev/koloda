@@ -98,6 +98,10 @@ msgid "ai.network"
 msgstr "Could not reach the AI provider (network error or browser CORS block)"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "ai.plain-http-public-host"
+msgstr "Plain http works only for this phone or the local network. Use https for this address."
+
+#: ../../libs/app/src/lib/error.ts
 msgid "ai.unsupported-input"
 msgstr "This model does not accept one of the attached files"
 

@@ -9,6 +9,7 @@ import {
   wrapAIError,
 } from "@koloda/ai";
 import { MOBILE_HELP_CORPUS } from "@koloda/ai/help/mobile";
+import { isPlainHttpToPublicHost } from "@koloda/settings-react/ai-settings";
 import type { SyncStatus } from "@koloda/app";
 import { summarizeStatistics } from "@koloda/srs";
 import type { KolodaFacade } from "./facade";
@@ -19,11 +20,18 @@ import { command, read } from "./facade";
 async function loadSecrets(facade: KolodaFacade, profileId: string): Promise<AISecrets> {
   const raw: unknown = await command(facade, "get_ai_profile_secrets", { id: profileId });
   if (raw == null) throw new AIError("not-found.ai-profile", "No secrets loaded for AI profile");
+  let secrets: AISecrets;
   try {
-    return aiSecretsValidation.parse(raw);
+    secrets = aiSecretsValidation.parse(raw);
   } catch (error) {
     throw toAIError(error);
   }
+  // WHY: the editor refuses such a URL, but a profile saved before it did can still hold one, and release builds let
+  // Android send plain http anywhere (AI-PROVIDERS.md §Mobile App).
+  if ("baseUrl" in secrets && isPlainHttpToPublicHost(secrets.baseUrl)) {
+    throw new AIError("ai.plain-http-public-host");
+  }
+  return secrets;
 }
 
 // WORKAROUND: Hermes has no `crypto`, and `ai-sdk-ollama` mints each stream part's id with `crypto.randomUUID()`,

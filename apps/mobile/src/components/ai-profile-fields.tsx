@@ -1,7 +1,7 @@
 import { AppError, formatAppError } from "@koloda/app";
 import type { ErrorCode } from "@koloda/app";
 import { queryKeys } from "@koloda/core-react";
-import { isSecretSentOverPlainHttp } from "@koloda/settings-react/ai-settings";
+import { isPlainHttpToPublicHost } from "@koloda/settings-react/ai-settings";
 import type {
   AIProfileFormValues,
   AIProfileHeaderRow,
@@ -31,12 +31,19 @@ export function validateAIProfile(
   values: AIProfileFormValues,
   _: I18n["_"],
 ): { isValid: true } | { isValid: false; errors: AIProfileErrors } {
+  const codes: { key: string; code: ErrorCode }[] = [];
   const parsed = schema.safeParse(values);
-  if (parsed.success) return { isValid: true };
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues)
+      codes.push({ key: issue.path.join("."), code: issue.message as ErrorCode });
+  }
+  // WHY: release builds let Android send plain http anywhere, so the phone itself keeps it to this phone and the
+  // local network (AI-PROVIDERS.md §Mobile App). The shared schema allows it, since desktop only warns.
+  if (isPlainHttpToPublicHost(values.baseUrl ?? "")) codes.push({ key: "baseUrl", code: "ai.plain-http-public-host" });
+  if (codes.length === 0) return { isValid: true };
   const errors: AIProfileErrors = {};
-  for (const issue of parsed.error.issues) {
-    const key = issue.path.join(".");
-    errors[key] = [...(errors[key] ?? []), formatAppError(new AppError(issue.message as ErrorCode), _).message];
+  for (const { key, code } of codes) {
+    errors[key] = [...(errors[key] ?? []), formatAppError(new AppError(code), _).message];
   }
   return { isValid: false, errors };
 }
@@ -115,9 +122,6 @@ export function AIProfileFields({ fields, values, errors, onChange, storedKey, o
           />
         )}
         {errorText(field.type)}
-        {field.type === "baseUrl" && isSecretSentOverPlainHttp(values, storedKey !== undefined) && (
-          <Text style={{ color: colors.muted }}>{_(msg`mobile.settings.ai.plain-http.warning`)}</Text>
-        )}
       </View>
     );
   });
