@@ -94,9 +94,9 @@ Out:
   generated bindings and the `KolodaFacade` type in `apps/mobile/src/host/facade.ts` follow.
   Constraints: desktop's addon stays unchanged.
   Done when: a `crates/koloda-host` test covers the policy's wire names, and the policy set before start reaches the
-  engine under one lock with its start (an INVARIANT in `sync.rs`; starting an engine needs a server, which the
-  host's tests do not run); `cargo test -p koloda-mobile` and `cargo test -p koloda-host` pass; the façade's TS type
-  checks.
+  engine under the lock that puts the engine in place (an INVARIANT in `sync.rs`; starting an engine needs a server,
+  which the host's tests do not run); `cargo test -p koloda-mobile` and `cargo test -p koloda-host` pass; the façade's
+  TS type checks.
   Commit: Pass the image policy through the host and the phone's façade
   Depends on: 1
 

@@ -243,9 +243,6 @@ impl SyncHost {
         Ok(match self.engine.get() {
             Some(engine) => engine,
             None => {
-                // INVARIANT: the policy's lock is held until the engine is in place, so a policy set meanwhile either
-                // reaches the new engine here or finds it in `set_image_downloads`.
-                let images = lock_images(&self.images)?;
                 let engine = Engine::start(
                     self.db.clone(),
                     secrets,
@@ -257,6 +254,10 @@ impl SyncHost {
                         template: starter.template,
                     },
                 )?;
+                // INVARIANT: the policy is handed over and the engine put in place under the policy's lock, so a policy
+                // set meanwhile either reaches the engine here or finds it in `set_image_downloads`. The start itself
+                // runs outside the lock: the phone sets the policy from its UI thread.
+                let images = lock_images(&self.images)?;
                 engine.set_image_downloads(*images)?;
                 self.engine.get_or_init(|| engine)
             }
