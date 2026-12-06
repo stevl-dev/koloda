@@ -14,6 +14,7 @@ import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useAtomValue, useSetAtom } from "jotai";
+import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
@@ -62,13 +63,19 @@ export function ConversationFileList({ files, onRemove }: ConversationFileListPr
   );
 }
 
-function ConversationImage({ url }: { url: string }) {
+type ConversationImageProps = { url: string };
+
+function ConversationImage({ url }: ConversationImageProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const id = parseConversationAttachmentUrl(url) ?? "";
   const { getConversationAttachmentQuery } = useMobileQueries();
   const { data } = useQuery({ ...getConversationAttachmentQuery(id), enabled: id !== "" });
-  const source = data ? { uri: `data:${data.mime};base64,${bytesToBase64(data.bytes)}` } : null;
+  // WHY: an image can be megabytes; it is encoded once per read, not on every render.
+  const source = useMemo(
+    () => (data ? { uri: `data:${data.mime};base64,${bytesToBase64(data.bytes)}` } : null),
+    [data],
+  );
 
   return (
     <Image
@@ -116,11 +123,12 @@ const styles = StyleSheet.create({
   item: { position: "relative" },
   thumbnail: { width: 64, height: 64, borderRadius: 8, borderWidth: 1 },
   chip: { height: 64, maxWidth: 192, justifyContent: "center", paddingHorizontal: 12, borderRadius: 8, borderWidth: 1 },
-  // WHY: the button stays tall enough to tap through its hit slop, and sits on the file's corner.
+  // WHY: the button stays tall enough to tap through its hit slop, and sits inside the file's corner, since Android
+  // takes no touch outside a view's parent.
   remove: {
     position: "absolute",
-    top: -8,
-    right: -8,
+    top: 4,
+    right: 4,
     width: 28,
     height: 28,
     borderRadius: 14,
