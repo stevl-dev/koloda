@@ -1,6 +1,6 @@
 # Attached files and mentions in the phone's assistant
 
-Status: ready
+Status: done
 Guides: agents/ASSISTANT-MAP.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/AI-MODEL-INPUT.md, docs/specs/AI-PROVIDERS.md, libs/assistant-react/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/VERIFY.md, agents/DEPENDENCIES.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md
 Flow: local
 
@@ -153,3 +153,25 @@ Out:
   Depends on: 2
 
 ## Outcome
+
+The phone's assistant attaches images, PDF files, and text files through an Attach button and the system file picker,
+and mentions decks, templates, and presets after an `@`.
+Its models screen has the "Accepts images" and "Accepts PDF" switches.
+
+- The phone stores, sends, and sweeps conversation files over the existing host commands; the base64 codec moved to
+  `@koloda/native-host`.
+- The DOM-free attach rules and the attach flow moved from desktop's `assistant-prompt-attachments.tsx` and
+  `conversation-files.ts` into `conversation-file-rules.ts` and `use-conversation-file-attach.ts`, which the engine
+  entry exports; desktop reads a DOM `File` through them, the phone a picked file.
+- A mention shows as `@Title` in the link color; the prompt keeps its markup, and an edit that reaches into a mention
+  removes it whole (`apps/mobile/src/components/prompt-mentions.ts`).
+- An extra commit fixed item 1's section pointer, which `check:docs` could not follow past an apostrophe.
+- Another gave item 1's 20 MiB base64 round-trip test a 30 s timeout after it timed out on CI.
+- Self-review also moved the file remove button inside its file, since Android takes no touch outside a view's
+  parent, and encoded each thumbnail once per read.
+- No device check has run; they need a fresh native build for `expo-document-picker` (`tasks/DEFERRED.md`,
+  §apps/mobile).
+
+Spec: docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/AI-PROVIDERS.md
+Review: blocking 1 (CODE-STYLE §Props Types)
+Change rounds: 0

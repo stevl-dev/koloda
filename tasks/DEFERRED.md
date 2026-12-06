@@ -88,19 +88,13 @@ Entries are grouped under one heading per package directory.
   mobile data with a network change and a background run, and When shown; none has run.
   It also needs a fresh native build: `@react-native-community/netinfo` is native, and the façade gained the image
   policy calls.
+  At `c8c95868`, `mobile-assistant-attachments` added the checks for attaching files in the assistant, the image and
+  PDF input switches, and mentions; none has run.
+  It also needs a fresh native build: `expo-document-picker` is native.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
   (`tasks/archive/mobile-lesson-parity.md`, question 4).
-
-- Handoff: bring attached files and mentions to the phone's assistant.
-  Evidence: at `193a29cf`, `docs/specs/ASSISTANT-CONVERSATIONS.md` (§Mobile App) says the phone leaves them out.
-  `mobile-assistant-tools` brought the tools, `mobile-assistant-help` app links, and `mobile-assistant-parity` the rest.
-  They need a native file picker, the image and PDF input switches, and a mention picker.
-  `docs/specs/AI-PROVIDERS.md` is at 16,291 of 16,384 bytes, so that task splits it first.
-  Kind: handoff
-  Source: `tasks/archive/mobile-assistant-chat.md`
-  Deferred because: `mobile-assistant-chat` brought only the chat; parity is the second task `mobile-ai-chat` named.
 
 ## libs/db-sqlite
 
