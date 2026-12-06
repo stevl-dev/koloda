@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useMobileQueries } from "./queries-context";
 
 // WHY: a file attached to a conversation that is not saved yet has no use so far; the grace window keeps it until
-// that conversation can be saved (ASSISTANT-CONVERSATIONS.md §What Doesn't Get Saved).
+// that conversation can be saved (ASSISTANT-CONVERSATIONS.md §Persistence).
 const SWEEP_GRACE_MS = 24 * 60 * 60 * 1000;
 
 // WHY: once per app session; a remount of the boot screen would sweep again.
