@@ -9,7 +9,9 @@ use koloda::app::error::{error_codes, AppError};
 use koloda::app::secrets::SecretStore;
 use koloda::repo;
 use koloda_host::optimizer::OptimizerHost;
-use koloda_host::sync::{ImportModeWire, JoinWire, PreviewRequestWire, StarterWire, StatusWire, SyncHost};
+use koloda_host::sync::{
+    ImageDownloadsWire, ImportModeWire, JoinWire, PreviewRequestWire, StarterWire, StatusWire, SyncHost,
+};
 use koloda_host::worker::{self, Job};
 use koloda_sync::error::SyncError;
 use koloda_sync::runner::EventSink;
@@ -291,6 +293,17 @@ impl KolodaMobile {
 
     pub fn sync_nudge(&self) {
         self.sync.nudge();
+    }
+
+    // WHY: this call and the next are not queued on the sync worker, so a join or a preview in progress holds back
+    // neither a policy change nor a shown card's image.
+    pub fn sync_set_image_downloads(&self, data: String) -> Result<(), MobileError> {
+        let data: ImageDownloadsWire = from_wire(&data)?;
+        self.sync.set_image_downloads(data).map_err(sync_error)
+    }
+
+    pub fn sync_request_images(&self, ids: Vec<String>) -> Result<(), MobileError> {
+        self.sync.request_images(ids).map_err(sync_error)
     }
 
     // INVARIANT: JS registers a run before it starts it. An async export runs only once JS polls its future, so a

@@ -257,10 +257,12 @@ export interface KolodaMobileLike {
     data: string,
     asyncOpts_?: { signal: AbortSignal },
   ) /*throws*/ : Promise<string>;
+  syncRequestImages(ids: Array<string>) /*throws*/ : void;
   syncRevokeDevice(
     id: string,
     asyncOpts_?: { signal: AbortSignal },
   ) /*throws*/ : Promise<void>;
+  syncSetImageDownloads(data: string) /*throws*/ : void;
   syncStart(
     starter: string,
     asyncOpts_?: { signal: AbortSignal },
@@ -916,6 +918,25 @@ export class KolodaMobile
     }
   }
 
+  syncRequestImages(ids: Array<string>): void /*throws*/ {
+    uniffiCaller.rustCallWithError(
+      /*liftError:*/ FfiConverterTypeMobileError.lift.bind(
+        FfiConverterTypeMobileError,
+      ),
+      /*caller:*/ (callStatus) => {
+        nativeModule().ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_sync_request_images(
+          uniffiTypeKolodaMobileObjectFactory.clonePointer(this),
+          FfiConverterSequenceString.lower(
+            ids,
+            nativeModule().rustbuffer_alloc,
+          ),
+          callStatus,
+        );
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
+  }
+
   async syncRevokeDevice(
     id: string,
     asyncOpts_?: { signal: AbortSignal },
@@ -951,6 +972,22 @@ export class KolodaMobile
       }
       throw __error;
     }
+  }
+
+  syncSetImageDownloads(data: string): void /*throws*/ {
+    uniffiCaller.rustCallWithError(
+      /*liftError:*/ FfiConverterTypeMobileError.lift.bind(
+        FfiConverterTypeMobileError,
+      ),
+      /*caller:*/ (callStatus) => {
+        nativeModule().ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_sync_set_image_downloads(
+          uniffiTypeKolodaMobileObjectFactory.clonePointer(this),
+          FfiConverterString.lower(data, nativeModule().rustbuffer_alloc),
+          callStatus,
+        );
+      },
+      /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
   }
 
   async syncStart(
@@ -1346,11 +1383,27 @@ function uniffiEnsureInitialized() {
     );
   }
   if (
+    nativeModule().ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_request_images() !==
+    17451
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      "uniffi_koloda_mobile_checksum_method_kolodamobile_sync_request_images",
+    );
+  }
+  if (
     nativeModule().ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_revoke_device() !==
     24437
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       "uniffi_koloda_mobile_checksum_method_kolodamobile_sync_revoke_device",
+    );
+  }
+  if (
+    nativeModule().ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_set_image_downloads() !==
+    35984
+  ) {
+    throw new UniffiInternalError.ApiChecksumMismatch(
+      "uniffi_koloda_mobile_checksum_method_kolodamobile_sync_set_image_downloads",
     );
   }
   if (

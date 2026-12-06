@@ -241,10 +241,20 @@ interface NativeModuleInterface {
     uniffiSelf: bigint,
     data: Uint8Array,
   ): bigint;
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_sync_request_images(
+    uniffiSelf: bigint,
+    ids: Uint8Array,
+    uniffi_out_err: UniffiRustCallStatus,
+  ): void;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_sync_revoke_device(
     uniffiSelf: bigint,
     id: Uint8Array,
   ): bigint;
+  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_sync_set_image_downloads(
+    uniffiSelf: bigint,
+    data: Uint8Array,
+    uniffi_out_err: UniffiRustCallStatus,
+  ): void;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_sync_start(
     uniffiSelf: bigint,
     starter: Uint8Array,
@@ -274,7 +284,9 @@ interface NativeModuleInterface {
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_join(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_nudge(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_preview(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_request_images(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_revoke_device(): number;
+  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_set_image_downloads(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_start(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_status(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_sync_tick(): number;

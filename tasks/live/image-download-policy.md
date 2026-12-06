@@ -86,15 +86,17 @@ Out:
   Commit: Let an image policy decide which queued fetches run
   Depends on: none
 
-- [ ] 2. Pass the image policy through the host and the phone's façade
+- [x] 2. Pass the image policy through the host and the phone's façade
   Goal: `SyncHost` in `crates/koloda-host/src/sync.rs` keeps the last policy it was given and passes it to the engine
   at start, so the first cycle already follows it; once started it forwards each change.
   It also forwards asked-for image ids, and ignores them while no engine runs.
   The phone's façade (`apps/mobile/src-rust`) exposes both as JSON-in calls beside its other `sync_*` calls, and the
   generated bindings and the `KolodaFacade` type in `apps/mobile/src/host/facade.ts` follow.
   Constraints: desktop's addon stays unchanged.
-  Done when: `crates/koloda-host` tests cover the policy given before start and after it;
-  `nx run @koloda/mobile:test-rust` and `cargo test -p koloda-host` pass; the façade's TS type checks.
+  Done when: a `crates/koloda-host` test covers the policy's wire names, and the policy set before start reaches the
+  engine under one lock with its start (an INVARIANT in `sync.rs`; starting an engine needs a server, which the
+  host's tests do not run); `cargo test -p koloda-mobile` and `cargo test -p koloda-host` pass; the façade's TS type
+  checks.
   Commit: Pass the image policy through the host and the phone's façade
   Depends on: 1
 

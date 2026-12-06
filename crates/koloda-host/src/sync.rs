@@ -10,7 +10,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use koloda::app::db::Database;
 use koloda::app::error::{error_codes, AppError};
@@ -25,6 +25,7 @@ use koloda_sync::devices::DeviceSummary;
 use koloda_sync::disk::SystemDisk;
 use koloda_sync::engine::Engine;
 use koloda_sync::error::SyncError;
+use koloda_sync::images::{ImageDownloads, ImagePolicy};
 use koloda_sync::pairing::ImportMode;
 use koloda_sync::runner::{Budget, Event, EventSink, TokioTimer};
 use koloda_sync::status::{State, Status, Stop};
@@ -146,6 +147,34 @@ pub struct TickedWire {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub enum ImagePolicyWire {
+    Always,
+    Unmetered,
+    WhenShown,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImageDownloadsWire {
+    policy: ImagePolicyWire,
+    is_metered: bool,
+}
+
+impl From<ImageDownloadsWire> for ImageDownloads {
+    fn from(wire: ImageDownloadsWire) -> ImageDownloads {
+        ImageDownloads {
+            policy: match wire.policy {
+                ImagePolicyWire::Always => ImagePolicy::Always,
+                ImagePolicyWire::Unmetered => ImagePolicy::Unmetered,
+                ImagePolicyWire::WhenShown => ImagePolicy::WhenShown,
+            },
+            is_metered: wire.is_metered,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum ImportModeWire {
     Add,
     Replace,
@@ -156,6 +185,8 @@ pub struct SyncHost {
     engine: OnceLock<Engine>,
     sink: OnceLock<Arc<dyn EventSink>>,
     is_running: AtomicBool,
+    // WHY: the phone may set the policy before sync starts; the engine takes it at start, so its first cycle follows it.
+    images: Mutex<ImageDownloads>,
 }
 
 impl SyncHost {
@@ -165,6 +196,7 @@ impl SyncHost {
             engine: OnceLock::new(),
             sink: OnceLock::new(),
             is_running: AtomicBool::new(false),
+            images: Mutex::new(ImageDownloads::default()),
         }
     }
 
@@ -211,6 +243,9 @@ impl SyncHost {
         Ok(match self.engine.get() {
             Some(engine) => engine,
             None => {
+                // INVARIANT: the policy's lock is held until the engine is in place, so a policy set meanwhile either
+                // reaches the new engine here or finds it in `set_image_downloads`.
+                let images = lock_images(&self.images)?;
                 let engine = Engine::start(
                     self.db.clone(),
                     secrets,
@@ -222,6 +257,7 @@ impl SyncHost {
                         template: starter.template,
                     },
                 )?;
+                engine.set_image_downloads(*images)?;
                 self.engine.get_or_init(|| engine)
             }
         })
@@ -318,6 +354,24 @@ impl SyncHost {
     pub fn nudge(&self) {
         if let Some(engine) = self.engine.get() {
             engine.nudge();
+        }
+    }
+
+    pub fn set_image_downloads(&self, wire: ImageDownloadsWire) -> Result<(), SyncError> {
+        let downloads = ImageDownloads::from(wire);
+        let mut images = lock_images(&self.images)?;
+        *images = downloads;
+        match self.engine.get() {
+            Some(engine) => engine.set_image_downloads(downloads),
+            None => Ok(()),
+        }
+    }
+
+    // WHY: a card shown before the engine starts asks again when it is shown next; nothing would fetch for it now.
+    pub fn request_images(&self, ids: Vec<String>) -> Result<(), SyncError> {
+        match self.engine.get() {
+            Some(engine) => engine.request_images(ids),
+            None => Ok(()),
         }
     }
 
@@ -567,6 +621,12 @@ impl From<Event> for EventWire {
     }
 }
 
+fn lock_images(images: &Mutex<ImageDownloads>) -> Result<std::sync::MutexGuard<'_, ImageDownloads>, SyncError> {
+    images
+        .lock()
+        .map_err(|error| SyncError::Local(AppError::new(error_codes::UNKNOWN, Some(error.to_string()))))
+}
+
 #[cfg(test)]
 mod tests {
     use koloda::repo::sync::apply::{Hold, HoldReason};
@@ -665,6 +725,27 @@ mod tests {
             serde_json::to_value(EventWire::from(fetched)).unwrap(),
             json!({ "type": "attachmentsFetched", "ids": ["ab"] })
         );
+    }
+
+    #[test]
+    fn each_image_policy_crosses_from_its_wire_name() {
+        let cases = [
+            ("always", ImagePolicy::Always),
+            ("unmetered", ImagePolicy::Unmetered),
+            ("whenShown", ImagePolicy::WhenShown),
+        ];
+        for (name, policy) in cases {
+            let wire: ImageDownloadsWire =
+                serde_json::from_value(json!({ "policy": name, "isMetered": true })).unwrap();
+            assert_eq!(
+                ImageDownloads::from(wire),
+                ImageDownloads {
+                    policy,
+                    is_metered: true
+                },
+                "{name}"
+            );
+        }
     }
 
     #[test]
