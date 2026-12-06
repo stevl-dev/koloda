@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import type { KolodaFacade } from "../host/facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { fakeFacade } from "../test/fake-facade";
+import type { FakeFacadeOverrides } from "../test/fake-facade";
 import { CardMarkdown } from "./card-markdown";
 import type { CardMarkdownProps } from "./card-markdown";
 
@@ -14,15 +15,19 @@ async function renderCard(
   text: string,
   attachmentFile: KolodaFacade["attachmentFile"] = jest.fn(),
   resolveAppLink?: CardMarkdownProps["resolveAppLink"],
+  overrides: FakeFacadeOverrides = {},
 ) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   await render(
     <QueryClientProvider client={client}>
-      <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade({ attachmentFile }), "/cache")}>
+      <MobileQueriesContext.Provider
+        value={createMobileQueries(fakeFacade({ attachmentFile, ...overrides }), "/cache")}
+      >
         <CardMarkdown text={text} resolveAppLink={resolveAppLink} />
       </MobileQueriesContext.Provider>
     </QueryClientProvider>,
   );
+  return client;
 }
 
 describe("CardMarkdown", () => {
@@ -138,6 +143,34 @@ describe("CardMarkdown", () => {
 
     expect(await screen.findByText("a missing cat")).toBeTruthy();
     expect(screen.queryByTestId("card-image")).toBeNull();
+  });
+
+  it("asks the engine for a missing image's bytes, and shows the image once they arrive", async () => {
+    let path: string | undefined;
+    const attachmentFile = jest.fn((_id: string, _cacheDir: string) => Promise.resolve(path));
+    const syncRequestImages = jest.fn();
+    const client = await renderCard(`![a cat](attachment:${IMAGE_ID})`, attachmentFile, undefined, {
+      syncRequestImages,
+    });
+
+    expect(await screen.findByText("a cat")).toBeTruthy();
+    expect(syncRequestImages).toHaveBeenCalledWith([IMAGE_ID]);
+
+    path = `/cache/${IMAGE_ID}.png`;
+    await act(() => client.invalidateQueries({ queryKey: ["attachment_file", IMAGE_ID] }));
+
+    expect(await screen.findByTestId("card-image")).toBeTruthy();
+    expect(screen.queryByText("a cat")).toBeNull();
+  });
+
+  it("asks for no bytes of an image its cache file holds", async () => {
+    const syncRequestImages = jest.fn();
+    await renderCard(`![a cat](attachment:${IMAGE_ID})`, () => Promise.resolve(`/cache/${IMAGE_ID}.png`), undefined, {
+      syncRequestImages,
+    });
+
+    expect(await screen.findByTestId("card-image")).toBeTruthy();
+    expect(syncRequestImages).not.toHaveBeenCalled();
   });
 
   it("never loads a remote or embedded image, and shows its alt text", async () => {

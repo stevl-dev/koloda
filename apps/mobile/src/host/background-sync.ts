@@ -6,7 +6,9 @@ import { Platform } from "react-native";
 import { registerSecretVault } from "../../modules/koloda-secrets";
 import { activateLanguage, deviceLanguage } from "../i18n";
 import { call, wireArgs } from "./facade";
+import { reportImageDownloads } from "./image-downloads";
 import { openFacade } from "./open-facade";
+import { appPreferences } from "./preferences";
 
 const BACKGROUND_SYNC_TASK = "koloda-background-sync";
 
@@ -21,6 +23,8 @@ TaskManager.defineTask(BACKGROUND_SYNC_TASK, async () => {
     if (!i18n.locale) activateLanguage(deviceLanguage());
     if (Platform.OS === "android") registerSecretVault();
     const facade = openFacade();
+    // WHY: a process the system started for this run has reported no policy and no network yet.
+    await reportImageDownloads(facade, appPreferences());
     await call(() => facade.syncTick(wireArgs(starterContent(i18n._.bind(i18n)))));
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch {

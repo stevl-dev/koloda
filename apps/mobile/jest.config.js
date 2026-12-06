@@ -10,6 +10,10 @@ module.exports = {
   // WHY: CI runs these suites beside the Rust checks, and a file's first test pays for transforming and rendering
   // React Native cold; that has passed Jest's default 5 s on a busy runner while taking about 1 s locally.
   testTimeout: 15_000,
+  // WHY: the native network module is missing under Jest; the package ships this mock for it.
+  moduleNameMapper: {
+    "^@react-native-community/netinfo$": require.resolve("@react-native-community/netinfo/jest/netinfo-mock.js"),
+  },
   transformIgnorePatterns: [
     transformIgnorePatterns[0].replace("(?!(", `(?!(${esmOnly.join("|")}|`),
     ...transformIgnorePatterns.slice(1),

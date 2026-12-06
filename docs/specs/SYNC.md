@@ -63,7 +63,14 @@ It sits under Settings → Sync, as on desktop.
   them later.
   A run syncs nothing while the space downloads or the device waits for a choice; the download goes on once the app
   opens.
-- Images always download when their cards arrive; the phone has no download setting.
+- Settings → Sync has "Download images", which applies to this phone only:
+  - Always, the default: images download as soon as their cards arrive.
+  - Not on mobile data: images wait while the phone is on a network the system marks as metered, such as mobile
+    data or a hotspot, and download on the next other network.
+  - When shown: an image downloads when a card that shows it opens, on any network.
+  The setting holds back only image downloads; cards, reviews, and settings sync on any network, and images still
+  upload.
+  Images that wait count among the downloads the status shows, and sync does not need attention for them.
 
 ## Servers
 

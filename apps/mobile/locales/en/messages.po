@@ -1331,6 +1331,34 @@ msgstr "Try again"
 msgid "mobile.sync.devices.this-device"
 msgstr "This device"
 
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.images"
+msgstr "Download images"
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.images.always"
+msgstr "Always"
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.images.always.hint"
+msgstr "Images download as soon as their cards arrive."
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.images.unmetered"
+msgstr "Not on mobile data"
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.images.unmetered.hint"
+msgstr "Images wait for a network that doesn't charge for data, such as Wi-Fi."
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.images.when-shown"
+msgstr "When shown"
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.images.when-shown.hint"
+msgstr "An image downloads when a card that shows it opens, on any network."
+
 #: src/components/import-choice.tsx
 msgid "mobile.sync.import.add"
 msgstr "Add"

@@ -1331,6 +1331,34 @@ msgstr "Повторить"
 msgid "mobile.sync.devices.this-device"
 msgstr "Это устройство"
 
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.images"
+msgstr "Загрузка изображений"
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.images.always"
+msgstr "Всегда"
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.images.always.hint"
+msgstr "Изображения загружаются сразу, как приходят их карточки."
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.images.unmetered"
+msgstr "Не через мобильный интернет"
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.images.unmetered.hint"
+msgstr "Изображения ждут сети без платы за трафик, например Wi-Fi."
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.images.when-shown"
+msgstr "При показе"
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.images.when-shown.hint"
+msgstr "Изображение загружается, когда открывается карточка с ним, в любой сети."
+
 #: src/components/import-choice.tsx
 msgid "mobile.sync.import.add"
 msgstr "Добавить"

@@ -33,6 +33,10 @@ import type {
 import type { QueryKey, QueryOptions } from "@tanstack/react-query";
 import type { KolodaFacade } from "./facade";
 import { call, command } from "./facade";
+import { readImagePolicy, saveImagePolicy } from "./image-downloads";
+import type { ImagePolicy } from "./image-downloads";
+import { appPreferences } from "./preferences";
+import type { PreferencesStorage } from "./preferences";
 import { createMobileSyncQueries } from "./sync-queries";
 import type { MobileSyncQueries } from "./sync-queries";
 
@@ -84,12 +88,24 @@ export type MobileQueries = Pick<
 > & {
   // WHY: native images load from files, so the phone reads a card image as a cache file path, not as bytes.
   getAttachmentFileQuery: (id: Attachment["id"]) => QueryOptions<string | null> & { queryKey: QueryKey };
+  // WHY: under the "When shown" image policy the engine fetches only the images a shown card asks for; it ignores
+  // asks under the other policies, which fetch every image anyway.
+  requestImage: (id: Attachment["id"]) => void;
+  imagePolicy: {
+    get: () => ImagePolicy;
+    save: (policy: ImagePolicy) => Promise<void>;
+  };
   sync: MobileSyncQueries;
   // WHY: the `uuid` package cannot mint ids under Hermes, so the façade mints the ids a form adds.
   newId: () => string;
 };
 
-export function createMobileQueries(facade: KolodaFacade, cacheDir: string): MobileQueries {
+// WHY: `preferences` is a getter, so a test that never reads the image policy opens no preferences file.
+export function createMobileQueries(
+  facade: KolodaFacade,
+  cacheDir: string,
+  preferences: () => PreferencesStorage = appPreferences,
+): MobileQueries {
   return {
     getDecksQuery: () => ({
       queryKey: queryKeys.decks.all(),
@@ -246,6 +262,16 @@ export function createMobileQueries(facade: KolodaFacade, cacheDir: string): Mob
       queryFn: async () => (await call(() => facade.attachmentFile(id, cacheDir))) ?? null,
       staleTime: Infinity,
     }),
+    requestImage: (id: Attachment["id"]) => {
+      // WHY: an ask the engine refuses leaves the alt text in place; the card asks again when it is next shown.
+      try {
+        facade.syncRequestImages([id]);
+      } catch {}
+    },
+    imagePolicy: {
+      get: () => readImagePolicy(preferences()),
+      save: (policy: ImagePolicy) => saveImagePolicy(facade, preferences(), policy),
+    },
     submitLessonResultMutation: () => ({
       mutationFn: (data: LessonResultData) => command(facade, "submit_lesson_result", data),
     }),

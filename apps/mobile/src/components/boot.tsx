@@ -16,7 +16,8 @@ import { activateLanguage } from "../i18n";
 import { seedDB } from "../host/setup";
 import { createMobileAIRuntime } from "../host/ai-runtime";
 import { createOptimizerQueries } from "../host/optimizer";
-import { createPreferencesStorage } from "../host/preferences";
+import { watchNetwork } from "../host/image-downloads";
+import { appPreferences } from "../host/preferences";
 import { registerBackgroundSync } from "../host/background-sync";
 import { startSync, SYNC_START_KEY } from "../host/start-sync";
 
@@ -45,7 +46,7 @@ export function Boot({ facade, children }: BootProps) {
       store.set(aiRuntimeAtom, createMobileAIRuntime(facade));
       store.set(optimizerQueriesAtom, createOptimizerQueries(facade));
       provideSharedQueries(store, queries);
-      setAIProfileStateStorage(createPreferencesStorage());
+      setAIProfileStateStorage(appPreferences());
       return true;
     },
     staleTime: Infinity,
@@ -53,7 +54,7 @@ export function Boot({ facade, children }: BootProps) {
   // WHY: a sync that cannot start leaves the app usable; the Sync screen reports it.
   useQuery({
     queryKey: SYNC_START_KEY,
-    queryFn: () => startSync(facade, queryClient, _),
+    queryFn: () => startSync(facade, queryClient, _, appPreferences()),
     enabled: isSuccess,
     staleTime: Infinity,
     retry: false,
@@ -63,6 +64,8 @@ export function Boot({ facade, children }: BootProps) {
   useEffect(() => {
     registerBackgroundSync().catch(() => {});
   }, []);
+
+  useEffect(() => watchNetwork(facade, appPreferences()), [facade]);
 
   // WHY: in the background the OS freezes the runner; returning to the app syncs now.
   useEffect(() => {

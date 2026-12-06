@@ -96,6 +96,8 @@ An image reference shows its image in card preview and in lessons.
 The mobile app's card view shows it too.
 While the image loads, its place stays empty.
 If the stored image is missing or cannot be read, the alt text shows instead.
+On the phone, an image that has not downloaded yet shows its alt text until it arrives, and then the image replaces
+it; SYNC.md (§Platform Availability) says when images download.
 
 Elsewhere the reference does not show an image:
 

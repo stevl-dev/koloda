@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import type { ImageLoadEventData } from "expo-image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useMobileQueries } from "../host/queries-context";
 
@@ -14,8 +14,13 @@ export type CardImageProps = {
 type Size = { width: number; height: number };
 
 export function CardImage({ id, alt, color }: CardImageProps) {
-  const { getAttachmentFileQuery } = useMobileQueries();
+  const { getAttachmentFileQuery, requestImage } = useMobileQueries();
   const { data: path, isPending, isError } = useQuery(getAttachmentFileQuery(id));
+  const isMissing = path === null;
+  // WHY: the engine's `attachmentsFetched` event refreshes the path once the bytes arrive (`host/sync-events.ts`).
+  useEffect(() => {
+    if (isMissing) requestImage(id);
+  }, [isMissing, id, requestImage]);
   const [size, setSize] = useState<Size | null>(null);
   const [isBroken, setIsBroken] = useState(false);
 

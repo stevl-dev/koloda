@@ -100,7 +100,7 @@ Out:
   Commit: Pass the image policy through the host and the phone's façade
   Depends on: 1
 
-- [ ] 3. Add the phone's image download setting
+- [x] 3. Add the phone's image download setting
   Goal: Settings → Sync offers "Download images" with Always, Not on mobile data, and When shown, Always by default.
   The choice is device-local in the phone's preferences file (`apps/mobile/src/host/preferences.ts`,
   `docs/decisions/STORAGE-BUCKETS.md`).

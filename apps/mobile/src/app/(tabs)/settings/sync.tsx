@@ -1,10 +1,12 @@
 import { ScrollView, StyleSheet } from "react-native";
+import { ImageDownloadsSetting } from "../../../components/image-downloads-setting";
 import { SyncPanel } from "../../../components/sync-panel";
 
 export default function SyncSettingsScreen() {
   return (
     <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
       <SyncPanel />
+      <ImageDownloadsSetting />
     </ScrollView>
   );
 }

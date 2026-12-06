@@ -2,6 +2,7 @@ import { queryKeys } from "@koloda/core-react";
 import type { I18nContext } from "@lingui/react";
 import { QueryClient } from "@tanstack/react-query";
 import { fakeFacade } from "../test/fake-facade";
+import { memoryPreferences } from "../test/memory-preferences";
 import { startSync } from "./start-sync";
 
 jest.mock("../../modules/koloda-secrets", () => ({ registerSecretVault: jest.fn() }));
@@ -25,9 +26,24 @@ describe("startSync", () => {
       },
     });
 
-    await startSync(facade, client, t);
+    await startSync(facade, client, t, memoryPreferences());
     await isAskedAgain;
 
     expect(client.getQueryState(queryKeys.lessons.all())?.isInvalidated).toBe(true);
+  });
+
+  it("reports the image policy and the network before it starts the engine", async () => {
+    const calls: string[] = [];
+    const facade = fakeFacade({
+      syncSetImageDownloads: (json: string) => void calls.push(`policy ${json}`),
+      syncStart: () => {
+        calls.push("start");
+        return Promise.resolve(JSON.stringify({ state: { type: "idle" } }));
+      },
+    });
+
+    await startSync(facade, new QueryClient(), t, memoryPreferences({ "koloda:image-policy": "whenShown" }));
+
+    expect(calls).toEqual(['policy {"policy":"whenShown","isMetered":true}', "start"]);
   });
 });
