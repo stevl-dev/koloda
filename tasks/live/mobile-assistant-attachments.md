@@ -1,6 +1,6 @@
 # Attached files and mentions in the phone's assistant
 
-Status: draft
+Status: ready
 Guides: agents/ASSISTANT-MAP.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/AI-MODEL-INPUT.md, docs/specs/AI-PROVIDERS.md, libs/assistant-react/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/VERIFY.md, agents/DEPENDENCIES.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md
 Flow: local
 
@@ -52,15 +52,102 @@ Out:
 
 ## Open questions
 
-- [ ] 1. How does the user pick a file: the system file picker only (`expo-document-picker`), or also the photo
-  library and the camera (`expo-image-picker`)? — open
-- [ ] 2. A text input cannot hold chips; how does a picked mention show in the prompt? — open
-- [ ] 3. Does the phone get the "Accepts images" and "Accepts PDF" switches in its models screen? — open
+- [x] 1. How does the user pick a file: the system file picker only (`expo-document-picker`), or also the photo
+  library and the camera (`expo-image-picker`)? — the system file picker only.
+  Android's picker already lists Photos and Downloads, and takes every accepted kind.
+  `expo-document-picker` 58.0.5, the version Expo 58 pins (https://www.npmjs.com/package/expo-document-picker):
+  released 2026-11-11, about 6.3M downloads a week, maintained by the Expo team.
+- [x] 2. A text input cannot hold chips; how does a picked mention show in the prompt? — as `@Title` inline, in the
+  link color, where it was picked.
+  It stays one unit: an edit that reaches into it removes it whole, and the prompt keeps its markup, so the model
+  still gets the id.
+  A sent message shows its mentions the same way.
+- [x] 3. Does the phone get the "Accepts images" and "Accepts PDF" switches in its models screen? — yes.
   Without them, an image or a PDF never goes to a model whose input is unknown, such as any model of an
   OpenAI-compatible or LM Studio profile.
+  The line in `AI-PROVIDERS.md` (§Mobile App) that says the phone has none goes, so that spec shrinks and needs no
+  split.
 
 ## Plan
 
-Written once the open questions are answered.
+- [ ] 1. Store, send, and sweep the phone's attached files
+  Goal: The phone stores a conversation's files and sends them to the model; no screen attaches one yet.
+  `createMobileQueries` (`apps/mobile/src/host/queries.ts`) implements `getConversationAttachmentQuery`,
+  `addConversationAttachmentMutation`, and `sweepConversationAttachmentsMutation` over the existing host commands,
+  with the query keys the shared code uses (`queryKeys.conversationAttachments`).
+  `createMobileAIRuntime` (`apps/mobile/src/host/ai-runtime.ts`) passes `loadFile` to `chat`, reading
+  `get_conversation_attachment` as desktop's `loadChatFile` does (`apps/electron/src/ai-ipc.ts`).
+  Once per app session, the phone removes files no saved conversation uses that were attached more than a day earlier,
+  as desktop's `use-attachment-sweep.ts` does (`docs/specs/ASSISTANT-CONVERSATIONS.md` §What Doesn't Get Saved).
+  Move the rules in `libs/assistant-react/src/lib/ui/conversation-files.ts` that need no DOM (file kinds, accepted
+  types, size limits, `getInputStates`, `getRefusedKinds`) to a module the DOM-free `./engine` entry exports
+  (`libs/assistant-react/README.md` §DOM-free entry); reading a DOM `File` stays with desktop.
+  Constraints: desktop and web behave as before; no UI change.
+  Done when: Jest tests show a run's prompt file reaching the model request through `loadFile`, and the sweep
+  running once per session; the moved rules keep their tests; `bun run test:libs`, the mobile Jest suite, and the
+  typecheck pass.
+  Commit: Store, send, and sweep the phone's attached files
+  Depends on: none
+
+- [ ] 2. Attach files from the phone's composer
+  Goal: The phone's composer attaches images, PDF files, and text files, as `docs/specs/ASSISTANT-MESSAGES.md`
+  (§Attaching Files) says, through an attach button only.
+  Add `expo-document-picker` 58.0.5 (question 1).
+  The button sits beside the prompt and is hidden while no model is selected; it picks several files of the accepted
+  kinds.
+  Each picked file is typed by its type, then its extension, then its first bytes for an image; it is checked for
+  size and format as desktop checks it, and stored in the conversation it was attached in.
+  An image's width and height come from decoding it natively, since Hermes has no `createImageBitmap`.
+  An image or a PDF the selected model does not accept is refused with the reason desktop gives.
+  Each attached image shows as a thumbnail above the prompt, each other file as a chip with its name, each with a
+  remove button; a refused or failed file shows its error and the others still attach.
+  Submit is blocked, with the reason above the prompt, while the prompt or the visible conversation holds a kind the
+  model does not accept (`useAIChatValidation`'s `hasAttachments` and `areAttachmentsBlocked`).
+  A sent user message shows its thumbnails and chips above its text; reverting puts its files back in the prompt.
+  In `docs/specs/ASSISTANT-CONVERSATIONS.md` (§Mobile App), the phone attaches files through the button only, and
+  leaves out only mentions until item 4; run `bun run gen:help`.
+  Add device checks to `apps/mobile/README.md` (§Device checks).
+  Constraints: phone only; English and Russian strings; the native module needs a fresh native build, which the
+  human runs with the device checks.
+  Done when: Jest tests cover the button's absence with no model, attaching each kind, a too-large and a mistyped
+  file, a refused kind, removing a file, the submit block, a sent message's files, and revert; `check:i18n`,
+  `check:docs`, lint, and the mobile typecheck pass, and a Metro bundle (`nx run @koloda/mobile:bundle`) builds.
+  Commit: Attach files from the phone's composer
+  Depends on: 1
+
+- [ ] 3. Add the image and PDF input switches to the phone's models screen
+  Goal: The phone's models screen (`apps/mobile/src/components/ai-profile-models.tsx`) shows "Accepts images" and
+  "Accepts PDF" beside a model whose input is unknown, as `docs/specs/AI-MODEL-INPUT.md` (§Switches) says, and saves
+  them with the allowlist in the profile's `imageInputModelIds` and `pdfInputModelIds`, as desktop's
+  `settings-ai-profile-models.tsx` does.
+  Remove "The phone has no switches for image or PDF input." from `docs/specs/AI-PROVIDERS.md` (§Mobile App);
+  run `bun run gen:help`.
+  Add a device check.
+  Constraints: phone only; English and Russian strings.
+  Done when: Jest tests cover each switch showing only for an unknown input, its default off, and saving; with a switch
+  on, the composer attaches that kind; `check:i18n`, `check:docs`, lint, and the mobile typecheck pass.
+  Commit: Add the image and PDF input switches to the phone's models screen
+  Depends on: 2
+
+- [ ] 4. Mention decks, templates, and presets in the phone's prompt
+  Goal: The phone's prompt offers mentions as `docs/specs/ASSISTANT-MESSAGES.md` (§Mentions) says.
+  Typing `@` at the start or after a space opens a list of the user's decks, templates, and presets, sorted by title,
+  each row naming its kind; text after `@` filters it by title, ignoring case; it closes when nothing matches, and
+  an `@` inside a word opens none.
+  Tapping a row replaces the `@` and its filter with the mention (question 2): the prompt keeps the markup
+  (`formatMention` in `libs/ai/src/lib/mentions.ts`) and shows `@Title` in the link color; an edit that reaches
+  into a mention removes it whole.
+  A sent user message shows its mentions the same way; Copy copies their titles, as today.
+  Revert, restore, and the saved unsent prompt keep mentions, since they live in the prompt's text.
+  In `docs/specs/ASSISTANT-CONVERSATIONS.md` (§Mobile App), replace "The phone leaves out attached files and
+  mentions." with how a mention shows on the phone; run `bun run gen:help`.
+  Add device checks.
+  Constraints: phone only; English and Russian strings; the keyboard rules of §Mentions (arrows, Enter, Escape,
+  hotkeys) have no phone equivalent.
+  Done when: Jest tests cover opening, filtering, and closing the list, an `@` inside a word, picking, deleting into a
+  mention, a sent message's mentions, and the markup reaching the run; `check:i18n`, `check:docs`, lint, the mobile
+  typecheck, and a Metro bundle pass.
+  Commit: Mention decks, templates, and presets in the phone's prompt
+  Depends on: 2
 
 ## Outcome
