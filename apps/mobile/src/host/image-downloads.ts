@@ -18,7 +18,7 @@ export function readImagePolicy(preferences: PreferencesStorage): ImagePolicy {
 
 // WHY: a network whose cost the system has not reported counts as metered, so "Not on mobile data" never spends mobile
 // data on a guess; the next report says which it is.
-export function isMetered(network: NetInfoState): boolean {
+function isMetered(network: NetInfoState): boolean {
   return network.details?.isConnectionExpensive ?? true;
 }
 
