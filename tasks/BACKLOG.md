@@ -14,3 +14,98 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
 `agents/TASKS.md` (§Backlog) holds the rules for the entry shape, briefs, and for adding, reading, and removing entries.
 
 ## Items
+
+- `onboarding`: Offer newcomers a short intro lesson that shows how spaced repetition works.
+  Area: `libs/srs-react`, `libs/app-react`, `libs/app`, `apps/mobile`
+  Why: A newcomer meets a new app and a new method at once, and nothing explains how studying works.
+  Brief: `tasks/backlog/onboarding.md`
+
+- `statistics-parity`: Add the statistics Anki shows that the Statistics page lacks.
+  Area: `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`
+  Why: Anki users judge their progress by these charts, and the reviews to compute them are already stored.
+  Brief: `tasks/backlog/statistics-parity.md`
+
+- `card-audio-video`: Let cards store and play audio and video attachments.
+  Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
+  Why: Language decks need sound, and Anki decks carry audio that an importer has to keep.
+  Brief: `tasks/backlog/card-audio-video.md`
+
+- `card-code-highlighting`: Highlight the syntax of fenced code blocks in rendered card markdown.
+  Area: `libs/srs`, `libs/srs-react`, `libs/ui`, `apps/mobile`
+  Why: Programming decks read poorly as plain monospace, and Anki users get highlighting from an add-on.
+  Brief: `tasks/backlog/card-code-highlighting.md`
+
+- `card-bulk-reset`: Reset progress on a selection of cards, and ask for confirmation before any reset.
+  Area: `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `apps/mobile`
+  Why: A reset wipes scheduling and review history with one click today, and only one card at a time.
+  Brief: `tasks/backlog/card-bulk-reset.md`
+
+- `card-set-due-date`: Set the due date of one card or a selection of cards by hand.
+  Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `apps/mobile`
+  Why: Anki users move cards earlier or later this way, for example before an exam or after a break.
+  Brief: `tasks/backlog/card-set-due-date.md`
+
+- `lesson-review-ahead`: Start a lesson on review cards that come due within the next few days.
+  Area: `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `apps/mobile`
+  Why: Users get ahead before a trip or an exam, and a lesson takes only due cards today.
+  Brief: `tasks/backlog/lesson-review-ahead.md`
+
+- `lesson-review-forgotten`: Start a lesson on the cards graded "Again" today.
+  Area: `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `apps/mobile`
+  Why: A failed card leaves the queue once relearning ends, and users want one more pass the same day.
+  Brief: `tasks/backlog/lesson-review-forgotten.md`
+
+- `lesson-skip-empty-fields`: Skip a layout item in lessons and preview when its field is empty on that card.
+  Area: `libs/srs-react`, `apps/mobile`
+  Why: Empty optional fields show as gaps, and an empty type field asks for an answer that does not exist.
+  Brief: `tasks/backlog/lesson-skip-empty-fields.md`
+
+- `typed-answer-diff`: Highlight where a typed answer differs from the correct value, with configurable matching.
+  Area: `libs/srs`, `libs/srs-react`, `libs/app`, `libs/settings-react`, `crates/koloda`, `apps/mobile`
+  Why: A wrong answer is only all red today, and one strict match rule does not suit every deck.
+  Brief: `tasks/backlog/typed-answer-diff.md`
+
+- `mobile-statistics`: Add a Statistics page to the phone app.
+  Area: `apps/mobile`
+  Why: The phone has no statistics, and Anki shows them on every platform.
+  Brief: `tasks/backlog/mobile-statistics.md`
+
+- `preset-history-view`: Show a preset's parameter history in its editor.
+  Area: `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-host`, `apps/mobile`
+  Why: The app records every parameter change and who made it, and the user cannot see any of it.
+  Brief: `tasks/backlog/preset-history-view.md`
+
+- `cards-table-scheduling-columns`: Add sortable scheduling columns to the cards table.
+  Area: `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`
+  Why: Users find cards to rewrite by sorting on lapses or time spent, and the table has no such columns.
+  Brief: `tasks/backlog/cards-table-scheduling-columns.md`
+
+- `review-history-details`: Show the interval each review set and the time it took in a card's review history.
+  Area: `libs/srs-react`, `apps/mobile`
+  Why: A user who doubts a card's schedule cannot see from its history why it is due when it is.
+  Brief: `tasks/backlog/review-history-details.md`
+
+- `lesson-answer-timer`: Show how long the current card has been on screen during a lesson.
+  Area: `libs/srs-react`, `libs/app`, `apps/mobile`
+  Why: The time is recorded on every review but never shown, and Anki users pace themselves by its timer.
+  Brief: `tasks/backlog/lesson-answer-timer.md`
+
+- `reschedule-on-apply`: Offer to reschedule due dates when optimized weights are applied.
+  Area: `crates/koloda`, `libs/srs`, `libs/srs-react`, `apps/mobile`
+  Why: New weights only take effect at each card's next grade, which can be months away for a mature card.
+  Brief: `tasks/backlog/reschedule-on-apply.md`
+
+- `fsrs-workload-estimate`: Show the expected review workload next to a preset's desired retention.
+  Area: `crates/koloda`, `crates/koloda-host`, `libs/srs-react`, `apps/mobile`
+  Why: Users pick a high retention without seeing that it can double their daily reviews.
+  Brief: `tasks/backlog/fsrs-workload-estimate.md`
+
+- `fsrs-simulator`: Simulate a preset's daily reviews and time over the coming months, for chosen settings.
+  Area: `crates/koloda`, `crates/koloda-host`, `libs/srs-react`, `apps/mobile`
+  Why: Users can see what a new-card rate or a retention costs before they commit to it.
+  Brief: `tasks/backlog/fsrs-simulator.md`
+
+- `leech-detection`: Mark cards with too many lapses as leeches, and point the user at them in lessons and the table.
+  Area: `libs/app`, `libs/srs`, `libs/srs-react`, `crates/koloda`, `apps/mobile`
+  Why: A few cards failed over and over eat review time, and only rewriting them helps.
+  Brief: `tasks/backlog/leech-detection.md`
