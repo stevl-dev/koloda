@@ -1,6 +1,6 @@
 # Onboarding
 
-Status: ready
+Status: done
 Guides: docs/specs/ONBOARDING.md, docs/specs/LESSONS.md, agents/INDEX.md, docs/specs/INTERFACE-SETTINGS.md, docs/decisions/STORAGE-BUCKETS.md, agents/DECISIONS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/HOST-COMMANDS.md, crates/koloda-host/README.md, agents/RUST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/MARKDOWN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/VERIFY.md, agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md
 Flow: local
 
@@ -268,8 +268,38 @@ It needs a session fed from memory instead of `Queries`, an uploader that discar
 
 ## Outcome
 
-<what shipped>
+On the web and the desktop, a device set up from scratch opens the intro dialog on the Dashboard by itself.
+It opens on an invitation with Start and Skip, and keeps opening at each start until skipped or finished.
+A device that joined a sync space, or was set up before this change, has no onboarding state and never sees it.
+The state is device-local, in `localStorage` (`koloda-onboarding`), listed in `docs/decisions/STORAGE-BUCKETS.md`.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+The intro runs in the real lesson dialog on five built-in cards held in memory, through an in-memory intro host.
+It saves nothing and counts toward nothing.
+A card graded "Again" returns in the first pass.
+"Later…" then moves each card's timestamps back to its due date, and a second pass shows every card with longer
+intervals (question 10).
+The finish screen states the method and points at a deck on the Dashboard, or at creating one when there is none.
+
+A device that skipped the intro gets a line under the grade buttons on its first real lesson.
+That lesson's completion screen also says when its graded cards come back.
+An empty Dashboard says when the next card is due, from a new `nextDueAt` in the lessons read on both hosts,
+with shared repo cases.
+
+Changes from the approved Plan, each recorded above:
+
+- Item 2 skips to each card's due date instead of one day (question 10).
+- The finish screen's next step follows whether the library has decks, since the shared UI has no platform flag.
+- The intro opens from the Dashboard, the only mount of the lesson dialog, rather than on any route.
+- `nextDueAt` joined `TIMESTAMP_FIELD_KEYS`, so the desktop and the phone revive it as a date.
+
+Not run: the Playwright suites, which now skip the intro in their shared setup flows (`skipLessonIntro`),
+and any manual check.
+`deck-details.test.tsx` in `apps/mobile` timed out twice inside the full gate and passed alone; this task does not
+touch it.
+
+The first land's CI caught a lessons stub in `libs/assistant-react` without `nextDueAt`; the local incremental
+typecheck had passed. A fix commit added the field before the task was archived again.
+
+Spec: docs/specs/INTERFACE-SETTINGS.md, docs/specs/LESSONS.md, docs/specs/ONBOARDING.md
+Review: not run
+Change rounds: 0

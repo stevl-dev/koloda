@@ -14,6 +14,13 @@ Entries are grouped under one heading per package directory.
 
 ## apps/mobile
 
+- Handoff: offer the phone the intro lesson, the grade hints, and the Lessons tab's next due time.
+  Evidence: at `0f9d1241`, `docs/specs/ONBOARDING.md` (§Mobile App) says the phone has no onboarding, and
+  `docs/specs/LESSONS.md` (§Mobile App) says the Lessons tab does not say when the next card comes due.
+  Kind: handoff
+  Source: `tasks/archive/onboarding.md`, question 5
+  Deferred because: the human kept mobile onboarding out of this task.
+
 - Handoff: run the hands-on device checks on an Android phone: feel, swipe frame rate, and release-build cold start.
   Evidence: at `118e4465`, device checks 13 and 14 in `apps/mobile/README.md` (§Device checks) are untested;
   the go verdict in `docs/decisions/MOBILE-HOST.md` rests on the emulator and is reopened if they fail.
@@ -95,6 +102,15 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
   (`tasks/archive/mobile-lesson-parity.md`, question 4).
+
+## libs/app-react
+
+- Handoff: add a permanent entry for replaying the intro lesson.
+  Evidence: at `0f9d1241`, `docs/specs/ONBOARDING.md` (§Offering the Intro) says there is no way to replay it once
+  skipped or completed.
+  Kind: handoff
+  Source: `tasks/archive/onboarding.md`, question 3
+  Deferred because: the human chose not to ship a replay entry yet.
 
 ## libs/db-sqlite
 
