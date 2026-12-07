@@ -5,6 +5,7 @@ import { atom } from "jotai";
 import { openLessonAtom } from "./lesson-actions";
 import { LESSON_PROGRESS_STATES } from "./lesson-reducer";
 import { lessonPhaseAtom } from "./lesson-selectors";
+import { lessonStateAtom } from "./lesson-store";
 import type { LessonSessionQueries } from "./use-lesson-session-core";
 
 /**
@@ -20,6 +21,7 @@ export type IntroCardText = {
 
 export type LessonIntroHost = {
   queries: LessonSessionQueries;
+  skipToDueDates: () => void;
 };
 
 const INTRO_DECK_ID = "01a08376-dc00-7000-8000-00000000f001";
@@ -28,8 +30,8 @@ const INTRO_ALGORITHM_ID = "01a08376-dc00-7000-8000-00000000f003";
 const INTRO_FRONT_FIELD_ID = "01a08376-dc00-7000-8000-00000000f004";
 const INTRO_BACK_FIELD_ID = "01a08376-dc00-7000-8000-00000000f005";
 
-// WHY: short enough that only a card graded "Again" (a one-minute step) comes back within the intro;
-// "Hard" and "Good" on a new card wait for the simulated day.
+// WHY: short enough that only a card graded "Again" (a one-minute step) comes back within the first pass;
+// the others wait for the second pass.
 const INTRO_LEARN_AHEAD_LIMIT: [number, number] = [0, 5];
 
 const INTRO_TEMPLATE: LessonTemplate = {
@@ -99,10 +101,16 @@ function isDue(card: Card) {
   return card.dueAt == null || card.dueAt.getTime() <= Date.now();
 }
 
+function earlierBy(date: Date | null, ms: number) {
+  return date && new Date(date.getTime() - ms);
+}
+
 function createLessonIntroHost(texts: IntroCardText[]): LessonIntroHost {
   // WHY: every intro run gets its own query keys, so a replay never reads the last run's cached cards.
   const run = ++hostCount;
   const cards = texts.map(createIntroCard);
+  // WHY: part of every key, so the second pass reads the cards as they are after the skip, not a cached first pass.
+  let pass = 0;
   const learningSettings = {
     id: 0,
     name: "learning",
@@ -115,16 +123,16 @@ function createLessonIntroHost(texts: IntroCardText[]): LessonIntroHost {
     getSettingsQuery: (name) => ({
       // INVARIANT: keys start with "lesson-intro", which no real query key does, so a cache refresh
       // of real data never touches the intro and a real lesson never reads intro data.
-      queryKey: ["lesson-intro", run, "settings", name],
+      queryKey: ["lesson-intro", run, pass, "settings", name],
       queryFn: async () => (name === "learning" ? learningSettings : null) as never,
     }),
     getTodayReviewTotalsQuery: () => ({
-      queryKey: ["lesson-intro", run, "today-review-totals"],
+      queryKey: ["lesson-intro", run, pass, "today-review-totals"],
       queryFn: () =>
         calculateTodaysReviewTotals(learningSettings.content, { untouched: 0, learn: 0, review: 0, total: 0 }),
     }),
     getLessonsQuery: () => ({
-      queryKey: ["lesson-intro", run, "lessons"],
+      queryKey: ["lesson-intro", run, pass, "lessons"],
       queryFn: async (): Promise<LessonsResult> => {
         const total: LessonAmounts = { untouched: 0, learn: 0, review: 0, total: 0 };
         for (const card of cards.filter(isDue)) {
@@ -135,7 +143,7 @@ function createLessonIntroHost(texts: IntroCardText[]): LessonIntroHost {
       },
     }),
     getLessonDataQuery: ({ amounts }) => ({
-      queryKey: ["lesson-intro", run, "data", amounts],
+      queryKey: ["lesson-intro", run, pass, "data", amounts],
       queryFn: async (): Promise<LessonData | null> => {
         const taken = { untouched: 0, learn: 0, review: 0 };
         const picked = cards.filter((card) => {
@@ -158,7 +166,23 @@ function createLessonIntroHost(texts: IntroCardText[]): LessonIntroHost {
     }),
   };
 
-  return { queries };
+  // WHY: moving each card's review times back until it is due stands in for time passing. The scheduler keeps the
+  // real clock, so the grade buttons preview from each card's due date. A card already due stays as it is.
+  const skipToDueDates = () => {
+    pass++;
+    const now = Date.now();
+    for (const [index, card] of cards.entries()) {
+      const ahead = (card.dueAt?.getTime() ?? now) - now;
+      if (ahead <= 0) continue;
+      cards[index] = {
+        ...card,
+        dueAt: earlierBy(card.dueAt, ahead),
+        lastReviewedAt: earlierBy(card.lastReviewedAt, ahead),
+      };
+    }
+  };
+
+  return { queries, skipToDueDates };
 }
 
 export const lessonIntroHostAtom = atom<LessonIntroHost | null>(null);
@@ -167,5 +191,12 @@ export const openLessonIntroAtom = atom(null, (get, set, texts: IntroCardText[])
   // INVARIANT: never swap the host under an open lesson; its session would switch to other data mid-run.
   if (get(lessonPhaseAtom) !== "closed") return;
   set(lessonIntroHostAtom, createLessonIntroHost(texts));
-  set(openLessonAtom, { type: "total", isIntro: true });
+  set(openLessonAtom, { type: "total", introPass: "first" });
+});
+
+export const continueLessonIntroAtom = atom(null, (get, set) => {
+  const before = get(lessonStateAtom);
+  set(lessonStateAtom, ["introSecondPassStarted"]);
+  // INVARIANT: the reducer decides whether the second pass starts; move the cards only when it did.
+  if (get(lessonStateAtom) !== before) get(lessonIntroHostAtom)?.skipToDueDates();
 });

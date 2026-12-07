@@ -583,9 +583,33 @@ msgstr "Placeholder answer 4"
 msgid "lesson.intro.cards.4.front"
 msgstr "Placeholder question 4"
 
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-finish.tsx
+msgid "lesson.intro.finish.method"
+msgstr "That is spaced repetition: the better you remember a card, the later you see it again."
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-finish.tsx
+msgid "lesson.intro.finish.next-create-deck"
+msgstr "Next, create a deck on the Decks page, add a few cards, and start your first lesson."
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-finish.tsx
+msgid "lesson.intro.finish.next-study-deck"
+msgstr "Next, pick a deck on the Dashboard and start your first lesson."
+
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-invitation.tsx
 msgid "lesson.intro.invitation"
 msgstr "New to spaced repetition? Learn how it works in 5 cards, about a minute."
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-footer.tsx
+msgid "lesson.intro.later.continue"
+msgstr "Continue"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-finish.tsx
+msgid "lesson.intro.later.message"
+msgstr "Time passes, and each card comes back on the day it is due. Notice the longer intervals on the buttons."
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-finish.tsx
+msgid "lesson.intro.later.title"
+msgstr "Later…"
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-progress-dots.tsx
 msgid "lesson.progress.label {position} {total}"

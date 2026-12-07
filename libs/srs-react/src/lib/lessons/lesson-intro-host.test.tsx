@@ -13,10 +13,11 @@ import {
   testId,
 } from "../../test/test-helpers";
 import { openLessonAtom, selectLessonGradeAtom, submitLessonCardAtom, submitLessonSetupAtom } from "./lesson-actions";
-import { lessonIntroHostAtom, openLessonIntroAtom } from "./lesson-intro-host";
+import { continueLessonIntroAtom, lessonIntroHostAtom, openLessonIntroAtom } from "./lesson-intro-host";
 import {
   lessonContentAtom,
   lessonPhaseAtom,
+  lessonRequestAtom,
   lessonSessionCardsAtom,
   lessonSetupAtom,
   lessonUploadLogAtom,
@@ -30,7 +31,7 @@ const INTRO_TEXTS = [
   { front: "Second question", back: "Second answer" },
 ];
 
-const GRADE = { again: 0, good: 2 } as const;
+const GRADE = { again: 0, good: 2, easy: 3 } as const;
 
 function buildHostQueries() {
   const submit = vi.fn(async () => undefined);
@@ -95,6 +96,23 @@ function grade(store: ReturnType<typeof createStore>, gradeIndex: number) {
   act(() => {
     store.set(submitLessonCardAtom);
     store.set(selectLessonGradeAtom, gradeIndex);
+  });
+}
+
+function gradeDelay(store: ReturnType<typeof createStore>, gradeIndex: number) {
+  const due = store.get(lessonContentAtom)?.grades[gradeIndex]?.card.dueAt;
+  return due ? due.getTime() - Date.now() : Number.NaN;
+}
+
+async function continueToSecondPass(store: ReturnType<typeof createStore>) {
+  await waitFor(() => {
+    expect(store.get(lessonUploadLogAtom)).not.toEqual({});
+  });
+  act(() => {
+    store.set(continueLessonIntroAtom);
+  });
+  await waitFor(() => {
+    expect(store.get(lessonPhaseAtom)).not.toBe("preparing");
   });
 }
 
@@ -166,5 +184,40 @@ describe("intro lesson", () => {
     });
 
     expect(store.get(lessonIntroHostAtom)).toBe(openHost);
+  });
+
+  it("shows every card again when it is due, with longer intervals than the first pass", async () => {
+    const { store, Wrapper } = createWrapper();
+    renderHook(() => useLessonSession(), { wrapper: Wrapper });
+
+    await startIntro(store);
+    const firstGoodDelay = gradeDelay(store, GRADE.good);
+    grade(store, GRADE.good);
+    grade(store, GRADE.easy);
+    expect(store.get(lessonPhaseAtom)).toBe("finished");
+
+    await continueToSecondPass(store);
+
+    expect(store.get(lessonPhaseAtom)).toBe("studying");
+    expect(store.get(lessonRequestAtom)?.introPass).toBe("second");
+    expect(store.get(lessonSessionCardsAtom)).toHaveLength(2);
+    expect(shownFront(store)).toBe("First question");
+    expect(gradeDelay(store, GRADE.good)).toBeGreaterThan(firstGoodDelay);
+  });
+
+  it("stays on the first pass until its last grade has reached the intro host", async () => {
+    const { store, Wrapper } = createWrapper();
+    renderHook(() => useLessonSession(), { wrapper: Wrapper });
+
+    await startIntro(store);
+    grade(store, GRADE.good);
+    act(() => {
+      store.set(submitLessonCardAtom);
+      store.set(selectLessonGradeAtom, GRADE.good);
+      store.set(continueLessonIntroAtom);
+    });
+
+    expect(store.get(lessonPhaseAtom)).toBe("finished");
+    expect(store.get(lessonRequestAtom)?.introPass).toBe("first");
   });
 });

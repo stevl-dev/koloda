@@ -583,9 +583,33 @@ msgstr "Ответ-заглушка 4"
 msgid "lesson.intro.cards.4.front"
 msgstr "Вопрос-заглушка 4"
 
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-finish.tsx
+msgid "lesson.intro.finish.method"
+msgstr "Это и есть интервальное повторение: чем лучше вы помните карточку, тем позже увидите её снова."
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-finish.tsx
+msgid "lesson.intro.finish.next-create-deck"
+msgstr "Теперь создайте колоду на странице «Колоды», добавьте несколько карточек и начните первое занятие."
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-finish.tsx
+msgid "lesson.intro.finish.next-study-deck"
+msgstr "Теперь выберите колоду на странице «Главная» и начните первое занятие."
+
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-invitation.tsx
 msgid "lesson.intro.invitation"
 msgstr "Впервые слышите об интервальном повторении? Узнайте, как оно работает, на 5 карточках — это займёт около минуты."
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-footer.tsx
+msgid "lesson.intro.later.continue"
+msgstr "Продолжить"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-finish.tsx
+msgid "lesson.intro.later.message"
+msgstr "Проходит время, и каждая карточка возвращается в свой срок. Обратите внимание: интервалы на кнопках стали длиннее."
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-finish.tsx
+msgid "lesson.intro.later.title"
+msgstr "Позже…"
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-progress-dots.tsx
 msgid "lesson.progress.label {position} {total}"

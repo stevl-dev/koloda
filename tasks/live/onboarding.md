@@ -18,7 +18,7 @@ Done when, on the web and the desktop, a device set up from scratch opens the in
 It opens on its invitation, where the user can start the intro or skip it.
 It keeps opening at each app start until the user skips or finishes it.
 A device that joined a sync space, or that was set up before this change, never opens it.
-The intro runs a lesson on built-in cards, shows cards returning after a simulated day, and ends with a next step.
+The intro runs a lesson on built-in cards, shows cards returning after simulated time, and ends with a next step.
 It leaves no deck, review, or count behind.
 After it is finished or skipped, it does not open again.
 A user who did not finish the intro gets hints on their first real lesson.
@@ -56,10 +56,11 @@ In, proposed in the brief and confirmed by the human (question 1), with the huma
 - Intro lesson shape:
   1. First pass: the user grades 4–5 built-in cards.
      The grade buttons show real intervals, and a card graded "Again" returns within the lesson.
-  2. "One day later…": a simulated time skip.
-     The remembered cards return, and the buttons now offer longer intervals.
+  2. "Later…": a simulated time skip to each card's due date (question 10).
+     Every card returns, and the buttons now offer longer intervals.
   3. Finish: one sentence stating the method, then a pointer to the next step.
-     That is the sample decks on the web, and "Create a deck" on the desktop.
+     A library with decks points at studying one on the Dashboard (the web's sample decks);
+     a library with none points at creating a deck (the desktop).
 - Intro content: cards about the method itself, for example "What happens when you grade Again?".
   It is authored per interface language.
 - Hints on the first real lesson.
@@ -134,10 +135,8 @@ It needs a session fed from memory instead of `Queries`, an uploader that discar
   - `Lesson()` swaps its `Queries` for an in-memory intro host when the request is the intro.
     The reducer, the grade buttons, and learn-ahead run unchanged, so the intervals are real.
   - The host keeps the intro cards in memory and applies each submitted grade there, so nothing is saved.
-  - The day skip shifts every timestamp in the host back by one day, then requests the second pass.
-    `getCardGrades` then previews from one day later with the real clock; `@koloda/srs` and Rust stay untouched.
-  - A card whose shifted due date is still in the future, such as one graded Easy, does not return.
-    The second pass may show fewer cards than the first.
+  - The time skip moves each card's timestamps back until it is due, then requests the second pass (question 10).
+    `getCardGrades` then previews from the card's due date with the real clock; `@koloda/srs` and Rust stay untouched.
 - [x] 7. Is the intro specced as a new `docs/specs/ONBOARDING.md`, or as sections of `LESSONS.md` and
   `INTERFACE-SETTINGS.md`? — a new `docs/specs/ONBOARDING.md`.
 - [x] 8. Who writes the intro cards' text in each interface language? — the last Plan item writes them,
@@ -147,6 +146,9 @@ It needs a session fed from memory instead of `Queries`, an uploader that discar
   A dialog opens by itself on its invitation, where the user can skip without starting.
   It opens whenever the user has not done it before, and only on a device set up from scratch.
   Skip, Escape, the close control, and a confirmed close mid-intro count as skipping; quitting the app does not.
+- [x] 10. The default algorithm sends a new card graded Good to 5 days and Easy to 54 days, so after one simulated
+  day only cards graded Again or Hard would return. How does the time skip work? — the human chose: skip to each
+  card's due date. Every first-pass card returns, and the step reads "Later…", not "One day later…".
 
 ## Plan
 
@@ -173,20 +175,22 @@ It needs a session fed from memory instead of `Queries`, an uploader that discar
   Commit: Run an intro lesson from built-in cards held in memory
   Depends on: none
 
-- [ ] 2. Show the intro's cards again one simulated day later
-  Goal: When the intro's first pass finishes, show a "One day later…" step instead of the completion screen.
-  Continuing shifts every timestamp in the intro host back by one day and starts a second pass.
-  The second pass holds the cards that are due after the shift; the grade buttons show the longer intervals.
+- [x] 2. Show the intro's cards again when each comes due
+  Goal: When the intro's first pass finishes, show a "Later…" step instead of the completion screen.
+  Continuing moves each card's timestamps in the intro host back until it is due, and starts a second pass
+  (question 10).
+  The second pass holds every first-pass card; the grade buttons show the longer intervals.
   When it finishes, the intro's finish screen shows one sentence stating the method and a pointer to the next step.
-  On the web the pointer leads to the sample decks; on the desktop it leads to "Create a deck".
-  A second pass with no due card goes straight to the finish screen.
-  Constraints: `libs/core-react` has no platform flag; the host app supplies the next step.
+  A library with decks (the web's sample decks) points at studying one on the Dashboard;
+  a library with none (the desktop) points at creating a deck.
+  Constraints: `libs/core-react` has no platform flag, so the next step follows the library's decks.
+  The second pass starts only after every first-pass grade has reached the intro host.
   The real completion screen is unchanged for real lessons.
   Copy goes through Lingui in every locale (`agents/I18N.md`).
-  Done when tests show the second pass with longer intervals than the first and the finish screen's next step.
-  They also show an all-Easy first pass skipping to the finish.
+  Done when tests show the second pass with every card and longer intervals than the first, and the finish
+  screen's next step for a library with and without decks.
   `bun run check:push` passes.
-  Commit: Show the intro's cards again one simulated day later
+  Commit: Show the intro's cards again when each comes due
   Depends on: 1
 
 - [ ] 3. Open the intro by itself on a device set up from scratch

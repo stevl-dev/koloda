@@ -33,7 +33,8 @@ export type LessonAtomValue = {
   type: LessonType;
   deckId?: Deck["id"] | null;
   // INVARIANT: an intro lesson runs on the intro host's in-memory cards, never on the host's data.
-  isIntro?: boolean;
+  // Its second pass shows those cards again, each as if its due date had come.
+  introPass?: "first" | "second";
 };
 
 export const LESSON_PROGRESS_STATES = {
@@ -140,10 +141,11 @@ const actions = {
   terminationRequested,
   close,
   resultUploaded,
+  introSecondPassStarted,
 };
 
 function doesRequestMatch(left: LessonAtomValue, right: LessonAtomValue) {
-  return left.type === right.type && left.deckId === right.deckId && !!left.isIntro === !!right.isIntro;
+  return left.type === right.type && left.deckId === right.deckId && left.introPass === right.introPass;
 }
 
 export function filtersFromRequest(request: LessonAtomValue): LessonFilters {
@@ -185,7 +187,8 @@ function initialize(draft: LessonReducerState, payload: InitializePayload) {
     }),
     learnAheadLimit: payload.learnAheadLimit,
   };
-  draft.phase = "configuring";
+  // WHY: the intro's second pass has no screen before its cards; the user already chose to continue.
+  draft.phase = draft.request.introPass === "second" ? "loading-cards" : "configuring";
 }
 
 type AmountUpdatedPayload = {
@@ -414,6 +417,20 @@ function resultUploaded(draft: LessonReducerState, payload: ResultUploadedPayloa
     draft.upload.queue.splice(queueIndex, 1);
     draft.upload.log[payload.index] = payload.status;
   }
+}
+
+function introSecondPassStarted(draft: LessonReducerState) {
+  // INVARIANT: only a finished first intro pass whose grades have all reached the intro host moves on;
+  // the second pass reads the cards those grades changed.
+  if (draft.phase !== "finished" || draft.request?.introPass !== "first") return;
+  if (draft.upload.queue.length) return;
+
+  draft.phase = "preparing";
+  draft.request.introPass = "second";
+  draft.setup = null;
+  draft.session = null;
+  draft.loadError = null;
+  draft.upload = structuredClone(lessonReducerDefault.upload);
 }
 
 export type LessonReducerAction = ReducerAction<typeof actions, LessonReducerState>;

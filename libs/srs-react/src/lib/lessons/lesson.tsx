@@ -45,7 +45,7 @@ export function Lesson() {
             <AnimatePresence mode="wait">
               {isSetupPhase && (
                 <Fade className={lessonContent} initial={{ opacity: 1 }} key="init">
-                  {request?.isIntro ? <LessonIntroInvitation /> : <LessonInit />}
+                  {request?.introPass ? <LessonIntroInvitation /> : <LessonInit />}
                 </Fade>
               )}
               {isSessionPhase && (

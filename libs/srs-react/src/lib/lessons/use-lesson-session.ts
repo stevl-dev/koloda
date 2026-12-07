@@ -18,7 +18,7 @@ export function useLessonSession(): UseLessonSessionResult {
   const queries = useAtomValue(queriesAtom);
   const { closeLesson } = useLessonClose();
 
-  useLessonSessionCore(request?.isIntro && introHost ? introHost.queries : queries);
+  useLessonSessionCore(request?.introPass && introHost ? introHost.queries : queries);
   useHotkeyScope("navigation", "block", isOpen);
   useHotkeyScope("grades", "enable", isOpen);
 

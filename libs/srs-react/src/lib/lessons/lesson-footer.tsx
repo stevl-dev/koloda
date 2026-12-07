@@ -7,11 +7,14 @@ import { useEffect, useRef } from "react";
 import type { PropsWithChildren } from "react";
 import { submitLessonCardAtom, submitLessonSetupAtom } from "./lesson-actions";
 import { LessonCardGrades } from "./lesson-card-grades";
+import { continueLessonIntroAtom } from "./lesson-intro-host";
 import {
   lessonAmountsAtom,
   lessonContentAtom,
   lessonHasSessionAtom,
+  lessonLoadErrorAtom,
   lessonPhaseAtom,
+  lessonRequestAtom,
   lessonTerminationRequestedAtom,
 } from "./lesson-selectors";
 import { terminationDialogOverlay } from "./lesson-termination";
@@ -28,11 +31,15 @@ export function LessonFooter() {
   const isTerminationRequested = useAtomValue(lessonTerminationRequestedAtom);
   const submitSetup = useSetAtom(submitLessonSetupAtom);
   const submitCard = useSetAtom(submitLessonCardAtom);
+  const request = useAtomValue(lessonRequestAtom);
+  const loadError = useAtomValue(lessonLoadErrorAtom);
+  const continueIntro = useSetAtom(continueLessonIntroAtom);
   const { closeLesson } = useLessonClose();
   const isSetupPhase = phase === "preparing" || phase === "configuring";
   const isStudying = phase === "studying" && hasSession;
   const firstInputFieldId = content?.form?.firstInputFieldId;
   const isFormSubmitted = content?.form?.isSubmitted;
+  const canContinueIntro = request?.introPass === "first" && loadError == null;
 
   useEffect(() => {
     if (!firstInputFieldId && isFormSubmitted === false) {
@@ -70,7 +77,14 @@ export function LessonFooter() {
             )}
           </AnimatePresence>
         )}
-        {phase === "finished" && (
+        {phase === "finished" && canContinueIntro && (
+          <Fade key="continue">
+            <Button variants={{ style: "primary" }} onClick={() => continueIntro()} autoFocus>
+              {_(msg`lesson.intro.later.continue`)}
+            </Button>
+          </Fade>
+        )}
+        {phase === "finished" && !canContinueIntro && (
           <Fade key="close">
             <Button variants={{ style: "primary" }} onClick={() => closeLesson()} autoFocus>
               {_(msg`lesson.completion.close`)}
