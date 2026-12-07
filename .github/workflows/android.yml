@@ -7,23 +7,8 @@ name: Android
 # The build steps mirror the `build-android-release` targets in
 # apps/mobile/project.json and apps/mobile/native/project.json, narrowed to one
 # ABI. Change them together.
+# Runs only by hand: on every push it took too long for what it caught.
 on:
-  push:
-    branches: ["**"]
-    # The app's native inputs. A later `!` pattern drops markdown-only changes.
-    paths:
-      - ".github/workflows/android.yml"
-      - "apps/mobile/**"
-      - "crates/koloda/**"
-      - "crates/koloda-host/**"
-      - "crates/koloda-sync/**"
-      - "crates/koloda-sync-proto/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "rust-toolchain.toml"
-      - "package.json"
-      - "bun.lock"
-      - "!**/*.md"
   workflow_dispatch:
 
 permissions:

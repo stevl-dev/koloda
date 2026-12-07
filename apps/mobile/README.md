@@ -108,7 +108,7 @@ Sync takes http only to this phone (`docs/specs/SYNC.md` §Servers).
   Debug builds load the JS from Metro, so a module Metro cannot resolve (`node:fs`, once) passes Jest and the type
   check and fails only here.
 - The CI workflow `Android` (`.github/workflows/android.yml`) builds the release APK for `arm64-v8a` with R8 on.
-  It runs on pushes that change the app, its Rust crates, the toolchain, or a lockfile, and by hand from GitHub.
+  It runs only by hand from GitHub (Actions → Android → Run workflow); pushes do not start it.
   It is not a required check, so `bun run land` does not wait for it.
   Its steps mirror `build-android-release` narrowed to one ABI; change them together.
   It fails when the build leaves tracked files changed.
