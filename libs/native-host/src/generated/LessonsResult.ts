@@ -2,4 +2,4 @@
 import type { LessonAmounts } from "./LessonAmounts";
 import type { LessonDeck } from "./LessonDeck";
 
-export type LessonsResult = { total: LessonAmounts, decks: Array<LessonDeck>, };
+export type LessonsResult = { total: LessonAmounts, decks: Array<LessonDeck>, nextDueAt: Date | null, };

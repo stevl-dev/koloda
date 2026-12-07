@@ -1410,7 +1410,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Lessons Overview",
         "depth": 2,
-        "markdown": "## Lessons Overview\n\nThe Dashboard lists every deck with available counts for \"New\", \"Learn\", \"Review\", and \"Total\".\nA first row aggregates the same counts across all decks.\n\nEach count is a badge.\nA badge with a non-zero count starts a lesson of that type for that deck (or for all decks on the aggregate row).\nA badge with zero is disabled and shows \"0\".\n\nThe counts refresh every minute while the Dashboard is open, so a card shows soon after it comes due.\n\n"
+        "markdown": "## Lessons Overview\n\nThe Dashboard lists every deck with available counts for \"New\", \"Learn\", \"Review\", and \"Total\".\nA first row aggregates the same counts across all decks.\n\nEach count is a badge.\nA badge with a non-zero count starts a lesson of that type for that deck (or for all decks on the aggregate row).\nA badge with zero is disabled and shows \"0\".\n\nThe counts refresh every minute while the Dashboard is open, so a card shows soon after it comes due.\n\nWhen every count is zero, the Dashboard says when the next card comes due, such as \"Next card in 14 hours\".\nThat is the soonest learn or review card not yet due, in any deck.\nNew cards do not count, since they are never due.\nWith no such card, the Dashboard shows only the zeros.\n\n"
       },
       {
         "heading": "Today's Progress",

@@ -82,6 +82,61 @@
             "decks": [{ "id": "@a", "total": 1 }, { "id": "@b", "total": 1 }]
           }
         }
+      },
+      {
+        "name": "the next due time is the soonest learn or review card not yet due; untouched cards do not count",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "a", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "b", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "deckId": "@a", "templateId": "@basic", "state": 0 },
+          { "add": "card", "deckId": "@a", "templateId": "@basic", "state": 2, "dueAt": 900 },
+          { "add": "card", "deckId": "@a", "templateId": "@basic", "state": 2, "dueAt": 1500 },
+          { "add": "card", "deckId": "@a", "templateId": "@basic", "state": 3, "dueAt": 1300 },
+          { "add": "card", "deckId": "@b", "templateId": "@basic", "state": 1, "dueAt": 1200 }
+        ],
+        "input": { "dueAt": 1000 },
+        "expect": { "returns": { "nextDueAt": 1200 } }
+      },
+      {
+        "name": "a card due exactly at the cutoff is the next due time",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "a", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "b", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "deckId": "@a", "templateId": "@basic", "state": 2, "dueAt": 1000 },
+          { "add": "card", "deckId": "@a", "templateId": "@basic", "state": 2, "dueAt": 2000 }
+        ],
+        "input": { "dueAt": 1000 },
+        "expect": { "returns": { "nextDueAt": 1000 } }
+      },
+      {
+        "name": "the next due time counts only the filtered decks",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "a", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "b", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "deckId": "@a", "templateId": "@basic", "state": 2, "dueAt": 1500 },
+          { "add": "card", "deckId": "@b", "templateId": "@basic", "state": 2, "dueAt": 1200 }
+        ],
+        "input": { "dueAt": 1000, "filters": { "deckIds": ["@a"] } },
+        "expect": { "returns": { "nextDueAt": 1500 } }
+      },
+      {
+        "name": "the next due time is null when no card comes due later",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "a", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "b", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "deckId": "@a", "templateId": "@basic", "state": 0 },
+          { "add": "card", "deckId": "@a", "templateId": "@basic", "state": 2, "dueAt": 900 }
+        ],
+        "input": { "dueAt": 1000 },
+        "expect": { "returns": { "nextDueAt": null } }
       }
     ]
   },

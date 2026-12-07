@@ -240,7 +240,7 @@ It needs a session fed from memory instead of `Queries`, an uploader that discar
   Commit: Hint at the grades on the first real lesson
   Depends on: 3
 
-- [ ] 5. Say when the next card is due on an empty Dashboard
+- [x] 5. Say when the next card is due on an empty Dashboard
   Goal: When nothing is due, the Dashboard says when the next card is ("Next card in 14 h") instead of only zeros.
   Add the earliest due time of a learn or review card that is not due yet to `LessonsResult`
   (`libs/srs/src/lib/lessons.ts`), or null when there is none.

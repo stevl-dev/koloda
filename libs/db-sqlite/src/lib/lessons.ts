@@ -65,9 +65,16 @@ export async function getLessons(db: DB, dueAt: Date, filters: LessonFilters = {
     );
 
     const lessonDecks = parseRows(lessonDeckSchema, result);
+    const cardFilter = lessonDeckFilter("deck_id", filters.deckIds, "AND");
+    const nextDue = await db.get(
+      `SELECT MIN(due_at) AS next_due_at FROM cards
+       WHERE state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}, ${FSRS_REVIEW}) AND due_at >= ?${cardFilter.sql}`,
+      [dueAt.getTime(), ...cardFilter.params],
+    );
     return {
       total: sumLessonAmounts(lessonDecks),
       decks: lessonDecks,
+      nextDueAt: nextDue?.next_due_at == null ? null : new Date(Number(nextDue.next_due_at)),
     };
   });
 }

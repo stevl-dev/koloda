@@ -84,9 +84,24 @@ pub fn get_lessons(db: &Database, params: GetLessonsParams) -> Result<LessonsRes
                 .query_map(sql_params.as_slice(), get_lesson_deck_row)?
                 .collect::<Result<Vec<_>, _>>()?;
 
+            let mut next_param = 1;
+            let (card_filters, mut next_due_params) =
+                lesson_deck_filter_sql("c.deck_id", deck_ids, &mut next_param, "AND");
+            next_due_params.push(rusqlite::types::Value::Integer(params.due_at));
+            let next_due_query = format!(
+                "SELECT MIN(c.due_at) FROM cards c WHERE ({learn} OR {review}) AND c.due_at >= ?{next_param}{card_filters}",
+                learn = fsrs_sql::in_learn("c.state"),
+                review = fsrs_sql::eq_review("c.state"),
+            );
+            let next_due_sql_params: Vec<&dyn rusqlite::ToSql> =
+                next_due_params.iter().map(|value| value as &dyn rusqlite::ToSql).collect();
+            let next_due_at: Option<i64> =
+                conn.query_row(&next_due_query, next_due_sql_params.as_slice(), |row| row.get(0))?;
+
             Ok(LessonsResult {
                 total: sum_lesson_amounts(&decks),
                 decks,
+                next_due_at,
             })
         })
     })

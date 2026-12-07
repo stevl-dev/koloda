@@ -36,6 +36,8 @@ export type LessonDeck = z.infer<typeof lessonDeckSchema>;
 export type LessonsResult = {
   total: LessonAmounts;
   decks: LessonDeck[];
+  // WHY: the soonest a learn or review card not yet due comes due, so an empty Dashboard can say when to come back.
+  nextDueAt: Date | null;
 };
 
 export type LessonTableRow = LessonAmounts & {

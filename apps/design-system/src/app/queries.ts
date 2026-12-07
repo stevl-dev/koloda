@@ -43,7 +43,7 @@ function sampleLessons(filters?: LessonFilters): LessonsResult {
     }),
     { untouched: 0, learn: 0, review: 0, total: 0 },
   );
-  return { total, decks };
+  return { total, decks, nextDueAt: null };
 }
 
 // WHY: a save replaces the sample in memory, because the editors refetch right after saving.

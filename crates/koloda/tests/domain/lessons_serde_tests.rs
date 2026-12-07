@@ -3,7 +3,7 @@ use koloda::domain::lessons::{LessonTemplate, LessonTemplateLayoutItem};
 use koloda::domain::templates::TemplateField;
 use serde_json::json;
 
-/// Pins the totals wire shape: per-type buckets and the deck rows nested flat.
+/// Pins the totals wire shape: per-type buckets, the deck rows nested flat, and the next due time as a timestamp.
 #[test]
 fn test_lessons_result_serializes_wire_shape() {
     let result = LessonsResult {
@@ -21,6 +21,7 @@ fn test_lessons_result_serializes_wire_shape() {
             review: 5,
             total: 10,
         }],
+        next_due_at: Some(1_700_000_000_000),
     };
 
     let value = serde_json::to_value(&result).unwrap();
@@ -32,6 +33,7 @@ fn test_lessons_result_serializes_wire_shape() {
             "decks": [
                 { "id": "01900000-0000-7000-8000-000000000005", "title": "German", "untouched": 2, "learn": 3, "review": 5, "total": 10 },
             ],
+            "nextDueAt": "2023-11-14T22:13:20+00:00",
         })
     );
 

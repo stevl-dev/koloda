@@ -55,6 +55,11 @@ A badge with zero is disabled and shows "0".
 
 The counts refresh every minute while the Dashboard is open, so a card shows soon after it comes due.
 
+When every count is zero, the Dashboard says when the next card comes due, such as "Next card in 14 hours".
+That is the soonest learn or review card not yet due, in any deck.
+New cards do not count, since they are never due.
+With no such card, the Dashboard shows only the zeros.
+
 ## Today's Progress
 
 The Dashboard shows how many cards of each type have already been studied today, against that type's daily limit.
@@ -312,6 +317,7 @@ The mobile app runs lessons with fewer choices than the desktop and web apps.
   A row with nothing due says so instead of showing its counts.
   The tab shows no rows, not even the all-decks row, while the library has no decks.
   Pulling the list down refreshes the counts.
+  It does not say when the next card comes due.
   A deck's title opens nothing there; its cards open from the Decks tab, as DECKS.md (§Mobile App) says.
 - Above the list, the Lessons tab shows today's progress (§Today's Progress).
   Pulling the list down refreshes it too.

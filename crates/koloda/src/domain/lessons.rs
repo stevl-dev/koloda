@@ -9,7 +9,9 @@ use crate::domain::algorithms_fsrs::AlgorithmFSRS;
 use crate::domain::cards::{Card, UpdateCardProgress};
 use crate::domain::decks::Deck;
 use crate::domain::reviews::InsertReviewData;
-use crate::domain::time::{default_now, deserialize_timestamp};
+use crate::domain::time::{
+    default_now, deserialize_optional_timestamp, deserialize_timestamp, serialize_optional_timestamp,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -29,6 +31,13 @@ pub struct LessonDeck {
 pub struct LessonsResult {
     pub total: LessonAmounts,
     pub decks: Vec<LessonDeck>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_optional_timestamp",
+        serialize_with = "serialize_optional_timestamp"
+    )]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
+    pub next_due_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

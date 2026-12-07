@@ -631,6 +631,10 @@ msgstr "Как устроено изучение"
 msgid "lesson.progress.label {position} {total}"
 msgstr "Прогресс: карточка № {position}, всего {total}"
 
+#: ../../libs/srs-react/src/lib/lessons/lessons.tsx
+msgid "lessons.next-due {distance}"
+msgstr "Сейчас повторять нечего. Следующая карточка через {distance}."
+
 #: ../../libs/srs-react/src/lib/lessons/lessons-table.tsx
 msgid "lessons.table.columns.title"
 msgstr "Название"
