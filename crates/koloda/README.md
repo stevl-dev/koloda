@@ -1,12 +1,13 @@
 # koloda
 
-Desktop Rust backend (domain, repos, SQLite/Refinery, keyring).
+Rust backend of the native hosts, desktop and mobile (domain, repos, SQLite/Refinery, secrets).
 Not the TypeScript apps and not `@koloda/db-sqlite`.
-Not an npm package — consumed by Electron (NAPI) command layer.
+Not an npm package — consumed by the desktop addon (NAPI) and the phone's façade (UniFFI).
 
 ## Where it sits
 
-Consumed by `apps/electron`.
+Consumed by `crates/koloda-host`, the desktop addon (`apps/electron/src-rust`),
+and the phone's façade (`apps/mobile/src-rust`).
 TS apps reach its repos through the data commands of `crates/koloda-host` (`docs/decisions/HOST-COMMANDS.md`).
 Mirrors `@koloda/srs` + `@koloda/app` domain types and the repo surface of `@koloda/db-sqlite`.
 `get_conversations` returns list items from the `has_turns` and `is_unread` columns, as `@koloda/db-sqlite` does.
