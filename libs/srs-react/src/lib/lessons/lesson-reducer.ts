@@ -82,6 +82,8 @@ type LessonSession = {
   data: LessonData;
   content: LessonContent | null;
   progress: LessonProgress;
+  // WHY: keyed by card, so a card graded again after learn-ahead keeps only its last due date.
+  dueAtByCard: Record<Card["id"], number>;
 };
 
 // INVARIANT: request is the only open source of truth. setup is a per-open
@@ -227,6 +229,7 @@ function lessonDataReceived(draft: LessonReducerState, payload: LessonData) {
       done: { untouched: 0, learn: 0, review: 0, total: 0 },
       pending: { untouched: 0, learn: 0, review: 0, total: 0 },
     },
+    dueAtByCard: {},
   };
   moveToNextCard(draft);
   if (draft.phase === "loading-cards") draft.phase = "studying";
@@ -347,6 +350,7 @@ function gradeSelected(draft: LessonReducerState, payload: number) {
   const card = createCardFromCardFSRS(draft.session.content.card, grade.card);
 
   const { index } = draft.session.content;
+  draft.session.dueAtByCard[card.id] = grade.card.dueAt.getTime();
   draft.upload.queue.push({
     index,
     card: createUpdateCardProgress(draft.session.content.card.id, grade.card),

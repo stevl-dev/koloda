@@ -3,7 +3,7 @@
 ## Scope
 
 Covers how a newcomer is introduced to studying: when onboarding is offered, the intro dialog and its invitation,
-skipping, and the intro lesson's two passes and finish.
+skipping, the intro lesson's two passes and finish, and the grade hints on a first real lesson.
 First setup itself is INTERFACE-SETTINGS.md (§First Setup).
 The lesson dialog the intro runs in, its phases, grading, and learn-ahead are LESSONS.md.
 
@@ -25,6 +25,7 @@ Nothing of it syncs.
 - **First pass** — the intro's first run through its cards
 - **Second pass** — the intro's run through the same cards after simulated time
 - **Finish screen** — the intro's last screen, after the second pass
+- **Grade hints** — the lines a first real lesson adds for a user who did not finish the intro
 
 ### Relationships
 
@@ -97,6 +98,23 @@ It then points at the next step.
 
 Reaching the finish screen completes the intro, even if the user closes the dialog right away.
 A load failure in the intro ends it with an error instead of the finish screen; closing it then skips the intro.
+
+## Grade Hints
+
+A user who skipped the intro still gets help on their first real lesson, in any deck.
+
+- While cards are graded, a line under the grade buttons says the better they remembered, the later they see it.
+- The completion screen also says when the cards graded in that lesson come back, from the soonest of them.
+
+The hints belong to the first real lesson that reaches its cards on the device.
+They stay for that whole lesson, and no later lesson shows them.
+Quitting the app during that lesson leaves them for the next one.
+
+There are no hints in these cases:
+
+- The intro was completed.
+- The device has no onboarding state, so it was never offered the intro.
+- The lesson is the intro itself.
 
 ## Mobile App
 

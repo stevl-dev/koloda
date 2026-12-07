@@ -18,6 +18,7 @@ import {
   lessonTerminationRequestedAtom,
 } from "./lesson-selectors";
 import { terminationDialogOverlay } from "./lesson-termination";
+import { lessonGradeHintAtom } from "./use-lesson-grade-hint";
 import { useLessonClose } from "./use-lesson-close";
 
 export function LessonFooter() {
@@ -34,6 +35,7 @@ export function LessonFooter() {
   const request = useAtomValue(lessonRequestAtom);
   const loadError = useAtomValue(lessonLoadErrorAtom);
   const continueIntro = useSetAtom(continueLessonIntroAtom);
+  const isGradeHintShown = useAtomValue(lessonGradeHintAtom);
   const { closeLesson } = useLessonClose();
   const isSetupPhase = phase === "preparing" || phase === "configuring";
   const isStudying = phase === "studying" && hasSession;
@@ -71,8 +73,9 @@ export function LessonFooter() {
         {isStudying && (
           <AnimatePresence mode="wait">
             {content?.form.isSubmitted ? (
-              <Fade key="grades">
+              <Fade key="grades" className="flex flex-col items-center gap-2">
                 <LessonCardGrades grades={content.grades} />
+                {isGradeHintShown && <p className="text-sm fg-level-2">{_(msg`lesson.hint.grades`)}</p>}
               </Fade>
             ) : (
               <Fade key="submit">

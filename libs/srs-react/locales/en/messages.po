@@ -515,6 +515,14 @@ msgstr "End session"
 msgid "lesson.content.termination.refuse"
 msgstr "Continue studying"
 
+#: ../../libs/srs-react/src/lib/lessons/lesson-footer.tsx
+msgid "lesson.hint.grades"
+msgstr "The better you remembered, the later you will see it again."
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-completion.tsx
+msgid "lesson.hint.next-due {distance}"
+msgstr "These cards come back in {distance}."
+
 #: ../../libs/srs-react/src/lib/lessons/lesson-init-amount-input.tsx
 msgid "lesson.init.amount-input.learn"
 msgstr "Amount of cards of type learn"

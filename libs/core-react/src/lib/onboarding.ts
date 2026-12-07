@@ -7,6 +7,8 @@ import { atomWithStorage } from "jotai/utils";
  */
 export type Onboarding = {
   intro: "offered" | "skipped" | "completed";
+  // INVARIANT: "showing" lasts while the first real lesson is open; its close makes it "shown" for good.
+  gradeHint?: "showing" | "shown";
 };
 
 const ONBOARDING_STORAGE_KEY = "koloda-onboarding";

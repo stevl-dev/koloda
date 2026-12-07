@@ -19,6 +19,11 @@ export const lessonContentAtom = atom((get) => get(lessonStateAtom).session?.con
 
 export const lessonSessionCardsAtom = atom((get) => get(lessonStateAtom).session?.data.cards);
 
+export const lessonNextDueAtAtom = atom((get) => {
+  const dueAts = Object.values(get(lessonStateAtom).session?.dueAtByCard ?? {});
+  return dueAts.length ? Math.min(...dueAts) : null;
+});
+
 export const lessonProgressAtom = atom((get) => get(lessonStateAtom).session?.progress);
 
 export const lessonTerminationRequestedAtom = atom((get) => get(lessonStateAtom).isTerminationRequested);

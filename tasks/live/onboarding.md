@@ -224,12 +224,13 @@ It needs a session fed from memory instead of `Queries`, an uploader that discar
   Commit: Open the intro by itself on a device set up from scratch
   Depends on: 2
 
-- [ ] 4. Hint at the grades on the first real lesson
+- [x] 4. Hint at the grades on the first real lesson
   Goal: The first real lesson a device starts, in any deck, shows one line on the grade buttons.
   The line: "The better you remembered, the later you'll see it again".
   Its completion screen says when the graded cards return, from the earliest due date the session graded.
   It shows only when the onboarding state is "offered" or "skipped", never "completed".
-  Once that lesson starts, the device records that the hint was shown, and no later lesson shows it.
+  The hints stay for that whole lesson; once it closes, no later lesson shows them.
+  Quitting the app during it leaves them for the next lesson.
   Add both to `docs/specs/ONBOARDING.md`, and a pointer from `docs/specs/LESSONS.md` §Grading and §Completion.
   Constraints: a device with no onboarding state gets no hint.
   The intro itself never shows the hint.

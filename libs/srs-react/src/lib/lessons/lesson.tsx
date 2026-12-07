@@ -10,6 +10,7 @@ import { LessonIntroInvitation } from "./lesson-intro-invitation";
 import { LessonStudying } from "./lesson-studying";
 import { LessonTermination } from "./lesson-termination";
 import { lessonIsOpenAtom, lessonPhaseAtom, lessonRequestAtom } from "./lesson-selectors";
+import { useLessonGradeHint } from "./use-lesson-grade-hint";
 import { useLessonSession } from "./use-lesson-session";
 
 export const lessonContent = overlayFrameContent({ class: "relative items-center justify-center overflow-auto" });
@@ -17,6 +18,7 @@ export const lessonContent = overlayFrameContent({ class: "relative items-center
 export function Lesson() {
   // INVARIANT: This is the only mount of useLessonSession.
   const { closeLesson } = useLessonSession();
+  useLessonGradeHint();
   const isOpen = useAtomValue(lessonIsOpenAtom);
   const phase = useAtomValue(lessonPhaseAtom);
   const request = useAtomValue(lessonRequestAtom);

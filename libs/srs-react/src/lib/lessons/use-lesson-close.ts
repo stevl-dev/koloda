@@ -19,9 +19,13 @@ export function useLessonClose(): UseLessonCloseResult {
 
   const closeLesson = useCallback(() => {
     closeLessonState();
-    // INVARIANT: closing the intro before its finish screen skips it, whichever control closed it (ONBOARDING.md).
-    // Reaching the finish screen already marked it completed, which a close keeps.
-    if (isIntro) setOnboarding((current) => (current?.intro === "offered" ? { intro: "skipped" } : current));
+    setOnboarding((current) => {
+      if (!current) return current;
+      // INVARIANT: closing the intro before its finish screen skips it, whichever control closed it (ONBOARDING.md).
+      // Reaching the finish screen already marked it completed, which a close keeps.
+      if (isIntro) return current.intro === "offered" ? { ...current, intro: "skipped" } : current;
+      return current.gradeHint === "showing" ? { ...current, gradeHint: "shown" } : current;
+    });
     // WHY: grades are written while the lesson is open and refreshed here, once. A refresh per grade would
     // refetch the lesson list and the cards table under the open lesson (docs/decisions/CACHE-REFRESH.md).
     refreshKinds(queryClient, ["cards", "reviews"]);

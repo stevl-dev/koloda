@@ -20,6 +20,6 @@ export function useLessonIntroOnboarding() {
   }, [isOffered, phase, openLessonIntro]);
 
   useEffect(() => {
-    if (hasFinishedIntro) setOnboarding({ intro: "completed" });
+    if (hasFinishedIntro) setOnboarding((current) => ({ ...current, intro: "completed" }));
   }, [hasFinishedIntro, setOnboarding]);
 }

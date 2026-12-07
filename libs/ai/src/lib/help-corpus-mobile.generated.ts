@@ -1515,7 +1515,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Grading",
         "depth": 2,
-        "markdown": "## Grading\n\nAfter a card is submitted, the footer shows four grades: \"Again\", \"Hard\", \"Good\", and \"Easy\".\nEach button shows how soon the card would be due if that grade is chosen.\n\"Good\" is focused by default.\n\nChoosing a grade:\n\n1. Records how long the card was on screen, capped at one hour\n2. Builds the updated card schedule and a review entry from the chosen grade\n3. Queues that result to be saved\n4. Advances to the next card, or finishes the lesson if none remain\n\nGrade hotkeys are in §Hotkeys.\n\n"
+        "markdown": "## Grading\n\nAfter a card is submitted, the footer shows four grades: \"Again\", \"Hard\", \"Good\", and \"Easy\".\nEach button shows how soon the card would be due if that grade is chosen.\n\"Good\" is focused by default.\n\nChoosing a grade:\n\n1. Records how long the card was on screen, capped at one hour\n2. Builds the updated card schedule and a review entry from the chosen grade\n3. Queues that result to be saved\n4. Advances to the next card, or finishes the lesson if none remain\n\nGrade hotkeys are in §Hotkeys.\nA first lesson can add a line under the grades; see ONBOARDING.md (§Grade Hints).\n\n"
       },
       {
         "heading": "Learn Ahead",
@@ -1535,7 +1535,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Completion",
         "depth": 2,
-        "markdown": "## Completion\n\nWhen every card in the session has been graded, the lesson is finished.\nThe content area shows \"Done\".\n\nIf card data fails to load after the user starts the lesson, the lesson is also finished.\nNo cards are studied.\nThe content area shows the load error instead of \"Done\".\nThe lesson also finishes with the load error when the counts, totals, or learning settings fail to load at open.\n\nThe footer shows \"Close\", focused by default.\nClosing is in §Phases.\n\n"
+        "markdown": "## Completion\n\nWhen every card in the session has been graded, the lesson is finished.\nThe content area shows \"Done\".\n\nIf card data fails to load after the user starts the lesson, the lesson is also finished.\nNo cards are studied.\nThe content area shows the load error instead of \"Done\".\nThe lesson also finishes with the load error when the counts, totals, or learning settings fail to load at open.\n\nA first lesson can add when its cards come back; see ONBOARDING.md (§Grade Hints).\n\nThe footer shows \"Close\", focused by default.\nClosing is in §Phases.\n\n"
       },
       {
         "heading": "Early Termination",
@@ -1605,13 +1605,13 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
   {
     "id": "onboarding",
     "title": "Onboarding",
-    "summary": "Covers how a newcomer is introduced to studying: when onboarding is offered, the intro dialog and its invitation, skipping, and the intro lesson's two passes and finish.",
+    "summary": "Covers how a newcomer is introduced to studying: when onboarding is offered, the intro dialog and its invitation, skipping, the intro lesson's two passes and finish, and the grade hints on a first real lesson.",
     "intro": "# Onboarding\n\n",
     "sections": [
       {
         "heading": "Scope",
         "depth": 2,
-        "markdown": "## Scope\n\nCovers how a newcomer is introduced to studying: when onboarding is offered, the intro dialog and its invitation,\nskipping, and the intro lesson's two passes and finish.\nFirst setup itself is INTERFACE-SETTINGS.md (§First Setup).\nThe lesson dialog the intro runs in, its phases, grading, and learn-ahead are LESSONS.md.\n\n"
+        "markdown": "## Scope\n\nCovers how a newcomer is introduced to studying: when onboarding is offered, the intro dialog and its invitation,\nskipping, the intro lesson's two passes and finish, and the grade hints on a first real lesson.\nFirst setup itself is INTERFACE-SETTINGS.md (§First Setup).\nThe lesson dialog the intro runs in, its phases, grading, and learn-ahead are LESSONS.md.\n\n"
       },
       {
         "heading": "What it is",
@@ -1621,7 +1621,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Core model",
         "depth": 2,
-        "markdown": "## Core model\n\n- **Onboarding state** — whether this device offers the intro: offered, skipped, completed, or none\n- **Intro** — the intro lesson, run in the lesson dialog on built-in cards\n- **Invitation** — the intro dialog's first screen, before any card\n- **First pass** — the intro's first run through its cards\n- **Second pass** — the intro's run through the same cards after simulated time\n- **Finish screen** — the intro's last screen, after the second pass\n\n"
+        "markdown": "## Core model\n\n- **Onboarding state** — whether this device offers the intro: offered, skipped, completed, or none\n- **Intro** — the intro lesson, run in the lesson dialog on built-in cards\n- **Invitation** — the intro dialog's first screen, before any card\n- **First pass** — the intro's first run through its cards\n- **Second pass** — the intro's run through the same cards after simulated time\n- **Finish screen** — the intro's last screen, after the second pass\n- **Grade hints** — the lines a first real lesson adds for a user who did not finish the intro\n\n"
       },
       {
         "heading": "Relationships",
@@ -1652,6 +1652,11 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
         "heading": "Finish Screen",
         "depth": 2,
         "markdown": "## Finish Screen\n\nAfter the second pass, the finish screen states the method in one sentence:\nthe better the user remembers a card, the later they see it again.\nIt then points at the next step.\n\n- A library with decks points at picking a deck on the Dashboard and starting a lesson.\n- A library with no decks points at creating a deck on the Decks page.\n\nReaching the finish screen completes the intro, even if the user closes the dialog right away.\nA load failure in the intro ends it with an error instead of the finish screen; closing it then skips the intro.\n\n"
+      },
+      {
+        "heading": "Grade Hints",
+        "depth": 2,
+        "markdown": "## Grade Hints\n\nA user who skipped the intro still gets help on their first real lesson, in any deck.\n\n- While cards are graded, a line under the grade buttons says the better they remembered, the later they see it.\n- The completion screen also says when the cards graded in that lesson come back, from the soonest of them.\n\nThe hints belong to the first real lesson that reaches its cards on the device.\nThey stay for that whole lesson, and no later lesson shows them.\nQuitting the app during that lesson leaves them for the next one.\n\nThere are no hints in these cases:\n\n- The intro was completed.\n- The device has no onboarding state, so it was never offered the intro.\n- The lesson is the intro itself.\n\n"
       },
       {
         "heading": "Mobile App",
