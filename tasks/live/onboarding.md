@@ -150,7 +150,7 @@ It needs a session fed from memory instead of `Queries`, an uploader that discar
 
 ## Plan
 
-- [ ] 1. Run an intro lesson from built-in cards held in memory
+- [x] 1. Run an intro lesson from built-in cards held in memory
   Goal: Let the lesson dialog run an intro that saves nothing.
   Add an intro request to `LessonAtomValue` (`libs/srs-react/src/lib/lessons/lesson-reducer.ts`).
   Add an intro host in `libs/srs-react/src/lib/lessons/`: an object with the five `LessonSessionQueries` entries,

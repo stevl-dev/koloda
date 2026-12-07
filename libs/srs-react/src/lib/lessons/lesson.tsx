@@ -6,9 +6,10 @@ import { LessonCompletion } from "./lesson-completion";
 import { LessonFooter } from "./lesson-footer";
 import { LessonHeader } from "./lesson-header";
 import { LessonInit } from "./lesson-init";
+import { LessonIntroInvitation } from "./lesson-intro-invitation";
 import { LessonStudying } from "./lesson-studying";
 import { LessonTermination } from "./lesson-termination";
-import { lessonIsOpenAtom, lessonPhaseAtom } from "./lesson-selectors";
+import { lessonIsOpenAtom, lessonPhaseAtom, lessonRequestAtom } from "./lesson-selectors";
 import { useLessonSession } from "./use-lesson-session";
 
 export const lessonContent = overlayFrameContent({ class: "relative items-center justify-center overflow-auto" });
@@ -18,6 +19,7 @@ export function Lesson() {
   const { closeLesson } = useLessonSession();
   const isOpen = useAtomValue(lessonIsOpenAtom);
   const phase = useAtomValue(lessonPhaseAtom);
+  const request = useAtomValue(lessonRequestAtom);
   const submitSetup = useSetAtom(submitLessonSetupAtom);
 
   const handleIsOpenChange = (value: boolean) => {
@@ -43,7 +45,7 @@ export function Lesson() {
             <AnimatePresence mode="wait">
               {isSetupPhase && (
                 <Fade className={lessonContent} initial={{ opacity: 1 }} key="init">
-                  <LessonInit />
+                  {request?.isIntro ? <LessonIntroInvitation /> : <LessonInit />}
                 </Fade>
               )}
               {isSessionPhase && (

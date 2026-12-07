@@ -551,6 +551,42 @@ msgstr "Сегодня"
 msgid "lesson.init.title"
 msgstr "Начать изучение"
 
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.1.back"
+msgstr "Ответ-заглушка 1"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.1.front"
+msgstr "Вопрос-заглушка 1"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.2.back"
+msgstr "Ответ-заглушка 2"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.2.front"
+msgstr "Вопрос-заглушка 2"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.3.back"
+msgstr "Ответ-заглушка 3"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.3.front"
+msgstr "Вопрос-заглушка 3"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.4.back"
+msgstr "Ответ-заглушка 4"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.4.front"
+msgstr "Вопрос-заглушка 4"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-invitation.tsx
+msgid "lesson.intro.invitation"
+msgstr "Впервые слышите об интервальном повторении? Узнайте, как оно работает, на 5 карточках — это займёт около минуты."
+
 #: ../../libs/srs-react/src/lib/lessons/lesson-progress-dots.tsx
 msgid "lesson.progress.label {position} {total}"
 msgstr "Прогресс: карточка № {position}, всего {total}"

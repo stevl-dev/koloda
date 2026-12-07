@@ -32,6 +32,8 @@ import { produce } from "immer";
 export type LessonAtomValue = {
   type: LessonType;
   deckId?: Deck["id"] | null;
+  // INVARIANT: an intro lesson runs on the intro host's in-memory cards, never on the host's data.
+  isIntro?: boolean;
 };
 
 export const LESSON_PROGRESS_STATES = {
@@ -141,7 +143,7 @@ const actions = {
 };
 
 function doesRequestMatch(left: LessonAtomValue, right: LessonAtomValue) {
-  return left.type === right.type && left.deckId === right.deckId;
+  return left.type === right.type && left.deckId === right.deckId && !!left.isIntro === !!right.isIntro;
 }
 
 export function filtersFromRequest(request: LessonAtomValue): LessonFilters {

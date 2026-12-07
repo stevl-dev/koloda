@@ -1,6 +1,7 @@
 import { queriesAtom, useHotkeyScope } from "@koloda/core-react";
 import { useAtomValue } from "jotai";
-import { lessonIsOpenAtom } from "./lesson-selectors";
+import { lessonIntroHostAtom } from "./lesson-intro-host";
+import { lessonIsOpenAtom, lessonRequestAtom } from "./lesson-selectors";
 import { useLessonClose } from "./use-lesson-close";
 import { useLessonSessionCore } from "./use-lesson-session-core";
 
@@ -12,9 +13,12 @@ type UseLessonSessionResult = {
 // initialize effects, uploader, and hotkey-scope effects.
 export function useLessonSession(): UseLessonSessionResult {
   const isOpen = useAtomValue(lessonIsOpenAtom);
+  const request = useAtomValue(lessonRequestAtom);
+  const introHost = useAtomValue(lessonIntroHostAtom);
+  const queries = useAtomValue(queriesAtom);
   const { closeLesson } = useLessonClose();
 
-  useLessonSessionCore(useAtomValue(queriesAtom));
+  useLessonSessionCore(request?.isIntro && introHost ? introHost.queries : queries);
   useHotkeyScope("navigation", "block", isOpen);
   useHotkeyScope("grades", "enable", isOpen);
 

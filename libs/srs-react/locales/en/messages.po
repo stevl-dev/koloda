@@ -551,6 +551,42 @@ msgstr "Learned today"
 msgid "lesson.init.title"
 msgstr "Study cards"
 
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.1.back"
+msgstr "Placeholder answer 1"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.1.front"
+msgstr "Placeholder question 1"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.2.back"
+msgstr "Placeholder answer 2"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.2.front"
+msgstr "Placeholder question 2"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.3.back"
+msgstr "Placeholder answer 3"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.3.front"
+msgstr "Placeholder question 3"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.4.back"
+msgstr "Placeholder answer 4"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.4.front"
+msgstr "Placeholder question 4"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-invitation.tsx
+msgid "lesson.intro.invitation"
+msgstr "New to spaced repetition? Learn how it works in 5 cards, about a minute."
+
 #: ../../libs/srs-react/src/lib/lessons/lesson-progress-dots.tsx
 msgid "lesson.progress.label {position} {total}"
 msgstr "Progress: card № {position} of {total} total"
