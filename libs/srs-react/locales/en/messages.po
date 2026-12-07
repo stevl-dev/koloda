@@ -561,35 +561,43 @@ msgstr "Study cards"
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.1.back"
-msgstr "Placeholder answer 1"
+msgstr "Reviewing what you learn at growing intervals, each time just before you would forget it."
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.1.front"
-msgstr "Placeholder question 1"
+msgstr "What is spaced repetition?"
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.2.back"
-msgstr "Placeholder answer 2"
+msgstr "It comes back within minutes, in the same lesson, so you can learn it once more."
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.2.front"
-msgstr "Placeholder question 2"
+msgstr "What happens when you grade a card Again?"
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.3.back"
-msgstr "Placeholder answer 3"
+msgstr "Hard when you barely remembered, Good when you remembered with some effort. Hard brings the card back sooner."
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.3.front"
-msgstr "Placeholder question 3"
+msgstr "When should you choose Hard or Good?"
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.4.back"
-msgstr "Placeholder answer 4"
+msgstr "When the answer came at once. The card then waits much longer before it returns."
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.4.front"
-msgstr "Placeholder question 4"
+msgstr "When should you choose Easy?"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.5.back"
+msgstr "Your grades decide when each card returns. Honest grades bring every card back just in time."
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.5.front"
+msgstr "Why grade honestly?"
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-finish.tsx
 msgid "lesson.intro.finish.method"

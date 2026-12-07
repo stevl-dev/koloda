@@ -561,35 +561,43 @@ msgstr "Начать изучение"
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.1.back"
-msgstr "Ответ-заглушка 1"
+msgstr "Повторение выученного с растущими интервалами — каждый раз незадолго до того, как вы бы это забыли."
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.1.front"
-msgstr "Вопрос-заглушка 1"
+msgstr "Что такое интервальное повторение?"
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.2.back"
-msgstr "Ответ-заглушка 2"
+msgstr "Она вернётся через несколько минут, в этом же занятии, чтобы вы выучили её ещё раз."
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.2.front"
-msgstr "Вопрос-заглушка 2"
+msgstr "Что будет, если оценить карточку «Снова»?"
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.3.back"
-msgstr "Ответ-заглушка 3"
+msgstr "«Трудно» — если вспомнили с трудом, «Хорошо» — если вспомнили, немного подумав. После «Трудно» карточка вернётся раньше."
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.3.front"
-msgstr "Вопрос-заглушка 3"
+msgstr "Когда выбирать «Трудно» или «Хорошо»?"
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.4.back"
-msgstr "Ответ-заглушка 4"
+msgstr "Когда ответ пришёл сразу. Тогда карточка вернётся намного позже."
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
 msgid "lesson.intro.cards.4.front"
-msgstr "Вопрос-заглушка 4"
+msgstr "Когда выбирать «Легко»?"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.5.back"
+msgstr "Оценки решают, когда вернётся каждая карточка. Честные оценки возвращают карточки как раз вовремя."
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-intro-cards.ts
+msgid "lesson.intro.cards.5.front"
+msgstr "Зачем оценивать честно?"
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-intro-finish.tsx
 msgid "lesson.intro.finish.method"

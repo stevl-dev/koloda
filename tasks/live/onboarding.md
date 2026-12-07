@@ -256,7 +256,7 @@ It needs a session fed from memory instead of `Queries`, an uploader that discar
   Commit: Say when the next card is due on an empty Dashboard
   Depends on: none
 
-- [ ] 6. Write the intro cards in every interface language
+- [x] 6. Write the intro cards in every interface language
   Goal: Replace item 1's placeholder cards with 4–5 cards about the method itself,
   for example "What happens when you grade Again?", in every locale in `LOCALES`.
   The cards never mention FSRS, algorithms, or templates.
