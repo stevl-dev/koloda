@@ -160,7 +160,7 @@ function buildQueries(): Queries {
     resetCardProgressMutation: () => ({ mutationFn: async () => undefined }),
     getLessonsQuery: (filters) => ({
       queryKey: queryKeys.lessons.all(filters),
-      queryFn: async () => ({ total: { untouched: 0, learn: 0, review: 0, total: 0 }, decks: [] }),
+      queryFn: async () => ({ total: { untouched: 0, learn: 0, review: 0, total: 0 }, decks: [], nextDueAt: null }),
     }),
     getTodayReviewTotalsQuery: () => ({
       queryKey: queryKeys.lessons.todayReviewTotals(),
