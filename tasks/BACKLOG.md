@@ -15,11 +15,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
 
 ## Items
 
-- `onboarding`: Offer newcomers a short intro lesson that shows how spaced repetition works.
-  Area: `libs/srs-react`, `libs/app-react`, `libs/app`, `apps/mobile`
-  Why: A newcomer meets a new app and a new method at once, and nothing explains how studying works.
-  Brief: `tasks/backlog/onboarding.md`
-
 - `statistics-parity`: Add the statistics Anki shows that the Statistics page lacks.
   Area: `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`
   Why: Anki users judge their progress by these charts, and the reviews to compute them are already stored.
