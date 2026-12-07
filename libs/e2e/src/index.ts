@@ -45,6 +45,7 @@ export {
   sendAssistantMessage,
   setLearnAheadLimit,
   setSliderValue,
+  skipLessonIntro,
   startDeckLesson,
   startNewConversation,
   submitAddAIDialog,

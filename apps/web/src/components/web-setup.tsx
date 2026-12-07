@@ -1,7 +1,7 @@
 import { ERROR_MESSAGES, formatAppError, SCHEMES } from "@koloda/app";
 import type { Scheme } from "@koloda/app";
 import { COLOR_SCHEME_PICKER_LABEL, LanguagePicker } from "@koloda/settings-react";
-import { langAtom, queryKeys, schemeAtom } from "@koloda/core-react";
+import { langAtom, onboardingAtom, queryKeys, schemeAtom } from "@koloda/core-react";
 import {
   Button,
   Dialog,
@@ -66,6 +66,7 @@ export function WebSetup() {
   const language = useAtomValue(langAtom);
   const scheme = useAtomValue(schemeAtom);
   const setScheme = useSetAtom(schemeAtom);
+  const setOnboarding = useSetAtom(onboardingAtom);
   const isChromiumBased = getWebBrowserSupport().isChromiumBased;
   const setupError = isError && error ? formatAppError(error, _, ERROR_MESSAGES.unknown) : null;
 
@@ -75,6 +76,7 @@ export function WebSetup() {
       { language, scheme },
       {
         onSuccess: () => {
+          setOnboarding({ intro: "offered" });
           queryClient.resetQueries({ queryKey: queryKeys.app.status() });
           navigate({ to: "/dashboard" });
         },

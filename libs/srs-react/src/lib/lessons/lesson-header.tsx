@@ -7,7 +7,7 @@ import type { PropsWithChildren } from "react";
 import { requestLessonTerminationAtom } from "./lesson-actions";
 import { LessonProgressAmounts } from "./lesson-progress-amounts";
 import { LessonProgressDots } from "./lesson-progress-dots";
-import { lessonHasSessionAtom, lessonPhaseAtom } from "./lesson-selectors";
+import { lessonHasSessionAtom, lessonPhaseAtom, lessonRequestAtom } from "./lesson-selectors";
 import { useLessonClose } from "./use-lesson-close";
 
 export function LessonHeader() {
@@ -15,6 +15,7 @@ export function LessonHeader() {
   const { _ } = useLingui();
   const isMotionOn = useMotionSetting();
   const phase = useAtomValue(lessonPhaseAtom);
+  const isIntro = !!useAtomValue(lessonRequestAtom)?.introPass;
   // INVARIANT: Session remains through finished; do not gate progress on studying only.
   const hasSession = useAtomValue(lessonHasSessionAtom);
   const requestTermination = useSetAtom(requestLessonTerminationAtom);
@@ -44,7 +45,7 @@ export function LessonHeader() {
             transition={isMotionOn ? { duration: 0.25 } : { duration: 0 }}
             key="title"
           >
-            <Dialog.Title>{_(msg`lesson.init.title`)}</Dialog.Title>
+            <Dialog.Title>{isIntro ? _(msg`lesson.intro.title`) : _(msg`lesson.init.title`)}</Dialog.Title>
           </motion.div>
         )}
       </AnimatePresence>

@@ -1,6 +1,6 @@
 import { ERROR_MESSAGES, formatAppError } from "@koloda/app";
 import { ColorSchemePicker, LanguagePicker, SYNC_JOIN_MUTATION_KEY, SyncFirstRunJoin } from "@koloda/settings-react";
-import { langAtom, queryKeys, schemeAtom, syncQueriesAtom } from "@koloda/core-react";
+import { langAtom, onboardingAtom, queryKeys, schemeAtom, syncQueriesAtom } from "@koloda/core-react";
 import {
   Button,
   ChevronRightIcon,
@@ -16,7 +16,7 @@ import { useLingui } from "@lingui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useId, useState } from "react";
 import { appSetupMutationOptions } from "../app/queries";
 
@@ -30,6 +30,7 @@ export function Setup() {
   const language = useAtomValue(langAtom);
   const scheme = useAtomValue(schemeAtom);
   const sync = useAtomValue(syncQueriesAtom);
+  const setOnboarding = useSetAtom(onboardingAtom);
   const [isJoining, setIsJoining] = useState(false);
   const [hasJoined, setHasJoined] = useState(false);
   const setupError = isError && error ? formatAppError(error, _, ERROR_MESSAGES.unknown) : null;
@@ -41,7 +42,16 @@ export function Setup() {
 
   const handleClick = () => {
     if (isPending) return;
-    mutate({ language, scheme, t: _ }, { onSuccess: openApp });
+    mutate(
+      { language, scheme, t: _ },
+      {
+        onSuccess: () => {
+          // INVARIANT: only Start fresh offers onboarding; a device that joins a space is never onboarded.
+          setOnboarding({ intro: "offered" });
+          openApp();
+        },
+      },
+    );
   };
 
   return (

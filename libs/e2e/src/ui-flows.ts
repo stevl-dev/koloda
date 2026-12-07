@@ -45,6 +45,14 @@ export async function applyPageDefaults(page: Page, when: "before-load" | "after
   }
 }
 
+/** After a first setup that started fresh, the intro opens by itself (ONBOARDING.md); skip it. */
+export async function skipLessonIntro(page: Page) {
+  const skip = page.locator("[data-lesson-intro-skip]");
+  await expect(skip).toBeVisible();
+  await skip.click();
+  await expect(skip).toBeHidden();
+}
+
 /** Pick Русский on the first-setup screen while it is still in English. */
 export async function pickRussianAtSetup(page: Page) {
   await page.getByRole("button", { name: /Language$/ }).click();
@@ -57,6 +65,7 @@ export async function pickRussianAtSetup(page: Page) {
  */
 export async function expectRussianDarkSetupKept(page: Page, starterTemplateTitle: string) {
   await expect(page).toHaveURL(/\/dashboard$/);
+  await skipLessonIntro(page);
   await expect(page.locator("html")).toHaveClass(/dark/);
 
   await openSection(page, "Настройки");

@@ -1,7 +1,7 @@
 # Onboarding
 
 Status: ready
-Guides: docs/specs/LESSONS.md, docs/specs/INTERFACE-SETTINGS.md, docs/decisions/STORAGE-BUCKETS.md, agents/DECISIONS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/HOST-COMMANDS.md, crates/koloda-host/README.md, agents/RUST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/MARKDOWN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/VERIFY.md, agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md
+Guides: docs/specs/ONBOARDING.md, docs/specs/LESSONS.md, agents/INDEX.md, docs/specs/INTERFACE-SETTINGS.md, docs/decisions/STORAGE-BUCKETS.md, agents/DECISIONS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/HOST-COMMANDS.md, crates/koloda-host/README.md, agents/RUST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/MARKDOWN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/VERIFY.md, agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md
 Flow: local
 
 ## Intent
@@ -193,14 +193,15 @@ It needs a session fed from memory instead of `Queries`, an uploader that discar
   Commit: Show the intro's cards again when each comes due
   Depends on: 1
 
-- [ ] 3. Open the intro by itself on a device set up from scratch
+- [x] 3. Open the intro by itself on a device set up from scratch
   Goal: Record a device-local onboarding state and open the intro dialog by itself while it is offered.
   Keep the state in `libs/core-react`, in a `localStorage` key of its own, so `libs/srs-react` and
   `libs/app-react` can both read it.
   First setup from scratch writes "offered", on the web (`apps/web/src/components/web-setup.tsx`) and the desktop.
   Joining a sync space writes nothing, and a device with no state gets no onboarding.
-  While the state is "offered", the app shell (`libs/app-react`) opens the intro dialog once the app is ready,
-  on whatever route it starts on, including the Dashboard right after setup.
+  While the state is "offered", the Dashboard (`libs/app-react/src/lib/routes/_.dashboard.tsx`) opens the intro
+  dialog whenever it opens, which is right after setup and at each app start.
+  The lesson dialog is mounted only there, so the Dashboard is the one place the intro can open.
   Replace item 1's stand-in with the invitation screen.
   Its copy: "New to spaced repetition? Learn how it works in 5 cards, about a minute."
   Start begins the first pass; Skip, Escape, and the close control write "skipped" and close.

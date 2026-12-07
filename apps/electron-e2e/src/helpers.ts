@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import type { ElectronApplication, Page } from "@playwright/test";
-import { applyPageDefaults } from "@koloda/e2e";
+import { applyPageDefaults, skipLessonIntro } from "@koloda/e2e";
 import { launchApp } from "./fixtures";
 
 export async function setupPageDefaults(page: Page) {
@@ -15,6 +15,7 @@ export async function setupApp(page: Page) {
   await startButton.click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
+  await skipLessonIntro(page);
   await expect(page.getByText("Learned today", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Templates", exact: true })).toBeVisible();
 }

@@ -611,6 +611,14 @@ msgstr "Time passes, and each card comes back on the day it is due. Notice the l
 msgid "lesson.intro.later.title"
 msgstr "Later…"
 
+#: ../../libs/srs-react/src/lib/lessons/lesson-footer.tsx
+msgid "lesson.intro.skip"
+msgstr "Skip"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-header.tsx
+msgid "lesson.intro.title"
+msgstr "How studying works"
+
 #: ../../libs/srs-react/src/lib/lessons/lesson-progress-dots.tsx
 msgid "lesson.progress.label {position} {total}"
 msgstr "Progress: card № {position} of {total} total"

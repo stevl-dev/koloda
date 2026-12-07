@@ -21,7 +21,7 @@
 | `conversation_attachments`, `conversation_attachment_bytes` (images attached in the assistant) | Device-local |
 | AI API keys and header values (OS keyring; on Android, Keystore-encrypted app preferences) | Device-local |
 | `window-state.json`, `ui-prefs.json` (desktop main process) | Device-local |
-| `localStorage`: `koloda-ui-prefs`, `lang`, `nav-collapsed`, `activeConversationId`, `koloda:global-ai-profile-state` | Device-local |
+| `localStorage`: `koloda-ui-prefs`, `lang`, `nav-collapsed`, `activeConversationId`, `koloda:global-ai-profile-state`, `koloda-onboarding` | Device-local |
 | Desktop `localStorage`: `zoom-level` | Device-local |
 | Mobile `preferences.json` (`apps/mobile`, app documents): `koloda:global-ai-profile-state`, `koloda:image-policy` | Device-local |
 | `_migrations` | Device-local |

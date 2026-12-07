@@ -611,6 +611,14 @@ msgstr "Проходит время, и каждая карточка возвр
 msgid "lesson.intro.later.title"
 msgstr "Позже…"
 
+#: ../../libs/srs-react/src/lib/lessons/lesson-footer.tsx
+msgid "lesson.intro.skip"
+msgstr "Пропустить"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-header.tsx
+msgid "lesson.intro.title"
+msgstr "Как устроено изучение"
+
 #: ../../libs/srs-react/src/lib/lessons/lesson-progress-dots.tsx
 msgid "lesson.progress.label {position} {total}"
 msgstr "Прогресс: карточка № {position}, всего {total}"

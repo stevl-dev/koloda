@@ -51,7 +51,13 @@ export function LessonFooter() {
     <LessonFooterLayout>
       <AnimatePresence mode="wait">
         {isSetupPhase && (
-          <Fade key="submit">
+          <Fade key="submit" className="flex gap-2">
+            {request?.introPass && (
+              // WHY: the e2e setup flows skip the intro by this data hook, not by copy.
+              <Button variants={{ style: "ghost" }} onClick={() => closeLesson()} data-lesson-intro-skip>
+                {_(msg`lesson.intro.skip`)}
+              </Button>
+            )}
             <Button
               variants={{ style: "primary" }}
               type="submit"

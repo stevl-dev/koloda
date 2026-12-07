@@ -56,6 +56,7 @@ read those, and stay out of the rest.
 | Card images (insert, formats, where they show) | `docs/specs/MEDIA.md` |
 | Decks (create, edit algorithm/template, delete) | `docs/specs/DECKS.md` |
 | Lessons (overview, today's progress, session, amounts, grading, learn-ahead) | `docs/specs/LESSONS.md` |
+| Onboarding (the intro lesson, its invitation, the device's onboarding state) | `docs/specs/ONBOARDING.md` |
 | Statistics (page, filters, charts, the statistics read on both hosts) | `docs/specs/STATISTICS.md` |
 | Templates (fields, layout, locking) | `docs/specs/TEMPLATES.md` |
 | Algorithms / presets | `docs/specs/ALGORITHMS.md` |

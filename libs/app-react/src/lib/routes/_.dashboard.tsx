@@ -1,4 +1,4 @@
-import { LearnedToday, Lessons } from "@koloda/srs-react";
+import { LearnedToday, Lessons, useLessonIntroOnboarding } from "@koloda/srs-react";
 import { Layout, useRouteFocus } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
 import { createFileRoute } from "@tanstack/react-router";
@@ -17,6 +17,7 @@ export const Route = createFileRoute("/_/dashboard")({
 
 function DashboardRoute() {
   const ref = useRouteFocus();
+  useLessonIntroOnboarding();
 
   return (
     <>
