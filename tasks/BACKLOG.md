@@ -104,3 +104,13 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`
   Why: Anki users read young and mature retention apart, and one fixed 21-day line does not suit every deck.
   Brief: `tasks/backlog/statistics-maturity-retention.md`
+
+- `chatgpt-plan-sign-in`: Let an OpenAI profile on desktop sign in with the user's ChatGPT plan, alongside the API key.
+  Area: `libs/ai`, `libs/ai-react`, `libs/settings-react`, `apps/electron`, `crates/koloda`
+  Why: Users who already pay for ChatGPT could use the assistant without paying for the API too.
+  Brief: `tasks/backlog/chatgpt-plan-sign-in.md`
+
+- `grok-build-provider`: Add a desktop provider that runs the user's `grok` CLI over ACP, on their Grok plan.
+  Area: `libs/ai`, `libs/ai-react`, `libs/settings-react`, `apps/electron`
+  Why: Users who already pay for SuperGrok or X Premium could use the assistant without an xAI API key.
+  Brief: `tasks/backlog/grok-build-provider.md`

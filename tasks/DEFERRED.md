@@ -105,6 +105,20 @@ Entries are grouped under one heading per package directory.
   Deferred because: the human runs every device check once the planned mobile features have shipped
   (`tasks/archive/mobile-lesson-parity.md`, question 4).
 
+## libs/ai
+
+- Handoff: let an Anthropic profile sign in with the user's Claude subscription, alongside the Console API key.
+  Evidence: at `4c1ebffb`, `libs/ai/src/lib/providers/anthropic.ts` takes only an API key, and
+  `tasks/archive/anthropic-provider.md` (§Scope, Out) leaves subscription sign-in out.
+  Checked on 2026-12-08: Anthropic's Agent SDK overview says "Unless previously approved, Anthropic does not allow
+  third party developers to offer claude.ai login or rate limits for their products, including agents built on the
+  Claude Agent SDK", and the Claude Code legal and compliance page tells Agent SDK developers to use API keys.
+  OpenCode 2.2.3 ships a subscription route that runs the user's own `claude` program through the Agent SDK,
+  but no approval from Anthropic was found for it.
+  Kind: handoff
+  Source: `tasks/archive/anthropic-provider.md`
+  Deferred because: Anthropic's terms forbid it until Anthropic approves it for Koloda in writing.
+
 ## libs/app-react
 
 - Handoff: add a permanent entry for replaying the intro lesson.
