@@ -1,11 +1,12 @@
 use koloda::app::db::Database;
 use koloda::domain::attachments::AddAttachmentData;
 use koloda::domain::cards::DeleteCardData;
-use koloda::repo::attachments::{add_attachment, get_attachment, get_attachment_bytes};
+use koloda::repo::attachments::{add_attachment, attachment_file_path, get_attachment, get_attachment_bytes};
 use koloda::repo::cards::delete_card;
 use koloda::repo::sync::attachments::{
-    defer_for_room, defer_transfer, due_transfers, finish_transfer, next_transfer_due, queue_missing_uploads,
-    release_deferred_uploads, release_waiting_fetches, store_fetched, upload_chunk, upload_source, Direction, Fetches,
+    defer_for_room, defer_transfer, drop_fetch, due_transfers, fetch_kind, fetched_len, finish_transfer,
+    next_transfer_due, queue_missing_uploads, record_fetch_kind, release_deferred_uploads, release_waiting_fetches,
+    store_fetched, store_fetched_file, store_fetched_run, upload_chunk, upload_source, Direction, FetchKind, Fetches,
     Transfer, UploadSource,
 };
 use koloda::repo::sync::outbox::{push_batch, settle_push};
@@ -233,6 +234,78 @@ fn fetched_bytes_are_stored_only_when_they_match_their_id() {
     assert!(!is_bad_stored, "bytes of another image are refused");
     assert_eq!(get_attachment(&db, &bad_id).unwrap(), None);
     assert_eq!(due_now(&db), Vec::new(), "both fetches are done");
+}
+
+fn ogg(seed: u8) -> Vec<u8> {
+    let mut bytes = b"OggS\x00\x02\x00\x00".to_vec();
+    bytes.extend([seed; 40]);
+    bytes
+}
+
+#[test]
+fn a_fetched_file_is_stored_by_runs_only_when_it_hashes_to_its_id() {
+    let db = test_db();
+    let fixture = enrolled_deck(&db);
+    let (good, bad) = (ogg(1), ogg(2));
+    let (good_id, bad_id) = (hex(&good), hex(&bad));
+    pull_card(&db, &fixture, CARD, &[&good_id, &bad_id]);
+    let kind = FetchKind {
+        mime: "audio/ogg".to_string(),
+        size: good.len() as u64,
+    };
+    assert_eq!(fetch_kind(&db, &good_id).unwrap(), None);
+    record_fetch_kind(&db, &good_id, &kind).unwrap();
+    assert_eq!(fetch_kind(&db, &good_id).unwrap(), Some(kind));
+
+    store_fetched_run(&db, &good_id, 0, &good[..20]).unwrap();
+    store_fetched_run(&db, &good_id, 10, &good[10..30]).unwrap();
+    assert_eq!(
+        fetched_len(&db, &good_id).unwrap(),
+        30,
+        "a run again at an earlier offset replaces what follows"
+    );
+    store_fetched_run(&db, &good_id, 30, &good[30..]).unwrap();
+    store_fetched_run(&db, &bad_id, 0, &ogg(3)).unwrap();
+
+    assert!(store_fetched_file(&db, &good_id, None, None).unwrap());
+    assert!(
+        !store_fetched_file(&db, &bad_id, None, None).unwrap(),
+        "bytes of another file are refused"
+    );
+
+    let path = attachment_file_path(&db, &good_id)
+        .unwrap()
+        .expect("the file is stored");
+    assert_eq!(std::fs::read(path).unwrap(), good);
+    assert_eq!(
+        get_attachment(&db, &good_id).unwrap().map(|row| row.mime),
+        Some("audio/ogg".to_string())
+    );
+    assert_eq!(get_attachment(&db, &bad_id).unwrap(), None);
+    assert_eq!(
+        (fetched_len(&db, &good_id).unwrap(), fetched_len(&db, &bad_id).unwrap()),
+        (0, 0)
+    );
+    assert_eq!(due_now(&db), Vec::new(), "both fetches are done");
+}
+
+#[test]
+fn a_dropped_fetch_removes_its_download() {
+    let db = test_db();
+    let fixture = enrolled_deck(&db);
+    let audio = ogg(4);
+    let id = hex(&audio);
+    pull_card(&db, &fixture, CARD, &[&id]);
+    store_fetched_run(&db, &id, 0, &audio[..10]).unwrap();
+
+    drop_fetch(&db, &fetch_of(&id)).unwrap();
+
+    assert_eq!(fetched_len(&db, &id).unwrap(), 0);
+    assert_eq!(due_now(&db), Vec::new());
+}
+
+fn hex(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
 }
 
 fn fetch_of(id: &str) -> Transfer {

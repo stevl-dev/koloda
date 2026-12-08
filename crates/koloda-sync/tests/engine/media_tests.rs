@@ -1,8 +1,9 @@
 //! Audio and video transfers over the media routes (`crates/koloda-sync-proto/PROTOCOL.md` §Media routes).
 
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use koloda::repo::attachments::get_attachment_bytes;
+use koloda::repo::attachments::{attachment_file_path, get_attachment_bytes};
 use koloda_sync::runner::Budget;
 use koloda_sync::transport::Method;
 use koloda_sync_proto::transport::{ErrorCode, MediaInfo, MAX_MEDIA_CHUNK_BYTES};
@@ -27,6 +28,34 @@ impl Device {
                 offset.parse().expect("the offset is a number")
             })
             .collect()
+    }
+
+    /// The offsets of the runs the device asked for, in order.
+    fn run_offsets(&self) -> Vec<u64> {
+        self.transport
+            .sent()
+            .iter()
+            .filter(|request| request.method == Method::Get && request.url.contains("/bytes?"))
+            .map(|request| {
+                let (_, query) = request.url.split_once("offset=").expect("a run names its offset");
+                let (offset, _) = query.split_once('&').expect("a run names its length");
+                offset.parse().expect("the offset is a number")
+            })
+            .collect()
+    }
+
+    fn requests_to(&self, method: Method, pattern: &str) -> usize {
+        self.transport
+            .sent()
+            .iter()
+            .filter(|request| request.method == method && request.url.contains(pattern))
+            .count()
+    }
+
+    fn file(&self, id: &str) -> Option<Vec<u8>> {
+        attachment_file_path(&self.db, id)
+            .expect("the file path reads")
+            .map(|path| std::fs::read(path).expect("the file reads"))
     }
 }
 
@@ -189,4 +218,158 @@ fn an_upload_the_server_removed_starts_again() {
         stored(&space, &video).expect("the server stores the video").1,
         file_bytes(a, &video)
     );
+}
+
+#[test]
+fn a_video_arrives_in_runs_on_another_device() {
+    let space = Space::new();
+    let a = &space.device;
+    let video = video_card(a, 6);
+    a.engine.sync_now().expect("A syncs");
+    let b = space.server.join(a);
+
+    b.engine.sync_now().expect("B syncs");
+
+    assert_eq!(b.file(&video), Some(file_bytes(a, &video)));
+    assert_eq!(b.run_offsets(), vec![0, MAX_MEDIA_CHUNK_BYTES as u64]);
+    assert_eq!(b.queued(), (0, 0));
+    assert_eq!(get_attachment_bytes(&b.db, &video).expect("bytes read"), None);
+}
+
+#[test]
+fn a_download_a_spent_tick_cut_short_resumes_from_the_bytes_the_device_holds() {
+    let space = Space::new();
+    let a = &space.device;
+    let video = video_card(a, 7);
+    a.engine.sync_now().expect("A syncs");
+    let b = space.server.join(a);
+
+    let first = b
+        .engine
+        .tick(Budget {
+            wall: Duration::from_secs(60),
+            body_bytes: 1024 * 1024,
+        })
+        .expect("the tick runs");
+    assert!(!first.is_done);
+    assert_eq!(b.file(&video), None);
+    assert_eq!(b.queued(), (0, 1));
+    let second = b
+        .engine
+        .tick(Budget {
+            wall: Duration::from_secs(60),
+            body_bytes: usize::MAX,
+        })
+        .expect("the tick runs");
+
+    assert!(second.is_done);
+    assert_eq!(b.file(&video), Some(file_bytes(a, &video)));
+    assert_eq!(
+        b.run_offsets(),
+        vec![0, MAX_MEDIA_CHUNK_BYTES as u64],
+        "the first run comes once"
+    );
+    assert_eq!(
+        b.requests_to(Method::Get, "/attachments/"),
+        1,
+        "a fetch that knows its kind skips the image route"
+    );
+}
+
+#[test]
+fn a_download_that_does_not_hash_to_its_id_is_discarded() {
+    let space = Space::new();
+    let a = &space.device;
+    let video = video_card(a, 8);
+    a.engine.sync_now().expect("A syncs");
+    let b = space.server.join(a);
+    b.engine
+        .tick(Budget {
+            wall: Duration::from_secs(60),
+            body_bytes: 1024 * 1024,
+        })
+        .expect("the tick runs");
+    let partial = b.db.media_dir().join(format!(".{video}.part"));
+    let mut bytes = std::fs::read(&partial).expect("the download under way reads");
+    bytes[100] ^= 0xff;
+    std::fs::write(&partial, bytes).expect("the download is damaged");
+
+    b.engine.sync_now().expect("B syncs");
+
+    assert_eq!(b.file(&video), None);
+    assert_eq!(b.queued(), (0, 0), "the fetch drops");
+    assert!(!partial.exists(), "the damaged download is removed");
+}
+
+#[test]
+fn a_server_without_the_media_routes_keeps_the_video_waiting_and_the_image_arrives() {
+    let space = Space::new();
+    let a = &space.device;
+    let library = a.library();
+    let video = a.add_video(9, 2_000);
+    let image = a.add_image(9, 2_000);
+    a.add_card(&library.deck, &library.template, &links(&[&video, &image]));
+    a.engine.sync_now().expect("A syncs");
+    let b = space.server.join(a);
+    // WHY: a server from before the media routes answers a route it lacks with `not_found`.
+    b.transport
+        .fault_when(Method::Get, MEDIA, Fault::Reply(error_reply(404, ErrorCode::NotFound)));
+
+    b.engine.sync_now().expect("B syncs");
+
+    assert!(get_attachment_bytes(&b.db, &image).expect("bytes read").is_some());
+    assert_eq!(b.queued(), (0, 1), "the video waits for its retry");
+    assert_eq!(b.run_offsets(), Vec::<u64>::new());
+    b.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
+    b.engine.sync_now().expect("B syncs after the backoff");
+    assert_eq!(b.file(&video), Some(file_bytes(a, &video)));
+}
+
+#[test]
+fn a_video_the_server_fails_on_waits_and_the_image_arrives_that_cycle() {
+    let space = Space::new();
+    let a = &space.device;
+    let library = a.library();
+    let video = video_card(a, 10);
+    let image = a.add_image(10, 2_000);
+    a.add_card(&library.deck, &library.template, &links(&[&image]));
+    a.engine.sync_now().expect("A syncs");
+    let b = space.server.join(a);
+    b.transport.fault_when(
+        Method::Get,
+        "/bytes?",
+        Fault::Reply(error_reply(500, ErrorCode::Internal)),
+    );
+
+    b.engine.sync_now().expect("B's cycle goes on past the video");
+
+    assert!(get_attachment_bytes(&b.db, &image).expect("bytes read").is_some());
+    assert_eq!(b.file(&video), None);
+    assert_eq!(b.queued(), (0, 1));
+}
+
+#[test]
+fn a_download_waits_while_the_disk_has_no_room_for_it() {
+    let space = Space::new();
+    let a = &space.device;
+    let library = a.library();
+    let video = video_card(a, 11);
+    let image = a.add_image(11, 2_000);
+    a.add_card(&library.deck, &library.template, &links(&[&image]));
+    a.engine.sync_now().expect("A syncs");
+    let b = space.server.join(a);
+    b.disk.0.store(64 * 1024 * 1024, Ordering::SeqCst);
+
+    b.engine.sync_now().expect("B syncs");
+
+    assert_eq!(b.run_offsets(), Vec::<u64>::new(), "no run is asked for");
+    assert!(
+        get_attachment_bytes(&b.db, &image).expect("bytes read").is_some(),
+        "an image still arrives"
+    );
+    assert_eq!(b.queued(), (0, 1));
+    b.disk.0.store(u64::MAX, Ordering::SeqCst);
+    b.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
+    b.engine.sync_now().expect("B syncs once there is room");
+    assert_eq!(b.file(&video), Some(file_bytes(a, &video)));
 }

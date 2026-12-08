@@ -14,8 +14,8 @@ use sha2::{Digest, Sha256};
 
 use crate::app::error::AppError;
 
-// INVARIANT: a stored file is named by its hex id alone; a file being written is `.<uuid>.part` beside them, which no
-// id can be.
+// INVARIANT: a stored file is named by its hex id alone; a file being written is `.<uuid>.part` beside them, and a
+// download under way is `.<id>.part`, which no id can be.
 const PART_SUFFIX: &str = ".part";
 const HEAD_BYTES: u64 = 4096;
 
@@ -123,6 +123,54 @@ fn stage(dir: &Path, write: impl FnOnce(&mut File, &mut Sha256) -> io::Result<u6
     file.sync_all()?;
     staged.id = format!("{:x}", hasher.finalize());
     Ok(staged)
+}
+
+/// How many bytes of a download under way its file holds; 0 when none is under way.
+pub(crate) fn download_len(dir: &Path, id: &str) -> Result<u64, AppError> {
+    match fs::metadata(download_path(dir, id)) {
+        Ok(metadata) => Ok(metadata.len()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(0),
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Writes a run of a download at `offset`, dropping whatever the file held past it, and syncs it.
+pub(crate) fn write_download(dir: &Path, id: &str, offset: u64, bytes: &[u8]) -> Result<(), AppError> {
+    fs::create_dir_all(dir)?;
+    let mut file = File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(download_path(dir, id))?;
+    file.set_len(offset)?;
+    file.seek(SeekFrom::Start(offset))?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    Ok(())
+}
+
+/// The finished download as staged bytes, hashed from its file; dropping them removes the file.
+pub(crate) fn stage_download(dir: &Path, id: &str) -> Result<Option<Staged>, AppError> {
+    let path = download_path(dir, id);
+    let mut hasher = Sha256::new();
+    let size = match File::open(&path) {
+        Ok(mut file) => io::copy(&mut file, &mut hasher)?,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error.into()),
+    };
+    Ok(Some(Staged {
+        path,
+        id: format!("{:x}", hasher.finalize()),
+        size,
+    }))
+}
+
+pub(crate) fn remove_download(dir: &Path, id: &str) -> Result<(), AppError> {
+    remove_if_present(&download_path(dir, id))
+}
+
+fn download_path(dir: &Path, id: &str) -> PathBuf {
+    dir.join(format!(".{id}{PART_SUFFIX}"))
 }
 
 /// Names staged bytes by their id. Equal bytes have one id, so a file already there is replaced by the same bytes,

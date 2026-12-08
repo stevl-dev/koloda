@@ -1842,6 +1842,21 @@ tries again.
 A stored upload releases every fetch that waits, on every device in the space (§Events).
 Each runs at once with its backoff reset, as a first attempt, and one whose image is still missing waits again.
 
+A fetch does not know its attachment's kind until a server tells it.
+It asks the image `GET` first; a `not_found` there may be audio or video, so it asks `GET …/media/{id}` next.
+That `not_found` means the file is not uploaded yet, or the server is from before the media routes; the fetch waits
+either way.
+Once the media route names audio or video, the device records its mime and size on the queued fetch and skips the
+image `GET` from then on.
+It downloads the file by runs of up to 8 MiB into a download file in the media folder, and resumes from that file's
+length in a later cycle.
+Each run counts toward the tick's body budget and a metered network's allowance, and a download stops between runs as
+an upload stops between chunks.
+A download waits instead of starting when the volume lacks room for the rest of the file and a 64 MiB margin.
+At the end the device checks the hash and validates the file as a local add would; a file that fails either is
+removed, and the fetch drops.
+A `5xx`, or a `4xx` that is not a sync reply, makes the fetch wait out its backoff, so one video holds back no image.
+
 After a server restore, the backup may hold a card whose image was uploaded after the backup was taken.
 No device re-pushes that card, so no push reports the bytes missing.
 A device that applied a restore therefore lists, once, the ids that live cards link and the space holds no bytes for,

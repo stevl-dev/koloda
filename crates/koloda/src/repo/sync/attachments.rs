@@ -1,15 +1,19 @@
-//! Attachment transfers: uploads the server asked for in push outcomes, and fetches of images that remote cards link
-//! (`crates/koloda-sync-proto/PROTOCOL.md` §Attachments).
+//! Attachment transfers: uploads the server asked for in push outcomes, and fetches of attachments that remote cards
+//! link (`crates/koloda-sync-proto/PROTOCOL.md` §Attachments). Audio and video move through files in the media folder.
 //!
 //! The queue pins nothing: the startup sweep still removes an attachment no card links, and its upload then drops.
+
+use std::num::NonZeroU32;
 
 use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 
 use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
-use crate::domain::attachments::{attachment_kind, AddAttachmentData, Attachment, AttachmentKind};
-use crate::repo::attachment_bytes;
+use crate::domain::attachments::{
+    attachment_kind, card_media_size_error, sniff_card_media_mime, AddAttachmentData, Attachment, AttachmentKind,
+};
+use crate::repo::attachment_bytes::{self, Staged};
 use crate::repo::attachments::{insert_attachment, select_attachment, AttachmentBytes};
 
 use super::protocol_error;
@@ -247,6 +251,110 @@ pub fn store_fetched(db: &Database, id: &str, data: &AddAttachmentData) -> Resul
             finish(tx, id, Direction::Fetch)?;
             Ok(mime.is_some())
         })
+    })
+}
+
+/// The mime and size the media route reported for a queued fetch, once a fetch asked it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FetchKind {
+    pub mime: String,
+    pub size: u64,
+}
+
+/// What a queued fetch learned of its attachment, or `None` before the media route answered for it.
+pub fn fetch_kind(db: &Database, id: &str) -> Result<Option<FetchKind>, AppError> {
+    throw_known_error(error_codes::DB_GET, || {
+        db.with_conn(|conn| {
+            let kind = conn
+                .query_row(
+                    "SELECT mime, size FROM sync_attachment_queue WHERE id = ?1 AND direction = 'fetch'",
+                    params![id],
+                    |row| Ok((row.get::<_, Option<String>>(0)?, row.get::<_, Option<i64>>(1)?)),
+                )
+                .optional()?;
+            Ok(match kind {
+                Some((Some(mime), Some(size))) => Some(FetchKind {
+                    mime,
+                    size: u64::try_from(size).map_err(protocol_error)?,
+                }),
+                _ => None,
+            })
+        })
+    })
+}
+
+/// Records the mime and size the media route reported for a queued fetch.
+pub fn record_fetch_kind(db: &Database, id: &str, kind: &FetchKind) -> Result<(), AppError> {
+    throw_known_error(error_codes::DB_UPDATE, || {
+        db.with_conn(|conn| {
+            conn.execute(
+                "UPDATE sync_attachment_queue SET mime = ?2, size = ?3 WHERE id = ?1 AND direction = 'fetch'",
+                params![id, kind.mime, i64::try_from(kind.size).map_err(protocol_error)?],
+            )?;
+            Ok(())
+        })
+    })
+}
+
+/// How many bytes of an audio or video download this device holds, from the start.
+pub fn fetched_len(db: &Database, id: &str) -> Result<u64, AppError> {
+    throw_known_error(error_codes::DB_GET, || {
+        attachment_bytes::download_len(db.media_dir(), id)
+    })
+}
+
+/// Writes a run of an audio or video download at `offset`.
+pub fn store_fetched_run(db: &Database, id: &str, offset: u64, bytes: &[u8]) -> Result<(), AppError> {
+    throw_known_error(error_codes::DB_ADD, || {
+        attachment_bytes::write_download(db.media_dir(), id, offset, bytes)
+    })
+}
+
+/// Stores a finished audio or video download and drops the fetch. A file that does not hash to `id`, or that a local
+/// add would refuse, is removed and not stored; the fetch drops all the same and the call returns `false`.
+pub fn store_fetched_file(
+    db: &Database,
+    id: &str,
+    width: Option<NonZeroU32>,
+    height: Option<NonZeroU32>,
+) -> Result<bool, AppError> {
+    throw_known_error(error_codes::DB_ADD, || {
+        let staged = attachment_bytes::stage_download(db.media_dir(), id)?;
+        let mime = match &staged {
+            Some(staged) if staged.id == id => validate_staged(staged)?,
+            _ => None,
+        };
+        db.with_transaction(|tx| {
+            if let (Some(staged), Some(mime)) = (&staged, mime) {
+                insert_attachment(
+                    tx,
+                    db.media_dir(),
+                    id,
+                    mime,
+                    AttachmentBytes::Staged(staged),
+                    width,
+                    height,
+                )?;
+            }
+            finish(tx, id, Direction::Fetch)?;
+            Ok(mime.is_some())
+        })
+    })
+}
+
+/// The mime of staged audio or video that passes a local add's checks.
+fn validate_staged(staged: &Staged) -> Result<Option<&'static str>, AppError> {
+    let mime = sniff_card_media_mime(&staged.head()?);
+    Ok(mime.filter(|mime| {
+        attachment_kind(mime) != AttachmentKind::Image && card_media_size_error(mime, staged.size).is_none()
+    }))
+}
+
+/// Drops a queued fetch and the download it started.
+pub fn drop_fetch(db: &Database, transfer: &Transfer) -> Result<(), AppError> {
+    throw_known_error(error_codes::DB_DELETE, || {
+        attachment_bytes::remove_download(db.media_dir(), &transfer.id)?;
+        db.with_conn(|conn| finish(conn, &transfer.id, transfer.direction))
     })
 }
 

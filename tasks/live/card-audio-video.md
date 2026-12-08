@@ -286,16 +286,17 @@ Out:
   Commit: Upload card audio and video in chunks
   Depends on: 3, 4
 
-- [ ] 6. Download card audio and video in chunks
+- [x] 6. Download card audio and video in chunks
   Goal: a queued fetch learns its kind from the media route and downloads audio and video in chunks.
-  A fetch asks `GET …/media/{id}` first.
-  Its `not_found` cannot tell an older server from a file not uploaded yet, so the fetch then tries the image `GET`,
-  as today; an image arrives there from either server, and a second `not_found` waits as today.
+  A fetch of unknown kind asks the image `GET` first, as today, so an image costs one request on either server.
+  Its `not_found` may be audio or video, so the fetch then asks `GET …/media/{id}`; a `not_found` there waits as
+  today, since it cannot tell an older server from a file not uploaded yet.
+  A fetch whose kind is known to be audio or video skips the image `GET`.
   The queue row records the mime and size once known: a migration adds nullable `mime` and `size` columns to
   `sync_attachment_queue` (`crates/koloda/src/migrations/`, per `agents/DB.md`), so item 7's policy and the status
   can tell kinds apart.
   An image downloads in one request, as today.
-  Audio and video download by ranges into `<id>.part` in the file store and resume from its length.
+  Audio and video download by ranges into `.<id>.part` in the file store and resume from its length.
   At the end the device checks the hash and validates the file as a local add would (item 1),
   then stores it through item 4's file path.
   A file that fails either check is discarded and its fetch drops, as today.

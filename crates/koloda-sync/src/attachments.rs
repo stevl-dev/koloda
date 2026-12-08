@@ -6,11 +6,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use koloda::app::utility::get_current_timestamp;
-use koloda::domain::attachments::AddAttachmentData;
-use koloda::domain::attachments::Attachment;
+use koloda::domain::attachments::{attachment_kind, AddAttachmentData, Attachment, AttachmentKind};
 use koloda::repo::sync::attachments::{
-    defer_for_room, defer_transfer, due_transfers, finish_attachment_check, finish_transfer, next_transfer_due,
-    queue_missing_uploads, release_waiting_fetches, store_fetched, upload_chunk, upload_source, Direction, Fetches,
+    defer_for_room, defer_transfer, drop_fetch, due_transfers, fetch_kind, fetched_len, finish_attachment_check,
+    finish_transfer, next_transfer_due, queue_missing_uploads, record_fetch_kind, release_waiting_fetches,
+    store_fetched, store_fetched_file, store_fetched_run, upload_chunk, upload_source, Direction, FetchKind, Fetches,
     Transfer, UploadSource,
 };
 use koloda::repo::sync::sync_state;
@@ -28,6 +28,8 @@ use crate::transport::Method;
 const DUE_BATCH: usize = 16;
 // WHY: transfers share the cycle with row sync; past this a cycle ends and the runner starts the next one at once.
 const CYCLE_BYTES: usize = 64 * 1024 * 1024;
+// WHY: a download that would leave less than this free waits, so a video never fills the volume the database is on.
+const DOWNLOAD_MARGIN_BYTES: u64 = 64 * 1024 * 1024;
 
 impl Shared {
     /// After a restore, asks the server once which linked images it lacks and queues an upload of each one this file
@@ -117,7 +119,7 @@ impl Shared {
                 };
                 moved += match transfer.direction {
                     Direction::Upload => self.upload(session, transfer, left).await?,
-                    Direction::Fetch => self.fetch(session, transfer, fetched).await?,
+                    Direction::Fetch => self.fetch(session, transfer, fetched, left).await?,
                 };
             }
         }
@@ -326,13 +328,68 @@ impl Shared {
         self.spend_bulk(u64::try_from(bytes).map_err(local_error)?)
     }
 
-    /// Fetches one image and returns the bytes it moved. Until a device uploads it, the fetch waits and tries again.
+    /// Fetches one attachment, or as much of an audio or video file as `left` allows, and returns the bytes it moved.
+    /// Until a device uploads it, the fetch waits and tries again.
     async fn fetch(
         self: &Arc<Self>,
         session: &Session,
         transfer: Transfer,
         fetched: &mut Vec<String>,
+        left: Left,
     ) -> Result<usize, SyncError> {
+        let id = transfer.id.clone();
+        let known = self.blocking(move |shared| fetch_kind(&shared.db, &id)).await?;
+        let mut moved = 0;
+        if !known.as_ref().is_some_and(|kind| is_file_media(&kind.mime)) {
+            match self.fetch_image(session, &transfer, fetched).await? {
+                Image::Settled(bytes) => return Ok(bytes),
+                Image::NotFound(bytes) => moved = bytes,
+            }
+        }
+        // WHY: the image `GET` answers `not_found` for audio and video, and so does a server from before the media
+        // routes for every media route, so its `not_found` here means the fetch waits either way.
+        let answer = self
+            .cycle_client(session)
+            .call::<(), MediaInfo>(
+                Method::Get,
+                &media_path(session, &transfer.id),
+                Some(&session.token),
+                None,
+            )
+            .await;
+        let info = match answer {
+            Ok(answer) => {
+                self.spend_transfer(answer.bytes)?;
+                moved += answer.bytes;
+                answer.ok
+            }
+            Err(error) => {
+                self.settle_fetch(transfer, error).await?;
+                return Ok(moved);
+            }
+        };
+        if !is_file_media(&info.mime) {
+            // WHY: an image the image `GET` just missed was uploaded since; its upload releases this fetch.
+            self.defer(transfer).await?;
+            return Ok(moved);
+        }
+        let kind = FetchKind {
+            mime: info.mime.clone(),
+            size: info.size,
+        };
+        let id = transfer.id.clone();
+        self.blocking(move |shared| record_fetch_kind(&shared.db, &id, &kind))
+            .await?;
+        Ok(moved + self.fetch_file(session, transfer, &info, fetched, left).await?)
+    }
+
+    /// Fetches one image over the image `GET`. A `not_found` is left to the caller, which asks the media route.
+    async fn fetch_image(
+        self: &Arc<Self>,
+        session: &Session,
+        transfer: &Transfer,
+        fetched: &mut Vec<String>,
+    ) -> Result<Image, SyncError> {
         let answer = self
             .cycle_client(session)
             .call::<(), AttachmentBody>(Method::Get, &path(session, &transfer.id), Some(&session.token), None)
@@ -342,19 +399,11 @@ impl Shared {
             Err(SyncError::Server {
                 code: ErrorCode::NotFound,
                 ..
-            }) => {
-                self.defer(transfer).await?;
-                return Ok(0);
+            }) => return Ok(Image::NotFound(0)),
+            Err(error) => {
+                self.settle_fetch(transfer.clone(), error).await?;
+                return Ok(Image::Settled(0));
             }
-            Err(error) if is_refused_for_good(&error) => {
-                self.drop_refused(transfer, &error).await?;
-                return Ok(0);
-            }
-            Err(error) if is_server_fault(&error) => {
-                self.defer_faulted(transfer, &error).await?;
-                return Ok(0);
-            }
-            Err(error) => return Err(error),
         };
         self.spend_transfer(answer.bytes)?;
         let data = AddAttachmentData {
@@ -367,6 +416,81 @@ impl Shared {
             .blocking(move |shared| store_fetched(&shared.db, &id, &data))
             .await?
         {
+            fetched.push(transfer.id.clone());
+        } else {
+            self.emit(Event::Error(format!(
+                "attachment {} arrived with bytes that do not match it, so it was not stored",
+                transfer.id
+            )));
+        }
+        Ok(Image::Settled(answer.bytes))
+    }
+
+    /// Downloads an audio or video file by runs into the media folder, from the bytes this device holds, until it is
+    /// stored or `left` is spent. A download that stops early stays due, and the next cycle resumes it.
+    async fn fetch_file(
+        self: &Arc<Self>,
+        session: &Session,
+        transfer: Transfer,
+        info: &MediaInfo,
+        fetched: &mut Vec<String>,
+        left: Left,
+    ) -> Result<usize, SyncError> {
+        let id = transfer.id.clone();
+        let mut offset = self.blocking(move |shared| fetched_len(&shared.db, &id)).await?;
+        if offset > info.size {
+            // WHY: a file longer than the server's is not this attachment; the download starts again.
+            offset = 0;
+        }
+        if !self.has_disk_room(info.size - offset).await? {
+            self.defer_waiting(transfer, "the disk has no room for it").await?;
+            return Ok(0);
+        }
+        let bytes_path = format!("{}/bytes", media_path(session, &transfer.id));
+        let client = self.cycle_client(session);
+        let mut moved = 0;
+        while offset < info.size {
+            if moved >= left.bytes || self.triggers.generation() != left.generation || !self.has_bulk_room()? {
+                return Ok(moved);
+            }
+            self.check_time()?;
+            let length = usize::try_from(info.size - offset)
+                .map_or(MAX_MEDIA_CHUNK_BYTES, |rest| rest.min(MAX_MEDIA_CHUNK_BYTES));
+            let answer = client
+                .call::<(), MediaChunk>(
+                    Method::Get,
+                    &format!("{bytes_path}?offset={offset}&length={length}"),
+                    Some(&session.token),
+                    None,
+                )
+                .await;
+            let answer = match answer {
+                Ok(answer) => answer,
+                Err(error) => {
+                    self.settle_fetch(transfer, error).await?;
+                    return Ok(moved);
+                }
+            };
+            self.spend_transfer(answer.bytes)?;
+            moved += answer.bytes;
+            let run = answer.ok.bytes;
+            if run.is_empty() || run.len() > length {
+                let message = format!("the server sent {} bytes for a run of {length}", run.len());
+                self.defer_waiting(transfer, &message).await?;
+                return Ok(moved);
+            }
+            let id = transfer.id.clone();
+            let run_bytes = run.len() as u64;
+            self.blocking(move |shared| store_fetched_run(&shared.db, &id, offset, &run))
+                .await?;
+            offset += run_bytes;
+        }
+        let id = transfer.id.clone();
+        let (width, height) = (info.width, info.height);
+        if self
+            .blocking(move |shared| store_fetched_file(&shared.db, &id, width, height))
+            .await?
+        {
             fetched.push(transfer.id);
         } else {
             self.emit(Event::Error(format!(
@@ -374,7 +498,40 @@ impl Shared {
                 transfer.id
             )));
         }
-        Ok(answer.bytes)
+        Ok(moved)
+    }
+
+    /// Whether the volume that holds the media folder has room for `bytes` more and a margin; a platform that cannot
+    /// tell passes.
+    async fn has_disk_room(self: &Arc<Self>, bytes: u64) -> Result<bool, SyncError> {
+        self.blocking(move |shared| {
+            let dir = shared.db.media_dir();
+            let volume = dir.parent().unwrap_or(dir);
+            Ok(shared
+                .disk
+                .free_bytes(volume)
+                .is_none_or(|free| free >= bytes.saturating_add(DOWNLOAD_MARGIN_BYTES)))
+        })
+        .await
+    }
+
+    async fn settle_fetch(self: &Arc<Self>, transfer: Transfer, error: SyncError) -> Result<(), SyncError> {
+        match error {
+            SyncError::Server {
+                code: ErrorCode::NotFound,
+                ..
+            } => self.defer(transfer).await,
+            error if is_refused_for_good(&error) => {
+                self.emit(Event::Error(format!("attachment {} was dropped: {error}", transfer.id)));
+                self.blocking(move |shared| drop_fetch(&shared.db, &transfer)).await
+            }
+            // WHY: one file the server or a proxy refuses waits out its backoff, so one video never holds back the
+            // images behind it.
+            error if is_server_fault(&error) || is_refused_by_proxy(&error) => {
+                self.defer_faulted(transfer, &error).await
+            }
+            error => Err(error),
+        }
     }
 
     async fn drop_refused(self: &Arc<Self>, transfer: Transfer, error: &SyncError) -> Result<(), SyncError> {
@@ -418,6 +575,17 @@ fn is_refused_for_good(error: &SyncError) -> bool {
             ..
         }
     )
+}
+
+/// How an image `GET` ended: settled with the bytes it moved, or `not_found`, which the media route answers next.
+enum Image {
+    Settled(usize),
+    NotFound(usize),
+}
+
+/// Whether a mime is audio or video, which travel in chunks and live in files.
+fn is_file_media(mime: &str) -> bool {
+    attachment_kind(mime) != AttachmentKind::Image
 }
 
 /// What is left of the cycle for a transfer: the bytes it may move, and the trigger generation it ran under.
