@@ -75,9 +75,9 @@ A delete that fails then emits `Event::Error` and the call succeeds; a re-attach
 - `src/bootstrap.rs` — a join bootstrap and a re-bootstrap from a snapshot lease: streams, catch-up, heartbeats,
   restarts, a stop that gives the lease back at an envelope this app cannot read, and absence cleanup at the end.
   Each lease raises the mark generation before its pages.
-- `src/attachments.rs` — image uploads and fetches after the cycle's rounds: the one check after a restore of the
-  images the server lacks, retries and waits, early stops, and the event
-  that tells the host which images arrived.
+- `src/attachments.rs` — attachment uploads and fetches after the cycle's rounds: the one check after a restore of
+  the images the server lacks, chunked uploads of audio and video that resume from the server's offset, retries and
+  waits, early stops, and the event that tells the host which images arrived.
   A transfer the server fails on, or an upload a proxy refuses, waits out its backoff while the others go on.
 - `src/client.rs` — CBOR and zstd bodies, the reply envelope and a sync reply this app cannot read, the skew estimate,
   retries, the server URL rule, and the epoch and the schemas this app writes, both of which every device call names.

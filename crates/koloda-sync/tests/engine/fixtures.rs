@@ -33,7 +33,19 @@ pub struct Library {
 
 /// A PNG of `len` bytes whose body zstd cannot shrink, so its size on the wire is its size.
 pub fn png(seed: u64, len: usize) -> AddAttachmentData {
-    let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
+    media(b"\x89PNG\r\n\x1a\n", seed, len)
+}
+
+/// An EBML header naming `webm`, then seeded noise.
+pub fn webm(seed: u64, len: usize) -> AddAttachmentData {
+    let mut header = vec![0x1a, 0x45, 0xdf, 0xa3, 0x8b, 0x42, 0x86, 0x81, 0x01, 0x42, 0x82, 0x84];
+    header.extend_from_slice(b"webm");
+    header.extend_from_slice(&[0x18, 0x53, 0x80, 0x67]);
+    media(&header, seed, len)
+}
+
+fn media(header: &[u8], seed: u64, len: usize) -> AddAttachmentData {
+    let mut bytes = header.to_vec();
     let mut state = seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1;
     while bytes.len() < len {
         state ^= state << 13;
@@ -191,6 +203,13 @@ impl Device {
     pub fn add_image(&self, seed: u64, len: usize) -> String {
         add_attachment(&self.db, png(seed, len))
             .expect("the image is stored")
+            .id
+    }
+
+    /// Stores `len` bytes of WebM video, which the media routes carry.
+    pub fn add_video(&self, seed: u64, len: usize) -> String {
+        add_attachment(&self.db, webm(seed, len))
+            .expect("the video is stored")
             .id
     }
 

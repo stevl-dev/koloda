@@ -8,7 +8,7 @@ use sha2::{Digest, Sha256};
 
 use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
-use crate::domain::attachments::{AddAttachmentData, Attachment};
+use crate::domain::attachments::{attachment_kind, AddAttachmentData, Attachment, AttachmentKind};
 use crate::repo::attachment_bytes;
 use crate::repo::attachments::{insert_attachment, select_attachment, AttachmentBytes};
 
@@ -183,20 +183,44 @@ pub fn next_transfer_due(db: &Database, fetches: Fetches<'_>) -> Result<Option<i
     })
 }
 
-/// What to send for a queued upload, or `None` once the attachment is gone, which drops the upload.
-pub fn upload_source(db: &Database, id: &str) -> Result<Option<(Attachment, Vec<u8>)>, AppError> {
+/// What a queued upload sends: an image's bytes in one body, or the file of audio or video in chunks
+/// (`upload_chunk`).
+#[derive(Debug)]
+pub enum UploadSource {
+    Image(Attachment, Vec<u8>),
+    Media(Attachment),
+}
+
+/// What to send for a queued upload, or `None` once the attachment or its file is gone, which drops the upload.
+pub fn upload_source(db: &Database, id: &str) -> Result<Option<UploadSource>, AppError> {
     throw_known_error(error_codes::DB_GET, || {
         db.with_transaction(|tx| {
-            let attachment = select_attachment(tx, id)?;
-            let bytes = attachment_bytes::get(tx, id)?;
-            match (attachment, bytes) {
-                (Some(attachment), Some(bytes)) => Ok(Some((attachment, bytes))),
-                _ => {
-                    finish(tx, id, Direction::Upload)?;
-                    Ok(None)
+            let source = match select_attachment(tx, id)? {
+                Some(attachment) if attachment_kind(&attachment.mime) == AttachmentKind::Image => {
+                    attachment_bytes::get(tx, id)?.map(|bytes| UploadSource::Image(attachment, bytes))
                 }
+                Some(attachment) => {
+                    attachment_bytes::file_path(db.media_dir(), id).map(|_| UploadSource::Media(attachment))
+                }
+                None => None,
+            };
+            if source.is_none() {
+                finish(tx, id, Direction::Upload)?;
             }
+            Ok(source)
         })
+    })
+}
+
+/// Up to `length` bytes from `offset` of a queued upload's audio or video file, fewer at its end; `None` once the
+/// file is gone, which drops the upload.
+pub fn upload_chunk(db: &Database, id: &str, offset: u64, length: usize) -> Result<Option<Vec<u8>>, AppError> {
+    throw_known_error(error_codes::DB_GET, || {
+        let bytes = attachment_bytes::read_range(db.media_dir(), id, offset, length)?;
+        if bytes.is_none() {
+            db.with_conn(|conn| finish(conn, id, Direction::Upload))?;
+        }
+        Ok(bytes)
     })
 }
 

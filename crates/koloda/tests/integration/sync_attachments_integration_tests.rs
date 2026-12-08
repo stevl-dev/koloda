@@ -5,7 +5,8 @@ use koloda::repo::attachments::{add_attachment, get_attachment, get_attachment_b
 use koloda::repo::cards::delete_card;
 use koloda::repo::sync::attachments::{
     defer_for_room, defer_transfer, due_transfers, finish_transfer, next_transfer_due, queue_missing_uploads,
-    release_deferred_uploads, release_waiting_fetches, store_fetched, upload_source, Direction, Fetches, Transfer,
+    release_deferred_uploads, release_waiting_fetches, store_fetched, upload_chunk, upload_source, Direction, Fetches,
+    Transfer, UploadSource,
 };
 use koloda::repo::sync::outbox::{push_batch, settle_push};
 use koloda_sync_proto::payload::{CardContent, CardCreate, CardScheduling, InitialProductTs, Payload};
@@ -170,10 +171,49 @@ fn a_push_outcome_queues_uploads_only_for_images_this_device_holds() {
     settle_push(&db, &batch, &outcomes, &starter()).unwrap();
 
     assert_eq!(due_now(&db), vec![upload(&held)]);
-    let (attachment, bytes) = upload_source(&db, &held).unwrap().expect("the upload has its bytes");
+    let Some(UploadSource::Image(attachment, bytes)) = upload_source(&db, &held).unwrap() else {
+        panic!("the upload has its bytes");
+    };
     assert_eq!(attachment.id, held);
     assert_eq!(bytes, png(5).bytes);
     finish_transfer(&db, &upload(&held)).unwrap();
+    assert_eq!(due_now(&db), Vec::new());
+}
+
+#[test]
+fn an_audio_upload_reads_its_file_in_runs_and_drops_once_the_file_is_gone() {
+    let db = test_db();
+    let mut bytes = b"OggS\x00\x02\x00\x00".to_vec();
+    bytes.resize(40, 9);
+    let audio = add_attachment(
+        &db,
+        AddAttachmentData {
+            bytes: bytes.clone(),
+            width: None,
+            height: None,
+        },
+    )
+    .unwrap()
+    .id;
+    queue_missing_uploads(&db, std::slice::from_ref(&audio)).unwrap();
+
+    let Some(UploadSource::Media(attachment)) = upload_source(&db, &audio).unwrap() else {
+        panic!("audio uploads from its file");
+    };
+    assert_eq!((attachment.mime.as_str(), attachment.size), ("audio/ogg", 40));
+    assert_eq!(
+        upload_chunk(&db, &audio, 30, 16).unwrap(),
+        Some(bytes[30..].to_vec()),
+        "fewer at the end"
+    );
+    assert_eq!(due_now(&db), vec![upload(&audio)]);
+
+    std::fs::remove_file(db.media_dir().join(&audio)).unwrap();
+
+    assert_eq!(upload_chunk(&db, &audio, 0, 16).unwrap(), None);
+    assert_eq!(due_now(&db), Vec::new(), "the upload drops with its file");
+    queue_missing_uploads(&db, std::slice::from_ref(&audio)).unwrap();
+    assert!(upload_source(&db, &audio).unwrap().is_none());
     assert_eq!(due_now(&db), Vec::new());
 }
 

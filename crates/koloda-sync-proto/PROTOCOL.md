@@ -1808,6 +1808,20 @@ cycle moves on to the next image; one blob the server fails on holds back no oth
 An upload refused with a `4xx` that is not a sync reply waits the same way, as when a proxy limits request bodies.
 A transfer that gets no reply, or a `5xx` that is not a sync reply, ends the cycle's transfers and stays queued.
 
+The device sends audio and video over the media routes instead (§Media routes), from the stored file.
+It starts the upload with the file's metadata, then sends 8 MiB chunks from the offset the server answers.
+Each answer names the next offset; a chunk sent again after a lost reply is answered with the offset already held.
+Each chunk counts toward the tick's body budget and a metered network's allowance.
+An upload stops between chunks once the cycle's transfer bytes are spent, a trigger arrives, or the allowance runs
+out; it stays due, and the next cycle resumes it from the server's offset.
+A start answered `not_found` comes from a server without the media routes: the upload waits, as one the server
+fails on does, and holds back no other transfer.
+A chunk answered `not_found` finds the upload removed, as after a day with no chunk, and the device starts it once
+more in the same attempt.
+`507`, a `5xx`, and a `4xx` that is not a sync reply are handled as for an image.
+`bad_request` and `too_large` drop the upload, including a completed upload whose bytes do not hash to its id.
+An upload whose file is gone or shorter than its row drops too, since the server would refuse what is left.
+
 ### Download
 
 Applying a card `create` or a winning `content` that links an id with no local attachment row enqueues a fetch.

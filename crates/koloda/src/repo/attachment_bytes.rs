@@ -5,7 +5,7 @@
 //! The kind picks the store; attachment metadata and refs never move. See `docs/decisions/MEDIA-STORAGE.md`.
 
 use std::fs::{self, File};
-use std::io::{self, Read, Write};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -136,6 +136,20 @@ pub(crate) fn place(dir: &Path, staged: &Staged) -> Result<(), AppError> {
 /// The stored file of an audio or video attachment, or `None` when it is not there.
 pub(crate) fn file_path(dir: &Path, id: &str) -> Option<PathBuf> {
     Some(dir.join(id)).filter(|path| path.is_file())
+}
+
+/// Up to `length` bytes of a stored audio or video file from `offset`, fewer at its end; `None` when the file is not
+/// there.
+pub(crate) fn read_range(dir: &Path, id: &str, offset: u64, length: usize) -> Result<Option<Vec<u8>>, AppError> {
+    let mut file = match File::open(dir.join(id)) {
+        Ok(file) => file,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error.into()),
+    };
+    file.seek(SeekFrom::Start(offset))?;
+    let mut bytes = Vec::with_capacity(length);
+    file.take(length as u64).read_to_end(&mut bytes)?;
+    Ok(Some(bytes))
 }
 
 pub(crate) fn remove_files<'a>(dir: &Path, ids: impl IntoIterator<Item = &'a String>) -> Result<(), AppError> {

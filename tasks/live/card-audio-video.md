@@ -268,16 +268,16 @@ Out:
   Commit: Store card audio and video in files beside the database
   Depends on: 1
 
-- [ ] 5. Upload card audio and video in chunks
+- [x] 5. Upload card audio and video in chunks
   Goal: `crates/koloda-sync` uploads audio and video over the media routes.
   `upload` in `crates/koloda-sync/src/attachments.rs` picks the route by the local mime:
   images keep the image `PUT`; audio and video start an upload and send 8 MiB chunks from the stored file
   (`attachment_file_path`, item 4), from the offset the server holds.
   `upload_source` in `crates/koloda/src/repo/sync/attachments.rs` stops loading audio and video whole.
   The cycle's byte budget (`spend_bytes`) counts each chunk, so a large upload spans cycles and resumes.
-  A server without the media routes answers a `404` that is not a sync reply.
+  A server without the media routes answers the start with a sync `not_found` (its `fallback`).
   The upload then waits, as one refused by a proxy does (`is_refused_by_proxy`), and holds back no other transfer;
-  the engine remembers for the session that the server lacks the routes.
+  its backoff bounds the retries, so the engine keeps no memory of the server.
   Write the device's upload rules into PROTOCOL.md (§Upload) and `crates/koloda-sync/README.md`.
   Constraints: image uploads do not change.
   Done when: `cargo test -p koloda-sync` against the server harness covers a chunked upload, a resume after an
@@ -289,8 +289,8 @@ Out:
 - [ ] 6. Download card audio and video in chunks
   Goal: a queued fetch learns its kind from the media route and downloads audio and video in chunks.
   A fetch asks `GET …/media/{id}` first.
-  On a server without the media routes it uses the image `GET`, as today, and the engine remembers that for the
-  session.
+  Its `not_found` cannot tell an older server from a file not uploaded yet, so the fetch then tries the image `GET`,
+  as today; an image arrives there from either server, and a second `not_found` waits as today.
   The queue row records the mime and size once known: a migration adds nullable `mime` and `size` columns to
   `sync_attachment_queue` (`crates/koloda/src/migrations/`, per `agents/DB.md`), so item 7's policy and the status
   can tell kinds apart.

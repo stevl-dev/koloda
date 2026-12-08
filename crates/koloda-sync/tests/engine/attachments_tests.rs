@@ -41,7 +41,7 @@ impl Device {
             .count()
     }
 
-    fn queued(&self) -> (usize, usize) {
+    pub(crate) fn queued(&self) -> (usize, usize) {
         let status = self.engine.status().expect("status reads");
         (status.uploads, status.fetches)
     }
