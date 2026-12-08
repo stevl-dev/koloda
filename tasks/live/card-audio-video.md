@@ -154,7 +154,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Recognize audio and video formats on both hosts
+- [x] 1. Recognize audio and video formats on both hosts
   Goal: add the card media formats and caps as twin rules in TS and Rust, before any repo stores them.
   In `libs/srs/src/lib/attachments.ts`, add the audio mimes (`audio/mpeg`, `audio/mp4`, `audio/ogg`, `audio/wav`),
   the video mimes (`video/mp4`, `video/webm`, `video/quicktime`), and the card media mimes: images, audio, and video.

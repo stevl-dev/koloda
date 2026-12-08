@@ -1,6 +1,6 @@
 use koloda::domain::attachments::{
-    sniff_conversation_attachment_mime, sniff_image_mime, AddAttachmentData, ATTACHMENT_MAX_BYTES, MIME_AVIF, MIME_GIF,
-    MIME_JPEG, MIME_PNG, MIME_WEBP,
+    card_media_size_error, sniff_card_media_mime, sniff_conversation_attachment_mime, sniff_image_mime,
+    AddAttachmentData, ATTACHMENT_MAX_BYTES, MIME_AVIF, MIME_GIF, MIME_JPEG, MIME_PNG, MIME_WEBP,
 };
 use koloda_sync_proto::transport::{ATTACHMENT_MIMES, MAX_ATTACHMENT_BYTES};
 
@@ -66,6 +66,93 @@ fn test_sniff_image_mime_by_magic_bytes() {
 
     for (name, bytes, expected) in cases {
         assert_eq!(sniff_image_mime(&bytes), expected, "{name}");
+    }
+}
+
+fn webm(doc_type: &[u8]) -> Vec<u8> {
+    let mut header = vec![0x42, 0x86, 0x81, 0x01, 0x42, 0x82, 0x80 | doc_type.len() as u8];
+    header.extend_from_slice(doc_type);
+    let mut bytes = vec![0x1a, 0x45, 0xdf, 0xa3, 0x80 | header.len() as u8];
+    bytes.extend_from_slice(&header);
+    bytes.extend_from_slice(&[0x18, 0x53, 0x80, 0x67]);
+    bytes
+}
+
+// Twin: "sniffCardMediaMime" in `libs/srs/src/lib/attachments.test.ts`.
+#[test]
+fn test_sniff_card_media_mime_by_magic_bytes() {
+    let mut webm_of_unknown_size = webm(b"webm");
+    webm_of_unknown_size[4] = 0xff;
+    let mut doc_type_past_the_header = webm(b"webm");
+    doc_type_past_the_header[4] = 0x84;
+
+    let cases: Vec<(&str, Vec<u8>, Option<&str>)> = vec![
+        ("png", png_of_len(16), Some("image/png")),
+        ("avif", ftyp(b"avif", &[b"mif1", b"miaf"]), Some("image/avif")),
+        (
+            "mp3 with an id3 tag",
+            b"ID3\x04\x00\x00\x00\x00\x00\x00".to_vec(),
+            Some("audio/mpeg"),
+        ),
+        ("mp3 frame", vec![0xff, 0xfb, 0x90, 0x64], Some("audio/mpeg")),
+        ("mpeg layer ii frame", vec![0xff, 0xfd, 0x90, 0x64], None),
+        ("aac adts frame", vec![0xff, 0xf1, 0x50, 0x80], None),
+        ("mp3 frame with a reserved bitrate", vec![0xff, 0xfb, 0xf0, 0x64], None),
+        (
+            "mp3 frame with a reserved sample rate",
+            vec![0xff, 0xfb, 0x9c, 0x64],
+            None,
+        ),
+        ("bare 0xff", vec![0xff], None),
+        ("m4a", ftyp(b"M4A ", &[b"M4A ", b"mp42", b"isom"]), Some("audio/mp4")),
+        ("ogg", b"OggS\x00\x02\x00\x00".to_vec(), Some("audio/ogg")),
+        ("wav", b"RIFF\x00\x00\x00\x00WAVEfmt ".to_vec(), Some("audio/wav")),
+        (
+            "mp4",
+            ftyp(b"isom", &[b"isom", b"iso2", b"avc1", b"mp41"]),
+            Some("video/mp4"),
+        ),
+        ("mov", ftyp(b"qt  ", &[b"qt  "]), Some("video/quicktime")),
+        ("webm", webm(b"webm"), Some("video/webm")),
+        (
+            "webm doc type padded with nul",
+            webm(b"webm\x00\x00"),
+            Some("video/webm"),
+        ),
+        ("webm header of unknown size", webm_of_unknown_size, Some("video/webm")),
+        ("heic", ftyp(b"heic", &[b"mif1", b"heic"]), None),
+        ("3gp", ftyp(b"3gp4", &[b"3gp4"]), None),
+        ("riff avi", b"RIFF\x00\x00\x00\x00AVI LIST".to_vec(), None),
+        ("matroska", webm(b"matroska"), None),
+        ("webm doc type past the header", doc_type_past_the_header, None),
+        ("ebml header cut short", vec![0x1a, 0x45, 0xdf], None),
+        ("empty", Vec::new(), None),
+    ];
+
+    for (name, bytes, expected) in cases {
+        assert_eq!(sniff_card_media_mime(&bytes), expected, "{name}");
+    }
+}
+
+// WHY: literals, not the constants, so changing a cap on one host fails here instead of moving the boundary along.
+// Twin: "getCardMediaSizeError" in `libs/srs/src/lib/attachments.test.ts`.
+#[test]
+fn test_card_media_size_caps() {
+    let cases = [
+        ("image/png", 5_242_880, None),
+        ("image/png", 5_242_881, Some("validation.attachments.too-large")),
+        ("audio/mpeg", 52_428_800, None),
+        ("audio/wav", 52_428_801, Some("validation.attachments.audio-too-large")),
+        ("video/webm", 524_288_000, None),
+        (
+            "video/quicktime",
+            524_288_001,
+            Some("validation.attachments.video-too-large"),
+        ),
+    ];
+
+    for (mime, size, expected) in cases {
+        assert_eq!(card_media_size_error(mime, size), expected, "{mime} of {size} bytes");
     }
 }
 

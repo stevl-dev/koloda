@@ -518,12 +518,20 @@ msgid "validation.assistant-settings.temperature-range"
 msgstr "Температура должна быть от 0 до 2"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "validation.attachments.audio-too-large"
+msgstr "Аудио не может быть больше 50 МБ"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "validation.attachments.format"
 msgstr "Поддерживаются только изображения PNG, JPEG, GIF, WebP и AVIF"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.attachments.too-large"
 msgstr "Изображение не может быть больше 5 МБ"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.attachments.video-too-large"
+msgstr "Видео не может быть больше 500 МБ"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.cards-progress.difficulty"

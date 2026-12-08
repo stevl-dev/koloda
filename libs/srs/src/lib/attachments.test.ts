@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   addAttachmentSchema,
   addConversationAttachmentSchema,
+  getCardMediaSizeError,
+  sniffCardMediaMime,
   sniffConversationAttachmentMime,
   sniffImageMime,
 } from "./attachments";
@@ -42,6 +44,63 @@ describe("sniffImageMime", () => {
     ["empty", [], undefined],
   ])("%s", (_, bytes, expected) => {
     expect(sniffImageMime(new Uint8Array(bytes))).toBe(expected);
+  });
+});
+
+function webm(docType: number[]) {
+  const header = [0x42, 0x86, 0x81, 0x01, 0x42, 0x82, 0x80 | docType.length, ...docType];
+  return [0x1a, 0x45, 0xdf, 0xa3, 0x80 | header.length, ...header, 0x18, 0x53, 0x80, 0x67];
+}
+
+const webmOfUnknownSize = webm(ascii("webm"));
+webmOfUnknownSize[4] = 0xff;
+const docTypePastTheHeader = webm(ascii("webm"));
+docTypePastTheHeader[4] = 0x84;
+
+// Twin: `test_sniff_card_media_mime_by_magic_bytes` in `crates/koloda/tests/domain/attachments_tests.rs`.
+describe("sniffCardMediaMime", () => {
+  it.each([
+    ["png", [...PNG_SIGNATURE, 0, 0], "image/png"],
+    ["avif", ftyp("avif", ["mif1", "miaf"]), "image/avif"],
+    ["mp3 with an id3 tag", [...ascii("ID3"), 4, 0, 0, 0, 0, 0, 0], "audio/mpeg"],
+    ["mp3 frame", [0xff, 0xfb, 0x90, 0x64], "audio/mpeg"],
+    ["mpeg layer ii frame", [0xff, 0xfd, 0x90, 0x64], undefined],
+    ["aac adts frame", [0xff, 0xf1, 0x50, 0x80], undefined],
+    ["mp3 frame with a reserved bitrate", [0xff, 0xfb, 0xf0, 0x64], undefined],
+    ["mp3 frame with a reserved sample rate", [0xff, 0xfb, 0x9c, 0x64], undefined],
+    ["bare 0xff", [0xff], undefined],
+    ["m4a", ftyp("M4A ", ["M4A ", "mp42", "isom"]), "audio/mp4"],
+    ["ogg", [...ascii("OggS"), 0, 2, 0, 0], "audio/ogg"],
+    ["wav", ascii("RIFF\0\0\0\0WAVEfmt "), "audio/wav"],
+    ["mp4", ftyp("isom", ["isom", "iso2", "avc1", "mp41"]), "video/mp4"],
+    ["mov", ftyp("qt  ", ["qt  "]), "video/quicktime"],
+    ["webm", webm(ascii("webm")), "video/webm"],
+    ["webm doc type padded with nul", webm([...ascii("webm"), 0, 0]), "video/webm"],
+    ["webm header of unknown size", webmOfUnknownSize, "video/webm"],
+    ["heic", ftyp("heic", ["mif1", "heic"]), undefined],
+    ["3gp", ftyp("3gp4", ["3gp4"]), undefined],
+    ["riff avi", ascii("RIFF\0\0\0\0AVI LIST"), undefined],
+    ["matroska", webm(ascii("matroska")), undefined],
+    ["webm doc type past the header", docTypePastTheHeader, undefined],
+    ["ebml header cut short", [0x1a, 0x45, 0xdf], undefined],
+    ["empty", [], undefined],
+  ])("%s", (_, bytes, expected) => {
+    expect(sniffCardMediaMime(new Uint8Array(bytes))).toBe(expected);
+  });
+});
+
+// WHY: literals, not the constants, so changing a cap on one host fails here instead of moving the boundary along.
+// Twin: `test_card_media_size_caps` in Rust.
+describe("getCardMediaSizeError", () => {
+  it.each([
+    ["image/png", 5_242_880, undefined],
+    ["image/png", 5_242_881, "validation.attachments.too-large"],
+    ["audio/mpeg", 52_428_800, undefined],
+    ["audio/wav", 52_428_801, "validation.attachments.audio-too-large"],
+    ["video/webm", 524_288_000, undefined],
+    ["video/quicktime", 524_288_001, "validation.attachments.video-too-large"],
+  ] as const)("%s of %i bytes", (mime, size, expected) => {
+    expect(getCardMediaSizeError(mime, size)).toBe(expected);
   });
 });
 

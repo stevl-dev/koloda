@@ -3,4 +3,4 @@
 /**
  * An attachment's metadata with its bytes in base64.
  */
-export type AttachmentContent = { bytes: string, id: string, mime: "image/png" | "image/jpeg" | "image/gif" | "image/webp" | "image/avif", size: number, width: number | null, height: number | null, createdAt: Date, };
+export type AttachmentContent = { bytes: string, id: string, mime: "image/png" | "image/jpeg" | "image/gif" | "image/webp" | "image/avif" | "audio/mpeg" | "audio/mp4" | "audio/ogg" | "audio/wav" | "video/mp4" | "video/webm" | "video/quicktime", size: number, width: number | null, height: number | null, createdAt: Date, };
