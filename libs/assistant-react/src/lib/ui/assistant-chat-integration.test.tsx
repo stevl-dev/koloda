@@ -184,6 +184,7 @@ function buildQueries(): Queries {
       queryFn: async () => wire.profiles,
     }),
     getAttachmentQuery: (id) => ({ queryKey: queryKeys.attachments.detail(id), queryFn: unused }),
+    getAttachmentsQuery: (ids) => ({ queryKey: queryKeys.attachments.rows(ids), queryFn: unused }),
     addAttachmentMutation: () => ({ mutationFn: unused }),
     sweepAttachmentsMutation: () => ({ mutationFn: unused }),
     getConversationAttachmentQuery: (id) => ({
