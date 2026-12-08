@@ -15,11 +15,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
 
 ## Items
 
-- `statistics-parity`: Add the statistics Anki shows that the Statistics page lacks.
-  Area: `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`
-  Why: Anki users judge their progress by these charts, and the reviews to compute them are already stored.
-  Brief: `tasks/backlog/statistics-parity.md`
-
 - `card-audio-video`: Let cards store and play audio and video attachments.
   Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
   Why: Language decks need sound, and Anki decks carry audio that an importer has to keep.
