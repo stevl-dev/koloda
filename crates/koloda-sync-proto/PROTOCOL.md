@@ -1141,7 +1141,8 @@ Both are told.
 Each space may have a size quota, and the server has two disk watermarks.
 A space is over when its usage reaches its quota, or when the data directory's volume has less free space than the
 soft watermark.
-Usage is the space database's pages in use plus the bytes of its stored attachments.
+Usage is the space database's pages in use plus the bytes of its stored attachments and of its media uploads under
+way.
 Pages, not row bytes, so reading it costs no scan of the log; a delete lowers it once it frees whole pages.
 The operator sets a quota with `koloda-server quota <space> <bytes|none>`; a new space has none.
 `serve` takes the soft watermark (`--min-free-disk`, 1 GiB by default) and the reserve (`--reserve-disk`, 64 MiB).
@@ -1150,7 +1151,8 @@ While a space is over:
 
 - every pushed write but a delete is `held { quota }`; tombstones only shrink the space, so they still apply;
 - opening a bootstrap lease is `507 insufficient_storage`, since a lease pins versions compaction would free;
-- an attachment upload is `507` too, unless the space already stores those bytes;
+- an attachment upload, a media upload's start, and each of its chunks are `507` too, unless the space already
+  stores those bytes;
 - every device call's `meta.device.is_over_quota` is `true`;
 - a device adds no backfill or heal batch to its outbox once a device record or push reply shows it over, so a hold
   holds only what the outbox had then and the writes made meanwhile.
@@ -1859,6 +1861,11 @@ and `video/quicktime`.
   A mismatch is `bad_request` and discards the upload.
 
 Equal bytes have one id, so two devices that upload the same file write to one upload.
+An upload resumes across server restarts.
+One with no chunk for a day is removed with its bytes, and a later start begins again from 0.
+The image `GET` answers `not_found` for a stored audio or video file.
+An older app that fetches one there keeps its fetch waiting until it is updated, instead of dropping a file it
+cannot validate.
 A file stored this way is an attachment like an uploaded image: it counts toward the quota, and the server collects
 it by reference (§Lifetime).
 
@@ -2116,6 +2123,9 @@ Every implementation of the engine and the server must pass these.
 - Corrupt delete and corrupt reset (still apply from the header).
 - A corrupt review holds `cold` only; a corrupt card create holds both lanes.
 - A review with an out-of-range rating holds `cold` as corrupt; an operator drop releases it.
+- A media chunk sent again after a lost reply (the server answers its held offset; the file stores once).
+- A media upload whose bytes do not hash to its id (discarded; a new start begins at 0).
+- An older app's image `GET` of a stored audio file (`not_found`; its fetch waits).
 - A learning value or default id this app's validation refuses holds `hot` as corrupt (the learning settings and
   today's totals still read).
 - An encoder that loses a field fails the local write and enqueues nothing.

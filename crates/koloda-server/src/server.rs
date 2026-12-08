@@ -21,6 +21,7 @@ use crate::devices;
 use crate::events::Sockets;
 use crate::http::ApiError;
 use crate::log;
+use crate::media;
 use crate::pairing::Guesses;
 use crate::quota::Storage;
 
@@ -42,6 +43,9 @@ pub(crate) struct SpaceDb {
     /// The lane heads as of the last push this process committed, and the images it stored; the events socket sends
     /// each change.
     pub(crate) nudge: watch::Sender<Nudge>,
+    /// Serializes the space's media chunk writes, completions, and upload collection (`media.rs`); taken before
+    /// `writer`, never while holding it.
+    pub(crate) media: Mutex<()>,
 }
 
 impl Server {
@@ -175,8 +179,9 @@ impl Server {
         attachments::remove_staged(&self.generation.join(ATTACHMENTS))
     }
 
-    /// Runs one collection pass over every space: tombstones every active device has passed, then attachments no
-    /// card has linked for 90 days (`PROTOCOL.md` §Pull cursor, §Attachments); `serve` runs one every hour.
+    /// Runs one collection pass over every space: tombstones every active device has passed, attachments no card has
+    /// linked for 90 days, and media uploads with no chunk for a day (`PROTOCOL.md` §Pull cursor, §Attachments);
+    /// `serve` runs one every hour.
     pub fn collect_garbage(&self) -> Result<(), ApiError> {
         let spaces = {
             let conn = self.server_db()?;
@@ -189,6 +194,7 @@ impl Server {
         for space in spaces {
             self.collect_tombstones(space)?;
             attachments::collect(self, space)?;
+            media::collect(self, space)?;
         }
         Ok(())
     }
@@ -237,6 +243,7 @@ impl SpaceDb {
                 head_cold,
                 uploads: 0,
             }),
+            media: Mutex::new(()),
         })
     }
 

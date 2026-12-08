@@ -50,8 +50,8 @@ Behind a proxy every client has the proxy's address, so all clients share one li
 Below `--min-free-disk` free bytes (1 GiB by default) it holds growing writes as if every space were over its quota,
 and below `--reserve-disk` (64 MiB) it refuses every push; on a platform without `statvfs` both are off.
 A request that runs out of disk anyway is refused with `507` and consumes nothing.
-It runs a garbage collection pass every hour, over tombstones every active device has passed and attachments no card
-has linked for 90 days; `Server::collect_garbage` runs one on demand.
+It runs a garbage collection pass every hour, over tombstones every active device has passed, attachments no card
+has linked for 90 days, and media uploads with no chunk for a day; `Server::collect_garbage` runs one on demand.
 A request's headers must arrive within 30 seconds and its body within 5 minutes, and at most 512 connections are open
 at once; past that, new connections wait in the listen queue until one closes.
 Over TLS, at most 128 handshakes run at once, each for at most 10 seconds.
@@ -130,12 +130,16 @@ No image is published to a registry.
 | `generations/<id>/server.db` | Setup token hash, spaces and their quotas, devices |
 | `generations/<id>/spaces/<space>.db` | One space: epoch, restore points, `write_schema`, its envelope log, and attachment metadata |
 | `generations/<id>/attachments/<space>/<attachment>` | One attachment's bytes, named by their SHA-256 |
+| `generations/<id>/attachments/<space>/.<attachment>.upload` | The bytes so far of a media upload under way |
 | `lock` | Held by `serve` for its whole run |
 
 Every directory the server, `backup`, or `restore` creates is readable by its user alone (mode `0700` on Unix), since
 the space databases hold card text in the clear; a directory that already exists keeps its mode.
 An upload stages its bytes as `.<attachment>.<uuid>.tmp` beside the stored files and renames them into place.
 A failed upload removes its staged file, and `serve` removes any left by a stop when it starts.
+A media upload under way keeps its bytes in `.<attachment>.upload` across restarts, so it resumes.
+When the file holds more or fewer bytes than the space database counts, as after a crash or a restore, the upload
+resumes from the shorter of the two.
 
 A space database indexes `heads` by `(lane, seq)`, for every read that joins a version to its head.
 It indexes them by `(lane, grp, seq)` too, for a lease's live heads of one lane and a collection pass's tombstones.
@@ -181,6 +185,8 @@ Triggers keep its live entities per kind and the bytes of its versions, which th
 - `src/attachments.rs` — attachment bytes by content address: upload checked against the id, download, the ids
   cards link that no device uploaded, card refs,
   and collection of attachments unlinked for 90 days.
+- `src/media.rs` — chunked media transfer: metadata and ranged reads of stored files, uploads under way and their
+  completion into attachments, and collection of uploads with no chunk for a day.
 - Errors — hand-written types with a `fmt::Display` impl; the crate uses neither `thiserror` nor `anyhow`.
   Each module that fails on its own has one enum, `DbError`, `DataDirError`, `BackupError`, or `RestoreError`,
   which implements `std::error::Error` and converts the errors under it with `From`.

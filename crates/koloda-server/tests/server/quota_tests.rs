@@ -9,7 +9,9 @@ use std::sync::{Arc, Mutex};
 use axum::http::{Method, StatusCode};
 use koloda_sync_proto::envelope::{Envelope, Header};
 use koloda_sync_proto::registry::{Group, Kind};
-use koloda_sync_proto::transport::{AttachmentBody, Empty, ErrorCode, HeldReason, Outcome, Push, PushItem, Snapshot};
+use koloda_sync_proto::transport::{
+    AttachmentBody, Empty, ErrorCode, HeldReason, MediaChunk, MediaInfo, MediaUpload, Outcome, Push, PushItem, Snapshot,
+};
 use rusqlite::Connection;
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
@@ -544,4 +546,60 @@ async fn an_upload_that_loses_its_room_while_staging_stores_nothing() {
         StatusCode::OK,
         "bytes the space already stores upload while it is over"
     );
+}
+
+#[tokio::test]
+async fn the_bytes_of_a_media_upload_under_way_count_toward_the_quota() {
+    let harness = Harness::new();
+    let device = harness.create_space("Home").await;
+    let bytes = vec![7; 64 * 1024];
+    let id = format!("{:x}", Sha256::digest(&bytes));
+    let upload = format!("/v1/spaces/{}/media/{id}/upload", uuid(device.space_id));
+    let info = MediaInfo {
+        mime: "video/mp4".to_string(),
+        size: bytes.len() as u64,
+        width: None,
+        height: None,
+    };
+    let chunk = |offset: usize, length: usize| {
+        harness
+            .call(Method::PUT, format!("{upload}?offset={offset}"))
+            .token(&device.token)
+            .body(&MediaChunk {
+                bytes: bytes[offset..offset + length].to_vec(),
+            })
+            .send::<MediaUpload>()
+    };
+    harness
+        .post(&upload)
+        .token(&device.token)
+        .body(&info)
+        .send::<MediaUpload>()
+        .await
+        .ok();
+    harness
+        .server
+        .set_quota(space(&device), Some(usage(&harness, &device) + 16 * 1024))
+        .expect("the quota is set");
+    assert!(!is_over_quota(&harness, &device).await);
+
+    chunk(0, 32 * 1024).await.ok();
+
+    assert!(
+        is_over_quota(&harness, &device).await,
+        "the bytes received count before the file is stored"
+    );
+    let insufficient = (StatusCode::INSUFFICIENT_STORAGE, ErrorCode::InsufficientStorage);
+    assert_eq!(chunk(32 * 1024, 32 * 1024).await.error(), insufficient);
+    let (other_id, other) = (format!("{:x}", Sha256::digest(b"other")), b"other".len() as u64);
+    let other_start = harness
+        .post(format!("/v1/spaces/{}/media/{other_id}/upload", uuid(device.space_id)))
+        .token(&device.token)
+        .body(&MediaInfo {
+            size: other,
+            ..info.clone()
+        })
+        .send::<MediaUpload>()
+        .await;
+    assert_eq!(other_start.error(), insufficient);
 }

@@ -213,7 +213,7 @@ Out:
   Commit: Define chunked media transfer in the sync protocol
   Depends on: 1
 
-- [ ] 3. Serve chunked media transfers on the sync server
+- [x] 3. Serve chunked media transfers on the sync server
   Goal: `crates/koloda-server` implements the routes from item 2.
   An unfinished upload is a file in the space's data directory (`crates/koloda-server/README.md` §Data directory),
   with its mime, size, and last write time in the space database (a migration under

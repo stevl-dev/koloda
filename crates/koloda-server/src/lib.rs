@@ -26,6 +26,7 @@ mod heads_index_tests;
 mod http;
 mod known;
 mod log;
+mod media;
 mod pairing;
 mod pull;
 mod push;
@@ -52,6 +53,12 @@ pub fn router(server: Arc<Server>) -> Router {
         .route(
             "/v1/spaces/{space}/attachments/{id}",
             get(attachments::get).put(attachments::put),
+        )
+        .route("/v1/spaces/{space}/media/{id}", get(media::info))
+        .route("/v1/spaces/{space}/media/{id}/bytes", get(media::read))
+        .route(
+            "/v1/spaces/{space}/media/{id}/upload",
+            post(media::start).put(media::append),
         )
         .route("/v1/spaces/{space}/pull", get(pull::pull))
         .route("/v1/spaces/{space}/events", get(events::events))

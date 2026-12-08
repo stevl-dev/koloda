@@ -116,7 +116,7 @@ pub(crate) async fn list_missing(
     .await
 }
 
-fn check_id(id: &str) -> Result<(), ApiError> {
+pub(crate) fn check_id(id: &str) -> Result<(), ApiError> {
     if is_attachment_id(id) {
         Ok(())
     } else {
@@ -169,7 +169,7 @@ fn store(server: &Server, space_id: Uuid, id: &str, attachment: &AttachmentBody)
     }
 }
 
-fn no_room() -> ApiError {
+pub(crate) fn no_room() -> ApiError {
     ApiError::new(
         StatusCode::INSUFFICIENT_STORAGE,
         ErrorCode::InsufficientStorage,
@@ -199,21 +199,41 @@ fn land(
     }
     fs::rename(staged, dir.join(id)).map_err(io_error)?;
     File::open(dir).and_then(|dir| dir.sync_all()).map_err(io_error)?;
+    let stored = Stored {
+        mime: &attachment.mime,
+        size: attachment.bytes.len() as u64,
+        width: attachment.width,
+        height: attachment.height,
+    };
+    record(&tx, id, &stored, server.now_ms())?;
+    tx.commit()?;
+    space.publish_upload();
+    Ok(())
+}
+
+/// The metadata the server keeps for a stored attachment, whichever route stored it.
+pub(crate) struct Stored<'a> {
+    pub(crate) mime: &'a str,
+    pub(crate) size: u64,
+    pub(crate) width: Option<NonZeroU32>,
+    pub(crate) height: Option<NonZeroU32>,
+}
+
+/// Records an attachment whose file is in place, unlinked from now if no live card links it.
+pub(crate) fn record(tx: &Connection, id: &str, stored: &Stored<'_>, now_ms: u64) -> Result<(), ApiError> {
     tx.execute(
         "INSERT INTO attachments (id, mime, size, width, height, stored_at, unlinked_since)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, CASE WHEN EXISTS (SELECT 1 FROM attachment_refs WHERE attachment = ?1)
                                               THEN NULL ELSE ?6 END)",
         params![
             id,
-            attachment.mime,
-            attachment.bytes.len(),
-            attachment.width.map(|width| width.get()),
-            attachment.height.map(|height| height.get()),
-            server.now_ms()
+            stored.mime,
+            stored.size,
+            stored.width.map(|width| width.get()),
+            stored.height.map(|height| height.get()),
+            now_ms
         ],
     )?;
-    tx.commit()?;
-    space.publish_upload();
     Ok(())
 }
 
@@ -232,7 +252,9 @@ fn load(server: &Server, space_id: Uuid, id: &str) -> Result<Option<AttachmentBo
             },
         )
         .optional()?;
-    let Some((mime, width, height)) = row else {
+    // WHY: the image route stays images only (`PROTOCOL.md` §Media routes). An older app that fetches an audio or
+    // video file here would fail its own check and drop the fetch; `not_found` keeps it queued until it updates.
+    let Some((mime, width, height)) = row.filter(|(mime, _, _)| ATTACHMENT_MIMES.contains(&mime.as_str())) else {
         return Ok(None);
     };
     match fs::read(server.attachments_dir(space_id).join(id)) {
@@ -356,7 +378,7 @@ pub(crate) fn remove_staged(root: &Path) -> io::Result<()> {
     Ok(())
 }
 
-fn is_stored(conn: &Connection, id: &str) -> Result<bool, ApiError> {
+pub(crate) fn is_stored(conn: &Connection, id: &str) -> Result<bool, ApiError> {
     Ok(conn
         .query_row("SELECT 1 FROM attachments WHERE id = ?1", params![id], |_| Ok(()))
         .optional()?
@@ -369,7 +391,7 @@ fn write_synced(path: &Path, bytes: &[u8]) -> io::Result<()> {
     file.sync_all()
 }
 
-fn io_error(error: io::Error) -> ApiError {
+pub(crate) fn io_error(error: io::Error) -> ApiError {
     if error.kind() == io::ErrorKind::StorageFull {
         return ApiError::new(
             StatusCode::INSUFFICIENT_STORAGE,
