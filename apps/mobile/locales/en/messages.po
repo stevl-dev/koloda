@@ -1500,6 +1500,22 @@ msgstr "Leave"
 msgid "mobile.sync.leave.message"
 msgstr "This phone stops syncing. Its data stays, and it can join a space again later."
 
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.media"
+msgstr "Download audio and video"
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.media.always.hint"
+msgstr "Audio and video download as soon as their cards arrive."
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.media.unmetered.hint"
+msgstr "Audio and video wait for a network that doesn't charge for data, such as Wi-Fi."
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.media.when-shown.hint"
+msgstr "Audio or video downloads when a card that shows it opens, on any network."
+
 #: src/components/join-space.tsx
 msgid "mobile.sync.preview"
 msgstr "Show the space"

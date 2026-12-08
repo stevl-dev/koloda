@@ -313,7 +313,7 @@ Out:
   Commit: Download card audio and video in chunks
   Depends on: 4, 5
 
-- [ ] 7. Add a download setting for audio and video on the phone
+- [x] 7. Add a download setting for audio and video on the phone
   Goal: the phone gets "Download audio and video" beside "Download images" (question 11).
   `crates/koloda-sync/src/images.rs` keeps a second policy for audio and video, with the same three values,
   defaulting to Not on mobile data (`Unmetered`).

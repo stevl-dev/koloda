@@ -71,6 +71,11 @@ It sits under Settings → Sync, as on desktop.
   The setting holds back only image downloads; cards, reviews, and settings sync on any network, and images still
   upload.
   Images that wait count among the downloads the status shows, and sync does not need attention for them.
+- Beside it, "Download audio and video" has the same three choices for the audio and video in cards, and applies to
+  this phone only.
+  Not on mobile data is its default, since one video can cost what many images do.
+  The two settings are apart: images can download on mobile data while audio and video wait, or the other way round.
+  Audio and video that wait count among the downloads the status shows, as images do.
 
 ## Servers
 

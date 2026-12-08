@@ -10,8 +10,8 @@ use koloda::domain::attachments::{attachment_kind, AddAttachmentData, Attachment
 use koloda::repo::sync::attachments::{
     defer_for_room, defer_transfer, drop_fetch, due_transfers, fetch_kind, fetched_len, finish_attachment_check,
     finish_transfer, next_transfer_due, queue_missing_uploads, record_fetch_kind, release_waiting_fetches,
-    store_fetched, store_fetched_file, store_fetched_run, upload_chunk, upload_source, Direction, FetchKind, Fetches,
-    Transfer, UploadSource,
+    store_fetched, store_fetched_file, store_fetched_run, upload_chunk, upload_source, Direction, FetchKind,
+    FetchPolicies, Fetches, Transfer, UploadSource,
 };
 use koloda::repo::sync::sync_state;
 use koloda_sync_proto::transport::{
@@ -22,6 +22,7 @@ use koloda_sync_proto::transport::{
 use crate::client::local_error;
 use crate::engine::{Session, Shared};
 use crate::error::SyncError;
+use crate::images::Allowed;
 use crate::runner::Event;
 use crate::transport::Method;
 
@@ -96,8 +97,9 @@ impl Shared {
         loop {
             let now = get_current_timestamp()?;
             let allowed = self.allowed_fetches()?;
+            let policies = allowed.clone();
             let due = self
-                .blocking(move |shared| due_transfers(&shared.db, now, DUE_BATCH, fetches(allowed.as_deref())))
+                .blocking(move |shared| due_transfers(&shared.db, now, DUE_BATCH, fetches(&policies)))
                 .await?;
             if due.is_empty() {
                 return Ok(false);
@@ -119,7 +121,7 @@ impl Shared {
                 };
                 moved += match transfer.direction {
                     Direction::Upload => self.upload(session, transfer, left).await?,
-                    Direction::Fetch => self.fetch(session, transfer, fetched, left).await?,
+                    Direction::Fetch => self.fetch(session, transfer, fetched, &allowed, left).await?,
                 };
             }
         }
@@ -135,7 +137,7 @@ impl Shared {
         // WHY: a fetch the image policy holds is not waited for, or the runner would wake to move nothing.
         let allowed = self.allowed_fetches()?;
         let Some(due_at) = self
-            .blocking(move |shared| next_transfer_due(&shared.db, fetches(allowed.as_deref())))
+            .blocking(move |shared| next_transfer_due(&shared.db, fetches(&allowed)))
             .await?
         else {
             return Ok(None);
@@ -335,12 +337,17 @@ impl Shared {
         session: &Session,
         transfer: Transfer,
         fetched: &mut Vec<String>,
+        allowed: &Allowed,
         left: Left,
     ) -> Result<usize, SyncError> {
         let id = transfer.id.clone();
         let known = self.blocking(move |shared| fetch_kind(&shared.db, &id)).await?;
         let mut moved = 0;
-        if !known.as_ref().is_some_and(|kind| is_file_media(&kind.mime)) {
+        // INVARIANT: a fetch of unknown kind runs under either policy, but only the image policy lets it ask the
+        // image `GET`, which brings the bytes; under the other it asks the media route, which brings metadata alone
+        // (PROTOCOL.md, Download).
+        let is_known_media = known.as_ref().is_some_and(|kind| is_file_media(&kind.mime));
+        if !is_known_media && allowed.is_image_allowed(&transfer.id) {
             match self.fetch_image(session, &transfer, fetched).await? {
                 Image::Settled(bytes) => return Ok(bytes),
                 Image::NotFound(bytes) => moved = bytes,
@@ -368,11 +375,6 @@ impl Shared {
                 return Ok(moved);
             }
         };
-        if !is_file_media(&info.mime) {
-            // WHY: an image the image `GET` just missed was uploaded since; its upload releases this fetch.
-            self.defer(transfer).await?;
-            return Ok(moved);
-        }
         let kind = FetchKind {
             mime: info.mime.clone(),
             size: info.size,
@@ -380,6 +382,17 @@ impl Shared {
         let id = transfer.id.clone();
         self.blocking(move |shared| record_fetch_kind(&shared.db, &id, &kind))
             .await?;
+        if !is_file_media(&info.mime) {
+            // WHY: an image the image `GET` just missed was uploaded since, and its upload releases this fetch. One the
+            // image policy holds waits for it, now that its kind is known.
+            if allowed.is_image_allowed(&transfer.id) {
+                self.defer(transfer).await?;
+            }
+            return Ok(moved);
+        }
+        if !allowed.is_media_allowed(&transfer.id) {
+            return Ok(moved);
+        }
         Ok(moved + self.fetch_file(session, transfer, &info, fetched, left).await?)
     }
 
@@ -620,6 +633,13 @@ fn is_refused_by_proxy(error: &SyncError) -> bool {
     )
 }
 
-fn fetches(allowed: Option<&[String]>) -> Fetches<'_> {
-    allowed.map_or(Fetches::All, Fetches::Only)
+fn fetches(allowed: &Allowed) -> FetchPolicies<'_> {
+    FetchPolicies {
+        images: of(allowed.images.as_deref()),
+        media: of(allowed.media.as_deref()),
+    }
+}
+
+fn of(ids: Option<&[String]>) -> Fetches<'_> {
+    ids.map_or(Fetches::All, Fetches::Only)
 }

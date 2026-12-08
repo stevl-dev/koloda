@@ -1451,7 +1451,7 @@ A heal or backfill left with rows once the allowance is spent waits too, whichev
 The host can allow bulk transfers on the network, which lifts every pause until it reports another network.
 Another network lifts them too, and starts a new allowance.
 Every image transfer counts as bulk here.
-The device's image policy (§Download) is apart from these pauses and only holds fetches back.
+The device's download policies (§Download) are apart from these pauses and only hold fetches back.
 
 ## Recovery
 
@@ -1826,8 +1826,11 @@ An upload whose file is gone or shorter than its row drops too, since the server
 
 Applying a card `create` or a winning `content` that links an id with no local attachment row enqueues a fetch.
 Snapshot apply does the same.
-The device's image policy decides when it runs: always, only on a network the host does not report as metered, or
-only once a shown card asks for its image.
+The device's download policies decide when it runs, one for images and one for audio and video: always, only on a
+network the host does not report as metered, or only once a shown card asks for the attachment.
+A fetch whose kind is not known yet runs under either policy, but only the image policy lets it ask the image `GET`,
+which brings the bytes; under the other it asks the media route alone, which brings the kind.
+Once its kind is known, a fetch runs under that kind's policy.
 A host that sets no policy runs every queued fetch, and an upload runs whatever the policy.
 A fetch the policy holds keeps its place and backoff, the status still counts it, and the runner does not wake for it.
 A fetch whose attachment arrived meanwhile drops before it runs.

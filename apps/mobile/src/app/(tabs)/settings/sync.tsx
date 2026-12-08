@@ -6,7 +6,8 @@ export default function SyncSettingsScreen() {
   return (
     <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
       <SyncPanel />
-      <ImageDownloadsSetting />
+      <ImageDownloadsSetting kind="images" />
+      <ImageDownloadsSetting kind="media" />
     </ScrollView>
   );
 }

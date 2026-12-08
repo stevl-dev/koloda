@@ -23,8 +23,8 @@ The ruling is `docs/decisions/HOST-COMMANDS.md`.
 - `src/sync.rs` — the sync host both native hosts run (`SyncHost`): the engine a database file starts, its runner,
   the wire shapes their JS reads, and the `sync.*` error codes (`libs/app` `error-parity.test.ts` parses them).
   The host passes in its secret store and its event sink.
-  It keeps the image policy a host set before the engine started and gives it to the engine at start; only the phone
-  sets one.
+  It keeps the download policies a host set before the engine started, one for images and one for audio and video,
+  and gives them to the engine at start; only the phone sets them.
 - `src/worker.rs` — the worker thread each host queues its calls on, one job at a time in order.
 - `src/wire.rs` — argument and result types that exist only at the host boundary (`IdArgs`, settings arguments,
   attachment bytes as base64).

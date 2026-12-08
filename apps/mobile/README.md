@@ -430,6 +430,12 @@ Run on each platform after a change to the app.
 - [ ] Choose "When shown"; a card with a new image arrives without its image.
   Opening the card, in its view or a lesson, shows the alt text, then the image once it downloads.
   Images still upload from the phone under each choice.
+- [ ] Settings → Sync shows "Download audio and video" below "Download images", with Not on mobile data selected.
+  On mobile data, a card with a new video and a new image arrives; the image downloads, and the video waits and
+  counts among the downloads that wait.
+  Once the phone is on Wi-Fi again, the video downloads.
+  Choosing Always for it leaves "Download images" as it was, and both choices are still selected after a
+  force-quit.
 
 ## Findings
 

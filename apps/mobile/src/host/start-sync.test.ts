@@ -44,6 +44,6 @@ describe("startSync", () => {
 
     await startSync(facade, new QueryClient(), t, memoryPreferences({ "koloda:image-policy": "whenShown" }));
 
-    expect(calls).toEqual(['policy {"policy":"whenShown","isMetered":true}', "start"]);
+    expect(calls).toEqual(['policy {"policy":"whenShown","mediaPolicy":"unmetered","isMetered":true}', "start"]);
   });
 });

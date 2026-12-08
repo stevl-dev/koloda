@@ -4,6 +4,7 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use koloda::repo::attachments::{attachment_file_path, get_attachment_bytes};
+use koloda_sync::images::{ImageDownloads, ImagePolicy};
 use koloda_sync::runner::Budget;
 use koloda_sync::transport::Method;
 use koloda_sync_proto::transport::{ErrorCode, MediaInfo, MAX_MEDIA_CHUNK_BYTES};
@@ -372,4 +373,94 @@ fn a_download_waits_while_the_disk_has_no_room_for_it() {
     b.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
     b.engine.sync_now().expect("B syncs once there is room");
     assert_eq!(b.file(&video), Some(file_bytes(a, &video)));
+}
+
+/// B, joined to a space where A linked a video and an image in one card, before B fetches either.
+fn video_and_image(space: &Space, seed: u64) -> (Device, String, String) {
+    let a = &space.device;
+    let library = a.library();
+    let video = a.add_video(seed, 2_000);
+    let image = a.add_image(seed, 2_000);
+    a.add_card(&library.deck, &library.template, &links(&[&video, &image]));
+    a.engine.sync_now().expect("A syncs");
+    (space.server.join(a), video, image)
+}
+
+fn downloads(policy: ImagePolicy, media_policy: ImagePolicy, is_metered: bool) -> ImageDownloads {
+    ImageDownloads {
+        policy,
+        media_policy,
+        is_metered,
+    }
+}
+
+#[test]
+fn not_on_mobile_data_for_audio_and_video_holds_the_video_and_lets_the_image_arrive() {
+    let space = Space::new();
+    let (b, video, image) = video_and_image(&space, 12);
+    let held = downloads(ImagePolicy::Always, ImagePolicy::Unmetered, true);
+    b.engine.set_image_downloads(held).expect("the policies are set");
+
+    b.engine.sync_now().expect("B syncs");
+
+    assert!(get_attachment_bytes(&b.db, &image).expect("bytes read").is_some());
+    assert_eq!(b.file(&video), None);
+    assert_eq!(b.queued(), (0, 1));
+    assert_eq!(
+        b.run_offsets(),
+        Vec::<u64>::new(),
+        "the video's kind is learned, and no run is asked for"
+    );
+    let media_calls = b.requests_to(Method::Get, MEDIA);
+    b.engine.sync_now().expect("B syncs again");
+    assert_eq!(
+        b.requests_to(Method::Get, MEDIA),
+        media_calls,
+        "a fetch the policy holds does not run again"
+    );
+
+    let unmetered = downloads(ImagePolicy::Always, ImagePolicy::Unmetered, false);
+    b.engine.set_image_downloads(unmetered).expect("the network changes");
+    b.engine.sync_now().expect("B syncs on another network");
+    assert_eq!(b.file(&video), Some(file_bytes(&space.device, &video)));
+}
+
+#[test]
+fn a_fetch_of_unknown_kind_the_image_policy_holds_asks_only_for_its_metadata() {
+    let space = Space::new();
+    let (b, video, image) = video_and_image(&space, 13);
+    let held = downloads(ImagePolicy::Unmetered, ImagePolicy::Always, true);
+    b.engine.set_image_downloads(held).expect("the policies are set");
+
+    b.engine.sync_now().expect("B syncs");
+
+    assert_eq!(b.requests_to(Method::Get, "/attachments/"), 0, "no image bytes come");
+    assert_eq!(b.file(&video), Some(file_bytes(&space.device, &video)));
+    assert_eq!(get_attachment_bytes(&b.db, &image).expect("bytes read"), None);
+    assert_eq!(b.queued(), (0, 1), "the image waits under its policy");
+
+    let unmetered = downloads(ImagePolicy::Unmetered, ImagePolicy::Always, false);
+    b.engine.set_image_downloads(unmetered).expect("the network changes");
+    b.engine.sync_now().expect("B syncs on another network");
+    assert!(get_attachment_bytes(&b.db, &image).expect("bytes read").is_some());
+}
+
+#[test]
+fn when_shown_for_audio_and_video_fetches_a_video_once_a_shown_card_asks_for_it() {
+    let space = Space::new();
+    let (b, video, image) = video_and_image(&space, 14);
+    let when_shown = downloads(ImagePolicy::Always, ImagePolicy::WhenShown, true);
+    b.engine.set_image_downloads(when_shown).expect("the policies are set");
+
+    b.engine.sync_now().expect("B syncs");
+    let before_asking = b.file(&video);
+    b.engine
+        .request_images(vec![video.clone()])
+        .expect("a shown card asks for its video");
+    b.engine.sync_now().expect("B syncs again");
+
+    assert!(get_attachment_bytes(&b.db, &image).expect("bytes read").is_some());
+    assert_eq!(before_asking, None);
+    assert_eq!(b.file(&video), Some(file_bytes(&space.device, &video)));
+    assert_eq!(b.queued(), (0, 0));
 }

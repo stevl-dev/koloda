@@ -441,6 +441,7 @@ fn not_on_mobile_data_holds_fetches_on_a_metered_network_until_another_network()
     b.engine
         .set_image_downloads(ImageDownloads {
             policy: ImagePolicy::Unmetered,
+            media_policy: ImagePolicy::Unmetered,
             is_metered: true,
         })
         .expect("the policy is set");
@@ -456,6 +457,7 @@ fn not_on_mobile_data_holds_fetches_on_a_metered_network_until_another_network()
     b.engine
         .set_image_downloads(ImageDownloads {
             policy: ImagePolicy::Unmetered,
+            media_policy: ImagePolicy::Unmetered,
             is_metered: false,
         })
         .expect("the network changes");
@@ -475,6 +477,7 @@ fn when_shown_fetches_only_the_images_a_shown_card_asks_for_and_uploads_still_go
     let a = &space.device;
     let when_shown = ImageDownloads {
         policy: ImagePolicy::WhenShown,
+        media_policy: ImagePolicy::WhenShown,
         is_metered: true,
     };
     a.engine.set_image_downloads(when_shown).expect("A's policy is set");

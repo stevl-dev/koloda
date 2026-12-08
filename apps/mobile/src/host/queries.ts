@@ -37,8 +37,8 @@ import { base64ToBytes, bytesToBase64 } from "@koloda/native-host";
 import type { QueryKey, QueryOptions } from "@tanstack/react-query";
 import type { KolodaFacade } from "./facade";
 import { call, command } from "./facade";
-import { readImagePolicy, saveImagePolicy } from "./image-downloads";
-import type { ImagePolicy } from "./image-downloads";
+import { readDownloadPolicy, saveDownloadPolicy } from "./image-downloads";
+import type { DownloadKind, ImagePolicy } from "./image-downloads";
 import { appPreferences } from "./preferences";
 import type { PreferencesStorage } from "./preferences";
 import { createMobileSyncQueries } from "./sync-queries";
@@ -95,19 +95,19 @@ export type MobileQueries = Pick<
 > & {
   // WHY: native images load from files, so the phone reads a card image as a cache file path, not as bytes.
   getAttachmentFileQuery: (id: Attachment["id"]) => QueryOptions<string | null> & { queryKey: QueryKey };
-  // WHY: under the "When shown" image policy the engine fetches only the images a shown card asks for; it ignores
-  // asks under the other policies, which fetch every image anyway.
+  // WHY: under a "When shown" policy the engine fetches only the attachments a shown card asks for; it ignores asks
+  // under the other policies, which fetch every attachment of their kind anyway.
   requestImage: (id: Attachment["id"]) => void;
-  imagePolicy: {
-    get: () => ImagePolicy;
-    save: (policy: ImagePolicy) => Promise<void>;
+  downloadPolicy: {
+    get: (kind: DownloadKind) => ImagePolicy;
+    save: (kind: DownloadKind, policy: ImagePolicy) => Promise<void>;
   };
   sync: MobileSyncQueries;
   // WHY: the `uuid` package cannot mint ids under Hermes, so the façade mints the ids a form adds.
   newId: () => string;
 };
 
-// WHY: `preferences` is a getter, so a test that never reads the image policy opens no preferences file.
+// WHY: `preferences` is a getter, so a test that never reads a download policy opens no preferences file.
 export function createMobileQueries(
   facade: KolodaFacade,
   cacheDir: string,
@@ -289,9 +289,9 @@ export function createMobileQueries(
         facade.syncRequestImages([id]);
       } catch {}
     },
-    imagePolicy: {
-      get: () => readImagePolicy(preferences()),
-      save: (policy: ImagePolicy) => saveImagePolicy(facade, preferences(), policy),
+    downloadPolicy: {
+      get: (kind: DownloadKind) => readDownloadPolicy(preferences(), kind),
+      save: (kind: DownloadKind, policy: ImagePolicy) => saveDownloadPolicy(facade, preferences(), kind, policy),
     },
     submitLessonResultMutation: () => ({
       mutationFn: (data: LessonResultData) => command(facade, "submit_lesson_result", data),

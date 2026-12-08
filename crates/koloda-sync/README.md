@@ -13,7 +13,7 @@ The contract is `crates/koloda-sync-proto/PROTOCOL.md`; endpoint bodies come fro
 The engine owns a tokio runtime, so host calls block until done; database work runs on its blocking threads.
 The host passes in the transport, and the reader of free disk space, `SystemDisk` outside tests.
 The host starts the background runner with an event sink and tells it about local commits, nudges, the network, and
-the image policy.
+the download policies.
 It reads `status`, and on mobile runs bounded `tick`s instead.
 A device's bearer token lives in the host's secret store under `sync.token.<device id>`.
 A fork's, a claim's, or a space creation's token waits under `sync.pending_token.<nonce>` until the file records the
@@ -68,8 +68,8 @@ A delete that fails then emits `Event::Error` and the call succeeds; a re-attach
   checks, the allowance counted work spends, and the call that lifts the pause.
   The push's top-up records the pause whenever it finds the allowance spent with heal or backfill rows left, so a
   scan that a cold page or an image starved shows it too.
-- `src/images.rs` — the device's image policy: which queued fetches run, by the policy and the network the host
-  reports with it, and the images a shown card asked for.
+- `src/images.rs` — the device's download policies, one for images and one for audio and video: which queued fetches
+  run, by each fetch's kind and the network the host reports with them, and the attachments a shown card asked for.
   The transfers and the runner's wait read it; uploads never wait on it.
 - `src/disk.rs` — the free-disk preflight before a bootstrap applies, and the free-space reader the host passes in.
 - `src/bootstrap.rs` — a join bootstrap and a re-bootstrap from a snapshot lease: streams, catch-up, heartbeats,

@@ -85,12 +85,29 @@ pub fn finish_attachment_check(db: &Database) -> Result<(), AppError> {
     })
 }
 
-/// Which queued fetches may run; uploads always may. The device's image policy decides
+/// Which queued fetches of one kind may run; uploads always may. The device's download policies decide
 /// (`crates/koloda-sync-proto/PROTOCOL.md` §Download).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fetches<'a> {
     All,
     Only(&'a [String]),
+}
+
+/// Which queued fetches may run, by kind: images under one policy, audio and video under the other. A fetch whose
+/// kind is not known yet may run under either, so it can learn its kind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FetchPolicies<'a> {
+    pub images: Fetches<'a>,
+    pub media: Fetches<'a>,
+}
+
+impl<'a> From<Fetches<'a>> for FetchPolicies<'a> {
+    fn from(fetches: Fetches<'a>) -> FetchPolicies<'a> {
+        FetchPolicies {
+            images: fetches,
+            media: fetches,
+        }
+    }
 }
 
 impl Fetches<'_> {
@@ -105,19 +122,27 @@ impl Fetches<'_> {
 
 // INVARIANT: one page of due transfers after a `(next_attempt_at, direction, id)` key, in the order of
 // `sync_attachment_queue_due_idx`, so each page searches the index instead of scanning and sorting the queue.
-// WHY: `?6` filters fetches in SQL, so held fetches never fill a page that a due upload should have had.
+// WHY: `?6` and `?7` filter fetches in SQL, so held fetches never fill a page that a due upload should have had.
 pub(super) const DUE_PAGE: &str = r#"
     SELECT id, direction, attempts, next_attempt_at FROM sync_attachment_queue
     WHERE next_attempt_at <= ?1 AND (next_attempt_at, direction, id) > (?2, ?3, ?4)
-    AND (direction = 'upload' OR ?6 IS NULL OR id IN (SELECT value FROM json_each(?6)))
+    AND (direction = 'upload'
+        OR ((mime IS NULL OR mime LIKE 'image/%') AND (?6 IS NULL OR id IN (SELECT value FROM json_each(?6))))
+        OR ((mime IS NULL OR mime NOT LIKE 'image/%') AND (?7 IS NULL OR id IN (SELECT value FROM json_each(?7)))))
     ORDER BY next_attempt_at, direction, id
     LIMIT ?5
 "#;
 
 /// Up to `limit` transfers due at `now` that `fetches` lets run, oldest first. A fetch whose attachment arrived
 /// meanwhile is dropped instead of listed, and so is a retry that no local card links any more.
-pub fn due_transfers(db: &Database, now: i64, limit: usize, fetches: Fetches<'_>) -> Result<Vec<Transfer>, AppError> {
-    let only = fetches.to_sql()?;
+pub fn due_transfers<'a>(
+    db: &Database,
+    now: i64,
+    limit: usize,
+    fetches: impl Into<FetchPolicies<'a>>,
+) -> Result<Vec<Transfer>, AppError> {
+    let fetches = fetches.into();
+    let (images, media) = (fetches.images.to_sql()?, fetches.media.to_sql()?);
     throw_known_error(error_codes::DB_GET, || {
         db.with_transaction(|tx| {
             let page_size = i64::try_from(limit).map_err(protocol_error)?;
@@ -127,14 +152,17 @@ pub fn due_transfers(db: &Database, now: i64, limit: usize, fetches: Fetches<'_>
             let mut after = (i64::MIN, String::new(), String::new());
             while due.len() < limit {
                 let page = statement
-                    .query_map(params![now, after.0, after.1, after.2, page_size, only], |row| {
-                        Ok((
-                            row.get::<_, String>(0)?,
-                            row.get::<_, String>(1)?,
-                            row.get::<_, u32>(2)?,
-                            row.get::<_, i64>(3)?,
-                        ))
-                    })?
+                    .query_map(
+                        params![now, after.0, after.1, after.2, page_size, images, media],
+                        |row| {
+                            Ok((
+                                row.get::<_, String>(0)?,
+                                row.get::<_, String>(1)?,
+                                row.get::<_, u32>(2)?,
+                                row.get::<_, i64>(3)?,
+                            ))
+                        },
+                    )?
                     .collect::<Result<Vec<_>, _>>()?;
                 let is_last_page = page.len() < limit;
                 for (id, direction_text, attempts, next_attempt_at) in page {
@@ -165,8 +193,9 @@ pub fn due_transfers(db: &Database, now: i64, limit: usize, fetches: Fetches<'_>
 /// When the earliest queued transfer that waits on time and that `fetches` lets run is due, which may be past; `None`
 /// when none is queued. An upload that waits for room is left out: it goes once a device record shows room
 /// (`release_deferred_uploads`).
-pub fn next_transfer_due(db: &Database, fetches: Fetches<'_>) -> Result<Option<i64>, AppError> {
-    let only = fetches.to_sql()?;
+pub fn next_transfer_due<'a>(db: &Database, fetches: impl Into<FetchPolicies<'a>>) -> Result<Option<i64>, AppError> {
+    let fetches = fetches.into();
+    let (images, media) = (fetches.images.to_sql()?, fetches.media.to_sql()?);
     throw_known_error(error_codes::DB_GET, || {
         db.with_conn(|conn| {
             // INVARIANT: in the order of `sync_attachment_queue_due_idx`, so the read walks the index and stops at the
@@ -175,11 +204,15 @@ pub fn next_transfer_due(db: &Database, fetches: Fetches<'_>) -> Result<Option<i
                 .query_row(
                     r#"
                     SELECT next_attempt_at FROM sync_attachment_queue WHERE is_waiting_for_room = 0
-                    AND (direction = 'upload' OR ?1 IS NULL OR id IN (SELECT value FROM json_each(?1)))
+                    AND (direction = 'upload'
+                        OR ((mime IS NULL OR mime LIKE 'image/%')
+                            AND (?1 IS NULL OR id IN (SELECT value FROM json_each(?1))))
+                        OR ((mime IS NULL OR mime NOT LIKE 'image/%')
+                            AND (?2 IS NULL OR id IN (SELECT value FROM json_each(?2)))))
                     ORDER BY next_attempt_at, direction, id
                     LIMIT 1
                     "#,
-                    params![only],
+                    params![images, media],
                     |row| row.get(0),
                 )
                 .optional()?)

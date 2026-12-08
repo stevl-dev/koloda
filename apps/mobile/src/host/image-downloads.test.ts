@@ -2,7 +2,7 @@ import NetInfo from "@react-native-community/netinfo";
 import type { NetInfoChangeHandler, NetInfoState } from "@react-native-community/netinfo";
 import { fakeFacade } from "../test/fake-facade";
 import { memoryPreferences } from "../test/memory-preferences";
-import { readImagePolicy, reportImageDownloads, saveImagePolicy, watchNetwork } from "./image-downloads";
+import { readDownloadPolicy, reportImageDownloads, saveDownloadPolicy, watchNetwork } from "./image-downloads";
 
 const WIFI = { type: "wifi", isConnected: true, details: { isConnectionExpensive: false } } as NetInfoState;
 const CELLULAR = { type: "cellular", isConnected: true, details: { isConnectionExpensive: true } } as NetInfoState;
@@ -12,11 +12,18 @@ function reports(syncSetImageDownloads: jest.Mock): unknown[] {
   return syncSetImageDownloads.mock.calls.map(([json]: [string]) => JSON.parse(json));
 }
 
-describe("readImagePolicy", () => {
-  it("reads Always until a policy is saved, and for a saved value it does not know", () => {
-    expect(readImagePolicy(memoryPreferences())).toBe("always");
-    expect(readImagePolicy(memoryPreferences({ "koloda:image-policy": "never" }))).toBe("always");
-    expect(readImagePolicy(memoryPreferences({ "koloda:image-policy": "whenShown" }))).toBe("whenShown");
+describe("readDownloadPolicy", () => {
+  it("reads Always for images until a policy is saved, and for a saved value it does not know", () => {
+    expect(readDownloadPolicy(memoryPreferences(), "images")).toBe("always");
+    expect(readDownloadPolicy(memoryPreferences({ "koloda:image-policy": "never" }), "images")).toBe("always");
+    expect(readDownloadPolicy(memoryPreferences({ "koloda:image-policy": "whenShown" }), "images")).toBe("whenShown");
+  });
+
+  it("reads Not on mobile data for audio and video until a policy is saved, apart from the image policy", () => {
+    expect(readDownloadPolicy(memoryPreferences(), "media")).toBe("unmetered");
+    expect(readDownloadPolicy(memoryPreferences({ "koloda:media-policy": "never" }), "media")).toBe("unmetered");
+    expect(readDownloadPolicy(memoryPreferences({ "koloda:image-policy": "always" }), "media")).toBe("unmetered");
+    expect(readDownloadPolicy(memoryPreferences({ "koloda:media-policy": "always" }), "media")).toBe("always");
   });
 });
 
@@ -25,20 +32,25 @@ describe("reportImageDownloads", () => {
     const syncSetImageDownloads = jest.fn();
     await reportImageDownloads(fakeFacade({ syncSetImageDownloads }), memoryPreferences(), UNKNOWN);
 
-    expect(reports(syncSetImageDownloads)).toEqual([{ policy: "always", isMetered: true }]);
+    expect(reports(syncSetImageDownloads)).toEqual([{ policy: "always", mediaPolicy: "unmetered", isMetered: true }]);
   });
 });
 
-describe("saveImagePolicy", () => {
-  it("saves the policy and reports it with the current network", async () => {
-    jest.mocked(NetInfo.fetch).mockResolvedValueOnce(WIFI);
+describe("saveDownloadPolicy", () => {
+  it("saves one kind's policy and reports both with the current network", async () => {
+    jest.mocked(NetInfo.fetch).mockResolvedValueOnce(WIFI).mockResolvedValueOnce(WIFI);
     const syncSetImageDownloads = jest.fn();
     const preferences = memoryPreferences();
 
-    await saveImagePolicy(fakeFacade({ syncSetImageDownloads }), preferences, "unmetered");
+    await saveDownloadPolicy(fakeFacade({ syncSetImageDownloads }), preferences, "images", "unmetered");
+    await saveDownloadPolicy(fakeFacade({ syncSetImageDownloads }), preferences, "media", "whenShown");
 
-    expect(readImagePolicy(preferences)).toBe("unmetered");
-    expect(reports(syncSetImageDownloads)).toEqual([{ policy: "unmetered", isMetered: false }]);
+    expect(readDownloadPolicy(preferences, "images")).toBe("unmetered");
+    expect(readDownloadPolicy(preferences, "media")).toBe("whenShown");
+    expect(reports(syncSetImageDownloads)).toEqual([
+      { policy: "unmetered", mediaPolicy: "unmetered", isMetered: false },
+      { policy: "unmetered", mediaPolicy: "whenShown", isMetered: false },
+    ]);
   });
 });
 
@@ -59,8 +71,8 @@ describe("watchNetwork", () => {
     stop();
 
     expect(reports(syncSetImageDownloads)).toEqual([
-      { policy: "unmetered", isMetered: true },
-      { policy: "unmetered", isMetered: false },
+      { policy: "unmetered", mediaPolicy: "unmetered", isMetered: true },
+      { policy: "unmetered", mediaPolicy: "unmetered", isMetered: false },
     ]);
     expect(unsubscribe).toHaveBeenCalled();
   });

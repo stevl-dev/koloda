@@ -157,17 +157,25 @@ pub enum ImagePolicyWire {
 #[serde(rename_all = "camelCase")]
 pub struct ImageDownloadsWire {
     policy: ImagePolicyWire,
+    media_policy: ImagePolicyWire,
     is_metered: bool,
+}
+
+impl From<ImagePolicyWire> for ImagePolicy {
+    fn from(wire: ImagePolicyWire) -> ImagePolicy {
+        match wire {
+            ImagePolicyWire::Always => ImagePolicy::Always,
+            ImagePolicyWire::Unmetered => ImagePolicy::Unmetered,
+            ImagePolicyWire::WhenShown => ImagePolicy::WhenShown,
+        }
+    }
 }
 
 impl From<ImageDownloadsWire> for ImageDownloads {
     fn from(wire: ImageDownloadsWire) -> ImageDownloads {
         ImageDownloads {
-            policy: match wire.policy {
-                ImagePolicyWire::Always => ImagePolicy::Always,
-                ImagePolicyWire::Unmetered => ImagePolicy::Unmetered,
-                ImagePolicyWire::WhenShown => ImagePolicy::WhenShown,
-            },
+            policy: wire.policy.into(),
+            media_policy: wire.media_policy.into(),
             is_metered: wire.is_metered,
         }
     }
@@ -729,21 +737,31 @@ mod tests {
     }
 
     #[test]
-    fn each_image_policy_crosses_from_its_wire_name() {
+    fn each_policy_crosses_from_its_wire_name() {
         let cases = [
             ("always", ImagePolicy::Always),
             ("unmetered", ImagePolicy::Unmetered),
             ("whenShown", ImagePolicy::WhenShown),
         ];
         for (name, policy) in cases {
-            let wire: ImageDownloadsWire =
-                serde_json::from_value(json!({ "policy": name, "isMetered": true })).unwrap();
+            let images: ImageDownloadsWire =
+                serde_json::from_value(json!({ "policy": name, "mediaPolicy": "always", "isMetered": true })).unwrap();
+            let media: ImageDownloadsWire =
+                serde_json::from_value(json!({ "policy": "always", "mediaPolicy": name, "isMetered": false })).unwrap();
             assert_eq!(
-                ImageDownloads::from(wire),
-                ImageDownloads {
-                    policy,
-                    is_metered: true
-                },
+                (ImageDownloads::from(images), ImageDownloads::from(media)),
+                (
+                    ImageDownloads {
+                        policy,
+                        media_policy: ImagePolicy::Always,
+                        is_metered: true
+                    },
+                    ImageDownloads {
+                        policy: ImagePolicy::Always,
+                        media_policy: policy,
+                        is_metered: false
+                    }
+                ),
                 "{name}"
             );
         }

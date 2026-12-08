@@ -1500,6 +1500,22 @@ msgstr "Выйти"
 msgid "mobile.sync.leave.message"
 msgstr "Этот телефон перестанет синхронизироваться. Его данные останутся, а позже он сможет снова подключиться к пространству."
 
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.media"
+msgstr "Загрузка аудио и видео"
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.media.always.hint"
+msgstr "Аудио и видео загружаются сразу, как приходят их карточки."
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.media.unmetered.hint"
+msgstr "Аудио и видео ждут сети без платы за трафик, например Wi-Fi."
+
+#: src/components/image-downloads-setting.tsx
+msgid "mobile.sync.media.when-shown.hint"
+msgstr "Аудио или видео загружается, когда открывается карточка с ним, в любой сети."
+
 #: src/components/join-space.tsx
 msgid "mobile.sync.preview"
 msgstr "Показать пространство"
