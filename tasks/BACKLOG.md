@@ -99,3 +99,8 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Area: `libs/app`, `libs/srs`, `libs/srs-react`, `crates/koloda`, `apps/mobile`
   Why: A few cards failed over and over eat review time, and only rewriting them helps.
   Brief: `tasks/backlog/leech-detection.md`
+
+- `statistics-maturity-retention`: Split true retention into young and mature, with a configurable threshold.
+  Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`
+  Why: Anki users read young and mature retention apart, and one fixed 21-day line does not suit every deck.
+  Brief: `tasks/backlog/statistics-maturity-retention.md`
