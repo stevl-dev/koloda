@@ -142,7 +142,17 @@ In the desktop app, an audio or video reference shows a player in card preview a
 - A file that is missing, or one the app cannot play, such as a video codec it cannot decode, shows the alt text.
 - A file sync brings in later replaces the alt text with its player, as an image does.
 
-In the web app and on the phone, an audio or video reference shows its alt text.
+On the phone, an audio or video reference shows a player in the card view, in its preview, and in lessons:
+
+- Audio gets a play and pause button, with the alt text and how far it has played out of its length.
+  Once it has played to its end, play starts it over.
+- Video gets a player with the phone's own controls, as wide as the card and shaped like the video.
+- Nothing plays until the user presses play.
+- A file that has not downloaded yet shows its alt text until it arrives, and then the player replaces it; SYNC.md
+  (§Platform Availability) says when audio and video download.
+- A file the phone cannot play shows the alt text.
+
+In the web app, an audio or video reference shows its alt text.
 
 Showing media never contacts another site and works offline.
 Other images follow CARDS.md (§Rendered Markdown).

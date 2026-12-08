@@ -7,6 +7,7 @@ const esmOnly = ["uuid", "marked", "immer", "ai", "@ai-sdk", "@workflow"];
 module.exports = {
   preset: "jest-expo",
   testMatch: ["<rootDir>/src/**/*.test.ts?(x)"],
+  setupFiles: ["<rootDir>/src/test/jest-setup.ts"],
   // WHY: CI runs these suites beside the Rust checks, and a file's first test pays for transforming and rendering
   // React Native cold; that has passed Jest's default 5 s on a busy runner while taking about 1 s locally.
   testTimeout: 15_000,

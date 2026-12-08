@@ -405,10 +405,11 @@ Out:
   Commit: Show audio and video icons in the cards table
   Depends on: 9
 
-- [ ] 11. Play card audio and video on the phone
+- [x] 11. Play card audio and video on the phone
   Goal: the phone's card view plays audio and video (question 3).
   `apps/mobile/src/cards/card-markdown.tsx` lifts every attachment reference out of its run, as it does images.
-  A media component beside `card-image.tsx` picks the player from the attachment's mime, read through the façade.
+  A media component beside `card-image.tsx` picks the player from the attachment's mime, read through the façade
+  (`get_attachments`); a reference with no row goes the image's way until sync brings the row in.
   Audio plays with `expo-audio`, behind a play and pause button with its position.
   Video plays with `expo-video` in a view with native controls.
   Both read the stored file from `attachment_file` (item 4).

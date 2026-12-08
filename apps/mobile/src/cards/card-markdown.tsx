@@ -4,7 +4,7 @@ import type { Token, Tokens } from "marked";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
-import { CardImage } from "./card-image";
+import { CardAttachment } from "./card-attachment";
 import type { AppColors } from "../colors";
 import { useAppColors } from "../colors";
 
@@ -101,7 +101,7 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
         );
       }
       case "image":
-        // WHY: `renderRuns` lifts a card image out of the run; any other image never loads, so its alt shows.
+        // WHY: `renderRuns` lifts a card attachment out of the run; any other image never loads, so its alt shows.
         return decodeEntities((token as Tokens.Image).text);
       case "html":
         return stripTags((token as Tokens.HTML).text);
@@ -113,12 +113,12 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
   });
 }
 
-// WHY: a card image may sit inside emphasis or a link, where native text cannot hold it.
-// Its parent splits into the part before it and the part after it, so the image reaches the run's top level.
-function liftCardImages(tokens: Token[]): Token[] {
+// WHY: a card image, audio, or video reference may sit inside emphasis or a link, where native text cannot hold it.
+// Its parent splits into the part before it and the part after it, so the reference reaches the run's top level.
+function liftCardAttachments(tokens: Token[]): Token[] {
   return tokens.flatMap((token) => {
     if (attachmentId(token) || !("tokens" in token) || !token.tokens) return [token];
-    const children = liftCardImages(token.tokens);
+    const children = liftCardAttachments(token.tokens);
     if (!children.some((child) => attachmentId(child))) return [token];
     const parts: Token[] = [];
     let run: Token[] = [];
@@ -139,7 +139,8 @@ function liftCardImages(tokens: Token[]): Token[] {
   });
 }
 
-// WHY: native text cannot hold an image, so a card image splits its paragraph into text runs around it.
+// WHY: native text cannot hold an image or a player, so a card attachment splits its paragraph into text runs around
+// it.
 function renderRuns(tokens: Token[], context: Context, style: object): ReactNode {
   const parts: ReactNode[] = [];
   let run: Token[] = [];
@@ -152,7 +153,7 @@ function renderRuns(tokens: Token[], context: Context, style: object): ReactNode
     );
     run = [];
   };
-  for (const token of liftCardImages(tokens)) {
+  for (const token of liftCardAttachments(tokens)) {
     const id = attachmentId(token);
     if (!id) {
       run.push(token);
@@ -160,7 +161,7 @@ function renderRuns(tokens: Token[], context: Context, style: object): ReactNode
     }
     flush();
     parts.push(
-      <CardImage
+      <CardAttachment
         key={parts.length}
         id={id}
         alt={decodeEntities((token as Tokens.Image).text)}

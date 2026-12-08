@@ -17,6 +17,7 @@ The façade's data calls are one export, `dispatch`, which runs a data command o
 `src/host` turns the façade's JSON payloads into the TS domain types and its errors into `AppError`.
 `src/cards` renders card markdown as native views from the `marked` tokens the desktop parses.
 Card images load from cache files `koloda-mobile` writes from the attachment bytes, under the app's cache directory.
+Card audio and video play from the stored files beside the database, through `expo-audio` and `expo-video`.
 `koloda-mobile` also runs the sync host desktop runs (`koloda_host::sync`), with its own event queue;
 `src/host/start-sync.ts` starts it once the database is seeded.
 The engine reads secrets from a vault the host registers first: `modules/koloda-secrets`, a local Expo module in
@@ -436,6 +437,17 @@ Run on each platform after a change to the app.
   Once the phone is on Wi-Fi again, the video downloads.
   Choosing Always for it leaves "Download images" as it was, and both choices are still selected after a
   force-quit.
+- [ ] A desktop card with an MP3, an M4A, an Ogg, and a WAV file shows a play button for each in its view, its
+  preview, and a lesson, with the alt text and 0:00 out of the file's length; nothing plays on opening it.
+  Play sounds the file and counts up; Pause stops it; once it ends, Play starts it over.
+  Leaving the card stops the sound.
+- [ ] A desktop card with an MP4, a WebM, and a MOV video shows each as wide as the card and shaped like the video,
+  with the phone's own controls; nothing plays on opening it.
+  Each plays with sound, seeks, and goes full screen and back.
+  A video whose codec the phone cannot decode shows its alt text.
+- [ ] Under "When shown" for audio and video, opening a card with a new audio file shows its alt text, then its
+  play button once it downloads.
+- [ ] Installing this build asks for no new permission, and Android's app info lists no microphone permission.
 
 ## Findings
 

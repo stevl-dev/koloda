@@ -360,6 +360,14 @@ msgstr "Изменение карточки"
 msgid "mobile.card.lapses"
 msgstr "Забывания"
 
+#: src/cards/card-media.tsx
+msgid "mobile.card.media.pause"
+msgstr "Пауза"
+
+#: src/cards/card-media.tsx
+msgid "mobile.card.media.play"
+msgstr "Воспроизвести"
+
 #: src/components/card-preview.tsx
 #: src/components/card-view.tsx
 #: src/components/edit-card.tsx

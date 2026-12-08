@@ -9,6 +9,7 @@ function primedClient() {
     queryKeys.decks.all(),
     ["attachment_file", "a"],
     ["attachment_file", "b"],
+    queryKeys.attachments.rows(["a"]),
   ]) {
     client.setQueryData(key, "cached");
   }
@@ -27,12 +28,13 @@ describe("applySyncEvent", () => {
     expect(isStale(client, queryKeys.decks.all())).toBe(false);
   });
 
-  it("refreshes the cache file of each image the engine fetched, and no other", () => {
+  it("refreshes the file of each attachment the engine fetched, and no other, and the rows that give their kinds", () => {
     const client = primedClient();
 
     applySyncEvent(client, { type: "attachmentsFetched", ids: ["a"] });
 
     expect(isStale(client, ["attachment_file", "a"])).toBe(true);
     expect(isStale(client, ["attachment_file", "b"])).toBe(false);
+    expect(isStale(client, queryKeys.attachments.rows(["a"]))).toBe(true);
   });
 });
