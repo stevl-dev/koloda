@@ -1,7 +1,7 @@
 # Card audio and video
 
-Status: ready
-Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/VERIFY.md, agents/RUST.md, agents/DB.md, agents/DEPENDENCIES.md, agents/DECISIONS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/specs/MEDIA.md, docs/specs/SYNC.md, docs/decisions/MEDIA-STORAGE.md, docs/decisions/STORAGE-BUCKETS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/MOBILE-HOST.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync-proto/README.md, crates/koloda-sync/README.md, crates/koloda/src/repo/sync/README.md, crates/koloda-server/README.md, crates/koloda-host/README.md, docs/decisions/HOST-COMMANDS.md, libs/native-host/README.md, apps/mobile/README.md, apps/electron/README.md, apps/electron/IPC.md, libs/native-ipc/README.md, agents/ADD-HOST-COMMAND.md, docs/decisions/CACHE-REFRESH.md, docs/specs/LESSONS.md
+Status: done
+Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/VERIFY.md, agents/RUST.md, agents/DB.md, agents/DEPENDENCIES.md, agents/DECISIONS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/specs/MEDIA.md, docs/specs/SYNC.md, docs/specs/CARDS.md, docs/decisions/MEDIA-STORAGE.md, docs/decisions/STORAGE-BUCKETS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/MOBILE-HOST.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync-proto/README.md, crates/koloda-sync/README.md, crates/koloda/src/repo/sync/README.md, crates/koloda-server/README.md, crates/koloda-host/README.md, docs/decisions/HOST-COMMANDS.md, libs/native-host/README.md, apps/mobile/README.md, apps/electron/README.md, apps/electron/IPC.md, libs/native-ipc/README.md, agents/ADD-HOST-COMMAND.md, docs/decisions/CACHE-REFRESH.md, docs/specs/LESSONS.md
 Flow: local
 
 ## Intent
@@ -428,3 +428,30 @@ Out:
   Depends on: 4, 7
 
 ## Outcome
+
+Cards hold audio (MP3, M4A, Ogg, WAV, up to 50 MiB) and video (MP4, WebM, MOV, up to 500 MiB) beside images.
+Both hosts recognize the formats from the bytes, with twin sniffers and caps in `@koloda/srs` and `crates/koloda`.
+On desktop, drop, paste, and the field's insert file button take them; main copies a file by its path, or a pasted
+one in 8 MiB runs, so the renderer never holds it whole.
+The host's bytes command stays images only, so link embedding does too, and the web demo refuses audio and video
+with an error that says they need the desktop app.
+The device stores them as files beside the database (`<db>.media`), swept with the rows.
+
+Sync carries them over new chunked media routes, with a resumable upload and a ranged download, quotas counted on
+the server, and a disk-room check on the device.
+An image GET answered `not_found` asks the media route, so an old server or a file not uploaded yet just waits.
+The phone gained a "Download audio and video" setting apart from images, Not on mobile data by default.
+
+Desktop plays them in card preview and lessons from a `koloda-media://<id>` scheme that serves byte ranges, through
+a main-only lookup, with `media-src` the only new CSP source; Space on a focused player still submits the card.
+The cards table shows an image, audio, or video icon per reference, from one batch of rows per page.
+The phone plays audio behind a play and pause button and video with native controls, through `expo-audio` and
+`expo-video` (Expo SDK 58).
+
+Not run: no app launched in this task.
+The desktop checks and the phone's device checks were left for after landing, by the human's choice; both are
+handoffs in `tasks/DEFERRED.md`, and the phone needs a native build for the two new packages.
+
+Spec: docs/specs/CARDS.md, docs/specs/LESSONS.md, docs/specs/MEDIA.md, docs/specs/SYNC.md
+Review: blocking 2 (CODE-DOCUMENTATION.md §Strict Commenting Rules, narration comments and untagged ones; FUNCTIONAL-SPECIFICATIONS.md §What a Functional Specification Is Not, the reference syntax quoted in MEDIA.md), both fixed
+Change rounds: 0

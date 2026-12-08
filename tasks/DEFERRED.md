@@ -12,6 +12,17 @@ An entry leaves when a change resolves it, when it moves to the backlog, or when
 Entries are grouped under one heading per package directory.
 `agents/TASKS.md` (§Deferred work) holds the rules for the entry shape and for adding, reading, and removing entries.
 
+## apps/electron
+
+- Handoff: run the desktop checks for card audio and video, and send a large video from one device to another.
+  Evidence: at `a0c528cd`, no app ran in `card-audio-video`.
+  Unchecked: drop, paste, and pick audio and video into a markdown field; play and seek them in card preview and a
+  lesson; Space on a focused player; a file past its cap or of another format; the cards table icons; the web demo's
+  error; and a 500 MiB video uploading and downloading through a real sync server.
+  Kind: handoff
+  Source: `tasks/archive/card-audio-video.md`
+  Deferred because: the human chose to run the checks after landing.
+
 ## apps/mobile
 
 - Handoff: offer the phone the intro lesson, the grade hints, and the Lessons tab's next due time.
@@ -100,6 +111,9 @@ Entries are grouped under one heading per package directory.
   It also needs a fresh native build: `expo-document-picker` is native.
   At `ddfdec45`, `statistics-parity` added the overdue cards and the cards added to the assistant's
   `get_statistics` summary, read through the façade; no native build has run since, and no check covers them.
+  At `a0c528cd`, `card-audio-video` added the checks for "Download audio and video", audio and video playback in the
+  card view, its preview, and a lesson, When shown for audio and video, and no new permission; none has run.
+  It also needs a fresh native build: `expo-audio` and `expo-video` are native.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
