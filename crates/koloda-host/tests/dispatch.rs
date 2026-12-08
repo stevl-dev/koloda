@@ -98,8 +98,8 @@ fn test_ai_profile_secrets_and_file_paths_are_main_only_and_do_not_notify_sync()
     );
 }
 
-fn add_ogg(db: &Database) -> Value {
-    let path = std::env::temp_dir().join(format!("koloda-dispatch-{}.ogg", std::process::id()));
+fn add_ogg(db: &Database, tag: &str) -> Value {
+    let path = std::env::temp_dir().join(format!("koloda-dispatch-{tag}-{}.ogg", std::process::id()));
     let mut bytes = b"OggS\x00\x02\x00\x00".to_vec();
     bytes.resize(64, 1);
     std::fs::write(&path, &bytes).expect("the file is written");
@@ -111,7 +111,7 @@ fn add_ogg(db: &Database) -> Value {
 
 #[test]
 fn test_dispatch_adds_a_file_by_its_path() {
-    let added = add_ogg(&db());
+    let added = add_ogg(&db(), "adds");
 
     assert_eq!(
         (added["mime"].as_str(), added["size"].as_u64()),
@@ -122,7 +122,7 @@ fn test_dispatch_adds_a_file_by_its_path() {
 #[test]
 fn test_dispatch_reads_the_rows_of_the_ids_it_has_and_the_path_of_a_stored_file() {
     let db = db();
-    let id = add_ogg(&db)["id"].clone();
+    let id = add_ogg(&db, "reads")["id"].clone();
     let missing = "0".repeat(64);
 
     let rows = dispatch(&db, "get_attachments", json!({ "ids": [id, missing] })).expect("the rows are read");
