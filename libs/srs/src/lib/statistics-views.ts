@@ -47,7 +47,22 @@ export function emptyStatisticsDay(date: string): StatisticsDay {
     hard: 0,
     good: 0,
     easy: 0,
+    newAgain: 0,
+    newHard: 0,
+    newGood: 0,
+    newEasy: 0,
+    learningAgain: 0,
+    learningHard: 0,
+    learningGood: 0,
+    learningEasy: 0,
+    relearningAgain: 0,
+    relearningHard: 0,
+    relearningGood: 0,
+    relearningEasy: 0,
     reviewAgain: 0,
+    reviewHard: 0,
+    reviewGood: 0,
+    reviewEasy: 0,
     time: 0,
   };
 }
@@ -85,6 +100,12 @@ function bucketStart(date: string, bucket: StatisticsBucket) {
   return addDays(date, -weekday);
 }
 
+type CountKey = Exclude<keyof StatisticsDay, "date">;
+
+const COUNT_KEYS = (Object.keys(emptyStatisticsDay("")) as (keyof StatisticsDay)[]).filter(
+  (key): key is CountKey => key !== "date",
+);
+
 /** Sums consecutive days into buckets, each named by its first date. `days` must be ordered by date. */
 export function rollUpDays(days: readonly StatisticsDay[], bucket: StatisticsBucket) {
   const buckets: StatisticsDay[] = [];
@@ -95,16 +116,7 @@ export function rollUpDays(days: readonly StatisticsDay[], bucket: StatisticsBuc
       current = emptyStatisticsDay(date);
       buckets.push(current);
     }
-    current.new += day.new;
-    current.learning += day.learning;
-    current.relearning += day.relearning;
-    current.review += day.review;
-    current.again += day.again;
-    current.hard += day.hard;
-    current.good += day.good;
-    current.easy += day.easy;
-    current.reviewAgain += day.reviewAgain;
-    current.time += day.time;
+    for (const key of COUNT_KEYS) current[key] += day[key];
   }
   return buckets;
 }
@@ -139,6 +151,32 @@ export function getRetention(days: readonly StatisticsDay[]) {
   const reviewed = days.reduce((sum, day) => sum + day.review, 0);
   const recalled = reviewed - days.reduce((sum, day) => sum + day.reviewAgain, 0);
   return { reviewed, recalled, rate: reviewed === 0 ? null : recalled / reviewed };
+}
+
+/** Grades given per state the card was in before the grade, summed over `days`. */
+export function getGradesByState(days: readonly StatisticsDay[]) {
+  const total = (key: CountKey) => days.reduce((sum, day) => sum + day[key], 0);
+  return {
+    new: { again: total("newAgain"), hard: total("newHard"), good: total("newGood"), easy: total("newEasy") },
+    learning: {
+      again: total("learningAgain"),
+      hard: total("learningHard"),
+      good: total("learningGood"),
+      easy: total("learningEasy"),
+    },
+    relearning: {
+      again: total("relearningAgain"),
+      hard: total("relearningHard"),
+      good: total("relearningGood"),
+      easy: total("relearningEasy"),
+    },
+    review: {
+      again: total("reviewAgain"),
+      hard: total("reviewHard"),
+      good: total("reviewGood"),
+      easy: total("reviewEasy"),
+    },
+  };
 }
 
 export function getGrades(days: readonly StatisticsDay[]) {

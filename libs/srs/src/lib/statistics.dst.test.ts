@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { countOverdue, FORECAST_DAYS, forecastByLearningDay, groupReviewsByLearningDay } from "./statistics";
 import type { StatisticsReview } from "./statistics";
+import { emptyStatisticsDay } from "./statistics-views";
 
 // Twin of Rust `tests/domain/statistics_tests.rs`, in the same America/New_York time zone.
 const HOUR_MS = 60 * 60 * 1000;
@@ -42,13 +43,13 @@ describe("statistics learning days", () => {
     expect(dates(reviews, "04:00")).toEqual(["2024-03-10", "2024-03-11"]);
   });
 
-  it("counts a day's states, ratings, review lapses, and time", () => {
+  it("counts a day's states, ratings, grades by state, review lapses, and time", () => {
     const at = new Date(2024, 0, 2, 12, 0);
     const reviews = [review(at, 0, 3), review(at, 1, 1), review(at, 3, 2), review(at, 2, 1), review(at, 2, 4)];
 
     expect(groupReviewsByLearningDay(reviews, "00:00")).toEqual([
       {
-        date: "2024-01-02",
+        ...emptyStatisticsDay("2024-01-02"),
         new: 1,
         learning: 1,
         relearning: 1,
@@ -57,7 +58,11 @@ describe("statistics learning days", () => {
         hard: 1,
         good: 1,
         easy: 1,
+        newGood: 1,
+        learningAgain: 1,
+        relearningHard: 1,
         reviewAgain: 1,
+        reviewEasy: 1,
         time: 5000,
       },
     ]);

@@ -46,7 +46,12 @@
                 "hard": 1,
                 "good": 1,
                 "easy": 1,
+                "newAgain": 0,
+                "newGood": 1,
+                "learningAgain": 1,
+                "relearningHard": 1,
                 "reviewAgain": 1,
+                "reviewEasy": 1,
                 "time": 6500
               }
             ]

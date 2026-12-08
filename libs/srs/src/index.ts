@@ -121,10 +121,12 @@ export {
 } from "./lib/statistics";
 export {
   addDays,
+  emptyStatisticsDay,
   fillDays,
   FORECAST_SPANS,
   getForecastBuckets,
   getGrades,
+  getGradesByState,
   getHeatmapDays,
   getPeriodBucket,
   getPeriodStart,

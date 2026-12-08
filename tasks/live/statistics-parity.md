@@ -123,7 +123,7 @@ Generated host types are refreshed with `bun run gen:host-types` whenever `Stati
   Commit: Lengthen the Statistics forecast and show overdue cards
   Depends on: none
 
-- [ ] 3. Split Statistics grade counts by card state
+- [x] 3. Split Statistics grade counts by card state
   Goal: The retention section shows the grade counts per state before the grade (new, learning, relearning,
   review; question 5), each row with its shares, next to the overall counts.
   `StatisticsDay` gains the per-state grade counts on both domain twins; `rollUpDays` and a views helper sum them.

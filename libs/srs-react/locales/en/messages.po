@@ -862,6 +862,10 @@ msgid "statistics.period.year"
 msgstr "Year"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
+msgid "statistics.retention.by-state"
+msgstr "Grades by card state"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
 msgid "statistics.retention.desired"
 msgstr "Desired retention"
 

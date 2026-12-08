@@ -1,5 +1,5 @@
 import { DEFAULT_LEARNING_SETTINGS } from "@koloda/app";
-import { addDays, FORECAST_DAYS, learningDayDate, MATURE_INTERVAL_DAYS } from "@koloda/srs";
+import { addDays, emptyStatisticsDay, FORECAST_DAYS, learningDayDate, MATURE_INTERVAL_DAYS } from "@koloda/srs";
 import type {
   Statistics,
   StatisticsCards,
@@ -39,6 +39,11 @@ const RELEARNING = 3;
 
 type SimCard = { state: number; interval: number; due: number; lastReview: number };
 type Grade = "again" | "hard" | "good" | "easy";
+
+const GRADE_SUFFIXES = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" } as const satisfies Record<
+  Grade,
+  string
+>;
 
 // WHY: a seeded generator, not Math.random, so the catalog shows the same charts on every load.
 function mulberry32(seed: number) {
@@ -87,24 +92,12 @@ function simulateDeck({ seed, cards: cardCount, startDaysAgo, newPerDay }: DeckP
   for (let t = SPAN - startDaysAgo; t <= SPAN; t++) {
     if (!STUDY_DAYS[t]) continue;
     const isToday = t === SPAN;
-    const day: StatisticsDay = {
-      date: addDays(TODAY, t - SPAN),
-      new: 0,
-      learning: 0,
-      relearning: 0,
-      review: 0,
-      again: 0,
-      hard: 0,
-      good: 0,
-      easy: 0,
-      reviewAgain: 0,
-      time: 0,
-    };
+    const day = emptyStatisticsDay(addDays(TODAY, t - SPAN));
 
     const count = (state: "new" | "learning" | "relearning" | "review", grade: Grade, seconds: number) => {
       day[state] += 1;
       day[grade] += 1;
-      if (state === "review" && grade === "again") day.reviewAgain += 1;
+      day[`${state}${GRADE_SUFFIXES[grade]}`] += 1;
       const spent = (grade === "again" ? seconds + 4 : seconds) * (0.6 + random() * 0.8);
       day.time += Math.round(spent * SECOND);
     };

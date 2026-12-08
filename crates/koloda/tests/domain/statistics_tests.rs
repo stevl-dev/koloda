@@ -80,6 +80,15 @@ fn a_day_counts_states_ratings_review_lapses_and_time() {
     );
     assert_eq!((day.again, day.hard, day.good, day.easy), (2, 1, 1, 1));
     assert_eq!(day.review_again, 1, "only an Again on a review-state card is a lapse");
+    assert_eq!(
+        (day.new_good, day.learning_again, day.relearning_hard, day.review_easy),
+        (1, 1, 1, 1),
+        "each grade counts under the state recorded on its review"
+    );
+    assert_eq!(
+        (day.new_again, day.learning_good, day.relearning_again, day.review_good),
+        (0, 0, 0, 0)
+    );
     assert_eq!(day.time, 5000);
 }
 

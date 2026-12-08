@@ -6,6 +6,7 @@ import {
   fillDays,
   getForecastBuckets,
   getGrades,
+  getGradesByState,
   getHeatmapDays,
   getPeriodStart,
   getRetention,
@@ -63,13 +64,19 @@ describe("rollUpDays", () => {
   it("sums days into Monday weeks", () => {
     // 2024-01-07 is a Sunday, 2024-01-08 a Monday.
     const weeks = rollUpDays(
-      [day("2024-01-07", { review: 2, time: 10 }), day("2024-01-08", { review: 3 }), day("2024-01-09", { new: 1 })],
+      [
+        day("2024-01-07", { review: 2, time: 10 }),
+        day("2024-01-08", { review: 3, relearningHard: 2 }),
+        day("2024-01-09", { new: 1, relearningHard: 1 }),
+      ],
       "week",
     );
 
-    expect(weeks.map(({ date, review, new: fresh, time }) => [date, review, fresh, time])).toEqual([
-      ["2024-01-01", 2, 0, 10],
-      ["2024-01-08", 4, 1, 0],
+    expect(
+      weeks.map(({ date, review, new: fresh, relearningHard, time }) => [date, review, fresh, relearningHard, time]),
+    ).toEqual([
+      ["2024-01-01", 2, 0, 0, 10],
+      ["2024-01-08", 4, 1, 3, 0],
     ]);
   });
 
@@ -138,6 +145,22 @@ describe("getGrades", () => {
     const days = [day("2024-01-01", { again: 1, good: 2 }), day("2024-01-02", { hard: 3, easy: 4, good: 1 })];
 
     expect(getGrades(days)).toEqual({ again: 1, hard: 3, good: 3, easy: 4 });
+  });
+});
+
+describe("getGradesByState", () => {
+  it("sums each grade under the state the card was in before it", () => {
+    const grades = getGradesByState([
+      day("2024-01-01", { newGood: 2, reviewAgain: 1, reviewEasy: 3 }),
+      day("2024-01-02", { newGood: 1, learningHard: 4, relearningAgain: 5 }),
+    ]);
+
+    expect(grades).toEqual({
+      new: { again: 0, hard: 0, good: 3, easy: 0 },
+      learning: { again: 0, hard: 4, good: 0, easy: 0 },
+      relearning: { again: 5, hard: 0, good: 0, easy: 0 },
+      review: { again: 1, hard: 0, good: 0, easy: 3 },
+    });
   });
 });
 

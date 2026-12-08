@@ -1,6 +1,6 @@
 import { langAtom, queriesAtom, queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
-import { DEFAULT_FSRS_ALGORITHM } from "@koloda/srs";
+import { DEFAULT_FSRS_ALGORITHM, emptyStatisticsDay } from "@koloda/srs";
 import type { GetStatisticsData, Statistics as StatisticsData, StatisticsDay } from "@koloda/srs";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
@@ -36,12 +36,12 @@ if (!Element.prototype.getAnimations) {
 const TODAY = "2024-03-31";
 
 function reviewDay(date: string, review: number, fields: Partial<StatisticsDay> = {}): StatisticsDay {
-  const counts = { new: 0, learning: 0, relearning: 0, again: 0, hard: 0, good: review, easy: 0, reviewAgain: 0 };
-  return { date, ...counts, review, time: 0, ...fields };
+  return { ...emptyStatisticsDay(date), review, good: review, reviewGood: review, ...fields };
 }
 
 function figure(label: string) {
-  return screen.getByText(label, { exact: true }).nextSibling?.firstChild?.textContent;
+  // WHY: a figure's label is a span; the grades table repeats grade and state names in its headers.
+  return screen.getByText(label, { exact: true, selector: "span" }).nextSibling?.firstChild?.textContent;
 }
 
 function statistics(overrides: Partial<StatisticsData> = {}): StatisticsData {
@@ -134,6 +134,23 @@ describe("Statistics", () => {
     expect(figure("statistics.retention.reviewed")).toBe("8");
     expect(figure("fsrs.grades.again")).toBe("1");
     expect(figure("fsrs.grades.good")).toBe("7");
+  });
+
+  it("splits the grades by the card's state before the grade", async () => {
+    const days = [reviewDay(TODAY, 4, { reviewAgain: 1, reviewGood: 3, newGood: 2, newEasy: 2 })];
+    renderStatistics(() => statistics({ days }));
+
+    const table = await screen.findByRole("table", { name: "statistics.retention.by-state" });
+    const rows = within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => Array.from(row.children, ({ textContent }) => textContent));
+    expect(rows).toEqual([
+      ["card.state.untouched", "0 0.0%", "0 0.0%", "2 50.0%", "2 50.0%"],
+      ["card.state.learn", "0", "0", "0", "0"],
+      ["card.state.relearn", "0", "0", "0", "0"],
+      ["card.state.review", "1 25.0%", "0 0.0%", "3 75.0%", "0 0.0%"],
+    ]);
   });
 
   it("shows a dash for retention and leaves out the desired retention for all decks without review cards", async () => {

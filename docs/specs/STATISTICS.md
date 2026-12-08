@@ -89,6 +89,8 @@ The retention section counts the reviews in the period:
   With All decks it is not shown, since decks may use different presets.
 - How many reviews of cards in review state there were.
 - How many reviews got each grade, Again, Hard, Good, and Easy, with each one's share of them.
+- The same grade counts split by the card's state before the grade: new, learning, relearning, and review.
+  Each state shows each grade's share of that state's reviews; a state without reviews shows only zeros.
 
 ## Forecast
 

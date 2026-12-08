@@ -31,8 +31,23 @@ export type StatisticsDay = {
   hard: number;
   good: number;
   easy: number;
+  newAgain: number;
+  newHard: number;
+  newGood: number;
+  newEasy: number;
+  learningAgain: number;
+  learningHard: number;
+  learningGood: number;
+  learningEasy: number;
+  relearningAgain: number;
+  relearningHard: number;
+  relearningGood: number;
+  relearningEasy: number;
   /** Reviews of cards in review state graded Again; retention counts the other review-state reviews as recalled. */
   reviewAgain: number;
+  reviewHard: number;
+  reviewGood: number;
+  reviewEasy: number;
   /** Summed time spent, in milliseconds. */
   time: number;
 };
@@ -106,6 +121,16 @@ const RATING_KEYS: Partial<Record<number, "again" | "hard" | "good" | "easy">> =
   [Rating.Easy]: "easy",
 };
 
+const STATE_GRADE_KEYS = {
+  new: { again: "newAgain", hard: "newHard", good: "newGood", easy: "newEasy" },
+  learning: { again: "learningAgain", hard: "learningHard", good: "learningGood", easy: "learningEasy" },
+  relearning: { again: "relearningAgain", hard: "relearningHard", good: "relearningGood", easy: "relearningEasy" },
+  review: { again: "reviewAgain", hard: "reviewHard", good: "reviewGood", easy: "reviewEasy" },
+} as const satisfies Record<
+  "new" | "learning" | "relearning" | "review",
+  Record<"again" | "hard" | "good" | "easy", keyof StatisticsDay>
+>;
+
 /** The date naming the learning day `now` falls in. */
 export function learningDayDate(now: Date, dayStartsAt: string) {
   return learningDayAt(now.getTime(), dayStartsAt).date;
@@ -129,7 +154,7 @@ export function groupReviewsByLearningDay(reviews: readonly StatisticsReview[], 
     if (stateKey) day[stateKey] += 1;
     const ratingKey = RATING_KEYS[review.rating];
     if (ratingKey) day[ratingKey] += 1;
-    if (review.state === State.Review && review.rating === Rating.Again) day.reviewAgain += 1;
+    if (stateKey && ratingKey) day[STATE_GRADE_KEYS[stateKey][ratingKey]] += 1;
     day.time += review.time;
   }
 

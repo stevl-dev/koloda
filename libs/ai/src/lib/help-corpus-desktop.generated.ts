@@ -1639,7 +1639,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Retention",
         "depth": 2,
-        "markdown": "## Retention\n\nThe retention section counts the reviews in the period:\n\n- True retention, as a percentage.\n  With no reviews of cards in review state in the period, it shows a dash.\n- The deck preset's desired retention, next to it, when one deck is chosen.\n  With All decks it is not shown, since decks may use different presets.\n- How many reviews of cards in review state there were.\n- How many reviews got each grade, Again, Hard, Good, and Easy, with each one's share of them.\n\n"
+        "markdown": "## Retention\n\nThe retention section counts the reviews in the period:\n\n- True retention, as a percentage.\n  With no reviews of cards in review state in the period, it shows a dash.\n- The deck preset's desired retention, next to it, when one deck is chosen.\n  With All decks it is not shown, since decks may use different presets.\n- How many reviews of cards in review state there were.\n- How many reviews got each grade, Again, Hard, Good, and Easy, with each one's share of them.\n- The same grade counts split by the card's state before the grade: new, learning, relearning, and review.\n  Each state shows each grade's share of that state's reviews; a state without reviews shows only zeros.\n\n"
       },
       {
         "heading": "Forecast",

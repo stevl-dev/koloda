@@ -4,11 +4,11 @@ export type StatisticsDay = {
 /**
  * Local calendar date the learning day starts on, `YYYY-MM-DD`.
  */
-date: string, new: number, learning: number, relearning: number, review: number, again: number, hard: number, good: number, easy: number, 
+date: string, new: number, learning: number, relearning: number, review: number, again: number, hard: number, good: number, easy: number, newAgain: number, newHard: number, newGood: number, newEasy: number, learningAgain: number, learningHard: number, learningGood: number, learningEasy: number, relearningAgain: number, relearningHard: number, relearningGood: number, relearningEasy: number, 
 /**
  * Reviews of cards in review state graded Again; retention counts the other review-state reviews as recalled.
  */
-reviewAgain: number, 
+reviewAgain: number, reviewHard: number, reviewGood: number, reviewEasy: number, 
 /**
  * Summed time spent, in milliseconds.
  */

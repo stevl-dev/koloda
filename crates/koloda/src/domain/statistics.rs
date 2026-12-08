@@ -53,8 +53,23 @@ pub struct StatisticsDay {
     pub hard: i64,
     pub good: i64,
     pub easy: i64,
+    pub new_again: i64,
+    pub new_hard: i64,
+    pub new_good: i64,
+    pub new_easy: i64,
+    pub learning_again: i64,
+    pub learning_hard: i64,
+    pub learning_good: i64,
+    pub learning_easy: i64,
+    pub relearning_again: i64,
+    pub relearning_hard: i64,
+    pub relearning_good: i64,
+    pub relearning_easy: i64,
     /// Reviews of cards in review state graded Again; retention counts the other review-state reviews as recalled.
     pub review_again: i64,
+    pub review_hard: i64,
+    pub review_good: i64,
+    pub review_easy: i64,
     /// Summed time spent, in milliseconds.
     pub time: i64,
 }
@@ -192,13 +207,50 @@ pub fn group_reviews_by_learning_day<Tz: TimeZone>(
             RATING_EASY => day.easy += 1,
             _ => {}
         }
-        if review.state == CardState::Review.as_i32() && review.rating == RATING_AGAIN {
-            day.review_again += 1;
+        if let Some(count) = state_grade_count(day, review.state, review.rating) {
+            *count += 1;
         }
         day.time += review.time;
     }
 
     Ok(days)
+}
+
+fn state_grade_count(day: &mut StatisticsDay, state: i32, rating: i32) -> Option<&mut i64> {
+    let [again, hard, good, easy] = match state {
+        s if s == CardState::New.as_i32() => [
+            &mut day.new_again,
+            &mut day.new_hard,
+            &mut day.new_good,
+            &mut day.new_easy,
+        ],
+        s if s == CardState::Learning.as_i32() => [
+            &mut day.learning_again,
+            &mut day.learning_hard,
+            &mut day.learning_good,
+            &mut day.learning_easy,
+        ],
+        s if s == CardState::Relearning.as_i32() => [
+            &mut day.relearning_again,
+            &mut day.relearning_hard,
+            &mut day.relearning_good,
+            &mut day.relearning_easy,
+        ],
+        s if s == CardState::Review.as_i32() => [
+            &mut day.review_again,
+            &mut day.review_hard,
+            &mut day.review_good,
+            &mut day.review_easy,
+        ],
+        _ => return None,
+    };
+    match rating {
+        RATING_AGAIN => Some(again),
+        RATING_HARD => Some(hard),
+        RATING_GOOD => Some(good),
+        RATING_EASY => Some(easy),
+        _ => None,
+    }
 }
 
 /// Counts due cards per learning day for `FORECAST_DAYS` days from `now`. Overdue cards count toward today.

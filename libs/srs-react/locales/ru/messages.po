@@ -862,6 +862,10 @@ msgid "statistics.period.year"
 msgstr "Год"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
+msgid "statistics.retention.by-state"
+msgstr "Оценки по состоянию карточки"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
 msgid "statistics.retention.desired"
 msgstr "Желаемое запоминание"
 
