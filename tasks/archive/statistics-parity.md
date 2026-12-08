@@ -1,6 +1,6 @@
 # Statistics parity with Anki
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/RUST.md, agents/VERIFY.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/specs/STATISTICS.md, docs/specs/ASSISTANT-DATA-ACCESS.md, agents/ADD-ASSISTANT-TOOL.md, crates/koloda-host/README.md, libs/native-host/README.md
 Flow: local
 
@@ -170,3 +170,24 @@ Generated host types are refreshed with `bun run gen:host-types` whenever `Stati
 
 ## Outcome
 
+The Statistics page gained the figures Anki users judge their progress by, on desktop and in the web demo.
+A Distributions section bins the cards in review now by interval, stability, difficulty, and retrievability,
+each with its average; retrievability comes from ts-fsrs with each card's own deck preset.
+The forecast looks a month, a quarter, or a year ahead and shows the overdue cards.
+Retention gained a table of grades by the card's state before the grade.
+An Hours section shows reviews and true retention by local hour of the day.
+A Cards added section shows the cards added per learning day of the period.
+
+Both hosts return the new rows: `get_statistics` in `crates/koloda` and `getStatistics` in `@koloda/db-sqlite`.
+They send one row per card in review and its preset's weights, so the distributions are computed in `@koloda/srs`.
+Shared cases in `crates/koloda/tests/repo-cases/statistics.json` pin both hosts, and DST twins pin the hourly and
+cards-added grouping.
+The assistant's `get_statistics` summary gained the overdue cards and the cards added in the period.
+The young and mature retention split stays out; `statistics-maturity-retention` on the backlog holds it.
+
+Not run: the desktop e2e spec, the new sections by hand in either host, and any native mobile build;
+the web statistics e2e spec passed, and the mobile build is in `tasks/DEFERRED.md`.
+
+Spec: docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/STATISTICS.md
+Review: nit 1 (CODE-STYLE.md §Change Discipline, distribution bins and types exported though only the page's API is used)
+Change rounds: 0

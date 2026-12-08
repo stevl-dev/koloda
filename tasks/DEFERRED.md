@@ -98,6 +98,8 @@ Entries are grouped under one heading per package directory.
   At `c8c95868`, `mobile-assistant-attachments` added the checks for attaching files in the assistant, the image and
   PDF input switches, and mentions; none has run.
   It also needs a fresh native build: `expo-document-picker` is native.
+  At `ddfdec45`, `statistics-parity` added the overdue cards and the cards added to the assistant's
+  `get_statistics` summary, read through the façade; no native build has run since, and no check covers them.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
