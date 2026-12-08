@@ -6,8 +6,8 @@ use koloda_sync_proto::registry::Kind;
 use koloda_sync_proto::transport::{
     check_token, code_hash, decode_schemas, encode_schemas, AttachmentBody, ClaimPairing, CreateSpace, Cutoff,
     DependencyAction, DeviceInfo, DeviceMeta, Empty, Enrollment, ErrorBody, ErrorCode, HeldReason, IssuePairing,
-    KnownId, KnownState, LogEntry, Meta, Nudge, Outcome, Platform, PullPage, Push, PushItem, PushOutcome, Receipt,
-    Reply, Restore, RestoreMode, Snapshot, SnapshotPage,
+    KnownId, KnownState, LogEntry, MediaChunk, MediaInfo, MediaUpload, Meta, Nudge, Outcome, Platform, PullPage, Push,
+    PushItem, PushOutcome, Receipt, Reply, Restore, RestoreMode, Snapshot, SnapshotPage,
 };
 use serde::Serialize;
 
@@ -509,6 +509,28 @@ fn bodies_keep_their_wire_keys() {
             }),
             vec!["mime", "width", "height", "bytes"],
         ),
+        (
+            "media info",
+            cbor(&MediaInfo {
+                mime: "video/webm".to_string(),
+                size: 3,
+                width: NonZeroU32::new(1),
+                height: NonZeroU32::new(2),
+            }),
+            vec!["mime", "size", "width", "height"],
+        ),
+        (
+            "audio info",
+            cbor(&MediaInfo {
+                mime: "audio/mpeg".to_string(),
+                size: 3,
+                width: None,
+                height: None,
+            }),
+            vec!["mime", "size"],
+        ),
+        ("media chunk", cbor(&MediaChunk { bytes: vec![1] }), vec!["bytes"]),
+        ("media upload", cbor(&MediaUpload { offset: 1 }), vec!["offset"]),
         ("empty", cbor(&Empty {}), vec![]),
     ];
     for (name, encoded, expected) in cases {

@@ -916,6 +916,8 @@ Unknown `kind`, `group`, or `op`, and lane mismatches, are rejected at a header 
 | `POST /v1/spaces/{space}/ids/known` | Id chunk in, the ones live or fenced in the space out, each marked which (§Joining) |
 | `PUT/GET /v1/spaces/{space}/attachments/{id}` | Attachment bytes and metadata (§Attachments) |
 | `GET /v1/spaces/{space}/attachments/missing?after&limit` | Ids that live cards link and the space holds no bytes for (§Attachments) |
+| `GET /v1/spaces/{space}/media/{id}[/bytes]` | A card media file's metadata, or a run of its bytes (§Media routes) |
+| `POST/PUT /v1/spaces/{space}/media/{id}/upload` | Start a chunked upload, or send its next chunk (§Media routes) |
 
 Every call made with a device token carries the header `koloda-epoch`: the epoch the device last saw, as hyphenated
 UUID text.
@@ -980,6 +982,10 @@ Names are 1 to 100 characters after trimming.
 | `PUT /v1/spaces/{space}/attachments/{id}` | `mime`, optional `width` and `height`, `bytes` | empty |
 | `GET /v1/spaces/{space}/attachments/{id}` | none | `mime`, optional `width` and `height`, `bytes` |
 | `GET /v1/spaces/{space}/attachments/missing?after&limit` | `after` an id, optional; `limit` 1 to 1000, 1000 by default | `ids`, in id order |
+| `GET /v1/spaces/{space}/media/{id}` | none | `mime`, `size`, optional `width` and `height` |
+| `GET /v1/spaces/{space}/media/{id}/bytes?offset&length` | `offset`; `length` 1 to 8 MiB | `bytes` |
+| `POST /v1/spaces/{space}/media/{id}/upload` | `mime`, `size`, optional `width` and `height` | `offset` |
+| `PUT /v1/spaces/{space}/media/{id}/upload?offset` | `offset`; `bytes`, 1 to 8 MiB | `offset` |
 
 Creating a space also enrolls its creator, so the first device needs no pairing code.
 The same `nonce` and `token` return the same result for 10 minutes.
@@ -1770,7 +1776,7 @@ They need no merge, no stamps, and no tombstones, so they are not an envelope ki
 
 ### References
 
-Card content links an image as `attachment:<id>`.
+Card content links an image, an audio file, or a video file as `attachment:<id>`.
 Capture of `cards.create` and `cards.content` computes the linked ids and puts them in header
 `refs.attachment_ids`.
 These refs are soft.
@@ -1819,13 +1825,42 @@ Bytes that fail either check are not stored, and the fetch drops.
 tries again.
 A stored upload releases every fetch that waits, on every device in the space (§Events).
 Each runs at once with its backoff reset, as a first attempt, and one whose image is still missing waits again.
-Resumable transfers (`Range`, `Content-Range`) may come back if larger media arrive.
 
 After a server restore, the backup may hold a card whose image was uploaded after the backup was taken.
 No device re-pushes that card, so no push reports the bytes missing.
 A device that applied a restore therefore lists, once, the ids that live cards link and the space holds no bytes for,
 and queues an upload of each one it holds.
 A list that stops part way runs again from the start on the next cycle.
+
+### Media routes
+
+Audio is at most 50 MiB and video at most 500 MiB, past the body cap, so they travel in chunks on their own routes
+under `/v1/spaces/{space}/media/{id}`.
+The image `PUT` and `GET` (§Upload, §Download) stay images only.
+An app or a server from before the media routes therefore never meets a file it cannot take.
+The media routes take every card media kind, images included, each under its own cap.
+The accepted mimes are the images, `audio/mpeg`, `audio/mp4`, `audio/ogg`, `audio/wav`, `video/mp4`, `video/webm`,
+and `video/quicktime`.
+
+- `GET …/media/{id}` returns the file's `mime`, `size`, and optional `width` and `height`.
+  It answers `not_found` until a device has uploaded the file.
+- `GET …/media/{id}/bytes?offset&length` returns up to `length` bytes from `offset`, fewer at the end of the file.
+  `length` is 1 to 8 MiB and `offset` is below the file's size; anything else is `bad_request`.
+- `POST …/media/{id}/upload` starts an upload with the file's metadata, or finds the one under way.
+  It answers `offset`, the bytes the server holds from the start.
+  An `offset` equal to `size` means the space already stores the file.
+  The server checks `id`, the mime, and that `size` is within that mime's cap, as the image `PUT` does.
+  An upload under way keeps the metadata it started with, as a stored image keeps its first upload's.
+- `PUT …/media/{id}/upload?offset` sends the next 1 to 8 MiB of the file at `offset` and answers the new `offset`.
+  A chunk at another offset than the one the server holds writes nothing and answers the held offset.
+  A device that lost a reply sends again from there.
+  A chunk that runs past `size` is `bad_request`, and a `PUT` with no upload under way is `not_found`.
+  The chunk that reaches `size` makes the server check that the SHA-256 of the whole file equals `id`, and store it.
+  A mismatch is `bad_request` and discards the upload.
+
+Equal bytes have one id, so two devices that upload the same file write to one upload.
+A file stored this way is an attachment like an uploaded image: it counts toward the quota, and the server collects
+it by reference (§Lifetime).
 
 ### Lifetime
 
@@ -1855,7 +1890,8 @@ Attachment bytes count toward the space quota.
 
 A plaintext SHA-256 on the wire reveals whether a space holds a known file.
 Under E2EE the wire uses a different name for the same attachment: `wire_id = HMAC-SHA256(space_key, id)`.
-Header `refs.attachment_ids`, upload and download paths, and the server's `attachment_refs` all use `wire_id`.
+Header `refs.attachment_ids`, upload and download paths, the media routes, and the server's `attachment_refs` all
+use `wire_id`.
 Local ids, attachment rows, and `attachment:<id>` links in card content keep the plain SHA-256.
 Card content is ciphertext anyway.
 Every device in the space derives the same `wire_id`, so dedupe still works inside the space and nowhere else.
@@ -1970,6 +2006,8 @@ Change one only by a new decision, not by editing rules in passing.
 23. The stale-device threshold is 90 days; skew tolerance is 5 minutes.
 24. Bulk transfers above 20 MB pause on metered networks; tiny incremental sync never does.
 25. Break-glass pairing goes through the setup token.
+26. Audio and video sync in chunks on the media routes, and the image routes stay images only.
+    An older app or server never meets a file it cannot take.
 
 ## Rejected designs
 

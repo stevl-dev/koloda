@@ -184,7 +184,7 @@ Out:
   Commit: Recognize audio and video formats on both hosts
   Depends on: none
 
-- [ ] 2. Define chunked media transfer in the sync protocol
+- [x] 2. Define chunked media transfer in the sync protocol
   Goal: `crates/koloda-sync-proto` and `crates/koloda-sync-proto/PROTOCOL.md` define the media routes (question 7).
   Routes under `/v1/spaces/{space}/media/{id}` serve every card media kind, images included:
   - `GET …/media/{id}`: `mime`, `size`, optional `width` and `height`; `not_found` until a device uploads it.

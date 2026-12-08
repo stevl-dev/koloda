@@ -1,8 +1,11 @@
 use koloda::domain::attachments::{
     card_media_size_error, sniff_card_media_mime, sniff_conversation_attachment_mime, sniff_image_mime,
-    AddAttachmentData, ATTACHMENT_MAX_BYTES, MIME_AVIF, MIME_GIF, MIME_JPEG, MIME_PNG, MIME_WEBP,
+    AddAttachmentData, ATTACHMENT_MAX_BYTES, AUDIO_ATTACHMENT_MAX_BYTES, MIME_AVIF, MIME_GIF, MIME_JPEG, MIME_M4A,
+    MIME_MOV, MIME_MP3, MIME_MP4, MIME_OGG, MIME_PNG, MIME_WAV, MIME_WEBM, MIME_WEBP, VIDEO_ATTACHMENT_MAX_BYTES,
 };
-use koloda_sync_proto::transport::{ATTACHMENT_MIMES, MAX_ATTACHMENT_BYTES};
+use koloda_sync_proto::transport::{
+    ATTACHMENT_MIMES, AUDIO_MIMES, MAX_ATTACHMENT_BYTES, MAX_AUDIO_BYTES, MAX_VIDEO_BYTES, VIDEO_MIMES,
+};
 
 const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
 
@@ -183,6 +186,10 @@ fn test_add_attachment_unknown_format_fails_with_format_code() {
 fn test_sync_server_accepts_every_attachment_a_device_stores() {
     assert_eq!(MAX_ATTACHMENT_BYTES, ATTACHMENT_MAX_BYTES);
     assert_eq!(ATTACHMENT_MIMES, [MIME_PNG, MIME_JPEG, MIME_GIF, MIME_WEBP, MIME_AVIF]);
+    assert_eq!(MAX_AUDIO_BYTES, AUDIO_ATTACHMENT_MAX_BYTES);
+    assert_eq!(MAX_VIDEO_BYTES, VIDEO_ATTACHMENT_MAX_BYTES);
+    assert_eq!(AUDIO_MIMES, [MIME_MP3, MIME_M4A, MIME_OGG, MIME_WAV]);
+    assert_eq!(VIDEO_MIMES, [MIME_MP4, MIME_WEBM, MIME_MOV]);
 }
 
 fn filled(prefix: &[u8], len: usize, fill: u8) -> Vec<u8> {
