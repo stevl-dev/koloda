@@ -157,7 +157,7 @@ Generated host types are refreshed with `bun run gen:host-types` whenever `Stati
   Commit: Add cards added per day to Statistics
   Depends on: none
 
-- [ ] 6. Let the assistant read the new statistics
+- [x] 6. Let the assistant read the new statistics
   Goal: `summarizeStatistics` in `libs/srs/src/lib/statistics-views.ts` adds the overdue count and the cards added
   over the period (question 4); `shapeStatisticsOutput` and the `get_statistics` description in `libs/ai` carry them.
   The desktop main process, the web runtime, and the phone's `apps/mobile/src/host/ai-runtime.ts` all read through it.

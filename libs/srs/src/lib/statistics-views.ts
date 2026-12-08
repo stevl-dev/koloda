@@ -280,7 +280,7 @@ export function getHeatmapDays(days: readonly StatisticsDay[], today: string) {
 
 /** The figures of every section for one period, without per-day rows: what the assistant reads. */
 export function summarizeStatistics(statistics: Statistics, period: StatisticsPeriod) {
-  const { days, today, forecast, cards, desiredRetention } = statistics;
+  const { days, today, forecast, overdue, added, cards, desiredRetention } = statistics;
   const start = getPeriodStart(days, period, today);
   const inPeriod = days.filter(({ date }) => date >= start && date <= today);
   const reviews = inPeriod.reduce(
@@ -306,7 +306,8 @@ export function summarizeStatistics(statistics: Statistics, period: StatisticsPe
     desiredRetention,
     grades: getGrades(inPeriod),
     time: getTimeSpent(inPeriod),
-    due: { today: dueWithin(1), next7Days: dueWithin(7), next30Days: dueWithin(30) },
+    due: { overdue, today: dueWithin(1), next7Days: dueWithin(7), next30Days: dueWithin(30) },
+    cardsAdded: getAddedBuckets(added, days, period, today).reduce((sum, { count }) => sum + count, 0),
     cards,
   };
 }

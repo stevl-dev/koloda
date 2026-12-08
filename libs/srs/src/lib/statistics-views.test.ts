@@ -269,7 +269,11 @@ describe("summarizeStatistics", () => {
       today: "2024-03-31",
       days,
       hours: [],
-      added: [],
+      added: [
+        { date: "2024-03-01", count: 7 },
+        { date: "2024-03-02", count: 2 },
+        { date: "2024-03-31", count: 1 },
+      ],
       cards: { new: 1, learning: 0, relearning: 0, review: 3, young: 2, mature: 1 },
       forecast: [
         { date: "2024-03-31", count: 2 },
@@ -277,7 +281,7 @@ describe("summarizeStatistics", () => {
         { date: "2024-04-07", count: 4 },
       ],
       desiredRetention: 90,
-      overdue: 0,
+      overdue: 4,
       reviewCards: [],
       algorithms: [],
     };
@@ -293,7 +297,8 @@ describe("summarizeStatistics", () => {
       desiredRetention: 90,
       grades: { again: 1, good: 7 },
       time: { total: 90_000 },
-      due: { today: 2, next7Days: 5, next30Days: 9 },
+      due: { overdue: 4, today: 2, next7Days: 5, next30Days: 9 },
+      cardsAdded: 3,
     });
   });
 });

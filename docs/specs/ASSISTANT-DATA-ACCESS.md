@@ -98,7 +98,8 @@ that is not a substitute for full field metadata (types, required, field ids) wh
 - It can read the user's statistics over a period, for all decks or one deck, as STATISTICS.md describes them:
   reviews by the card's state before the grade, days studied, streaks, true retention, the grades given,
   and the time spent.
-  It also reads the cards coming due over the next 30 days and how many cards are in each state.
+  It also reads the overdue cards, the cards coming due over the next 30 days, the cards added in the period,
+  and how many cards are in each state.
   It reads them summed over the period, not day by day.
 
 Past days' reviews are read only through those statistics, never one review at a time.

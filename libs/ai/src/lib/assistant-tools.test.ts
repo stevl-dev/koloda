@@ -363,7 +363,8 @@ describe("get_statistics", () => {
   it("tells the model when to call it, which figures follow the period, and that it changes nothing", () => {
     expect(description).toMatch(/how their studying is going/i);
     expect(description).toMatch(/do not ask the user/i);
-    expect(description).toMatch(/streaks, due cards, and card counts do not depend on the period/i);
+    expect(description).toMatch(/streaks, due and overdue cards, and card counts do not depend on the period/i);
+    expect(description).toMatch(/for all, cards added counts every card/i);
     expect(description).toContain("@[<title>](deck:<id>)");
     expect(description).toContain("koloda:statistics");
     expect(description).toMatch(/changes nothing/i);
@@ -389,7 +390,8 @@ describe("get_statistics", () => {
         desiredRetention: 90,
         grades: { again: 1, hard: 0, good: 2, easy: 0 },
         time: { total: 100_000, average: 33_333.3 },
-        due: { today: 0, next7Days: 0, next30Days: 0 },
+        due: { overdue: 2, today: 0, next7Days: 0, next30Days: 0 },
+        cardsAdded: 5,
         cards: { new: 0, learning: 0, relearning: 0, review: 1, young: 1, mature: 0 },
       },
       { id: deckId, title: "Spanish" },
@@ -399,6 +401,8 @@ describe("get_statistics", () => {
       deck: { deckId, title: "Spanish" },
       retention: { reviewed: 3, recalled: 2, percent: 66.7, desiredPercent: 90 },
       time: { totalMinutes: 1.7, averageSeconds: 33.3 },
+      due: { overdue: 2 },
+      cardsAdded: 5,
     });
   });
 
@@ -414,7 +418,8 @@ describe("get_statistics", () => {
       desiredRetention: null,
       grades: { again: 0, hard: 0, good: 0, easy: 0 },
       time: { total: 0, average: null },
-      due: { today: 0, next7Days: 0, next30Days: 0 },
+      due: { overdue: 0, today: 0, next7Days: 0, next30Days: 0 },
+      cardsAdded: 0,
       cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 },
     });
 

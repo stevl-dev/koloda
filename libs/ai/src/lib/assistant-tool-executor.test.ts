@@ -61,7 +61,8 @@ const STATISTICS_SUMMARY: AssistantToolStatisticsSummary = {
   desiredRetention: null,
   grades: { again: 1, hard: 1, good: 8, easy: 1 },
   time: { total: 330_000, average: 30_000 },
-  due: { today: 3, next7Days: 10, next30Days: 25 },
+  due: { overdue: 1, today: 3, next7Days: 10, next30Days: 25 },
+  cardsAdded: 6,
   cards: { new: 4, learning: 1, relearning: 1, review: 20, young: 12, mature: 8 },
 };
 
