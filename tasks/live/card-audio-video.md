@@ -389,10 +389,11 @@ Out:
   Commit: Play card audio and video on desktop
   Depends on: 4
 
-- [ ] 10. Show audio and video icons in the cards table
+- [x] 10. Show audio and video icons in the cards table
   Goal: a content cell shows an image, audio, or video icon per reference (question 12).
   The plain text the table shows replaces each reference with a mark that carries its id
-  (`libs/srs/src/lib/markdown.ts:89`, `MARKDOWN_IMAGE_MARK`).
+  (`libs/srs/src/lib/markdown.ts:89`, `MARKDOWN_IMAGE_MARK`): U+FFFC, then one Private Use Area character per hex
+  digit, so a typed search never matches the id; `splitAttachmentMarks` reads it back.
   `libs/srs-react/src/lib/cards/cards-table-cell-content.tsx` looks up the mimes of the visible rows' references in
   one batch with `get_attachments` (item 9).
   Each icon has its own accessible label; a reference with no row keeps the image icon.

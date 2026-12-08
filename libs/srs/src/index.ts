@@ -107,7 +107,8 @@ export type {
   LessonType,
   LessonsResult,
 } from "./lib/lessons";
-export { MARKDOWN_IMAGE_MARK, markdownToHtml, markdownToPlainText } from "./lib/markdown";
+export { markdownToHtml, markdownToPlainText, splitAttachmentMarks } from "./lib/markdown";
+export type { PlainTextPart } from "./lib/markdown";
 export {
   calculateTodaysReviewTotals,
   createReviewFromReviewFSRS,

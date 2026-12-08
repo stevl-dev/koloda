@@ -11,6 +11,7 @@ import type { ComponentProps } from "react";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { cardFieldText, cardMatchesDueFilter } from "./card-rules";
+import { AttachmentKindsContext, useAttachmentKinds } from "./cards-table-attachments";
 import type { CardDueFilter } from "./card-rules";
 import { CardsTableCell } from "./cards-table-cell";
 import { CardsTableColumnsVisibility } from "./cards-table-columns-visibility";
@@ -22,6 +23,8 @@ import { getCardsTableContentColumns } from "./cards-table-utility";
 import { useCardsTemplates } from "./use-cards-templates";
 
 const PAGE_SIZES = [15, 20, 25];
+
+const CONTENT_COLUMN_PREFIX = "content.field.";
 
 const columnHelper = createCardsColumnHelper<Card>();
 
@@ -80,7 +83,7 @@ export function CardsTable({ deckId, controlsNode }: CardsTableProps) {
             // WHY: search and sort read this value, so they match what the cell shows.
             (row) => cardFieldText(row, templateMapRef.current.get(row.templateId), field.index),
             {
-              id: `content.field.${field.index}`,
+              id: `${CONTENT_COLUMN_PREFIX}${field.index}`,
               header: field.header,
               cell: renderCell,
             },
@@ -197,6 +200,14 @@ export function CardsTable({ deckId, controlsNode }: CardsTableProps) {
   };
 
   const selectedIds = table.getFilteredSelectedRowModel().rows.map((row) => row.original.id);
+  const attachmentKinds = useAttachmentKinds(
+    table.getRowModel().rows.flatMap((row) =>
+      row
+        .getVisibleCells()
+        .filter((cell) => cell.column.id.startsWith(CONTENT_COLUMN_PREFIX))
+        .map((cell) => cell.getValue<string>()),
+    ),
+  );
 
   if (templateError && !isReady) return <QueryError error={templateError} onRetry={refetchTemplates} />;
   if (!isReady) return null;
@@ -229,10 +240,12 @@ export function CardsTable({ deckId, controlsNode }: CardsTableProps) {
           controlsNode,
         )}
       <div className="flex flex-col gap-4">
-        <Table.Root>
-          <Table.Head table={table} />
-          <Table.Body table={table} />
-        </Table.Root>
+        <AttachmentKindsContext.Provider value={attachmentKinds}>
+          <Table.Root>
+            <Table.Head table={table} />
+            <Table.Body table={table} />
+          </Table.Root>
+        </AttachmentKindsContext.Provider>
         <Table.Pagination table={table} pageSizes={PAGE_SIZES} />
         <AnimatePresence>
           {selectedIds.length > 0 && (

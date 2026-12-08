@@ -1,6 +1,6 @@
 import { formatAppError } from "@koloda/app";
 import { useTimestampFormatter, useWriteMutation } from "@koloda/core-react";
-import { MARKDOWN_IMAGE_MARK } from "@koloda/srs";
+import { splitAttachmentMarks } from "@koloda/srs";
 import type { Card, Deck, Template } from "@koloda/srs";
 import { CARD_STATES, cardFieldText } from "@koloda/srs-react/cards";
 import { msg } from "@lingui/core/macro";
@@ -191,7 +191,9 @@ function CardList({
 
 // WHY: a card image reads as the object replacement character, which a native text view draws as a box.
 function listText(card: Card, template: Template | undefined, index: number): string {
-  return cardFieldText(card, template, index).replaceAll(MARKDOWN_IMAGE_MARK, "🖼️");
+  return splitAttachmentMarks(cardFieldText(card, template, index))
+    .map((part) => (typeof part === "string" ? part : "🖼️"))
+    .join("");
 }
 
 type CardRowProps = {

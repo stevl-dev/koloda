@@ -66,9 +66,31 @@ export function markdownToHtml(
   return container.innerHTML;
 }
 
-// WHY: the cards table shows, searches, and sorts one string per field, so a card image has to be a
-// character in that string. U+FFFC cannot be typed into a search and sorts after text.
-export const MARKDOWN_IMAGE_MARK = "\uFFFC";
+// WHY: the cards table shows, searches, and sorts one string per field, so a card attachment has to be characters
+// in that string. Its mark starts with U+FFFC, which cannot be typed into a search and sorts after text. The id follows
+// as one Private Use Area character per hex digit, so the table can tell the file's kind while a search for hex text
+// never matches it.
+const ATTACHMENT_MARK = "\uFFFC";
+const ID_DIGIT_BASE = 0xe000;
+const ATTACHMENT_MARK_SPLIT = /\uFFFC([\uE000-\uE00F]{64})/;
+
+function attachmentMark(id: string) {
+  return (
+    ATTACHMENT_MARK +
+    Array.from(id, (digit) => String.fromCharCode(ID_DIGIT_BASE + Number.parseInt(digit, 16))).join("")
+  );
+}
+
+export type PlainTextPart = string | { attachmentId: string };
+
+/** Splits `markdownToPlainText` text into its text and the card attachments marked between it, in order. */
+export function splitAttachmentMarks(text: string): PlainTextPart[] {
+  return text.split(ATTACHMENT_MARK_SPLIT).flatMap((part, i): PlainTextPart[] => {
+    if (i % 2 === 0) return part ? [part] : [];
+    const attachmentId = Array.from(part, (digit) => (digit.charCodeAt(0) - ID_DIGIT_BASE).toString(16)).join("");
+    return [{ attachmentId }];
+  });
+}
 
 // WHY: reads lexer tokens instead of the sanitized HTML. The cards table calls this for every card in a
 // deck, and DOMPurify per value is too slow for that. The result is shown as text, never as HTML.
@@ -85,8 +107,10 @@ function tokensToPlainText(tokens: Token[]): string {
 function tokenToPlainText(generic: Token): string {
   const token = generic as MarkedToken;
   switch (token.type) {
-    case "image":
-      return ATTACHMENT_REF_PATTERN.test(token.href) ? MARKDOWN_IMAGE_MARK : tokensToPlainText(token.tokens);
+    case "image": {
+      const id = ATTACHMENT_REF_PATTERN.exec(token.href)?.[1];
+      return id ? attachmentMark(id) : tokensToPlainText(token.tokens);
+    }
     case "html": {
       const text = token.text.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "");
       return token.block ? ` ${text} ` : text;

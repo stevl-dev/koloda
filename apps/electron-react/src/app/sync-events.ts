@@ -12,6 +12,8 @@ export function applySyncEvent(queryClient: QueryClient, store: JotaiStore, even
       return;
     case "attachmentsFetched":
       store.set(fetchedAttachmentsAtom, event.ids);
+      // WHY: a fetched row can turn the cards table's image icon for a reference with no row into its kind's icon.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.attachments.rowsAll() });
       return;
     case "status":
       queryClient.setQueryData(queryKeys.sync.status(), event.status);

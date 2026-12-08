@@ -61,4 +61,15 @@ describe("applySyncEvent", () => {
 
     expect(seen).toEqual([["aa"], ["aa"]]);
   });
+
+  it("refreshes the attachment rows read for the cards table when sync fetches files", () => {
+    const rows = queryKeys.attachments.rows(["aa", "bb"]);
+    const image = queryKeys.attachments.detail("aa");
+    const queryClient = clientWith([rows, image]);
+
+    applySyncEvent(queryClient, createStore(), { type: "attachmentsFetched", ids: ["aa"] });
+
+    expect(isInvalidated(queryClient, rows)).toBe(true);
+    expect(isInvalidated(queryClient, image)).toBe(false);
+  });
 });

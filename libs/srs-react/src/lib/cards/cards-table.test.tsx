@@ -1,7 +1,7 @@
 import { SEED_TEMPLATE_TYPE_BACK_FIELD_ID, SEED_TEMPLATE_TYPE_FRONT_FIELD_ID } from "@koloda/app";
 import { langAtom, queriesAtom, queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
-import type { Card, Template } from "@koloda/srs";
+import type { Attachment, Card, CardMediaMime, Template } from "@koloda/srs";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -20,11 +20,15 @@ vi.mock("@number-flow/react", () => ({
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
 
-type SetupOptions = { templates?: Template[]; deckTemplateId?: Template["id"] };
+type SetupOptions = { templates?: Template[]; deckTemplateId?: Template["id"]; attachments?: Attachment[] };
 
-function setup(initialCards: Card[], { templates = [createTemplate()], deckTemplateId }: SetupOptions = {}) {
+function setup(
+  initialCards: Card[],
+  { templates = [createTemplate()], deckTemplateId, attachments = [] }: SetupOptions = {},
+) {
   let cards = initialCards;
   const deleteCards = vi.fn(async (_data: { ids: Card["id"][] }) => undefined);
+  const readAttachments = vi.fn(async (ids: Attachment["id"][]) => attachments.filter((row) => ids.includes(row.id)));
   const deck = createDeck({ templateId: deckTemplateId ?? templates[0].id });
   const queries = {
     getCardsQuery: (params: { deckId: string }) => ({
@@ -40,6 +44,10 @@ function setup(initialCards: Card[], { templates = [createTemplate()], deckTempl
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     deleteCardMutation: () => ({ mutationFn: async () => undefined }),
     deleteCardsMutation: () => ({ mutationFn: deleteCards }),
+    getAttachmentsQuery: (ids: Attachment["id"][]) => ({
+      queryKey: queryKeys.attachments.rows(ids),
+      queryFn: () => readAttachments(ids),
+    }),
   } as unknown as Queries;
   const store = createStore();
   store.set(queriesAtom, queries);
@@ -65,7 +73,11 @@ function setup(initialCards: Card[], { templates = [createTemplate()], deckTempl
 
   const refetchTemplates = () => act(() => queryClient.invalidateQueries({ queryKey: queryKeys.templates.all() }));
 
-  return { controls, refetchCards, refetchTemplates, deleteCards };
+  return { controls, refetchCards, refetchTemplates, deleteCards, readAttachments };
+}
+
+function attachment(id: Attachment["id"], mime: CardMediaMime): Attachment {
+  return { id, mime, size: 1, width: null, height: null, createdAt: new Date(0) };
 }
 
 function createCards(count: number) {
@@ -256,6 +268,45 @@ describe("CardsTable content columns", () => {
 
     fireEvent.change(search, { target: { value: attachmentId.slice(0, 8) } });
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(0));
+  });
+
+  it("shows each reference's kind icon from one batch per page, and the image icon for one with no row", async () => {
+    const template = createTemplate();
+    template.content.fields[0].type = "markdown";
+    const [audioId, imageId, videoId, missingId] = ["a", "b", "c", "d"].map((digit) => digit.repeat(64));
+    const ref = (id: string) => `![](attachment:${id})`;
+    const cards = [
+      createCard({
+        id: testId(300),
+        content: { [SEED_TEMPLATE_TYPE_FRONT_FIELD_ID]: { text: `${ref(audioId)} and ${ref(imageId)}` } },
+      }),
+      createCard({
+        id: testId(301),
+        content: { [SEED_TEMPLATE_TYPE_FRONT_FIELD_ID]: { text: `${ref(videoId)} or ${ref(missingId)}` } },
+      }),
+    ];
+    const { readAttachments } = setup(cards, {
+      templates: [template],
+      attachments: [
+        attachment(audioId, "audio/ogg"),
+        attachment(imageId, "image/png"),
+        attachment(videoId, "video/mp4"),
+      ],
+    });
+
+    const audioRow = (await screen.findByRole("img", { name: "cards-table.content.audio" })).closest(
+      "tr",
+    ) as HTMLElement;
+    const videoRow = screen.getByRole("img", { name: "cards-table.content.video" }).closest("tr") as HTMLElement;
+
+    const labels = (row: HTMLElement) =>
+      within(row)
+        .getAllByRole("img")
+        .map((icon) => icon.getAttribute("aria-label"));
+    expect(labels(audioRow)).toEqual(["cards-table.content.audio", "cards-table.content.image"]);
+    expect(labels(videoRow)).toEqual(["cards-table.content.video", "cards-table.content.image"]);
+    expect(audioRow.textContent).toContain(" and ");
+    expect(readAttachments.mock.calls).toEqual([[[audioId, imageId, videoId, missingId]]]);
   });
 
   it("names the columns after the deck's template while the deck has no cards", async () => {

@@ -129,7 +129,8 @@ it; SYNC.md (§Platform Availability) says when images download.
 Elsewhere the reference does not show an image:
 
 - In the card editor, it shows as the raw text of the field.
-- In the cards table, it shows as an image icon, without its alt text.
+- In the cards table, it shows as an icon of its kind, without its alt text: an image, audio, or video icon.
+  A reference whose file the device does not have yet shows the image icon.
 - In assistant messages, it shows its alt text.
 
 In the desktop app, an audio or video reference shows a player in card preview and in lessons:
