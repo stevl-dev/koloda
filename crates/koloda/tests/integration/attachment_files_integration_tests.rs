@@ -1,0 +1,276 @@
+//! Card audio and video kept in files beside the database (`docs/decisions/MEDIA-STORAGE.md`).
+
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
+
+use koloda::app::db::Database;
+use koloda::domain::attachments::{
+    AddAttachmentData, SweepAttachmentsData, AUDIO_ATTACHMENT_MAX_BYTES, VIDEO_ATTACHMENT_MAX_BYTES,
+};
+use koloda::repo::attachments as repo;
+use sha2::{Digest, Sha256};
+
+use crate::common::test_db;
+
+const HOUR_MS: i64 = 60 * 60 * 1000;
+
+fn mp3(len: usize) -> Vec<u8> {
+    let mut bytes = b"ID3\x04\x00\x00\x00\x00\x00\x00".to_vec();
+    bytes.resize(len, 7);
+    bytes
+}
+
+fn ogg(len: usize) -> Vec<u8> {
+    let mut bytes = b"OggS\x00\x02\x00\x00".to_vec();
+    bytes.resize(len, 3);
+    bytes
+}
+
+fn webm(len: usize) -> Vec<u8> {
+    let mut bytes = vec![0x1a, 0x45, 0xdf, 0xa3, 0x8b, 0x42, 0x86, 0x81, 0x01, 0x42, 0x82, 0x84];
+    bytes.extend_from_slice(b"webm");
+    bytes.extend_from_slice(&[0x18, 0x53, 0x80, 0x67]);
+    bytes.resize(len, 5);
+    bytes
+}
+
+fn data(bytes: Vec<u8>) -> AddAttachmentData {
+    AddAttachmentData {
+        bytes,
+        width: None,
+        height: None,
+    }
+}
+
+fn hex(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+/// A file in a folder of its own, removed when the test ends.
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new() -> Scratch {
+        let dir = std::env::temp_dir().join(format!("koloda-test-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&dir).expect("the scratch folder is made");
+        Scratch(dir)
+    }
+
+    fn file(&self, name: &str, bytes: &[u8]) -> PathBuf {
+        let path = self.0.join(name);
+        fs::write(&path, bytes).expect("the scratch file is written");
+        path
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        drop(fs::remove_dir_all(&self.0));
+    }
+}
+
+fn names(dir: &Path) -> Vec<String> {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .map(|entry| {
+            entry
+                .expect("an entry reads")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    names.sort();
+    names
+}
+
+fn count_bytes_rows(db: &Database) -> i64 {
+    db.with_conn(|conn| Ok(conn.query_row("SELECT COUNT(*) FROM attachment_bytes", [], |row| row.get(0))?))
+        .expect("count query should succeed")
+}
+
+fn age(path: &Path, by: Duration) {
+    File::options()
+        .write(true)
+        .open(path)
+        .and_then(|file| file.set_modified(SystemTime::now() - by))
+        .expect("the file's time is set");
+}
+
+#[test]
+fn audio_and_video_bytes_go_to_files_beside_the_database() {
+    let scratch = Scratch::new();
+    let db = Database::init(scratch.0.join("koloda.db")).expect("the database opens");
+    let bytes = mp3(64);
+
+    let added = repo::add_attachment(&db, data(bytes.clone())).expect("audio is added");
+
+    assert_eq!(db.media_dir(), scratch.0.join("koloda.db.media"));
+    assert_eq!(added.id, hex(&bytes));
+    assert_eq!((added.mime.as_str(), added.size), ("audio/mpeg", 64));
+    let path = repo::attachment_file_path(&db, &added.id)
+        .expect("query")
+        .expect("the file is there");
+    assert_eq!(path, db.media_dir().join(&added.id));
+    assert_eq!(fs::read(&path).expect("the file reads"), bytes);
+    assert_eq!(
+        repo::get_attachment_bytes(&db, &added.id).expect("query"),
+        None,
+        "audio has no bytes row"
+    );
+    assert_eq!(count_bytes_rows(&db), 0);
+    assert_eq!(names(db.media_dir()), vec![added.id]);
+}
+
+#[test]
+fn a_file_on_disk_is_added_by_copy() {
+    let scratch = Scratch::new();
+    let db = test_db();
+    let bytes = webm(4096 * 3 + 5);
+    let source = scratch.file("clip.webm", &bytes);
+
+    let added = repo::add_attachment_file(&db, &source).expect("video is added");
+
+    assert_eq!(
+        (added.id.clone(), added.mime.as_str(), added.size),
+        (hex(&bytes), "video/webm", bytes.len() as i64)
+    );
+    let path = repo::attachment_file_path(&db, &added.id)
+        .expect("query")
+        .expect("the file is there");
+    assert_eq!(fs::read(path).expect("the file reads"), bytes);
+    assert!(source.exists(), "the source is copied, not moved");
+    assert_eq!(names(db.media_dir()), vec![added.id], "no staged file is left");
+}
+
+#[test]
+fn an_image_file_on_disk_goes_to_the_bytes_table() {
+    let scratch = Scratch::new();
+    let db = test_db();
+    let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+    png.resize(16, 0);
+
+    let added = repo::add_attachment_file(&db, &scratch.file("a.png", &png)).expect("an image is added");
+
+    assert_eq!(repo::get_attachment_bytes(&db, &added.id).expect("query"), Some(png));
+    assert_eq!(repo::attachment_file_path(&db, &added.id).expect("query"), None);
+    assert_eq!(names(db.media_dir()), Vec::<String>::new());
+}
+
+#[test]
+fn a_re_add_keeps_the_row_and_restores_a_missing_file() {
+    let db = test_db();
+    let bytes = ogg(32);
+    let first = repo::add_attachment(&db, data(bytes.clone())).expect("audio is added");
+    let path = db.media_dir().join(&first.id);
+    fs::remove_file(&path).expect("the file goes");
+    assert_eq!(
+        repo::attachment_file_path(&db, &first.id).expect("query"),
+        None,
+        "a row whose file is missing is unreadable"
+    );
+
+    let second = repo::add_attachment(&db, data(bytes.clone())).expect("audio is added again");
+
+    assert_eq!(second.id, first.id);
+    assert_eq!(fs::read(&path).expect("the file is back"), bytes);
+    assert_eq!(names(db.media_dir()), vec![first.id]);
+}
+
+#[test]
+fn a_file_past_its_cap_is_refused_before_it_is_read() {
+    let scratch = Scratch::new();
+    let db = test_db();
+    let cases = [
+        (
+            "audio",
+            mp3(16),
+            AUDIO_ATTACHMENT_MAX_BYTES,
+            "validation.attachments.audio-too-large",
+        ),
+        (
+            "video",
+            webm(32),
+            VIDEO_ATTACHMENT_MAX_BYTES,
+            "validation.attachments.video-too-large",
+        ),
+    ];
+    for (name, head, max_bytes, code) in cases {
+        let source = scratch.file(name, &head);
+        // WHY: a sparse file past the cap takes no disk, and a read of it would show as a slow test.
+        File::options()
+            .write(true)
+            .open(&source)
+            .and_then(|file| file.set_len(max_bytes as u64 + 1))
+            .expect("the file grows");
+
+        let error = repo::add_attachment_file(&db, &source).expect_err("a file past its cap is refused");
+
+        assert_eq!(error.code, code, "{name}");
+    }
+    let error = repo::add_attachment(&db, data(mp3(AUDIO_ATTACHMENT_MAX_BYTES + 1))).expect_err("past the audio cap");
+    assert_eq!(error.code, "validation.attachments.audio-too-large");
+    let error = repo::add_attachment_file(&db, &scratch.file("text", b"plain text")).expect_err("not card media");
+    assert_eq!(error.code, "validation.attachments.format");
+    assert_eq!(names(db.media_dir()), Vec::<String>::new());
+}
+
+#[test]
+fn the_sweep_removes_unreferenced_files_and_orphans_past_its_cutoff() {
+    let db = test_db();
+    let kept = repo::add_attachment(&db, data(mp3(20))).expect("audio is added");
+    let swept = repo::add_attachment(&db, data(ogg(20))).expect("audio is added");
+    db.with_conn(|conn| {
+        conn.execute("UPDATE attachments SET created_at = 1 WHERE id = ?1", [&swept.id])?;
+        Ok(())
+    })
+    .expect("the storage time is set");
+    let dir = db.media_dir().to_path_buf();
+    let orphan = dir.join(hex(b"orphan"));
+    let fresh_orphan = dir.join(hex(b"fresh"));
+    let staged = dir.join(".0192-left.part");
+    for path in [&orphan, &fresh_orphan, &staged] {
+        fs::write(path, b"left").expect("a left file is written");
+    }
+    age(&orphan, Duration::from_secs(2 * 60 * 60));
+    age(&staged, Duration::from_secs(2 * 60 * 60));
+    let now_ms = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .expect("the clock is past 1970")
+        .as_millis() as i64;
+
+    repo::sweep_attachments(
+        &db,
+        SweepAttachmentsData {
+            created_before: now_ms - HOUR_MS,
+        },
+    )
+    .expect("the sweep runs");
+
+    assert_eq!(repo::get_attachment(&db, &swept.id).expect("query"), None);
+    let mut expected = vec![kept.id, hex(b"fresh")];
+    expected.sort();
+    assert_eq!(
+        names(&dir),
+        expected,
+        "a kept row's file and an orphan within the cutoff stay"
+    );
+}
+
+#[test]
+fn an_in_memory_database_takes_its_media_folder_with_it() {
+    let db = test_db();
+    repo::add_attachment(&db, data(mp3(20))).expect("audio is added");
+    let dir = db.media_dir().to_path_buf();
+    assert!(dir.is_dir());
+
+    let clone = db.clone();
+    drop(db);
+    assert!(dir.is_dir(), "a clone keeps the folder");
+    drop(clone);
+
+    assert!(!dir.exists());
+}

@@ -1,7 +1,7 @@
 use rusqlite::{Connection, Transaction};
 use serde::de::DeserializeOwned;
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
 
@@ -22,6 +22,41 @@ pub fn parse_json_column<T: DeserializeOwned>(column: usize, json: &str) -> Resu
 // `with_conn` / `with_transaction` serialize all access; long reads block writes.
 pub struct Database {
     conn: Arc<Mutex<Connection>>,
+    media: Arc<MediaDir>,
+}
+
+/// The folder that holds card audio and video beside the database file, `<database file name>.media`
+/// (`docs/decisions/MEDIA-STORAGE.md`). An in-memory database gets a temporary one that goes with it.
+struct MediaDir {
+    path: PathBuf,
+    is_temporary: bool,
+}
+
+impl MediaDir {
+    fn beside(db_path: &Path) -> MediaDir {
+        let mut name = db_path.file_name().unwrap_or_default().to_os_string();
+        name.push(".media");
+        MediaDir {
+            path: db_path.with_file_name(name),
+            is_temporary: false,
+        }
+    }
+
+    fn temporary() -> MediaDir {
+        MediaDir {
+            path: std::env::temp_dir().join(format!("koloda-media-{}", uuid::Uuid::new_v4())),
+            is_temporary: true,
+        }
+    }
+}
+
+impl Drop for MediaDir {
+    fn drop(&mut self) {
+        if self.is_temporary {
+            // WHY: a folder that cannot go leaves only unused files in the system's temporary folder.
+            drop(std::fs::remove_dir_all(&self.path));
+        }
+    }
 }
 
 impl Database {
@@ -43,6 +78,7 @@ impl Database {
 
         Ok(Self {
             conn: Arc::new(Mutex::new(conn)),
+            media: Arc::new(MediaDir::beside(&db_path)),
         })
     }
 
@@ -66,9 +102,19 @@ impl Database {
         self.with_conn(|conn| Ok(conn.path().filter(|path| !path.is_empty()).map(PathBuf::from)))
     }
 
+    /// The folder that holds this database's audio and video files; it may not exist yet.
+    pub fn media_dir(&self) -> &Path {
+        &self.media.path
+    }
+
     pub fn new(conn: Connection) -> Self {
+        let media = match conn.path().filter(|path| !path.is_empty()) {
+            Some(path) => MediaDir::beside(Path::new(path)),
+            None => MediaDir::temporary(),
+        };
         Self {
             conn: Arc::new(Mutex::new(conn)),
+            media: Arc::new(media),
         }
     }
 

@@ -234,15 +234,15 @@ Out:
   Commit: Serve chunked media transfers on the sync server
   Depends on: 2
 
-- [ ] 4. Store card audio and video in files beside the database
+- [x] 4. Store card audio and video in files beside the database
   Goal: the Rust repo accepts audio and video and keeps their bytes in files (question 8).
   `crates/koloda/src/repo/attachment_bytes.rs` stays the only code that reads or writes attachment bytes.
   It gains a file backend for audio and video; images keep `attachment_bytes`.
   The folder sits beside the database file, named `<database file name>.media`, with one file per attachment named
   by its id; it comes from `Database::file_path()`.
   `Database::in_memory()` gets a temporary folder that goes with it.
-  - Adding streams the source into `<id>.part` while hashing it, syncs and renames it to `<id>`, and then inserts the
-    row through `insert_attachment`, which keeps its re-add rule.
+  - Adding streams the source into `.<uuid>.part` while hashing it, syncs and renames it to `<id>`, and then inserts
+    the row through `insert_attachment`, which keeps its re-add rule.
     A new `add_attachment_file(db, path)` adds a file on disk without reading it whole, and checks the cap from the
     file's size before reading.
     `add_attachment` with bytes takes audio and video too, under their caps.
@@ -252,7 +252,8 @@ Out:
   - The sweep deletes the file after the transaction that deletes its row commits.
     It also removes files and `.part` files with no row that are older than its cutoff, which covers a crash between.
   - A row whose file is missing counts as unreadable, as when a user copies the database without its folder.
-  `validate` takes every card media kind; `validate_for_conversation` is unchanged.
+  `validate` stays the image twin of `addAttachmentSchema`, so `store_fetched` keeps the image path;
+  a new `validate_card_media` takes every card media kind; `validate_for_conversation` is unchanged.
   The TS type on the Rust `Attachment.mime` widens to the card media mimes (`generated-types.test.ts`).
   The phone's `attachment_file` (`apps/mobile/src-rust/src/lib.rs:368`) returns the stored file for audio and video
   instead of copying it into the cache.

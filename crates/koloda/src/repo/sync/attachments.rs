@@ -10,7 +10,7 @@ use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::domain::attachments::{AddAttachmentData, Attachment};
 use crate::repo::attachment_bytes;
-use crate::repo::attachments::{insert_attachment, select_attachment};
+use crate::repo::attachments::{insert_attachment, select_attachment, AttachmentBytes};
 
 use super::protocol_error;
 
@@ -207,8 +207,8 @@ pub fn finish_transfer(db: &Database, transfer: &Transfer) -> Result<(), AppErro
     })
 }
 
-/// Stores fetched bytes and drops the fetch, in one transaction. Bytes that do not hash to `id`, or that an add would
-/// refuse, are not stored; the fetch drops all the same and the call returns `false`.
+/// Stores fetched image bytes and drops the fetch, in one transaction. Bytes that do not hash to `id`, or that an
+/// image add would refuse, are not stored; the fetch drops all the same and the call returns `false`.
 pub fn store_fetched(db: &Database, id: &str, data: &AddAttachmentData) -> Result<bool, AppError> {
     throw_known_error(error_codes::DB_ADD, || {
         let mime = match data.validate() {
@@ -217,7 +217,8 @@ pub fn store_fetched(db: &Database, id: &str, data: &AddAttachmentData) -> Resul
         };
         db.with_transaction(|tx| {
             if let Some(mime) = mime {
-                insert_attachment(tx, id, mime, data)?;
+                let bytes = AttachmentBytes::Inline(&data.bytes);
+                insert_attachment(tx, db.media_dir(), id, mime, bytes, data.width, data.height)?;
             }
             finish(tx, id, Direction::Fetch)?;
             Ok(mime.is_some())

@@ -7,6 +7,7 @@
 use koloda::app::db::Database;
 use koloda::app::error::{error_codes, AppError};
 use koloda::app::secrets::SecretStore;
+use koloda::domain::attachments::{attachment_kind, AttachmentKind};
 use koloda::repo;
 use koloda_host::optimizer::OptimizerHost;
 use koloda_host::sync::{
@@ -81,13 +82,18 @@ fn image_extension(mime: &str) -> &'static str {
 
 // INVARIANT: the id is the SHA-256 of the bytes, so a cache file that exists already holds them.
 // The check also keeps an id from naming a path outside the cache directory.
-fn cached_image(db: &Database, id: &str, cache_dir: &str) -> Result<Option<String>, MobileError> {
+/// A file the renderer can load: the stored file of audio or video, or an image copied into the cache.
+fn attachment_file(db: &Database, id: &str, cache_dir: &str) -> Result<Option<String>, MobileError> {
     if id.len() != 64 || !id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
         return Err(unknown(format!("Not an attachment id: {id}")));
     }
     let Some(attachment) = repo::attachments::get_attachment(db, id)? else {
         return Ok(None);
     };
+    if attachment_kind(&attachment.mime) != AttachmentKind::Image {
+        let path = repo::attachments::attachment_file_path(db, id)?;
+        return Ok(path.map(|path| path.to_string_lossy().into_owned()));
+    }
     let path = PathBuf::from(cache_dir).join(format!("{id}.{}", image_extension(&attachment.mime)));
     if !path.exists() {
         let Some(bytes) = repo::attachments::get_attachment_bytes(db, id)? else {
@@ -366,6 +372,6 @@ impl KolodaMobile {
     }
 
     pub async fn attachment_file(&self, id: String, cache_dir: String) -> Result<Option<String>, MobileError> {
-        self.run(move |db| cached_image(db, &id, &cache_dir)).await
+        self.run(move |db| attachment_file(db, &id, &cache_dir)).await
     }
 }

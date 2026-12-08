@@ -78,11 +78,22 @@ pub struct AddAttachmentData {
 }
 
 impl AddAttachmentData {
+    /// The image rules, twin of `@koloda/srs` `addAttachmentSchema`, which the web host stores alone.
     pub fn validate(&self) -> Result<&'static str, AppError> {
         if self.bytes.len() > ATTACHMENT_MAX_BYTES {
             return Err(AppError::new(error_codes::VALIDATION_ATTACHMENTS_TOO_LARGE, None));
         }
         sniff_image_mime(&self.bytes).ok_or_else(|| AppError::new(error_codes::VALIDATION_ATTACHMENTS_FORMAT, None))
+    }
+
+    /// The card media rules of the desktop and phone hosts: an image, or audio or video under its kind's cap.
+    pub fn validate_card_media(&self) -> Result<&'static str, AppError> {
+        let mime = sniff_card_media_mime(&self.bytes)
+            .ok_or_else(|| AppError::new(error_codes::VALIDATION_ATTACHMENTS_FORMAT, None))?;
+        match card_media_size_error(mime, self.bytes.len() as u64) {
+            Some(code) => Err(AppError::new(code, None)),
+            None => Ok(mime),
+        }
     }
 
     pub fn validate_for_conversation(&self) -> Result<&'static str, AppError> {
