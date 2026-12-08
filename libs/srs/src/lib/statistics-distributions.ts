@@ -7,13 +7,13 @@ import type { Statistics } from "./statistics";
 const DAY_MS = 86_400_000;
 
 /** Lower bounds of the interval and stability bins, in days; the last bin has no upper bound. */
-export const DISTRIBUTION_DAY_BINS = [0, 1, 2, 3, 5, 7, 10, 14, 21, 30, 60, 90, 180, 365, 730];
+const DISTRIBUTION_DAY_BINS = [0, 1, 2, 3, 5, 7, 10, 14, 21, 30, 60, 90, 180, 365, 730];
 
 /** Lower bounds of the difficulty and retrievability bins, in percent; the last bin ends at 100. */
-export const DISTRIBUTION_PERCENT_BINS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
+const DISTRIBUTION_PERCENT_BINS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
 
 /** `to` is the next bin's lower bound, or null for an open last bin. */
-export type StatisticsBin = { from: number; to: number | null; count: number };
+type StatisticsBin = { from: number; to: number | null; count: number };
 
 export type StatisticsDistribution = { bins: StatisticsBin[]; average: number | null };
 
@@ -64,5 +64,3 @@ export function getCardDistributions({ reviewCards, algorithms }: Statistics, no
     retrievability: distribute(retrievability, DISTRIBUTION_PERCENT_BINS, 100),
   };
 }
-
-export type StatisticsDistributions = ReturnType<typeof getCardDistributions>;
