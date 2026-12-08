@@ -15,11 +15,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
 
 ## Items
 
-- `card-audio-video`: Let cards store and play audio and video attachments.
-  Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
-  Why: Language decks need sound, and Anki decks carry audio that an importer has to keep.
-  Brief: `tasks/backlog/card-audio-video.md`
-
 - `card-code-highlighting`: Highlight the syntax of fenced code blocks in rendered card markdown.
   Area: `libs/srs`, `libs/srs-react`, `libs/ui`, `apps/mobile`
   Why: Programming decks read poorly as plain monospace, and Anki users get highlighting from an add-on.
