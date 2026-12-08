@@ -1603,13 +1603,13 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
   {
     "id": "statistics",
     "title": "Statistics",
-    "summary": "Covers the Statistics page: its filters, how reviews are counted into learning days, and its sections: activity, retention, forecast, collection, distributions, and time.",
+    "summary": "Covers the Statistics page: its filters, how reviews are counted into learning days, and its sections: activity, retention, hours, forecast, collection, distributions, and time.",
     "intro": "# Statistics\n\n",
     "sections": [
       {
         "heading": "Scope",
         "depth": 2,
-        "markdown": "## Scope\n\nCovers the Statistics page: its filters, how reviews are counted into learning days, and its sections:\nactivity, retention, forecast, collection, distributions, and time.\nDoes not cover today's progress on the Dashboard; that is LESSONS.md (§Today's Progress).\nDoes not define the learning day itself; that is LEARNING-SETTINGS.md (§Learning Day).\nDoes not cover what happens to a card's reviews when it is reset or deleted; that is CARDS.md (§Review History).\n\n"
+        "markdown": "## Scope\n\nCovers the Statistics page: its filters, how reviews are counted into learning days, and its sections:\nactivity, retention, hours, forecast, collection, distributions, and time.\nDoes not cover today's progress on the Dashboard; that is LESSONS.md (§Today's Progress).\nDoes not define the learning day itself; that is LEARNING-SETTINGS.md (§Learning Day).\nDoes not cover what happens to a card's reviews when it is reset or deleted; that is CARDS.md (§Review History).\n\n"
       },
       {
         "heading": "What it is",
@@ -1640,6 +1640,11 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
         "heading": "Retention",
         "depth": 2,
         "markdown": "## Retention\n\nThe retention section counts the reviews in the period:\n\n- True retention, as a percentage.\n  With no reviews of cards in review state in the period, it shows a dash.\n- The deck preset's desired retention, next to it, when one deck is chosen.\n  With All decks it is not shown, since decks may use different presets.\n- How many reviews of cards in review state there were.\n- How many reviews got each grade, Again, Hard, Good, and Easy, with each one's share of them.\n- The same grade counts split by the card's state before the grade: new, learning, relearning, and review.\n  Each state shows each grade's share of that state's reviews; a state without reviews shows only zeros.\n\n"
+      },
+      {
+        "heading": "Hours",
+        "depth": 2,
+        "markdown": "## Hours\n\nThe hours section shows, for each hour of the day, the reviews made in that hour over the period.\nIt also shows the true retention of each hour's reviews of cards in review state.\nAn hour with no such reviews has no retention bar.\n\nThe hour is the local time of the review on the device that shows the statistics.\nA review counts toward the learning day it was saved in, as the activity counts it, so the period's hours match its\ndays.\nWhen the clock goes back for daylight saving, the repeated hour counts as one hour.\n\nWhen the period has no reviews, the section says so instead of showing charts.\n\n"
       },
       {
         "heading": "Forecast",

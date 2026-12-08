@@ -55,6 +55,7 @@ import type {
   StatisticsCards as ZStatisticsCards,
   StatisticsDay as ZStatisticsDay,
   StatisticsForecastDay as ZStatisticsForecastDay,
+  StatisticsHour as ZStatisticsHour,
   StatisticsReviewCard as ZStatisticsReviewCard,
   SweepAttachmentsData as ZSweepAttachmentsData,
   Template as ZTemplate,
@@ -110,6 +111,7 @@ import type { StatisticsAlgorithm as GStatisticsAlgorithm } from "../generated/S
 import type { StatisticsCards as GStatisticsCards } from "../generated/StatisticsCards";
 import type { StatisticsDay as GStatisticsDay } from "../generated/StatisticsDay";
 import type { StatisticsForecastDay as GStatisticsForecastDay } from "../generated/StatisticsForecastDay";
+import type { StatisticsHour as GStatisticsHour } from "../generated/StatisticsHour";
 import type { StatisticsReviewCard as GStatisticsReviewCard } from "../generated/StatisticsReviewCard";
 import type { SweepAttachmentsData as GSweepAttachmentsData } from "../generated/SweepAttachmentsData";
 import type { Template as GTemplate } from "../generated/Template";
@@ -258,6 +260,8 @@ assignable<Json<GStatisticsDay>, Json<ZStatisticsDay>>();
 assignable<Json<ZStatisticsDay>, Json<GStatisticsDay>>();
 assignable<Json<GStatisticsForecastDay>, Json<ZStatisticsForecastDay>>();
 assignable<Json<ZStatisticsForecastDay>, Json<GStatisticsForecastDay>>();
+assignable<Json<GStatisticsHour>, Json<ZStatisticsHour>>();
+assignable<Json<ZStatisticsHour>, Json<GStatisticsHour>>();
 assignable<Json<GStatisticsReviewCard>, Json<ZStatisticsReviewCard>>();
 assignable<Json<ZStatisticsReviewCard>, Json<GStatisticsReviewCard>>();
 assignable<Json<GStatisticsAlgorithm>, Json<ZStatisticsAlgorithm>>();

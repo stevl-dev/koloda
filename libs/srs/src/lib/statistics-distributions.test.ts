@@ -29,6 +29,7 @@ function statistics(reviewCards: StatisticsReviewCard[]): Statistics {
   return {
     today: "2024-03-31",
     days: [],
+    hours: [],
     cards: { new: 0, learning: 0, relearning: 0, review: reviewCards.length, young: 0, mature: 0 },
     forecast: [],
     desiredRetention: null,

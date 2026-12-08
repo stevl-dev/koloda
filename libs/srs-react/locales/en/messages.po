@@ -838,6 +838,24 @@ msgstr "Due today"
 msgid "statistics.forecast.total"
 msgstr "Due over the span"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-hours.tsx
+msgid "statistics.hours.empty"
+msgstr "No reviews in this period."
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-hours.tsx
+#: ../../libs/srs-react/src/lib/statistics/statistics-hours.tsx
+msgid "statistics.hours.retention"
+msgstr "True retention by hour"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-hours.tsx
+#: ../../libs/srs-react/src/lib/statistics/statistics-hours.tsx
+msgid "statistics.hours.reviews"
+msgstr "Reviews by hour"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-hours.tsx
+msgid "statistics.hours.title"
+msgstr "Hours"
+
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.period.all"
 msgstr "All time"

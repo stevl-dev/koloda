@@ -115,6 +115,7 @@ export {
   countOverdue,
   FORECAST_DAYS,
   forecastByLearningDay,
+  groupReviewsByHour,
   groupReviewsByLearningDay,
   learningDayDate,
   MATURE_INTERVAL_DAYS,
@@ -128,6 +129,7 @@ export {
   getGrades,
   getGradesByState,
   getHeatmapDays,
+  getHourlyBreakdown,
   getPeriodBucket,
   getPeriodStart,
   getRetention,
@@ -152,6 +154,7 @@ export type {
   StatisticsCards,
   StatisticsDay,
   StatisticsForecastDay,
+  StatisticsHour,
   StatisticsReview,
   StatisticsReviewCard,
 } from "./lib/statistics";

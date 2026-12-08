@@ -3,7 +3,7 @@
 ## Scope
 
 Covers the Statistics page: its filters, how reviews are counted into learning days, and its sections:
-activity, retention, forecast, collection, distributions, and time.
+activity, retention, hours, forecast, collection, distributions, and time.
 Does not cover today's progress on the Dashboard; that is LESSONS.md (§Today's Progress).
 Does not define the learning day itself; that is LEARNING-SETTINGS.md (§Learning Day).
 Does not cover what happens to a card's reviews when it is reset or deleted; that is CARDS.md (§Review History).
@@ -91,6 +91,19 @@ The retention section counts the reviews in the period:
 - How many reviews got each grade, Again, Hard, Good, and Easy, with each one's share of them.
 - The same grade counts split by the card's state before the grade: new, learning, relearning, and review.
   Each state shows each grade's share of that state's reviews; a state without reviews shows only zeros.
+
+## Hours
+
+The hours section shows, for each hour of the day, the reviews made in that hour over the period.
+It also shows the true retention of each hour's reviews of cards in review state.
+An hour with no such reviews has no retention bar.
+
+The hour is the local time of the review on the device that shows the statistics.
+A review counts toward the learning day it was saved in, as the activity counts it, so the period's hours match its
+days.
+When the clock goes back for daylight saving, the repeated hour counts as one hour.
+
+When the period has no reviews, the section says so instead of showing charts.
 
 ## Forecast
 

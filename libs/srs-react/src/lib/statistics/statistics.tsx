@@ -11,6 +11,7 @@ import { StatisticsActivity } from "./statistics-activity";
 import { StatisticsCollection } from "./statistics-collection";
 import { StatisticsDistributions } from "./statistics-distributions";
 import { StatisticsForecast } from "./statistics-forecast";
+import { StatisticsHours } from "./statistics-hours";
 import { StatisticsRetention } from "./statistics-retention";
 import { StatisticsTime } from "./statistics-time";
 
@@ -81,6 +82,7 @@ export function Statistics() {
               <div className="flex flex-col gap-10">
                 <StatisticsActivity statistics={statistics} period={period} />
                 <StatisticsRetention statistics={statistics} period={period} />
+                <StatisticsHours statistics={statistics} period={period} />
                 <StatisticsForecast statistics={statistics} />
                 <StatisticsCollection statistics={statistics} />
                 <StatisticsDistributions statistics={statistics} />

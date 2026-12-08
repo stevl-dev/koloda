@@ -3,6 +3,7 @@ import {
   countOverdue,
   FORECAST_DAYS,
   forecastByLearningDay,
+  groupReviewsByHour,
   groupReviewsByLearningDay,
   learningDayDate,
   MATURE_INTERVAL_DAYS,
@@ -87,20 +88,20 @@ export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Prom
       if (reviewAlgorithm) algorithms.push({ id, weights: reviewAlgorithm.content.weights });
     }
 
+    const statisticsReviews = reviews.map((row) => ({
+      createdAt: Number(row.createdAt),
+      state: Number(row.state),
+      rating: Number(row.rating),
+      time: Number(row.time),
+    }));
+
     const algorithmId = deckId ? (await getDeck(db, deckId))?.algorithmId : undefined;
     const algorithm = algorithmId ? await getAlgorithm(db, algorithmId) : null;
 
     return {
       today: learningDayDate(now, dayStartsAt),
-      days: groupReviewsByLearningDay(
-        reviews.map((row) => ({
-          createdAt: Number(row.createdAt),
-          state: Number(row.state),
-          rating: Number(row.rating),
-          time: Number(row.time),
-        })),
-        dayStartsAt,
-      ),
+      days: groupReviewsByLearningDay(statisticsReviews, dayStartsAt),
+      hours: groupReviewsByHour(statisticsReviews, dayStartsAt),
       cards: {
         new: Number(cards?.new ?? 0),
         learning: Number(cards?.learning ?? 0),

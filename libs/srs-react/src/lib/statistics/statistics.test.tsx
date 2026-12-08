@@ -48,6 +48,7 @@ function statistics(overrides: Partial<StatisticsData> = {}): StatisticsData {
   return {
     today: TODAY,
     days: [],
+    hours: [],
     cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 },
     forecast: [],
     desiredRetention: null,
@@ -219,6 +220,24 @@ describe("Statistics", () => {
     expect(interval.dataset.total).toBe("2");
     expect(figure("statistics.distributions.interval-average")).toBe("statistics.distributions.days 15.0");
     expect(figure("statistics.distributions.difficulty-average")).toBe("50%");
+  });
+
+  it("draws the period's reviews by hour, and retention only for hours with review cards", async () => {
+    const hours = [
+      { date: "2024-01-05", hour: 8, reviews: 40, review: 40, reviewAgain: 0 },
+      { date: TODAY, hour: 8, reviews: 3, review: 2, reviewAgain: 1 },
+      { date: TODAY, hour: 20, reviews: 5, review: 0, reviewAgain: 0 },
+    ];
+    renderStatistics(() => statistics({ days: [reviewDay(TODAY, 8)], hours }));
+
+    expect((await screen.findByRole("img", { name: "statistics.hours.reviews" })).dataset.total).toBe("8");
+    expect(screen.getByRole("img", { name: "statistics.hours.retention" }).dataset.total).toBe("50");
+  });
+
+  it("says there are no reviews by hour instead of drawing charts", async () => {
+    renderStatistics(() => statistics());
+
+    expect(await screen.findByText("statistics.hours.empty")).toBeTruthy();
   });
 
   it("sums the time spent and averages it per review", async () => {

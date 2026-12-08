@@ -133,7 +133,7 @@ Generated host types are refreshed with `bun run gen:host-types` whenever `Stati
   Commit: Split Statistics grade counts by card state
   Depends on: none
 
-- [ ] 4. Add the hourly breakdown to Statistics
+- [x] 4. Add the hourly breakdown to Statistics
   Goal: A new section shows, for each local hour of the day, the reviews in the period and the true retention of
   those in review state.
   Both domain twins group reviews into `hours`: rows of learning day, local hour 0 to 23, review count,

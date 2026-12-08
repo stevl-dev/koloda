@@ -24,3 +24,13 @@ export function useStatisticsDateFormat(bucket: StatisticsBucket) {
     };
   }, [locale, bucket]);
 }
+
+export function useStatisticsHourFormat() {
+  const locale = useAtomValue(langAtom);
+
+  return useMemo(() => {
+    // WHY: an hour of the day, not an instant; a fixed UTC date keeps each hour on itself.
+    const format = new Intl.DateTimeFormat(locale, { hour: "numeric", timeZone: "UTC" });
+    return (hour: number) => format.format(Date.UTC(2000, 0, 1, hour));
+  }, [locale]);
+}

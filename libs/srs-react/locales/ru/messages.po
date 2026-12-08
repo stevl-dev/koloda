@@ -838,6 +838,24 @@ msgstr "Сегодня"
 msgid "statistics.forecast.total"
 msgstr "За срок"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-hours.tsx
+msgid "statistics.hours.empty"
+msgstr "За этот период повторений нет."
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-hours.tsx
+#: ../../libs/srs-react/src/lib/statistics/statistics-hours.tsx
+msgid "statistics.hours.retention"
+msgstr "Фактическое запоминание по часам"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-hours.tsx
+#: ../../libs/srs-react/src/lib/statistics/statistics-hours.tsx
+msgid "statistics.hours.reviews"
+msgstr "Повторения по часам"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-hours.tsx
+msgid "statistics.hours.title"
+msgstr "Часы"
+
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.period.all"
 msgstr "Всё время"

@@ -8,6 +8,7 @@ import {
   getGrades,
   getGradesByState,
   getHeatmapDays,
+  getHourlyBreakdown,
   getPeriodStart,
   getRetention,
   getStreaks,
@@ -164,6 +165,24 @@ describe("getGradesByState", () => {
   });
 });
 
+describe("getHourlyBreakdown", () => {
+  it("sums the period's hours by hour of the day, with no retention where no review card was reviewed", () => {
+    const hours = [
+      { date: "2024-02-29", hour: 9, reviews: 50, review: 50, reviewAgain: 0 },
+      { date: "2024-03-01", hour: 9, reviews: 3, review: 2, reviewAgain: 1 },
+      { date: "2024-03-02", hour: 9, reviews: 2, review: 2, reviewAgain: 0 },
+      { date: "2024-03-02", hour: 21, reviews: 4, review: 0, reviewAgain: 0 },
+    ];
+
+    const breakdown = getHourlyBreakdown(hours, "2024-03-01", "2024-03-02");
+
+    expect(breakdown).toHaveLength(24);
+    expect(breakdown[9]).toEqual({ hour: 9, reviews: 5, review: 4, reviewAgain: 1, rate: 0.75 });
+    expect(breakdown[21]).toEqual({ hour: 21, reviews: 4, review: 0, reviewAgain: 0, rate: null });
+    expect(breakdown[0]).toEqual({ hour: 0, reviews: 0, review: 0, reviewAgain: 0, rate: null });
+  });
+});
+
 describe("getTimeSpent", () => {
   it("sums time and averages it per review", () => {
     const days = [day("2024-01-01", { review: 2, time: 6000 }), day("2024-01-02", { new: 1, review: 1, time: 2000 })];
@@ -223,6 +242,7 @@ describe("summarizeStatistics", () => {
     const statistics = {
       today: "2024-03-31",
       days,
+      hours: [],
       cards: { new: 1, learning: 0, relearning: 0, review: 3, young: 2, mature: 1 },
       forecast: [
         { date: "2024-03-31", count: 2 },

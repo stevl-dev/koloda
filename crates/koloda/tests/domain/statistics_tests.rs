@@ -1,8 +1,8 @@
 use chrono::{DateTime, TimeZone};
 use chrono_tz::{America::New_York, Tz};
 use koloda::domain::statistics::{
-    count_overdue, forecast_by_learning_day, group_reviews_by_learning_day, StatisticsForecastDay, StatisticsReview,
-    FORECAST_DAYS,
+    count_overdue, forecast_by_learning_day, group_reviews_by_hour, group_reviews_by_learning_day,
+    StatisticsForecastDay, StatisticsHour, StatisticsReview, FORECAST_DAYS,
 };
 
 const HOUR_MS: i64 = 60 * 60 * 1000;
@@ -90,6 +90,51 @@ fn a_day_counts_states_ratings_review_lapses_and_time() {
         (0, 0, 0, 0)
     );
     assert_eq!(day.time, 5000);
+}
+
+fn hour(date: &str, hour: i64, reviews: i64, review: i64, review_again: i64) -> StatisticsHour {
+    StatisticsHour {
+        date: date.into(),
+        hour,
+        reviews,
+        review,
+        review_again,
+    }
+}
+
+#[test]
+fn hours_keep_the_local_hour_and_the_learning_day_it_falls_in() {
+    let reviews = [
+        review(ny(2024, 1, 2, 22, 10), 2, 1),
+        review(ny(2024, 1, 2, 22, 50), 0, 3),
+        review(ny(2024, 1, 3, 3, 59), 2, 3),
+        review(ny(2024, 1, 3, 4, 0), 2, 3),
+    ];
+
+    let hours = group_reviews_by_hour(&reviews, &New_York, "04:00").expect("grouping should succeed");
+
+    assert_eq!(
+        hours,
+        [
+            hour("2024-01-02", 22, 2, 1, 1),
+            hour("2024-01-02", 3, 1, 1, 0),
+            hour("2024-01-03", 4, 1, 1, 0),
+        ]
+    );
+}
+
+#[test]
+fn a_repeated_hour_at_the_daylight_saving_change_counts_as_one() {
+    let first_pass = New_York
+        .with_ymd_and_hms(2024, 11, 3, 1, 30, 0)
+        .earliest()
+        .expect("1:30 happens on the change day");
+    let second_pass = first_pass + chrono::Duration::hours(1);
+    let reviews = [review(first_pass, 2, 3), review(second_pass, 2, 1)];
+
+    let hours = group_reviews_by_hour(&reviews, &New_York, "04:00").expect("grouping should succeed");
+
+    assert_eq!(hours, [hour("2024-11-02", 1, 2, 2, 1)]);
 }
 
 #[test]

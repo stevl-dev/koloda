@@ -1,4 +1,4 @@
-import type { Statistics, StatisticsDay, StatisticsForecastDay } from "./statistics";
+import type { Statistics, StatisticsDay, StatisticsForecastDay, StatisticsHour } from "./statistics";
 
 // What each Statistics section draws, derived from the host's per-day aggregates. TS only: no host computes these.
 // Dates are learning-day names (`YYYY-MM-DD`), not instants, so arithmetic on them runs in UTC.
@@ -189,6 +189,25 @@ export function getGrades(days: readonly StatisticsDay[]) {
     }),
     { again: 0, hard: 0, good: 0, easy: 0 },
   );
+}
+
+/**
+ * Reviews per local hour of the day over the learning days from `from` to `to`, every hour from 0 to 23 included.
+ * `rate` is the true retention of the hour's reviews of cards in review state, null when it had none.
+ */
+export function getHourlyBreakdown(hours: readonly StatisticsHour[], from: string, to: string) {
+  const breakdown = Array.from({ length: 24 }, (_, hour) => ({ hour, reviews: 0, review: 0, reviewAgain: 0 }));
+  for (const row of hours) {
+    if (row.date < from || row.date > to) continue;
+    const sum = breakdown[row.hour];
+    sum.reviews += row.reviews;
+    sum.review += row.review;
+    sum.reviewAgain += row.reviewAgain;
+  }
+  return breakdown.map((sum) => ({
+    ...sum,
+    rate: sum.review === 0 ? null : (sum.review - sum.reviewAgain) / sum.review,
+  }));
 }
 
 /** Total time in milliseconds and the average per review; `average` is null when there were no reviews. */

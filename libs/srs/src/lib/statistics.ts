@@ -61,6 +61,18 @@ export type StatisticsCards = {
   mature: number;
 };
 
+/** The reviews of one local hour of the day within one learning day. */
+export type StatisticsHour = {
+  /** The learning day, named as `StatisticsDay["date"]`. */
+  date: string;
+  /** Local hour of the day, 0 to 23; a repeated hour at a daylight saving change counts as one. */
+  hour: number;
+  reviews: number;
+  /** Reviews of cards in review state, and those of them graded Again, as `StatisticsDay` counts them. */
+  review: number;
+  reviewAgain: number;
+};
+
 export type StatisticsForecastDay = { date: string; count: number };
 
 /** A card in review state with its memory state, which the distributions bin and compute retrievability from. */
@@ -81,6 +93,8 @@ export type Statistics = {
   today: string;
   /** Learning days with at least one review, oldest first, over all time. */
   days: StatisticsDay[];
+  /** Hours with at least one review, oldest first, over all time. */
+  hours: StatisticsHour[];
   cards: StatisticsCards;
   /** Learning days with cards coming due, from today over `FORECAST_DAYS` days; overdue cards count toward today. */
   forecast: StatisticsForecastDay[];
@@ -159,6 +173,34 @@ export function groupReviewsByLearningDay(reviews: readonly StatisticsReview[], 
   }
 
   return days;
+}
+
+/** Groups reviews by learning day and local hour. `reviews` must be ordered by `createdAt`. */
+export function groupReviewsByHour(reviews: readonly StatisticsReview[], dayStartsAt: string) {
+  const hours: StatisticsHour[] = [];
+  let current: LearningDay | undefined;
+
+  for (const review of reviews) {
+    if (!current || review.createdAt < current.from || review.createdAt >= current.to) {
+      current = learningDayAt(review.createdAt, dayStartsAt);
+    }
+    const hour = new Date(review.createdAt).getHours();
+
+    // WHY: reviews come in time order, so a learning day's hours arrive in runs; a repeated hour at a daylight
+    // saving change follows its first pass directly and joins its row.
+    let row = hours[hours.length - 1];
+    if (row?.date !== current.date || row.hour !== hour) {
+      row = { date: current.date, hour, reviews: 0, review: 0, reviewAgain: 0 };
+      hours.push(row);
+    }
+    row.reviews += 1;
+    if (review.state === State.Review) {
+      row.review += 1;
+      if (review.rating === Rating.Again) row.reviewAgain += 1;
+    }
+  }
+
+  return hours;
 }
 
 /** Counts due cards per learning day for `FORECAST_DAYS` days from `now`. Overdue cards count toward today. */

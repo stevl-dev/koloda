@@ -3,6 +3,7 @@ import type { StatisticsAlgorithm } from "./StatisticsAlgorithm";
 import type { StatisticsCards } from "./StatisticsCards";
 import type { StatisticsDay } from "./StatisticsDay";
 import type { StatisticsForecastDay } from "./StatisticsForecastDay";
+import type { StatisticsHour } from "./StatisticsHour";
 import type { StatisticsReviewCard } from "./StatisticsReviewCard";
 
 export type Statistics = { 
@@ -13,7 +14,11 @@ today: string,
 /**
  * Learning days with at least one review, oldest first, over all time.
  */
-days: Array<StatisticsDay>, cards: StatisticsCards, 
+days: Array<StatisticsDay>, 
+/**
+ * Hours with at least one review, oldest first, over all time.
+ */
+hours: Array<StatisticsHour>, cards: StatisticsCards, 
 /**
  * Learning days with cards coming due, from today over `FORECAST_DAYS` days; overdue cards count toward today.
  */

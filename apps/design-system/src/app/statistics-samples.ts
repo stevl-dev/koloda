@@ -1,10 +1,18 @@
 import { DEFAULT_LEARNING_SETTINGS } from "@koloda/app";
-import { addDays, emptyStatisticsDay, FORECAST_DAYS, learningDayDate, MATURE_INTERVAL_DAYS } from "@koloda/srs";
+import {
+  addDays,
+  emptyStatisticsDay,
+  FORECAST_DAYS,
+  learningDayDate,
+  MATURE_INTERVAL_DAYS,
+  reviewCount,
+} from "@koloda/srs";
 import type {
   Statistics,
   StatisticsCards,
   StatisticsDay,
   StatisticsForecastDay,
+  StatisticsHour,
   StatisticsReviewCard,
 } from "@koloda/srs";
 import { SAMPLE_ALGORITHM } from "./algorithm-samples";
@@ -231,6 +239,34 @@ function sumDecks() {
   return { days, cards, forecast, overdue, reviewCards };
 }
 
+// WHY: the user studies mostly in the morning and the evening, and lapses more late at night.
+// Each hour's share of a day's reviews, and of its lapses; the shares of each kind add up to 1.
+const STUDY_HOURS = [
+  { hour: 7, reviews: 0.25, again: 0.15 },
+  { hour: 8, reviews: 0.15, again: 0.1 },
+  { hour: 13, reviews: 0.1, again: 0.1 },
+  { hour: 20, reviews: 0.3, again: 0.3 },
+  { hour: 22, reviews: 0.2, again: 0.35 },
+];
+
+function toHours(days: readonly StatisticsDay[]): StatisticsHour[] {
+  return days.flatMap((day) => {
+    let reviewsLeft = reviewCount(day);
+    let reviewLeft = day.review;
+    let againLeft = day.reviewAgain;
+    return STUDY_HOURS.map(({ hour, reviews: reviewShare, again: againShare }, index) => {
+      const isLast = index === STUDY_HOURS.length - 1;
+      const reviews = isLast ? reviewsLeft : Math.min(reviewsLeft, Math.round(reviewCount(day) * reviewShare));
+      const review = Math.min(reviewLeft, reviews, isLast ? reviewLeft : Math.round(day.review * reviewShare));
+      const reviewAgain = Math.min(againLeft, review, isLast ? againLeft : Math.round(day.reviewAgain * againShare));
+      reviewsLeft -= reviews;
+      reviewLeft -= review;
+      againLeft -= reviewAgain;
+      return { date: day.date, hour, reviews, review, reviewAgain };
+    }).filter(({ reviews }) => reviews > 0);
+  });
+}
+
 const SAMPLE_ALGORITHMS = [{ id: SAMPLE_ALGORITHM.id, weights: SAMPLE_ALGORITHM.content.weights }];
 
 const ALL_DECKS = sumDecks();
@@ -241,6 +277,7 @@ export function sampleStatistics(deckId?: string): Statistics {
     return {
       today: TODAY,
       days: [],
+      hours: [],
       cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 },
       forecast: [],
       desiredRetention: DESIRED_RETENTION,
@@ -253,6 +290,7 @@ export function sampleStatistics(deckId?: string): Statistics {
   return {
     today: TODAY,
     days: simulation.days,
+    hours: toHours(simulation.days),
     cards: simulation.cards,
     forecast: toForecastDays(simulation.forecast),
     desiredRetention: deckId ? DESIRED_RETENTION : null,

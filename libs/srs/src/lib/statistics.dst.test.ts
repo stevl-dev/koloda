@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { countOverdue, FORECAST_DAYS, forecastByLearningDay, groupReviewsByLearningDay } from "./statistics";
+import {
+  countOverdue,
+  FORECAST_DAYS,
+  forecastByLearningDay,
+  groupReviewsByHour,
+  groupReviewsByLearningDay,
+} from "./statistics";
 import type { StatisticsReview } from "./statistics";
 import { emptyStatisticsDay } from "./statistics-views";
 
@@ -70,6 +76,33 @@ describe("statistics learning days", () => {
 
   it("gives no days for no reviews", () => {
     expect(dates([], "04:00")).toEqual([]);
+  });
+});
+
+describe("statistics hours", () => {
+  it("keeps the local hour and the learning day it falls in", () => {
+    const reviews = [
+      review(new Date(2024, 0, 2, 22, 10), 2, 1),
+      review(new Date(2024, 0, 2, 22, 50), 0, 3),
+      review(new Date(2024, 0, 3, 3, 59), 2, 3),
+      review(new Date(2024, 0, 3, 4, 0), 2, 3),
+    ];
+
+    expect(groupReviewsByHour(reviews, "04:00")).toEqual([
+      { date: "2024-01-02", hour: 22, reviews: 2, review: 1, reviewAgain: 1 },
+      { date: "2024-01-02", hour: 3, reviews: 1, review: 1, reviewAgain: 0 },
+      { date: "2024-01-03", hour: 4, reviews: 1, review: 1, reviewAgain: 0 },
+    ]);
+  });
+
+  it("counts a repeated hour at the daylight saving change as one", () => {
+    const firstPass = new Date(2024, 10, 3, 1, 30);
+    const secondPass = new Date(firstPass.getTime() + HOUR_MS);
+    expect(secondPass.getHours()).toBe(1);
+
+    expect(groupReviewsByHour([review(firstPass, 2, 3), review(secondPass, 2, 1)], "04:00")).toEqual([
+      { date: "2024-11-02", hour: 1, reviews: 2, review: 2, reviewAgain: 1 },
+    ]);
   });
 });
 

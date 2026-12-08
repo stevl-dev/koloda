@@ -4,7 +4,7 @@
 //! (`docs/specs/LEARNING-SETTINGS.md` §Learning Day), so the statistics' today equals the Dashboard's.
 //! A learning day is named by the local calendar date its window starts on.
 
-use chrono::{DateTime, TimeZone};
+use chrono::{DateTime, TimeZone, Timelike};
 use serde::{Deserialize, Serialize};
 
 use crate::app::error::{error_codes, AppError};
@@ -87,6 +87,21 @@ pub struct StatisticsCards {
     pub mature: i64,
 }
 
+/// The reviews of one local hour of the day within one learning day.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct StatisticsHour {
+    /// The learning day, named as `StatisticsDay::date`.
+    pub date: String,
+    /// Local hour of the day, 0 to 23; a repeated hour at a daylight saving change counts as one.
+    pub hour: i64,
+    pub reviews: i64,
+    /// Reviews of cards in review state, and those of them graded Again, as `StatisticsDay` counts them.
+    pub review: i64,
+    pub review_again: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -131,6 +146,8 @@ pub struct Statistics {
     pub today: String,
     /// Learning days with at least one review, oldest first, over all time.
     pub days: Vec<StatisticsDay>,
+    /// Hours with at least one review, oldest first, over all time.
+    pub hours: Vec<StatisticsHour>,
     pub cards: StatisticsCards,
     /// Learning days with cards coming due, from today over `FORECAST_DAYS` days; overdue cards count toward today.
     pub forecast: Vec<StatisticsForecastDay>,
@@ -214,6 +231,58 @@ pub fn group_reviews_by_learning_day<Tz: TimeZone>(
     }
 
     Ok(days)
+}
+
+/// Groups reviews by learning day and local hour. `reviews` must be ordered by `created_at`.
+pub fn group_reviews_by_hour<Tz: TimeZone>(
+    reviews: &[StatisticsReview],
+    tz: &Tz,
+    day_starts_at: &str,
+) -> Result<Vec<StatisticsHour>, AppError> {
+    let mut hours: Vec<StatisticsHour> = Vec::new();
+    let mut current: Option<LearningDay> = None;
+
+    for review in reviews {
+        let is_in_current = current
+            .as_ref()
+            .is_some_and(|day| review.created_at >= day.from && review.created_at < day.to);
+        if !is_in_current {
+            current = Some(learning_day_at(review.created_at, tz, day_starts_at)?);
+        }
+        let date = &current.as_ref().expect("a learning day was set for this review").date;
+        let hour = DateTime::from_timestamp_millis(review.created_at)
+            .ok_or_else(|| {
+                AppError::new(
+                    error_codes::UNKNOWN,
+                    Some(format!("Invalid timestamp: {}", review.created_at)),
+                )
+            })?
+            .with_timezone(tz)
+            .hour() as i64;
+
+        // WHY: reviews come in time order, so a learning day's hours arrive in runs; a repeated hour at a daylight
+        // saving change follows its first pass directly and joins its row.
+        let is_same_hour = hours.last().is_some_and(|last| last.date == *date && last.hour == hour);
+        if !is_same_hour {
+            hours.push(StatisticsHour {
+                date: date.clone(),
+                hour,
+                reviews: 0,
+                review: 0,
+                review_again: 0,
+            });
+        }
+        let row = hours.last_mut().expect("a row was pushed for this hour");
+        row.reviews += 1;
+        if review.state == CardState::Review.as_i32() {
+            row.review += 1;
+            if review.rating == RATING_AGAIN {
+                row.review_again += 1;
+            }
+        }
+    }
+
+    Ok(hours)
 }
 
 fn state_grade_count(day: &mut StatisticsDay, state: i32, rating: i32) -> Option<&mut i64> {
