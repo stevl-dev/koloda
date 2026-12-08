@@ -9,6 +9,10 @@ import { readImageFile } from "./image-files";
 // (docs/decisions/MEDIA-STORAGE.md) and leaves it null. Not a `Queries` method on purpose.
 export const addMediaFileAtom = atom<((file: File) => Promise<Attachment>) | null>(null);
 
+// INVARIANT: set only by the desktop app, which serves a stored audio or video file over a scheme of its own; null
+// leaves an audio or video reference as its alt text.
+export const cardMediaUrlAtom = atom<((id: Attachment["id"]) => string) | null>(null);
+
 // WHY: browsers type a dropped or picked file by its name, so a file without a known extension arrives with an empty
 // or generic type. Its contents decide what it is (MEDIA.md §Formats and Size).
 const UNTYPED_FILE_TYPES = ["", "application/octet-stream"];

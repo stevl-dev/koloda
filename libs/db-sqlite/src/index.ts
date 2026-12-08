@@ -7,7 +7,7 @@ export {
   getAlgorithms,
   updateAlgorithm,
 } from "./lib/algorithms";
-export { addAttachment, getAttachment, getAttachmentBytes, sweepAttachments } from "./lib/attachments";
+export { addAttachment, getAttachment, getAttachmentBytes, getAttachments, sweepAttachments } from "./lib/attachments";
 export {
   addConversationAttachment,
   getConversationAttachment,

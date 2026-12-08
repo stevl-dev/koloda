@@ -5,8 +5,9 @@
 // the renderer's, and `ai-ipc.ts` and `media-ipc.ts` call their own. The sync and optimizer methods stay their own.
 // Every method that waits returns a Promise: the addon runs SQLite on its own thread, in call order.
 //
-// INVARIANT: `get_ai_profile_secrets` is `main-only`; only `ai-ipc.ts` calls it, and no renderer channel reaches it
-// (`data-ipc.ts` registers `renderer` commands only).
+// INVARIANT: a `main-only` command has no renderer channel (`data-ipc.ts` registers `renderer` commands only). Only
+// `ai-ipc.ts` calls `get_ai_profile_secrets`, `media-ipc.ts` `add_attachment_file`, and `media-protocol.ts`
+// `get_attachment_file`.
 import type {
   CreateSpaceData,
   ImportMode,

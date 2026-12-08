@@ -57,6 +57,7 @@ import {
   getAlgorithmDecks,
   getAlgorithms,
   getAttachment,
+  getAttachments,
   getAttachmentBytes,
   getConversationAttachment,
   getConversationAttachmentBytes,
@@ -206,6 +207,10 @@ export const queriesFn = (db: DB): Queries => ({
       const [attachment, bytes] = await Promise.all([getAttachment(db, id), getAttachmentBytes(db, id)]);
       return attachment && bytes ? { ...attachment, bytes } : null;
     },
+  }),
+  getAttachmentsQuery: (ids: Attachment["id"][]) => ({
+    queryKey: queryKeys.attachments.rows(ids),
+    queryFn: () => getAttachments(db, ids),
   }),
   addAttachmentMutation: () => ({ mutationFn: (data: AddAttachmentData) => addAttachment(db, data) }),
   sweepAttachmentsMutation: () => ({ mutationFn: (data: SweepAttachmentsData) => sweepAttachments(db, data) }),

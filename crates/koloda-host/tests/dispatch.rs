@@ -79,36 +79,65 @@ fn test_dispatch_rejects_a_malformed_argument_as_unknown() {
 }
 
 #[test]
-fn test_ai_profile_secrets_and_file_adds_are_main_only_and_do_not_notify_sync() {
-    for name in ["get_ai_profile_secrets", "add_attachment_file"] {
+fn test_ai_profile_secrets_and_file_paths_are_main_only_and_do_not_notify_sync() {
+    for name in ["get_ai_profile_secrets", "add_attachment_file", "get_attachment_file"] {
         let listed = command(name).expect("the command is listed");
 
         assert_eq!(listed.exposure, Exposure::MainOnly, "{name}");
         assert!(!listed.notifies_sync, "{name}");
     }
-    let main_only: Vec<_> = HOST_COMMANDS
+    let mut main_only: Vec<_> = HOST_COMMANDS
         .iter()
         .filter(|command| command.exposure == Exposure::MainOnly)
         .map(|command| command.name)
         .collect();
-    assert_eq!(main_only, ["add_attachment_file", "get_ai_profile_secrets"]);
+    main_only.sort_unstable();
+    assert_eq!(
+        main_only,
+        ["add_attachment_file", "get_ai_profile_secrets", "get_attachment_file"]
+    );
 }
 
-#[test]
-fn test_dispatch_adds_a_file_by_its_path() {
+fn add_ogg(db: &Database) -> Value {
     let path = std::env::temp_dir().join(format!("koloda-dispatch-{}.ogg", std::process::id()));
     let mut bytes = b"OggS\x00\x02\x00\x00".to_vec();
     bytes.resize(64, 1);
     std::fs::write(&path, &bytes).expect("the file is written");
 
-    let added = dispatch(&db(), "add_attachment_file", json!({ "path": path.to_string_lossy() }));
+    let added = dispatch(db, "add_attachment_file", json!({ "path": path.to_string_lossy() }));
     std::fs::remove_file(&path).expect("the file is removed");
+    added.expect("the file is added")
+}
 
-    let added = added.expect("the file is added");
+#[test]
+fn test_dispatch_adds_a_file_by_its_path() {
+    let added = add_ogg(&db());
+
     assert_eq!(
         (added["mime"].as_str(), added["size"].as_u64()),
         (Some("audio/ogg"), Some(64))
     );
+}
+
+#[test]
+fn test_dispatch_reads_the_rows_of_the_ids_it_has_and_the_path_of_a_stored_file() {
+    let db = db();
+    let id = add_ogg(&db)["id"].clone();
+    let missing = "0".repeat(64);
+
+    let rows = dispatch(&db, "get_attachments", json!({ "ids": [id, missing] })).expect("the rows are read");
+    let file = dispatch(&db, "get_attachment_file", json!({ "id": id })).expect("the file is read");
+    let none = dispatch(&db, "get_attachment_file", json!({ "id": missing })).expect("a missing file is read");
+
+    assert_eq!(
+        rows.as_array()
+            .map(|rows| rows.iter().map(|row| row["id"].clone()).collect::<Vec<_>>()),
+        Some(vec![id.clone()])
+    );
+    assert_eq!(file["mime"], "audio/ogg");
+    let path = file["path"].as_str().expect("the path is a string");
+    assert_eq!(std::fs::read(path).map(|bytes| bytes.len()).ok(), Some(64));
+    assert_eq!(none, Value::Null);
 }
 
 #[test]

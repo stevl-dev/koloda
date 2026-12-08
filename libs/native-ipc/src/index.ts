@@ -9,8 +9,8 @@
 // (`crates/koloda-host`), one channel per `renderer` command, named after it; the AI, media, sync, and optimizer
 // commands are declared here.
 //
-// INVARIANT: there is deliberately no channel for AI profile secrets. `get_ai_profile_secrets` is `main-only`, so
-// `HostDataIpc` leaves it out; secrets load main-side only (`ai-ipc.ts`).
+// INVARIANT: there is deliberately no channel for a `main-only` command, so `HostDataIpc` leaves each out.
+// AI profile secrets load main-side only (`ai-ipc.ts`), and a stored file's path stays in main (`media-protocol.ts`).
 import type { AIModel, ChatStreamChunk, ChatStreamRequest, SettingsChange, StreamUsage } from "@koloda/ai";
 import type {
   CreateSpaceData,

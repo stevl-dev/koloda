@@ -2,7 +2,7 @@ import { ATTACHMENT_MAX_BYTES } from "@koloda/srs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { TestDb } from "../test/test-helpers";
 import { createCardContent, createTestDb, seedDeckContext } from "../test/test-helpers";
-import { addAttachment, getAttachment, getAttachmentBytes, sweepAttachments } from "./attachments";
+import { addAttachment, getAttachment, getAttachmentBytes, getAttachments, sweepAttachments } from "./attachments";
 import { addCard } from "./cards";
 import type { DB } from "./db";
 
@@ -47,6 +47,17 @@ describe("attachments repository integration", () => {
     });
     expect(stored).toEqual(added);
     expect(await getAttachmentBytes(db, PNG_16_ID)).toEqual(pngOfLength(16));
+  });
+
+  // Twin: `get_attachments_returns_the_rows_it_has_once_each` in Rust.
+  it("reads the rows it has among the ids, once each", async () => {
+    const { db } = testDb;
+    const added = await addAttachment(db, { bytes: pngOfLength(16) });
+
+    const rows = await getAttachments(db, [PNG_16_ID, "0".repeat(64), PNG_16_ID]);
+
+    expect(rows).toEqual([added]);
+    expect(await getAttachments(db, [])).toEqual([]);
   });
 
   // Twin: `re_adding_the_same_bytes_keeps_the_row_and_moves_its_storage_time_forward` in Rust.

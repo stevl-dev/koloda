@@ -1,4 +1,4 @@
-import { queriesAtom, queryKeys } from "@koloda/core-react";
+import { cardMediaUrlAtom, queriesAtom, queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import type { Template } from "@koloda/srs";
 import { i18n } from "@lingui/core";
@@ -12,11 +12,11 @@ import { CardPreview } from "./card-preview";
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
 
-function createPreviewTemplate(backOperation: "reveal" | "type") {
+function createPreviewTemplate(backOperation: "reveal" | "type", frontType: "text" | "markdown" = "text") {
   return createTemplate({
     content: {
       fields: [
-        { id: testId(201), title: "Front", type: "text", isRequired: true },
+        { id: testId(201), title: "Front", type: frontType, isRequired: true },
         { id: testId(202), title: "Back", type: "text", isRequired: true },
       ],
       layout: [
@@ -27,17 +27,26 @@ function createPreviewTemplate(backOperation: "reveal" | "type") {
   });
 }
 
-function setup(template: Template) {
+const AUDIO_ID = "a".repeat(64);
+
+function setup(template: Template, front = "question") {
   const card = createCard({
     templateId: template.id,
-    content: { [testId(201)]: { text: "question" }, [testId(202)]: { text: "answer" } },
+    content: { [testId(201)]: { text: front }, [testId(202)]: { text: "answer" } },
   });
   const queries = {
     getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => template }),
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
+    getAttachmentsQuery: (ids: string[]) => ({
+      queryKey: queryKeys.attachments.rows(ids),
+      queryFn: async () => [
+        { id: AUDIO_ID, mime: "audio/ogg", size: 1, width: null, height: null, createdAt: new Date(0) },
+      ],
+    }),
   } as unknown as Queries;
   const store = createStore();
   store.set(queriesAtom, queries);
+  store.set(cardMediaUrlAtom, () => (id: string) => `koloda-media://${id}`);
 
   render(
     <I18nProvider i18n={i18n}>
@@ -69,6 +78,24 @@ describe("CardPreview", () => {
     (document.activeElement as HTMLElement).blur();
     await pressSpace(document.body);
 
+    await waitFor(() => expect(continueButton()).toBeNull());
+  });
+
+  it("submits on Space pressed in a card's audio player, and keeps the key from the player", async () => {
+    setup(createPreviewTemplate("reveal", "markdown"), `![voice](attachment:${AUDIO_ID})`);
+    const audio = await waitFor(() => {
+      const player = document.querySelector("audio");
+      expect(player).not.toBeNull();
+      return player as HTMLAudioElement;
+    });
+
+    let isPlayerAllowed = true;
+    await act(async () => {
+      isPlayerAllowed = fireEvent.keyDown(audio, { key: " ", code: "Space" });
+    });
+
+    // WHY: a prevented keydown skips the player's own Space, which would toggle playback (LESSONS.md §Hotkeys).
+    expect(isPlayerAllowed).toBe(false);
     await waitFor(() => expect(continueButton()).toBeNull());
   });
 

@@ -51,6 +51,10 @@ describe("LessonCardFieldMarkdown", () => {
         queryKey: ["attachments", id],
         queryFn: async () => (id === IMAGE_ID ? image : null),
       }),
+      getAttachmentsQuery: (ids: string[]) => ({
+        queryKey: ["attachments", "rows", ...ids],
+        queryFn: async () => (ids.includes(IMAGE_ID) ? [image] : []),
+      }),
     } as unknown as Queries);
     const queryClient = new QueryClient();
     const wrap = (node: ReactNode) => (

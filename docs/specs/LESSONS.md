@@ -105,6 +105,8 @@ System keys are not configurable and are not checked for conflicts:
 - `Escape` closes or interrupts the lesson; see §Phases.
 - `Enter` or `Space` submit the current card; see §Submitting a Card.
 
+A focused audio or video player on a card does not take these keys: Space submits rather than starting playback.
+
 Overlapping a configurable hotkey with a system key is HOTKEYS.md.
 
 ## Phases

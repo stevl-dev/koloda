@@ -1,4 +1,6 @@
-import { fetchedAttachmentsAtom, queriesAtom } from "@koloda/core-react";
+import { cardMediaUrlAtom, fetchedAttachmentsAtom, queriesAtom } from "@koloda/core-react";
+import { getAttachmentKind } from "@koloda/srs";
+import type { Attachment, AttachmentKind } from "@koloda/srs";
 import type { QueryClient } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAtomValue, useStore } from "jotai";
@@ -26,29 +28,40 @@ function useAttachmentImageCache() {
   return cache;
 }
 
+const idOf = (img: HTMLImageElement) => img.dataset.attachmentId ?? "";
+
+/**
+ * Shows the attachments a rendered markdown field refers to: an image in place of its `<img>`, and audio or video as
+ * a player where the host serves files (`cardMediaUrlAtom`). Anything that cannot show becomes its alt text.
+ */
 export function useAttachmentImages(containerRef: RefObject<HTMLElement | null>, html: string) {
   const cache = useAttachmentImageCache();
+  const queryClient = useQueryClient();
+  const { getAttachmentsQuery } = useAtomValue(queriesAtom);
+  const mediaUrl = useAtomValue(cardMediaUrlAtom);
   const store = useStore();
 
   useEffect(() => {
-    const images = containerRef.current?.querySelectorAll<HTMLImageElement>("img[data-attachment-id]") ?? [];
+    const refs = Array.from(containerRef.current?.querySelectorAll<HTMLImageElement>("img[data-attachment-id]") ?? []);
+    if (refs.length === 0) return;
     let isCurrent = true;
     const leases: AttachmentImageLease[] = [];
     const missing = new Map<HTMLImageElement, Text>();
 
-    const show = (img: HTMLImageElement) => {
-      const lease = cache.acquire(img.dataset.attachmentId ?? "");
+    const showAltText = (img: HTMLImageElement) => {
+      const altText = document.createTextNode(img.alt);
+      img.replaceWith(altText);
+      missing.set(img, altText);
+    };
+
+    const showImage = (img: HTMLImageElement) => {
+      const lease = cache.acquire(idOf(img));
       leases.push(lease);
-      // WHY: browsers draw a broken-image icon for an image without a source or with unreadable bytes.
-      // Its place stays empty while it loads; a missing or unreadable attachment becomes its alt text.
-      img.classList.add("invisible");
       img.addEventListener("error", () => img.replaceWith(img.alt), { once: true });
       void lease.image.then((image) => {
         if (!isCurrent) return;
         if (!image) {
-          const altText = document.createTextNode(img.alt);
-          img.replaceWith(altText);
-          missing.set(img, altText);
+          showAltText(img);
           return;
         }
         img.src = image.url;
@@ -58,18 +71,51 @@ export function useAttachmentImages(containerRef: RefObject<HTMLElement | null>,
       });
     };
 
-    images.forEach(show);
+    // INVARIANT: the players are made here, never from card text: `markdownToHtml` emits only
+    // `<img data-attachment-id>`, so no field can place a media element of its own.
+    const showPlayer = (img: HTMLImageElement, kind: Exclude<AttachmentKind, "image">, url: string) => {
+      const player = document.createElement(kind);
+      player.controls = true;
+      player.preload = "metadata";
+      player.className = "block max-w-full";
+      if (img.alt) player.setAttribute("aria-label", img.alt);
+      // WHY: a format the desktop cannot decode, or a file gone from disk, fails here; the alt text shows instead.
+      player.addEventListener("error", () => player.replaceWith(img.alt), { once: true });
+      player.src = url;
+      img.replaceWith(player);
+    };
 
-    // WHY: sync may download a missing image while it is shown (`SYNC.md` §Status). The field's HTML does not change,
-    // so this effect does not re-run; the `<img>` it replaced comes back and loads again.
+    const show = async (imgs: HTMLImageElement[]) => {
+      // WHY: browsers draw a broken-image icon for an image without a source or with unreadable bytes.
+      // Its place stays empty while it loads; a missing or unreadable attachment becomes its alt text.
+      for (const img of imgs) img.classList.add("invisible");
+      const ids = [...new Set(imgs.map(idOf))];
+      const rows = await queryClient
+        .fetchQuery({ ...getAttachmentsQuery(ids), gcTime: 0 })
+        .catch((): Attachment[] => []);
+      if (!isCurrent) return;
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      for (const img of imgs) {
+        const row = byId.get(idOf(img));
+        const kind = row && getAttachmentKind(row.mime);
+        if (kind === "image") showImage(img);
+        else if (row && kind && mediaUrl) showPlayer(img, kind, mediaUrl(row.id));
+        else showAltText(img);
+      }
+    };
+
+    void show(refs);
+
+    // WHY: sync may download a missing attachment while it is shown (`SYNC.md` §Status). The field's HTML does not
+    // change, so this effect does not re-run; the `<img>` it replaced comes back and shows again.
     const unsubscribe = store.sub(fetchedAttachmentsAtom, () => {
       const ids = store.get(fetchedAttachmentsAtom);
-      for (const [img, altText] of missing) {
-        if (!ids.includes(img.dataset.attachmentId ?? "")) continue;
+      const arrived = Array.from(missing).filter(([img]) => ids.includes(idOf(img)));
+      for (const [img, altText] of arrived) {
         missing.delete(img);
         altText.replaceWith(img);
-        show(img);
       }
+      if (arrived.length > 0) void show(arrived.map(([img]) => img));
     });
 
     return () => {
@@ -77,5 +123,5 @@ export function useAttachmentImages(containerRef: RefObject<HTMLElement | null>,
       unsubscribe();
       for (const lease of leases) lease.release();
     };
-  }, [cache, containerRef, html, store]);
+  }, [cache, containerRef, getAttachmentsQuery, html, mediaUrl, queryClient, store]);
 }

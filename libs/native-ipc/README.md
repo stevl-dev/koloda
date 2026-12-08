@@ -34,6 +34,8 @@ surfacing as "no handler" at runtime. The human-readable surface it enforces is
   (`ai-ipc.ts`)
 - Adding a file by path — `add_attachment_file` is `main-only` too; the renderer reaches it through the media
   channels, which check the path first (`media-ipc.ts`)
+- Playing a stored file — `get_attachment_file` is `main-only`; the renderer reaches it only through the
+  `koloda-media://` scheme (`media-protocol.ts`), not a channel
 
 ## Read next
 

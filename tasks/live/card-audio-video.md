@@ -359,11 +359,11 @@ Out:
   Commit: Insert audio and video into card fields on desktop
   Depends on: 4
 
-- [ ] 9. Play card audio and video on desktop
+- [x] 9. Play card audio and video on desktop
   Goal: preview and lessons show an inline player that streams over a privileged scheme (questions 3 and 10).
   Electron's main process registers `koloda-media` as a privileged scheme (standard, secure, stream) before ready.
-  Its handler resolves `koloda-media://<id>` to the stored file through a `main-only` host command over
-  `attachment_file_path`.
+  Its handler resolves `koloda-media://<id>` to the stored file through the `main-only` host command
+  `get_attachment_file` over `attachment_file_path`.
   It answers `Range` with `206` and the stored mime, a missing file with `404`, and an id that is not 64 lowercase
   hex characters with `400`.
   `apps/electron-react/index.html` adds `media-src koloda-media:` to its CSP.

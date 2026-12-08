@@ -57,6 +57,19 @@ fn add_attachment_round_trips_every_field() {
 // Twin: "keeps the first row and moves its storage time forward, never back, on a re-add" in
 // `libs/db-sqlite/src/lib/attachments.integration.test.ts`.
 #[test]
+fn get_attachments_returns_the_rows_it_has_once_each() {
+    let db = test_db();
+    let added = repo::add_attachment(&db, add_data(png_of_len(16), None, None)).expect("a valid png should be added");
+
+    let rows = repo::get_attachments(&db, &[PNG_16_ID.to_string(), "0".repeat(64), PNG_16_ID.to_string()])
+        .expect("the rows should be read");
+    let none = repo::get_attachments(&db, &[]).expect("no ids should read no rows");
+
+    assert_eq!(rows, vec![added]);
+    assert!(none.is_empty());
+}
+
+#[test]
 fn re_adding_the_same_bytes_keeps_the_row_and_moves_its_storage_time_forward() {
     let db = test_db();
     let first = repo::add_attachment(&db, add_data(png_of_len(16), Some(640), Some(480))).expect("first add");

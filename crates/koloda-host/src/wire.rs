@@ -25,6 +25,20 @@ pub struct PathArgs {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct IdsArgs {
+    pub ids: Vec<String>,
+}
+
+/// A stored audio or video file: its absolute path and the attachment's mime.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct AttachmentFile {
+    pub path: String,
+    pub mime: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SettingsNameArgs {
     pub name: SettingsName,
 }

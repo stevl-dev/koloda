@@ -5,6 +5,7 @@ import {
   aiProvidersAtom,
   aiRuntimeAtom,
   appEntryAtom,
+  cardMediaUrlAtom,
   langAtom,
   optimizerQueriesAtom,
   queriesAtom,
@@ -57,3 +58,4 @@ store.set(optimizerQueriesAtom, createOptimizerQueries());
 store.set(addAttachmentFromUrlAtom, () => (url: string) => invoke("cmd_add_attachment_from_url", { url }));
 
 store.set(addMediaFileAtom, () => addMediaFile);
+store.set(cardMediaUrlAtom, () => (id: string) => `koloda-media://${id}`);

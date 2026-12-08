@@ -7,8 +7,8 @@ import { handleIpc } from "./ipc-handlers";
 import type { IpcHandlers } from "./ipc-handlers";
 import type { KolodaDb } from "./koloda-db";
 
-// INVARIANT: one channel per `renderer` command, named after it; a `main-only` command (`get_ai_profile_secrets`)
-// gets none. The arguments cross as the renderer sent them, already through `toWire`, and the result goes back as
+// INVARIANT: one channel per `renderer` command, named after it; a `main-only` command, such as
+// `get_ai_profile_secrets`, gets none. The arguments cross as the renderer sent them, already through `toWire`, and the result goes back as
 // the addon returned it, for the renderer's `fromWire`.
 export function registerDataIpc(db: KolodaDb) {
   const forward =

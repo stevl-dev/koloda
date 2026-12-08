@@ -24,6 +24,7 @@ export { useWriteMutation } from "./lib/hooks/use-write-mutation";
 export {
   addCardFile,
   addMediaFileAtom,
+  cardMediaUrlAtom,
   getCardFiles,
   isDroppableFileType,
   shouldInsertDroppedFile,

@@ -105,6 +105,7 @@ export type Queries = {
   submitLessonResultMutation: () => UseMutationOptions<void, AppError, LessonResultData, unknown>;
   getReviewsQuery: (data: GetReviewsData) => AppQueryOptions<Review[]>;
   getAttachmentQuery: (id: Attachment["id"]) => AppQueryOptions<AttachmentContent | null>;
+  getAttachmentsQuery: (ids: Attachment["id"][]) => AppQueryOptions<Attachment[]>;
   addAttachmentMutation: () => UseMutationOptions<Attachment, AppError, AddAttachmentData, unknown>;
   sweepAttachmentsMutation: () => UseMutationOptions<void, AppError, SweepAttachmentsData, unknown>;
   getConversationAttachmentQuery: (

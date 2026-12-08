@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { registerDataIpc } from "./data-ipc";
 import { registerMediaIpc } from "./media-ipc";
+import { registerMediaProtocol, registerMediaScheme } from "./media-protocol";
 import { registerOptimizerIpc } from "./optimizer-ipc";
 import { registerSyncIpc } from "./sync-ipc";
 import { appDir, isDev } from "./env";
@@ -42,6 +43,8 @@ configureUserData();
 const hasInstanceLock = app.requestSingleInstanceLock();
 if (!hasInstanceLock) app.quit();
 
+registerMediaScheme();
+
 let isQuitting = false;
 
 app.whenReady().then(() => {
@@ -56,6 +59,7 @@ app.whenReady().then(() => {
     registerWindowIpc();
     registerDataIpc(db);
     registerMediaIpc(db);
+    registerMediaProtocol(db);
     registerSyncIpc(db);
     registerOptimizerIpc(db);
 

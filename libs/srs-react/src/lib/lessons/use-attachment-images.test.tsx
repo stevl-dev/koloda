@@ -1,7 +1,7 @@
-import { fetchedAttachmentsAtom, queriesAtom } from "@koloda/core-react";
+import { cardMediaUrlAtom, fetchedAttachmentsAtom, queriesAtom } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import { markdownToHtml } from "@koloda/srs";
-import type { AttachmentContent } from "@koloda/srs";
+import type { AttachmentContent, CardMediaMime } from "@koloda/srs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, waitFor } from "@testing-library/react";
 import { createStore, Provider as JotaiProvider } from "jotai";
@@ -20,10 +20,10 @@ function Markdown({ html }: MarkdownProps) {
 const MISSING_ID = "0".repeat(64);
 const OTHER_ID = "1".repeat(64);
 
-function content(id: string): AttachmentContent {
+function content(id: string, mime: CardMediaMime = "image/png"): AttachmentContent {
   return {
     id,
-    mime: "image/png",
+    mime,
     size: 1,
     width: 10,
     height: 20,
@@ -32,15 +32,22 @@ function content(id: string): AttachmentContent {
   };
 }
 
-function renderField(stored: Map<string, AttachmentContent>) {
+type FieldOptions = { isDesktop?: boolean; markdown?: string };
+
+function renderField(stored: Map<string, AttachmentContent>, { isDesktop = false, markdown }: FieldOptions = {}) {
   const store = createStore();
   store.set(queriesAtom, {
     getAttachmentQuery: (id: string) => ({
       queryKey: ["attachments", id],
       queryFn: async () => stored.get(id) ?? null,
     }),
+    getAttachmentsQuery: (ids: string[]) => ({
+      queryKey: ["attachments", "rows", ...ids],
+      queryFn: async () => ids.flatMap((id) => stored.get(id) ?? []),
+    }),
   } as unknown as Queries);
-  const html = markdownToHtml(`![missing](attachment:${MISSING_ID})`, { shouldKeepAttachmentImages: true });
+  if (isDesktop) store.set(cardMediaUrlAtom, () => (id: string) => `koloda-media://${id}`);
+  const html = markdownToHtml(markdown ?? `![missing](attachment:${MISSING_ID})`, { shouldKeepAttachmentImages: true });
 
   const view = render(
     <QueryClientProvider client={new QueryClient()}>
@@ -109,5 +116,77 @@ describe("useAttachmentImages", () => {
     // WHY: a matched batch puts the `<img>` back at once, before it loads.
     expect(container.querySelector("img")).toBeNull();
     expect(container.textContent).toBe("missing\n");
+  });
+});
+
+describe("useAttachmentImages with audio and video", () => {
+  const AUDIO_ID = "2".repeat(64);
+  const VIDEO_ID = "3".repeat(64);
+  const markdown = `![voice](attachment:${AUDIO_ID})\n\n![](attachment:${VIDEO_ID})`;
+  const findPlayer = <T extends Element>(container: HTMLElement, selector: string) =>
+    waitFor(() => {
+      const player = container.querySelector<T>(selector);
+      expect(player).not.toBeNull();
+      return player as T;
+    });
+  const stored = () =>
+    new Map([
+      [AUDIO_ID, content(AUDIO_ID, "audio/ogg")],
+      [VIDEO_ID, content(VIDEO_ID, "video/webm")],
+    ]);
+
+  it("makes a player per kind from the desktop's scheme, labeled with the alt text, that does not play on its own", async () => {
+    const { container } = renderField(stored(), { isDesktop: true, markdown });
+
+    const audio = await findPlayer<HTMLAudioElement>(container, "audio");
+    const video = await findPlayer<HTMLVideoElement>(container, "video");
+    expect([audio.src, audio.getAttribute("aria-label"), audio.controls, audio.preload, audio.autoplay]).toEqual([
+      `koloda-media://${AUDIO_ID}`,
+      "voice",
+      true,
+      "metadata",
+      false,
+    ]);
+    expect([video.src, video.hasAttribute("aria-label"), video.controls]).toEqual([
+      `koloda-media://${VIDEO_ID}`,
+      false,
+      true,
+    ]);
+    expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("shows the alt text when the player cannot play the file", async () => {
+    const { container } = renderField(stored(), { isDesktop: true, markdown });
+    const audio = await findPlayer<HTMLAudioElement>(container, "audio");
+
+    act(() => {
+      audio.dispatchEvent(new Event("error"));
+    });
+
+    expect(container.querySelector("audio")).toBeNull();
+    expect(container.textContent).toContain("voice");
+  });
+
+  it("shows audio and video as their alt text where the host serves no files", async () => {
+    const { container } = renderField(stored(), { markdown });
+
+    await waitFor(() => expect(container.querySelector("img")).toBeNull());
+    expect(container.querySelector("audio, video")).toBeNull();
+    expect(container.textContent).toContain("voice");
+  });
+
+  it("makes the player once sync downloads the file", async () => {
+    const rows = new Map<string, AttachmentContent>();
+    const { container, store } = renderField(rows, { isDesktop: true, markdown });
+    await waitFor(() => expect(container.textContent).toContain("voice"));
+    expect(container.querySelector("audio")).toBeNull();
+
+    rows.set(AUDIO_ID, content(AUDIO_ID, "audio/ogg"));
+    act(() => store.set(fetchedAttachmentsAtom, [AUDIO_ID]));
+
+    await waitFor(() =>
+      expect(container.querySelector("audio")?.getAttribute("src")).toBe(`koloda-media://${AUDIO_ID}`),
+    );
+    expect(container.querySelector("video")).toBeNull();
   });
 });

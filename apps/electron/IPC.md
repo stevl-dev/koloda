@@ -51,6 +51,7 @@ each command's sync flag and exposure, is `HOST_COMMANDS` in `libs/native-host/s
 
 `get_ai_profile_secrets` is `main-only`: it has no channel, and only `ai-ipc.ts` calls it.
 `add_attachment_file` is `main-only` too: only `media-ipc.ts` calls it, for a path it checked.
+So is `get_attachment_file`: only the media scheme calls it (§Media Scheme).
 Secrets load main-side only; see the AI streaming section.
 
 ## AI Streaming (`src/ai-ipc.ts`)
@@ -97,6 +98,22 @@ and reads the bytes only when it calls the provider.
   - The last run adds the file through `add_attachment_file` and answers the attachment; the others answer `null`.
   - A run out of order, or one past the largest cap, fails and removes what the paste held.
   - A paste with no run for 10 minutes is removed.
+
+## Media Scheme (`src/media-protocol.ts`)
+
+Not a channel: the renderer plays a card's stored audio and video from `koloda-media://<id>`.
+
+- Main registers the scheme as privileged before the app is ready: standard, secure, and stream.
+- Its handler asks the main-only `get_attachment_file` for the file, so the page names only an id and never a path.
+- `GET` and `HEAD` only; any other method is `405`.
+- An id that is not 64 lowercase hex characters, or a path under it, is `400`.
+- An id with no stored audio or video file, an image's included, is `404`.
+- One `Range` of bytes is `206` with `Content-Range`; a range past the end is `416`.
+  No range, or a form it does not take, is the whole file with `200`.
+- Every answer carries the stored mime and `Accept-Ranges: bytes`.
+- The renderer's CSP allows `media-src koloda-media:` and nothing else for media (`apps/electron-react/index.html`).
+- `get_attachments` `{ ids }` is a plain data command: the renderer reads the rows' kinds with it first, to pick an
+  image or a player.
 
 ## Sync (`src/sync-ipc.ts`)
 

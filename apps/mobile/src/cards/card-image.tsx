@@ -24,7 +24,7 @@ export function CardImage({ id, alt, color }: CardImageProps) {
   const [size, setSize] = useState<Size | null>(null);
   const [isBroken, setIsBroken] = useState(false);
 
-  // INVARIANT: the image's place stays empty while it loads (docs/specs/MEDIA.md §Where Images Show).
+  // INVARIANT: the image's place stays empty while it loads (docs/specs/MEDIA.md §Where Media Shows).
   if (isPending) return <View testID="card-image-pending" style={styles.pending} />;
   if (isError || !path || isBroken) return <Text style={{ color }}>{alt}</Text>;
 

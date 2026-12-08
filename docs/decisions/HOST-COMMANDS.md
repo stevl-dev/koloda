@@ -13,8 +13,9 @@
 - FSRS optimization runs are not data commands either: they train for seconds on a thread of their own.
   Both hosts run the one `OptimizerHost` in `koloda_host::optimizer`; a host reports progress its own way.
 - The host notifies the sync engine after a command whose `notifies_sync` is true; `dispatch` does not.
-- A `main-only` command never gets a desktop renderer channel; today those are `get_ai_profile_secrets` and
-  `add_attachment_file`, which reads any file it is given by path.
+- A `main-only` command never gets a desktop renderer channel; today those are `get_ai_profile_secrets`,
+  `add_attachment_file`, which reads any file it is given by path, and `get_attachment_file`, which names where a
+  stored file is.
   The phone's JS may call it (`docs/decisions/MOBILE-HOST.md`).
 - The TS types of the commands are generated from Rust into `libs/native-host/src/generated/`
   (`bun run gen:host-types`): `HostCommands` maps each name to `{ args; result }`, and `HOST_COMMANDS` lists the

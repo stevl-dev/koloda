@@ -6,7 +6,7 @@ Covers card content, scheduling state, adding, editing, deleting, resetting prog
 It is also the home for what rendered markdown may contain, wherever the app renders it.
 Does not cover deck management (DECKS.md), template management (TEMPLATES.md), lesson flow (LESSONS.md),
 the FSRS algorithm itself (ALGORITHMS.md), or AI card generation (ASSISTANT-CARD-GENERATION.md).
-Images in card content (inserting, formats, where they show) are covered by MEDIA.md.
+Images, audio, and video in card content (inserting, formats, where they show) are covered by MEDIA.md.
 Accepting generated cards into a deck is covered; how those cards are generated is not.
 
 ## What it is
@@ -56,7 +56,7 @@ Rendering keeps the formatting and drops anything that could run code or reach t
 - Scripts and other active content are removed.
 - Styles written into the content are removed; rendered markdown uses the app's own styles.
 - Images show only when they are card images or come from the app itself.
-  Where card images show is in MEDIA.md (§Where Images Show).
+  Where card images, audio, and video show is in MEDIA.md (§Where Media Shows).
   Images from other sites or embedded in the text are not shown; their alt text shows instead.
   Showing a card or a reply never contacts another site.
 - Links stay clickable.
@@ -196,7 +196,7 @@ The full content is in the card's preview and on its details view.
 - A text field shows as written.
 - A markdown field shows the text the rendered card would show, without formatting.
   Marks for emphasis, headings, lists, tables, and code are left out, and a link shows its text without its address.
-- A card image shows as MEDIA.md (§Where Images Show) says.
+- A card image, audio, or video file shows as MEDIA.md (§Where Media Shows) says.
   Any other image shows its alt text.
 
 Sorting and search use the text the cells show.

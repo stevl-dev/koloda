@@ -4,8 +4,8 @@ import type { AddAttachmentData, Attachment, AttachmentMime, SweepAttachmentsDat
 import { readAttachmentBytes, writeAttachmentBytes } from "./attachment-bytes";
 import { ATTACHMENT_SELECT } from "./columns";
 import type { DB } from "./db";
-import { parseRow, parseRowOrNull } from "./parse-rows";
-import { nowMs } from "./sql";
+import { parseRow, parseRowOrNull, parseRows } from "./parse-rows";
+import { nowMs, placeholders } from "./sql";
 
 const ATTACHMENT_REF_IN_TEXT = /attachment:([0-9a-f]{64})/g;
 
@@ -46,6 +46,18 @@ export async function addAttachment(db: DB, data: AddAttachmentData): Promise<At
 
 export async function getAttachment(db: DB, id: Attachment["id"]): Promise<Attachment | null> {
   return throwKnownError("db.get", async () => parseRowOrNull(attachmentRowSchema, await selectAttachment(db, id)));
+}
+
+/** The stored rows among `ids`, in no set order; an id with no row is left out. Twin of `get_attachments` in Rust. */
+export async function getAttachments(db: DB, ids: Attachment["id"][]): Promise<Attachment[]> {
+  return throwKnownError("db.get", async () => {
+    if (ids.length === 0) return [];
+    const rows = await db.all(
+      `SELECT ${ATTACHMENT_SELECT} FROM attachments WHERE id IN (${placeholders(ids.length)})`,
+      ids,
+    );
+    return parseRows(attachmentRowSchema, rows);
+  });
 }
 
 export async function sweepAttachments(db: DB, { createdBefore }: SweepAttachmentsData) {

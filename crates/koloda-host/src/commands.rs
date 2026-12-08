@@ -29,8 +29,8 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::wire::{
-    AddAttachmentArgs, AttachmentContent, ConversationAttachment, ConversationAttachmentContent, IdArgs, PathArgs,
-    SettingsNameArgs, SettingsWriteArgs,
+    AddAttachmentArgs, AttachmentContent, AttachmentFile, ConversationAttachment, ConversationAttachmentContent,
+    IdArgs, IdsArgs, PathArgs, SettingsNameArgs, SettingsWriteArgs,
 };
 use crate::Exposure;
 
@@ -63,6 +63,19 @@ fn attachment_content(
         return Ok(None);
     };
     Ok(bytes()?.map(|bytes| AttachmentContent::new(attachment, &bytes)))
+}
+
+/// Where an audio or video attachment's file is, with its mime; `None` for an image, a missing row, or no file.
+fn attachment_file(db: &Database, id: &str) -> Result<Option<AttachmentFile>, AppError> {
+    let Some(path) = repo::attachments::attachment_file_path(db, id)? else {
+        return Ok(None);
+    };
+    Ok(
+        repo::attachments::get_attachment(db, id)?.map(|attachment| AttachmentFile {
+            path: path.to_string_lossy().into_owned(),
+            mime: attachment.mime,
+        }),
+    )
 }
 
 fn conversation_attachment_content(db: &Database, id: &str) -> Result<Option<ConversationAttachmentContent>, AppError> {
@@ -205,6 +218,12 @@ host_commands! {
     // sends is a regular file first (`apps/electron/src/media-ipc.ts`).
     add_attachment_file(PathArgs) -> Attachment, sync: false, MainOnly,
         |db, args| repo::attachments::add_attachment_file(db, std::path::Path::new(&args.path));
+    get_attachments(IdsArgs) -> Vec<Attachment>, sync: false, Renderer,
+        |db, args| repo::attachments::get_attachments(db, &args.ids);
+    // WHY: main-only, so no page learns where a file is; desktop main serves it over `koloda-media://<id>`
+    // (`apps/electron/src/media-protocol.ts`).
+    get_attachment_file(IdArgs) -> Option<AttachmentFile>, sync: false, MainOnly,
+        |db, p| attachment_file(db, &p.id);
     sweep_attachments(SweepAttachmentsData) -> (), sync: false, Renderer,
         |db, data| repo::attachments::sweep_attachments(db, data);
     get_conversation_attachment(IdArgs) -> Option<ConversationAttachmentContent>, sync: false, Renderer,

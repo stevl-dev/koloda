@@ -194,6 +194,25 @@ pub fn get_attachment(db: &Database, id: &str) -> Result<Option<Attachment>, App
     throw_known_error(error_codes::DB_GET, || db.with_conn(|conn| select_attachment(conn, id)))
 }
 
+/// The stored rows among `ids`, in no set order; an id with no row is left out. Twin of `getAttachments` in
+/// `libs/db-sqlite/src/lib/attachments.ts`.
+pub fn get_attachments(db: &Database, ids: &[String]) -> Result<Vec<Attachment>, AppError> {
+    throw_known_error(error_codes::DB_GET, || {
+        db.with_conn(|conn| {
+            let ids =
+                serde_json::to_string(ids).map_err(|e| AppError::new(error_codes::UNKNOWN, Some(e.to_string())))?;
+            let mut stmt = conn.prepare(
+                "SELECT id, mime, size, width, height, created_at FROM attachments
+                 WHERE id IN (SELECT value FROM json_each(?1))",
+            )?;
+            let rows = stmt
+                .query_map(params![ids], get_attachment_row)?
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(rows)
+        })
+    })
+}
+
 pub fn sweep_attachments(db: &Database, data: SweepAttachmentsData) -> Result<(), AppError> {
     throw_known_error(error_codes::DB_DELETE, || {
         db.with_conn(|conn| {

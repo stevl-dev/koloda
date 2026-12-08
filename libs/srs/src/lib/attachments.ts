@@ -17,7 +17,7 @@ export const CARD_MEDIA_MIMES = [...ATTACHMENT_MIMES, ...AUDIO_ATTACHMENT_MIMES,
 
 export type CardMediaMime = (typeof CARD_MEDIA_MIMES)[number];
 
-type AttachmentKind = "image" | "audio" | "video";
+export type AttachmentKind = "image" | "audio" | "video";
 
 // INVARIANT: the id is the lowercase hex SHA-256 of the bytes; nothing else is a ref.
 export const ATTACHMENT_REF_PATTERN = /^attachment:([0-9a-f]{64})$/;
@@ -126,7 +126,7 @@ export function sniffCardMediaMime(bytes: Uint8Array): CardMediaMime | undefined
   return sniffImageMime(bytes) ?? sniffAudioMime(bytes) ?? sniffVideoMime(bytes);
 }
 
-function getAttachmentKind(mime: CardMediaMime): AttachmentKind {
+export function getAttachmentKind(mime: CardMediaMime): AttachmentKind {
   if ((AUDIO_ATTACHMENT_MIMES as readonly string[]).includes(mime)) return "audio";
   if ((VIDEO_ATTACHMENT_MIMES as readonly string[]).includes(mime)) return "video";
   return "image";

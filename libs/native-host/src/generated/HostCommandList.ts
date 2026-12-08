@@ -48,6 +48,8 @@ export const HOST_COMMANDS = [
   { name: "get_attachment", notifiesSync: false, exposure: "renderer" },
   { name: "add_attachment", notifiesSync: false, exposure: "renderer" },
   { name: "add_attachment_file", notifiesSync: false, exposure: "main-only" },
+  { name: "get_attachments", notifiesSync: false, exposure: "renderer" },
+  { name: "get_attachment_file", notifiesSync: false, exposure: "main-only" },
   { name: "sweep_attachments", notifiesSync: false, exposure: "renderer" },
   { name: "get_conversation_attachment", notifiesSync: false, exposure: "renderer" },
   { name: "add_conversation_attachment", notifiesSync: false, exposure: "renderer" },

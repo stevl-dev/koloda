@@ -117,7 +117,7 @@ When several files are inserted together, the accepted ones are inserted and an 
 The app stores the original file unchanged; it does not resize, recompress, or convert it.
 The stored copy keeps the file's metadata, such as where and when a photo was taken.
 
-## Where Images Show
+## Where Media Shows
 
 An image reference shows its image in card preview and in lessons.
 The mobile app's card view shows it too.
@@ -132,9 +132,18 @@ Elsewhere the reference does not show an image:
 - In the cards table, it shows as an image icon, without its alt text.
 - In assistant messages, it shows its alt text.
 
-An audio or video reference shows its alt text in card preview, in lessons, and on the phone.
+In the desktop app, an audio or video reference shows a player in card preview and in lessons:
 
-Showing an image never contacts another site and works offline.
+- Audio gets a sound player, and video a video player no wider than the field.
+- The player is labeled with the reference's alt text.
+- Nothing plays until the user presses play.
+  Space, Enter, and the grade keys keep their lesson meaning while the player has focus; see LESSONS.md (§Hotkeys).
+- A file that is missing, or one the app cannot play, such as a video codec it cannot decode, shows the alt text.
+- A file sync brings in later replaces the alt text with its player, as an image does.
+
+In the web app and on the phone, an audio or video reference shows its alt text.
+
+Showing media never contacts another site and works offline.
 Other images follow CARDS.md (§Rendered Markdown).
 
 ## Cleanup

@@ -192,6 +192,10 @@ export const queriesFn = (): Queries => ({
       return attachment && { ...attachment, bytes: base64ToBytes(attachment.bytes) };
     },
   }),
+  getAttachmentsQuery: (ids: Attachment["id"][]) => ({
+    queryKey: queryKeys.attachments.rows(ids),
+    queryFn: () => invoke("get_attachments", { ids }),
+  }),
   addAttachmentMutation: () => ({
     mutationFn: (data: AddAttachmentData) => invoke("add_attachment", { ...data, bytes: bytesToBase64(data.bytes) }),
   }),
