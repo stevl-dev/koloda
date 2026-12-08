@@ -121,6 +121,7 @@ export const ERROR_MESSAGES = {
   "validation.attachments.too-large": msg`validation.attachments.too-large`,
   "validation.attachments.audio-too-large": msg`validation.attachments.audio-too-large`,
   "validation.attachments.video-too-large": msg`validation.attachments.video-too-large`,
+  "validation.attachments.media-desktop-only": msg`validation.attachments.media-desktop-only`,
   "validation.conversation-attachments.format": msg`validation.conversation-attachments.format`,
   "validation.conversation-attachments.pdf-too-large": msg`validation.conversation-attachments.pdf-too-large`,
   "validation.conversation-attachments.text-too-large": msg`validation.conversation-attachments.text-too-large`,

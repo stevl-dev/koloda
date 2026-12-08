@@ -526,6 +526,10 @@ msgid "validation.attachments.format"
 msgstr "Поддерживаются только изображения PNG, JPEG, GIF, WebP и AVIF"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "validation.attachments.media-desktop-only"
+msgstr "Для аудио и видео нужно приложение для компьютера"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "validation.attachments.too-large"
 msgstr "Изображение не может быть больше 5 МБ"
 

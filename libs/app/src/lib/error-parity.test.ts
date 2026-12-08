@@ -39,6 +39,7 @@ const TS_ONLY_ERROR_CODES = [
   "ai.http.503",
   "ai.http.504",
   "attachments.fetch",
+  "validation.attachments.media-desktop-only",
   "validation.sync.server-url",
   "validation.sync.setup-token",
   "validation.sync.pairing-code",

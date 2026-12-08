@@ -2,15 +2,16 @@ import { toFormErrors } from "@koloda/app";
 import type { FormError } from "@koloda/app";
 import {
   addAttachmentFromUrlAtom,
-  getImageFiles,
+  addCardFile,
+  addMediaFileAtom,
+  getCardFiles,
   isDroppableFileType,
   queriesAtom,
-  readImageFile,
   shouldInsertDroppedFile,
 } from "@koloda/core-react";
 import type { TemplateFieldType } from "@koloda/srs";
-import { ATTACHMENT_MIMES } from "@koloda/srs";
-import { Button, ImageIcon, TextField, useFieldContext } from "@koloda/ui";
+import { ATTACHMENT_MIMES, CARD_MEDIA_MIMES } from "@koloda/srs";
+import { AttachmentIcon, Button, ImageIcon, TextField, useFieldContext } from "@koloda/ui";
 import type { TextFieldTextAreaProps } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -26,7 +27,7 @@ import {
   hasPastedUrl,
   insertAtSelection,
   swapPastedUrl,
-  toAttachmentImageMarkdown,
+  toAttachmentMarkdown,
 } from "./image-insertion";
 import type { PastedUrl } from "./image-insertion";
 
@@ -43,6 +44,7 @@ function CardMarkdownTextArea({ ref, ...props }: TextFieldTextAreaProps) {
   const { addAttachmentMutation } = useAtomValue(queriesAtom);
   const { mutateAsync } = useMutation(addAttachmentMutation());
   const addAttachmentFromUrl = useAtomValue(addAttachmentFromUrlAtom);
+  const addMediaFile = useAtomValue(addMediaFileAtom);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const pendingUrlRef = useRef<PastedUrl | null>(null);
   const [pastedUrl, setPastedUrl] = useState<PastedUrl | null>(null);
@@ -110,20 +112,20 @@ function CardMarkdownTextArea({ ref, ...props }: TextFieldTextAreaProps) {
     await holdField(async () => {
       setShownErrors(null);
       setPastedUrl(null);
-      const images: string[] = [];
+      const references: string[] = [];
       const failures: FormError[] = [];
       for (const file of files) {
         try {
-          const attachment = await mutateAsync(await readImageFile(file));
-          images.push(toAttachmentImageMarkdown(getAlt(file), attachment.id));
+          const attachment = await addCardFile(file, mutateAsync, addMediaFile);
+          references.push(toAttachmentMarkdown(getAlt(file), attachment.id));
         } catch (error) {
           failures.push(...Object.values(toFormErrors(error)).flat());
         }
       }
 
       let text = value;
-      if (images.length > 0 && isFieldUnchanged(value)) {
-        const insertion = insertAtSelection(value, selectionStart, selectionEnd, images.join("\n"));
+      if (references.length > 0 && isFieldUnchanged(value)) {
+        const insertion = insertAtSelection(value, selectionStart, selectionEnd, references.join("\n"));
         text = insertion.value;
         field.handleChange(insertion.value);
         requestAnimationFrame(() => {
@@ -136,7 +138,7 @@ function CardMarkdownTextArea({ ref, ...props }: TextFieldTextAreaProps) {
   };
 
   const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
-    const files = getImageFiles(event.clipboardData.files);
+    const files = getCardFiles(event.clipboardData.files);
     if (files.length === 0) {
       const text = event.clipboardData.getData("text/plain");
       const url = addAttachmentFromUrl ? getPastedHttpUrl(text) : null;
@@ -144,8 +146,8 @@ function CardMarkdownTextArea({ ref, ...props }: TextFieldTextAreaProps) {
       pendingUrlRef.current = url ? { url, start: Math.min(selectionStart, selectionEnd) + text.indexOf(url) } : null;
       return;
     }
-    // WHY: a browser "Copy image" also puts HTML on the clipboard; the image data wins.
-    // A pasted image's file name is always a generic one, so its alt stays empty.
+    // WHY: a browser "Copy image" also puts HTML on the clipboard; the file wins.
+    // A pasted file's name is often a generic one, so its alt stays empty.
     event.preventDefault();
     void insertFiles(files, () => "");
   };
@@ -165,7 +167,7 @@ function CardMarkdownTextArea({ ref, ...props }: TextFieldTextAreaProps) {
       setShownErrors(null);
       try {
         const attachment = await addAttachmentFromUrl(embeddableUrl.url);
-        const image = toAttachmentImageMarkdown(altFromUrl(embeddableUrl.url), attachment.id);
+        const image = toAttachmentMarkdown(altFromUrl(embeddableUrl.url), attachment.id);
         setPastedUrl(null);
         // WHY: an embed lands only in the text it started from, like a file insertion (`isFieldUnchanged`).
         const swapped = isFieldUnchanged(value) && swapPastedUrl(value, embeddableUrl, image);
@@ -187,8 +189,8 @@ function CardMarkdownTextArea({ ref, ...props }: TextFieldTextAreaProps) {
   };
 
   const insertDroppedFiles = async (files: File[]) => {
-    // WHY: an untyped file that is not an image is skipped without an error, as a text field ignores a dropped file.
-    // An `image/*` file still reaches the checks, so a broken one shows its error.
+    // WHY: an untyped file that is not card media is skipped without an error, as a text field ignores a dropped
+    // file. An `image/*`, `audio/*`, or `video/*` file still reaches the checks, so a broken one shows its error.
     const isKept = await Promise.all(files.map(shouldInsertDroppedFile));
     await insertFiles(
       files.filter((_, index) => isKept[index]),
@@ -218,14 +220,19 @@ function CardMarkdownTextArea({ ref, ...props }: TextFieldTextAreaProps) {
         {/* WHY: FileTrigger's hidden file input reads InputContext, which the enclosing TextField fills
             with the field's text; a file input throws when its value is set to anything but "". */}
         <InputContext.Provider value={null}>
+          {/* WHY: the web demo stores images alone, so its picker offers no other kind. */}
           <FileTrigger
-            acceptedFileTypes={[...ATTACHMENT_MIMES]}
+            acceptedFileTypes={addMediaFile ? [...CARD_MEDIA_MIMES] : [...ATTACHMENT_MIMES]}
             allowsMultiple
             onSelect={(files) => void insertFiles(Array.from(files ?? []), (file) => altFromFileName(file.name))}
           >
             <Button variants={{ style: "ghost", size: "small" }} isDisabled={isInserting}>
-              <ImageIcon className="size-4 min-w-4" aria-hidden="true" />
-              {_(msg`card.content.insert-image`)}
+              {addMediaFile ? (
+                <AttachmentIcon className="size-4 min-w-4" aria-hidden="true" />
+              ) : (
+                <ImageIcon className="size-4 min-w-4" aria-hidden="true" />
+              )}
+              {addMediaFile ? _(msg`card.content.insert-file`) : _(msg`card.content.insert-image`)}
             </Button>
           </FileTrigger>
         </InputContext.Provider>

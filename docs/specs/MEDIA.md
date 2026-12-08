@@ -2,11 +2,11 @@
 
 ## Scope
 
-Covers images in card content: inserting files, embedding links, accepted files, where images show, and cleanup.
+Covers media in card content, images, audio, and video: inserting files, embedding links, accepted files, where media
+shows, and cleanup.
 What rendered markdown may contain in general is in CARDS.md (§Rendered Markdown).
 Card content, adding, and editing cards are in CARDS.md.
-How images reach the user's other devices, including when a missing image shows up, is in SYNC.md.
-Audio and video are not supported.
+How media reaches the user's other devices, including when a missing file shows up, is in SYNC.md.
 
 ## What it is
 
@@ -15,12 +15,15 @@ The user inserts an image into a markdown field while adding or editing a card.
 The app keeps its own copy of the image.
 The image shows without a network connection and does not change when the original file changes or disappears.
 The field's text holds a short reference to that copy, written as a markdown image.
+In the desktop app, a card can also hold audio and video files, inserted, stored, and referenced the same way.
 
 ## Core model
 
 - **Image** — a picture the app stored from a file the user inserted
 - **Image reference** — the markdown image in a field's text that points at a stored image
 - **Alt text** — the text an image reference carries; it shows wherever the image cannot
+- **Audio and video** — sound and video files the desktop app stored from files the user inserted; their references
+  are written like an image's
 
 ### Relationships
 
@@ -47,10 +50,20 @@ A pasted image gets empty alt text.
 
 The clipboard can hold an image together with other content, as when a browser copies an image from a page.
 Then the image is inserted and the rest is ignored.
-Pasting plain text and dropping files that are not images behave as in any text field.
+Pasting plain text and dropping files that are not images, audio, or video behave as in any text field.
 
 An image is stored when it is inserted, before the card is saved.
 If the card is never saved, the image is removed later; see §Cleanup.
+
+### Audio and Video
+
+In the desktop app, pasting, dropping, and picking insert audio and video files too, by the same rules.
+There the button is named insert file, and its picker offers images, audio, and video.
+An audio or video reference reads like an image's, `![alt](attachment:…)`, and gets its alt text the same way.
+The app copies the file without loading it whole, so a large video does not slow the editor.
+
+In the web app, an audio or video file shows an error that says audio and video need the desktop app, and inserts
+nothing; its picker offers images only.
 
 ## Embedding Images From Links
 
@@ -68,6 +81,7 @@ In the desktop app, the user can turn a pasted image link into a stored image.
 - Once embedded, showing the image never contacts the site again.
 
 In the web app, a pasted link always stays text, and no embed action appears.
+Embedding takes images only: a link to an audio or video file shows the format error.
 
 ## Formats and Size
 
@@ -79,15 +93,28 @@ Accepted formats:
 - WebP
 - AVIF
 
+Audio, in the desktop app:
+
+- MP3
+- M4A (AAC)
+- Ogg (Vorbis or Opus)
+- WAV
+
+Video, in the desktop app:
+
+- MP4
+- WebM
+- MOV
+
 The format is recognized from the file's contents, never from its name.
-SVG images are not accepted.
-An image can be at most 5 MB.
+SVG images are not accepted, nor are video formats not listed, such as MKV or AVI.
+An image can be at most 5 MB, an audio file 50 MB, and a video 500 MB.
 
 A rejected file shows an error on that field and inserts nothing.
 The error says whether the format is not accepted or the file is too large.
 When several files are inserted together, the accepted ones are inserted and an error shows for the rest.
 
-The app stores the original file unchanged; it does not resize or recompress it.
+The app stores the original file unchanged; it does not resize, recompress, or convert it.
 The stored copy keeps the file's metadata, such as where and when a photo was taken.
 
 ## Where Images Show
@@ -104,6 +131,8 @@ Elsewhere the reference does not show an image:
 - In the card editor, it shows as the raw text of the field.
 - In the cards table, it shows as an image icon, without its alt text.
 - In assistant messages, it shows its alt text.
+
+An audio or video reference shows its alt text in card preview, in lessons, and on the phone.
 
 Showing an image never contacts another site and works offline.
 Other images follow CARDS.md (§Rendered Markdown).

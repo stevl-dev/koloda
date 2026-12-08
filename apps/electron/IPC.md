@@ -50,6 +50,7 @@ each command's sync flag and exposure, is `HOST_COMMANDS` in `libs/native-host/s
   height? }`.
 
 `get_ai_profile_secrets` is `main-only`: it has no channel, and only `ai-ipc.ts` calls it.
+`add_attachment_file` is `main-only` too: only `media-ipc.ts` calls it, for a path it checked.
 Secrets load main-side only; see the AI streaming section.
 
 ## AI Streaming (`src/ai-ipc.ts`)
@@ -83,7 +84,19 @@ and reads the bytes only when it calls the provider.
   - Fetched through Chromium's network stack on an in-memory session, so the system proxy and certificates apply.
   - Times out; aborts a body past the attachment size cap with `validation.attachments.too-large`.
   - Network failure, timeout, and a non-2xx status are `attachments.fetch`.
-  - The bytes go through the `add_attachment` command, so the repo sniffs, hashes, and dedupes them.
+  - The bytes go through the `add_attachment` command, so the repo sniffs, hashes, and dedupes them; it takes images
+    alone, so a link to audio or video is `validation.attachments.format`.
+- `cmd_add_media_file` `{ path }` — adds a card's audio or video file by its path, which preload reads with
+  `webUtils.getPathForFile`.
+  - Reads only a regular file; a folder, a device, or a missing path is `validation.attachments.format`.
+  - Goes through the main-only `add_attachment_file` command, which copies the file into the media folder without
+    reading it whole and checks its format and cap; none of its bytes come back.
+- `cmd_add_media_run` `{ pasteId, offset, bytes, isLast }` — a pasted file with no path, in base64 runs of at most
+  8 MiB, in order from offset 0.
+  - Main writes the runs into a file of its own naming under the system's temporary folder; `pasteId` only names it.
+  - The last run adds the file through `add_attachment_file` and answers the attachment; the others answer `null`.
+  - A run out of order, or one past the largest cap, fails and removes what the paste held.
+  - A paste with no run for 10 minutes is removed.
 
 ## Sync (`src/sync-ipc.ts`)
 

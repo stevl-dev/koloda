@@ -65,6 +65,14 @@ pub fn add_attachment(db: &Database, data: AddAttachmentData) -> Result<Attachme
     })
 }
 
+/// Adds an image from bytes under the image rules alone, as the host's `add_attachment` command does on every host:
+/// twin of `addAttachment` in `libs/db-sqlite/src/lib/attachments.ts`. Audio and video come in by path
+/// (`add_attachment_file`), so an image embedded from a link stays an image.
+pub fn add_image_attachment(db: &Database, data: AddAttachmentData) -> Result<Attachment, AppError> {
+    data.validate()?;
+    add_attachment(db, data)
+}
+
 /// Adds a card media file from disk. Audio and video are copied without reading them into memory, and the cap is
 /// checked against the file's size before any copy.
 pub fn add_attachment_file(db: &Database, path: &Path) -> Result<Attachment, AppError> {

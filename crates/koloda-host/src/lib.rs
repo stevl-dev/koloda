@@ -18,7 +18,7 @@ pub use commands::{dispatch, HostCommand, HOST_COMMANDS};
 #[cfg(feature = "ts")]
 pub use commands::{host_command_list_ts, HostCommandTypes, HostCommandsTs};
 pub use wire::{
-    AddAttachmentArgs, AttachmentContent, ConversationAttachment, ConversationAttachmentContent, IdArgs,
+    AddAttachmentArgs, AttachmentContent, ConversationAttachment, ConversationAttachmentContent, IdArgs, PathArgs,
     SettingsNameArgs, SettingsWriteArgs,
 };
 
@@ -27,7 +27,8 @@ pub use wire::{
 pub enum Exposure {
     /// Any caller, the desktop renderer included.
     Renderer,
-    // INVARIANT: the desktop registers no renderer channel for a main-only command; it returns usable secrets.
+    // INVARIANT: the desktop registers no renderer channel for a main-only command: one returns usable secrets, and
+    // another reads any file it is given by path.
     /// The host's own code only: Electron main, or the phone's JS (`docs/decisions/MOBILE-HOST.md`).
     MainOnly,
 }

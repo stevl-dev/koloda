@@ -20,7 +20,8 @@ export function altFromFileName(name: string) {
   return dot > 0 ? name.slice(0, dot) : name;
 }
 
-export function toAttachmentImageMarkdown(alt: string, id: Attachment["id"]) {
+// WHY: one reference for every kind; an image, an audio file, and a video all read `![alt](attachment:<id>)`.
+export function toAttachmentMarkdown(alt: string, id: Attachment["id"]) {
   return `![${alt.replace(/[[\]\\]/g, "\\$&")}](attachment:${id})`;
 }
 

@@ -29,7 +29,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::wire::{
-    AddAttachmentArgs, AttachmentContent, ConversationAttachment, ConversationAttachmentContent, IdArgs,
+    AddAttachmentArgs, AttachmentContent, ConversationAttachment, ConversationAttachmentContent, IdArgs, PathArgs,
     SettingsNameArgs, SettingsWriteArgs,
 };
 use crate::Exposure;
@@ -200,7 +200,11 @@ host_commands! {
         |db, p| attachment_content(repo::attachments::get_attachment(db, &p.id),
             || repo::attachments::get_attachment_bytes(db, &p.id));
     add_attachment(AddAttachmentArgs) -> Attachment, sync: false, Renderer,
-        |db, args| repo::attachments::add_attachment(db, args.decode()?);
+        |db, args| repo::attachments::add_image_attachment(db, args.decode()?);
+    // WHY: main-only, so the renderer names no path to the repo itself; desktop main checks that a path the renderer
+    // sends is a regular file first (`apps/electron/src/media-ipc.ts`).
+    add_attachment_file(PathArgs) -> Attachment, sync: false, MainOnly,
+        |db, args| repo::attachments::add_attachment_file(db, std::path::Path::new(&args.path));
     sweep_attachments(SweepAttachmentsData) -> (), sync: false, Renderer,
         |db, data| repo::attachments::sweep_attachments(db, data);
     get_conversation_attachment(IdArgs) -> Option<ConversationAttachmentContent>, sync: false, Renderer,

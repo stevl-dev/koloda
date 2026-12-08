@@ -332,7 +332,7 @@ Out:
   Commit: Add a download setting for audio and video on the phone
   Depends on: 6
 
-- [ ] 8. Insert audio and video into card fields on desktop
+- [x] 8. Insert audio and video into card fields on desktop
   Goal: dropping, picking, and pasting take audio and video on desktop (question 13).
   A `main-only` host command adds a file from a path through `add_attachment_file` (item 4), per
   `agents/ADD-HOST-COMMAND.md`.
@@ -347,7 +347,8 @@ Out:
   `card-content-text-area.tsx` accepts the card media mimes on desktop, and the insert button's label names files.
   The reference is `![<alt>](attachment:<id>)`; rename `toAttachmentImageMarkdown` to fit.
   On web, an audio or video file shows an error that says audio and video need the desktop app.
-  Embedding from a link stays images only.
+  Embedding from a link stays images only: the host's `add_attachment` command takes images alone, as web's does,
+  through a new `add_image_attachment`.
   `docs/specs/MEDIA.md` describes inserting audio and video, their formats and caps, and the web limit,
   and its §Scope stops saying they are not supported; keep the topic under the 16 KB help cap
   (`docs/decisions/SPECS-AS-ASSISTANT-HELP.md`).

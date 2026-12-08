@@ -1,8 +1,11 @@
 import type { ClientRequest, ClientRequestConstructorOptions } from "electron";
 import { EventEmitter } from "node:events";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { PassThrough, Readable } from "node:stream";
-import { describe, expect, it, vi } from "vitest";
-import { createHopFetch, fetchImageBytes } from "./media-ipc";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { addMediaFile, createHopFetch, fetchImageBytes, MediaPastes } from "./media-ipc";
 
 // WHY: media-ipc imports `ipcMain` and `net`, and `app-sender` reads `app.isPackaged` through `env.ts` on import.
 // Nothing registers on import; only the fetch helpers are under test.
@@ -178,5 +181,90 @@ describe("createHopFetch", () => {
 
     await expect(read).rejects.toThrow();
     expect(hops[0].hop.abort).toHaveBeenCalled();
+  });
+});
+
+describe("addMediaFile", () => {
+  let dir: string;
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), "koloda-media-test-"));
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("adds a regular file by its path", async () => {
+    const path = join(dir, "song.mp3");
+    await writeFile(path, "ID3");
+    const addFile = vi.fn(async () => ({ id: "a" }) as never);
+
+    await addMediaFile(path, addFile);
+
+    expect(addFile).toHaveBeenCalledWith(path);
+  });
+
+  it("refuses a folder or a missing path without adding it", async () => {
+    const addFile = vi.fn();
+
+    await expect(addMediaFile(dir, addFile)).rejects.toThrow('"code":"validation.attachments.format"');
+    await expect(addMediaFile(join(dir, "missing"), addFile)).rejects.toThrow('"code":"validation.attachments.format"');
+    expect(addFile).not.toHaveBeenCalled();
+  });
+});
+
+describe("MediaPastes", () => {
+  let dir: string;
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), "koloda-pastes-test-"));
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  const base64 = (text: string) => Buffer.from(text).toString("base64");
+
+  it("writes the runs in order and adds the whole file once the last arrives, then removes it", async () => {
+    let added = "";
+    const addFile = vi.fn(async (path: string) => {
+      added = await readFile(path, "utf8");
+      return { id: "a" } as never;
+    });
+    const pastes = new MediaPastes(addFile, dir);
+
+    const first = await pastes.write({ pasteId: "p", offset: 0, bytes: base64("hello "), isLast: false });
+    const last = await pastes.write({ pasteId: "p", offset: 6, bytes: base64("world"), isLast: true });
+
+    expect([first, last]).toEqual([null, { id: "a" }]);
+    expect(added).toBe("hello world");
+    expect(await readdir(dir)).toEqual([]);
+  });
+
+  it("fails a run out of order and drops what the paste held", async () => {
+    const addFile = vi.fn();
+    const pastes = new MediaPastes(addFile, dir);
+    await pastes.write({ pasteId: "p", offset: 0, bytes: base64("hello"), isLast: false });
+
+    await expect(pastes.write({ pasteId: "p", offset: 2, bytes: base64("llo"), isLast: true })).rejects.toThrow(
+      "out of order",
+    );
+    await expect(pastes.write({ pasteId: "q", offset: 5, bytes: base64("x"), isLast: true })).rejects.toThrow(
+      "out of order",
+    );
+    expect(await readdir(dir)).toEqual([]);
+    expect(addFile).not.toHaveBeenCalled();
+  });
+
+  it("drops a paste whose renderer sent nothing for ten minutes", async () => {
+    let now = 0;
+    const pastes = new MediaPastes(vi.fn(), dir, () => now);
+    await pastes.write({ pasteId: "idle", offset: 0, bytes: base64("left"), isLast: false });
+
+    now = 10 * 60 * 1000 + 1;
+    await pastes.write({ pasteId: "next", offset: 0, bytes: base64("new"), isLast: false });
+
+    expect(await readdir(dir)).toHaveLength(1);
+    await expect(pastes.write({ pasteId: "idle", offset: 4, bytes: base64("x"), isLast: true })).rejects.toThrow(
+      "out of order",
+    );
   });
 });

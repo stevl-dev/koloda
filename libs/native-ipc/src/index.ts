@@ -91,6 +91,8 @@ export type WindowChannel = keyof WindowIpc;
  */
 export type ElectronBridge = {
   invoke: (channel: string, args?: unknown) => Promise<unknown>;
+  // The path of a dropped, picked, or pasted file, or "" for one that has none, such as pasted data.
+  getPathForFile: (file: File) => string;
   on: (channel: string, callback: (...args: unknown[]) => void) => () => void;
   getZoomFactor: () => number;
   getZoomLevel: () => number;
@@ -141,8 +143,15 @@ export type HostDataIpc = {
 };
 
 export interface DataIpc extends HostDataIpc {
-  // Media commands (`media-ipc.ts`): the fetch runs in main, which CORS does not apply to.
+  // Media commands (`media-ipc.ts`): the fetch runs in main, which CORS does not apply to. Main reads a card's audio
+  // or video file by its path, or from the runs of one pasted with no path, and sends none of its bytes back.
   cmd_add_attachment_from_url: { args: { url: string }; result: Attachment };
+  cmd_add_media_file: { args: { path: string }; result: Attachment };
+  // One run of at most 8 MiB, base64, in order from offset 0; the last adds the file, and the others answer `null`.
+  cmd_add_media_run: {
+    args: { pasteId: string; offset: number; bytes: string; isLast: boolean };
+    result: Attachment | null;
+  };
 
   // AI assistant commands (`ai-ipc.ts`). Secrets load main-side only.
   // `cmd_ai_chat_stream` returns immediately; the run streams events on
@@ -182,8 +191,8 @@ export type DataChannel = keyof DataIpc;
  */
 export type AiChannel = "cmd_ai_list_models" | "cmd_ai_chat_stream" | "cmd_ai_abort";
 
-/** Channels registered by `media-ipc.ts` (network access in main) rather than by `data-ipc.ts`. */
-export type MediaChannel = "cmd_add_attachment_from_url";
+/** Channels registered by `media-ipc.ts` (network and file access in main) rather than by `data-ipc.ts`. */
+export type MediaChannel = "cmd_add_attachment_from_url" | "cmd_add_media_file" | "cmd_add_media_run";
 
 /** Channels registered by `sync-ipc.ts`, which hands the engine main's event broadcaster. */
 export type SyncChannel =

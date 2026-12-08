@@ -79,17 +79,45 @@ fn test_dispatch_rejects_a_malformed_argument_as_unknown() {
 }
 
 #[test]
-fn test_ai_profile_secrets_are_main_only_and_do_not_notify_sync() {
-    let secrets = command("get_ai_profile_secrets").expect("get_ai_profile_secrets is listed");
+fn test_ai_profile_secrets_and_file_adds_are_main_only_and_do_not_notify_sync() {
+    for name in ["get_ai_profile_secrets", "add_attachment_file"] {
+        let listed = command(name).expect("the command is listed");
 
-    assert_eq!(secrets.exposure, Exposure::MainOnly);
-    assert!(!secrets.notifies_sync);
+        assert_eq!(listed.exposure, Exposure::MainOnly, "{name}");
+        assert!(!listed.notifies_sync, "{name}");
+    }
     let main_only: Vec<_> = HOST_COMMANDS
         .iter()
         .filter(|command| command.exposure == Exposure::MainOnly)
         .map(|command| command.name)
         .collect();
-    assert_eq!(main_only, ["get_ai_profile_secrets"]);
+    assert_eq!(main_only, ["add_attachment_file", "get_ai_profile_secrets"]);
+}
+
+#[test]
+fn test_dispatch_adds_a_file_by_its_path() {
+    let path = std::env::temp_dir().join(format!("koloda-dispatch-{}.ogg", std::process::id()));
+    let mut bytes = b"OggS\x00\x02\x00\x00".to_vec();
+    bytes.resize(64, 1);
+    std::fs::write(&path, &bytes).expect("the file is written");
+
+    let added = dispatch(&db(), "add_attachment_file", json!({ "path": path.to_string_lossy() }));
+    std::fs::remove_file(&path).expect("the file is removed");
+
+    let added = added.expect("the file is added");
+    assert_eq!(
+        (added["mime"].as_str(), added["size"].as_u64()),
+        (Some("audio/ogg"), Some(64))
+    );
+}
+
+#[test]
+fn test_dispatch_adds_images_alone_from_bytes() {
+    let ogg = "T2dnUwACAAAAAAAA";
+
+    let err = dispatch(&db(), "add_attachment", json!({ "bytes": ogg })).expect_err("audio bytes are refused");
+
+    assert_eq!(err.code, error_codes::VALIDATION_ATTACHMENTS_FORMAT);
 }
 
 #[test]

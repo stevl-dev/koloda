@@ -1,0 +1,59 @@
+import { AppError } from "@koloda/app";
+import type { AddAttachmentData, Attachment, CardMediaMime } from "@koloda/srs";
+import { ATTACHMENT_MIMES, getCardMediaSizeError, sniffCardMediaMime } from "@koloda/srs";
+import { atom } from "jotai";
+import { readImageFile } from "./image-files";
+
+// INVARIANT: set only by the desktop app, whose main process reads an audio or video file by its path and stores it
+// in the media folder; its bytes never pass through the renderer whole. The web demo stores images alone
+// (docs/decisions/MEDIA-STORAGE.md) and leaves it null. Not a `Queries` method on purpose.
+export const addMediaFileAtom = atom<((file: File) => Promise<Attachment>) | null>(null);
+
+// WHY: browsers type a dropped or picked file by its name, so a file without a known extension arrives with an empty
+// or generic type. Its contents decide what it is (MEDIA.md §Formats and Size).
+const UNTYPED_FILE_TYPES = ["", "application/octet-stream"];
+const CARD_FILE_TYPE_PREFIXES = ["image/", "audio/", "video/"];
+
+// WHY: the format sits in the first bytes; a large file is never read whole to tell it.
+const SNIFF_SLICE_BYTES = 4096;
+
+function isCardFileType(type: string) {
+  return CARD_FILE_TYPE_PREFIXES.some((prefix) => type.startsWith(prefix));
+}
+
+export function getCardFiles(files: FileList | null) {
+  return Array.from(files ?? []).filter((file) => isCardFileType(file.type));
+}
+
+export function isDroppableFileType(type: string) {
+  return isCardFileType(type) || UNTYPED_FILE_TYPES.includes(type);
+}
+
+async function sniffFile(file: File): Promise<CardMediaMime | undefined> {
+  return sniffCardMediaMime(new Uint8Array(await file.slice(0, SNIFF_SLICE_BYTES).arrayBuffer()));
+}
+
+export async function shouldInsertDroppedFile(file: File) {
+  if (!UNTYPED_FILE_TYPES.includes(file.type)) return true;
+  return !!(await sniffFile(file));
+}
+
+function isImageMime(mime: CardMediaMime) {
+  return ATTACHMENT_MIMES.some((image) => image === mime);
+}
+
+// INVARIANT: the checks the repos run again on every add (docs/decisions/MEDIA-STORAGE.md), run here first for fast
+// feedback. An audio or video file is told by its first bytes and checked against its kind's cap; anything else takes
+// the image path, whose own checks refuse what is not an image.
+export async function addCardFile(
+  file: File,
+  addImage: (data: AddAttachmentData) => Promise<Attachment>,
+  addMediaFile: ((file: File) => Promise<Attachment>) | null,
+): Promise<Attachment> {
+  const mime = await sniffFile(file);
+  if (!mime || isImageMime(mime)) return addImage(await readImageFile(file));
+  const sizeError = getCardMediaSizeError(mime, file.size);
+  if (sizeError) throw new AppError(sizeError);
+  if (!addMediaFile) throw new AppError("validation.attachments.media-desktop-only");
+  return addMediaFile(file);
+}

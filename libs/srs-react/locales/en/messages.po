@@ -203,6 +203,10 @@ msgid "card.content.embed-image"
 msgstr "Embed image"
 
 #: ../../libs/srs-react/src/lib/cards/card-content-text-area.tsx
+msgid "card.content.insert-file"
+msgstr "Insert file"
+
+#: ../../libs/srs-react/src/lib/cards/card-content-text-area.tsx
 msgid "card.content.insert-image"
 msgstr "Insert image"
 

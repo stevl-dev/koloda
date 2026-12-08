@@ -1,4 +1,4 @@
-import { addAttachmentFromUrlAtom, queriesAtom } from "@koloda/core-react";
+import { addAttachmentFromUrlAtom, addMediaFileAtom, queriesAtom } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import { ATTACHMENT_MAX_BYTES } from "@koloda/srs";
 import { useAppForm } from "@koloda/ui";
@@ -40,10 +40,15 @@ function MarkdownField({ onForm }: MarkdownFieldProps) {
   );
 }
 
-function setup(addAttachment: () => Promise<unknown> = async () => null, fromUrl?: (url: string) => Promise<unknown>) {
+function setup(
+  addAttachment: () => Promise<unknown> = async () => null,
+  fromUrl?: (url: string) => Promise<unknown>,
+  addMediaFile?: (file: File) => Promise<unknown>,
+) {
   const store = createStore();
   store.set(queriesAtom, { addAttachmentMutation: () => ({ mutationFn: addAttachment }) } as unknown as Queries);
   if (fromUrl) store.set(addAttachmentFromUrlAtom, () => fromUrl as never);
+  if (addMediaFile) store.set(addMediaFileAtom, () => addMediaFile as never);
   const api = { form: null as unknown as FormApi, hide: () => {} };
 
   const { container } = render(
@@ -294,5 +299,75 @@ describe("CardContentTextArea file types", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("validation.attachments.format");
     expect(add).not.toHaveBeenCalled();
     expect(textarea.value).toBe("");
+  });
+});
+
+describe("CardContentTextArea audio and video", () => {
+  const MP3 = new Uint8Array([0x49, 0x44, 0x33, 0x04, 0, 0, 0, 0, 0, 0]);
+  const song = () => new File([MP3], "song.mp3", { type: "audio/mpeg" });
+  const WEBM = new Uint8Array([
+    0x1a, 0x45, 0xdf, 0xa3, 0x8b, 0x42, 0x86, 0x81, 0x01, 0x42, 0x82, 0x84, 0x77, 0x65, 0x62, 0x6d, 0x18, 0x53, 0x80,
+    0x67,
+  ]);
+  const clip = () => new File([WEBM], "clip.webm", { type: "video/webm" });
+  const fileInput = (container: HTMLElement) => container.querySelector('input[type="file"]') as HTMLInputElement;
+
+  it("sends a dropped audio file down the desktop's media path, not the image path", async () => {
+    const add = vi.fn(async () => ({ id: ID }));
+    const addMediaFile = vi.fn(async () => ({ id: ID }));
+    const { textarea } = setup(add, undefined, addMediaFile);
+    const file = song();
+
+    drop(textarea, file);
+
+    await waitFor(() => expect(textarea.value).toBe(`![song](attachment:${ID})`));
+    expect(addMediaFile).toHaveBeenCalledWith(file);
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it("inserts a pasted video with an empty alt, and an image beside it takes the image path", async () => {
+    const add = vi.fn(async () => ({ id: "b".repeat(64) }));
+    const addMediaFile = vi.fn(async () => ({ id: ID }));
+    const { textarea } = setup(add, undefined, addMediaFile);
+
+    fireEvent.paste(textarea, { clipboardData: { files: [clip(), cat()], getData: () => "" } });
+
+    await waitFor(() => expect(textarea.value).toBe(`![](attachment:${ID})\n![](attachment:${"b".repeat(64)})`));
+    expect(addMediaFile).toHaveBeenCalledTimes(1);
+    expect(add).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an audio file past its cap before sending it", async () => {
+    const addMediaFile = vi.fn(async () => ({ id: ID }));
+    const { textarea } = setup(undefined, undefined, addMediaFile);
+    const file = song();
+    Object.defineProperty(file, "size", { value: 52_428_801 });
+
+    drop(textarea, file);
+
+    expect((await screen.findByRole("alert")).textContent).toContain("validation.attachments.audio-too-large");
+    expect(addMediaFile).not.toHaveBeenCalled();
+  });
+
+  it("says audio and video need the desktop app on web", async () => {
+    const add = vi.fn(async () => ({ id: ID }));
+    const { textarea } = setup(add);
+
+    drop(textarea, clip());
+
+    expect((await screen.findByRole("alert")).textContent).toContain("validation.attachments.media-desktop-only");
+    expect(add).not.toHaveBeenCalled();
+    expect(textarea.value).toBe("");
+  });
+
+  it("offers audio and video in the desktop's picker and keeps the web's to images", () => {
+    const desktop = setup(undefined, undefined, vi.fn());
+    expect(fileInput(desktop.container).accept).toContain("audio/mpeg");
+    expect(screen.getByRole("button", { name: "card.content.insert-file" })).toBeTruthy();
+    desktop.container.remove();
+
+    const web = setup();
+    expect(fileInput(web.container).accept).not.toContain("audio/mpeg");
+    expect(fileInput(web.container).accept).toContain("image/png");
   });
 });

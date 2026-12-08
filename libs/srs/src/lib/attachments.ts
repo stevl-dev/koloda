@@ -13,7 +13,7 @@ const VIDEO_ATTACHMENT_MAX_BYTES = 524_288_000;
 
 const AUDIO_ATTACHMENT_MIMES = ["audio/mpeg", "audio/mp4", "audio/ogg", "audio/wav"] as const;
 const VIDEO_ATTACHMENT_MIMES = ["video/mp4", "video/webm", "video/quicktime"] as const;
-const CARD_MEDIA_MIMES = [...ATTACHMENT_MIMES, ...AUDIO_ATTACHMENT_MIMES, ...VIDEO_ATTACHMENT_MIMES] as const;
+export const CARD_MEDIA_MIMES = [...ATTACHMENT_MIMES, ...AUDIO_ATTACHMENT_MIMES, ...VIDEO_ATTACHMENT_MIMES] as const;
 
 export type CardMediaMime = (typeof CARD_MEDIA_MIMES)[number];
 

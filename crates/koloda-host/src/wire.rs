@@ -16,6 +16,13 @@ pub struct IdArgs {
     pub id: String,
 }
 
+/// A file on this computer, named by its absolute path.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct PathArgs {
+    pub path: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SettingsNameArgs {

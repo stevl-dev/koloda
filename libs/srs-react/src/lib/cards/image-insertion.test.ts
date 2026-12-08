@@ -5,7 +5,7 @@ import {
   getPastedHttpUrl,
   insertAtSelection,
   swapPastedUrl,
-  toAttachmentImageMarkdown,
+  toAttachmentMarkdown,
 } from "./image-insertion";
 
 describe("insertAtSelection", () => {
@@ -22,9 +22,7 @@ describe("insertAtSelection", () => {
 
 describe("image markdown alt text", () => {
   it("escapes brackets and backslashes so the alt cannot close the image early", () => {
-    expect(toAttachmentImageMarkdown("a]b[c\\d", "f".repeat(64))).toBe(
-      `![a\\]b\\[c\\\\d](attachment:${"f".repeat(64)})`,
-    );
+    expect(toAttachmentMarkdown("a]b[c\\d", "f".repeat(64))).toBe(`![a\\]b\\[c\\\\d](attachment:${"f".repeat(64)})`);
   });
 
   it.each([

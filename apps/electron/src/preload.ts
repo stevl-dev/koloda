@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, webFrame } from "electron";
+import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 // WHY: TYPE-ONLY on purpose: preload is compiled standalone by swc, which erases this
 // import — it must never become a runtime dependency on a workspace lib.
 import type { ElectronBridge } from "@koloda/native-ipc";
@@ -26,6 +26,8 @@ function setZoomLevel(level: number) {
 
 const electronAPI = {
   invoke: (channel: string, args?: unknown) => ipcRenderer.invoke(channel, args),
+  // WHY: with context isolation the renderer cannot read `File.path`; only preload can ask for it.
+  getPathForFile: (file: File) => webUtils.getPathForFile(file),
   on: (channel: string, callback: (...args: unknown[]) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, ...args: unknown[]) => callback(...args);
     ipcRenderer.on(channel, listener);

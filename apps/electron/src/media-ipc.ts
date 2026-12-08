@@ -1,6 +1,11 @@
 import type { MediaChannel } from "@koloda/native-ipc";
+import type { Attachment } from "@koloda/srs";
 import { net } from "electron";
 import type { ClientRequest, ClientRequestConstructorOptions } from "electron";
+import { randomUUID } from "node:crypto";
+import { appendFile, mkdir, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Readable } from "node:stream";
 import { handleIpc } from "./ipc-handlers";
 import type { KolodaDb } from "./koloda-db";
@@ -8,6 +13,11 @@ import type { KolodaDb } from "./koloda-db";
 // INVARIANT: twin of `ATTACHMENT_MAX_BYTES` in `@koloda/srs` and the Rust domain; the repo
 // checks it again on add. The `@koloda/srs` barrel pulls Lingui macros main cannot load.
 const ATTACHMENT_MAX_BYTES = 5_242_880;
+// INVARIANT: twin of `VIDEO_ATTACHMENT_MAX_BYTES`, the largest card media cap; the repo checks each kind's cap again.
+const MEDIA_MAX_BYTES = 524_288_000;
+const MEDIA_RUN_MAX_BYTES = 8 * 1024 * 1024;
+// WHY: a paste whose renderer went away sends no last run; its file goes once it has waited this long.
+const PASTE_IDLE_MS = 10 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_REDIRECTS = 5;
 // INVARIANT: no `persist:` prefix, so the session lives in memory and holds none of the app's data.
@@ -128,9 +138,82 @@ export async function fetchImageBytes(value: string, fetch: Fetch, signal: Abort
   }
 }
 
+type AddFile = (path: string) => Promise<Attachment>;
+
+// INVARIANT: main reads only a regular file, so a path the renderer sends never names a device, a pipe, or a folder.
+export async function addMediaFile(path: string, addFile: AddFile) {
+  let isFile: boolean;
+  try {
+    isFile = (await stat(path)).isFile();
+  } catch {
+    isFile = false;
+  }
+  if (!isFile) throw new MediaError("validation.attachments.format");
+  return addFile(path);
+}
+
+type Paste = { path: string; size: number; touchedAt: number };
+type MediaRun = { pasteId: string; offset: number; bytes: string; isLast: boolean };
+
+// The pasted files with no path, written run by run into files of main's own naming under the system's temporary
+// folder, then added by path. The renderer's `pasteId` only names an entry here.
+export class MediaPastes {
+  private readonly pastes = new Map<string, Paste>();
+
+  constructor(
+    private readonly addFile: AddFile,
+    private readonly dir = join(tmpdir(), "koloda-pastes"),
+    private readonly now = () => Date.now(),
+  ) {}
+
+  async write({ pasteId, offset, bytes, isLast }: MediaRun): Promise<Attachment | null> {
+    await this.dropIdle();
+    const run = Buffer.from(bytes, "base64");
+    const paste = this.pastes.get(pasteId) ?? (offset === 0 ? await this.start(pasteId) : undefined);
+    try {
+      if (!paste || offset !== paste.size || run.byteLength === 0 || run.byteLength > MEDIA_RUN_MAX_BYTES) {
+        throw new MediaError("unknown", "A pasted file's run is out of order");
+      }
+      if (paste.size + run.byteLength > MEDIA_MAX_BYTES) throw new MediaError("validation.attachments.video-too-large");
+      await appendFile(paste.path, run);
+      paste.size += run.byteLength;
+      paste.touchedAt = this.now();
+      if (!isLast) return null;
+      const added = await this.addFile(paste.path);
+      await this.drop(pasteId);
+      return added;
+    } catch (error) {
+      await this.drop(pasteId);
+      throw error;
+    }
+  }
+
+  private async start(pasteId: string) {
+    await mkdir(this.dir, { recursive: true, mode: 0o700 });
+    const paste = { path: join(this.dir, `${randomUUID()}.part`), size: 0, touchedAt: this.now() };
+    this.pastes.set(pasteId, paste);
+    return paste;
+  }
+
+  private async drop(pasteId: string) {
+    const paste = this.pastes.get(pasteId);
+    this.pastes.delete(pasteId);
+    if (paste) await rm(paste.path, { force: true });
+  }
+
+  private async dropIdle() {
+    const idle = [...this.pastes].filter(([, paste]) => this.now() - paste.touchedAt > PASTE_IDLE_MS);
+    await Promise.all(idle.map(([pasteId]) => this.drop(pasteId)));
+  }
+}
+
 export function registerMediaIpc(db: KolodaDb) {
   const fetchHop = createHopFetch((options) => net.request(options));
+  const addFile = (path: string) => db.call("add_attachment_file", { path });
+  const pastes = new MediaPastes(addFile);
   handleIpc<MediaChannel>({
+    cmd_add_media_file: (_event, { path }) => addMediaFile(path, addFile),
+    cmd_add_media_run: (_event, run) => pastes.write(run),
     cmd_add_attachment_from_url: async (_event, { url }) => {
       // WHY: Chromium's network stack, not Node's fetch, so the system proxy and certificate store apply. The
       // in-memory session and `credentials: "omit"` keep the app's cookies and data out of the request.

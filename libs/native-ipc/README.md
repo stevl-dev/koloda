@@ -32,6 +32,8 @@ surfacing as "no handler" at runtime. The human-readable surface it enforces is
   `@koloda/native-host`
 - AI profile secrets — `get_ai_profile_secrets` is `main-only`, so it has no channel; secrets load main-side only
   (`ai-ipc.ts`)
+- Adding a file by path — `add_attachment_file` is `main-only` too; the renderer reaches it through the media
+  channels, which check the path first (`media-ipc.ts`)
 
 ## Read next
 
