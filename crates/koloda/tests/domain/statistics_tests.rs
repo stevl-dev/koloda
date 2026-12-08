@@ -1,7 +1,8 @@
 use chrono::{DateTime, TimeZone};
 use chrono_tz::{America::New_York, Tz};
 use koloda::domain::statistics::{
-    forecast_by_learning_day, group_reviews_by_learning_day, StatisticsForecastDay, StatisticsReview, FORECAST_DAYS,
+    count_overdue, forecast_by_learning_day, group_reviews_by_learning_day, StatisticsForecastDay, StatisticsReview,
+    FORECAST_DAYS,
 };
 
 const HOUR_MS: i64 = 60 * 60 * 1000;
@@ -123,6 +124,45 @@ fn forecast_leaves_out_cards_due_after_its_last_day() {
     let forecast = forecast_by_learning_day(&due_ats, now, "04:00").expect("forecast should succeed");
 
     assert_eq!(forecast.len(), 1);
-    assert_eq!(forecast[0].date, "2024-01-31");
+    assert_eq!(forecast[0].date, "2024-12-31");
     assert_eq!(forecast[0].count, 1);
+}
+
+#[test]
+fn forecast_puts_a_card_months_ahead_on_its_learning_day_across_daylight_saving() {
+    let now = ny(2024, 1, 2, 12, 0);
+    let due_ats = [
+        ny(2024, 7, 19, 3, 59).timestamp_millis(),
+        ny(2024, 7, 19, 4, 0).timestamp_millis(),
+    ];
+
+    let forecast = forecast_by_learning_day(&due_ats, now, "04:00").expect("forecast should succeed");
+
+    assert_eq!(
+        forecast,
+        [
+            StatisticsForecastDay {
+                date: "2024-07-18".into(),
+                count: 1
+            },
+            StatisticsForecastDay {
+                date: "2024-07-19".into(),
+                count: 1
+            },
+        ]
+    );
+}
+
+#[test]
+fn overdue_counts_cards_due_before_todays_learning_day_started() {
+    let now = ny(2024, 1, 2, 12, 0);
+    let today_starts = ny(2024, 1, 2, 4, 0).timestamp_millis();
+    let due_ats = [
+        today_starts - 10 * DAY_MS,
+        today_starts - 1,
+        today_starts,
+        now.timestamp_millis() - HOUR_MS,
+    ];
+
+    assert_eq!(count_overdue(&due_ats, &now, "04:00").expect("count should succeed"), 2);
 }

@@ -108,7 +108,7 @@ Generated host types are refreshed with `bun run gen:host-types` whenever `Stati
   Commit: Add card distributions to Statistics
   Depends on: none
 
-- [ ] 2. Lengthen the Statistics forecast and show overdue cards
+- [x] 2. Lengthen the Statistics forecast and show overdue cards
   Goal: `FORECAST_DAYS` becomes 365 on both hosts (Rust `domain/statistics.rs`, TS `libs/srs/src/lib/statistics.ts`).
   Both reads also return `overdue`: the cards not new whose `due_at` falls before today's learning day starts.
   The forecast section gets its own span toggle, month (30), 3 months (90), year (365), month by default, not saved;

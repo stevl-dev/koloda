@@ -5,7 +5,7 @@ import type { GetStatisticsData, Statistics as StatisticsData, StatisticsDay } f
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import { describe, expect, it, vi } from "vitest";
 import { createDeck, createQueryClient, testId } from "../../test/test-helpers";
@@ -51,6 +51,7 @@ function statistics(overrides: Partial<StatisticsData> = {}): StatisticsData {
     cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 },
     forecast: [],
     desiredRetention: null,
+    overdue: 0,
     reviewCards: [],
     algorithms: [],
     ...overrides,
@@ -105,7 +106,8 @@ describe("Statistics", () => {
     renderStatistics(() => statistics({ days: [reviewDay(TODAY, 1)] }));
     await screen.findByRole("img", { name: "statistics.activity.reviews" });
 
-    fireEvent.click(screen.getByRole("radio", { name: "statistics.period.year" }));
+    const periods = screen.getByRole("radiogroup", { name: "statistics.period.label" });
+    fireEvent.click(within(periods).getByRole("radio", { name: "statistics.period.year" }));
 
     // 365 days ending on Sunday 2024-03-31 start on Saturday 2023-04-01, so they touch 53 Monday weeks.
     expect(screen.getByRole("img", { name: "statistics.activity.reviews" }).dataset.buckets).toBe("53");
@@ -142,16 +144,24 @@ describe("Statistics", () => {
     expect(screen.queryByText("statistics.retention.desired")).toBeNull();
   });
 
-  it("forecasts the cards due over the next 30 days", async () => {
+  it("forecasts the cards due over the next month, and over a year when chosen", async () => {
     const forecast = [
       { date: TODAY, count: 4 },
       { date: "2024-04-02", count: 3 },
+      { date: "2024-10-17", count: 6 },
     ];
-    renderStatistics(() => statistics({ forecast }));
+    renderStatistics(() => statistics({ forecast, overdue: 2 }));
 
     expect((await screen.findByRole("img", { name: "statistics.forecast.chart" })).dataset.total).toBe("7");
     expect(figure("statistics.forecast.today")).toBe("4");
+    expect(figure("statistics.forecast.overdue")).toBe("2");
     expect(figure("statistics.forecast.total")).toBe("7");
+
+    const spans = screen.getByRole("radiogroup", { name: "statistics.forecast.span" });
+    fireEvent.click(within(spans).getByRole("radio", { name: "statistics.period.year" }));
+
+    expect(screen.getByRole("img", { name: "statistics.forecast.chart" }).dataset.total).toBe("13");
+    expect(figure("statistics.forecast.total")).toBe("13");
   });
 
   it("says no cards come due instead of drawing an empty forecast", async () => {

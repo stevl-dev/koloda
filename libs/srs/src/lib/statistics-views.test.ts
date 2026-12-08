@@ -4,6 +4,7 @@ import {
   addDays,
   emptyStatisticsDay,
   fillDays,
+  getForecastBuckets,
   getGrades,
   getHeatmapDays,
   getPeriodStart,
@@ -83,6 +84,38 @@ describe("rollUpDays", () => {
 
   it("keeps days as they are", () => {
     expect(rollUpDays([day("2024-01-01")], "day")).toEqual([day("2024-01-01")]);
+  });
+});
+
+describe("getForecastBuckets", () => {
+  it("covers a month of days from today, its last day included and the next left out", () => {
+    const forecast = [
+      { date: "2024-01-02", count: 3 },
+      { date: "2024-01-31", count: 2 },
+      { date: "2024-02-01", count: 7 },
+    ];
+
+    const buckets = getForecastBuckets(forecast, "2024-01-02", "month");
+
+    expect(buckets).toHaveLength(30);
+    expect(buckets[0]).toEqual({ date: "2024-01-02", count: 3 });
+    expect(buckets[29]).toEqual({ date: "2024-01-31", count: 2 });
+  });
+
+  it("sums a year into Monday weeks, its last day included", () => {
+    // 2024-01-03 is a Wednesday; the year's last day, 2025-01-01, is a Wednesday too.
+    const forecast = [
+      { date: "2024-01-03", count: 1 },
+      { date: "2024-01-07", count: 2 },
+      { date: "2024-01-08", count: 4 },
+      { date: "2025-01-01", count: 5 },
+    ];
+
+    const buckets = getForecastBuckets(forecast, "2024-01-03", "year");
+
+    expect(buckets[0]).toEqual({ date: "2024-01-01", count: 3 });
+    expect(buckets[1]).toEqual({ date: "2024-01-08", count: 4 });
+    expect(buckets.at(-1)).toEqual({ date: "2024-12-30", count: 5 });
   });
 });
 
@@ -174,6 +207,7 @@ describe("summarizeStatistics", () => {
         { date: "2024-04-07", count: 4 },
       ],
       desiredRetention: 90,
+      overdue: 0,
       reviewCards: [],
       algorithms: [],
     };

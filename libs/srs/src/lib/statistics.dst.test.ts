@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FORECAST_DAYS, forecastByLearningDay, groupReviewsByLearningDay } from "./statistics";
+import { countOverdue, FORECAST_DAYS, forecastByLearningDay, groupReviewsByLearningDay } from "./statistics";
 import type { StatisticsReview } from "./statistics";
 
 // Twin of Rust `tests/domain/statistics_tests.rs`, in the same America/New_York time zone.
@@ -89,7 +89,25 @@ describe("statistics forecast", () => {
     const lastDayEnd = new Date(2024, 0, 2, 4, 0).getTime() + FORECAST_DAYS * DAY_MS;
 
     expect(forecastByLearningDay([lastDayEnd - 1, lastDayEnd], now, "04:00")).toEqual([
-      { date: "2024-01-31", count: 1 },
+      { date: "2024-12-31", count: 1 },
     ]);
+  });
+
+  it("puts a card months ahead on its learning day across daylight saving", () => {
+    const now = new Date(2024, 0, 2, 12, 0);
+    const dueAts = [new Date(2024, 6, 19, 3, 59).getTime(), new Date(2024, 6, 19, 4, 0).getTime()];
+
+    expect(forecastByLearningDay(dueAts, now, "04:00")).toEqual([
+      { date: "2024-07-18", count: 1 },
+      { date: "2024-07-19", count: 1 },
+    ]);
+  });
+
+  it("counts cards due before today's learning day started as overdue", () => {
+    const now = new Date(2024, 0, 2, 12, 0);
+    const todayStarts = new Date(2024, 0, 2, 4, 0).getTime();
+    const dueAts = [todayStarts - 10 * DAY_MS, todayStarts - 1, todayStarts, now.getTime() - HOUR_MS];
+
+    expect(countOverdue(dueAts, now, "04:00")).toBe(2);
   });
 });

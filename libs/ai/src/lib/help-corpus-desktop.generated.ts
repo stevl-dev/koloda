@@ -1644,7 +1644,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Forecast",
         "depth": 2,
-        "markdown": "## Forecast\n\nThe forecast shows how many cards come due on each of the next 30 learning days, today included.\nCards that are already overdue count toward today.\nNew cards are left out, since they are not due until they are studied.\nIt also shows the cards due today and the cards due over the 30 days.\nThe forecast does not follow the period.\n\nWhen no card comes due in the 30 days, the section says so instead of showing a chart.\n\n"
+        "markdown": "## Forecast\n\nThe forecast shows how many cards come due on each learning day ahead, today included.\nIts span is one of:\n\n- Month — the next 30 learning days\n- 3 months — the next 90 learning days\n- Year — the next 365 learning days\n\nMonth is the default.\nThe span is not saved, and it is chosen apart from the period.\nFor a year the bars sum weeks, starting on Monday, as the activity bars do.\n\nCards that are already overdue count toward today.\nNew cards are left out, since they are not due until they are studied.\nThe section also shows the cards due today, the overdue cards, and the cards due over the span.\nA card is overdue when it came due before today's learning day started.\nThe forecast does not follow the period.\n\nWhen no card comes due over the span, the section says so instead of showing a chart.\n\n"
       },
       {
         "heading": "Collection",

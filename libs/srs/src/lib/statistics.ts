@@ -8,7 +8,7 @@ import { emptyStatisticsDay } from "./statistics-views";
 // A learning day is named by the local calendar date its window starts on.
 
 export const MATURE_INTERVAL_DAYS = 21;
-export const FORECAST_DAYS = 30;
+export const FORECAST_DAYS = 365;
 
 export type GetStatisticsData = { deckId?: string };
 
@@ -71,6 +71,8 @@ export type Statistics = {
   forecast: StatisticsForecastDay[];
   /** The selected deck's preset retention, in percent; null for all decks. */
   desiredRetention: number | null;
+  /** Cards not new that were due before today's learning day started. */
+  overdue: number;
   /** Cards in review state now, ordered by id. */
   reviewCards: StatisticsReviewCard[];
   /** The presets `reviewCards` use, ordered by id. */
@@ -150,4 +152,10 @@ export function forecastByLearningDay(dueAts: readonly number[], now: Date, dayS
   }
 
   return windows.map((window, index) => ({ date: window.date, count: counts[index] })).filter(({ count }) => count > 0);
+}
+
+/** Counts the cards due before the learning day `now` falls in started. */
+export function countOverdue(dueAts: readonly number[], now: Date, dayStartsAt: string) {
+  const today = learningDayAt(now.getTime(), dayStartsAt);
+  return dueAts.filter((dueAt) => dueAt < today.from).length;
 }

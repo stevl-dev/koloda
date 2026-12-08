@@ -9,8 +9,9 @@ use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::domain::cards::CardState;
 use crate::domain::statistics::{
-    forecast_by_learning_day, group_reviews_by_learning_day, learning_day_date, GetStatisticsData, Statistics,
-    StatisticsAlgorithm, StatisticsCards, StatisticsReview, StatisticsReviewCard, FORECAST_DAYS, MATURE_INTERVAL_DAYS,
+    count_overdue, forecast_by_learning_day, group_reviews_by_learning_day, learning_day_date, GetStatisticsData,
+    Statistics, StatisticsAlgorithm, StatisticsCards, StatisticsReview, StatisticsReviewCard, FORECAST_DAYS,
+    MATURE_INTERVAL_DAYS,
 };
 use crate::repo::reviews::get_learning_settings;
 use crate::repo::{algorithms, decks, fsrs_sql};
@@ -122,6 +123,7 @@ pub fn get_statistics(db: &Database, data: GetStatisticsData) -> Result<Statisti
 
         let days = group_reviews_by_learning_day(&reviews, &Local, &learning_settings.day_starts_at)?;
         let today = learning_day_date(&now, &learning_settings.day_starts_at)?;
+        let overdue = count_overdue(&due_ats, &now, &learning_settings.day_starts_at)?;
         let forecast = forecast_by_learning_day(&due_ats, now, &learning_settings.day_starts_at)?;
         let desired_retention = match deck_id {
             Some(id) => match decks::get_deck(db, id)? {
@@ -149,6 +151,7 @@ pub fn get_statistics(db: &Database, data: GetStatisticsData) -> Result<Statisti
             cards,
             forecast,
             desired_retention,
+            overdue,
             review_cards,
             algorithms,
         })

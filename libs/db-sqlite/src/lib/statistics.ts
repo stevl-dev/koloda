@@ -1,5 +1,6 @@
 import { AppError, learningSettingsValidation, throwKnownError } from "@koloda/app";
 import {
+  countOverdue,
   FORECAST_DAYS,
   forecastByLearningDay,
   groupReviewsByLearningDay,
@@ -60,6 +61,7 @@ export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Prom
          AND (?1 IS NULL OR deck_id = ?1)`,
       [deck, dueBefore],
     );
+    const dueAts = dueRows.map((row) => Number(row.dueAt));
 
     const reviewCardRows = await db.all(
       `SELECT c.scheduled_days AS scheduledDays, c.stability AS stability, c.stability_fast AS stabilityFast,
@@ -107,12 +109,9 @@ export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Prom
         young: Number(cards?.young ?? 0),
         mature: Number(cards?.mature ?? 0),
       },
-      forecast: forecastByLearningDay(
-        dueRows.map((row) => Number(row.dueAt)),
-        now,
-        dayStartsAt,
-      ),
+      forecast: forecastByLearningDay(dueAts, now, dayStartsAt),
       desiredRetention: algorithm?.content.retention ?? null,
+      overdue: countOverdue(dueAts, now, dayStartsAt),
       reviewCards,
       algorithms,
     };

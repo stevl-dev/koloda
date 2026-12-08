@@ -1,4 +1,4 @@
-import type { Statistics, StatisticsDay } from "./statistics";
+import type { Statistics, StatisticsDay, StatisticsForecastDay } from "./statistics";
 
 // What each Statistics section draws, derived from the host's per-day aggregates. TS only: no host computes these.
 // Dates are learning-day names (`YYYY-MM-DD`), not instants, so arithmetic on them runs in UTC.
@@ -11,7 +11,15 @@ export type StatisticsPeriod = (typeof STATISTICS_PERIODS)[number];
 
 export type StatisticsBucket = "day" | "week" | "month";
 
-const PERIOD_DAYS: Record<StatisticsPeriod, number | null> = { month: 30, quarter: 90, year: 365, all: null };
+/** How far ahead the forecast looks; each span covers as many learning days as the period of its name. */
+export const FORECAST_SPANS = ["month", "quarter", "year"] as const;
+
+export type StatisticsForecastSpan = (typeof FORECAST_SPANS)[number];
+
+const PERIOD_DAYS = { month: 30, quarter: 90, year: 365, all: null } as const satisfies Record<
+  StatisticsPeriod,
+  number | null
+>;
 
 const PERIOD_BUCKETS: Record<StatisticsPeriod, StatisticsBucket> = {
   month: "day",
@@ -97,6 +105,31 @@ export function rollUpDays(days: readonly StatisticsDay[], bucket: StatisticsBuc
     current.easy += day.easy;
     current.reviewAgain += day.reviewAgain;
     current.time += day.time;
+  }
+  return buckets;
+}
+
+/**
+ * Cards coming due over the span from `today`, with empty days filled in.
+ * Summed into the buckets the period of the same name uses, so a year sums weeks starting on Monday.
+ */
+export function getForecastBuckets(
+  forecast: readonly StatisticsForecastDay[],
+  today: string,
+  span: StatisticsForecastSpan,
+) {
+  const counts = new Map(forecast.map(({ date, count }) => [date, count]));
+  const bucket = PERIOD_BUCKETS[span];
+  const buckets: StatisticsForecastDay[] = [];
+  for (let index = 0; index < PERIOD_DAYS[span]; index++) {
+    const date = addDays(today, index);
+    const start = bucketStart(date, bucket);
+    let current = buckets[buckets.length - 1];
+    if (current?.date !== start) {
+      current = { date: start, count: 0 };
+      buckets.push(current);
+    }
+    current.count += counts.get(date) ?? 0;
   }
   return buckets;
 }

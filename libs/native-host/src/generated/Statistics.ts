@@ -23,6 +23,10 @@ forecast: Array<StatisticsForecastDay>,
  */
 desiredRetention: number | null, 
 /**
+ * Cards not new that were due before today's learning day started.
+ */
+overdue: number, 
+/**
  * Cards in review state now, ordered by id.
  */
 reviewCards: Array<StatisticsReviewCard>, 

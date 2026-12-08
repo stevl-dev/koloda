@@ -175,6 +175,7 @@ function simulateDeck({ seed, cards: cardCount, startDaysAgo, newPerDay }: DeckP
   // WHY: a generator of its own, so the memory states leave the reviews above as they were.
   const memoryRandom = mulberry32(seed + 1);
   const reviewCards: StatisticsReviewCard[] = [];
+  let overdue = 0;
   for (const card of cards) {
     if (card.state === NEW) collection.new += 1;
     if (card.state === LEARNING) collection.learning += 1;
@@ -195,9 +196,10 @@ function simulateDeck({ seed, cards: cardCount, startDaysAgo, newPerDay }: DeckP
     }
     const index = Math.max(0, card.due - SPAN);
     if (card.state !== NEW && index < FORECAST_DAYS) forecast[index] += 1;
+    if (card.state !== NEW && card.due < SPAN) overdue += 1;
   }
 
-  return { days, cards: collection, forecast, reviewCards };
+  return { days, cards: collection, forecast, overdue, reviewCards };
 }
 
 const DECK_SIMULATIONS = new Map(Object.entries(DECK_PLANS).map(([deckId, plan]) => [deckId, simulateDeck(plan)]));
@@ -211,9 +213,11 @@ function sumDecks() {
   const cards: StatisticsCards = { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 };
   const forecast = Array.from({ length: FORECAST_DAYS }, () => 0);
   const reviewCards: StatisticsReviewCard[] = [];
+  let overdue = 0;
 
   for (const simulation of DECK_SIMULATIONS.values()) {
     reviewCards.push(...simulation.reviewCards);
+    overdue += simulation.overdue;
     for (const day of simulation.days) {
       const sum = byDate.get(day.date);
       if (!sum) {
@@ -231,7 +235,7 @@ function sumDecks() {
   }
 
   const days = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
-  return { days, cards, forecast, reviewCards };
+  return { days, cards, forecast, overdue, reviewCards };
 }
 
 const SAMPLE_ALGORITHMS = [{ id: SAMPLE_ALGORITHM.id, weights: SAMPLE_ALGORITHM.content.weights }];
@@ -247,6 +251,7 @@ export function sampleStatistics(deckId?: string): Statistics {
       cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 },
       forecast: [],
       desiredRetention: DESIRED_RETENTION,
+      overdue: 0,
       reviewCards: [],
       algorithms: [],
     };
@@ -258,6 +263,7 @@ export function sampleStatistics(deckId?: string): Statistics {
     cards: simulation.cards,
     forecast: toForecastDays(simulation.forecast),
     desiredRetention: deckId ? DESIRED_RETENTION : null,
+    overdue: simulation.overdue,
     reviewCards: simulation.reviewCards,
     algorithms: simulation.reviewCards.length === 0 ? [] : SAMPLE_ALGORITHMS,
   };

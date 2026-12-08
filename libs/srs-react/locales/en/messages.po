@@ -816,7 +816,15 @@ msgstr "Cards due per day"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
 msgid "statistics.forecast.empty"
-msgstr "No cards come due in the next 30 days."
+msgstr "No cards come due over this span."
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
+msgid "statistics.forecast.overdue"
+msgstr "Overdue"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
+msgid "statistics.forecast.span"
+msgstr "Forecast span"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
 msgid "statistics.forecast.title"
@@ -828,7 +836,7 @@ msgstr "Due today"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
 msgid "statistics.forecast.total"
-msgstr "Due in 30 days"
+msgstr "Due over the span"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.period.all"
@@ -838,14 +846,17 @@ msgstr "All time"
 msgid "statistics.period.label"
 msgstr "Period"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.period.month"
 msgstr "Month"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.period.quarter"
 msgstr "3 months"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.period.year"
 msgstr "Year"

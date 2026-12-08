@@ -32,6 +32,7 @@ function statistics(reviewCards: StatisticsReviewCard[]): Statistics {
     cards: { new: 0, learning: 0, relearning: 0, review: reviewCards.length, young: 0, mature: 0 },
     forecast: [],
     desiredRetention: null,
+    overdue: 0,
     reviewCards,
     algorithms: [
       { id: "default", weights: DEFAULT_WEIGHTS },

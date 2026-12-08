@@ -816,7 +816,15 @@ msgstr "Карточки к повторению по дням"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
 msgid "statistics.forecast.empty"
-msgstr "В ближайшие 30 дней повторять нечего."
+msgstr "За этот срок повторять нечего."
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
+msgid "statistics.forecast.overdue"
+msgstr "Просрочено"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
+msgid "statistics.forecast.span"
+msgstr "Срок прогноза"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
 msgid "statistics.forecast.title"
@@ -828,7 +836,7 @@ msgstr "Сегодня"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
 msgid "statistics.forecast.total"
-msgstr "За 30 дней"
+msgstr "За срок"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.period.all"
@@ -838,14 +846,17 @@ msgstr "Всё время"
 msgid "statistics.period.label"
 msgstr "Период"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.period.month"
 msgstr "Месяц"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.period.quarter"
 msgstr "3 месяца"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.period.year"
 msgstr "Год"

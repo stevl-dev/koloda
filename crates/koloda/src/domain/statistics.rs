@@ -19,7 +19,7 @@ const RATING_GOOD: i32 = 3;
 const RATING_EASY: i32 = 4;
 
 pub const MATURE_INTERVAL_DAYS: f64 = 21.0;
-pub const FORECAST_DAYS: usize = 30;
+pub const FORECAST_DAYS: usize = 365;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -121,6 +121,8 @@ pub struct Statistics {
     pub forecast: Vec<StatisticsForecastDay>,
     /// The selected deck's preset retention, in percent; none for all decks.
     pub desired_retention: Option<f64>,
+    /// Cards not new that were due before today's learning day started.
+    pub overdue: i64,
     /// Cards in review state now, ordered by id.
     pub review_cards: Vec<StatisticsReviewCard>,
     /// The presets `review_cards` use, ordered by id.
@@ -216,11 +218,7 @@ pub fn forecast_by_learning_day<Tz: TimeZone>(
 
     let mut counts = vec![0_i64; FORECAST_DAYS];
     for &due_at in due_ats {
-        if let Some(count) = windows
-            .iter()
-            .position(|window| due_at < window.to)
-            .and_then(|index| counts.get_mut(index))
-        {
+        if let Some(count) = counts.get_mut(windows.partition_point(|window| window.to <= due_at)) {
             *count += 1;
         }
     }
@@ -234,4 +232,10 @@ pub fn forecast_by_learning_day<Tz: TimeZone>(
             count,
         })
         .collect())
+}
+
+/// Counts the cards due before the learning day `now` falls in started.
+pub fn count_overdue<Tz: TimeZone>(due_ats: &[i64], now: &DateTime<Tz>, day_starts_at: &str) -> Result<i64, AppError> {
+    let today = learning_day_at(now.timestamp_millis(), &now.timezone(), day_starts_at)?;
+    Ok(due_ats.iter().filter(|&&due_at| due_at < today.from).count() as i64)
 }

@@ -112,6 +112,7 @@ export {
 } from "./lib/reviews";
 export type { GetReviewTotalsProps, GetReviewsData, InsertReviewData, Review, TodaysReviewTotals } from "./lib/reviews";
 export {
+  countOverdue,
   FORECAST_DAYS,
   forecastByLearningDay,
   groupReviewsByLearningDay,
@@ -121,6 +122,8 @@ export {
 export {
   addDays,
   fillDays,
+  FORECAST_SPANS,
+  getForecastBuckets,
   getGrades,
   getHeatmapDays,
   getPeriodBucket,
@@ -134,7 +137,12 @@ export {
   STATISTICS_PERIODS,
   summarizeStatistics,
 } from "./lib/statistics-views";
-export type { StatisticsBucket, StatisticsPeriod, StatisticsSummary } from "./lib/statistics-views";
+export type {
+  StatisticsBucket,
+  StatisticsForecastSpan,
+  StatisticsPeriod,
+  StatisticsSummary,
+} from "./lib/statistics-views";
 export type {
   GetStatisticsData,
   Statistics,

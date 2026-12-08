@@ -92,13 +92,24 @@ The retention section counts the reviews in the period:
 
 ## Forecast
 
-The forecast shows how many cards come due on each of the next 30 learning days, today included.
+The forecast shows how many cards come due on each learning day ahead, today included.
+Its span is one of:
+
+- Month — the next 30 learning days
+- 3 months — the next 90 learning days
+- Year — the next 365 learning days
+
+Month is the default.
+The span is not saved, and it is chosen apart from the period.
+For a year the bars sum weeks, starting on Monday, as the activity bars do.
+
 Cards that are already overdue count toward today.
 New cards are left out, since they are not due until they are studied.
-It also shows the cards due today and the cards due over the 30 days.
+The section also shows the cards due today, the overdue cards, and the cards due over the span.
+A card is overdue when it came due before today's learning day started.
 The forecast does not follow the period.
 
-When no card comes due in the 30 days, the section says so instead of showing a chart.
+When no card comes due over the span, the section says so instead of showing a chart.
 
 ## Collection
 
