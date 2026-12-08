@@ -9,6 +9,7 @@ import { useAtomValue } from "jotai";
 import { useState } from "react";
 import { StatisticsActivity } from "./statistics-activity";
 import { StatisticsCollection } from "./statistics-collection";
+import { StatisticsDistributions } from "./statistics-distributions";
 import { StatisticsForecast } from "./statistics-forecast";
 import { StatisticsRetention } from "./statistics-retention";
 import { StatisticsTime } from "./statistics-time";
@@ -82,6 +83,7 @@ export function Statistics() {
                 <StatisticsRetention statistics={statistics} period={period} />
                 <StatisticsForecast statistics={statistics} />
                 <StatisticsCollection statistics={statistics} />
+                <StatisticsDistributions statistics={statistics} />
                 <StatisticsTime statistics={statistics} period={period} />
               </div>
             )}

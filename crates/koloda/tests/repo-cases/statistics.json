@@ -12,7 +12,9 @@
             "days": [],
             "cards": { "new": 0, "learning": 0, "relearning": 0, "review": 0, "young": 0, "mature": 0 },
             "forecast": [],
-            "desiredRetention": null
+            "desiredRetention": null,
+            "reviewCards": [],
+            "algorithms": []
           }
         }
       },
@@ -206,6 +208,86 @@
         ],
         "input": {},
         "expect": { "returns": { "desiredRetention": null } }
+      },
+      {
+        "name": "reads the cards in review with the presets they use",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "first-preset" },
+          { "add": "algorithm", "as": "second-preset" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "first", "algorithmId": "@first-preset", "templateId": "@template" },
+          { "add": "deck", "as": "second", "algorithmId": "@second-preset", "templateId": "@template" },
+          {
+            "add": "card",
+            "deckId": "@first",
+            "templateId": "@template",
+            "state": 2,
+            "scheduledDays": 12.5,
+            "stability": 14.25,
+            "stabilityFast": 3.5,
+            "difficulty": 6.75,
+            "lastReviewedAt": 1700000000000
+          },
+          { "add": "card", "deckId": "@second", "templateId": "@template", "state": 2, "scheduledDays": 30 },
+          { "add": "card", "deckId": "@second", "templateId": "@template" },
+          { "add": "card", "deckId": "@second", "templateId": "@template", "state": 3, "scheduledDays": 0 }
+        ],
+        "input": {},
+        "expect": {
+          "returns": {
+            "reviewCards": [
+              {
+                "scheduledDays": 12.5,
+                "stability": 14.25,
+                "stabilityFast": 3.5,
+                "difficulty": 6.75,
+                "lastReviewedAt": 1700000000000,
+                "algorithmId": "@first-preset"
+              },
+              { "scheduledDays": 30, "algorithmId": "@second-preset" }
+            ],
+            "algorithms": [
+              {
+                "id": "@first-preset",
+                "weights": "0.2,2.3,4,12,6.2,0.65,3.7,2,0.01,1.4,0.7,0.6,0.8,0.64,1,1.32,0.67,3.87,0.44,0.09,1.86,0.62,1.09,0.16,0.08,0.24,0.95,0.14,0.71,0.01,0.57,0.37,0.53,0.3"
+              },
+              { "id": "@second-preset" }
+            ]
+          }
+        }
+      },
+      {
+        "name": "reads one deck's cards in review and only its preset",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "first-preset" },
+          { "add": "algorithm", "as": "second-preset" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "first", "algorithmId": "@first-preset", "templateId": "@template" },
+          { "add": "deck", "as": "second", "algorithmId": "@second-preset", "templateId": "@template" },
+          {
+            "add": "card",
+            "deckId": "@first",
+            "templateId": "@template",
+            "state": 2,
+            "scheduledDays": 12.5,
+            "stability": 14.25,
+            "stabilityFast": 3.5,
+            "difficulty": 6.75,
+            "lastReviewedAt": 1700000000000
+          },
+          { "add": "card", "deckId": "@second", "templateId": "@template", "state": 2, "scheduledDays": 30 },
+          { "add": "card", "deckId": "@second", "templateId": "@template" },
+          { "add": "card", "deckId": "@second", "templateId": "@template", "state": 3, "scheduledDays": 0 }
+        ],
+        "input": { "deckId": "@first" },
+        "expect": {
+          "returns": {
+            "reviewCards": [{ "scheduledDays": 12.5, "algorithmId": "@first-preset" }],
+            "algorithms": [{ "id": "@first-preset" }]
+          }
+        }
       }
     ]
   }

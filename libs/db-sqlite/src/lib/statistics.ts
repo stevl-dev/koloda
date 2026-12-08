@@ -61,6 +61,30 @@ export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Prom
       [deck, dueBefore],
     );
 
+    const reviewCardRows = await db.all(
+      `SELECT c.scheduled_days AS scheduledDays, c.stability AS stability, c.stability_fast AS stabilityFast,
+              c.difficulty AS difficulty, c.last_reviewed_at AS lastReviewedAt, d.algorithm_id AS algorithmId
+       FROM cards c
+       JOIN decks d ON d.id = c.deck_id
+       WHERE c.state = ${FSRS_REVIEW}
+         AND (?1 IS NULL OR c.deck_id = ?1)
+       ORDER BY c.id`,
+      [deck],
+    );
+    const reviewCards = reviewCardRows.map((row) => ({
+      scheduledDays: Number(row.scheduledDays),
+      stability: Number(row.stability),
+      stabilityFast: Number(row.stabilityFast),
+      difficulty: Number(row.difficulty),
+      lastReviewedAt: row.lastReviewedAt === null ? null : new Date(Number(row.lastReviewedAt)),
+      algorithmId: String(row.algorithmId),
+    }));
+    const algorithms = [];
+    for (const id of [...new Set(reviewCards.map(({ algorithmId }) => algorithmId))].sort()) {
+      const reviewAlgorithm = await getAlgorithm(db, id);
+      if (reviewAlgorithm) algorithms.push({ id, weights: reviewAlgorithm.content.weights });
+    }
+
     const algorithmId = deckId ? (await getDeck(db, deckId))?.algorithmId : undefined;
     const algorithm = algorithmId ? await getAlgorithm(db, algorithmId) : null;
 
@@ -89,6 +113,8 @@ export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Prom
         dayStartsAt,
       ),
       desiredRetention: algorithm?.content.retention ?? null,
+      reviewCards,
+      algorithms,
     };
   });
 }

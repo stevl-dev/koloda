@@ -48,6 +48,19 @@ export type StatisticsCards = {
 
 export type StatisticsForecastDay = { date: string; count: number };
 
+/** A card in review state with its memory state, which the distributions bin and compute retrievability from. */
+export type StatisticsReviewCard = {
+  scheduledDays: number;
+  stability: number;
+  stabilityFast: number;
+  difficulty: number;
+  lastReviewedAt: Date | null;
+  /** The preset of the card's deck, one of `Statistics["algorithms"]`. */
+  algorithmId: string;
+};
+
+export type StatisticsAlgorithm = { id: string; weights: string };
+
 export type Statistics = {
   /** Today's learning day, named as `days` name theirs. */
   today: string;
@@ -58,6 +71,10 @@ export type Statistics = {
   forecast: StatisticsForecastDay[];
   /** The selected deck's preset retention, in percent; null for all decks. */
   desiredRetention: number | null;
+  /** Cards in review state now, ordered by id. */
+  reviewCards: StatisticsReviewCard[];
+  /** The presets `reviewCards` use, ordered by id. */
+  algorithms: StatisticsAlgorithm[];
 };
 
 type LearningDay = { date: string; from: number; to: number };

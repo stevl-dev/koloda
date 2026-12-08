@@ -1,5 +1,6 @@
 import { langAtom, queriesAtom, queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
+import { DEFAULT_FSRS_ALGORITHM } from "@koloda/srs";
 import type { GetStatisticsData, Statistics as StatisticsData, StatisticsDay } from "@koloda/srs";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
@@ -50,6 +51,8 @@ function statistics(overrides: Partial<StatisticsData> = {}): StatisticsData {
     cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 },
     forecast: [],
     desiredRetention: null,
+    reviewCards: [],
+    algorithms: [],
     ...overrides,
   };
 }
@@ -83,6 +86,7 @@ describe("Statistics", () => {
     renderStatistics(() => statistics());
 
     expect(await screen.findByText("statistics.activity.empty")).toBeTruthy();
+    expect(screen.getByText("statistics.distributions.empty")).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();
   });
 
@@ -166,6 +170,28 @@ describe("Statistics", () => {
     expect(figure("card.state.review")).toBe("9");
     expect(figure("statistics.collection.young")).toBe("4");
     expect(figure("statistics.collection.mature")).toBe("5");
+  });
+
+  it("draws the distributions of the cards in review with their averages", async () => {
+    const reviewCard = {
+      stability: 10,
+      stabilityFast: 3,
+      difficulty: 5.5,
+      lastReviewedAt: new Date(),
+      algorithmId: "a",
+    };
+    const reviewCards = [
+      { ...reviewCard, scheduledDays: 10 },
+      { ...reviewCard, scheduledDays: 20 },
+    ];
+    renderStatistics(() =>
+      statistics({ reviewCards, algorithms: [{ id: "a", weights: DEFAULT_FSRS_ALGORITHM.weights }] }),
+    );
+
+    const interval = await screen.findByRole("img", { name: "statistics.distributions.interval" });
+    expect(interval.dataset.total).toBe("2");
+    expect(figure("statistics.distributions.interval-average")).toBe("statistics.distributions.days 15.0");
+    expect(figure("statistics.distributions.difficulty-average")).toBe("50%");
   });
 
   it("sums the time spent and averages it per review", async () => {

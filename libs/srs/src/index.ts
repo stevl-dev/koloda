@@ -138,11 +138,15 @@ export type { StatisticsBucket, StatisticsPeriod, StatisticsSummary } from "./li
 export type {
   GetStatisticsData,
   Statistics,
+  StatisticsAlgorithm,
   StatisticsCards,
   StatisticsDay,
   StatisticsForecastDay,
   StatisticsReview,
+  StatisticsReviewCard,
 } from "./lib/statistics";
+export { DISTRIBUTION_DAY_BINS, DISTRIBUTION_PERCENT_BINS, getCardDistributions } from "./lib/statistics-distributions";
+export type { StatisticsBin, StatisticsDistribution, StatisticsDistributions } from "./lib/statistics-distributions";
 export {
   DEFAULT_TEMPLATE,
   DEFAULT_TEMPLATE_FIELD,

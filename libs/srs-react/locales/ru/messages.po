@@ -766,6 +766,50 @@ msgstr "Все колоды"
 msgid "statistics.deck.label"
 msgstr "Колода"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.days {count}"
+msgstr "{count} дн."
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.difficulty"
+msgstr "Сложность, %"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.difficulty-average"
+msgstr "Средняя сложность"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.empty"
+msgstr "Карточек на повторении пока нет."
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.interval"
+msgstr "Интервал, дни"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.interval-average"
+msgstr "Средний интервал"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.retrievability"
+msgstr "Вероятность вспомнить, %"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.retrievability-average"
+msgstr "Средняя вероятность вспомнить"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.stability"
+msgstr "Стабильность, дни"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.stability-average"
+msgstr "Средняя стабильность"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.title"
+msgstr "Распределения"
+
 #: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
 msgid "statistics.forecast.chart"
 msgstr "Карточки к повторению по дням"

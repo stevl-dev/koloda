@@ -51,9 +51,11 @@ import type {
   ResetCardProgressData as ZResetCardProgressData,
   Review as ZReview,
   Statistics as ZStatistics,
+  StatisticsAlgorithm as ZStatisticsAlgorithm,
   StatisticsCards as ZStatisticsCards,
   StatisticsDay as ZStatisticsDay,
   StatisticsForecastDay as ZStatisticsForecastDay,
+  StatisticsReviewCard as ZStatisticsReviewCard,
   SweepAttachmentsData as ZSweepAttachmentsData,
   Template as ZTemplate,
   TemplateField as ZTemplateField,
@@ -104,9 +106,11 @@ import type { ResetCardProgressData as GResetCardProgressData } from "../generat
 import type { Review as GReview } from "../generated/Review";
 import type { SettingsName as GSettingsName } from "../generated/SettingsName";
 import type { Statistics as GStatistics } from "../generated/Statistics";
+import type { StatisticsAlgorithm as GStatisticsAlgorithm } from "../generated/StatisticsAlgorithm";
 import type { StatisticsCards as GStatisticsCards } from "../generated/StatisticsCards";
 import type { StatisticsDay as GStatisticsDay } from "../generated/StatisticsDay";
 import type { StatisticsForecastDay as GStatisticsForecastDay } from "../generated/StatisticsForecastDay";
+import type { StatisticsReviewCard as GStatisticsReviewCard } from "../generated/StatisticsReviewCard";
 import type { SweepAttachmentsData as GSweepAttachmentsData } from "../generated/SweepAttachmentsData";
 import type { Template as GTemplate } from "../generated/Template";
 import type { TemplateField as GTemplateField } from "../generated/TemplateField";
@@ -254,6 +258,10 @@ assignable<Json<GStatisticsDay>, Json<ZStatisticsDay>>();
 assignable<Json<ZStatisticsDay>, Json<GStatisticsDay>>();
 assignable<Json<GStatisticsForecastDay>, Json<ZStatisticsForecastDay>>();
 assignable<Json<ZStatisticsForecastDay>, Json<GStatisticsForecastDay>>();
+assignable<Json<GStatisticsReviewCard>, Json<ZStatisticsReviewCard>>();
+assignable<Json<ZStatisticsReviewCard>, Json<GStatisticsReviewCard>>();
+assignable<Json<GStatisticsAlgorithm>, Json<ZStatisticsAlgorithm>>();
+assignable<Json<ZStatisticsAlgorithm>, Json<GStatisticsAlgorithm>>();
 assignable<Json<GSweepAttachmentsData>, Json<ZSweepAttachmentsData>>();
 assignable<Json<ZSweepAttachmentsData>, Json<GSweepAttachmentsData>>();
 assignable<Json<GTemplate>, Json<ZTemplate>>();

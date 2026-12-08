@@ -10,7 +10,7 @@ use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::domain::cards::CardState;
 use crate::domain::statistics::{
     forecast_by_learning_day, group_reviews_by_learning_day, learning_day_date, GetStatisticsData, Statistics,
-    StatisticsCards, StatisticsReview, FORECAST_DAYS, MATURE_INTERVAL_DAYS,
+    StatisticsAlgorithm, StatisticsCards, StatisticsReview, StatisticsReviewCard, FORECAST_DAYS, MATURE_INTERVAL_DAYS,
 };
 use crate::repo::reviews::get_learning_settings;
 use crate::repo::{algorithms, decks, fsrs_sql};
@@ -23,7 +23,7 @@ pub fn get_statistics(db: &Database, data: GetStatisticsData) -> Result<Statisti
         let deck_id = data.deck_id.as_deref();
         let now = Local::now();
 
-        let (reviews, cards, due_ats) = db.with_conn(|conn| {
+        let (reviews, cards, due_ats, review_cards) = db.with_conn(|conn| {
             let mut stmt = conn.prepare(
                 r#"
                 SELECT r.created_at, r.state, r.rating, r.time
@@ -93,7 +93,31 @@ pub fn get_statistics(db: &Database, data: GetStatisticsData) -> Result<Statisti
                 .query_map(params![deck_id, due_before], |row| row.get::<_, i64>(0))?
                 .collect::<Result<Vec<_>, _>>()?;
 
-            Ok((reviews, cards, due_ats))
+            let mut stmt = conn.prepare(&format!(
+                r#"
+                SELECT c.scheduled_days, c.stability, c.stability_fast, c.difficulty, c.last_reviewed_at, d.algorithm_id
+                FROM cards c
+                JOIN decks d ON d.id = c.deck_id
+                WHERE {review}
+                  AND (?1 IS NULL OR c.deck_id = ?1)
+                ORDER BY c.id
+                "#,
+                review = fsrs_sql::eq_review("c.state"),
+            ))?;
+            let review_cards = stmt
+                .query_map(params![deck_id], |row| {
+                    Ok(StatisticsReviewCard {
+                        scheduled_days: row.get(0)?,
+                        stability: row.get(1)?,
+                        stability_fast: row.get(2)?,
+                        difficulty: row.get(3)?,
+                        last_reviewed_at: row.get(4)?,
+                        algorithm_id: row.get(5)?,
+                    })
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+
+            Ok((reviews, cards, due_ats, review_cards))
         })?;
 
         let days = group_reviews_by_learning_day(&reviews, &Local, &learning_settings.day_starts_at)?;
@@ -106,6 +130,18 @@ pub fn get_statistics(db: &Database, data: GetStatisticsData) -> Result<Statisti
             },
             None => None,
         };
+        let mut algorithm_ids: Vec<&str> = review_cards.iter().map(|card| card.algorithm_id.as_str()).collect();
+        algorithm_ids.sort_unstable();
+        algorithm_ids.dedup();
+        let mut algorithms = Vec::with_capacity(algorithm_ids.len());
+        for id in algorithm_ids {
+            if let Some(algorithm) = algorithms::get_algorithm(db, id)? {
+                algorithms.push(StatisticsAlgorithm {
+                    id: algorithm.id,
+                    weights: algorithm.content.weights,
+                });
+            }
+        }
 
         Ok(Statistics {
             today,
@@ -113,6 +149,8 @@ pub fn get_statistics(db: &Database, data: GetStatisticsData) -> Result<Statisti
             cards,
             forecast,
             desired_retention,
+            review_cards,
+            algorithms,
         })
     })
 }

@@ -766,6 +766,50 @@ msgstr "All decks"
 msgid "statistics.deck.label"
 msgstr "Deck"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.days {count}"
+msgstr "{count} d"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.difficulty"
+msgstr "Difficulty, %"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.difficulty-average"
+msgstr "Average difficulty"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.empty"
+msgstr "No cards are in review yet."
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.interval"
+msgstr "Interval, days"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.interval-average"
+msgstr "Average interval"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.retrievability"
+msgstr "Retrievability, %"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.retrievability-average"
+msgstr "Average retrievability"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.stability"
+msgstr "Stability, days"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.stability-average"
+msgstr "Average stability"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-distributions.tsx
+msgid "statistics.distributions.title"
+msgstr "Distributions"
+
 #: ../../libs/srs-react/src/lib/statistics/statistics-forecast.tsx
 msgid "statistics.forecast.chart"
 msgstr "Cards due per day"

@@ -86,7 +86,7 @@ The shared repo cases in `crates/koloda/tests/repo-cases/statistics.json` run on
 Every item that changes the read extends them.
 Generated host types are refreshed with `bun run gen:host-types` whenever `Statistics` changes shape.
 
-- [ ] 1. Add card distributions to Statistics
+- [x] 1. Add card distributions to Statistics
   Goal: The Statistics page gains a Distributions section with four histograms over the cards in review state:
   interval (`cards.scheduled_days`, in days), stability (days), difficulty (1 to 10), and retrievability now (percent).
   Both reads (`crates/koloda/src/repo/statistics.rs`, `libs/db-sqlite/src/lib/statistics.ts`) return

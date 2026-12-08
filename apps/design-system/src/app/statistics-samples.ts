@@ -1,6 +1,13 @@
 import { DEFAULT_LEARNING_SETTINGS } from "@koloda/app";
 import { addDays, FORECAST_DAYS, learningDayDate, MATURE_INTERVAL_DAYS } from "@koloda/srs";
-import type { Statistics, StatisticsCards, StatisticsDay, StatisticsForecastDay } from "@koloda/srs";
+import type {
+  Statistics,
+  StatisticsCards,
+  StatisticsDay,
+  StatisticsForecastDay,
+  StatisticsReviewCard,
+} from "@koloda/srs";
+import { SAMPLE_ALGORITHM } from "./algorithm-samples";
 import { SAMPLE_DECK, SAMPLE_NEW_DECK } from "./deck-samples";
 
 // Sample statistics, simulated: each deck's cards are introduced and reviewed day by day,
@@ -165,6 +172,9 @@ function simulateDeck({ seed, cards: cardCount, startDaysAgo, newPerDay }: DeckP
 
   const collection: StatisticsCards = { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 };
   const forecast = Array.from({ length: FORECAST_DAYS }, () => 0);
+  // WHY: a generator of its own, so the memory states leave the reviews above as they were.
+  const memoryRandom = mulberry32(seed + 1);
+  const reviewCards: StatisticsReviewCard[] = [];
   for (const card of cards) {
     if (card.state === NEW) collection.new += 1;
     if (card.state === LEARNING) collection.learning += 1;
@@ -173,12 +183,21 @@ function simulateDeck({ seed, cards: cardCount, startDaysAgo, newPerDay }: DeckP
       collection.review += 1;
       if (card.interval >= MATURE_INTERVAL_DAYS) collection.mature += 1;
       else collection.young += 1;
+      const stability = card.interval * (0.8 + memoryRandom() * 0.5);
+      reviewCards.push({
+        scheduledDays: card.interval,
+        stability,
+        stabilityFast: stability * 0.3,
+        difficulty: 1 + memoryRandom() * 9,
+        lastReviewedAt: new Date(Date.parse(addDays(TODAY, card.lastReview - SPAN))),
+        algorithmId: SAMPLE_ALGORITHM.id,
+      });
     }
     const index = Math.max(0, card.due - SPAN);
     if (card.state !== NEW && index < FORECAST_DAYS) forecast[index] += 1;
   }
 
-  return { days, cards: collection, forecast };
+  return { days, cards: collection, forecast, reviewCards };
 }
 
 const DECK_SIMULATIONS = new Map(Object.entries(DECK_PLANS).map(([deckId, plan]) => [deckId, simulateDeck(plan)]));
@@ -191,8 +210,10 @@ function sumDecks() {
   const byDate = new Map<string, StatisticsDay>();
   const cards: StatisticsCards = { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 };
   const forecast = Array.from({ length: FORECAST_DAYS }, () => 0);
+  const reviewCards: StatisticsReviewCard[] = [];
 
   for (const simulation of DECK_SIMULATIONS.values()) {
+    reviewCards.push(...simulation.reviewCards);
     for (const day of simulation.days) {
       const sum = byDate.get(day.date);
       if (!sum) {
@@ -210,8 +231,10 @@ function sumDecks() {
   }
 
   const days = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
-  return { days, cards, forecast };
+  return { days, cards, forecast, reviewCards };
 }
+
+const SAMPLE_ALGORITHMS = [{ id: SAMPLE_ALGORITHM.id, weights: SAMPLE_ALGORITHM.content.weights }];
 
 const ALL_DECKS = sumDecks();
 
@@ -224,6 +247,8 @@ export function sampleStatistics(deckId?: string): Statistics {
       cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 },
       forecast: [],
       desiredRetention: DESIRED_RETENTION,
+      reviewCards: [],
+      algorithms: [],
     };
   }
 
@@ -233,5 +258,7 @@ export function sampleStatistics(deckId?: string): Statistics {
     cards: simulation.cards,
     forecast: toForecastDays(simulation.forecast),
     desiredRetention: deckId ? DESIRED_RETENTION : null,
+    reviewCards: simulation.reviewCards,
+    algorithms: simulation.reviewCards.length === 0 ? [] : SAMPLE_ALGORITHMS,
   };
 }

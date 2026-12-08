@@ -1603,13 +1603,13 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
   {
     "id": "statistics",
     "title": "Statistics",
-    "summary": "Covers the Statistics page: its filters, how reviews are counted into learning days, and its sections: activity, retention, forecast, collection, and time.",
+    "summary": "Covers the Statistics page: its filters, how reviews are counted into learning days, and its sections: activity, retention, forecast, collection, distributions, and time.",
     "intro": "# Statistics\n\n",
     "sections": [
       {
         "heading": "Scope",
         "depth": 2,
-        "markdown": "## Scope\n\nCovers the Statistics page: its filters, how reviews are counted into learning days, and its sections:\nactivity, retention, forecast, collection, and time.\nDoes not cover today's progress on the Dashboard; that is LESSONS.md (§Today's Progress).\nDoes not define the learning day itself; that is LEARNING-SETTINGS.md (§Learning Day).\nDoes not cover what happens to a card's reviews when it is reset or deleted; that is CARDS.md (§Review History).\n\n"
+        "markdown": "## Scope\n\nCovers the Statistics page: its filters, how reviews are counted into learning days, and its sections:\nactivity, retention, forecast, collection, distributions, and time.\nDoes not cover today's progress on the Dashboard; that is LESSONS.md (§Today's Progress).\nDoes not define the learning day itself; that is LEARNING-SETTINGS.md (§Learning Day).\nDoes not cover what happens to a card's reviews when it is reset or deleted; that is CARDS.md (§Review History).\n\n"
       },
       {
         "heading": "What it is",
@@ -1619,7 +1619,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Core model",
         "depth": 2,
-        "markdown": "## Core model\n\n- **Review** — one grade given to a card in a lesson, with the card's state before the grade and the time spent\n- **Learning day** — the day a review counts toward; see LEARNING-SETTINGS.md (§Learning Day)\n- **Deck filter** — all decks, or one deck\n- **Period** — how far back the period-bound figures reach: a month, 3 months, a year, or all time\n- **Activity** — reviews per learning day, the last year of reviews as a calendar, and streaks\n- **Streak** — consecutive learning days with at least one review\n- **True retention** — the share of reviews of cards in review state that were not graded Again\n- **Desired retention** — the retention the deck's preset aims for; see ALGORITHMS.md\n- **Young and mature** — a card in review is mature once it is scheduled 21 days or more apart, young before that\n\n"
+        "markdown": "## Core model\n\n- **Review** — one grade given to a card in a lesson, with the card's state before the grade and the time spent\n- **Learning day** — the day a review counts toward; see LEARNING-SETTINGS.md (§Learning Day)\n- **Deck filter** — all decks, or one deck\n- **Period** — how far back the period-bound figures reach: a month, 3 months, a year, or all time\n- **Activity** — reviews per learning day, the last year of reviews as a calendar, and streaks\n- **Streak** — consecutive learning days with at least one review\n- **True retention** — the share of reviews of cards in review state that were not graded Again\n- **Desired retention** — the retention the deck's preset aims for; see ALGORITHMS.md\n- **Young and mature** — a card in review is mature once it is scheduled 21 days or more apart, young before that\n- **Stability** — how many days the card's memory lasts, as the deck's preset models it; see ALGORITHMS.md\n- **Difficulty** — how hard the card is to remember, from 1 to 10, as the preset models it\n- **Retrievability** — the chance the user recalls the card now, from its memory and the time since its last review\n\n"
       },
       {
         "heading": "Relationships",
@@ -1650,6 +1650,11 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
         "heading": "Collection",
         "depth": 2,
         "markdown": "## Collection\n\nThe collection section counts the cards by their state now: new, learning, relearning, and review.\nIt splits the cards in review into young and mature.\nIt does not follow the period.\n\n"
+      },
+      {
+        "heading": "Distributions",
+        "depth": 2,
+        "markdown": "## Distributions\n\nThe distributions section shows how the cards in review state spread over four measures:\n\n- Interval — the days between the card's last review and the next.\n- Stability, in days.\n- Difficulty, as a percentage: 1 reads as 0% and 10 as 100%.\n- Retrievability, as a percentage.\n\nEach has a bar per range of values and the average over the cards.\nIntervals and stability use ranges that widen with the days, from under a day to two years and more.\nDifficulty and retrievability use ten ranges of ten percent each.\n\nRetrievability is each card's own at the moment the figures are read.\nIt uses the preset of the card's deck, also when All decks is chosen, so cards of decks with different presets\nshow side by side.\nA card in review with no recorded last review has no retrievability.\n\nThe section does not follow the period: it describes the cards now.\nWhen the deck has no cards in review, the section says so instead of showing charts.\n\n"
       },
       {
         "heading": "Time",

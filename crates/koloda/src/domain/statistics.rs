@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::app::error::{error_codes, AppError};
 use crate::domain::cards::CardState;
 use crate::domain::learning_day::learning_day_range_at;
+use crate::domain::time::{deserialize_optional_timestamp, serialize_optional_timestamp};
 
 /// Rating integers stored on reviews (ts-fsrs `Rating`, without `Manual`).
 const RATING_AGAIN: i32 = 1;
@@ -79,6 +80,34 @@ pub struct StatisticsForecastDay {
     pub count: i64,
 }
 
+/// A card in review state with its memory state, which the distributions bin and compute retrievability from.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct StatisticsReviewCard {
+    pub scheduled_days: f64,
+    pub stability: f64,
+    pub stability_fast: f64,
+    pub difficulty: f64,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_optional_timestamp",
+        serialize_with = "serialize_optional_timestamp"
+    )]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
+    pub last_reviewed_at: Option<i64>,
+    /// The preset of the card's deck, one of `Statistics::algorithms`.
+    pub algorithm_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct StatisticsAlgorithm {
+    pub id: String,
+    pub weights: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -92,6 +121,10 @@ pub struct Statistics {
     pub forecast: Vec<StatisticsForecastDay>,
     /// The selected deck's preset retention, in percent; none for all decks.
     pub desired_retention: Option<f64>,
+    /// Cards in review state now, ordered by id.
+    pub review_cards: Vec<StatisticsReviewCard>,
+    /// The presets `review_cards` use, ordered by id.
+    pub algorithms: Vec<StatisticsAlgorithm>,
 }
 
 struct LearningDay {

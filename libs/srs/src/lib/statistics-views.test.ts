@@ -174,6 +174,8 @@ describe("summarizeStatistics", () => {
         { date: "2024-04-07", count: 4 },
       ],
       desiredRetention: 90,
+      reviewCards: [],
+      algorithms: [],
     };
 
     const summary = summarizeStatistics(statistics, "month");

@@ -3,7 +3,7 @@
 ## Scope
 
 Covers the Statistics page: its filters, how reviews are counted into learning days, and its sections:
-activity, retention, forecast, collection, and time.
+activity, retention, forecast, collection, distributions, and time.
 Does not cover today's progress on the Dashboard; that is LESSONS.md (§Today's Progress).
 Does not define the learning day itself; that is LEARNING-SETTINGS.md (§Learning Day).
 Does not cover what happens to a card's reviews when it is reset or deleted; that is CARDS.md (§Review History).
@@ -28,6 +28,9 @@ It shows the figures for all decks or for one deck, over a chosen period.
 - **True retention** — the share of reviews of cards in review state that were not graded Again
 - **Desired retention** — the retention the deck's preset aims for; see ALGORITHMS.md
 - **Young and mature** — a card in review is mature once it is scheduled 21 days or more apart, young before that
+- **Stability** — how many days the card's memory lasts, as the deck's preset models it; see ALGORITHMS.md
+- **Difficulty** — how hard the card is to remember, from 1 to 10, as the preset models it
+- **Retrievability** — the chance the user recalls the card now, from its memory and the time since its last review
 
 ### Relationships
 
@@ -102,6 +105,27 @@ When no card comes due in the 30 days, the section says so instead of showing a 
 The collection section counts the cards by their state now: new, learning, relearning, and review.
 It splits the cards in review into young and mature.
 It does not follow the period.
+
+## Distributions
+
+The distributions section shows how the cards in review state spread over four measures:
+
+- Interval — the days between the card's last review and the next.
+- Stability, in days.
+- Difficulty, as a percentage: 1 reads as 0% and 10 as 100%.
+- Retrievability, as a percentage.
+
+Each has a bar per range of values and the average over the cards.
+Intervals and stability use ranges that widen with the days, from under a day to two years and more.
+Difficulty and retrievability use ten ranges of ten percent each.
+
+Retrievability is each card's own at the moment the figures are read.
+It uses the preset of the card's deck, also when All decks is chosen, so cards of decks with different presets
+show side by side.
+A card in review with no recorded last review has no retrievability.
+
+The section does not follow the period: it describes the cards now.
+When the deck has no cards in review, the section says so instead of showing charts.
 
 ## Time
 
