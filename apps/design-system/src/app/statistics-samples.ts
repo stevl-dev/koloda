@@ -278,6 +278,7 @@ export function sampleStatistics(deckId?: string): Statistics {
       today: TODAY,
       days: [],
       hours: [],
+      added: [],
       cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 },
       forecast: [],
       desiredRetention: DESIRED_RETENTION,
@@ -291,6 +292,9 @@ export function sampleStatistics(deckId?: string): Statistics {
     today: TODAY,
     days: simulation.days,
     hours: toHours(simulation.days),
+    added: simulation.days
+      .filter(({ new: introduced }) => introduced > 0)
+      .map(({ date, new: count }) => ({ date, count })),
     cards: simulation.cards,
     forecast: toForecastDays(simulation.forecast),
     desiredRetention: deckId ? DESIRED_RETENTION : null,

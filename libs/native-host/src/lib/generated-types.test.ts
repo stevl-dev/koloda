@@ -51,6 +51,7 @@ import type {
   ResetCardProgressData as ZResetCardProgressData,
   Review as ZReview,
   Statistics as ZStatistics,
+  StatisticsAddedDay as ZStatisticsAddedDay,
   StatisticsAlgorithm as ZStatisticsAlgorithm,
   StatisticsCards as ZStatisticsCards,
   StatisticsDay as ZStatisticsDay,
@@ -107,6 +108,7 @@ import type { ResetCardProgressData as GResetCardProgressData } from "../generat
 import type { Review as GReview } from "../generated/Review";
 import type { SettingsName as GSettingsName } from "../generated/SettingsName";
 import type { Statistics as GStatistics } from "../generated/Statistics";
+import type { StatisticsAddedDay as GStatisticsAddedDay } from "../generated/StatisticsAddedDay";
 import type { StatisticsAlgorithm as GStatisticsAlgorithm } from "../generated/StatisticsAlgorithm";
 import type { StatisticsCards as GStatisticsCards } from "../generated/StatisticsCards";
 import type { StatisticsDay as GStatisticsDay } from "../generated/StatisticsDay";
@@ -260,6 +262,8 @@ assignable<Json<GStatisticsDay>, Json<ZStatisticsDay>>();
 assignable<Json<ZStatisticsDay>, Json<GStatisticsDay>>();
 assignable<Json<GStatisticsForecastDay>, Json<ZStatisticsForecastDay>>();
 assignable<Json<ZStatisticsForecastDay>, Json<GStatisticsForecastDay>>();
+assignable<Json<GStatisticsAddedDay>, Json<ZStatisticsAddedDay>>();
+assignable<Json<ZStatisticsAddedDay>, Json<GStatisticsAddedDay>>();
 assignable<Json<GStatisticsHour>, Json<ZStatisticsHour>>();
 assignable<Json<ZStatisticsHour>, Json<GStatisticsHour>>();
 assignable<Json<GStatisticsReviewCard>, Json<ZStatisticsReviewCard>>();

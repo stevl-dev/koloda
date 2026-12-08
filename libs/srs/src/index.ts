@@ -115,6 +115,7 @@ export {
   countOverdue,
   FORECAST_DAYS,
   forecastByLearningDay,
+  groupAddedByLearningDay,
   groupReviewsByHour,
   groupReviewsByLearningDay,
   learningDayDate,
@@ -125,6 +126,7 @@ export {
   emptyStatisticsDay,
   fillDays,
   FORECAST_SPANS,
+  getAddedBuckets,
   getForecastBuckets,
   getGrades,
   getGradesByState,
@@ -150,6 +152,7 @@ export type {
 export type {
   GetStatisticsData,
   Statistics,
+  StatisticsAddedDay,
   StatisticsAlgorithm,
   StatisticsCards,
   StatisticsDay,

@@ -1668,13 +1668,13 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
   {
     "id": "statistics",
     "title": "Statistics",
-    "summary": "Covers the Statistics page: its filters, how reviews are counted into learning days, and its sections: activity, retention, hours, forecast, collection, distributions, and time.",
+    "summary": "Covers the Statistics page: its filters, how reviews are counted into learning days, and its sections: activity, retention, hours, forecast, collection, distributions, time, and cards added.",
     "intro": "# Statistics\n\n",
     "sections": [
       {
         "heading": "Scope",
         "depth": 2,
-        "markdown": "## Scope\n\nCovers the Statistics page: its filters, how reviews are counted into learning days, and its sections:\nactivity, retention, hours, forecast, collection, distributions, and time.\nDoes not cover today's progress on the Dashboard; that is LESSONS.md (§Today's Progress).\nDoes not define the learning day itself; that is LEARNING-SETTINGS.md (§Learning Day).\nDoes not cover what happens to a card's reviews when it is reset or deleted; that is CARDS.md (§Review History).\n\n"
+        "markdown": "## Scope\n\nCovers the Statistics page: its filters, how reviews are counted into learning days, and its sections:\nactivity, retention, hours, forecast, collection, distributions, time, and cards added.\nDoes not cover today's progress on the Dashboard; that is LESSONS.md (§Today's Progress).\nDoes not define the learning day itself; that is LEARNING-SETTINGS.md (§Learning Day).\nDoes not cover what happens to a card's reviews when it is reset or deleted; that is CARDS.md (§Review History).\n\n"
       },
       {
         "heading": "What it is",
@@ -1730,6 +1730,11 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
         "heading": "Time",
         "depth": 2,
         "markdown": "## Time\n\nThe time section shows the time spent on reviews in the period:\n\n- The total, in minutes.\n- The average per review, in seconds; a dash when the period has no reviews.\n- Minutes per learning day, summed into weeks or months as the activity bars are.\n\nThe time of one review is capped at an hour when it is recorded, so a card left open counts at most that.\n\n"
+      },
+      {
+        "heading": "Cards Added",
+        "depth": 2,
+        "markdown": "## Cards Added\n\nThe cards added section shows how many cards were added on each learning day of the period, and their total.\nThe bars sum weeks or months as the activity bars do.\nA card counts toward the learning day it was added in, whatever its state now.\nA deleted card no longer counts; resetting a card's progress does not change when it was added.\n\nFor all time the section starts at the first learning day with a review or a card added, whichever came first.\nWhen no card was added in the period, the section says so instead of showing a chart.\n\n"
       },
       {
         "heading": "Mobile App",

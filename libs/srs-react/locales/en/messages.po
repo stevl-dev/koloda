@@ -746,6 +746,22 @@ msgstr "Reviews per day"
 msgid "statistics.activity.title"
 msgstr "Activity"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-added.tsx
+msgid "statistics.added.chart"
+msgstr "Cards added per day"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-added.tsx
+msgid "statistics.added.empty"
+msgstr "No cards were added in this period."
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-added.tsx
+msgid "statistics.added.title"
+msgstr "Cards added"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-added.tsx
+msgid "statistics.added.total"
+msgstr "Added in the period"
+
 #: ../../libs/srs-react/src/lib/statistics/statistics-collection.tsx
 msgid "statistics.collection.mature"
 msgstr "Mature"

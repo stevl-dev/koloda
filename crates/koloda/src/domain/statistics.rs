@@ -102,6 +102,15 @@ pub struct StatisticsHour {
     pub review_again: i64,
 }
 
+/// The cards created on one learning day that still exist.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct StatisticsAddedDay {
+    pub date: String,
+    pub count: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -148,6 +157,8 @@ pub struct Statistics {
     pub days: Vec<StatisticsDay>,
     /// Hours with at least one review, oldest first, over all time.
     pub hours: Vec<StatisticsHour>,
+    /// Learning days with at least one card created, oldest first, over all time.
+    pub added: Vec<StatisticsAddedDay>,
     pub cards: StatisticsCards,
     /// Learning days with cards coming due, from today over `FORECAST_DAYS` days; overdue cards count toward today.
     pub forecast: Vec<StatisticsForecastDay>,
@@ -283,6 +294,33 @@ pub fn group_reviews_by_hour<Tz: TimeZone>(
     }
 
     Ok(hours)
+}
+
+/// Counts created cards per learning day. `created_ats` must be in ascending order.
+pub fn group_added_by_learning_day<Tz: TimeZone>(
+    created_ats: &[i64],
+    tz: &Tz,
+    day_starts_at: &str,
+) -> Result<Vec<StatisticsAddedDay>, AppError> {
+    let mut added: Vec<StatisticsAddedDay> = Vec::new();
+    let mut current: Option<LearningDay> = None;
+
+    for &created_at in created_ats {
+        let is_in_current = current
+            .as_ref()
+            .is_some_and(|day| created_at >= day.from && created_at < day.to);
+        if !is_in_current {
+            let day = learning_day_at(created_at, tz, day_starts_at)?;
+            added.push(StatisticsAddedDay {
+                date: day.date.clone(),
+                count: 0,
+            });
+            current = Some(day);
+        }
+        added.last_mut().expect("a day was pushed for this card").count += 1;
+    }
+
+    Ok(added)
 }
 
 fn state_grade_count(day: &mut StatisticsDay, state: i32, rating: i32) -> Option<&mut i64> {

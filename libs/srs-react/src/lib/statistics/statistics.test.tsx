@@ -49,6 +49,7 @@ function statistics(overrides: Partial<StatisticsData> = {}): StatisticsData {
     today: TODAY,
     days: [],
     hours: [],
+    added: [],
     cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 },
     forecast: [],
     desiredRetention: null,
@@ -238,6 +239,19 @@ describe("Statistics", () => {
     renderStatistics(() => statistics());
 
     expect(await screen.findByText("statistics.hours.empty")).toBeTruthy();
+    expect(screen.getByText("statistics.added.empty")).toBeTruthy();
+  });
+
+  it("counts the cards added in the period", async () => {
+    const added = [
+      { date: "2024-01-05", count: 40 },
+      { date: "2024-03-20", count: 3 },
+      { date: TODAY, count: 2 },
+    ];
+    renderStatistics(() => statistics({ added }));
+
+    expect((await screen.findByRole("img", { name: "statistics.added.chart" })).dataset.total).toBe("5");
+    expect(figure("statistics.added.total")).toBe("5");
   });
 
   it("sums the time spent and averages it per review", async () => {

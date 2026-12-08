@@ -3,6 +3,7 @@ import {
   countOverdue,
   FORECAST_DAYS,
   forecastByLearningDay,
+  groupAddedByLearningDay,
   groupReviewsByHour,
   groupReviewsByLearningDay,
   learningDayDate,
@@ -64,6 +65,14 @@ export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Prom
     );
     const dueAts = dueRows.map((row) => Number(row.dueAt));
 
+    const createdRows = await db.all(
+      `SELECT created_at AS createdAt
+       FROM cards
+       WHERE (?1 IS NULL OR deck_id = ?1)
+       ORDER BY created_at`,
+      [deck],
+    );
+
     const reviewCardRows = await db.all(
       `SELECT c.scheduled_days AS scheduledDays, c.stability AS stability, c.stability_fast AS stabilityFast,
               c.difficulty AS difficulty, c.last_reviewed_at AS lastReviewedAt, d.algorithm_id AS algorithmId
@@ -102,6 +111,10 @@ export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Prom
       today: learningDayDate(now, dayStartsAt),
       days: groupReviewsByLearningDay(statisticsReviews, dayStartsAt),
       hours: groupReviewsByHour(statisticsReviews, dayStartsAt),
+      added: groupAddedByLearningDay(
+        createdRows.map((row) => Number(row.createdAt)),
+        dayStartsAt,
+      ),
       cards: {
         new: Number(cards?.new ?? 0),
         learning: Number(cards?.learning ?? 0),

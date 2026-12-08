@@ -8,6 +8,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useState } from "react";
 import { StatisticsActivity } from "./statistics-activity";
+import { StatisticsAdded } from "./statistics-added";
 import { StatisticsCollection } from "./statistics-collection";
 import { StatisticsDistributions } from "./statistics-distributions";
 import { StatisticsForecast } from "./statistics-forecast";
@@ -87,6 +88,7 @@ export function Statistics() {
                 <StatisticsCollection statistics={statistics} />
                 <StatisticsDistributions statistics={statistics} />
                 <StatisticsTime statistics={statistics} period={period} />
+                <StatisticsAdded statistics={statistics} period={period} />
               </div>
             )}
           </QueryState>

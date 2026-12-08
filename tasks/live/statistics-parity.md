@@ -146,7 +146,7 @@ Generated host types are refreshed with `bun run gen:host-types` whenever `Stati
   Commit: Add the hourly breakdown to Statistics
   Depends on: none
 
-- [ ] 5. Add cards added per day to Statistics
+- [x] 5. Add cards added per day to Statistics
   Goal: A new section shows the cards added per learning day over the period, from `cards.created_at`,
   summed into weeks or months as the activity bars are, with the total for the period.
   Both reads return `added`: learning days with at least one card created, deck filter applied, grouped by the

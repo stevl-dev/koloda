@@ -11,6 +11,7 @@
           "returns": {
             "days": [],
             "hours": [],
+            "added": [],
             "cards": { "new": 0, "learning": 0, "relearning": 0, "review": 0, "young": 0, "mature": 0 },
             "forecast": [],
             "desiredRetention": null,
@@ -89,6 +90,27 @@
         "expect": { "returns": { "days": [{ "review": 1 }, { "review": 1 }] } }
       },
       {
+        "name": "counts the cards added per learning day, new cards included",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "deck", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "card", "deckId": "@deck", "templateId": "@template", "createdAt": 1700000000000 },
+          {
+            "add": "card",
+            "deckId": "@deck",
+            "templateId": "@template",
+            "state": 2,
+            "scheduledDays": 5,
+            "createdAt": 1700000060000
+          },
+          { "add": "card", "deckId": "@deck", "templateId": "@template", "createdAt": 1700172800000 }
+        ],
+        "input": {},
+        "expect": { "returns": { "added": [{ "count": 2 }, { "count": 1 }] } }
+      },
+      {
         "name": "reads one deck's reviews and cards",
         "seed": [
           { "add": "settings" },
@@ -104,7 +126,9 @@
           { "add": "review", "cardId": "@two" }
         ],
         "input": { "deckId": "@first" },
-        "expect": { "returns": { "days": [{ "review": 1 }], "cards": { "new": 0, "review": 1 } } }
+        "expect": {
+          "returns": { "days": [{ "review": 1 }], "cards": { "new": 0, "review": 1 }, "added": [{ "count": 1 }] }
+        }
       },
       {
         "name": "counts cards by state and splits review cards at 21 days",

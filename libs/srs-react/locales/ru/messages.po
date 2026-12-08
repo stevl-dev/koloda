@@ -746,6 +746,22 @@ msgstr "Повторения по дням"
 msgid "statistics.activity.title"
 msgstr "Активность"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics-added.tsx
+msgid "statistics.added.chart"
+msgstr "Добавлено карточек по дням"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-added.tsx
+msgid "statistics.added.empty"
+msgstr "За этот период карточки не добавлялись."
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-added.tsx
+msgid "statistics.added.title"
+msgstr "Добавленные карточки"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-added.tsx
+msgid "statistics.added.total"
+msgstr "Добавлено за период"
+
 #: ../../libs/srs-react/src/lib/statistics/statistics-collection.tsx
 msgid "statistics.collection.mature"
 msgstr "Зрелые"

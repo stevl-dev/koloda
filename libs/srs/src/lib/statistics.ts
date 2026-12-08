@@ -73,6 +73,9 @@ export type StatisticsHour = {
   reviewAgain: number;
 };
 
+/** The cards created on one learning day that still exist. */
+export type StatisticsAddedDay = { date: string; count: number };
+
 export type StatisticsForecastDay = { date: string; count: number };
 
 /** A card in review state with its memory state, which the distributions bin and compute retrievability from. */
@@ -95,6 +98,8 @@ export type Statistics = {
   days: StatisticsDay[];
   /** Hours with at least one review, oldest first, over all time. */
   hours: StatisticsHour[];
+  /** Learning days with at least one card created, oldest first, over all time. */
+  added: StatisticsAddedDay[];
   cards: StatisticsCards;
   /** Learning days with cards coming due, from today over `FORECAST_DAYS` days; overdue cards count toward today. */
   forecast: StatisticsForecastDay[];
@@ -201,6 +206,22 @@ export function groupReviewsByHour(reviews: readonly StatisticsReview[], dayStar
   }
 
   return hours;
+}
+
+/** Counts created cards per learning day. `createdAts` must be in ascending order. */
+export function groupAddedByLearningDay(createdAts: readonly number[], dayStartsAt: string) {
+  const added: StatisticsAddedDay[] = [];
+  let current: LearningDay | undefined;
+
+  for (const createdAt of createdAts) {
+    if (!current || createdAt < current.from || createdAt >= current.to) {
+      current = learningDayAt(createdAt, dayStartsAt);
+      added.push({ date: current.date, count: 0 });
+    }
+    added[added.length - 1].count += 1;
+  }
+
+  return added;
 }
 
 /** Counts due cards per learning day for `FORECAST_DAYS` days from `now`. Overdue cards count toward today. */

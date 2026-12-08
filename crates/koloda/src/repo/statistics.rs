@@ -9,9 +9,9 @@ use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::domain::cards::CardState;
 use crate::domain::statistics::{
-    count_overdue, forecast_by_learning_day, group_reviews_by_hour, group_reviews_by_learning_day, learning_day_date,
-    GetStatisticsData, Statistics, StatisticsAlgorithm, StatisticsCards, StatisticsReview, StatisticsReviewCard,
-    FORECAST_DAYS, MATURE_INTERVAL_DAYS,
+    count_overdue, forecast_by_learning_day, group_added_by_learning_day, group_reviews_by_hour,
+    group_reviews_by_learning_day, learning_day_date, GetStatisticsData, Statistics, StatisticsAlgorithm,
+    StatisticsCards, StatisticsReview, StatisticsReviewCard, FORECAST_DAYS, MATURE_INTERVAL_DAYS,
 };
 use crate::repo::reviews::get_learning_settings;
 use crate::repo::{algorithms, decks, fsrs_sql};
@@ -24,7 +24,7 @@ pub fn get_statistics(db: &Database, data: GetStatisticsData) -> Result<Statisti
         let deck_id = data.deck_id.as_deref();
         let now = Local::now();
 
-        let (reviews, cards, due_ats, review_cards) = db.with_conn(|conn| {
+        let (reviews, cards, due_ats, review_cards, created_ats) = db.with_conn(|conn| {
             let mut stmt = conn.prepare(
                 r#"
                 SELECT r.created_at, r.state, r.rating, r.time
@@ -118,11 +118,24 @@ pub fn get_statistics(db: &Database, data: GetStatisticsData) -> Result<Statisti
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
 
-            Ok((reviews, cards, due_ats, review_cards))
+            let mut stmt = conn.prepare(
+                r#"
+                SELECT created_at
+                FROM cards
+                WHERE (?1 IS NULL OR deck_id = ?1)
+                ORDER BY created_at
+                "#,
+            )?;
+            let created_ats = stmt
+                .query_map(params![deck_id], |row| row.get::<_, i64>(0))?
+                .collect::<Result<Vec<_>, _>>()?;
+
+            Ok((reviews, cards, due_ats, review_cards, created_ats))
         })?;
 
         let days = group_reviews_by_learning_day(&reviews, &Local, &learning_settings.day_starts_at)?;
         let hours = group_reviews_by_hour(&reviews, &Local, &learning_settings.day_starts_at)?;
+        let added = group_added_by_learning_day(&created_ats, &Local, &learning_settings.day_starts_at)?;
         let today = learning_day_date(&now, &learning_settings.day_starts_at)?;
         let overdue = count_overdue(&due_ats, &now, &learning_settings.day_starts_at)?;
         let forecast = forecast_by_learning_day(&due_ats, now, &learning_settings.day_starts_at)?;
@@ -150,6 +163,7 @@ pub fn get_statistics(db: &Database, data: GetStatisticsData) -> Result<Statisti
             today,
             days,
             hours,
+            added,
             cards,
             forecast,
             desired_retention,

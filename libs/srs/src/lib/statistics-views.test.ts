@@ -4,6 +4,7 @@ import {
   addDays,
   emptyStatisticsDay,
   fillDays,
+  getAddedBuckets,
   getForecastBuckets,
   getGrades,
   getGradesByState,
@@ -92,6 +93,31 @@ describe("rollUpDays", () => {
 
   it("keeps days as they are", () => {
     expect(rollUpDays([day("2024-01-01")], "day")).toEqual([day("2024-01-01")]);
+  });
+});
+
+describe("getAddedBuckets", () => {
+  const added = [
+    { date: "2023-12-20", count: 9 },
+    { date: "2024-01-02", count: 2 },
+    { date: "2024-01-31", count: 3 },
+  ];
+
+  it("covers the period's days ending today", () => {
+    const buckets = getAddedBuckets(added, [], "month", "2024-01-31");
+
+    expect(buckets).toHaveLength(30);
+    expect(buckets[0]).toEqual({ date: "2024-01-02", count: 2 });
+    expect(buckets.at(-1)).toEqual({ date: "2024-01-31", count: 3 });
+  });
+
+  it("starts all time at the first card added when it came before the first review", () => {
+    const buckets = getAddedBuckets(added, [day("2024-01-05")], "all", "2024-01-31");
+
+    expect(buckets.map(({ date, count }) => [date, count])).toEqual([
+      ["2023-12-01", 9],
+      ["2024-01-01", 5],
+    ]);
   });
 });
 
@@ -243,6 +269,7 @@ describe("summarizeStatistics", () => {
       today: "2024-03-31",
       days,
       hours: [],
+      added: [],
       cards: { new: 1, learning: 0, relearning: 0, review: 3, young: 2, mature: 1 },
       forecast: [
         { date: "2024-03-31", count: 2 },

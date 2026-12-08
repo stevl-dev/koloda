@@ -1,8 +1,9 @@
 use chrono::{DateTime, TimeZone};
 use chrono_tz::{America::New_York, Tz};
 use koloda::domain::statistics::{
-    count_overdue, forecast_by_learning_day, group_reviews_by_hour, group_reviews_by_learning_day,
-    StatisticsForecastDay, StatisticsHour, StatisticsReview, FORECAST_DAYS,
+    count_overdue, forecast_by_learning_day, group_added_by_learning_day, group_reviews_by_hour,
+    group_reviews_by_learning_day, StatisticsAddedDay, StatisticsForecastDay, StatisticsHour, StatisticsReview,
+    FORECAST_DAYS,
 };
 
 const HOUR_MS: i64 = 60 * 60 * 1000;
@@ -135,6 +136,31 @@ fn a_repeated_hour_at_the_daylight_saving_change_counts_as_one() {
     let hours = group_reviews_by_hour(&reviews, &New_York, "04:00").expect("grouping should succeed");
 
     assert_eq!(hours, [hour("2024-11-02", 1, 2, 2, 1)]);
+}
+
+#[test]
+fn cards_added_count_toward_the_learning_day_they_were_created_in() {
+    let created_ats = [
+        ny(2024, 1, 2, 12, 0).timestamp_millis(),
+        ny(2024, 1, 3, 3, 59).timestamp_millis(),
+        ny(2024, 1, 3, 4, 0).timestamp_millis(),
+    ];
+
+    let added = group_added_by_learning_day(&created_ats, &New_York, "04:00").expect("grouping should succeed");
+
+    assert_eq!(
+        added,
+        [
+            StatisticsAddedDay {
+                date: "2024-01-02".into(),
+                count: 2
+            },
+            StatisticsAddedDay {
+                date: "2024-01-03".into(),
+                count: 1
+            },
+        ]
+    );
 }
 
 #[test]

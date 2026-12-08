@@ -3,7 +3,7 @@
 ## Scope
 
 Covers the Statistics page: its filters, how reviews are counted into learning days, and its sections:
-activity, retention, hours, forecast, collection, distributions, and time.
+activity, retention, hours, forecast, collection, distributions, time, and cards added.
 Does not cover today's progress on the Dashboard; that is LESSONS.md (§Today's Progress).
 Does not define the learning day itself; that is LEARNING-SETTINGS.md (§Learning Day).
 Does not cover what happens to a card's reviews when it is reset or deleted; that is CARDS.md (§Review History).
@@ -162,6 +162,16 @@ The time section shows the time spent on reviews in the period:
 - Minutes per learning day, summed into weeks or months as the activity bars are.
 
 The time of one review is capped at an hour when it is recorded, so a card left open counts at most that.
+
+## Cards Added
+
+The cards added section shows how many cards were added on each learning day of the period, and their total.
+The bars sum weeks or months as the activity bars do.
+A card counts toward the learning day it was added in, whatever its state now.
+A deleted card no longer counts; resetting a card's progress does not change when it was added.
+
+For all time the section starts at the first learning day with a review or a card added, whichever came first.
+When no card was added in the period, the section says so instead of showing a chart.
 
 ## Mobile App
 

@@ -1,4 +1,10 @@
-import type { Statistics, StatisticsDay, StatisticsForecastDay, StatisticsHour } from "./statistics";
+import type {
+  Statistics,
+  StatisticsAddedDay,
+  StatisticsDay,
+  StatisticsForecastDay,
+  StatisticsHour,
+} from "./statistics";
 
 // What each Statistics section draws, derived from the host's per-day aggregates. TS only: no host computes these.
 // Dates are learning-day names (`YYYY-MM-DD`), not instants, so arithmetic on them runs in UTC.
@@ -130,18 +136,41 @@ export function getForecastBuckets(
   today: string,
   span: StatisticsForecastSpan,
 ) {
-  const counts = new Map(forecast.map(({ date, count }) => [date, count]));
-  const bucket = PERIOD_BUCKETS[span];
-  const buckets: StatisticsForecastDay[] = [];
-  for (let index = 0; index < PERIOD_DAYS[span]; index++) {
-    const date = addDays(today, index);
+  return sumCountsIntoBuckets(forecast, today, addDays(today, PERIOD_DAYS[span] - 1), PERIOD_BUCKETS[span]);
+}
+
+/**
+ * Cards added over the period ending on `today`, with empty days filled in, summed as the activity bars are.
+ * All time starts at the first review or the first card added, whichever came first.
+ */
+export function getAddedBuckets(
+  added: readonly StatisticsAddedDay[],
+  days: readonly StatisticsDay[],
+  period: StatisticsPeriod,
+  today: string,
+) {
+  const start = getPeriodStart(days, period, today);
+  const firstAdded = added[0]?.date;
+  const from = period === "all" && firstAdded !== undefined && firstAdded < start ? firstAdded : start;
+  return sumCountsIntoBuckets(added, from, today, PERIOD_BUCKETS[period]);
+}
+
+function sumCountsIntoBuckets(
+  counts: readonly { date: string; count: number }[],
+  from: string,
+  to: string,
+  bucket: StatisticsBucket,
+) {
+  const byDate = new Map(counts.map(({ date, count }) => [date, count]));
+  const buckets: { date: string; count: number }[] = [];
+  for (let date = from; date <= to; date = addDays(date, 1)) {
     const start = bucketStart(date, bucket);
     let current = buckets[buckets.length - 1];
     if (current?.date !== start) {
       current = { date: start, count: 0 };
       buckets.push(current);
     }
-    current.count += counts.get(date) ?? 0;
+    current.count += byDate.get(date) ?? 0;
   }
   return buckets;
 }

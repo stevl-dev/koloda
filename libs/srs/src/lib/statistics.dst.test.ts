@@ -3,6 +3,7 @@ import {
   countOverdue,
   FORECAST_DAYS,
   forecastByLearningDay,
+  groupAddedByLearningDay,
   groupReviewsByHour,
   groupReviewsByLearningDay,
 } from "./statistics";
@@ -102,6 +103,21 @@ describe("statistics hours", () => {
 
     expect(groupReviewsByHour([review(firstPass, 2, 3), review(secondPass, 2, 1)], "04:00")).toEqual([
       { date: "2024-11-02", hour: 1, reviews: 2, review: 2, reviewAgain: 1 },
+    ]);
+  });
+});
+
+describe("statistics cards added", () => {
+  it("counts cards toward the learning day they were created in", () => {
+    const createdAts = [
+      new Date(2024, 0, 2, 12, 0).getTime(),
+      new Date(2024, 0, 3, 3, 59).getTime(),
+      new Date(2024, 0, 3, 4, 0).getTime(),
+    ];
+
+    expect(groupAddedByLearningDay(createdAts, "04:00")).toEqual([
+      { date: "2024-01-02", count: 2 },
+      { date: "2024-01-03", count: 1 },
     ]);
   });
 });
