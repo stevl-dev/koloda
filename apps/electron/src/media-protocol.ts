@@ -31,7 +31,6 @@ export function registerMediaProtocol(db: KolodaDb) {
   );
 }
 
-/** Serves `koloda-media://<id>`: the stored audio or video file, whole or one byte range of it. */
 export function createMediaHandler(getFile: GetFile) {
   return async (request: Request): Promise<Response> => {
     if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 });

@@ -48,7 +48,7 @@ export async function getAttachment(db: DB, id: Attachment["id"]): Promise<Attac
   return throwKnownError("db.get", async () => parseRowOrNull(attachmentRowSchema, await selectAttachment(db, id)));
 }
 
-/** The stored rows among `ids`, in no set order; an id with no row is left out. Twin of `get_attachments` in Rust. */
+// Twin: `get_attachments` in Rust. An id with no row is left out, and the rows come in no set order.
 export async function getAttachments(db: DB, ids: Attachment["id"][]): Promise<Attachment[]> {
   return throwKnownError("db.get", async () => {
     if (ids.length === 0) return [];

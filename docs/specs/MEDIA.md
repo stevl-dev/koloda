@@ -59,7 +59,7 @@ If the card is never saved, the image is removed later; see §Cleanup.
 
 In the desktop app, pasting, dropping, and picking insert audio and video files too, by the same rules.
 There the button is named insert file, and its picker offers images, audio, and video.
-An audio or video reference reads like an image's, `![alt](attachment:…)`, and gets its alt text the same way.
+An audio or video reference is written like an image's, and gets its alt text the same way.
 The app copies the file without loading it whole, so a large video does not slow the editor.
 
 In the web app, an audio or video file shows an error that says audio and video need the desktop app, and inserts

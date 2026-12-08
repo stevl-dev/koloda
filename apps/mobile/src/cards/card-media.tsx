@@ -19,7 +19,8 @@ export type CardMediaProps = {
   color: string;
 };
 
-/** A card's audio or video, played from its stored file; nothing plays until the user presses play. */
+// INVARIANT: nothing plays until the user presses play (docs/specs/MEDIA.md §Where Media Shows); neither player is
+// told to play when it loads.
 export function CardMedia({ id, kind, alt, color }: CardMediaProps) {
   const { getAttachmentFileQuery, requestImage } = useMobileQueries();
   const { data: path, isPending, isError } = useQuery(getAttachmentFileQuery(id));

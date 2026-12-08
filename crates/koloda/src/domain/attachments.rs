@@ -279,7 +279,7 @@ impl EbmlElement {
     }
 }
 
-// An EBML element is an id and a size, each a variable-length integer whose leading zero bits give its length.
+// WHY: an EBML element is an id and a size, each a variable-length integer whose leading zero bits give its length.
 // The id keeps its length marker bit and the size drops it. A size of all ones is unknown and runs to the end.
 fn read_ebml_element(bytes: &[u8], offset: usize) -> Option<EbmlElement> {
     let id = read_ebml_vint(bytes, offset, 4)?;

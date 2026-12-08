@@ -1583,7 +1583,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Audio and Video",
         "depth": 3,
-        "markdown": "### Audio and Video\n\nIn the desktop app, pasting, dropping, and picking insert audio and video files too, by the same rules.\nThere the button is named insert file, and its picker offers images, audio, and video.\nAn audio or video reference reads like an image's, `![alt](attachment:…)`, and gets its alt text the same way.\nThe app copies the file without loading it whole, so a large video does not slow the editor.\n\nIn the web app, an audio or video file shows an error that says audio and video need the desktop app, and inserts\nnothing; its picker offers images only.\n\n"
+        "markdown": "### Audio and Video\n\nIn the desktop app, pasting, dropping, and picking insert audio and video files too, by the same rules.\nThere the button is named insert file, and its picker offers images, audio, and video.\nAn audio or video reference is written like an image's, and gets its alt text the same way.\nThe app copies the file without loading it whole, so a large video does not slow the editor.\n\nIn the web app, an audio or video file shows an error that says audio and video need the desktop app, and inserts\nnothing; its picker offers images only.\n\n"
       },
       {
         "heading": "Embedding Images From Links",

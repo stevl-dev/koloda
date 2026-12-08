@@ -83,7 +83,6 @@ function attachmentMark(id: string) {
 
 export type PlainTextPart = string | { attachmentId: string };
 
-/** Splits `markdownToPlainText` text into its text and the card attachments marked between it, in order. */
 export function splitAttachmentMarks(text: string): PlainTextPart[] {
   return text.split(ATTACHMENT_MARK_SPLIT).flatMap((part, i): PlainTextPart[] => {
     if (i % 2 === 0) return part ? [part] : [];

@@ -9,7 +9,6 @@ import { createContext, useMemo } from "react";
 // Shows), so an empty map is a safe default.
 export const AttachmentKindsContext = createContext<ReadonlyMap<Attachment["id"], AttachmentKind>>(new Map());
 
-/** The kinds of the attachments the given cell texts mark, read in one batch. */
 // INVARIANT: the table passes one page's content cells, so a page asks once, never once per cell.
 export function useAttachmentKinds(texts: string[]): ReadonlyMap<Attachment["id"], AttachmentKind> {
   const { getAttachmentsQuery } = useAtomValue(queriesAtom);

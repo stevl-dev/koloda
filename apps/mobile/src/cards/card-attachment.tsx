@@ -11,7 +11,6 @@ export type CardAttachmentProps = {
   color: string;
 };
 
-/** A card's attachment reference: an image, or a player for audio and video, picked by the stored row's mime. */
 export function CardAttachment({ id, alt, color }: CardAttachmentProps) {
   const { getAttachmentsQuery } = useMobileQueries();
   const { data: rows, isPending } = useQuery(getAttachmentsQuery([id]));

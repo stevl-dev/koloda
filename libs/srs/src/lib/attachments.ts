@@ -203,7 +203,7 @@ function isWebm(bytes: Uint8Array) {
   return false;
 }
 
-// An EBML element is an id and a size, each a variable-length integer whose leading zero bits give its length.
+// WHY: an EBML element is an id and a size, each a variable-length integer whose leading zero bits give its length.
 // The id keeps its length marker bit and the size drops it. A size of all ones is unknown and runs to the end.
 function readEbmlElement(bytes: Uint8Array, offset: number) {
   const id = readEbmlVint(bytes, offset, 4);

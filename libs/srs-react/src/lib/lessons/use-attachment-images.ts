@@ -30,10 +30,6 @@ function useAttachmentImageCache() {
 
 const idOf = (img: HTMLImageElement) => img.dataset.attachmentId ?? "";
 
-/**
- * Shows the attachments a rendered markdown field refers to: an image in place of its `<img>`, and audio or video as
- * a player where the host serves files (`cardMediaUrlAtom`). Anything that cannot show becomes its alt text.
- */
 export function useAttachmentImages(containerRef: RefObject<HTMLElement | null>, html: string) {
   const cache = useAttachmentImageCache();
   const queryClient = useQueryClient();

@@ -155,8 +155,8 @@ export async function addMediaFile(path: string, addFile: AddFile) {
 type Paste = { path: string; size: number; touchedAt: number };
 type MediaRun = { pasteId: string; offset: number; bytes: string; isLast: boolean };
 
-// The pasted files with no path, written run by run into files of main's own naming under the system's temporary
-// folder, then added by path. The renderer's `pasteId` only names an entry here.
+// INVARIANT: the renderer's `pasteId` only names an entry here. A pasted file with no path is written run by run into a
+// file of main's own naming under the system's temporary folder, then added by path.
 export class MediaPastes {
   private readonly pastes = new Map<string, Paste>();
 

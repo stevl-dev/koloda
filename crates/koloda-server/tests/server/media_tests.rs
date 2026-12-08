@@ -127,10 +127,10 @@ async fn a_chunk_at_another_offset_writes_nothing_and_answers_the_held_one() {
     start(&harness, &home, &id, &info("audio/mpeg", 9)).await.ok();
     append(&harness, &home, &id, 0, &bytes[..3]).await.ok();
 
-    // The reply to the first chunk was lost, so the device sends it again.
+    // WHY: the reply to the first chunk was lost, so the device sends it again.
     assert_eq!(offset(append(&harness, &home, &id, 0, &bytes[..3]).await), 3);
     assert_eq!(offset(append(&harness, &home, &id, 6, &bytes[6..]).await), 3);
-    // Another device that holds the same file joins the upload under way.
+    // WHY: another device that holds the same file joins the upload under way.
     assert_eq!(offset(start(&harness, &phone, &id, &info("audio/mpeg", 9)).await), 3);
     assert_eq!(offset(append(&harness, &phone, &id, 3, &bytes[3..]).await), 9);
 

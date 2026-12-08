@@ -4,8 +4,8 @@ import { invoke } from "./electron";
 
 const RUN_BYTES = 8 * 1024 * 1024;
 
-// Stores a card's audio or video file through main (`apps/electron/IPC.md` §Media): by its path when it has one, or
-// in runs when it was pasted as data, so the renderer never holds the whole file.
+// INVARIANT: the renderer never holds a whole audio or video file. Main stores it (`apps/electron/IPC.md` §Media) by
+// its path when it has one, or in runs when it was pasted as data.
 export async function addMediaFile(file: File): Promise<Attachment> {
   const path = window.electronAPI.getPathForFile(file);
   if (path) return invoke("cmd_add_media_file", { path });
