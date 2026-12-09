@@ -135,6 +135,10 @@ Run on each platform after a change to the app.
 - [ ] After force-quitting and reopening the app, the joined decks still show.
 - [ ] A desktop card that uses every markdown kind, with a stored image, shows each kind in a lesson.
   A remote or embedded image shows its alt text instead.
+- [ ] A card with code blocks fenced as `ts`, `python`, `bash`, and `html` shows their tokens in color in a lesson,
+  in a light and a dark theme; the `html` block colors its `<script>` too.
+  A block with no language shows plain.
+  A reply with a fenced `ts` block in an assistant chat colors it the same way.
 - [ ] The card reads well with the system in light mode and in dark mode.
 - [ ] In Settings → Interface, Dark with the system light turns every screen, the tab bar, the headers, the keyboard,
   and the leave dialog dark; Light with the system dark turns them light.

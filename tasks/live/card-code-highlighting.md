@@ -151,7 +151,7 @@ Out:
   Commit: Add a shared code highlighter to srs
   Depends on: none
 
-- [ ] 2. Highlight code blocks on the phone
+- [x] 2. Highlight code blocks on the phone
   Goal: a fenced block in the phone's card view, preview, lessons, and assistant chat shows colored tokens.
   The phone renders `marked` tokens in `apps/mobile/src/cards/card-markdown.tsx`.
   Its `code` case draws one `<Text>` in `styles.mono` on `colors.codeBackground`.

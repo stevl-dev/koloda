@@ -1,4 +1,4 @@
-import { ATTACHMENT_REF_PATTERN } from "@koloda/srs";
+import { ATTACHMENT_REF_PATTERN, tokenizeCode } from "@koloda/srs";
 import { Marked } from "marked";
 import type { Token, Tokens } from "marked";
 import { useMemo } from "react";
@@ -191,12 +191,24 @@ function renderBlocks(tokens: Token[], context: Context): ReactNode[] {
         const { tokens: children, text } = token as Tokens.Text;
         return <View key={i}>{renderRuns(children ?? [{ type: "text", raw: text, text }], context, styles.body)}</View>;
       }
-      case "code":
+      case "code": {
+        const { text, lang } = token as Tokens.Code;
         return (
           <View key={i} style={[styles.codeBlock, { backgroundColor: colors.codeBackground }]}>
-            <Text style={[styles.mono, { color: colors.text }]}>{(token as Tokens.Code).text}</Text>
+            <Text style={[styles.mono, { color: colors.text }]}>
+              {tokenizeCode(text, lang).map(({ className, value }, n) =>
+                className ? (
+                  <Text key={n} style={{ color: colors.syntax[className] }}>
+                    {value}
+                  </Text>
+                ) : (
+                  value
+                ),
+              )}
+            </Text>
           </View>
         );
+      }
       case "blockquote":
         return (
           <View key={i} style={[styles.quote, { borderLeftColor: colors.border }]}>

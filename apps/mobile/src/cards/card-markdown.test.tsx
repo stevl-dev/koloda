@@ -1,6 +1,8 @@
+import { DEFAULT_INTERFACE_SETTINGS } from "@koloda/app";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
+import { LIGHT_PALETTES } from "../colors";
 import type { KolodaFacade } from "../host/facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
@@ -181,6 +183,16 @@ describe("CardMarkdown", () => {
     expect(screen.getByText(/embedded/)).toBeTruthy();
     expect(screen.queryByTestId("card-image")).toBeNull();
     expect(attachmentFile).not.toHaveBeenCalled();
+  });
+
+  it("colors a code block's tokens by their kind, and leaves an unknown language plain", async () => {
+    const { syntax } = LIGHT_PALETTES[DEFAULT_INTERFACE_SETTINGS.lightTheme]!;
+    await renderCard(["```ts", 'const a = "x";', "```", "", "```klingon", "let b = 1;", "```"].join("\n"));
+
+    expect(screen.getByText("const")).toHaveStyle({ color: syntax.keyword });
+    expect(screen.getByText('"x"')).toHaveStyle({ color: syntax.string });
+    expect(screen.getByText("let b = 1;")).toBeTruthy();
+    expect(screen.queryByText("let")).toBeNull();
   });
 
   it("drops raw HTML tags and shows their text", async () => {

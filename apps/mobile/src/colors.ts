@@ -1,5 +1,6 @@
 import { DEFAULT_INTERFACE_SETTINGS } from "@koloda/app";
 import { darkThemeAtom, lightThemeAtom, schemeAtom } from "@koloda/core-react";
+import type { CodeTokenKind } from "@koloda/srs";
 import { DarkTheme, DefaultTheme } from "expo-router";
 import type { Theme } from "expo-router";
 import { useAtomValue } from "jotai";
@@ -16,6 +17,7 @@ export type AppColors = {
   success: string;
   codeBackground: string;
   border: string;
+  syntax: Record<CodeTokenKind, string>;
 };
 
 // INVARIANT: one palette per theme id in `LIGHT_THEMES` and `DARK_THEMES` (`@koloda/app`), drawn from the desktop
@@ -31,6 +33,28 @@ export const LIGHT_PALETTES: Record<string, AppColors> = {
     success: "#1a7f37",
     codeBackground: "#eff2f5",
     border: "#d1d9e0",
+    syntax: {
+      attr: "#0550ae",
+      "code-inline": "#953800",
+      command: "#8250df",
+      comment: "#6e7781",
+      deleted: "#cf222e",
+      function: "#8250df",
+      heading: "#0550ae",
+      inserted: "#1a7f37",
+      keyword: "#cf222e",
+      link: "#0969da",
+      literal: "#0550ae",
+      meta: "#57606a",
+      number: "#0550ae",
+      operator: "#8250df",
+      property: "#0550ae",
+      selector: "#116329",
+      string: "#0a7f64",
+      tag: "#116329",
+      type: "#953800",
+      variable: "#953800",
+    },
   },
   "atom-one-light": {
     background: "#f0f0f1",
@@ -42,6 +66,28 @@ export const LIGHT_PALETTES: Record<string, AppColors> = {
     success: "#50a14f",
     codeBackground: "#e8e8e9",
     border: "#dbdbdc",
+    syntax: {
+      attr: "#986801",
+      "code-inline": "#c18401",
+      command: "#4078f2",
+      comment: "#a0a1a7",
+      deleted: "#e45649",
+      function: "#4078f2",
+      heading: "#4078f2",
+      inserted: "#50a14f",
+      keyword: "#a626a4",
+      link: "#0184bc",
+      literal: "#986801",
+      meta: "#a0a1a7",
+      number: "#986801",
+      operator: "#0184bc",
+      property: "#e45649",
+      selector: "#50a14f",
+      string: "#50a14f",
+      tag: "#e45649",
+      type: "#c18401",
+      variable: "#c18401",
+    },
   },
 };
 
@@ -56,6 +102,28 @@ export const DARK_PALETTES: Record<string, AppColors> = {
     success: "#3fb950",
     codeBackground: "#262c36",
     border: "#3d444d",
+    syntax: {
+      attr: "#79c0ff",
+      "code-inline": "#ffa657",
+      command: "#d2a8ff",
+      comment: "#8b949e",
+      deleted: "#ff7b72",
+      function: "#d2a8ff",
+      heading: "#79c0ff",
+      inserted: "#7ee787",
+      keyword: "#ff7b72",
+      link: "#58a6ff",
+      literal: "#79c0ff",
+      meta: "#8b949e",
+      number: "#79c0ff",
+      operator: "#d2a8ff",
+      property: "#79c0ff",
+      selector: "#7ee787",
+      string: "#a5d6ff",
+      tag: "#7ee787",
+      type: "#ffa657",
+      variable: "#ffa657",
+    },
   },
   "atom-one-dark": {
     background: "#21252b",
@@ -67,6 +135,28 @@ export const DARK_PALETTES: Record<string, AppColors> = {
     success: "#98c379",
     codeBackground: "#2f333b",
     border: "#3a3f47",
+    syntax: {
+      attr: "#d19a66",
+      "code-inline": "#e5c07b",
+      command: "#61afef",
+      comment: "#5c6370",
+      deleted: "#e06c75",
+      function: "#61afef",
+      heading: "#61afef",
+      inserted: "#98c379",
+      keyword: "#c678dd",
+      link: "#56b6c2",
+      literal: "#d19a66",
+      meta: "#5c6370",
+      number: "#d19a66",
+      operator: "#56b6c2",
+      property: "#e06c75",
+      selector: "#98c379",
+      string: "#98c379",
+      tag: "#e06c75",
+      type: "#e5c07b",
+      variable: "#e5c07b",
+    },
   },
 };
 
