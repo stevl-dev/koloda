@@ -1,6 +1,6 @@
 # Card code highlighting
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/DEPENDENCIES.md, agents/VERIFY.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, agents/ADD-COLOR-THEME.md, docs/specs/CARDS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md
 Flow: local
 
@@ -204,3 +204,19 @@ Out:
   Depends on: 1
 
 ## Outcome
+
+Fenced code blocks with a known language now show colored tokens everywhere markdown renders:
+card preview and lessons and assistant replies on desktop and web (through `markdownToHtml`),
+and the phone's card view, lessons, and assistant chat (nested native text runs).
+Every built-in language of the bundled `@tanstack/highlight` ships, aliases such as `bash`
+resolve, and markup blocks color the scripts and styles inside them.
+A block with no language or an unknown one stays plain, assistant reasoning stays muted on desktop,
+and token colors come from each theme's palette in all four themes.
+The output is classes only: no inline styles, nothing contacts another site, and the sanitizer still
+strips both. No stored data changed.
+The Android device check passed on the emulator in GitHub Light and GitHub Dark, in a lesson and in an
+assistant reply over a mock provider; the Atom One pair was skipped on the phone at the human's request.
+
+Spec: docs/specs/CARDS.md
+Review: not run — self-review only, nit 1 (CODE-DOCUMENTATION §Module / Type Orientation: the srs README did not name the new code-highlight seam; fixed)
+Change rounds: 0
