@@ -15,11 +15,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
 
 ## Items
 
-- `card-code-highlighting`: Highlight the syntax of fenced code blocks in rendered card markdown.
-  Area: `libs/srs`, `libs/srs-react`, `libs/ui`, `apps/mobile`
-  Why: Programming decks read poorly as plain monospace, and Anki users get highlighting from an add-on.
-  Brief: `tasks/backlog/card-code-highlighting.md`
-
 - `card-bulk-reset`: Reset progress on a selection of cards, and ask for confirmation before any reset.
   Area: `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `apps/mobile`
   Why: A reset wipes scheduling and review history with one click today, and only one card at a time.
