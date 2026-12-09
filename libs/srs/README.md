@@ -24,6 +24,8 @@ Desktop mirrors live in `crates/koloda/src/domain/`; keep TS and Rust aligned wh
 - Attachments: `attachments.ts` — attachment meta and add schemas, magic-byte format sniffing, size cap, ref pattern.
 - Markdown: `markdown.ts` — `markdownToHtml` (marked + DOMPurify); attachment refs render as `<img data-attachment-id>`.
   `markdownToPlainText` reads the same markdown without formatting, for the cards table.
+- Code blocks: `code-highlight.ts` — token runs and span HTML from `@tanstack/highlight`,
+  for `markdownToHtml` and the phone's native renderer.
 
 ### Does NOT own (prevent scope creep)
 
