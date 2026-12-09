@@ -107,6 +107,8 @@ export type {
   LessonType,
   LessonsResult,
 } from "./lib/lessons";
+export { highlightCodeToHtml, tokenizeCode } from "./lib/code-highlight";
+export type { CodeToken, CodeTokenKind } from "./lib/code-highlight";
 export { markdownToHtml, markdownToPlainText, splitAttachmentMarks } from "./lib/markdown";
 export type { PlainTextPart } from "./lib/markdown";
 export {

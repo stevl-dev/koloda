@@ -119,7 +119,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Add a shared code highlighter to `libs/srs`
+- [x] 1. Add a shared code highlighter to `libs/srs`
   Goal: one synchronous code highlighter that desktop, web, and the phone all call.
   Add `@tanstack/highlight` to the root `package.json`, pinned with a caret like `marked` and `dompurify`.
   At triage, on 2026-12-09, npm had 1.2.12 as latest, published 2026-11-10.
