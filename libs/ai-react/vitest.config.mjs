@@ -19,6 +19,8 @@ export default defineConfig({
     // Components that read `@koloda/core-react` render under `src/test/test-helpers.tsx` instead of a module mock.
     isolate: false,
     maxWorkers: 2,
+    // WHY: a busy CI runner runs tests several times slower than a laptop; the timeout is for catching hangs.
+    testTimeout: process.env.CI ? 30_000 : 5_000,
     environment: "jsdom",
     include: ["libs/ai-react/src/**/*.test.ts", "libs/ai-react/src/**/*.test.tsx"],
     setupFiles: [resolve(__dirname, "src/test-setup.ts")],

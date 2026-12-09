@@ -19,6 +19,8 @@ export default defineConfig({
     // src/test-setup.ts, not in a test file.
     isolate: false,
     maxWorkers: 2,
+    // WHY: a busy CI runner runs tests several times slower than a laptop; the timeout is for catching hangs.
+    testTimeout: process.env.CI ? 30_000 : 5_000,
     environment: "jsdom",
     include: ["libs/assistant-react/src/**/*.test.ts", "libs/assistant-react/src/**/*.test.tsx"],
     setupFiles: [resolve(__dirname, "src/test-setup.ts")],

@@ -126,7 +126,6 @@ async function goToLastPage() {
 }
 
 describe("CardsTable pagination", () => {
-  // WHY: this is the file's first table render. It takes about 1.2 s locally and timed out at 5 s on a loaded CI runner.
   it("moves to the new last page when a refetch drops the current one", async () => {
     const cards = createCards(40);
     const { refetchCards } = setup(cards);
@@ -139,7 +138,7 @@ describe("CardsTable pagination", () => {
     await waitFor(() => expect(footerRange()).toEqual(["16", "20", "20"]));
     expect(bodyRowTexts()).toHaveLength(5);
     expect(bodyRowTexts()[0]).toContain("card 16");
-  }, 15_000);
+  });
 });
 
 function selectAll() {

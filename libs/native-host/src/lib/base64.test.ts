@@ -12,8 +12,7 @@ describe("base64 codec", () => {
 
     // WHY: toEqual walks 20 MiB element by element (seconds); Buffer.compare is a memcmp.
     expect(Buffer.compare(decoded, bytes)).toBe(0);
-    // WHY: encoding 20 MiB takes about 7 s on a CI runner, past the default 5 s.
-  }, 30_000);
+  });
 
   it("matches the standard alphabet with padding", () => {
     expect(bytesToBase64(new Uint8Array([0xfb, 0xff, 0x01]))).toBe("+/8B");

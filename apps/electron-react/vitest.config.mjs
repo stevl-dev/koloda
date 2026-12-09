@@ -13,6 +13,8 @@ export default defineConfig({
   test: {
     pool: "threads",
     maxWorkers: 2,
+    // WHY: a busy CI runner runs tests several times slower than a laptop; the timeout is for catching hangs.
+    testTimeout: process.env.CI ? 30_000 : 5_000,
     environment: "node",
     include: ["apps/electron-react/src/**/*.test.ts"],
   },

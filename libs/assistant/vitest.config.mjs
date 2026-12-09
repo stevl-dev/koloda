@@ -18,6 +18,8 @@ export default defineConfig({
     // A file-level vi.mock leaks for the whole worker; no file here mocks a module a sibling imports for real.
     isolate: false,
     maxWorkers: 2,
+    // WHY: a busy CI runner runs tests several times slower than a laptop; the timeout is for catching hangs.
+    testTimeout: process.env.CI ? 30_000 : 5_000,
     environment: "node",
     include: ["libs/assistant/src/**/*.test.ts"],
   },

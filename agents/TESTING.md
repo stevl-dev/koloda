@@ -232,6 +232,13 @@ A full `bun run test:libs` is not required to justify a unit change.
 Lib Vitest configs use `pool: "threads"` and `maxWorkers: 2`.
 All twelve lib test targets set `cache: true`.
 `nx.json` `parallel` is `8`, so `test:libs` runs at most eight of those projects at once.
+CI's `ts` job sets `NX_PARALLEL=2`, which overrides it, so the runner's 4 vCPUs carry about four workers.
+
+Timeouts catch hangs; they do not measure speed.
+Every Vitest config sets `testTimeout` to 30 s when `CI` is set and 5 s otherwise.
+The jsdom libs' setup files set Testing Library's `asyncUtilTimeout` to 10 s on CI and 1 s otherwise.
+When a test times out only on CI, cut the runner's load or the test's cost.
+Do not give that one test a longer timeout.
 Nx plugin isolation stays on, its default; do not set `NX_ISOLATE_PLUGINS=false`.
 It costs a worker per plugin on each Nx call, about 0.2–1.8s.
 Without it, `@nx/vite/plugin` resolves the Vite configs in the Nx process while it builds the project graph,

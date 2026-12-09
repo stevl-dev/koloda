@@ -126,6 +126,10 @@ jobs:
 
   ts:
     runs-on: ubuntu-latest
+    # WHY: nx.json's parallel 8 suits a dev machine. Here each Vitest project runs two workers, so 8 put 16
+    # workers on the runner's 4 vCPUs and pushed jsdom tests past their timeouts.
+    env:
+      NX_PARALLEL: 2
     steps:
       - name: Checkout
         uses: actions/checkout@v4

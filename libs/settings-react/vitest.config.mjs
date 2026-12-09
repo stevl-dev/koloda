@@ -19,6 +19,8 @@ export default defineConfig({
     // The jsdom window is shared across files too, so a test that breaks its timers breaks every later file.
     isolate: false,
     maxWorkers: 2,
+    // WHY: a busy CI runner runs tests several times slower than a laptop; the timeout is for catching hangs.
+    testTimeout: process.env.CI ? 30_000 : 5_000,
     environment: "jsdom",
     include: ["libs/settings-react/src/**/*.test.ts", "libs/settings-react/src/**/*.test.tsx"],
     setupFiles: [resolve(__dirname, "src/test-setup.ts")],

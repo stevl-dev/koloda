@@ -18,6 +18,8 @@ export default defineConfig({
     // A file-level vi.mock leaks for the whole worker; no file here mocks a module a sibling imports for real.
     isolate: false,
     maxWorkers: 2,
+    // WHY: a busy CI runner runs tests several times slower than a laptop; the timeout is for catching hangs.
+    testTimeout: process.env.CI ? 30_000 : 5_000,
     environment: "node",
     // WHY: the *.dst.test.ts files need a process that starts in America/New_York.
     // Threads share this process's ICU timezone, so those files run from vitest.dst.config.mjs.
