@@ -61,6 +61,91 @@
   --tw-prose-pre-code: var(--fg-level-3);
 }
 
+.th-attr {
+  color: var(--fg-syntax-attr);
+}
+
+.th-code-inline {
+  color: var(--fg-syntax-code-inline);
+}
+
+.th-command {
+  color: var(--fg-syntax-command);
+}
+
+.th-comment {
+  color: var(--fg-syntax-comment);
+}
+
+.th-deleted {
+  color: var(--fg-syntax-deleted);
+}
+
+.th-function {
+  color: var(--fg-syntax-function);
+}
+
+.th-heading {
+  color: var(--fg-syntax-heading);
+}
+
+.th-inserted {
+  color: var(--fg-syntax-inserted);
+}
+
+.th-keyword {
+  color: var(--fg-syntax-keyword);
+}
+
+.th-link {
+  color: var(--fg-syntax-link);
+}
+
+.th-literal {
+  color: var(--fg-syntax-literal);
+}
+
+.th-meta {
+  color: var(--fg-syntax-meta);
+}
+
+.th-number {
+  color: var(--fg-syntax-number);
+}
+
+.th-operator {
+  color: var(--fg-syntax-operator);
+}
+
+.th-property {
+  color: var(--fg-syntax-property);
+}
+
+.th-selector {
+  color: var(--fg-syntax-selector);
+}
+
+.th-string {
+  color: var(--fg-syntax-string);
+}
+
+.th-tag {
+  color: var(--fg-syntax-tag);
+}
+
+.th-type {
+  color: var(--fg-syntax-type);
+}
+
+.th-variable {
+  color: var(--fg-syntax-variable);
+}
+
+/* WHY: reasoning is muted as a whole; colored tokens would draw the eye away from the reply. */
+.prose.prose-chat-muted .th-token {
+  color: inherit;
+}
+
 @utility bg-* {
   background: color-mix(in oklab, --value(--color-bg-*) --modifier(integer)%, transparent);
 }

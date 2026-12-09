@@ -15,6 +15,26 @@
   --color-red-2: #cf222e;
   --color-orange: #bc4c00;
   --color-orange-2: #9a6700;
+  --fg-syntax-attr: #0550ae;
+  --fg-syntax-code-inline: #953800;
+  --fg-syntax-command: var(--color-purple);
+  --fg-syntax-comment: #6e7781;
+  --fg-syntax-deleted: var(--color-red-2);
+  --fg-syntax-function: var(--color-purple);
+  --fg-syntax-heading: #0550ae;
+  --fg-syntax-inserted: var(--color-green);
+  --fg-syntax-keyword: var(--color-red-2);
+  --fg-syntax-link: var(--color-blue);
+  --fg-syntax-literal: #0550ae;
+  --fg-syntax-meta: #57606a;
+  --fg-syntax-number: #0550ae;
+  --fg-syntax-operator: var(--color-purple);
+  --fg-syntax-property: #0550ae;
+  --fg-syntax-selector: #116329;
+  --fg-syntax-string: #0a7f64;
+  --fg-syntax-tag: #116329;
+  --fg-syntax-type: #953800;
+  --fg-syntax-variable: #953800;
   --outline-focus-ring: var(--color-blue);
   /* WHY: Primer fills checked controls with the accent blue. */
   --bg-switch-selected: var(--color-blue);

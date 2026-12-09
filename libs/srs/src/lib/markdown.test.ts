@@ -23,6 +23,16 @@ describe("markdownToHtml", () => {
     expect(html).not.toContain("<style");
   });
 
+  it("keeps a code block's token classes through the sanitizer, with its code as text", () => {
+    const html = markdownToHtml(["```html", '<script>alert("x")</script>', "```"].join("\n"));
+    const code = new DOMParser().parseFromString(html, "text/html").querySelector("pre > code");
+
+    expect(code?.querySelector(".th-keyword, .th-tag")).not.toBeNull();
+    expect(code?.querySelector("script")).toBeNull();
+    expect(code?.textContent).toBe('<script>alert("x")</script>');
+    expect(html).not.toContain("style=");
+  });
+
   it("keeps relative images", () => {
     const html = markdownToHtml("![](/cards/front.png)");
 

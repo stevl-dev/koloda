@@ -3,6 +3,7 @@ import DOMPurify from "dompurify";
 import { Marked } from "marked";
 import type { MarkedToken, Token } from "marked";
 import { ATTACHMENT_REF_PATTERN } from "./attachments";
+import { highlightCodeToHtml } from "./code-highlight";
 
 // WHY: A remote image URL is fetched as soon as the markdown is shown, so a
 // prompt injection can carry card text out in the query string. Links stay;
@@ -17,6 +18,9 @@ const SVG_IMAGE_TAGS = new Set(["image", "feimage"]);
 // An attachment image has no src: the card renderer resolves `data-attachment-id` from the database.
 const cardMarkdown = new Marked({
   renderer: {
+    code({ text, lang }) {
+      return `<pre><code>${highlightCodeToHtml(text, lang)}</code></pre>\n`;
+    },
     image({ href, text, tokens }) {
       const match = ATTACHMENT_REF_PATTERN.exec(href);
       if (!match) return false;

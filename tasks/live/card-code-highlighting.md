@@ -175,7 +175,7 @@ Out:
   Commit: Highlight code blocks on the phone
   Depends on: 1
 
-- [ ] 3. Highlight code blocks on desktop and web
+- [x] 3. Highlight code blocks on desktop and web
   Goal: a fenced block in card preview, lessons, and assistant replies shows colored tokens, in every theme.
   In `libs/srs/src/lib/markdown.ts`, add a `code` renderer to `cardMarkdown` that calls item 1's HTML function.
   It keeps the `<pre><code>` wrapper marked emits today, so the prose code-block styles still apply.

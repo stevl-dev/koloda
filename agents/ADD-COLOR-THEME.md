@@ -75,6 +75,12 @@ Every theme must define:
 `--color-bg` is the surface anchor.
 `--color-mono-*` drive foreground steps and most `color-mix` chrome in the schemes.
 
+Every theme also defines one `--fg-syntax-<kind>` per code token kind, which colors fenced code blocks.
+The kinds are `@tanstack/highlight`'s token classes.
+`libs/ui/src/lib/styles/utilities.css` maps each class to its color.
+Take the colors from the theme's own syntax palette.
+Write `var(--color-*)` where a syntax color equals a palette anchor, and hex otherwise.
+
 ### 3. Add accent-derived fills
 
 Required in the theme file (not the scheme):
@@ -164,6 +170,7 @@ The mobile app draws native views, so it cannot read the CSS.
 Take `surface` from `--color-bg`, `text` and `muted` from `--color-mono-1` and `--color-mono-2`,
 and the accents from the matching `--color-*`.
 Derive `background`, `codeBackground`, and `border` as the scheme file mixes them.
+Give `syntax` the same values as the theme's `--fg-syntax-*`.
 `apps/mobile/src/components/settings-interface.test.tsx` fails when a theme id has no mobile palette.
 
 **Spec** — `docs/specs/INTERFACE-SETTINGS.md` (§Light Themes, §Dark Themes) lists every theme by name.
@@ -198,6 +205,7 @@ Do not change app `store.ts` seed values unless that is requested.
 - [ ] Theme CSS under `libs/ui/src/lib/styles/themes/`
 - [ ] Correct light or dark `data-*-theme` selectors (no bare `:root` for new themes)
 - [ ] Full palette (`--color-bg`, monos, accents)
+- [ ] Syntax colors (`--fg-syntax-*`), and the same values in the mobile palette's `syntax`
 - [ ] Accent-derived selected + lesson-type fills via `oklch(from …)`
 - [ ] Titlebar overlay hex pair (matched to `--color-bg` / `bg-level-1`)
 - [ ] `SURFACE` map entry in `libs/settings-react/public/theme-boot.js`

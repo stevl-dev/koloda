@@ -65,6 +65,13 @@ Rendering keeps the formatting and drops anything that could run code or reach t
   In the web app, a link follows normal browser behavior and leaves the app in the current tab.
   In the mobile app, a web link opens in the system browser, and other kinds of links do nothing.
 - In the mobile app, raw HTML in card text loses its tags, and their text shows as plain text.
+- A fenced code block shows its syntax in color when its fence names a language the app knows.
+  The language is the first word after the opening fence, such as `ts` or `python`.
+  The app knows about eighty languages, and common short names such as `bash` and `py` count as their language.
+  A block in markup such as HTML also colors the scripts and styles inside it.
+  A block with no language, or one the app does not know, shows plain, and the app does not guess a language.
+  The colors come from the color theme, light or dark, in every app.
+  In assistant reasoning, code shows in the reasoning's muted color.
 - Links to app screens show only in assistant replies; see ASSISTANT-MESSAGES.md (§Message Content).
   Elsewhere such a link shows as its text.
 
