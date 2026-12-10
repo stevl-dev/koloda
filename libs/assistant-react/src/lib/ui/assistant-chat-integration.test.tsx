@@ -158,6 +158,7 @@ function buildQueries(): Queries {
     deleteCardMutation: () => ({ mutationFn: async () => undefined }),
     deleteCardsMutation: () => ({ mutationFn: async () => undefined }),
     resetCardProgressMutation: () => ({ mutationFn: async () => undefined }),
+    resetCardsProgressMutation: () => ({ mutationFn: unused }),
     getLessonsQuery: (filters) => ({
       queryKey: queryKeys.lessons.all(filters),
       queryFn: async () => ({ total: { untouched: 0, learn: 0, review: 0, total: 0 }, decks: [], nextDueAt: null }),
