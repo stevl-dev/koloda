@@ -328,6 +328,22 @@ msgstr "Удалить"
 msgid "cards-table.selection.delete.trigger"
 msgstr "Удалить"
 
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "cards-table.selection.reset.cancel"
+msgstr "Отменить"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "cards-table.selection.reset.confirm"
+msgstr "Сбросить"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "cards-table.selection.reset.message {gradedCount}"
+msgstr "Сбросить прогресс изученных карточек среди выбранных ({gradedCount}) и удалить их повторения?"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "cards-table.selection.reset.trigger"
+msgstr "Сбросить прогресс"
+
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.created-at"
 msgstr "Создана"

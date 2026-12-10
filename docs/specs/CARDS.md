@@ -163,7 +163,7 @@ The deck itself is not deleted by removing its cards.
 
 ## Resetting Progress
 
-The user can reset a graded card's progress back to a fresh state.
+The user can reset a graded card's progress back to a fresh state, or the progress of a selected group of cards.
 The card's content stays the same; only its scheduling is wiped.
 
 - Every scheduling field is reset to its default value.
@@ -173,6 +173,12 @@ The card's content stays the same; only its scheduling is wiped.
 
 Reset is only available on cards that have been graded.
 Reset asks for confirmation.
+
+A selection's reset covers only the selected cards that have been graded.
+Its confirmation says how many cards it resets.
+With none of them graded, the reset is not available.
+A card deleted or reset on another device before the user confirms is skipped.
+After the reset, the selection is cleared.
 
 ## Card Preview
 
@@ -216,9 +222,9 @@ Each cell resolves the value through that card's own template.
 The table supports:
 
 - selecting individual cards, or all cards on the current page at once
-- bulk delete on the selected cards
+- bulk delete and bulk reset on the selected cards (§Deleting Cards, §Resetting Progress)
   - Selection survives search and filters.
-    The selection count and bulk delete cover only the selected cards that match them.
+    The selection count, bulk delete, and bulk reset cover only the selected cards that match them.
 - filtering by state, by due status (overdue or not yet due), and by template when more than one template is in use
   - An untouched card has no due time and matches "not yet due", not "overdue"
 - full-text search across the card content

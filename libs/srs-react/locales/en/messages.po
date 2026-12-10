@@ -328,6 +328,22 @@ msgstr "Delete"
 msgid "cards-table.selection.delete.trigger"
 msgstr "Delete"
 
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "cards-table.selection.reset.cancel"
+msgstr "Cancel"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "cards-table.selection.reset.confirm"
+msgstr "Reset"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "cards-table.selection.reset.message {gradedCount}"
+msgstr "Reset progress on the graded cards among the selected ({gradedCount}) and delete their reviews?"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "cards-table.selection.reset.trigger"
+msgstr "Reset progress"
+
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.created-at"
 msgstr "Created"

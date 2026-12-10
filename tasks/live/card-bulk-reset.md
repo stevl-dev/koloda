@@ -142,7 +142,7 @@ Out:
   Commit: Ask before resetting a card's progress
   Depends on: none
 
-- [ ] 4. Reset a selection of cards on desktop and web
+- [x] 4. Reset a selection of cards on desktop and web
   Goal: The cards table's selection bar (`libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx`) gains a
   reset beside delete.
   It takes the selected cards that match the search and filters (`cards-table.tsx` builds `selectedIds` from

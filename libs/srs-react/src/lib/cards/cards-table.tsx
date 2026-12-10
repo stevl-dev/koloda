@@ -199,7 +199,7 @@ export function CardsTable({ deckId, controlsNode }: CardsTableProps) {
     table.setPageIndex(0);
   };
 
-  const selectedIds = table.getFilteredSelectedRowModel().rows.map((row) => row.original.id);
+  const selectedCards = table.getFilteredSelectedRowModel().rows.map((row) => row.original);
   const attachmentKinds = useAttachmentKinds(
     table.getRowModel().rows.flatMap((row) =>
       row
@@ -248,8 +248,8 @@ export function CardsTable({ deckId, controlsNode }: CardsTableProps) {
         </AttachmentKindsContext.Provider>
         <Table.Pagination table={table} pageSizes={PAGE_SIZES} />
         <AnimatePresence>
-          {selectedIds.length > 0 && (
-            <CardsTableSelectionControls selectedIds={selectedIds} onClearSelection={() => setRowSelection({})} />
+          {selectedCards.length > 0 && (
+            <CardsTableSelectionControls selectedCards={selectedCards} onClearSelection={() => setRowSelection({})} />
           )}
         </AnimatePresence>
       </div>

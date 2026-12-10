@@ -28,6 +28,7 @@ function setup(
 ) {
   let cards = initialCards;
   const deleteCards = vi.fn(async (_data: { ids: Card["id"][] }) => undefined);
+  const resetCards = vi.fn(async (_data: { ids: Card["id"][] }) => undefined);
   const readAttachments = vi.fn(async (ids: Attachment["id"][]) => attachments.filter((row) => ids.includes(row.id)));
   const deck = createDeck({ templateId: deckTemplateId ?? templates[0].id });
   const queries = {
@@ -44,6 +45,7 @@ function setup(
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     deleteCardMutation: () => ({ mutationFn: async () => undefined }),
     deleteCardsMutation: () => ({ mutationFn: deleteCards }),
+    resetCardsProgressMutation: () => ({ mutationFn: resetCards }),
     getAttachmentsQuery: (ids: Attachment["id"][]) => ({
       queryKey: queryKeys.attachments.rows(ids),
       queryFn: () => readAttachments(ids),
@@ -73,7 +75,7 @@ function setup(
 
   const refetchTemplates = () => act(() => queryClient.invalidateQueries({ queryKey: queryKeys.templates.all() }));
 
-  return { controls, refetchCards, refetchTemplates, deleteCards, readAttachments };
+  return { controls, refetchCards, refetchTemplates, deleteCards, resetCards, readAttachments };
 }
 
 function attachment(id: Attachment["id"], mime: CardMediaMime): Attachment {
@@ -159,6 +161,10 @@ async function bulkDelete() {
   fireEvent.click(await screen.findByRole("button", { name: "cards-table.selection.delete.confirm" }));
 }
 
+function resetTrigger() {
+  return screen.getByRole("button", { name: /cards-table.selection.reset.trigger/ });
+}
+
 function toggleTemplateFilter(controls: HTMLElement, title: string) {
   fireEvent.click(within(controls).getByRole("button", { name: "cards-table.filters.trigger" }));
   fireEvent.click(screen.getByRole("checkbox", { name: title }));
@@ -208,6 +214,37 @@ describe("CardsTable selection", () => {
 
     await waitFor(() => expect(deleteCards).toHaveBeenCalledTimes(1));
     expect(deleteCards.mock.calls[0][0]).toEqual({ ids: [first.id, second.id] });
+  });
+});
+
+describe("CardsTable selection reset", () => {
+  it("resets the graded cards the search shows, after confirming their count, and clears the selection", async () => {
+    const [learning, untouched, review, hidden] = createCards(4).map((card, index) => ({
+      ...card,
+      state: [1, 0, 2, 2][index]!,
+    }));
+    hidden.content = { ...hidden.content, [SEED_TEMPLATE_TYPE_FRONT_FIELD_ID]: { text: "other" } };
+    const { controls, resetCards } = setup([learning, untouched, review, hidden]);
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(4));
+    selectAll();
+
+    fireEvent.change(within(controls).getByRole("searchbox"), { target: { value: "card" } });
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(3));
+    fireEvent.click(resetTrigger());
+    expect(await screen.findByText("cards-table.selection.reset.message 2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "cards-table.selection.reset.confirm" }));
+
+    await waitFor(() => expect(resetCards).toHaveBeenCalledTimes(1));
+    expect(resetCards.mock.calls[0][0]).toEqual({ ids: [learning.id, review.id] });
+    await waitFor(() => expect(screen.queryByText("cards-table.selection.label")).toBeNull());
+  });
+
+  it("disables the reset while every selected card is New", async () => {
+    setup(createCards(2));
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+    selectAll();
+
+    expect(resetTrigger()).toHaveProperty("disabled", true);
   });
 });
 

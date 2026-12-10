@@ -1,41 +1,39 @@
 import { ERROR_MESSAGES, formatAppError } from "@koloda/app";
 import { queriesAtom, useWriteMutation } from "@koloda/core-react";
 import type { Card } from "@koloda/srs";
-import { AnimatedNumber, Button, CloseIcon, DeleteIcon, Dialog, ErrorMessage, Fade } from "@koloda/ui";
+import { AnimatedNumber, Button, CloseIcon, DeleteIcon, Dialog, ErrorMessage, Fade, UndoIcon } from "@koloda/ui";
 import { msg, plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useAtomValue } from "jotai";
 import { AnimatePresence } from "motion/react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 type CardsTableSelectionControlsProps = {
-  selectedIds: Card["id"][];
+  selectedCards: Card[];
   onClearSelection: () => void;
 };
 
-export function CardsTableSelectionControls({ selectedIds, onClearSelection }: CardsTableSelectionControlsProps) {
+export function CardsTableSelectionControls({ selectedCards, onClearSelection }: CardsTableSelectionControlsProps) {
   const { _ } = useLingui();
-  const { deleteCardsMutation } = useAtomValue(queriesAtom);
-  const { mutate, error, reset } = useWriteMutation(deleteCardsMutation(), ["cards", "reviews"]);
-  const [isOpen, setIsOpen] = useState(false);
+  const { deleteCardsMutation, resetCardsProgressMutation } = useAtomValue(queriesAtom);
+  const deletion = useWriteMutation(deleteCardsMutation(), ["cards", "reviews"]);
+  const reset = useWriteMutation(resetCardsProgressMutation(), ["cards", "reviews"]);
+  const [openAction, setOpenAction] = useState<"delete" | "reset" | null>(null);
 
-  const selectedCount = selectedIds.length;
+  const selectedCount = selectedCards.length;
+  // INVARIANT: only graded cards reset (CARDS.md §Resetting Progress); the confirmation counts those.
+  const gradedIds = selectedCards.filter((card) => card.state > 0).map((card) => card.id);
+  const gradedCount = gradedIds.length;
 
-  const handleOpenChange = (value: boolean) => {
-    setIsOpen(value);
-    if (value) reset();
+  const handleOpenChange = (action: "delete" | "reset") => (isOpen: boolean) => {
+    setOpenAction(isOpen ? action : null);
+    if (isOpen) (action === "delete" ? deletion : reset).reset();
   };
 
-  const handleDelete = () => {
-    mutate(
-      { ids: selectedIds },
-      {
-        onSuccess: () => {
-          setIsOpen(false);
-          onClearSelection();
-        },
-      },
-    );
+  const onSuccess = () => {
+    setOpenAction(null);
+    onClearSelection();
   };
 
   return (
@@ -47,35 +45,37 @@ export function CardsTableSelectionControls({ selectedIds, onClearSelection }: C
             {_(msg`${plural(selectedCount, { other: "cards-table.selection.label" })}`)}
           </span>
         </div>
-        <Dialog.Root isOpen={isOpen} onOpenChange={handleOpenChange}>
-          <Button variants={{ style: "ghost" }} onClick={() => setIsOpen(true)}>
-            <DeleteIcon className="size-5 min-w-5" strokeWidth={1.75} aria-hidden="true" />
-            <span>{_(msg`cards-table.selection.delete.trigger`)}</span>
-          </Button>
-          <Dialog.Popover variants={{ class: "my-2" }} placement="top">
-            <Dialog.Body>
-              <Dialog.Content variants={{ class: "items-center gap-2" }}>
-                <AnimatePresence>
-                  {error ? (
-                    <Fade>
-                      <ErrorMessage {...formatAppError(error, _, ERROR_MESSAGES["db.delete"])} />
-                    </Fade>
-                  ) : (
-                    <Fade>{_(msg`cards.table.selection.delete-confirm`)}</Fade>
-                  )}
-                </AnimatePresence>
-                <div className="flex flex-row items-center gap-4">
-                  <Button variants={{ style: "primary", size: "small" }} onClick={handleDelete} isDisabled={!!error}>
-                    {_(msg`cards-table.selection.delete.confirm`)}
-                  </Button>
-                  <Button variants={{ style: "ghost", size: "small" }} slot="close" autoFocus>
-                    {_(msg`cards-table.selection.delete.cancel`)}
-                  </Button>
-                </div>
-              </Dialog.Content>
-            </Dialog.Body>
-          </Dialog.Popover>
-        </Dialog.Root>
+        <SelectionConfirm
+          trigger={
+            <>
+              <UndoIcon className="size-5 min-w-5" strokeWidth={1.75} aria-hidden="true" />
+              <span>{_(msg`cards-table.selection.reset.trigger`)}</span>
+            </>
+          }
+          isDisabled={gradedCount === 0}
+          isOpen={openAction === "reset"}
+          onOpenChange={handleOpenChange("reset")}
+          error={reset.error && <ErrorMessage {...formatAppError(reset.error, _, ERROR_MESSAGES["db.update"])} />}
+          message={_(msg`cards-table.selection.reset.message ${gradedCount}`)}
+          confirmLabel={_(msg`cards-table.selection.reset.confirm`)}
+          cancelLabel={_(msg`cards-table.selection.reset.cancel`)}
+          onConfirm={() => reset.mutate({ ids: gradedIds }, { onSuccess })}
+        />
+        <SelectionConfirm
+          trigger={
+            <>
+              <DeleteIcon className="size-5 min-w-5" strokeWidth={1.75} aria-hidden="true" />
+              <span>{_(msg`cards-table.selection.delete.trigger`)}</span>
+            </>
+          }
+          isOpen={openAction === "delete"}
+          onOpenChange={handleOpenChange("delete")}
+          error={deletion.error && <ErrorMessage {...formatAppError(deletion.error, _, ERROR_MESSAGES["db.delete"])} />}
+          message={_(msg`cards.table.selection.delete-confirm`)}
+          confirmLabel={_(msg`cards-table.selection.delete.confirm`)}
+          cancelLabel={_(msg`cards-table.selection.delete.cancel`)}
+          onConfirm={() => deletion.mutate({ ids: selectedCards.map((card) => card.id) }, { onSuccess })}
+        />
         <Button
           variants={{ style: "ghost", size: "icon" }}
           aria-label={_(msg`cards-table.selection.clear`)}
@@ -85,5 +85,52 @@ export function CardsTableSelectionControls({ selectedIds, onClearSelection }: C
         </Button>
       </div>
     </Fade>
+  );
+}
+
+type SelectionConfirmProps = {
+  trigger: ReactNode;
+  isDisabled?: boolean;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  error: ReactNode;
+  message: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  onConfirm: () => void;
+};
+
+function SelectionConfirm({
+  trigger,
+  isDisabled,
+  isOpen,
+  onOpenChange,
+  error,
+  message,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+}: SelectionConfirmProps) {
+  return (
+    <Dialog.Root isOpen={isOpen} onOpenChange={onOpenChange}>
+      <Button variants={{ style: "ghost" }} isDisabled={isDisabled}>
+        {trigger}
+      </Button>
+      <Dialog.Popover variants={{ class: "my-2" }} placement="top">
+        <Dialog.Body>
+          <Dialog.Content variants={{ class: "items-center gap-2" }}>
+            <AnimatePresence>{error ? <Fade>{error}</Fade> : <Fade>{message}</Fade>}</AnimatePresence>
+            <div className="flex flex-row items-center gap-4">
+              <Button variants={{ style: "primary", size: "small" }} onClick={onConfirm} isDisabled={!!error}>
+                {confirmLabel}
+              </Button>
+              <Button variants={{ style: "ghost", size: "small" }} slot="close" autoFocus>
+                {cancelLabel}
+              </Button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Body>
+      </Dialog.Popover>
+    </Dialog.Root>
   );
 }
