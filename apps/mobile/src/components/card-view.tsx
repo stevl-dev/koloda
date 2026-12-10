@@ -52,6 +52,20 @@ export function CardView({ deckId, cardId, onPreview, onEdit, onDeleted }: CardV
       ],
       { cancelable: true },
     );
+  const confirmReset = () =>
+    Alert.alert(
+      _(msg`mobile.card.reset.title`),
+      _(msg`mobile.card.reset.message`),
+      [
+        { text: _(msg`mobile.card.reset.cancel`), style: "cancel" },
+        {
+          text: _(msg`mobile.card.reset.confirm`),
+          style: "destructive",
+          onPress: () => reset.mutate({ id: card.id }),
+        },
+      ],
+      { cancelable: true },
+    );
   const error = deletion.error ?? reset.error;
 
   return (
@@ -62,13 +76,9 @@ export function CardView({ deckId, cardId, onPreview, onEdit, onDeleted }: CardV
         <ActionButton label={_(msg`mobile.card.edit`)} onPress={onEdit} />
       </View>
       <View style={styles.actions}>
-        {/* INVARIANT: only a graded card resets, and it does not ask first (CARDS.md §Resetting Progress). */}
+        {/* INVARIANT: only a graded card resets, and it asks first (CARDS.md §Resetting Progress). */}
         {card.state > 0 && (
-          <ActionButton
-            label={_(msg`mobile.card.reset`)}
-            isDisabled={reset.isPending}
-            onPress={() => reset.mutate({ id: card.id })}
-          />
+          <ActionButton label={_(msg`mobile.card.reset`)} isDisabled={reset.isPending} onPress={confirmReset} />
         )}
         <ActionButton
           label={_(msg`mobile.card.delete`)}

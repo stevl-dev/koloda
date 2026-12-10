@@ -392,6 +392,22 @@ msgid "mobile.card.reset"
 msgstr "Reset progress"
 
 #: src/components/card-view.tsx
+msgid "mobile.card.reset.cancel"
+msgstr "Cancel"
+
+#: src/components/card-view.tsx
+msgid "mobile.card.reset.confirm"
+msgstr "Reset progress"
+
+#: src/components/card-view.tsx
+msgid "mobile.card.reset.message"
+msgstr "The card becomes new, and its reviews are deleted on every device. This cannot be undone."
+
+#: src/components/card-view.tsx
+msgid "mobile.card.reset.title"
+msgstr "Reset this card's progress?"
+
+#: src/components/card-view.tsx
 msgid "mobile.card.reviews"
 msgstr "Reviews"
 

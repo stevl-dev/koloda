@@ -194,7 +194,7 @@ msgstr "Delete relearning step number {stepNumber}"
 msgid "algorithm.relearning-steps.unit.{stepNumber}"
 msgstr "Time period for relearning step number {stepNumber}"
 
-#: ../../libs/srs-react/src/lib/cards/card-details.tsx
+#: ../../libs/srs-react/src/lib/cards/reset-card-progress.tsx
 msgid "card.action.reset-progress"
 msgstr "Reset progress"
 
@@ -733,6 +733,18 @@ msgstr "Optimize"
 #: ../../libs/srs-react/src/lib/cards/cards-table-cell-preview-card.tsx
 msgid "preview-card.trigger"
 msgstr "Preview Card"
+
+#: ../../libs/srs-react/src/lib/cards/reset-card-progress.tsx
+msgid "reset-card-progress.cancel"
+msgstr "Cancel"
+
+#: ../../libs/srs-react/src/lib/cards/reset-card-progress.tsx
+msgid "reset-card-progress.confirm"
+msgstr "Reset"
+
+#: ../../libs/srs-react/src/lib/cards/reset-card-progress.tsx
+msgid "reset-card-progress.message"
+msgstr "Reset this card's progress and delete all its reviews?"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
 msgid "statistics.activity.calendar"

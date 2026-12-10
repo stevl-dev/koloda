@@ -997,7 +997,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Resetting Progress",
         "depth": 2,
-        "markdown": "## Resetting Progress\n\nThe user can reset a graded card's progress back to a fresh state.\nThe card's content stays the same; only its scheduling is wiped.\n\n- Every scheduling field is reset to its default value.\n- Review history: see §Review History.\n- The card becomes indistinguishable from a freshly added card,\n  except for its creation time, its update time, and its content.\n\nReset is only available on cards that have been graded.\nReset does not ask for confirmation.\n\n"
+        "markdown": "## Resetting Progress\n\nThe user can reset a graded card's progress back to a fresh state.\nThe card's content stays the same; only its scheduling is wiped.\n\n- Every scheduling field is reset to its default value.\n- Review history: see §Review History.\n- The card becomes indistinguishable from a freshly added card,\n  except for its creation time, its update time, and its content.\n\nReset is only available on cards that have been graded.\nReset asks for confirmation.\n\n"
       },
       {
         "heading": "Card Preview",

@@ -95,7 +95,7 @@ describe("CardView", () => {
       return { alert, onDeleted };
     }
 
-    function answer(alert: jest.SpyInstance, choice: "Cancel" | "Delete card") {
+    function answer(alert: jest.SpyInstance, choice: "Cancel" | "Delete card" | "Reset progress") {
       const buttons: { text: string; onPress?: () => void }[] = alert.mock.lastCall[2];
       return act(() => buttons.find(({ text }) => text === choice)!.onPress?.());
     }
@@ -136,17 +136,28 @@ describe("CardView", () => {
       expect(onDeleted).not.toHaveBeenCalled();
     });
 
-    it("resets a graded card at once, without asking", async () => {
+    it("resets a graded card once the dialog confirms", async () => {
       const resetCardProgress = returning(card("c2", "**Berlin**", "Germany"));
       const { alert } = await renderActions(GRADED, { resetCardProgress });
 
       await fireEvent.press(screen.getByRole("button", { name: "Reset progress" }));
+      expect(resetCardProgress).not.toHaveBeenCalled();
+      await answer(alert, "Reset progress");
 
       await waitFor(() => expect(resetCardProgress).toHaveBeenCalled());
       expect(JSON.parse(resetCardProgress.mock.calls[0][0] as string)).toEqual({
         id: "c2",
       });
-      expect(alert).not.toHaveBeenCalled();
+    });
+
+    it("keeps the progress when the reset dialog is cancelled", async () => {
+      const resetCardProgress = returning(card("c2", "**Berlin**", "Germany"));
+      const { alert } = await renderActions(GRADED, { resetCardProgress });
+
+      await fireEvent.press(screen.getByRole("button", { name: "Reset progress" }));
+      await answer(alert, "Cancel");
+
+      expect(resetCardProgress).not.toHaveBeenCalled();
     });
 
     it("offers no reset on an untouched card", async () => {

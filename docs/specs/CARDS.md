@@ -172,7 +172,7 @@ The card's content stays the same; only its scheduling is wiped.
   except for its creation time, its update time, and its content.
 
 Reset is only available on cards that have been graded.
-Reset does not ask for confirmation.
+Reset asks for confirmation.
 
 ## Card Preview
 
@@ -271,7 +271,7 @@ The mobile app browses and changes the cards of the decks it already has.
   Going back discards the draft without asking.
 - A deck whose template is missing offers no add, and says why.
 - The card view deletes the card as §Deleting Cards says, asking first, and then returns to the deck's cards.
-- On a graded card, the card view resets progress as §Resetting Progress says.
+- On a graded card, the card view resets progress as §Resetting Progress says, asking first.
 - A failed delete or reset shows its error on the card view.
 - A long press on a card in the list starts selecting it.
   While selecting, a tap selects or clears a card instead of opening it, and back ends the selection.

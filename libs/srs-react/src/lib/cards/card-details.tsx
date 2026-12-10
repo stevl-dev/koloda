@@ -1,5 +1,5 @@
 import type { ZodIssue } from "@koloda/app";
-import { ERROR_MESSAGES, formatAppError, toFormErrors } from "@koloda/app";
+import { toFormErrors } from "@koloda/app";
 import {
   queriesAtom,
   queryKeys,
@@ -12,13 +12,11 @@ import { getUpdateCardSchema, updateCardSchema as schema } from "@koloda/srs";
 import {
   Button,
   Dialog,
-  ErrorMessage,
   FormLayout,
   Label,
   PreviewIcon,
   QueryState,
   TextField,
-  UndoIcon,
   useAppForm,
   useRefreshPristineFields,
 } from "@koloda/ui";
@@ -33,6 +31,7 @@ import { CARD_SYNC_GROUPS } from "./card-rules";
 import { CardReviews } from "./card-reviews";
 import { CardState } from "./card-state";
 import { DeleteCard } from "./delete-card";
+import { ResetCardProgress } from "./reset-card-progress";
 
 type CardDetailsProps = { card: Card };
 
@@ -41,11 +40,10 @@ export function CardDetails({ card }: CardDetailsProps) {
   const { _ } = useLingui();
   const formatTimestamp = useTimestampFormatter();
   const formatNumber = useNumberFormatter();
-  const { getTemplateQuery, updateCardMutation, resetCardProgressMutation } = useAtomValue(queriesAtom);
+  const { getTemplateQuery, updateCardMutation } = useAtomValue(queriesAtom);
   const query = useQuery(getTemplateQuery(card.templateId));
   const template = query.data;
   const { mutateAsync } = useWriteMutation(updateCardMutation(), ["cards"]);
-  const resetProgressMutation = useWriteMutation(resetCardProgressMutation(), ["cards", "reviews"]);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const form = useAppForm({
     defaultValues: card as UpdateCardValues,
@@ -70,10 +68,6 @@ export function CardDetails({ card }: CardDetailsProps) {
     },
   });
   useRefreshPristineFields(form, card, CARD_SYNC_GROUPS);
-
-  const handleProgressReset = () => {
-    resetProgressMutation.mutate({ id: card.id });
-  };
 
   return (
     <QueryState query={query}>
@@ -165,19 +159,8 @@ export function CardDetails({ card }: CardDetailsProps) {
                     templateId={card.templateId}
                   />
                 </Dialog.Root>
-                {!!card.state && (
-                  <Button variants={{ style: "primary" }} onClick={handleProgressReset}>
-                    <UndoIcon className="size-4 min-w-4" strokeWidth={2} aria-hidden="true" />
-                    {_(msg`card.action.reset-progress`)}
-                  </Button>
-                )}
+                {!!card.state && <ResetCardProgress id={card.id} />}
                 <DeleteCard id={card.id} />
-                {resetProgressMutation.error && (
-                  <ErrorMessage
-                    layout="inline"
-                    {...formatAppError(resetProgressMutation.error, _, ERROR_MESSAGES["db.update"])}
-                  />
-                )}
               </div>
             </FormLayout.Section.Content>
           </FormLayout.Section>

@@ -194,7 +194,7 @@ msgstr "Удалить интервал переучивания номер {ste
 msgid "algorithm.relearning-steps.unit.{stepNumber}"
 msgstr "Тип временного отрезка для интервала переучивания номер {stepNumber}"
 
-#: ../../libs/srs-react/src/lib/cards/card-details.tsx
+#: ../../libs/srs-react/src/lib/cards/reset-card-progress.tsx
 msgid "card.action.reset-progress"
 msgstr "Сбросить прогресс"
 
@@ -733,6 +733,18 @@ msgstr "Оптимизировать"
 #: ../../libs/srs-react/src/lib/cards/cards-table-cell-preview-card.tsx
 msgid "preview-card.trigger"
 msgstr "Предпросмотр карточки"
+
+#: ../../libs/srs-react/src/lib/cards/reset-card-progress.tsx
+msgid "reset-card-progress.cancel"
+msgstr "Отменить"
+
+#: ../../libs/srs-react/src/lib/cards/reset-card-progress.tsx
+msgid "reset-card-progress.confirm"
+msgstr "Сбросить"
+
+#: ../../libs/srs-react/src/lib/cards/reset-card-progress.tsx
+msgid "reset-card-progress.message"
+msgstr "Сбросить прогресс карточки и удалить все её повторения?"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
 msgid "statistics.activity.calendar"

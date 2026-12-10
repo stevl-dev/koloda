@@ -124,7 +124,7 @@ Out:
   Commit: Add the bulk card reset on the web and to host queries
   Depends on: 1
 
-- [ ] 3. Ask before resetting a card
+- [x] 3. Ask before resetting a card
   Goal: Resetting one card asks first, on every host.
   Desktop and web: in `libs/srs-react/src/lib/cards/card-details.tsx`, "Reset progress" opens a confirmation, built
   like `DeleteCard` (`delete-card.tsx`); confirming resets, Cancel closes it, and a failed reset shows its error.

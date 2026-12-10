@@ -392,6 +392,22 @@ msgid "mobile.card.reset"
 msgstr "Сбросить прогресс"
 
 #: src/components/card-view.tsx
+msgid "mobile.card.reset.cancel"
+msgstr "Отмена"
+
+#: src/components/card-view.tsx
+msgid "mobile.card.reset.confirm"
+msgstr "Сбросить прогресс"
+
+#: src/components/card-view.tsx
+msgid "mobile.card.reset.message"
+msgstr "Карточка станет новой, а её повторения удалятся на всех устройствах. Это нельзя отменить."
+
+#: src/components/card-view.tsx
+msgid "mobile.card.reset.title"
+msgstr "Сбросить прогресс карточки?"
+
+#: src/components/card-view.tsx
 msgid "mobile.card.reviews"
 msgstr "Повторения"
 

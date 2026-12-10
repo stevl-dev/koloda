@@ -137,6 +137,12 @@ test("resets card progress and verifies card returns to New state", async ({ pag
   const resetButton = editDialog.getByRole("button", { name: "Reset progress" });
   await expect(resetButton).toBeVisible();
   await resetButton.click();
+
+  // Reset asks first
+  const confirmDialog = page.getByRole("dialog").filter({ hasText: "Reset this card's progress" });
+  await expect(confirmDialog).toBeVisible();
+  await confirmDialog.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(confirmDialog).not.toBeVisible();
   await expect(resetButton).not.toBeVisible();
 
   // Close dialog and verify card is "New" again
