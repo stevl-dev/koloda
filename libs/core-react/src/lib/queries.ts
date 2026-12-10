@@ -38,6 +38,7 @@ import type {
   LessonFilters,
   LessonResultData,
   ResetCardProgressData,
+  ResetCardsProgressData,
   Review,
   Statistics,
   SweepAttachmentsData,
@@ -98,6 +99,7 @@ export type Queries = {
   deleteCardMutation: () => UseMutationOptions<unknown, AppError, DeleteCardData, unknown>;
   deleteCardsMutation: () => UseMutationOptions<unknown, AppError, DeleteCardsData, unknown>;
   resetCardProgressMutation: () => UseMutationOptions<unknown, AppError, ResetCardProgressData, unknown>;
+  resetCardsProgressMutation: () => UseMutationOptions<unknown, AppError, ResetCardsProgressData, unknown>;
   getLessonsQuery: (filters?: LessonFilters) => AppQueryOptions<LessonsResult>;
   getTodayReviewTotalsQuery: () => AppQueryOptions<TodaysReviewTotals>;
   getStatisticsQuery: (data: GetStatisticsData) => AppQueryOptions<Statistics>;

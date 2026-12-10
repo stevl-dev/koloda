@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { InsertCardData, UpdateCardData } from "@koloda/srs";
-import { addCard, addCards, deleteCards, getCardCounts, getCards, resetCardProgress, updateCard } from "./cards";
+import {
+  addCard,
+  addCards,
+  deleteCards,
+  getCardCounts,
+  getCards,
+  resetCardProgress,
+  resetCardsProgress,
+  updateCard,
+} from "./cards";
 import { getReviews } from "./reviews";
 import type { DB } from "./db";
 import type { TestDb } from "../test/test-helpers";
@@ -313,6 +322,39 @@ describe("cards repository integration", () => {
     });
     expect(resetCard.updatedAt).toEqual(card.updatedAt);
     expect(reviews).toEqual([]);
+  });
+
+  // Twin of `reset_cards_progress_resets_graded_cards_and_skips_new_and_missing_ones`
+  // in `crates/koloda/tests/integration/cards_integration_tests.rs`.
+  it("bulk reset resets the graded cards and skips New and missing ones", async () => {
+    const { db } = testDb;
+    const { deck, template } = await seedDeckContext(db);
+    const add = (state: number) =>
+      addCard(db, {
+        ...SCHEDULED_CARD,
+        state,
+        deckId: deck.id,
+        templateId: template.id,
+        content: createCardContent(template),
+      });
+    const learning = await add(1);
+    const review = await add(2);
+    const untouched = await add(0);
+    const unselected = await add(2);
+    // WHY: a New card never has reviews; this one does so the test can see that the reset left it alone.
+    for (const card of [learning, review, untouched, unselected]) await insertReviewFor(db, card.id);
+
+    await resetCardsProgress(db, { ids: [learning.id, review.id, untouched.id, MISSING_ID] });
+
+    const byId = new Map((await getCards(db, { deckId: deck.id })).map((card) => [card.id, card]));
+    for (const card of [learning, review]) {
+      expect(byId.get(card.id)).toMatchObject({ state: 0, dueAt: null, reps: 0, lapses: 0, updatedAt: card.updatedAt });
+      expect(await getReviews(db, { cardId: card.id })).toEqual([]);
+    }
+    expect(byId.get(untouched.id)).toEqual(untouched);
+    expect(await getReviews(db, { cardId: untouched.id })).toHaveLength(1);
+    expect(byId.get(unselected.id)).toEqual(unselected);
+    expect(await getReviews(db, { cardId: unselected.id })).toHaveLength(1);
   });
 
   it("updates only the content and moves the update time", async () => {

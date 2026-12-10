@@ -9,6 +9,7 @@ import type {
   InsertCardsItemError,
   InsertCardsResponse,
   ResetCardProgressData,
+  ResetCardsProgressData,
   UpdateCardData,
 } from "@koloda/srs";
 import { ZodError } from "zod";
@@ -184,6 +185,9 @@ export async function deleteCards(db: DB, { ids }: DeleteCardsData) {
   });
 }
 
+const RESET_PROGRESS = `SET state = ?, due_at = NULL, stability = 0, stability_fast = 0, difficulty = 0,
+    scheduled_days = 0, learning_steps = 0, reps = 0, lapses = 0, last_reviewed_at = NULL`;
+
 export async function resetCardProgress(db: DB, { id }: ResetCardProgressData) {
   return throwKnownError("db.update", async () => {
     const card = await getCard(db, id);
@@ -191,17 +195,32 @@ export async function resetCardProgress(db: DB, { id }: ResetCardProgressData) {
 
     return db.transaction(async (tx) => {
       await tx.run(`DELETE FROM reviews WHERE card_id = ?`, [id]);
-      await tx.run(
-        `UPDATE cards
-         SET state = ?, due_at = NULL, stability = 0, stability_fast = 0, difficulty = 0,
-             scheduled_days = 0, learning_steps = 0, reps = 0, lapses = 0,
-             last_reviewed_at = NULL
-         WHERE id = ?`,
-        [FSRS_NEW, id],
-      );
+      await tx.run(`UPDATE cards ${RESET_PROGRESS} WHERE id = ?`, [FSRS_NEW, id]);
 
       const result = await tx.get(`SELECT ${CARD_SELECT} FROM cards WHERE id = ? LIMIT 1`, [id]);
       return parseRow(cardRowSchema, result);
+    });
+  });
+}
+
+export async function resetCardsProgress(db: DB, { ids }: ResetCardsProgressData) {
+  if (ids.length === 0) return;
+  return throwKnownError("db.update", async () => {
+    await db.transaction(async (tx) => {
+      // INVARIANT: a missing or New card is skipped, not an error, so a selection gone stale still resets the rest
+      // (CARDS.md, Resetting Progress).
+      const rows = await tx.all(`SELECT id FROM cards WHERE id IN (${placeholders(ids.length)}) AND state != ?`, [
+        ...ids,
+        FSRS_NEW,
+      ]);
+      const graded = rows.map((row) => String(row.id));
+      if (graded.length === 0) return;
+
+      await tx.run(`DELETE FROM reviews WHERE card_id IN (${placeholders(graded.length)})`, graded);
+      await tx.run(`UPDATE cards ${RESET_PROGRESS} WHERE id IN (${placeholders(graded.length)})`, [
+        FSRS_NEW,
+        ...graded,
+      ]);
     });
   });
 }

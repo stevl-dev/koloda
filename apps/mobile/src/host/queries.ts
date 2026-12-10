@@ -26,6 +26,7 @@ import type {
   LessonFilters,
   LessonResultData,
   ResetCardProgressData,
+  ResetCardsProgressData,
   SweepAttachmentsData,
   Template,
   UpdateAlgorithmData,
@@ -74,6 +75,7 @@ export type MobileQueries = Pick<
   | "deleteCardMutation"
   | "deleteCardsMutation"
   | "resetCardProgressMutation"
+  | "resetCardsProgressMutation"
   | "getLessonsQuery"
   | "getLessonDataQuery"
   | "submitLessonResultMutation"
@@ -202,6 +204,9 @@ export function createMobileQueries(
     }),
     resetCardProgressMutation: () => ({
       mutationFn: (data: ResetCardProgressData) => command(facade, "reset_card_progress", data),
+    }),
+    resetCardsProgressMutation: () => ({
+      mutationFn: (data: ResetCardsProgressData) => command(facade, "reset_cards_progress", data),
     }),
     getReviewsQuery: (params: GetReviewsData) => ({
       queryKey: queryKeys.reviews.card(params),

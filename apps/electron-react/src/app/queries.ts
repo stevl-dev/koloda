@@ -27,6 +27,7 @@ import type {
   LessonFilters,
   LessonResultData,
   ResetCardProgressData,
+  ResetCardsProgressData,
   SweepAttachmentsData,
   Template,
   UpdateAlgorithmData,
@@ -161,6 +162,9 @@ export const queriesFn = (): Queries => ({
   }),
   resetCardProgressMutation: () => ({
     mutationFn: (data: ResetCardProgressData) => invoke("reset_card_progress", data),
+  }),
+  resetCardsProgressMutation: () => ({
+    mutationFn: (data: ResetCardsProgressData) => invoke("reset_cards_progress", data),
   }),
   getLessonsQuery: (filters?: LessonFilters) => ({
     queryKey: queryKeys.lessons.all(filters),

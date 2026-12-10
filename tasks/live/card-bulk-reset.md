@@ -109,15 +109,15 @@ Out:
   Commit: Add a bulk card reset to the Rust repo and host commands
   Depends on: none
 
-- [ ] 2. Add the bulk reset write on the web and to every host's queries
+- [x] 2. Add the bulk reset write on the web and to every host's queries
   Goal: Add `resetCardsProgress(db, { ids })` to `libs/db-sqlite/src/lib/cards.ts`, exported from its index, with
   the same rules as item 1: one transaction, graded cards only, missing and New ids skipped, the same wiped columns
   as `resetCardProgress`, which shares its update with it.
   Add `resetCardsProgressMutation` to `Queries` in `libs/core-react/src/lib/queries.ts`, and wire it in
   `apps/electron-react/src/app/queries.ts` (`invoke("reset_cards_progress", data)`),
   `apps/web/src/app/queries.ts` (the db-sqlite function), and `apps/mobile/src/host/queries.ts`
-  (`command(facade, "reset_cards_progress", data)`).
-  The mobile `MobileQueries` pick gains it in item 5, where a screen uses it.
+  (`command(facade, "reset_cards_progress", data)`), with the entry in its `MobileQueries` pick, which the object
+  literal must match.
   Constraints: no UI. Follow `docs/decisions/CACHE-REFRESH.md`: callers refresh `["cards", "reviews"]`.
   Done when: `libs/db-sqlite/src/lib/cards.integration.test.ts` covers the same cases as item 1's repo tests;
   `bun run typecheck` and `bun run test:libs` pass.
@@ -167,7 +167,6 @@ Out:
   `Alert.alert` with the count it resets.
   Confirming calls `resetCardsProgressMutation`, refreshes `["cards", "reviews"]`, and ends the selection;
   a failed reset shows its error as a failed delete does.
-  Add `resetCardsProgressMutation` to `MobileQueries` in `apps/mobile/src/host/queries.ts`.
   Spec: `docs/specs/CARDS.md` §Mobile App says the selection's reset follows §Resetting Progress.
   Run `bun run gen:help`.
   Add the selection's reset to the selection device check in `apps/mobile/README.md` (§Device checks), with a sync

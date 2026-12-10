@@ -29,6 +29,7 @@ import type {
   LessonFilters,
   LessonResultData,
   ResetCardProgressData,
+  ResetCardsProgressData,
   SweepAttachmentsData,
   Template,
   UpdateAlgorithmData,
@@ -77,6 +78,7 @@ import {
   getTodaysReviewTotals,
   patchSettings,
   resetCardProgress,
+  resetCardsProgress,
   setConversation,
   setSettings,
   submitLessonResult,
@@ -180,6 +182,7 @@ export const queriesFn = (db: DB): Queries => ({
   deleteCardMutation: () => ({ mutationFn: (data: DeleteCardData) => deleteCard(db, data) }),
   deleteCardsMutation: () => ({ mutationFn: (data: DeleteCardsData) => deleteCards(db, data) }),
   resetCardProgressMutation: () => ({ mutationFn: (data: ResetCardProgressData) => resetCardProgress(db, data) }),
+  resetCardsProgressMutation: () => ({ mutationFn: (data: ResetCardsProgressData) => resetCardsProgress(db, data) }),
   getLessonsQuery: (filters?: LessonFilters) => ({
     queryKey: queryKeys.lessons.all(filters),
     queryFn: () => getLessons(db, new Date(), filters),
