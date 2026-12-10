@@ -19,6 +19,33 @@
   "references": [
     {
       "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "../../libs/app-react/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/settings-react/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/ui/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/srs/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/core-react/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/app/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/settings/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/db-sqlite/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/ai/tsconfig.lib.json"
     }
   ]
 }

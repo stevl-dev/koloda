@@ -27,7 +27,8 @@ function writeTree(tree: Tree): string {
   return root;
 }
 
-// A workspace where `libs/ui` has `.ts` and `.tsx` tests and every link is in place.
+// A workspace where `libs/ui` has `.ts` and `.tsx` tests and every link is in place. Its test config also references
+// a package only the tests import.
 function wiredTree(): Tree {
   return {
     "tsconfig.json": json({ files: [], references: [{ path: "./libs/ui" }, { path: "./tools" }] }),
@@ -36,9 +37,14 @@ function wiredTree(): Tree {
       files: [],
       references: [{ path: "./tsconfig.lib.json" }, { path: "./tsconfig.spec.json" }],
     }),
+    "libs/ui/tsconfig.lib.json": json({ references: [{ path: "../settings/tsconfig.lib.json" }] }),
     "libs/ui/tsconfig.spec.json": json({
       include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
-      references: [{ path: "./tsconfig.lib.json" }],
+      references: [
+        { path: "./tsconfig.lib.json" },
+        { path: "../settings/tsconfig.lib.json" },
+        { path: "../app/tsconfig.lib.json" },
+      ],
     }),
     "libs/ui/src/lib/hotkeys.test.ts": "",
     "libs/ui/src/lib/select.test.tsx": "",
@@ -90,9 +96,42 @@ describe("checkTestTypecheck", () => {
     {
       name: "the test config leaves out one kind of test file",
       change: (tree) => {
-        tree["libs/ui/tsconfig.spec.json"] = json({ include: ["src/**/*.test.ts"] });
+        tree["libs/ui/tsconfig.spec.json"] = json({
+          include: ["src/**/*.test.ts"],
+          references: [{ path: "./tsconfig.lib.json" }, { path: "../settings/tsconfig.lib.json" }],
+        });
       },
       problems: ["libs/ui: tsconfig.spec.json does not include src/**/*.test.tsx"],
+    },
+    {
+      name: "the test config leaves out a reference of the package's own config",
+      change: (tree) => {
+        tree["libs/ui/tsconfig.spec.json"] = json({
+          include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+          references: [{ path: "./tsconfig.lib.json" }],
+        });
+      },
+      problems: ["libs/ui: tsconfig.spec.json does not reference ../settings/tsconfig.lib.json"],
+    },
+    {
+      name: "an app's test config references neither its app config nor that config's references",
+      change: (tree) => {
+        tree["tsconfig.json"] = json({
+          files: [],
+          references: [{ path: "./libs/ui" }, { path: "./apps/web" }, { path: "./tools" }],
+        });
+        tree["apps/web/tsconfig.json"] = json({
+          files: [],
+          references: [{ path: "./tsconfig.app.json" }, { path: "./tsconfig.spec.json" }],
+        });
+        tree["apps/web/tsconfig.app.json"] = json({ references: [{ path: "../../libs/ui/tsconfig.lib.json" }] });
+        tree["apps/web/tsconfig.spec.json"] = json({ include: ["src/**/*.test.ts"] });
+        tree["apps/web/src/app/ai.test.ts"] = "";
+      },
+      problems: [
+        "apps/web: tsconfig.spec.json does not reference ./tsconfig.app.json",
+        "apps/web: tsconfig.spec.json does not reference ../../libs/ui/tsconfig.lib.json",
+      ],
     },
     {
       name: "an app gains its first test",

@@ -21,6 +21,12 @@
   "references": [
     {
       "path": "./tsconfig.lib.json"
+    },
+    {
+      "path": "../core-react/tsconfig.lib.json"
+    },
+    {
+      "path": "../app/tsconfig.lib.json"
     }
   ]
 }

@@ -5,6 +5,9 @@ import ts from "typescript";
 // INVARIANT: every package with tests keeps `tsconfig.spec.json` beside its `tsconfig.json`, which references it,
 // and the root `tsconfig.json` references the package, so `tsc -b` reaches its tests.
 const TEST_CONFIG = "tsconfig.spec.json";
+// WHY: Nx sync keeps the references of these configs in step with the package's dependencies, but it leaves the test
+// config alone, so this check keeps the test config in step with them.
+const SOURCE_CONFIGS = ["tsconfig.lib.json", "tsconfig.app.json"];
 const TEST_FILE = /\.test\.(ts|tsx)$/;
 const TOOLS_DIR = "tools";
 
@@ -28,6 +31,22 @@ function referencedConfigs(configPath: string): string[] {
     const target = resolve(dir, reference.path);
     return [target.endsWith(".json") ? target : join(target, "tsconfig.json")];
   });
+}
+
+// WHY: `tsc -b` re-checks a project only when its own files or a directly referenced project's declarations change.
+// Tests import the package's dependencies too, so a test config that references only the package's own config
+// misses a dependency's type change that leaves the package's own declarations as they were, and stays green
+// locally until a fresh build such as CI's checks it.
+function missingSourceReferences(pkgDir: string, testConfig: string): string[] {
+  const sourceConfig = SOURCE_CONFIGS.map((file) => join(pkgDir, file)).find((path) => existsSync(path));
+  if (!sourceConfig) return [];
+  const testReferences = referencedConfigs(testConfig);
+  return [sourceConfig, ...referencedConfigs(sourceConfig)]
+    .filter((config) => !testReferences.includes(config))
+    .map((config) => {
+      const path = toPosix(relative(pkgDir, config));
+      return path.startsWith("..") ? path : `./${path}`;
+    });
 }
 
 function testExtensions(pkgDir: string): Set<string> {
@@ -74,6 +93,9 @@ function packageProblems(root: string, pkgDir: string, rootReferences: string[])
   for (const extension of [...extensions].sort()) {
     const pattern = `src/**/*.test.${extension}`;
     if (!include.includes(pattern)) problems.push(`${name}: ${TEST_CONFIG} does not include ${pattern}`);
+  }
+  for (const reference of missingSourceReferences(pkgDir, testConfig)) {
+    problems.push(`${name}: ${TEST_CONFIG} does not reference ${reference}`);
   }
   return problems;
 }

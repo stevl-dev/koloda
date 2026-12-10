@@ -213,6 +213,9 @@ A full `bun run test:libs` is not required to justify a unit change.
 - Test files are type-checked by `bun run typecheck`, not by Vitest, which strips types.
   Each package with tests has a `tsconfig.spec.json` that its `tsconfig.json` references.
   A package that gains its first test copies a sibling's; `bun run check:workspace-deps` fails until it does.
+  The test config references everything the package's `tsconfig.lib.json` or `tsconfig.app.json` references.
+  Otherwise `tsc -b` skips the tests after a dependency's type change, and only a fresh build such as CI's catches it.
+  Nx sync updates the package config's references but not the test config's; the same check fails when they differ.
 - App unit tests: `bun run test:app-unit`.
   It runs `nx run @koloda/web:test-unit`, `nx run @koloda/electron:test:unit` (electron and electron-react),
   and `nx run @koloda/mobile:test` (Jest).
