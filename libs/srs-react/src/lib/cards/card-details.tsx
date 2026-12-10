@@ -24,7 +24,7 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CardContentTextArea } from "./card-content-text-area";
 import { CardPreview } from "./card-preview";
 import { CARD_SYNC_GROUPS } from "./card-rules";
@@ -45,6 +45,18 @@ export function CardDetails({ card }: CardDetailsProps) {
   const template = query.data;
   const { mutateAsync } = useWriteMutation(updateCardMutation(), ["cards"]);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const previewTriggerRef = useRef<HTMLButtonElement>(null);
+  const wasGradedRef = useRef(!!card.state);
+
+  useEffect(() => {
+    // WORKAROUND: a reset makes the card New, which unmounts the reset button together with its confirmation while
+    // the confirmation holds focus. react-aria then finds no node to restore focus to and leaves it on the body, out
+    // of the dialog that holds these details, so Escape no longer closes it. Focus the neighboring Preview instead.
+    if (wasGradedRef.current && !card.state && document.activeElement === document.body) {
+      previewTriggerRef.current?.focus();
+    }
+    wasGradedRef.current = !!card.state;
+  }, [card.state]);
   const form = useAppForm({
     defaultValues: card as UpdateCardValues,
     validators: { onSubmit: template ? getUpdateCardSchema(template) : schema },
@@ -148,7 +160,7 @@ export function CardDetails({ card }: CardDetailsProps) {
             <FormLayout.Section.Content>
               <div className="flex flex-row flex-wrap items-center gap-2">
                 <Dialog.Root isOpen={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
-                  <Button variants={{ style: "primary" }}>
+                  <Button variants={{ style: "primary" }} ref={previewTriggerRef}>
                     <PreviewIcon className="size-4 min-w-4" strokeWidth={2} aria-hidden="true" />
                     {_(msg`preview-card.trigger`)}
                   </Button>

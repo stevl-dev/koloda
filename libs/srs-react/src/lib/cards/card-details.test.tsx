@@ -192,6 +192,50 @@ describe("CardDetails progress reset", () => {
     expect(resetCardProgress.mock.calls[0]).toEqual([{ id: card.id }, expect.anything()]);
   });
 
+  it("keeps focus in the details once the reset removes its button", async () => {
+    let stored: Card = { ...CARD, state: 2, dueAt: LATER };
+    const queries = {
+      getCardsQuery: (params: { deckId: string }) => ({
+        queryKey: queryKeys.cards.deck(params),
+        queryFn: async () => [stored],
+      }),
+      getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => TEMPLATE }),
+      getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
+      getReviewsQuery: (data: { cardId: string }) => ({
+        queryKey: queryKeys.reviews.card(data),
+        queryFn: async () => [],
+      }),
+      updateCardMutation: () => ({ mutationFn: async () => undefined }),
+      resetCardProgressMutation: () => ({
+        mutationFn: async () => {
+          stored = { ...stored, state: 0, dueAt: null };
+        },
+      }),
+      deleteCardMutation: () => ({ mutationFn: async () => undefined }),
+      addAttachmentMutation: () => ({ mutationFn: async () => null }),
+    } as unknown as Queries;
+    const store = createStore();
+    store.set(queriesAtom, queries);
+    store.set(langAtom, "en");
+    render(
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={createQueryClient()}>
+          <JotaiProvider store={store}>
+            <DeckCard />
+          </JotaiProvider>
+        </QueryClientProvider>
+      </I18nProvider>,
+    );
+    await openResetConfirmation();
+
+    fireEvent.click(screen.getByRole("button", { name: "reset-card-progress.confirm" }));
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "card.action.reset-progress" })).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "preview-card.trigger" })),
+    );
+  });
+
   it("shows why a progress reset failed", async () => {
     renderGradedCard(async () => {
       throw new AppError("not-found.cards.reset.card");
