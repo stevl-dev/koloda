@@ -30,11 +30,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Why: A failed card leaves the queue once relearning ends, and users want one more pass the same day.
   Brief: `tasks/backlog/lesson-review-forgotten.md`
 
-- `lesson-skip-empty-fields`: Skip a layout item in lessons and preview when its field is empty on that card.
-  Area: `libs/srs-react`, `apps/mobile`
-  Why: Empty optional fields show as gaps, and an empty type field asks for an answer that does not exist.
-  Brief: `tasks/backlog/lesson-skip-empty-fields.md`
-
 - `typed-answer-diff`: Highlight where a typed answer differs from the correct value, with configurable matching.
   Area: `libs/srs`, `libs/srs-react`, `libs/app`, `libs/settings-react`, `crates/koloda`, `apps/mobile`
   Why: A wrong answer is only all red today, and one strict match rule does not suit every deck.
