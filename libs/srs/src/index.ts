@@ -71,6 +71,7 @@ export type {
   InsertCardsItemError,
   InsertCardsResponse,
   ResetCardProgressData,
+  ResetCardsProgressData,
   UpdateCardData,
   UpdateCardProgress,
   UpdateCardValues,

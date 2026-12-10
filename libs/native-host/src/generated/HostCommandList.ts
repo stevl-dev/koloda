@@ -12,6 +12,7 @@ export const HOST_COMMANDS = [
   { name: "delete_card", notifiesSync: true, exposure: "renderer" },
   { name: "delete_cards", notifiesSync: true, exposure: "renderer" },
   { name: "reset_card_progress", notifiesSync: true, exposure: "renderer" },
+  { name: "reset_cards_progress", notifiesSync: true, exposure: "renderer" },
   { name: "get_algorithms", notifiesSync: false, exposure: "renderer" },
   { name: "get_algorithm", notifiesSync: false, exposure: "renderer" },
   { name: "get_algorithm_decks", notifiesSync: false, exposure: "renderer" },

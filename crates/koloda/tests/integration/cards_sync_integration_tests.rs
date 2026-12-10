@@ -1,5 +1,6 @@
 use koloda::domain::cards::{
-    DeleteCardData, DeleteCardsData, InsertCardData, ResetCardProgressData, UpdateCardData, UpdateCardValues,
+    DeleteCardData, DeleteCardsData, InsertCardData, ResetCardProgressData, ResetCardsProgressData, UpdateCardData,
+    UpdateCardValues,
 };
 use koloda::repo::cards;
 use koloda::repo::sync::capture::Capture;
@@ -214,6 +215,51 @@ fn deleting_many_cards_writes_a_cohort_per_thousand_in_one_transaction() {
     );
     assert_eq!(count(&db, "SELECT COUNT(*) FROM sync_cohorts"), 3);
     assert_eq!(count(&db, "SELECT COUNT(*) FROM cards"), 0);
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM reviews"), 0);
+}
+
+#[test]
+fn resetting_many_cards_writes_a_cohort_per_thousand_cards_in_one_transaction() {
+    let db = test_db();
+    let fixture = enrolled_deck(&db);
+    let graded: Vec<String> = (0..2_500)
+        .map(|_| insert_card_row(&db, &fixture.deck, &fixture.template, 2, None, 1_727_000_000_000))
+        .collect();
+    let untouched = insert_card_row(&db, &fixture.deck, &fixture.template, 0, None, 1_727_000_000_000);
+    insert_review_row(&db, &graded[1_500], 2, 0, 1_727_000_000_000);
+    let before = outbox(&db).len();
+
+    let mut ids = graded.clone();
+    ids.insert(1_000, untouched);
+    cards::reset_cards_progress(&db, ResetCardsProgressData { ids }).unwrap();
+
+    let entries = outbox(&db).split_off(before);
+    assert_eq!(
+        entries.len(),
+        5_000,
+        "a reset and a blank scheduling per graded card, none for the New one"
+    );
+    for (pair, id) in entries.chunks(2).zip(&graded) {
+        let [reset, scheduling] = [&pair[0], &pair[1]];
+        assert_eq!(&reset.envelope.header.id, id, "the graded cards in selection order");
+        assert_eq!(&scheduling.envelope.header.id, id);
+        assert!(matches!(reset.payload, Payload::CardReset(_)));
+        assert_eq!(scheduling.payload, Payload::CardScheduling(blank_scheduling()));
+        assert_eq!(reset.envelope.header.stamp, scheduling.envelope.header.stamp);
+        assert_eq!(reset.envelope.header.commit_id, scheduling.envelope.header.commit_id);
+    }
+    let mut cohorts: Vec<((_, _), usize)> = Vec::new();
+    for header in entries.iter().map(|entry| &entry.envelope.header) {
+        let cohort = (header.commit_id, header.stamp);
+        match cohorts.last_mut() {
+            Some((last, size)) if *last == cohort => *size += 1,
+            _ => cohorts.push((cohort, 1)),
+        }
+    }
+    assert_eq!(
+        cohorts.iter().map(|(_, size)| *size).collect::<Vec<_>>(),
+        [2_000, 2_000, 1_000]
+    );
     assert_eq!(count(&db, "SELECT COUNT(*) FROM reviews"), 0);
 }
 

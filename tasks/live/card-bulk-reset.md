@@ -85,7 +85,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Add a bulk card reset to the Rust repo and the host commands
+- [x] 1. Add a bulk card reset to the Rust repo and the host commands
   Goal: Add `reset_cards_progress(db, ResetCardsProgressData { ids })` to `crates/koloda/src/repo/cards.rs`,
   beside `reset_card_progress`, with the data type in `crates/koloda/src/domain/cards.rs` (`ts` derive, as
   `DeleteCardsData` has) and its TS twin `ResetCardsProgressData = { ids: Card["id"][] }` in

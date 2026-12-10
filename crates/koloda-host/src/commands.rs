@@ -11,7 +11,7 @@ use koloda::domain::algorithms::{
 use koloda::domain::attachments::{Attachment, SweepAttachmentsData};
 use koloda::domain::cards::{
     AddCardsResponse, Card, CardCount, DeleteCardData, DeleteCardsData, GetCardsParams, InsertCardData,
-    ResetCardProgressData, UpdateCardData,
+    ResetCardProgressData, ResetCardsProgressData, UpdateCardData,
 };
 use koloda::domain::conversations::{Conversation, ConversationListItem, SetConversationInput};
 use koloda::domain::decks::{Deck, DeleteDeckData, InsertDeckData, UpdateDeckData};
@@ -145,6 +145,8 @@ host_commands! {
     delete_cards(DeleteCardsData) -> (), sync: true, Renderer, |db, data| repo::cards::delete_cards(db, data);
     reset_card_progress(ResetCardProgressData) -> Card, sync: true, Renderer,
         |db, data| repo::cards::reset_card_progress(db, data);
+    reset_cards_progress(ResetCardsProgressData) -> (), sync: true, Renderer,
+        |db, data| repo::cards::reset_cards_progress(db, data);
 
     get_algorithms(()) -> Vec<Algorithm>, sync: false, Renderer, |db, ()| repo::algorithms::get_algorithms(db);
     get_algorithm(IdArgs) -> Option<Algorithm>, sync: false, Renderer,

@@ -12,10 +12,10 @@ use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::{get_current_timestamp, minted_uuidv7};
 use crate::domain::cards::{
     template_content, Card, CardContent, CardCount, CardState, DeleteCardData, DeleteCardsData, InsertCardData,
-    ResetCardProgressData, UpdateCardData,
+    ResetCardProgressData, ResetCardsProgressData, UpdateCardData,
 };
 use crate::domain::templates::Template;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::repo::decks::{get_deck, get_decks_by_ids};
 use crate::repo::fsrs_sql;
@@ -384,40 +384,81 @@ pub fn reset_card_progress(db: &Database, data: ResetCardProgressData) -> Result
 
         db.with_transaction(|tx| {
             let mut capture = Capture::begin(tx)?;
-            capture.forget_card_reviews(&data.id)?;
-            tx.execute("DELETE FROM reviews WHERE card_id = ?1", params![data.id])?;
-
-            tx.execute(
-                &format!(
-                    r#"
-                UPDATE cards
-                SET {reset_to_new}, due_at = NULL, stability = 0, stability_fast = 0, difficulty = 0,
-                    scheduled_days = 0, learning_steps = 0, reps = 0, lapses = 0,
-                    last_reviewed_at = NULL
-                WHERE id = ?1
-                "#,
-                    reset_to_new = fsrs_sql::eq_state("state", CardState::New),
-                ),
-                params![data.id],
-            )?;
-
-            // INVARIANT: reset publishes `cards.reset` and blank `cards.scheduling` in one commit, at one stamp
-            // (crates/koloda-sync-proto/PROTOCOL.md, Reset progress).
-            let reset = select_card(tx, &data.id)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))?;
-            capture.write(
-                &data.id,
-                Some(&card.deck_id),
-                &Payload::CardReset(wire::CardReset { wall_ms: now }),
-            )?;
-            capture.write(
-                &data.id,
-                Some(&card.deck_id),
-                &Payload::CardScheduling(scheduling_payload(&reset)),
-            )?;
-
-            Ok(())
+            reset_card(&mut capture, tx, &data.id, &card.deck_id, now)
         })?;
 
         get_card(db, &data.id)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))
     })
+}
+
+// WHY: each card publishes two envelopes, so a thousand cards fill the engine's 2,000-envelope batch, as a delete
+// cohort of a thousand tombstones does. A card's pair is never split: both go through the same `Capture`.
+const RESET_COHORT_CARDS: usize = 1_000;
+
+pub fn reset_cards_progress(db: &Database, data: ResetCardsProgressData) -> Result<(), AppError> {
+    throw_known_error(error_codes::DB_UPDATE, || {
+        let now = get_current_timestamp()?;
+
+        // INVARIANT: one transaction, so the reset stays whole on this device. Each chunk is its own cohort, so
+        // another device may show part of it until its next pull (PROTOCOL.md, Cohorts).
+        db.with_transaction(|tx| {
+            let graded = graded_cards(tx, &data.ids)?;
+            for chunk in graded.chunks(RESET_COHORT_CARDS) {
+                let mut capture = Capture::begin(tx)?;
+                for (id, deck_id) in chunk {
+                    reset_card(&mut capture, tx, id, deck_id, now)?;
+                }
+            }
+
+            Ok(())
+        })
+    })
+}
+
+// INVARIANT: a missing or New card is skipped, not an error, so a selection gone stale on another device still
+// resets the rest (CARDS.md, Resetting Progress).
+fn graded_cards(conn: &Connection, ids: &[String]) -> Result<Vec<(String, String)>, AppError> {
+    let mut statement = conn.prepare(&format!(
+        "SELECT deck_id FROM cards WHERE id = ?1 AND NOT ({is_new})",
+        is_new = fsrs_sql::eq_new("state"),
+    ))?;
+    let mut seen = HashSet::new();
+    let mut graded = Vec::new();
+    for id in ids {
+        if !seen.insert(id.as_str()) {
+            continue;
+        }
+        let deck_id: Option<String> = statement.query_row(params![id], |row| row.get(0)).optional()?;
+        if let Some(deck_id) = deck_id {
+            graded.push((id.clone(), deck_id));
+        }
+    }
+    Ok(graded)
+}
+
+fn reset_card(capture: &mut Capture<'_>, conn: &Connection, id: &str, deck_id: &str, now: i64) -> Result<(), AppError> {
+    capture.forget_card_reviews(id)?;
+    conn.execute("DELETE FROM reviews WHERE card_id = ?1", params![id])?;
+
+    conn.execute(
+        &format!(
+            r#"
+        UPDATE cards
+        SET {reset_to_new}, due_at = NULL, stability = 0, stability_fast = 0, difficulty = 0,
+            scheduled_days = 0, learning_steps = 0, reps = 0, lapses = 0,
+            last_reviewed_at = NULL
+        WHERE id = ?1
+        "#,
+            reset_to_new = fsrs_sql::eq_state("state", CardState::New),
+        ),
+        params![id],
+    )?;
+
+    // INVARIANT: reset publishes `cards.reset` and blank `cards.scheduling` in one commit, at one stamp
+    // (crates/koloda-sync-proto/PROTOCOL.md, Reset progress).
+    let reset = select_card(conn, id)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))?;
+    capture.write(id, Some(deck_id), &Payload::CardReset(wire::CardReset { wall_ms: now }))?;
+    capture.write(id, Some(deck_id), &Payload::CardScheduling(scheduling_payload(&reset)))?;
+
+    Ok(())
 }

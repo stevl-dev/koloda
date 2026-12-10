@@ -1,14 +1,14 @@
 use koloda::app::error::error_codes;
 use koloda::domain::cards::{
     Card, CardContent, CardContentField, DeleteCardData, DeleteCardsData, InsertCardData, ResetCardProgressData,
-    UpdateCardData, UpdateCardProgress, UpdateCardValues,
+    ResetCardsProgressData, UpdateCardData, UpdateCardProgress, UpdateCardValues,
 };
 use koloda::domain::lessons::LessonResultData;
 use koloda::domain::reviews::{GetReviewsData, InsertReviewData};
 use koloda::repo::{cards, lessons, reviews};
 
 use crate::common::card_content;
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template, insert_review_row};
+use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template, insert_card_row, insert_review_row};
 use crate::common::test_db;
 
 #[test]
@@ -442,6 +442,64 @@ fn reset_card_progress_removes_reviews_and_resets_progress_fields() {
     )
     .expect("reviews query should succeed");
     assert!(saved_reviews.is_empty(), "reset should delete prior reviews");
+}
+
+#[test]
+fn reset_cards_progress_resets_graded_cards_and_skips_new_and_missing_ones() {
+    let db = test_db();
+    let algorithm_id = add_algorithm(&db, "FSRS");
+    let template_id = add_template(&db, "Basic");
+    let deck_id = add_deck(&db, &algorithm_id, &template_id, "Deck");
+    let row = |state, due_at| insert_card_row(&db, &deck_id, &template_id, state, due_at, 1_727_000_000_000);
+    let learning = row(1, Some(1_900_000_000_000));
+    let review = row(2, Some(1_900_000_000_000));
+    let untouched = row(0, None);
+    let unselected = row(2, Some(1_900_000_000_000));
+    // WHY: a New card never has reviews; this one does so the test can see that the reset left it alone.
+    for id in [&learning, &review, &untouched, &unselected] {
+        insert_review_row(&db, id, 2, 0, 1_727_000_000_000);
+    }
+
+    cards::reset_cards_progress(
+        &db,
+        ResetCardsProgressData {
+            ids: vec![
+                learning.clone(),
+                review.clone(),
+                untouched.clone(),
+                "01900000-0000-7000-8000-0000000f423f".to_string(),
+            ],
+        },
+    )
+    .expect("a selection with a New and a missing card should still reset");
+
+    let state = |id: &str| cards::get_card(&db, id).unwrap().expect("card should exist");
+    let review_count = |id: &str| {
+        reviews::get_reviews(
+            &db,
+            GetReviewsData {
+                card_id: id.to_string(),
+            },
+        )
+        .unwrap()
+        .len()
+    };
+    for id in [&learning, &review] {
+        let card = state(id);
+        assert_eq!(
+            (card.state, card.due_at),
+            (0, None),
+            "a graded selected card becomes New"
+        );
+        assert_eq!(review_count(id), 0, "a reset card loses its reviews");
+    }
+    assert_eq!(review_count(&untouched), 1, "a New card is skipped");
+    assert_eq!(
+        state(&unselected).state,
+        2,
+        "a card left out of the selection keeps its progress"
+    );
+    assert_eq!(review_count(&unselected), 1);
 }
 
 #[test]

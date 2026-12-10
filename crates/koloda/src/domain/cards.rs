@@ -200,6 +200,13 @@ pub struct ResetCardProgressData {
     pub id: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ResetCardsProgressData {
+    pub ids: Vec<String>,
+}
+
 /// Per-item batch-add result — mirrors `@koloda/srs` `InsertCardsResponse`.
 ///
 /// Success items omit `error` (serialize as `{}`); failures keep the structured

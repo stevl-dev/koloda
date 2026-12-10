@@ -213,3 +213,4 @@ export function createUpdateCardProgress(cardId: Card["id"], input: FSRSCard): U
 }
 
 export type ResetCardProgressData = { id: Card["id"] };
+export type ResetCardsProgressData = { ids: Card["id"][] };
