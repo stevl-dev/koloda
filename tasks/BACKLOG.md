@@ -15,11 +15,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
 
 ## Items
 
-- `card-bulk-reset`: Reset progress on a selection of cards, and ask for confirmation before any reset.
-  Area: `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `apps/mobile`
-  Why: A reset wipes scheduling and review history with one click today, and only one card at a time.
-  Brief: `tasks/backlog/card-bulk-reset.md`
-
 - `card-set-due-date`: Set the due date of one card or a selection of cards by hand.
   Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `apps/mobile`
   Why: Anki users move cards earlier or later this way, for example before an exam or after a break.
