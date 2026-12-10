@@ -1,3 +1,4 @@
+import { isLessonLayoutItemShown } from "@koloda/srs-react/lesson-state";
 import type { LessonContent } from "@koloda/srs-react/lesson-state";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -27,8 +28,9 @@ export function CardFields({ content, onSubmit, onChange }: CardFieldsProps) {
       onPress={hasTypedAnswer ? Keyboard.dismiss : onSubmit}
       accessibilityLabel={hasTypedAnswer ? undefined : _(msg`mobile.lesson.card`)}
     >
-      {template.layout.map(({ field, operation }) => {
-        if (!field) return null;
+      {template.layout.map((item) => {
+        const { field, operation } = item;
+        if (!field || !isLessonLayoutItemShown(item, card)) return null;
         const text = card.content[field.id]?.text ?? "";
         // WHY: a markdown field has no typing input, so "type" on it reveals, as on desktop.
         if (operation === "type" && field.type === "text") {

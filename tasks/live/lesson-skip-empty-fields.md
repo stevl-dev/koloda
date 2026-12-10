@@ -99,7 +99,7 @@ Out:
   Commit: Skip empty layout items in lessons and preview
   Depends on: none
 
-- [ ] 2. Skip empty layout items on the phone
+- [x] 2. Skip empty layout items on the phone
   Goal: `CardFields` (`apps/mobile/src/lesson/card-fields.tsx`) skips the items the predicate from item 1 hides,
   in a lesson and in the phone's card preview, so the phone shows a card as desktop does.
   Add a device check in `apps/mobile/README.md` (§Device checks): a card with an empty optional reveal field

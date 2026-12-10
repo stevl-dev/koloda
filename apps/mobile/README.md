@@ -225,6 +225,9 @@ Run on each platform after a change to the app.
 - [ ] On a card's view, Preview shows the card as a lesson would: its front, then the rest after Continue or a tap.
   On a template that types an answer, the keyboard opens on the input, return checks it, and a wrong answer shows the
   right one; no grades show, and back returns to the card's view with the card unchanged and no review added.
+- [ ] On a template with an optional reveal field and an optional text field set to type, a card with both empty
+  shows no gap where the reveal field would be, in a lesson and in Preview.
+  The type field still asks for an answer; return with nothing typed reveals the card and shows no correct value.
 - [ ] On a card's view, Edit opens its fields; change one and Save: the view shows the change, and desktop does after
   it syncs.
   Clearing a required field and saving shows an error under it; back discards the draft.

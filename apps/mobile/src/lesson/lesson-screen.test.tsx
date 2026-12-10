@@ -66,10 +66,10 @@ const responses = {
   getLessonData: () => lessonData("reveal"),
 };
 
-function lessonData(backOperation: "reveal" | "type") {
+function lessonData(backOperation: "reveal" | "type", cards = CARDS) {
   return Promise.resolve(
     JSON.stringify({
-      cards: CARDS,
+      cards,
       decks: [{ id: DECK, title: "Spanish", algorithmId: ALGORITHM, templateId: TEMPLATE }],
       templates: [
         {
@@ -159,6 +159,26 @@ describe("LessonScreen", () => {
     await fireEvent.press(screen.getByText("Continue"));
     expect(screen.getByText("answer tres")).toBeTruthy();
     expect(screen.getByText("answer dos")).toBeTruthy();
+  });
+
+  it("skips an empty reveal field, so the card is revealed at once", async () => {
+    const cards = CARDS.map((card) => ({ ...card, content: { ...card.content, [BACK]: { text: " " } } }));
+    await renderLesson({ getLessonData: () => lessonData("reveal", cards) });
+    await fireEvent.press(await screen.findByText("Start"));
+
+    expect(await screen.findByText("Good")).toBeTruthy();
+    expect(screen.queryByText("Continue")).toBeNull();
+    // WHY: an empty field renders no text to look for; the card holding only the front is what leaves no gap.
+    expect(screen.getByLabelText("Card; tap to show the answer").children).toHaveLength(1);
+  });
+
+  it("keeps the input of an empty typed field, since typing nothing answers it", async () => {
+    const cards = CARDS.map((card) => ({ ...card, content: { ...card.content, [BACK]: { text: "" } } }));
+    await renderLesson({ getLessonData: () => lessonData("type", cards) });
+    await fireEvent.press(await screen.findByText("Start"));
+
+    expect(await screen.findByLabelText("Back")).toBeTruthy();
+    expect(screen.getByText("Continue")).toBeTruthy();
   });
 
   it("starts from the init screen with the chosen amounts, each capped at what is available", async () => {
