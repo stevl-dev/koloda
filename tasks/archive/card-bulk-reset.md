@@ -1,6 +1,6 @@
 # Bulk card reset with confirmation
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/VERIFY.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/specs/CARDS.md, docs/decisions/CACHE-REFRESH.md, agents/ADD-HOST-COMMAND.md, docs/decisions/HOST-COMMANDS.md, crates/koloda-host/README.md, libs/native-host/README.md, agents/RUST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, crates/koloda/src/repo/sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, libs/e2e/README.md
 Flow: local
 
@@ -180,3 +180,24 @@ Out:
 
 ## Outcome
 
+Shipped all five Plan items.
+Resetting one card asks first, in card details on desktop and web and in the phone's card view.
+The cards table's selection bar and the phone's selection reset the graded cards among the selected ones that match
+the search and filters, after a confirmation with their count; with none graded the reset is disabled, and a reset
+clears the selection.
+`reset_cards_progress` (Rust, host command) and `resetCardsProgress` (web) reset in one transaction and skip missing
+and New cards; on desktop and the phone each 1,000 cards are one sync cohort, with each card's `cards.reset` and blank
+`cards.scheduling` at one stamp.
+No schema or wire change.
+
+Beyond the Plan, a fix commit keeps focus in card details after a reset: the reset unmounted the button and its
+confirmation together, react-aria left focus on the body, and Escape no longer closed the edit dialog.
+The web e2e spec `card-edit.spec.ts` caught it and passed after the fix; the desktop e2e spec has not run.
+The human checked the desktop and web paths by hand.
+The first landing failed CI's `ts` job: the assistant chat test builds a full `Queries` and lacked the new mutation,
+which a stale local `tsc -b` build had not caught; a fix commit added its stub.
+The phone's device checks for the card view's reset and the selection have not run; `tasks/DEFERRED.md` records them.
+
+Spec: docs/specs/CARDS.md
+Review: not run — self-review only, no findings
+Change rounds: 0

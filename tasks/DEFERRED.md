@@ -114,6 +114,8 @@ Entries are grouped under one heading per package directory.
   At `a0c528cd`, `card-audio-video` added the checks for "Download audio and video", audio and video playback in the
   card view, its preview, and a lesson, When shown for audio and video, and no new permission; none has run.
   It also needs a fresh native build: `expo-audio` and `expo-video` are native.
+  At `0a14470e`, `card-bulk-reset` changed the checks for the card view's reset, which now asks first, and for
+  selecting cards, which gained a bulk reset; none has run, though a Metro bundle passed there.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
