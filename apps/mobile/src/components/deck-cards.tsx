@@ -27,8 +27,9 @@ export type DeckCardsProps = {
 export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, onSelectionChange }: DeckCardsProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
-  const { getCardsQuery, getTemplateQuery, deleteCardsMutation } = useMobileQueries();
+  const { getCardsQuery, getTemplateQuery, deleteCardsMutation, resetCardsProgressMutation } = useMobileQueries();
   const deletion = useWriteMutation(deleteCardsMutation(), ["cards", "reviews"]);
+  const reset = useWriteMutation(resetCardsProgressMutation(), ["cards", "reviews"]);
   const cards = useQuery(getCardsQuery({ deckId: deck.id }));
   const deckTemplate = useQuery(getTemplateQuery(deck.templateId));
   const templateIds = [...new Set(cards.data?.map((card) => card.templateId))];
@@ -52,10 +53,13 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
     filters.sort,
     templateMap,
   );
-  // INVARIANT: the count and the delete cover only the selected cards that match the search and filter
-  // (CARDS.md §Table View); the hidden ones stay selected.
-  const selectedShown = shown.filter((card) => selection?.includes(card.id)).map((card) => card.id);
+  // INVARIANT: the count, the delete, and the reset cover only the selected cards that match the search and filter
+  // (CARDS.md §Table View); the hidden ones stay selected. The reset takes only the graded ones among them.
+  const selectedCards = shown.filter((card) => selection?.includes(card.id));
+  const selectedShown = selectedCards.map((card) => card.id);
   const selectedCount = selectedShown.length;
+  const gradedShown = selectedCards.filter((card) => card.state > 0).map((card) => card.id);
+  const gradedCount = gradedShown.length;
   const toggle = (id: Card["id"]) =>
     onSelectionChange(
       selection?.includes(id) ? selection.filter((selected) => selected !== id) : [...(selection ?? []), id],
@@ -74,6 +78,21 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
       ],
       { cancelable: true },
     );
+  const confirmReset = () =>
+    Alert.alert(
+      _(msg`mobile.cards.reset.title ${gradedCount}`),
+      _(msg`mobile.cards.reset.message`),
+      [
+        { text: _(msg`mobile.cards.reset.cancel`), style: "cancel" },
+        {
+          text: _(msg`mobile.cards.reset.confirm`),
+          style: "destructive",
+          onPress: () => reset.mutate({ ids: gradedShown }, { onSuccess: () => onSelectionChange(null) }),
+        },
+      ],
+      { cancelable: true },
+    );
+  const selectionError = deletion.error ?? reset.error;
 
   return (
     <View style={styles.screen}>
@@ -83,6 +102,11 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
             <Text style={{ color: colors.text }}>{_(msg`mobile.cards.selected ${selectedCount}`)}</Text>
             <View style={styles.selectionActions}>
               <ActionButton
+                label={_(msg`mobile.cards.reset`)}
+                isDisabled={gradedCount === 0 || reset.isPending}
+                onPress={confirmReset}
+              />
+              <ActionButton
                 label={_(msg`mobile.cards.delete`)}
                 isDanger
                 isDisabled={selectedCount === 0 || deletion.isPending}
@@ -90,9 +114,9 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
               />
               <ActionButton label={_(msg`mobile.cards.selection-cancel`)} onPress={() => onSelectionChange(null)} />
             </View>
-            {deletion.error && (
+            {selectionError && (
               <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-                {formatAppError(deletion.error, _).message}
+                {formatAppError(selectionError, _).message}
               </Text>
             )}
           </View>

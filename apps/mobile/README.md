@@ -237,10 +237,13 @@ Run on each platform after a change to the app.
   New, without its reviews; an untouched card has no reset.
   Delete asks first; Cancel keeps the card, and "Delete card" returns to the list without it.
   Desktop loses the card after it syncs.
-- [ ] In a deck's cards, a long press selects a card and shows the count with Delete and Cancel; taps then select and
-  clear cards.
+- [ ] In a deck's cards, a long press selects a card and shows the count with Reset progress, Delete, and Cancel; taps
+  then select and clear cards.
   Back, the back gesture, and the header's back control end the selection and stay on the deck.
   With two selected, a search that hides one counts 1, and Delete asks, then deletes only the shown one.
+  With only New cards selected, Reset progress is disabled.
+  With a New card and two graded ones selected, Reset progress asks with a count of 2, then makes both New and ends
+  the selection; desktop shows them New after a sync.
 - [ ] More → Presets lists the presets oldest first; tapping one opens its editor, titled with the preset.
   Change the title, the notes, retention, fuzz, the weights, a learning step's amount and unit, and the maximum
   interval, and save: desktop shows the changes after a sync, and a lesson on a deck that uses it grades with them.

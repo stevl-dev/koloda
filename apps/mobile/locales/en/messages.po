@@ -529,6 +529,26 @@ msgid "mobile.cards.no-match"
 msgstr "No cards match."
 
 #: src/components/deck-cards.tsx
+msgid "mobile.cards.reset"
+msgstr "Reset progress"
+
+#: src/components/deck-cards.tsx
+msgid "mobile.cards.reset.cancel"
+msgstr "Cancel"
+
+#: src/components/deck-cards.tsx
+msgid "mobile.cards.reset.confirm"
+msgstr "Reset progress"
+
+#: src/components/deck-cards.tsx
+msgid "mobile.cards.reset.message"
+msgstr "The cards become new, and their reviews are deleted on every device. This cannot be undone."
+
+#: src/components/deck-cards.tsx
+msgid "mobile.cards.reset.title {gradedCount}"
+msgstr "Reset progress on the graded cards among the selected ({gradedCount})?"
+
+#: src/components/deck-cards.tsx
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.search"
 msgstr "Search cards"

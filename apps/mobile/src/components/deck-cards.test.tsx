@@ -112,9 +112,9 @@ describe("DeckCards", () => {
       return { alert, onOpenCard };
     }
 
-    function confirm(alert: jest.SpyInstance) {
+    function confirm(alert: jest.SpyInstance, choice = "Delete cards") {
       const buttons: { text: string; onPress?: () => void }[] = alert.mock.lastCall[2];
-      return act(() => buttons.find(({ text }) => text === "Delete cards")!.onPress?.());
+      return act(() => buttons.find(({ text }) => text === choice)!.onPress?.());
     }
 
     afterEach(() => jest.restoreAllMocks());
@@ -156,6 +156,40 @@ describe("DeckCards", () => {
 
       await waitFor(() => expect(deleteCards).toHaveBeenCalled());
       expect(JSON.parse(deleteCards.mock.calls[0][0])).toEqual({ ids: ["c2"] });
+      await waitFor(() => expect(screen.queryByText(/^Selected/)).toBeNull());
+    });
+
+    it("resets only the graded cards among the selected ones the search shows, after confirming their count", async () => {
+      const resetCardsProgress = jest.fn((_data: string) => Promise.resolve());
+      const graded = { state: 2, dueAt: "2026-02-01T10:00:00.000Z" };
+      const { alert } = await renderSelectable({
+        getCards: returning([
+          card("c1", "Paris", "France", graded),
+          card("c2", "Berlin", "Germany"),
+          card("c3", "Bern", "Switzerland", graded),
+          card("c4", "Rome", "Italy", graded),
+        ]),
+        resetCardsProgress,
+      });
+
+      await fireEvent(screen.getByText("Paris"), "longPress");
+      await fireEvent.press(screen.getByText("Berlin"));
+      expect(screen.getByRole("button", { name: "Reset progress" }).props.accessibilityState.disabled).toBe(false);
+      await fireEvent.press(screen.getByText("Paris"));
+      expect(screen.getByRole("button", { name: "Reset progress" }).props.accessibilityState.disabled).toBe(true);
+      await fireEvent.press(screen.getByText("Paris"));
+      await fireEvent.press(screen.getByText("Bern"));
+      await fireEvent.press(screen.getByText("Rome"));
+      await fireEvent.changeText(screen.getByLabelText("Search cards"), "ber");
+      expect(screen.getByText("Selected: 2")).toBeTruthy();
+
+      await fireEvent.press(screen.getByRole("button", { name: "Reset progress" }));
+      expect(alert.mock.lastCall?.[0]).toBe("Reset progress on the graded cards among the selected (1)?");
+      expect(resetCardsProgress).not.toHaveBeenCalled();
+      await confirm(alert, "Reset progress");
+
+      await waitFor(() => expect(resetCardsProgress).toHaveBeenCalled());
+      expect(JSON.parse(resetCardsProgress.mock.calls[0][0])).toEqual({ ids: ["c3"] });
       await waitFor(() => expect(screen.queryByText(/^Selected/)).toBeNull());
     });
   });

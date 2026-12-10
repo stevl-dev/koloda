@@ -529,6 +529,26 @@ msgid "mobile.cards.no-match"
 msgstr "Подходящих карточек нет."
 
 #: src/components/deck-cards.tsx
+msgid "mobile.cards.reset"
+msgstr "Сбросить прогресс"
+
+#: src/components/deck-cards.tsx
+msgid "mobile.cards.reset.cancel"
+msgstr "Отмена"
+
+#: src/components/deck-cards.tsx
+msgid "mobile.cards.reset.confirm"
+msgstr "Сбросить прогресс"
+
+#: src/components/deck-cards.tsx
+msgid "mobile.cards.reset.message"
+msgstr "Карточки станут новыми, а их повторения удалятся на всех устройствах. Это нельзя отменить."
+
+#: src/components/deck-cards.tsx
+msgid "mobile.cards.reset.title {gradedCount}"
+msgstr "Сбросить прогресс изученных карточек среди выбранных ({gradedCount})?"
+
+#: src/components/deck-cards.tsx
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.search"
 msgstr "Поиск карточек"

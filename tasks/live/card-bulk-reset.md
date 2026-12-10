@@ -161,7 +161,7 @@ Out:
   Commit: Reset a selection of cards in the cards table
   Depends on: 2, 3
 
-- [ ] 5. Reset a selection of cards on the phone
+- [x] 5. Reset a selection of cards on the phone
   Goal: The selection in `apps/mobile/src/components/deck-cards.tsx` gains "Reset progress" beside Delete.
   It covers the graded cards among `selectedShown`, is disabled when there are none, and asks first through
   `Alert.alert` with the count it resets.

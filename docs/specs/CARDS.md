@@ -285,4 +285,6 @@ The mobile app browses and changes the cards of the decks it already has.
   and the filters.
   With none of them selected, the delete is not available.
   The delete asks first, and a failed one shows its error.
+- The selection's reset follows §Resetting Progress, among the selected cards that match the search and the filters.
+  A failed one shows its error.
 - It has no table view, stack view, or column choices.
