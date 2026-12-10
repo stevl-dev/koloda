@@ -33,3 +33,7 @@ Learning settings are not part of templates, so card variants do not reshape the
 - Colors that read in every theme, and a mark that does not rely on color alone.
 - Whether the assistant's settings changes (`libs/ai/src/lib/settings-changes.ts`) cover the new options.
 - Per-template overrides, such as strict matching for a spelling deck, wait for card variants.
+- How the result shows an empty correct value.
+  A type item on an empty optional text field is still asked (task `lesson-skip-empty-fields`), and a blank answer
+  matches it, but the result shows an empty green line, or red text over an empty correct value.
+  Both need a visible marker, such as "(empty)".
