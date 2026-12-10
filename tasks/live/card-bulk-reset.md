@@ -1,6 +1,6 @@
 # Bulk card reset with confirmation
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/VERIFY.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/specs/CARDS.md, docs/decisions/CACHE-REFRESH.md, agents/ADD-HOST-COMMAND.md, docs/decisions/HOST-COMMANDS.md, crates/koloda-host/README.md, libs/native-host/README.md, agents/RUST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, crates/koloda/src/repo/sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, libs/e2e/README.md
 Flow: local
 
@@ -68,27 +68,116 @@ Out:
 
 ## Open questions
 
-- [ ] 1. A confirmation dialog, or an undo toast instead? — open.
-  The brief leans to a dialog: undo would have to restore deleted reviews, and the reset may already be pushed.
-  Proposed: a dialog, as delete uses.
-- [ ] 2. Does a large selection reset in one local transaction, and how large is each sync cohort? — open.
-  Each card writes two envelopes; a cohort may hold at most 5,000 (PROTOCOL.md §Cohorts), and the engine sends
-  2,000 per batch.
-  Bulk delete keeps one transaction and records one cohort per 1,000 cards (`DELETE_COHORT_CARDS`).
-  Proposed: the same shape, 1,000 cards (2,000 envelopes) per cohort, so a cohort still fits one engine batch.
-- [ ] 3. What does the bulk reset do with an id that is missing or never graded when it runs? — open.
-  The single reset fails with `not-found.cards.reset.card` on a missing card.
+- [x] 1. A confirmation dialog, or an undo toast instead? — a confirmation dialog, as delete uses.
+  Undo would have to restore deleted reviews, and the reset may already be pushed.
+- [x] 2. Does a large selection reset in one local transaction, and how large is each sync cohort? — one
+  transaction, one cohort per 1,000 cards, as bulk delete does (`DELETE_COHORT_CARDS`).
+  Each card writes two envelopes, so a cohort holds 2,000: under the 5,000 a push takes (PROTOCOL.md §Cohorts),
+  and within the engine's 2,000-envelope batch.
+  A card's two envelopes always sit in the same cohort, at one stamp.
+  The human left the choice to the agent.
+- [x] 3. What does the bulk reset do with an id that is missing or never graded when it runs? — it skips both
+  without an error, so the rest still resets.
   A selection can go stale: another device may delete or reset a card before the user confirms.
-  Proposed: skip both silently, so the rest still resets.
-- [ ] 4. With selected cards but none of them graded, is the reset shown disabled or hidden? — open.
-  Delete is unavailable with no selected card (`docs/specs/CARDS.md` §Deleting Cards).
-  Proposed: shown and disabled, so the action stays where the user expects it.
-- [ ] 5. Does a bulk reset clear the selection, as a bulk delete does? — open.
-  Proposed: yes; the reset cards stay in the list as New.
+  The single reset keeps its `not-found.cards.reset.card` error.
+- [x] 4. With selected cards but none of them graded, is the reset shown disabled or hidden? — shown and disabled.
+- [x] 5. Does a bulk reset clear the selection, as a bulk delete does? — yes; the reset cards stay in the list as New.
 
 ## Plan
 
-Not written yet; it follows the answers to the open questions.
+- [ ] 1. Add a bulk card reset to the Rust repo and the host commands
+  Goal: Add `reset_cards_progress(db, ResetCardsProgressData { ids })` to `crates/koloda/src/repo/cards.rs`,
+  beside `reset_card_progress`, with the data type in `crates/koloda/src/domain/cards.rs` (`ts` derive, as
+  `DeleteCardsData` has) and its TS twin `ResetCardsProgressData = { ids: Card["id"][] }` in
+  `libs/srs/src/lib/cards.ts`, exported from `libs/srs/src/index.ts`.
+  It resets every listed card that exists and is not New, and skips the rest without an error (question 3).
+  It runs in one transaction and opens one `Capture` per 1,000 cards, as `delete_cards` does (question 2).
+  For each card it forgets the card's review origins, deletes its reviews, wipes the same scheduling columns as
+  `reset_card_progress`, and writes `cards.reset` and blank `cards.scheduling` in that card's cohort.
+  Move the per-card writes into one helper that both reset functions call, so the two cannot drift.
+  Add `reset_cards_progress(ResetCardsProgressData) -> (), sync: true, Renderer` to `host_commands!` in
+  `crates/koloda-host/src/commands.rs`, and run `bun run gen:host-types`.
+  Add a `WHY:` for the cohort size beside the constant, and extend PROTOCOL.md §Cohorts and
+  `crates/koloda/src/repo/sync/README.md` where they name `delete_cards` as the chunked write path.
+  Constraints: no schema or wire change. `crates/koloda`, `crates/koloda-host`, `libs/native-host` generated types,
+  `libs/srs` types, and the two docs only; no host wiring and no UI.
+  Done when: tests in `crates/koloda/tests/integration/cards_integration_tests.rs` show a selection of graded,
+  New, and missing ids resets only the graded ones and removes their reviews; a test in
+  `cards_sync_integration_tests.rs`, shaped like `deleting_many_cards_writes_a_cohort_per_thousand_in_one_transaction`,
+  shows 2,500 cards make three cohorts in one transaction with each card's reset and scheduling at one stamp;
+  `bun run check:host-types` and `nx run koloda:test` pass.
+  Commit: Add a bulk card reset to the Rust repo and host commands
+  Depends on: none
+
+- [ ] 2. Add the bulk reset write on the web and to every host's queries
+  Goal: Add `resetCardsProgress(db, { ids })` to `libs/db-sqlite/src/lib/cards.ts`, exported from its index, with
+  the same rules as item 1: one transaction, graded cards only, missing and New ids skipped, the same wiped columns
+  as `resetCardProgress`, which shares its update with it.
+  Add `resetCardsProgressMutation` to `Queries` in `libs/core-react/src/lib/queries.ts`, and wire it in
+  `apps/electron-react/src/app/queries.ts` (`invoke("reset_cards_progress", data)`),
+  `apps/web/src/app/queries.ts` (the db-sqlite function), and `apps/mobile/src/host/queries.ts`
+  (`command(facade, "reset_cards_progress", data)`).
+  The mobile `MobileQueries` pick gains it in item 5, where a screen uses it.
+  Constraints: no UI. Follow `docs/decisions/CACHE-REFRESH.md`: callers refresh `["cards", "reviews"]`.
+  Done when: `libs/db-sqlite/src/lib/cards.integration.test.ts` covers the same cases as item 1's repo tests;
+  `bun run typecheck` and `bun run test:libs` pass.
+  Commit: Add the bulk card reset on the web and to host queries
+  Depends on: 1
+
+- [ ] 3. Ask before resetting a card
+  Goal: Resetting one card asks first, on every host.
+  Desktop and web: in `libs/srs-react/src/lib/cards/card-details.tsx`, "Reset progress" opens a confirmation, built
+  like `DeleteCard` (`delete-card.tsx`); confirming resets, Cancel closes it, and a failed reset shows its error.
+  Phone: in `apps/mobile/src/components/card-view.tsx`, "Reset progress" opens an `Alert.alert` like its delete;
+  update the `INVARIANT:` comment that says it does not ask first.
+  Spec: `docs/specs/CARDS.md` §Resetting Progress says reset asks for confirmation, and §Mobile App's card view line
+  says it asks first. Run `bun run gen:help`.
+  Update the e2e test "resets card progress and verifies card returns to New state" in
+  `apps/web-e2e/src/card-edit.spec.ts` and `apps/electron-e2e/src/card-edit.spec.ts` to confirm.
+  Update the card view's reset device check in `apps/mobile/README.md` (§Device checks).
+  Extract and compile messages for all three apps (`agents/I18N.md`).
+  Constraints: single-card reset only; no selection changes.
+  Done when: `card-details.test.tsx` shows Cancel keeps the card and confirming calls the reset;
+  `card-view.test.tsx` shows the same through the alert; `bun run check:i18n` and `bun run check:docs` pass.
+  Commit: Ask before resetting a card's progress
+  Depends on: none
+
+- [ ] 4. Reset a selection of cards on desktop and web
+  Goal: The cards table's selection bar (`libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx`) gains a
+  reset beside delete.
+  It takes the selected cards that match the search and filters (`cards-table.tsx` builds `selectedIds` from
+  `getFilteredSelectedRowModel`; pass the cards, not only the ids), and resets only those that are not New.
+  It is disabled when none of them is graded (question 4).
+  It opens a confirmation, built like the delete one, that says how many cards it resets.
+  Confirming calls `resetCardsProgressMutation` with the graded ids, refreshes `["cards", "reviews"]`, closes, and
+  clears the selection (question 5); a failed reset shows its error in the popover.
+  Spec: `docs/specs/CARDS.md` §Resetting Progress says a selection can be reset, covering only the selected graded
+  cards that match the search and filters, and §Table View lists bulk reset beside bulk delete.
+  Run `bun run gen:help`. Extract and compile messages.
+  Constraints: desktop and web only; the shared component in `libs/srs-react`. Classnames follow `agents/CSS.md`.
+  Done when: `cards-table.test.tsx` shows the count of graded cards in the confirmation, the disabled reset with
+  only New cards selected, a hidden selected card left out, and the selection cleared after a reset;
+  `bun run check:i18n` and `bun run check:docs` pass.
+  Commit: Reset a selection of cards in the cards table
+  Depends on: 2, 3
+
+- [ ] 5. Reset a selection of cards on the phone
+  Goal: The selection in `apps/mobile/src/components/deck-cards.tsx` gains "Reset progress" beside Delete.
+  It covers the graded cards among `selectedShown`, is disabled when there are none, and asks first through
+  `Alert.alert` with the count it resets.
+  Confirming calls `resetCardsProgressMutation`, refreshes `["cards", "reviews"]`, and ends the selection;
+  a failed reset shows its error as a failed delete does.
+  Add `resetCardsProgressMutation` to `MobileQueries` in `apps/mobile/src/host/queries.ts`.
+  Spec: `docs/specs/CARDS.md` §Mobile App says the selection's reset follows §Resetting Progress.
+  Run `bun run gen:help`.
+  Add the selection's reset to the selection device check in `apps/mobile/README.md` (§Device checks), with a sync
+  to desktop. Extract and compile messages.
+  Constraints: `apps/mobile` and the spec only. No native build change: `dispatch` does not change.
+  Done when: `deck-cards.test.tsx` stubs `resetCardsProgress` in `fake-facade.ts` and shows the count, the disabled
+  reset, the confirmed call with the graded ids only, and the ended selection;
+  `nx run @koloda/mobile:bundle`, `bun run check:i18n`, and `bun run check:docs` pass.
+  Commit: Reset a selection of cards on the phone
+  Depends on: 2, 3
 
 ## Outcome
 
