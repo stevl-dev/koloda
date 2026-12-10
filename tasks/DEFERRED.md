@@ -116,6 +116,8 @@ Entries are grouped under one heading per package directory.
   It also needs a fresh native build: `expo-audio` and `expo-video` are native.
   At `0a14470e`, `card-bulk-reset` changed the checks for the card view's reset, which now asks first, and for
   selecting cards, which gained a bulk reset; none has run, though a Metro bundle passed there.
+  At `26131eb1`, `lesson-skip-empty-fields` added the check for empty optional fields in a lesson and in Preview;
+  it has not run, though `bun run check:push` passed there.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped

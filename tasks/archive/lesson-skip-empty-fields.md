@@ -1,6 +1,6 @@
 # Skip empty fields in lessons and preview
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/specs/LESSONS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md
 Flow: local
 
@@ -110,3 +110,25 @@ Out:
   rendered after submit and an empty text type field keeps its input; `bun run check:push` passes.
   Commit: Skip empty layout items on the phone
   Depends on: 1
+
+## Outcome
+
+Shipped both Plan items.
+A lesson and card preview skip a display or reveal item whose field is empty or only whitespace on the card, and a
+type item on a markdown field, before and after submit, on desktop, the web, and the phone.
+A type item on a text field stays, since typing nothing is the right answer to an empty value (question 2).
+When only display items remain shown, the card starts submitted with the grades; a card with nothing shown is blank,
+with the grades (question 1).
+One predicate in the shared lesson state decides it, and the starting form, the desktop field, and the phone's
+fields all read it.
+No template key, host, Rust, or schema change.
+
+The approval commit also added an open question to the backlog brief `typed-answer-diff`:
+a blank match against an empty value shows an empty green line, and a miss shows red text over an empty value.
+Self-review noted one nit, left as is: the phone's reveal test also asserts that Continue is gone, which the reducer
+test already covers (`agents/TESTING.md` (§One home per behavior)).
+No app ran; the phone's new device check has not run, and `tasks/DEFERRED.md` records it.
+
+Spec: docs/specs/LESSONS.md
+Review: not run — self-review only, nit 1 (TESTING §One home per behavior)
+Change rounds: 0
