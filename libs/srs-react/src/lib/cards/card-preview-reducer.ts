@@ -38,7 +38,7 @@ function setContent(draft: CardPreviewReducerState) {
     draft.content = {
       index: 0,
       startedAt: 0,
-      form: createLessonCardForm(template),
+      form: createLessonCardForm(template, draft.card),
       card: draft.card,
       template,
       grades: [],

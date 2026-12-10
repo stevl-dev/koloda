@@ -17,6 +17,7 @@ import type {
   LessonFilters,
   LessonsResult,
   LessonTemplate,
+  LessonTemplateLayoutItem,
   LessonType,
   TodaysReviewTotals,
   UpdateCardProgress,
@@ -252,10 +253,18 @@ function prepareFailed(draft: LessonReducerState, error: unknown) {
   terminalizeLoadError(draft, error);
 }
 
+// INVARIANT: lessons and card preview on every host skip a layout item through this, so a card shows one way.
+export function isLessonLayoutItemShown({ field, operation }: LessonTemplateLayoutItem, card: Card) {
+  if (!field) return false;
+  // WHY: typing nothing is the right answer to an empty text field, so its input stays (LESSONS.md §Field Operations).
+  if (operation === "type" && field.type === "text") return true;
+  return Boolean(card.content[field.id]?.text.trim());
+}
+
 // INVARIANT: the one home for a shown card's starting form; card preview builds its form here too.
-export function createLessonCardForm(template: LessonTemplate): LessonContent["form"] {
-  // WHY: display-only layouts have nothing to submit — show grades immediately.
-  const canSubmit = template.layout.reduce((acc, x) => acc || x.operation !== "display", false);
+export function createLessonCardForm(template: LessonTemplate, card: Card): LessonContent["form"] {
+  // WHY: a card whose shown items are all display has nothing to submit — show grades immediately.
+  const canSubmit = template.layout.some((x) => x.operation !== "display" && isLessonLayoutItemShown(x, card));
 
   return {
     // WHY: only a text field has a typing input; a markdown "type" item has nothing to focus.
@@ -299,7 +308,7 @@ function moveToNextCard(draft: LessonReducerState) {
     draft.session.content = {
       index,
       startedAt: Date.now(),
-      form: createLessonCardForm(template),
+      form: createLessonCardForm(template, card),
       card,
       template,
       grades: getCardGrades(card, algorithm),

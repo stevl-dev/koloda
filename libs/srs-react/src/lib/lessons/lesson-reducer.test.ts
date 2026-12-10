@@ -523,6 +523,7 @@ describe("lessonReducer", () => {
 describe("createLessonCardForm", () => {
   const markdownField = { id: testId(11), title: "Notes", type: "markdown", isRequired: false } as const;
   const textField = { id: testId(12), title: "Answer", type: "text", isRequired: true } as const;
+  const filledCard = createCard({ content: { [markdownField.id]: { text: "Notes" }, [textField.id]: { text: "A" } } });
 
   function typeItem(field: typeof markdownField | typeof textField): LessonTemplate["layout"][number] {
     return { field, operation: "type" };
@@ -536,22 +537,65 @@ describe("createLessonCardForm", () => {
     },
     { name: "a markdown type item alone", layout: [typeItem(markdownField)], expected: undefined },
   ])("focuses only a text type field: $name", ({ layout, expected }) => {
-    const form = createLessonCardForm({ id: testId(1), layout });
+    const form = createLessonCardForm({ id: testId(1), layout }, filledCard);
 
     expect(form.firstInputFieldId).toBe(expected);
     expect(form.isSubmitted).toBe(false);
   });
 
   it("submits a display-only layout at once, with nothing to focus", () => {
-    const form = createLessonCardForm({
-      id: testId(1),
-      layout: [
-        { field: textField, operation: "display" },
-        { field: markdownField, operation: "display" },
-      ],
-    });
+    const form = createLessonCardForm(
+      {
+        id: testId(1),
+        layout: [
+          { field: textField, operation: "display" },
+          { field: markdownField, operation: "display" },
+        ],
+      },
+      filledCard,
+    );
 
     expect(form.isSubmitted).toBe(true);
     expect(form.firstInputFieldId).toBeUndefined();
+  });
+
+  it.each([
+    { name: "an empty reveal item", item: { field: textField, operation: "reveal" }, text: "", isSubmitted: true },
+    {
+      name: "a whitespace-only reveal",
+      item: { field: textField, operation: "reveal" },
+      text: " \n\t",
+      isSubmitted: true,
+    },
+    { name: "an empty markdown type item", item: typeItem(markdownField), text: "", isSubmitted: true },
+    { name: "a filled reveal item", item: { field: textField, operation: "reveal" }, text: "A", isSubmitted: false },
+    { name: "an empty text type item", item: typeItem(textField), text: "", isSubmitted: false },
+  ] as const)("beside a display item, $name leaves submitted $isSubmitted", ({ item, text, isSubmitted }) => {
+    const displayField = { id: testId(13), title: "Front", type: "text", isRequired: true } as const;
+    const card = createCard({
+      content: { [displayField.id]: { text: "Q" }, [textField.id]: { text }, [markdownField.id]: { text } },
+    });
+    const layout = [{ field: displayField, operation: "display" } as const, item];
+    const form = createLessonCardForm({ id: testId(1), layout }, card);
+
+    expect(form.isSubmitted).toBe(isSubmitted);
+  });
+
+  it("keeps the focus on an empty text type field, since typing nothing answers it", () => {
+    const card = createCard({ content: { [textField.id]: { text: "" } } });
+    const form = createLessonCardForm({ id: testId(1), layout: [typeItem(textField)] }, card);
+
+    expect(form.firstInputFieldId).toBe(textField.id);
+  });
+
+  it("submits a card whose every item is skipped at once", () => {
+    const card = createCard({ content: { [textField.id]: { text: "" }, [markdownField.id]: { text: "" } } });
+    const layout = [
+      { field: textField, operation: "reveal" },
+      { field: markdownField, operation: "display" },
+    ] as const;
+    const form = createLessonCardForm({ id: testId(1), layout: [...layout] }, card);
+
+    expect(form.isSubmitted).toBe(true);
   });
 });

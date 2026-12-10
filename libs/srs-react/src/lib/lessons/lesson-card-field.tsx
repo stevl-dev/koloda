@@ -2,6 +2,7 @@ import type { LessonTemplateLayoutItem } from "@koloda/srs";
 import { LayoutGroup } from "motion/react";
 import { tv } from "tailwind-variants";
 import { fieldTypeComponents } from "./lesson-card-field-types";
+import { isLessonLayoutItemShown } from "./lesson-reducer";
 import type { LessonContent } from "./lesson-reducer";
 
 const lessonCardContentField = tv({
@@ -20,13 +21,9 @@ export type LessonCardFieldProps = {
   onSubmit: () => void;
 };
 
-export function LessonCardField({
-  params: { field, operation },
-  content,
-  onFormChange,
-  onSubmit,
-}: LessonCardFieldProps) {
-  if (!field || !content) return null;
+export function LessonCardField({ params, content, onFormChange, onSubmit }: LessonCardFieldProps) {
+  const { field, operation } = params;
+  if (!field || !content || !isLessonLayoutItemShown(params, content.card)) return null;
 
   // WHY: a markdown field has no typing input, so a "type" item on it hides its value until submit,
   // like reveal (LESSONS.md §Field Operations).

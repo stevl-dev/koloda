@@ -213,8 +213,14 @@ Markdown fields are rendered as formatted content; see CARDS.md (§Rendered Mark
 They participate in reveal visibility through the layout, but they do not present a typing input.
 A markdown field set to type behaves like reveal: it is hidden until the card is submitted.
 
-If every field in the layout is display-only, there is nothing to submit.
+A layout item whose field is empty on the card, or holds only whitespace, is not shown, before or after submit.
+This lets a template use optional fields without leaving gaps (CARDS.md (§Card Content)).
+A text field set to type is the exception: it is always shown.
+Typing nothing is then the right answer, and a blank answer shows as correct.
+
+If every shown field is display-only, there is nothing to submit.
 The card is treated as already submitted and grade buttons appear immediately.
+A card with no shown field is blank, with the grade buttons.
 
 ### Submitting a Card
 

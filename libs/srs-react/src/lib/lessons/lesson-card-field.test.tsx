@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { createCard, createQueryClient, testId } from "../../test/test-helpers";
 import { LessonCardField } from "./lesson-card-field";
 
-function renderField(operation: TemplateOperation, type: TemplateFieldType, isSubmitted: boolean) {
+function renderField(operation: TemplateOperation, type: TemplateFieldType, isSubmitted: boolean, text = "Shown") {
   const field = { id: testId(11), title: "Answer", type, isRequired: true };
   const item: LessonTemplateLayoutItem = { field, operation };
   const store = createStore();
@@ -23,7 +23,7 @@ function renderField(operation: TemplateOperation, type: TemplateFieldType, isSu
             index: 0,
             startedAt: 0,
             form: { data: {}, isSubmitted },
-            card: createCard({ content: { [field.id]: { text: "Hidden answer" } } }),
+            card: createCard({ content: { [field.id]: { text } } }),
             template: { id: testId(1), layout: [item] },
             grades: [],
           }}
@@ -50,4 +50,10 @@ describe("LessonCardField", () => {
       expect(renderField(operation, type, isSubmitted)?.hasAttribute("inert")).toBe(isInert);
     },
   );
+
+  // WHY: the skip rule's cases live in lesson-reducer.test.ts; this checks that rendering follows it.
+  it("renders nothing for an empty reveal field after submit, and an input for an empty text type field", () => {
+    expect(renderField("reveal", "text", true, " ")).toBeNull();
+    expect(renderField("type", "text", false, "")?.querySelector("textarea")).not.toBeNull();
+  });
 });

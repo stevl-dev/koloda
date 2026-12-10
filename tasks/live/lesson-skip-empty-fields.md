@@ -74,7 +74,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Skip empty layout items in lessons and preview on desktop and web
+- [x] 1. Skip empty layout items in lessons and preview on desktop and web
   Goal: A display or reveal item whose field value is empty or only whitespace on the card is not rendered,
   in a lesson and in card preview, before or after submit; nor is a type item on a markdown field.
   A type item on a text field is always rendered: typing nothing is the right answer to an empty value.
