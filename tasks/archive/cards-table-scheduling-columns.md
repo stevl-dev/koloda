@@ -1,6 +1,6 @@
 # Cards table scheduling columns
 
-Status: ready
+Status: done
 Guides: docs/specs/CARDS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/IMPLEMENTATION-PLAN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/RUST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/HOST-COMMANDS.md, agents/ADD-HOST-COMMAND.md, crates/koloda-host/README.md
 Flow: local
 
@@ -131,3 +131,22 @@ Facts found at `80c2889c`:
 
 ## Outcome
 
+Shipped both Plan items, plus a commit that regenerates the help corpus after the spec change.
+The cards table has seven hidden, sortable columns: lapses, reviews, difficulty, stability, interval, time spent,
+and average time.
+An untouched card shows a dash in each and sorts last in both directions (question 2).
+Reviews and the two time columns come from a new per-card review totals read for a deck, on web and on desktop
+through the `get_card_review_totals` host command; it leaves out ignored reviews (questions 5, 7, 8).
+Its cases are shared repository cases, run over both hosts.
+Interval is the time from the last grade to the due time, worded as the lesson's grade buttons word it (question 6).
+Time spent shows minutes with one decimal and average time seconds with one decimal, with the statistics strings;
+the human kept these as they are.
+No schema change; the phone's sort is unchanged (question 4).
+
+The first `check:push` run failed once in the phone's `deck-details.test.tsx`, a test this change does not touch;
+it passed alone and on the next full run.
+No app ran; `tasks/DEFERRED.md` records the unrun checks.
+
+Spec: docs/specs/CARDS.md
+Review: not run — self-review only, none
+Change rounds: 0

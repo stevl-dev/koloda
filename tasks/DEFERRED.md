@@ -158,3 +158,13 @@ Entries are grouped under one heading per package directory.
   Deferred because: shared `.sql` files fit no read both hosts run (§Rejected designs of
   `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`), and a WASM `koloda` for web needs a new decision.
   Rule disagreements are covered by the shared rule cases.
+
+## libs/srs-react
+
+- Handoff: run the web and desktop checks for the cards table's scheduling columns.
+  Evidence: at `354217c5`, no app ran in `cards-table-scheduling-columns`.
+  Unchecked: showing the columns from the columns menu, sorting by lapses with untouched cards last,
+  the review totals after a lesson closes and after a reset, and the Russian column names.
+  Kind: handoff
+  Source: `tasks/archive/cards-table-scheduling-columns.md`
+  Deferred because: the human chose to land before running the checks.
