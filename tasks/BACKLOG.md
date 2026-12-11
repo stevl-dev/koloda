@@ -30,11 +30,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Why: A failed card leaves the queue once relearning ends, and users want one more pass the same day.
   Brief: `tasks/backlog/lesson-review-forgotten.md`
 
-- `typed-answer-diff`: Highlight where a typed answer differs from the correct value, with configurable matching.
-  Area: `libs/srs`, `libs/srs-react`, `libs/app`, `libs/settings-react`, `crates/koloda`, `apps/mobile`
-  Why: A wrong answer is only all red today, and one strict match rule does not suit every deck.
-  Brief: `tasks/backlog/typed-answer-diff.md`
-
 - `mobile-statistics`: Add a Statistics page to the phone app.
   Area: `apps/mobile`
   Why: The phone has no statistics, and Anki shows them on every platform.
