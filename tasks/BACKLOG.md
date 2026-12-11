@@ -45,11 +45,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Why: The app records every parameter change and who made it, and the user cannot see any of it.
   Brief: `tasks/backlog/preset-history-view.md`
 
-- `cards-table-scheduling-columns`: Add sortable scheduling columns to the cards table.
-  Area: `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`
-  Why: Users find cards to rewrite by sorting on lapses or time spent, and the table has no such columns.
-  Brief: `tasks/backlog/cards-table-scheduling-columns.md`
-
 - `review-history-details`: Show the interval each review set and the time it took in a card's review history.
   Area: `libs/srs-react`, `apps/mobile`
   Why: A user who doubts a card's schedule cannot see from its history why it is due when it is.
