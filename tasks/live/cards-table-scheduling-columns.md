@@ -72,7 +72,7 @@ Facts found at `80c2889c`:
 
 ## Plan
 
-- [ ] 1. Add a per-card review totals read for a deck on both hosts
+- [x] 1. Add a per-card review totals read for a deck on both hosts
   Goal: Add a read that returns, for one deck, each card's review count and total review time,
   so the cards table can show and sort them.
   It takes `GetCardsParams` (`deckId`) and returns one row per card of the deck that has at least one counted review:

@@ -104,6 +104,15 @@ pub struct GetReviewsData {
     pub card_id: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct CardReviewTotals {
+    pub card_id: String,
+    pub count: i64,
+    pub time: i64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GetReviewTotalsParams {

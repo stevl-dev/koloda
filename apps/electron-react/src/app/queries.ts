@@ -189,6 +189,10 @@ export const queriesFn = (): Queries => ({
     queryKey: queryKeys.reviews.card(params),
     queryFn: () => invoke("get_reviews", params),
   }),
+  getCardReviewTotalsQuery: (params: GetCardsParams) => ({
+    queryKey: queryKeys.reviews.deckTotals(params),
+    queryFn: () => invoke("get_card_review_totals", params),
+  }),
   getAttachmentQuery: (id: Attachment["id"]) => ({
     queryKey: queryKeys.attachments.detail(id),
     queryFn: async () => {

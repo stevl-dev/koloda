@@ -4,6 +4,7 @@ import { getConversation, getConversations } from "./conversations";
 import type { DB } from "./db";
 import { getDeck, getDecks } from "./decks";
 import { getLessonCards, getLessons } from "./lessons";
+import { getCardReviewTotals } from "./reviews";
 import { getStatistics } from "./statistics";
 import { getTemplate, getTemplates } from "./templates";
 import { holds, observe, readRepoTables, seed, timestampsAsDates } from "../test/repo-cases";
@@ -20,6 +21,7 @@ const OPERATIONS: Record<string, (db: DB, input: Record<string, never>) => Promi
   getConversation: (db, input) => getConversation(db, input.id),
   getLessons: (db, input) => getLessons(db, input.dueAt, input.filters),
   getLessonCards: (db, input) => getLessonCards(db, input.dueAt, input.filters, input.amounts),
+  getCardReviewTotals: (db, input) => getCardReviewTotals(db, { deckId: input.deckId }),
   getStatistics: (db, input) => getStatistics(db, input),
   getTemplates: (db) => getTemplates(db),
   getTemplate: (db, input) => getTemplate(db, input.id),

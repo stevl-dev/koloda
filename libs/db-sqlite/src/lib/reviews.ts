@@ -2,11 +2,12 @@ import { AppError, throwKnownError } from "@koloda/app";
 import { learningSettingsValidation } from "@koloda/app";
 import {
   calculateTodaysReviewTotals,
+  cardReviewTotalsSchema,
   getCurrentLearningDayRange,
   reviewRowSchema,
   reviewTotalsSchema,
 } from "@koloda/srs";
-import type { GetReviewsData, GetReviewTotalsProps } from "@koloda/srs";
+import type { GetCardsParams, GetReviewsData, GetReviewTotalsProps } from "@koloda/srs";
 import { REVIEW_SELECT } from "./columns";
 import type { DB } from "./db";
 import { parseRow, parseRows } from "./parse-rows";
@@ -19,6 +20,22 @@ export async function getReviews(db: DB, { cardId }: GetReviewsData) {
       cardId,
     ]);
     return parseRows(reviewRowSchema, result);
+  });
+}
+
+export async function getCardReviewTotals(db: DB, { deckId }: GetCardsParams) {
+  return throwKnownError("db.get", async () => {
+    const result = await db.all(
+      `SELECT r.card_id AS cardId, COUNT(*) AS count, SUM(r.time) AS time
+       FROM reviews r
+       JOIN cards c ON c.id = r.card_id
+       WHERE c.deck_id = ?
+         AND r.is_ignored = 0
+       GROUP BY r.card_id
+       ORDER BY r.card_id`,
+      [deckId],
+    );
+    return parseRows(cardReviewTotalsSchema, result);
   });
 }
 

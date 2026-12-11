@@ -10,8 +10,8 @@ use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::minted_uuidv7;
 use crate::domain::learning_day::current_learning_day_range;
 use crate::domain::reviews::{
-    calculate_todays_review_totals, GetReviewTotalsParams, GetReviewsData, InsertReviewData, Review, ReviewTotals,
-    TodaysReviewTotals,
+    calculate_todays_review_totals, CardReviewTotals, GetReviewTotalsParams, GetReviewsData, InsertReviewData, Review,
+    ReviewTotals, TodaysReviewTotals,
 };
 use crate::domain::settings::SettingsName;
 use crate::domain::settings_learning::LearningSettings;
@@ -127,6 +127,36 @@ pub fn get_reviews(db: &Database, data: GetReviewsData) -> Result<Vec<Review>, A
                 .collect::<Result<Vec<_>, _>>()?;
 
             Ok(reviews)
+        })
+    })
+}
+
+pub fn get_card_review_totals(db: &Database, deck_id: &str) -> Result<Vec<CardReviewTotals>, AppError> {
+    throw_known_error(error_codes::DB_GET, || {
+        db.with_conn(|conn| {
+            let mut stmt = conn.prepare(
+                r#"
+                SELECT r.card_id, COUNT(*), SUM(r.time)
+                FROM reviews r
+                JOIN cards c ON c.id = r.card_id
+                WHERE c.deck_id = ?1
+                  AND r.is_ignored = 0
+                GROUP BY r.card_id
+                ORDER BY r.card_id
+                "#,
+            )?;
+
+            let totals = stmt
+                .query_map(params![deck_id], |row| {
+                    Ok(CardReviewTotals {
+                        card_id: row.get(0)?,
+                        count: row.get(1)?,
+                        time: row.get(2)?,
+                    })
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+
+            Ok(totals)
         })
     })
 }

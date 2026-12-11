@@ -22,6 +22,7 @@ import type {
   ApplyAlgorithmOptimizationData as ZApplyAlgorithmOptimizationData,
   Attachment as ZAttachment,
   Card as ZCard,
+  CardReviewTotals as ZCardReviewTotals,
   CloneAlgorithmData as ZCloneAlgorithmData,
   CloneTemplateData as ZCloneTemplateData,
   ConversationAttachment as ZConversationAttachment,
@@ -79,6 +80,7 @@ import type { AlgorithmFSRS as GAlgorithmFSRS } from "../generated/AlgorithmFSRS
 import type { ApplyAlgorithmOptimizationData as GApplyAlgorithmOptimizationData } from "../generated/ApplyAlgorithmOptimizationData";
 import type { Attachment as GAttachment } from "../generated/Attachment";
 import type { Card as GCard } from "../generated/Card";
+import type { CardReviewTotals as GCardReviewTotals } from "../generated/CardReviewTotals";
 import type { CloneAlgorithmData as GCloneAlgorithmData } from "../generated/CloneAlgorithmData";
 import type { CloneTemplateData as GCloneTemplateData } from "../generated/CloneTemplateData";
 import type { Conversation as GConversation } from "../generated/Conversation";
@@ -176,6 +178,8 @@ it("normalizes optional keys and keeps null distinct", () => {
 // Each generated type matches its Zod twin both ways. Type-only: tsc checks these calls, which do nothing at run time.
 assignable<Json<GAddProfileData>, Json<ZAddProfileData>>();
 assignable<Json<ZAddProfileData>, Json<GAddProfileData>>();
+assignable<Json<GCardReviewTotals>, Json<ZCardReviewTotals>>();
+assignable<Json<ZCardReviewTotals>, Json<GCardReviewTotals>>();
 assignable<Json<GGetCardsParams>, Json<ZGetCardsParams>>();
 assignable<Json<ZGetCardsParams>, Json<GGetCardsParams>>();
 assignable<Json<GRemoveProfileData>, Json<ZRemoveProfileData>>();

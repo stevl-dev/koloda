@@ -58,6 +58,14 @@ export type Review = z.infer<typeof reviewRowSchema>;
 
 export type GetReviewsData = { cardId: Card["id"] };
 
+export const cardReviewTotalsSchema = z.object({
+  cardId: cardValidation.shape.id,
+  count: z.coerce.number(),
+  time: z.coerce.number(),
+});
+
+export type CardReviewTotals = z.infer<typeof cardReviewTotalsSchema>;
+
 // INVARIANT: mirrors Rust `InsertReviewData` (crates/koloda/src/domain/reviews.rs) — no
 // `createdAt` field; the repo stamps it at insert time (`submitLessonResult` / `insert_review`).
 export const insertReviewSchema = reviewFieldsSchema.omit({ id: true, createdAt: true }).superRefine(refineReview);

@@ -13,6 +13,7 @@ import type {
   Attachment,
   AttachmentContent,
   Card,
+  CardReviewTotals,
   CloneAlgorithmData,
   CloneTemplateData,
   ConversationAttachment,
@@ -106,6 +107,7 @@ export type Queries = {
   getLessonDataQuery: (params: GetLessonDataParams) => AppQueryOptions<LessonData | null>;
   submitLessonResultMutation: () => UseMutationOptions<void, AppError, LessonResultData, unknown>;
   getReviewsQuery: (data: GetReviewsData) => AppQueryOptions<Review[]>;
+  getCardReviewTotalsQuery: (params: GetCardsParams) => AppQueryOptions<CardReviewTotals[]>;
   getAttachmentQuery: (id: Attachment["id"]) => AppQueryOptions<AttachmentContent | null>;
   getAttachmentsQuery: (ids: Attachment["id"][]) => AppQueryOptions<Attachment[]>;
   addAttachmentMutation: () => UseMutationOptions<Attachment, AppError, AddAttachmentData, unknown>;

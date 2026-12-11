@@ -177,6 +177,7 @@ function buildQueries(): Queries {
     }),
     submitLessonResultMutation: () => ({ mutationFn: async () => undefined }),
     getReviewsQuery: (data) => ({ queryKey: queryKeys.reviews.card(data), queryFn: async () => [] }),
+    getCardReviewTotalsQuery: (params) => ({ queryKey: queryKeys.reviews.deckTotals(params), queryFn: async () => [] }),
     addAIProfileMutation: () => ({ mutationFn: async () => undefined }),
     updateAIProfileMutation: () => ({ mutationFn: async () => undefined }),
     removeAIProfileMutation: () => ({ mutationFn: async () => undefined }),

@@ -71,6 +71,7 @@ export const queryKeys = {
     // review list via this prefix.
     all: () => ["reviews"] as const,
     card: (data: GetReviewsData) => ["reviews", String(data.cardId)] as const,
+    deckTotals: ({ deckId }: GetCardsParams) => ["reviews", "deck-totals", String(deckId)] as const,
   },
   statistics: {
     all: () => ["statistics"] as const,

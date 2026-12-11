@@ -114,13 +114,21 @@ export { markdownToHtml, markdownToPlainText, splitAttachmentMarks } from "./lib
 export type { PlainTextPart } from "./lib/markdown";
 export {
   calculateTodaysReviewTotals,
+  cardReviewTotalsSchema,
   createReviewFromReviewFSRS,
   getCurrentLearningDayRange,
   insertReviewSchema,
   reviewRowSchema,
   reviewTotalsSchema,
 } from "./lib/reviews";
-export type { GetReviewTotalsProps, GetReviewsData, InsertReviewData, Review, TodaysReviewTotals } from "./lib/reviews";
+export type {
+  CardReviewTotals,
+  GetReviewTotalsProps,
+  GetReviewsData,
+  InsertReviewData,
+  Review,
+  TodaysReviewTotals,
+} from "./lib/reviews";
 export {
   countOverdue,
   FORECAST_DAYS,

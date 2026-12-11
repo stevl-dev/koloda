@@ -62,6 +62,7 @@ import {
   getAttachmentBytes,
   getConversationAttachment,
   getConversationAttachmentBytes,
+  getCardReviewTotals,
   getCards,
   getConversation,
   getConversations,
@@ -203,6 +204,10 @@ export const queriesFn = (db: DB): Queries => ({
   getReviewsQuery: (data: GetReviewsData) => ({
     queryKey: queryKeys.reviews.card(data),
     queryFn: () => getReviews(db, data),
+  }),
+  getCardReviewTotalsQuery: (params: GetCardsParams) => ({
+    queryKey: queryKeys.reviews.deckTotals(params),
+    queryFn: () => getCardReviewTotals(db, params),
   }),
   getAttachmentQuery: (id: Attachment["id"]) => ({
     queryKey: queryKeys.attachments.detail(id),

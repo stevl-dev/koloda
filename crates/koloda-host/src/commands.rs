@@ -17,7 +17,7 @@ use koloda::domain::conversations::{Conversation, ConversationListItem, SetConve
 use koloda::domain::decks::{Deck, DeleteDeckData, InsertDeckData, UpdateDeckData};
 use koloda::domain::lessons::{GetLessonDataParams, GetLessonsParams, LessonData, LessonResultData, LessonsResult};
 use koloda::domain::optimizer::ApplyAlgorithmOptimizationData;
-use koloda::domain::reviews::{GetReviewsData, Review, TodaysReviewTotals};
+use koloda::domain::reviews::{CardReviewTotals, GetReviewsData, Review, TodaysReviewTotals};
 use koloda::domain::settings::Settings;
 use koloda::domain::statistics::{GetStatisticsData, Statistics};
 use koloda::domain::templates::{
@@ -206,6 +206,8 @@ host_commands! {
     submit_lesson_result(LessonResultData) -> (), sync: true, Renderer,
         |db, data| repo::lessons::submit_lesson_result(db, data);
     get_reviews(GetReviewsData) -> Vec<Review>, sync: false, Renderer, |db, data| repo::reviews::get_reviews(db, data);
+    get_card_review_totals(GetCardsParams) -> Vec<CardReviewTotals>, sync: false, Renderer,
+        |db, p| repo::reviews::get_card_review_totals(db, &p.deck_id);
     get_todays_review_totals(()) -> TodaysReviewTotals, sync: false, Renderer,
         |db, ()| repo::reviews::get_todays_review_totals(db);
     get_statistics(GetStatisticsData) -> Statistics, sync: false, Renderer,

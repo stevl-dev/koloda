@@ -31,7 +31,7 @@ export { clearDb, openDb } from "./lib/db";
 export { addDeck, deleteDeck, getDeck, getDecks, updateDeck } from "./lib/decks";
 export { getLessonData, getLessons, submitLessonResult } from "./lib/lessons";
 export { applyPendingMigrations, ensureMigrationsTable, getStatus } from "./lib/migrate";
-export { getReviews, getTodaysReviewTotals } from "./lib/reviews";
+export { getCardReviewTotals, getReviews, getTodaysReviewTotals } from "./lib/reviews";
 export { getSettings, patchSettings, setSettings } from "./lib/settings";
 export { getStatistics } from "./lib/statistics";
 export {

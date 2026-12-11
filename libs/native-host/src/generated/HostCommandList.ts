@@ -44,6 +44,7 @@ export const HOST_COMMANDS = [
   { name: "get_lesson_data", notifiesSync: false, exposure: "renderer" },
   { name: "submit_lesson_result", notifiesSync: true, exposure: "renderer" },
   { name: "get_reviews", notifiesSync: false, exposure: "renderer" },
+  { name: "get_card_review_totals", notifiesSync: false, exposure: "renderer" },
   { name: "get_todays_review_totals", notifiesSync: false, exposure: "renderer" },
   { name: "get_statistics", notifiesSync: false, exposure: "renderer" },
   { name: "get_attachment", notifiesSync: false, exposure: "renderer" },

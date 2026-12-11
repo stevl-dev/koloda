@@ -1,0 +1,68 @@
+[
+  {
+    "operation": "getCardReviewTotals",
+    "cases": [
+      {
+        "name": "is empty for a deck whose cards have no reviews",
+        "seed": [
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "deck", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "card", "deckId": "@deck", "templateId": "@template" }
+        ],
+        "input": { "deckId": "@deck" },
+        "expect": { "returns": [] }
+      },
+      {
+        "name": "counts a card's reviews and sums their time",
+        "seed": [
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "deck", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "card", "as": "card", "deckId": "@deck", "templateId": "@template" },
+          { "add": "review", "cardId": "@card", "time": 1000 },
+          { "add": "review", "cardId": "@card", "time": 2500 }
+        ],
+        "input": { "deckId": "@deck" },
+        "expect": { "returns": [{ "cardId": "@card", "count": 2, "time": 3500 }] }
+      },
+      {
+        "name": "leaves out ignored reviews, and a card with only ignored reviews",
+        "seed": [
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "deck", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "card", "as": "counted", "deckId": "@deck", "templateId": "@template" },
+          { "add": "card", "as": "ignored", "deckId": "@deck", "templateId": "@template" },
+          { "add": "review", "cardId": "@counted", "time": 1000 },
+          { "add": "review", "cardId": "@counted", "time": 4000, "isIgnored": true },
+          { "add": "review", "cardId": "@ignored", "time": 2000, "isIgnored": true }
+        ],
+        "input": { "deckId": "@deck" },
+        "expect": { "returns": [{ "cardId": "@counted", "count": 1, "time": 1000 }] }
+      },
+      {
+        "name": "lists each card of the deck and leaves out another deck's cards",
+        "seed": [
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "deck", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "deck", "as": "other", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "card", "as": "first", "deckId": "@deck", "templateId": "@template" },
+          { "add": "card", "as": "elsewhere", "deckId": "@other", "templateId": "@template" },
+          { "add": "card", "as": "second", "deckId": "@deck", "templateId": "@template" },
+          { "add": "review", "cardId": "@first", "time": 1000 },
+          { "add": "review", "cardId": "@elsewhere", "time": 2000 },
+          { "add": "review", "cardId": "@second", "time": 3000 }
+        ],
+        "input": { "deckId": "@deck" },
+        "expect": {
+          "returns": [
+            { "cardId": "@first", "count": 1, "time": 1000 },
+            { "cardId": "@second", "count": 1, "time": 3000 }
+          ]
+        }
+      }
+    ]
+  }
+]
