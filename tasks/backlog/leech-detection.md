@@ -10,7 +10,7 @@ It warns again every half-threshold after that, and either tags the card or tags
 - A leech threshold in learning settings, one global value that syncs.
   Empty or 0 turns leeches off.
 - Leech status is derived, not stored: a card is a leech when its lapses reach the threshold.
-  No stored flag and no sync change.
+  No stored flag and no card sync change.
   Resetting a card clears its lapses, so it stops being a leech.
   Changing the threshold reclassifies every card at once.
 - A notice in the lesson at the grade that makes the card a leech, with actions:
@@ -19,8 +19,13 @@ It warns again every half-threshold after that, and either tags the card or tags
 - A "Leeches" filter in the cards table, next to the state and due filters.
   Sorting by lapses is in `cards-table-scheduling-columns`.
 - A leech count on the Statistics page or the dashboard, linking to the filter.
-- No schema change: a new key in `settings.learning` JSON, mirrored in `libs/app/src/lib/settings-learning.ts`
+- No database schema change: a new key in `settings.learning` JSON, mirrored in `libs/app/src/lib/settings-learning.ts`
   and `crates/koloda/src/domain/settings_learning.rs`.
+- The key needs its own sync field group: each synced `settings.learning` key is one group
+  (`crates/koloda-sync-proto/PROTOCOL.md` §Groups), and a key without one is saved locally and never sent.
+  While no synced data exists, the group is added in place at schema 1 with its golden fixture, no schema bump,
+  as task `typed-answer-diff` adds `typedAnswer`.
+  After release, adding a group needs per-kind schema versions first (`PROTOCOL.md` §Schema versions).
 
 ## Waits for other work
 
