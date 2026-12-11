@@ -63,7 +63,7 @@ export function validateLessonAmounts({ untouched, learn, review }: LessonAmount
   }
 }
 
-export type TypedAnswerSegmentKind = "same" | "wrong" | "extra" | "missing";
+type TypedAnswerSegmentKind = "same" | "wrong" | "extra" | "missing";
 
 // INVARIANT: segments read in typed order; a `missing` segment holds the correct value's text at its place.
 export type TypedAnswerSegment = { text: string; kind: TypedAnswerSegmentKind };
