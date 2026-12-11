@@ -1,6 +1,6 @@
-import type { AppError } from "@koloda/app";
+import type { AppError, TypedAnswerSettings } from "@koloda/app";
 import { describe, expect, it } from "vitest";
-import { isTypedAnswerCorrect, parseLessonResult, validateLessonAmounts } from "./lessons";
+import { diffTypedAnswer, isTypedAnswerCorrect, parseLessonResult, validateLessonAmounts } from "./lessons";
 
 // Twin of `crates/koloda/tests/domain/lessons_amounts_tests.rs`.
 describe("validateLessonAmounts", () => {
@@ -29,6 +29,195 @@ describe("isTypedAnswerCorrect", () => {
     { typed: "casas", correct: "casa", isCorrect: false },
   ])("$typed against $correct is $isCorrect", ({ typed, correct, isCorrect }) => {
     expect(isTypedAnswerCorrect(typed, correct)).toBe(isCorrect);
+  });
+});
+
+const TYPED_ANSWER_DEFAULTS: TypedAnswerSettings = {
+  diff: "character",
+  matchCase: false,
+  matchAccents: true,
+  matchPunctuation: true,
+  matchInnerWhitespace: true,
+};
+
+describe("diffTypedAnswer", () => {
+  it.each([
+    { typed: "casa", correct: "casa", isMatch: true },
+    { typed: "  Casa\n", correct: "casa", isMatch: true },
+    { typed: "casa", correct: " CASA ", isMatch: true },
+    { typed: "la casa", correct: "lacasa", isMatch: false },
+    { typed: "", correct: "casa", isMatch: false },
+    { typed: "casas", correct: "casa", isMatch: false },
+    { typed: "", correct: "", isMatch: true },
+  ])("with the defaults, $typed against $correct matches: $isMatch", ({ typed, correct, isMatch }) => {
+    expect(diffTypedAnswer(typed, correct, TYPED_ANSWER_DEFAULTS).isMatch).toBe(isMatch);
+  });
+
+  it.each([
+    {
+      name: "case counts",
+      options: { matchCase: true },
+      typed: "Casa",
+      correct: "casa",
+      isMatch: false,
+    },
+    {
+      name: "accents ignored",
+      options: { matchAccents: false },
+      typed: "cafe",
+      correct: "Café",
+      isMatch: true,
+    },
+    {
+      name: "accents count",
+      options: {},
+      typed: "cafe",
+      correct: "café",
+      isMatch: false,
+    },
+    {
+      name: "punctuation ignored",
+      options: { matchPunctuation: false },
+      typed: "hola",
+      correct: "¡Hola!",
+      isMatch: true,
+    },
+    {
+      name: "punctuation counts",
+      options: {},
+      typed: "hola",
+      correct: "¡hola!",
+      isMatch: false,
+    },
+    {
+      name: "inner whitespace ignored",
+      options: { matchInnerWhitespace: false },
+      typed: "la  casa",
+      correct: "lacasa",
+      isMatch: true,
+    },
+    {
+      name: "inner whitespace counts",
+      options: {},
+      typed: "la  casa",
+      correct: "la casa",
+      isMatch: false,
+    },
+  ])("$name: $typed against $correct matches: $isMatch", ({ options, typed, correct, isMatch }) => {
+    expect(
+      diffTypedAnswer(typed, correct, {
+        ...TYPED_ANSWER_DEFAULTS,
+        ...options,
+      }).isMatch,
+    ).toBe(isMatch);
+  });
+
+  it.each([
+    {
+      name: "an extra character",
+      options: {},
+      typed: "casas",
+      correct: "casa",
+      segments: [
+        ["casa", "same"],
+        ["s", "extra"],
+      ],
+    },
+    {
+      name: "a missing character",
+      options: {},
+      typed: "cas",
+      correct: "casa",
+      segments: [
+        ["cas", "same"],
+        ["a", "missing"],
+      ],
+    },
+    {
+      name: "a wrong character",
+      options: {},
+      typed: "cesa",
+      correct: "casa",
+      segments: [
+        ["c", "same"],
+        ["e", "wrong"],
+        ["sa", "same"],
+      ],
+    },
+    {
+      name: "a blank answer",
+      options: {},
+      typed: " ",
+      correct: "casa",
+      segments: [["casa", "missing"]],
+    },
+    {
+      name: "an empty correct value",
+      options: {},
+      typed: "casa",
+      correct: "",
+      segments: [["casa", "extra"]],
+    },
+    {
+      name: "case the options ignore",
+      options: {},
+      typed: "CASAs",
+      correct: "casa",
+      segments: [
+        ["CASA", "same"],
+        ["s", "extra"],
+      ],
+    },
+    {
+      name: "punctuation the options ignore",
+      options: { matchPunctuation: false },
+      typed: "¡holq!",
+      correct: "hola",
+      segments: [
+        ["¡hol", "same"],
+        ["q", "wrong"],
+        ["!", "same"],
+      ],
+    },
+    {
+      name: "a wrong word",
+      options: { diff: "word" },
+      typed: "la casa roja",
+      correct: "la casa azul",
+      segments: [
+        ["la casa ", "same"],
+        ["roja", "wrong"],
+      ],
+    },
+    {
+      name: "a missing word",
+      options: { diff: "word" },
+      typed: "la roja",
+      correct: "la casa roja",
+      segments: [
+        ["la", "same"],
+        [" casa", "missing"],
+        [" roja", "same"],
+      ],
+    },
+    {
+      name: "no diff",
+      options: { diff: "off" },
+      typed: "cesa",
+      correct: "casa",
+      segments: [["cesa", "wrong"]],
+    },
+    {
+      name: "a match",
+      options: {},
+      typed: " Casa ",
+      correct: "casa",
+      segments: [["Casa", "same"]],
+    },
+  ] as const)("marks $name", ({ options, typed, correct, segments }) => {
+    expect(diffTypedAnswer(typed, correct, { ...TYPED_ANSWER_DEFAULTS, ...options }).segments).toEqual(
+      segments.map(([text, kind]) => ({ text, kind })),
+    );
   });
 });
 

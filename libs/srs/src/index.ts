@@ -89,6 +89,7 @@ export {
   LESSON_TYPES,
   LESSON_TYPE_LABELS,
   convertTemplateToLessonTemplate,
+  diffTypedAnswer,
   isTypedAnswerCorrect,
   lessonDeckSchema,
   parseLessonResult,

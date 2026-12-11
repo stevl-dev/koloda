@@ -1,5 +1,5 @@
 import { AppError } from "@koloda/app";
-import type { Modify } from "@koloda/app";
+import type { Modify, TypedAnswerSettings } from "@koloda/app";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { z } from "zod";
@@ -66,6 +66,127 @@ export function validateLessonAmounts({ untouched, learn, review }: LessonAmount
 // INVARIANT: the one comparison of a typed answer for every host (LESSONS.md §Field Operations).
 export function isTypedAnswerCorrect(typed: string, correct: string) {
   return typed.trim().toLowerCase() === correct.trim().toLowerCase();
+}
+
+export type TypedAnswerSegmentKind = "same" | "wrong" | "extra" | "missing";
+
+// INVARIANT: segments read in typed order; a `missing` segment holds the correct value's text at its place.
+export type TypedAnswerSegment = { text: string; kind: TypedAnswerSegmentKind };
+
+export type TypedAnswerResult = { isMatch: boolean; segments: TypedAnswerSegment[] };
+
+type TypedAnswerToken = { text: string; key: string };
+
+type TypedAnswerStep =
+  | { kind: "same" | "wrong" | "extra"; typedIndex: number }
+  | { kind: "missing"; correctIndex: number };
+
+// WHY: the alignment table is typed length × correct length; past this an answer is marked wrong as a whole,
+// so a pasted page cannot stall a lesson.
+const TYPED_ANSWER_MAX_CELLS = 1_000_000;
+
+const PUNCTUATION = /^\p{P}$/u;
+const WHITESPACE = /^\s$/u;
+const COMBINING_MARKS = /\p{M}/gu;
+
+// INVARIANT: an empty key means the options ignore the character entirely, so it never carries a mark.
+function typedAnswerCharKey(char: string, options: TypedAnswerSettings) {
+  if (!options.matchPunctuation && PUNCTUATION.test(char)) return "";
+  if (!options.matchInnerWhitespace && WHITESPACE.test(char)) return "";
+  let key = options.matchCase ? char : char.toLowerCase();
+  if (!options.matchAccents) key = key.normalize("NFD").replace(COMBINING_MARKS, "");
+  return key;
+}
+
+function tokenizeTypedAnswer(value: string, options: TypedAnswerSettings): TypedAnswerToken[] {
+  const texts = options.diff === "word" ? (value.match(/\s+|\S+/gu) ?? []) : Array.from(value);
+  return texts.map((text) => ({
+    text,
+    key: Array.from(text, (char) => typedAnswerCharKey(char, options)).join(""),
+  }));
+}
+
+// Levenshtein alignment over the tokens the options do not ignore, read back from the end:
+// a diagonal step is `same` or `wrong`, a step that consumes only typed is `extra`, only correct is `missing`.
+function alignTypedAnswer(typed: TypedAnswerToken[], correct: TypedAnswerToken[]): TypedAnswerStep[] {
+  const a = typed.flatMap((token, index) => (token.key ? [index] : []));
+  const b = correct.flatMap((token, index) => (token.key ? [index] : []));
+  const width = b.length + 1;
+  const cost = new Uint32Array((a.length + 1) * width);
+  for (let i = 0; i <= a.length; i++) cost[i * width] = i;
+  for (let j = 0; j <= b.length; j++) cost[j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const substitution = typed[a[i - 1]].key === correct[b[j - 1]].key ? 0 : 1;
+      cost[i * width + j] = Math.min(
+        cost[(i - 1) * width + j - 1] + substitution,
+        cost[(i - 1) * width + j] + 1,
+        cost[i * width + j - 1] + 1,
+      );
+    }
+  }
+
+  const steps: TypedAnswerStep[] = [];
+  let i = a.length;
+  let j = b.length;
+  while (i > 0 || j > 0) {
+    const here = cost[i * width + j];
+    if (i > 0 && j > 0) {
+      const isSame = typed[a[i - 1]].key === correct[b[j - 1]].key;
+      if (here === cost[(i - 1) * width + j - 1] + (isSame ? 0 : 1)) {
+        steps.push({ kind: isSame ? "same" : "wrong", typedIndex: a[i - 1] });
+        i--;
+        j--;
+        continue;
+      }
+    }
+    if (i > 0 && here === cost[(i - 1) * width + j] + 1) {
+      steps.push({ kind: "extra", typedIndex: a[i - 1] });
+      i--;
+    } else {
+      steps.push({ kind: "missing", correctIndex: b[j - 1] });
+      j--;
+    }
+  }
+  return steps.reverse();
+}
+
+function pushTypedAnswerSegment(segments: TypedAnswerSegment[], text: string, kind: TypedAnswerSegmentKind) {
+  const last = segments.at(-1);
+  if (last?.kind === kind) last.text += text;
+  else segments.push({ text, kind });
+}
+
+// INVARIANT: the one comparison of a typed answer for every host (LESSONS.md §Field Operations).
+// Surrounding whitespace never counts; the options decide what else does, for the verdict and the marks alike.
+export function diffTypedAnswer(typed: string, correct: string, options: TypedAnswerSettings): TypedAnswerResult {
+  const typedText = typed.trim().normalize("NFC");
+  const typedTokens = tokenizeTypedAnswer(typedText, options);
+  const correctTokens = tokenizeTypedAnswer(correct.trim().normalize("NFC"), options);
+  const keyOf = (tokens: TypedAnswerToken[]) => tokens.map((token) => token.key).join("");
+  const isMatch = keyOf(typedTokens) === keyOf(correctTokens);
+
+  if (isMatch || options.diff === "off" || typedTokens.length * correctTokens.length > TYPED_ANSWER_MAX_CELLS) {
+    return { isMatch, segments: typedText ? [{ text: typedText, kind: isMatch ? "same" : "wrong" }] : [] };
+  }
+
+  // WHY: typed tokens the options ignore are not in the alignment; they show unmarked at their place.
+  const segments: TypedAnswerSegment[] = [];
+  let nextTyped = 0;
+  const flushTypedUpTo = (end: number) => {
+    for (; nextTyped < end; nextTyped++) pushTypedAnswerSegment(segments, typedTokens[nextTyped].text, "same");
+  };
+  for (const step of alignTypedAnswer(typedTokens, correctTokens)) {
+    if (step.kind === "missing") {
+      pushTypedAnswerSegment(segments, correctTokens[step.correctIndex].text, "missing");
+      continue;
+    }
+    flushTypedUpTo(step.typedIndex);
+    pushTypedAnswerSegment(segments, typedTokens[step.typedIndex].text, step.kind);
+    nextTyped = step.typedIndex + 1;
+  }
+  flushTypedUpTo(typedTokens.length);
+  return { isMatch, segments };
 }
 
 export type LessonTemplateLayoutItem = Modify<TemplateLayoutItem, { field?: TemplateField }>;

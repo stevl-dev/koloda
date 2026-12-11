@@ -118,7 +118,7 @@ Out:
   Commit: Add the typed-answer learning setting and its sync group
   Depends on: none
 
-- [ ] 2. Compare and diff a typed answer under the matching options
+- [x] 2. Compare and diff a typed answer under the matching options
   Goal: `libs/srs/src/lib/lessons.ts` gains `diffTypedAnswer(typed, correct, options)`, where `options` is the
   resolved `typedAnswer` setting from `@koloda/app`.
   It returns `{ isMatch, segments }`: the typed answer as an ordered list of `{ text, kind }`, kind `same`, `wrong`,
