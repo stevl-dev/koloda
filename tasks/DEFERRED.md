@@ -118,6 +118,8 @@ Entries are grouped under one heading per package directory.
   selecting cards, which gained a bulk reset; none has run, though a Metro bundle passed there.
   At `26131eb1`, `lesson-skip-empty-fields` added the check for empty optional fields in a lesson and in Preview;
   it has not run, though `bun run check:push` passed there.
+  At `991d423d`, `typed-answer-diff` added the checks for the wrong, extra, and missing marks on a lesson card,
+  the "empty" label, and the Typed answers options under Settings → Learning; none has run.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
@@ -167,4 +169,12 @@ Entries are grouped under one heading per package directory.
   the review totals after a lesson closes and after a reset, and the Russian column names.
   Kind: handoff
   Source: `tasks/archive/cards-table-scheduling-columns.md`
+  Deferred because: the human chose to land before running the checks.
+
+- Handoff: run the web checks for the typed-answer diff and its learning settings.
+  Evidence: at `991d423d`, no app ran in `typed-answer-diff`.
+  Unchecked: the wrong, extra, and missing marks by character and by word, the diff turned off,
+  the "empty" label, saving the Typed answers options, and an assistant change to one of them with its undo.
+  Kind: handoff
+  Source: `tasks/archive/typed-answer-diff.md`
   Deferred because: the human chose to land before running the checks.

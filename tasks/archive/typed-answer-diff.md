@@ -1,6 +1,6 @@
 # Typed-answer diff and matching options
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/RUST.md, agents/VERIFY.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/STORAGE-BUCKETS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/specs/LESSONS.md, docs/specs/LEARNING-SETTINGS.md, docs/specs/ASSISTANT-SETTINGS-CHANGES.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync-proto/README.md, crates/koloda/src/repo/sync/README.md
 Flow: local
 
@@ -174,3 +174,21 @@ Out:
   Depends on: 1
 
 ## Outcome
+
+Shipped all four Plan items, plus two fix commits from self-review:
+a test for a typed answer too long to align, and keeping an unused exported type private (knip).
+After submit, a wrong typed answer marks wrong, extra, and missing text by character (the default) or by word,
+each with its own decoration as well as the error color; the correct value stays below, unmarked (questions 1, 2, 4).
+A blank answer or a blank correct value shows a muted "empty" label (question 7).
+A new learning setting, `typedAnswer`, holds the diff style and whether case, accents, punctuation,
+and inner spaces count as a mistake (question 3).
+Both settings screens and the assistant's `change_settings` edit it (question 5).
+It syncs as its own field group, added in place at schema 1 since no synced data exists yet (question 8);
+Rust mirrors only the setting keys (question 6).
+
+`bun run check:push` passed on the tip, its TypeScript track re-run after the knip fix.
+No app, e2e suite, or emulator ran; `tasks/DEFERRED.md` records the unrun checks.
+
+Spec: docs/specs/LESSONS.md, docs/specs/LEARNING-SETTINGS.md, docs/specs/ASSISTANT-SETTINGS-CHANGES.md
+Review: not run — self-review only, blocking 2 (agents/TESTING.md, untested long-answer fallback; knip unused export)
+Change rounds: 0
