@@ -94,6 +94,7 @@ A card with no state has zero values and no due time.
 A card that has been graded has a due time and populated values for each scheduling field.
 
 On the card details view, the user sees stability, difficulty, and lapses, plus the due time when one is set.
+The cards table can show these and the interval as columns (§Table View).
 The remaining scheduling fields are not shown in the management UI.
 
 The user does not edit these numbers directly, except through resetting progress.
@@ -201,6 +202,21 @@ The table view shows every card in a paginated, sortable table.
 Each row shows the card's content, its state, and its due time (if scheduled).
 The creation and update time columns start hidden; the user can show them like any other column.
 Per-row actions let the user preview, edit, or delete the card.
+
+Scheduling columns also start hidden:
+
+- lapses
+- reviews: how many times the card was graded
+- difficulty
+- stability
+- interval: the time from the card's last grade to the due time that grade set
+- time spent: the total time of the card's reviews, in minutes
+- average time: the time spent per review, in seconds
+
+The reviews and the two time columns leave out reviews marked ignored, as statistics do (STATISTICS.md (§Relationships)).
+An untouched card shows a dash in every scheduling column.
+A graded card whose reviews are all ignored shows 0 reviews and 0 time spent, and a dash for its average.
+Sorting by a scheduling column puts the cards that show a dash last, in either direction.
 
 Each content cell shows its value on one line.
 A value that does not fit is cut short with an ellipsis, so every row has the same height.

@@ -345,16 +345,44 @@ msgid "cards-table.selection.reset.trigger"
 msgstr "Сбросить прогресс"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.average-time"
+msgstr "Среднее время"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.created-at"
 msgstr "Создана"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.difficulty"
+msgstr "Сложность"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.due-at"
 msgstr "Срок"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.interval"
+msgstr "Интервал"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.lapses"
+msgstr "Ошибки"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.reviews"
+msgstr "Повторения"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.stability"
+msgstr "Стабильность"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.state"
 msgstr "Статус"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.time"
+msgstr "Затрачено"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.updated-at"
@@ -963,10 +991,12 @@ msgstr "В среднем на карточку"
 msgid "statistics.time.chart"
 msgstr "Минуты по дням"
 
+#: ../../libs/srs-react/src/lib/cards/cards-table-cell-scheduling.tsx
 #: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
 msgid "statistics.time.minutes {count}"
 msgstr "{count} мин"
 
+#: ../../libs/srs-react/src/lib/cards/cards-table-cell-scheduling.tsx
 #: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
 msgid "statistics.time.seconds {count}"
 msgstr "{count} с"

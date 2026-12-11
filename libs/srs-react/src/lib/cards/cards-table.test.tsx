@@ -1,7 +1,7 @@
 import { SEED_TEMPLATE_TYPE_BACK_FIELD_ID, SEED_TEMPLATE_TYPE_FRONT_FIELD_ID } from "@koloda/app";
 import { langAtom, queriesAtom, queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
-import type { Attachment, Card, CardMediaMime, Template } from "@koloda/srs";
+import type { Attachment, Card, CardMediaMime, CardReviewTotals, Template } from "@koloda/srs";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -20,11 +20,16 @@ vi.mock("@number-flow/react", () => ({
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
 
-type SetupOptions = { templates?: Template[]; deckTemplateId?: Template["id"]; attachments?: Attachment[] };
+type SetupOptions = {
+  templates?: Template[];
+  deckTemplateId?: Template["id"];
+  attachments?: Attachment[];
+  reviewTotals?: CardReviewTotals[];
+};
 
 function setup(
   initialCards: Card[],
-  { templates = [createTemplate()], deckTemplateId, attachments = [] }: SetupOptions = {},
+  { templates = [createTemplate()], deckTemplateId, attachments = [], reviewTotals = [] }: SetupOptions = {},
 ) {
   let cards = initialCards;
   const deleteCards = vi.fn(async (_data: { ids: Card["id"][] }) => undefined);
@@ -37,6 +42,10 @@ function setup(
       queryFn: async () => cards,
     }),
     getDeckQuery: (id: string) => ({ queryKey: queryKeys.decks.detail(id), queryFn: async () => deck }),
+    getCardReviewTotalsQuery: (params: { deckId: string }) => ({
+      queryKey: queryKeys.reviews.deckTotals(params),
+      queryFn: async () => reviewTotals,
+    }),
     getTemplateQuery: (id: string) => ({
       queryKey: queryKeys.templates.detail(id),
       // WHY: a repo read parses a new row each time, and its Dates defeat TanStack's structural sharing.
@@ -350,6 +359,81 @@ describe("CardsTable content columns", () => {
     setup([], { templates: [createTemplate(), t2], deckTemplateId: t2.id });
 
     await waitFor(() => expect(headerTexts().slice(0, 2)).toEqual(["Question", "Answer"]));
+  });
+});
+
+function showColumn(controls: HTMLElement, title: string) {
+  fireEvent.click(within(controls).getByRole("button", { name: "cards-table.columns-menu.trigger" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: title }));
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+}
+
+function columnTexts(title: string) {
+  const index = [...document.querySelectorAll("thead th")].findIndex((th) => th.textContent?.trim() === title);
+  return [...document.querySelectorAll("tbody tr")].map((row) => row.children[index]?.textContent);
+}
+
+function sortBy(title: string) {
+  fireEvent.click(screen.getByText(title, { selector: "thead th *" }));
+}
+
+describe("CardsTable scheduling columns", () => {
+  const lastReviewedAt = new Date(2024, 0, 1);
+
+  it("shows a graded card's review totals and interval, and a dash for an untouched card", async () => {
+    const reviewed = createCard({
+      id: testId(400),
+      state: 2,
+      dueAt: new Date(2024, 0, 4),
+      lastReviewedAt,
+    });
+    const learning = createCard({
+      id: testId(401),
+      state: 1,
+      dueAt: new Date(2024, 0, 1, 0, 10),
+      lastReviewedAt,
+    });
+    const untouched = createCard({ id: testId(402) });
+    const { controls } = setup([reviewed, learning, untouched], {
+      reviewTotals: [{ cardId: reviewed.id, count: 4, time: 90_000 }],
+    });
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(3));
+
+    for (const title of [
+      "cards.table.columns.reviews",
+      "cards.table.columns.interval",
+      "cards.table.columns.time",
+      "cards.table.columns.average-time",
+    ]) {
+      showColumn(controls, title);
+    }
+
+    // WHY: a graded card the read has no row for has reviews that are all ignored: 0, and no average.
+    await waitFor(() => expect(columnTexts("cards.table.columns.reviews")).toEqual(["4", "0", "—"]));
+    expect(columnTexts("cards.table.columns.interval")).toEqual(["3 days", "10 minutes", "—"]);
+    expect(columnTexts("cards.table.columns.time")).toEqual([
+      "statistics.time.minutes 1.5",
+      "statistics.time.minutes 0.0",
+      "—",
+    ]);
+    expect(columnTexts("cards.table.columns.average-time")).toEqual(["statistics.time.seconds 22.5", "—", "—"]);
+  });
+
+  it("sorts an untouched card last in both directions", async () => {
+    const cards = [
+      createCard({ id: testId(410) }),
+      createCard({ id: testId(411), state: 2, lapses: 1, dueAt: lastReviewedAt, lastReviewedAt }),
+      createCard({ id: testId(412), state: 2, lapses: 5, dueAt: lastReviewedAt, lastReviewedAt }),
+    ];
+    const { controls } = setup(cards);
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(3));
+    showColumn(controls, "cards.table.columns.lapses");
+
+    sortBy("cards.table.columns.lapses");
+    await waitFor(() => expect(columnTexts("cards.table.columns.lapses")).toEqual(["5", "1", "—"]));
+
+    sortBy("cards.table.columns.lapses");
+    await waitFor(() => expect(columnTexts("cards.table.columns.lapses")).toEqual(["1", "5", "—"]));
   });
 });
 

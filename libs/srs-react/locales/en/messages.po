@@ -345,16 +345,44 @@ msgid "cards-table.selection.reset.trigger"
 msgstr "Reset progress"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.average-time"
+msgstr "Average time"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.created-at"
 msgstr "Created"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.difficulty"
+msgstr "Difficulty"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.due-at"
 msgstr "Due"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.interval"
+msgstr "Interval"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.lapses"
+msgstr "Lapses"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.reviews"
+msgstr "Reviews"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.stability"
+msgstr "Stability"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.state"
 msgstr "Status"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.time"
+msgstr "Time spent"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.updated-at"
@@ -963,10 +991,12 @@ msgstr "Average per card"
 msgid "statistics.time.chart"
 msgstr "Minutes per day"
 
+#: ../../libs/srs-react/src/lib/cards/cards-table-cell-scheduling.tsx
 #: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
 msgid "statistics.time.minutes {count}"
 msgstr "{count} min"
 
+#: ../../libs/srs-react/src/lib/cards/cards-table-cell-scheduling.tsx
 #: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
 msgid "statistics.time.seconds {count}"
 msgstr "{count} s"

@@ -102,7 +102,7 @@ Facts found at `80c2889c`:
   Commit: Add a per-card review totals read for a deck
   Depends on: none
 
-- [ ] 2. Add scheduling columns to the cards table
+- [x] 2. Add scheduling columns to the cards table
   Goal: Add seven columns to the cards table in `libs/srs-react/src/lib/cards/cards-table.tsx`,
   after the due time column, each hidden at first in the initial `columnVisibility`, sortable, and out of the search
   (`enableGlobalFilter: false`):

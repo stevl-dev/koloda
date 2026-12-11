@@ -37,6 +37,10 @@ function renderCell(cell: ComponentProps<typeof CardsTableCell>["cell"]) {
 
 type CardState = NonNullable<Card["state"]>;
 
+// INVARIANT: a scheduling column reads `undefined` when it has no value: the cell shows a dash, and `sortUndefined`
+// keeps the row last in both directions. An untouched card has none, nor do the review columns until totals load.
+const SCHEDULING_COLUMN = { enableGlobalFilter: false, sortUndefined: "last", size: 10 } as const;
+
 type CardsTableProps = {
   deckId: Deck["id"];
   controlsNode: HTMLDivElement | null;
@@ -44,9 +48,16 @@ type CardsTableProps = {
 
 export function CardsTable({ deckId, controlsNode }: CardsTableProps) {
   const { _ } = useLingui();
-  const { getCardsQuery, getDeckQuery } = useAtomValue(queriesAtom);
+  const { getCardsQuery, getCardReviewTotalsQuery, getDeckQuery } = useAtomValue(queriesAtom);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: PAGE_SIZES[0] });
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({
+    lapses: false,
+    reviews: false,
+    difficulty: false,
+    stability: false,
+    interval: false,
+    time: false,
+    averageTime: false,
     templateId: false,
     createdAt: false,
     updatedAt: false,
@@ -61,6 +72,11 @@ export function CardsTable({ deckId, controlsNode }: CardsTableProps) {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const { data: cards = [] } = useQuery(getCardsQuery({ deckId }));
   const { data: deck } = useQuery(getDeckQuery(deckId));
+  const { data: reviewTotals } = useQuery(getCardReviewTotalsQuery({ deckId }));
+  const reviewTotalsByCard = useMemo(
+    () => reviewTotals && new Map(reviewTotals.map((totals) => [totals.cardId, totals])),
+    [reviewTotals],
+  );
   const { templates, templateMapRef, isReady, templateError, refetchTemplates } = useCardsTemplates(
     cards,
     deck?.templateId,
@@ -105,6 +121,49 @@ export function CardsTable({ deckId, controlsNode }: CardsTableProps) {
           size: 14,
           cell: renderCell,
         }),
+        columnHelper.accessor((card) => (card.state ? card.lapses : undefined), {
+          id: "lapses",
+          header: _(msg`cards.table.columns.lapses`),
+          ...SCHEDULING_COLUMN,
+          cell: renderCell,
+        }),
+        columnHelper.accessor(
+          (card) => (card.state && reviewTotalsByCard ? (reviewTotalsByCard.get(card.id)?.count ?? 0) : undefined),
+          { id: "reviews", header: _(msg`cards.table.columns.reviews`), ...SCHEDULING_COLUMN, cell: renderCell },
+        ),
+        columnHelper.accessor((card) => (card.state ? card.difficulty : undefined), {
+          id: "difficulty",
+          header: _(msg`cards.table.columns.difficulty`),
+          ...SCHEDULING_COLUMN,
+          cell: renderCell,
+        }),
+        columnHelper.accessor((card) => (card.state ? card.stability : undefined), {
+          id: "stability",
+          header: _(msg`cards.table.columns.stability`),
+          ...SCHEDULING_COLUMN,
+          cell: renderCell,
+        }),
+        columnHelper.accessor(
+          ({ state, dueAt, lastReviewedAt }) =>
+            state && dueAt && lastReviewedAt ? dueAt.getTime() - lastReviewedAt.getTime() : undefined,
+          { id: "interval", header: _(msg`cards.table.columns.interval`), ...SCHEDULING_COLUMN, cell: renderCell },
+        ),
+        columnHelper.accessor(
+          (card) => (card.state && reviewTotalsByCard ? (reviewTotalsByCard.get(card.id)?.time ?? 0) : undefined),
+          { id: "time", header: _(msg`cards.table.columns.time`), ...SCHEDULING_COLUMN, cell: renderCell },
+        ),
+        columnHelper.accessor(
+          (card) => {
+            const totals = card.state ? reviewTotalsByCard?.get(card.id) : undefined;
+            return totals ? totals.time / totals.count : undefined;
+          },
+          {
+            id: "averageTime",
+            header: _(msg`cards.table.columns.average-time`),
+            ...SCHEDULING_COLUMN,
+            cell: renderCell,
+          },
+        ),
         // WHY: the template filter is a column filter so selection treats it like the others:
         // hidden rows stay selected but drop out of the count and the bulk delete.
         columnHelper.accessor("templateId", {
@@ -154,7 +213,7 @@ export function CardsTable({ deckId, controlsNode }: CardsTableProps) {
           cell: renderCell,
         }),
       ]),
-    [_, templates, templateMapRef],
+    [_, templates, templateMapRef, reviewTotalsByCard],
   );
 
   const table = useCardsTable({

@@ -9,6 +9,7 @@ import { CardsTableCellContent } from "./cards-table-cell-content";
 import { CardsTableCellDeleteCard } from "./cards-table-cell-delete-card";
 import { CardsTableCellEditCard } from "./cards-table-cell-edit-card";
 import { CardsTableCellPreviewCard } from "./cards-table-cell-preview-card";
+import { CardsTableCellScheduling, SCHEDULING_COLUMN_IDS } from "./cards-table-cell-scheduling";
 import { CardsTableCellSelect } from "./cards-table-cell-select";
 
 type CardsTableCellProps = { cell: CellContext<CardsTableFeatures, Card, any> };
@@ -29,6 +30,9 @@ export function CardsTableCell({ cell }: CardsTableCellProps) {
   if (id === "edit") return <CardsTableCellEditCard card={card} />;
   if (id === "delete") return <CardsTableCellDeleteCard id={card.id} />;
   if (id.startsWith("content.field.")) return <CardsTableCellContent value={value} />;
+
+  const schedulingColumnId = SCHEDULING_COLUMN_IDS.find((columnId) => columnId === id);
+  if (schedulingColumnId) return <CardsTableCellScheduling columnId={schedulingColumnId} value={value} />;
 
   if (id === "state") {
     return (
