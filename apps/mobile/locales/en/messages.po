@@ -747,6 +747,10 @@ msgstr "Results not saved: {failed}"
 msgid "mobile.lesson.title"
 msgstr "Lesson"
 
+#: src/lesson/typed-answer.tsx
+msgid "mobile.lesson.typed-answer.empty"
+msgstr "empty"
+
 #: src/components/lessons-list.tsx
 msgid "mobile.lessons.all-decks"
 msgstr "All decks"

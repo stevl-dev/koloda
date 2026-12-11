@@ -138,7 +138,7 @@ Out:
   Commit: Diff typed answers under the matching options
   Depends on: 1
 
-- [ ] 3. Show the typed-answer diff in lessons on every host
+- [x] 3. Show the typed-answer diff in lessons on every host
   Goal: after submit, the typed answer shows its segments: `wrong` underlined, `extra` struck through, `missing`
   inserted with a tinted background, all in the error color; `same` in the success color when the verdict is a match
   and in the text color otherwise. The correct value stays below, unmarked, when the verdict is wrong.

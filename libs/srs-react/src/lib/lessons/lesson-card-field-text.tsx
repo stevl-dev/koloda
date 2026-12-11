@@ -1,4 +1,8 @@
+import { DEFAULT_LEARNING_SETTINGS } from "@koloda/app";
+import { queriesAtom } from "@koloda/core-react";
 import { Fade, TextField, useMotionSetting } from "@koloda/ui";
+import { useQuery } from "@tanstack/react-query";
+import { useAtomValue } from "jotai";
 import { AnimatePresence, motion } from "motion/react";
 import { LessonCardFieldTextDiff } from "./lesson-card-field-text-diff";
 import type { FieldComponentProps } from "./lesson-card-field-types";
@@ -16,13 +20,16 @@ export function LessonCardFieldText({
   onSubmit,
 }: FieldComponentProps) {
   const isMotionOn = useMotionSetting();
+  const { getSettingsQuery } = useAtomValue(queriesAtom);
+  const { data: learningSettings } = useQuery(getSettingsQuery("learning"));
+  const typedAnswer = { ...DEFAULT_LEARNING_SETTINGS.typedAnswer, ...learningSettings?.content.typedAnswer };
 
   if (operation === "type") {
     return (
       <AnimatePresence mode="wait">
         {isSubmitted ? (
           <Fade className={lessonCardFieldValue} key="diff">
-            <LessonCardFieldTextDiff userValue={userValue} correctValue={value} />
+            <LessonCardFieldTextDiff userValue={userValue} correctValue={value} options={typedAnswer} />
           </Fade>
         ) : (
           <Fade className={lessonCardFieldValue} key="input">

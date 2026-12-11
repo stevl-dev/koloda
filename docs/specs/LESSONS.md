@@ -205,9 +205,23 @@ The first text type field in the layout is focused automatically.
 Submitting from a type field is in §Submitting a Card.
 
 After submit, a typed text answer is compared to the real value.
-Comparison ignores leading and trailing whitespace and letter case.
+Leading and trailing whitespace never counts.
+Learning settings decide whether letter case, accents (é against e), punctuation, and inner spaces count.
+By default, letter case does not count and the other three do.
+
 If they match, the typed answer is shown as correct.
 If they do not match, the typed answer is shown as incorrect and the correct value is shown below it.
+The typed answer then marks where it differs, by character (the default) or by word:
+
+- a wrong part is underlined
+- an extra part is struck through
+- a missing part is inserted at its place, on a tinted background
+
+Each mark reads apart without color.
+A difference that does not count is not marked.
+With the diff turned off, the whole answer is shown as incorrect, without marks.
+
+An empty typed answer, or an empty correct value, shows a muted "empty" label in its place.
 
 Markdown fields are rendered as formatted content; see CARDS.md (§Rendered Markdown).
 They participate in reveal visibility through the layout, but they do not present a typing input.
@@ -216,7 +230,7 @@ A markdown field set to type behaves like reveal: it is hidden until the card is
 A layout item whose field is empty on the card, or holds only whitespace, is not shown, before or after submit.
 This lets a template use optional fields without leaving gaps (CARDS.md (§Card Content)).
 A text field set to type is the exception: it is always shown.
-Typing nothing is then the right answer, and a blank answer shows as correct.
+Typing nothing is then the right answer: a blank answer matches, and no correct value is shown below it.
 
 If every shown field is display-only, there is nothing to submit.
 The card is treated as already submitted and grade buttons appear immediately.

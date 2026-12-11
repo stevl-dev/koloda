@@ -35,14 +35,17 @@ describe("CardPreview", () => {
   });
 
   it.each([
-    { typed: "FRANCE", isCorrect: true },
-    { typed: "Spain", isCorrect: false },
-  ])("compares a typed answer as a lesson does and writes nothing: $typed", async ({ typed, isCorrect }) => {
+    { typed: "FRANCE", typedAnswer: {}, isCorrect: true },
+    { typed: "Frances", typedAnswer: {}, isCorrect: false },
+    { typed: "FRANCE", typedAnswer: { matchCase: true }, isCorrect: false },
+  ])("compares a typed answer as a lesson does and writes nothing: $typed, $typedAnswer", async (row) => {
+    const { typed, typedAnswer, isCorrect } = row;
     const submitLessonResult = jest.fn();
     const updateCard = jest.fn();
     await renderWithQueries(<CardPreview deckId={DECK_ID} cardId="c1" />, {
       getCards: returning([card("c1", "**Paris**", "France")]),
       getTemplate: returning(typedTemplate()),
+      getSettings: returning({ name: "learning", content: { typedAnswer } }),
       submitLessonResult,
       updateCard,
     });
@@ -51,7 +54,8 @@ describe("CardPreview", () => {
     await fireEvent(screen.getByLabelText("Back"), "submitEditing");
 
     expect(screen.getByText(typed)).toBeTruthy();
-    expect(screen.queryByText("France") !== null).toBe(!isCorrect);
+    // WHY: a marked answer can show the correct value's text as one of its own segments too.
+    expect(screen.queryAllByText("France").length > 0).toBe(!isCorrect);
     expect(screen.queryByLabelText("Back")).toBeNull();
     expect(submitLessonResult).not.toHaveBeenCalled();
     expect(updateCard).not.toHaveBeenCalled();

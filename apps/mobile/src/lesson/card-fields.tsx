@@ -1,9 +1,12 @@
+import { DEFAULT_LEARNING_SETTINGS } from "@koloda/app";
 import { isLessonLayoutItemShown } from "@koloda/srs-react/lesson-state";
 import type { LessonContent } from "@koloda/srs-react/lesson-state";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
+import { useQuery } from "@tanstack/react-query";
 import { Keyboard, Pressable, StyleSheet } from "react-native";
 import { CardMarkdown } from "../cards/card-markdown";
+import { useMobileQueries } from "../host/queries-context";
 import { TypedAnswer } from "./typed-answer";
 
 export type CardFieldsProps = {
@@ -16,6 +19,9 @@ export type CardFieldsProps = {
 // (CARDS.md §Card Preview).
 export function CardFields({ content, onSubmit, onChange }: CardFieldsProps) {
   const { _ } = useLingui();
+  const { getSettingsQuery } = useMobileQueries();
+  const { data: learningSettings } = useQuery(getSettingsQuery("learning"));
+  const typedAnswer = { ...DEFAULT_LEARNING_SETTINGS.typedAnswer, ...learningSettings?.content.typedAnswer };
   const { card, template, form } = content;
   const isRevealed = form.isSubmitted;
   const hasTypedAnswer = form.firstInputFieldId !== undefined;
@@ -40,6 +46,7 @@ export function CardFields({ content, onSubmit, onChange }: CardFieldsProps) {
               fieldTitle={field.title}
               value={text}
               userValue={form.data[field.id] ?? ""}
+              options={typedAnswer}
               isSubmitted={isRevealed}
               isFirstInput={field.id === form.firstInputFieldId}
               onChange={(value) => onChange(field.id, value)}

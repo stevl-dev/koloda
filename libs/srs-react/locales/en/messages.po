@@ -695,6 +695,10 @@ msgstr "How studying works"
 msgid "lesson.progress.label {position} {total}"
 msgstr "Progress: card № {position} of {total} total"
 
+#: ../../libs/srs-react/src/lib/lessons/lesson-card-field-text-diff.tsx
+msgid "lesson.typed-answer.empty"
+msgstr "empty"
+
 #: ../../libs/srs-react/src/lib/lessons/lessons.tsx
 msgid "lessons.next-due {distance}"
 msgstr "Nothing is due. Next card in {distance}."

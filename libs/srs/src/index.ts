@@ -90,7 +90,6 @@ export {
   LESSON_TYPE_LABELS,
   convertTemplateToLessonTemplate,
   diffTypedAnswer,
-  isTypedAnswerCorrect,
   lessonDeckSchema,
   parseLessonResult,
   toLessonTableRows,
@@ -108,6 +107,7 @@ export type {
   LessonTemplateLayoutItem,
   LessonType,
   LessonsResult,
+  TypedAnswerSegment,
 } from "./lib/lessons";
 export { highlightCodeToHtml, tokenizeCode } from "./lib/code-highlight";
 export type { CodeToken, CodeTokenKind } from "./lib/code-highlight";

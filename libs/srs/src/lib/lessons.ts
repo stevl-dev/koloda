@@ -63,11 +63,6 @@ export function validateLessonAmounts({ untouched, learn, review }: LessonAmount
   }
 }
 
-// INVARIANT: the one comparison of a typed answer for every host (LESSONS.md §Field Operations).
-export function isTypedAnswerCorrect(typed: string, correct: string) {
-  return typed.trim().toLowerCase() === correct.trim().toLowerCase();
-}
-
 export type TypedAnswerSegmentKind = "same" | "wrong" | "extra" | "missing";
 
 // INVARIANT: segments read in typed order; a `missing` segment holds the correct value's text at its place.

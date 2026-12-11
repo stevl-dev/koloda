@@ -155,9 +155,9 @@ describe("LessonScreen", () => {
 
     // A miss shows the typed answer and the correct value.
     expect(await screen.findByText("dos")).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText("Back"), "answer tres");
+    await fireEvent.changeText(screen.getByLabelText("Back"), "answer doss");
     await fireEvent.press(screen.getByText("Continue"));
-    expect(screen.getByText("answer tres")).toBeTruthy();
+    expect(screen.getByText("answer doss")).toBeTruthy();
     expect(screen.getByText("answer dos")).toBeTruthy();
   });
 

@@ -12,7 +12,10 @@ function renderField(operation: TemplateOperation, type: TemplateFieldType, isSu
   const field = { id: testId(11), title: "Answer", type, isRequired: true };
   const item: LessonTemplateLayoutItem = { field, operation };
   const store = createStore();
-  store.set(queriesAtom, { getAttachmentQuery: () => ({ queryKey: ["attachment"] }) } as unknown as Queries);
+  store.set(queriesAtom, {
+    getAttachmentQuery: () => ({ queryKey: ["attachment"] }),
+    getSettingsQuery: () => ({ queryKey: ["settings", "learning"], queryFn: () => null }),
+  } as unknown as Queries);
 
   const { container } = render(
     <QueryClientProvider client={createQueryClient()}>

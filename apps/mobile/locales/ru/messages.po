@@ -747,6 +747,10 @@ msgstr "Не сохранено результатов: {failed}"
 msgid "mobile.lesson.title"
 msgstr "Урок"
 
+#: src/lesson/typed-answer.tsx
+msgid "mobile.lesson.typed-answer.empty"
+msgstr "пусто"
+
 #: src/components/lessons-list.tsx
 msgid "mobile.lessons.all-decks"
 msgstr "Все колоды"
