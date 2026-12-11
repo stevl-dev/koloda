@@ -1,7 +1,7 @@
 # Cards table scheduling columns
 
-Status: draft
-Guides: docs/specs/CARDS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/IMPLEMENTATION-PLAN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/RUST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/HOST-COMMANDS.md, crates/koloda-host/README.md
+Status: ready
+Guides: docs/specs/CARDS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/IMPLEMENTATION-PLAN.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/RUST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/HOST-COMMANDS.md, agents/ADD-HOST-COMMAND.md, crates/koloda-host/README.md
 Flow: local
 
 ## Intent
@@ -15,7 +15,8 @@ Done when the cards table offers these columns, hidden at first like the time co
 - lapses
 - review count
 - difficulty
-- interval: the days from the last grade to the due time it set
+- stability
+- interval: the time from the last grade to the due time it set
 - total time spent on the card's reviews, and the average per review
 
 From the brief `tasks/backlog/cards-table-scheduling-columns.md`, read at `main` `80c2889c`.
@@ -25,8 +26,8 @@ From the brief `tasks/backlog/cards-table-scheduling-columns.md`, read at `main`
 In:
 
 - The new columns in `libs/srs-react` `cards-table.tsx`, with their headers, cells, and sort, in every locale.
-- The review-time aggregate on both hosts: `libs/db-sqlite` (web) and `crates/koloda` (desktop and phone),
-  with the host command that carries it on native hosts.
+- A per-card review totals read for a deck on both hosts: `libs/db-sqlite` (web) and `crates/koloda` (desktop),
+  with the host command that carries it on native hosts, and its query on web and desktop.
 - `docs/specs/CARDS.md` §Table View.
 
 Out:
@@ -36,6 +37,9 @@ Out:
   Time is the `time` column of the card's reviews.
 - Editing any scheduling number.
 - Leech marking (backlog `leech-detection`).
+- A retrievability column: it changes with time and needs the preset's weights.
+- Filters on the new columns, such as "lapses at least N".
+- The phone's sort; the read's host command is there, but no phone screen calls it.
 
 Facts found at `80c2889c`:
 
@@ -53,21 +57,77 @@ Facts found at `80c2889c`:
 
 ## Open questions
 
-- [ ] 1. Are stability and retrievability worth columns too, or only noise? — open
-- [ ] 2. What does an untouched card show in these columns (a dash, or 0), and where does it sort? — open
-- [ ] 3. Do filters follow, such as "lapses at least N"? — open
-- [ ] 4. Does the phone's sort gain the new orders too?
-  Yes adds `apps/mobile` to Scope and `apps/mobile/README.md`, `docs/decisions/MOBILE-HOST.md` to Guides. — open
-- [ ] 5. How does the time aggregate reach the table: new fields on the card read, or a second read by card
-  (a new host command, deck id → per-card total time and review count)? — open
-- [ ] 6. What does interval show for a card in a learning step shorter than a day, where `scheduled_days` is 0:
-  0 days, a dash, or the time from the last grade to the due time? — open
-- [ ] 7. Do ignored reviews count toward time spent and its average, as they do not in statistics? — open
-- [ ] 8. Is "review count" the card's `reps`, or the number of its review rows? — open
+- [x] 1. Are stability and retrievability worth columns too, or only noise? — Stability yes, it is on the card row. Retrievability no: it changes with time and needs the preset's weights.
+- [x] 2. What does an untouched card show in these columns (a dash, or 0), and where does it sort? — A dash, sorted last in both directions.
+- [x] 3. Do filters follow, such as "lapses at least N"? — No, out of this task.
+- [x] 4. Does the phone's sort gain the new orders too? — No, out of this task, as the brief scoped it.
+- [x] 5. How does the time aggregate reach the table: new fields on the card read, or a second read by card
+  (a new host command, deck id → per-card total time and review count)? — A second read by card, with its own host command.
+  The card read and its other callers stay as they are.
+- [x] 6. What does interval show for a card in a learning step shorter than a day, where `scheduled_days` is 0:
+  0 days, a dash, or the time from the last grade to the due time? — The time from the last grade to the due time,
+  for every graded card, so learning cards do not all show 0.
+- [x] 7. Do ignored reviews count toward time spent and its average, as they do not in statistics? — No, as in statistics.
+- [x] 8. Is "review count" the card's `reps`, or the number of its review rows? — The card's review rows that are not ignored, from the same read as time spent, so the count and the average agree.
 
 ## Plan
 
-To be written once the open questions are answered.
+- [ ] 1. Add a per-card review totals read for a deck on both hosts
+  Goal: Add a read that returns, for one deck, each card's review count and total review time,
+  so the cards table can show and sort them.
+  It takes `GetCardsParams` (`deckId`) and returns one row per card of the deck that has at least one counted review:
+  `cardId`, `count` (the number of its reviews), and `time` (the sum of their `time`, in milliseconds).
+  Reviews with `is_ignored` set are left out, as statistics leaves them out (`docs/specs/STATISTICS.md`).
+  A card with no counted review has no row.
+  - `libs/srs` (`src/lib/reviews.ts`): the row schema and type, exported from the package index.
+  - `libs/db-sqlite`: `getCardReviewTotals(db, { deckId })`, next to `getReviews`, one grouped query joining
+    `reviews` to `cards` on the deck.
+  - `crates/koloda`: the result type in `src/domain/reviews.rs` with the `ts` derive, and
+    `repo::reviews::get_card_review_totals(db, deck_id)` with the same SQL.
+  - `crates/koloda-host`: `get_card_review_totals(GetCardsParams) -> Vec<…>, sync: false, Renderer`;
+    run `bun run gen:host-types`; add the generated type and its Zod twin to `generated-types.test.ts`.
+  - `libs/core-react`: `getCardReviewTotalsQuery` in `Queries`, keyed `queryKeys.reviews.deckTotals({ deckId })`
+    under the `reviews` prefix, so the `reviews` kind refreshes it (`docs/decisions/CACHE-REFRESH.md`):
+    a lesson's close, delete, reset, and sync already name that kind.
+    Check that the new key cannot collide with `queryKeys.reviews.card`.
+  - Wire the query on web (`apps/web/src/app/queries.ts`) and desktop (`apps/electron-react/src/app/queries.ts`).
+    The phone and the design-system app pick their `Queries` and need no entry.
+  Constraints: no schema change; do not change the card read or `Card`.
+  Follow `agents/ADD-HOST-COMMAND.md`.
+  The read's boundary cases (no reviews, ignored reviews only, another deck's reviews, several cards)
+  go under `crates/koloda/tests/repo-cases/` with an adapter on both hosts, if the operation fits its README;
+  otherwise as twin tests in `crates/koloda/tests/integration/reviews_integration_tests.rs` and the
+  `libs/db-sqlite` reviews integration test.
+  Done when: `bun run check:push` passes, including `check:host-types`; the new cases pass on both hosts.
+  Commit: Add a per-card review totals read for a deck
+  Depends on: none
+
+- [ ] 2. Add scheduling columns to the cards table
+  Goal: Add seven columns to the cards table in `libs/srs-react/src/lib/cards/cards-table.tsx`,
+  after the due time column, each hidden at first in the initial `columnVisibility`, sortable, and out of the search
+  (`enableGlobalFilter: false`):
+  - Lapses: `card.lapses`.
+  - Reviews: the card's `count` from item 1's read.
+  - Difficulty and Stability: the card's values, with two decimals, as the card details view shows them.
+  - Interval: the time from `lastReviewedAt` to `dueAt`, written as the lesson's grade buttons write an interval
+    (`formatDistanceStrict` with the interface's date-fns locale, `lesson-card-grades.tsx`);
+    it sorts by that length in milliseconds.
+  - Time spent: the total `time` in minutes, and Average time: `time / count` in seconds,
+    with the number formats and strings of the statistics time section (`statistics-time.tsx`).
+  An untouched card shows a dash in all seven and sorts last in both directions:
+  its accessor returns `undefined` and the columns set the installed TanStack Table's `sortUndefined: "last"`.
+  A graded card with no row in the read shows 0 reviews and 0 time, and a dash for its average.
+  The table reads the totals with `getCardReviewTotalsQuery({ deckId })` and looks them up by card id;
+  while they load, the three review columns show a dash.
+  Add the headers to every locale catalog, and update `docs/specs/CARDS.md` §Table View with the columns,
+  what an untouched card shows, and how it sorts; in §Scheduling Data, say the table shows these fields.
+  Constraints: `libs/srs-react` and the spec only; read the installed `@tanstack/react-table` 9 types for
+  `sortUndefined` and the sort functions before relying on them.
+  Done when: `cards-table.test.tsx` covers showing a new column, its cells for an untouched and a graded card,
+  and sorting by one of them with an untouched card last both ways; `bun run check:push` passes;
+  the human checks the columns on desktop and web (`agents/VERIFY.md`).
+  Commit: Add scheduling columns to the cards table
+  Depends on: 1
 
 ## Outcome
 
