@@ -3,7 +3,8 @@
 //! `day_starts_at` must use zero-padded `hh:mm`; keep in sync with TS `parseDayStartsAt`.
 //! Missing-field defaults mirror the TS `.default()`s: `dailyLimits.total` 200,
 //! `untouched` {50, true}, `learn` {unlimited, false}, `review` {200, true},
-//! `dayStartsAt` "05:00", `learnAheadLimit` [0, 30]. The `dailyLimits` key
+//! `dayStartsAt` "05:00", `learnAheadLimit` [0, 30], `typedAnswer` {diff "character", `matchCase` false,
+//! `matchAccents`, `matchPunctuation`, `matchInnerWhitespace` true}. The `dailyLimits` key
 //! itself stays required, same as the TS twin (only its contents default).
 //! Daily-limit caps are `Option<u32>`: `None` is unlimited, `Some(0)` is a hard
 //! zero.
@@ -34,6 +35,8 @@ pub struct LearningSettings {
     pub day_starts_at: String,
     #[serde(default = "default_learn_ahead_limit")]
     pub learn_ahead_limit: LearnAheadLimit,
+    #[serde(default)]
+    pub typed_answer: TypedAnswer,
 }
 
 impl LearningSettings {
@@ -75,6 +78,12 @@ pub fn validate_day_starts_at(value: &Value) -> Result<(), AppError> {
 
 pub fn validate_learn_ahead_limit(value: &Value) -> Result<(), AppError> {
     LearnAheadLimit::deserialize(value)?.validate()
+}
+
+// WHY: every typed-answer rule is a type rule that serde enforces, so reading the value is the whole check.
+pub fn validate_typed_answer(value: &Value) -> Result<(), AppError> {
+    TypedAnswer::deserialize(value)?;
+    Ok(())
 }
 
 // INVARIANT: on `Ok`, returns `(hours, minutes)` with `0 <= hours <= 23` and `0 <= minutes <= 59`.
@@ -338,4 +347,49 @@ impl LearnAheadLimit {
         }
         Ok(())
     }
+}
+
+/// How a typed answer is compared after submit (`docs/specs/LESSONS.md` §Field Operations); the comparison itself
+/// runs only in TS (`@koloda/srs`). Each `match_*` option is true when that difference counts as a mistake.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TypedAnswer {
+    #[serde(default = "default_typed_answer_diff")]
+    pub diff: TypedAnswerDiff,
+    #[serde(default)]
+    pub match_case: bool,
+    #[serde(default = "default_true")]
+    pub match_accents: bool,
+    #[serde(default = "default_true")]
+    pub match_punctuation: bool,
+    #[serde(default = "default_true")]
+    pub match_inner_whitespace: bool,
+}
+
+impl Default for TypedAnswer {
+    fn default() -> Self {
+        TypedAnswer {
+            diff: default_typed_answer_diff(),
+            match_case: false,
+            match_accents: true,
+            match_punctuation: true,
+            match_inner_whitespace: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TypedAnswerDiff {
+    Off,
+    Character,
+    Word,
+}
+
+fn default_typed_answer_diff() -> TypedAnswerDiff {
+    TypedAnswerDiff::Character
+}
+
+fn default_true() -> bool {
+    true
 }

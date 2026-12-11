@@ -92,7 +92,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Add the typed-answer learning setting and its sync group
+- [x] 1. Add the typed-answer learning setting and its sync group
   Goal: `settings.learning` gains one key, `typedAnswer`, an object of five options:
   `diff` (`"off"`, `"character"`, or `"word"`), and four booleans `matchCase`, `matchAccents`, `matchPunctuation`,
   `matchInnerWhitespace`, each true when that difference counts as a mismatch.

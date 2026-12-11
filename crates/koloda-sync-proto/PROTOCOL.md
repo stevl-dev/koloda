@@ -291,7 +291,7 @@ Kinds, groups, ops, and lanes travel as the strings in the tables below.
 | `algorithm_revisions` | `row` | immutable | Every column | hot |
 | `settings.learning` | `defaults.algorithm` | update | Algorithm id inside defaults | hot |
 | `settings.learning` | `defaults.template` | update | Template id inside defaults | hot |
-| `settings.learning` | `dailyLimits`, `dayStartsAt`, `learnAheadLimit` | update | That key, one group each | hot |
+| `settings.learning` | `dailyLimits`, `dayStartsAt`, `learnAheadLimit`, `typedAnswer` | update | That key, one group each | hot |
 
 Who writes what:
 

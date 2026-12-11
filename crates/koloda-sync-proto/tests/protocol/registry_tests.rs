@@ -154,6 +154,7 @@ fn each_group_keeps_its_class_and_updated_at_contribution() {
         ("settings.learning", "dailyLimits", Class::Update, false),
         ("settings.learning", "dayStartsAt", Class::Update, false),
         ("settings.learning", "learnAheadLimit", Class::Update, false),
+        ("settings.learning", "typedAnswer", Class::Update, false),
     ];
 
     let registry: Vec<_> = Kind::ALL

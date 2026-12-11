@@ -187,7 +187,14 @@ fn rules_base() -> Value {
             "review": { "value": 50, "counts": true }
         },
         "dayStartsAt": "04:00",
-        "learnAheadLimit": [4, 0]
+        "learnAheadLimit": [4, 0],
+        "typedAnswer": {
+            "diff": "character",
+            "matchCase": false,
+            "matchAccents": true,
+            "matchPunctuation": true,
+            "matchInnerWhitespace": true
+        }
     })
 }
 

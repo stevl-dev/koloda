@@ -10,4 +10,5 @@ export const LEARNING_SYNC_GROUPS = [
   "dailyLimits",
   "dayStartsAt",
   "learnAheadLimit",
+  "typedAnswer",
 ] as const;

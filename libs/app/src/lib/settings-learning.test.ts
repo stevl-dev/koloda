@@ -32,6 +32,13 @@ const RULES_BASE = {
   },
   dayStartsAt: "04:00",
   learnAheadLimit: [4, 0],
+  typedAnswer: {
+    diff: "character",
+    matchCase: false,
+    matchAccents: true,
+    matchPunctuation: true,
+    matchInnerWhitespace: true,
+  },
 };
 
 const RULE_CASES = readRuleCases("settings-learning.json", "rules");
@@ -51,6 +58,13 @@ describe("learningSettingsValidation", () => {
       },
       dayStartsAt: "05:00",
       learnAheadLimit: [0, 30],
+      typedAnswer: {
+        diff: "character",
+        matchCase: false,
+        matchAccents: true,
+        matchPunctuation: true,
+        matchInnerWhitespace: true,
+      },
     });
   });
 

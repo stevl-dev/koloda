@@ -129,11 +129,32 @@ const learnAheadLimitValidation = z.tuple([
   z.int(LEARN_AHEAD_MINUTES_RANGE).min(0, LEARN_AHEAD_MINUTES_RANGE).max(59, LEARN_AHEAD_MINUTES_RANGE),
 ]);
 
+export const TYPED_ANSWER_DIFF_STYLES = ["off", "character", "word"] as const;
+
+// INVARIANT: each `match*` option is true when that difference counts as a mistake. The defaults keep the verdict
+// of the first release, case and surrounding whitespace ignored; Rust `TypedAnswer` mirrors them.
+const typedAnswerValidation = z.object({
+  diff: z.enum(TYPED_ANSWER_DIFF_STYLES).default("character"),
+  matchCase: z.boolean().default(false),
+  matchAccents: z.boolean().default(true),
+  matchPunctuation: z.boolean().default(true),
+  matchInnerWhitespace: z.boolean().default(true),
+});
+
+const resolvedTypedAnswerValidation = z.object({
+  diff: z.enum(TYPED_ANSWER_DIFF_STYLES),
+  matchCase: z.boolean(),
+  matchAccents: z.boolean(),
+  matchPunctuation: z.boolean(),
+  matchInnerWhitespace: z.boolean(),
+});
+
 export const learningSettingsValidation = z.object({
   defaults: learningDefaultsValidation,
   dailyLimits: dailyLimitsValidation,
   dayStartsAt: dayStartsAtValidation.default("05:00"),
   learnAheadLimit: learnAheadLimitValidation.default([0, 30]),
+  typedAnswer: typedAnswerValidation.prefault({}),
 });
 
 export const resolvedLearningSettingsValidation = z.object({
@@ -141,10 +162,13 @@ export const resolvedLearningSettingsValidation = z.object({
   dailyLimits: resolvedDailyLimitsValidation,
   dayStartsAt: dayStartsAtValidation,
   learnAheadLimit: learnAheadLimitValidation,
+  typedAnswer: resolvedTypedAnswerValidation,
 });
 
 export type LearningSettings = z.input<typeof learningSettingsValidation>;
 export type ResolvedLearningSettings = z.output<typeof resolvedLearningSettingsValidation>;
+export type TypedAnswerSettings = ResolvedLearningSettings["typedAnswer"];
+export type TypedAnswerDiffStyle = TypedAnswerSettings["diff"];
 
 export const DEFAULT_LEARNING_SETTINGS: ResolvedLearningSettings = learningSettingsValidation.parse({
   defaults: { algorithm: SEED_ALGORITHM_SIMPLE_ID, template: SEED_TEMPLATE_TYPE_ID },

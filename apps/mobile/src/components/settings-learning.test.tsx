@@ -22,6 +22,13 @@ const SAVED: ResolvedLearningSettings = {
   },
   dayStartsAt: "04:00",
   learnAheadLimit: [0, 30],
+  typedAnswer: {
+    diff: "character",
+    matchCase: false,
+    matchAccents: true,
+    matchPunctuation: true,
+    matchInnerWhitespace: true,
+  },
 };
 
 const OTHER_ALGORITHM = "01900000-0000-7000-8000-000000000302";

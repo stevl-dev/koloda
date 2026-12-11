@@ -209,10 +209,11 @@ pub(crate) fn learning_payloads(previous: Option<&Value>, next: &Value) -> Vec<P
     }
 
     type ValueGroup = (&'static str, fn(SettingValue) -> Payload);
-    let keys: [ValueGroup; 3] = [
+    let keys: [ValueGroup; 4] = [
         ("/dailyLimits", Payload::LearningDailyLimits),
         ("/dayStartsAt", Payload::LearningDayStartsAt),
         ("/learnAheadLimit", Payload::LearningLearnAheadLimit),
+        ("/typedAnswer", Payload::LearningTypedAnswer),
     ];
     for (pointer, payload) in keys {
         if let Some(value) = next.pointer(pointer).filter(|_| changed(pointer)) {

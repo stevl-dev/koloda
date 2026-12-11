@@ -199,6 +199,7 @@ pub enum Payload {
     LearningDailyLimits(SettingValue),
     LearningDayStartsAt(SettingValue),
     LearningLearnAheadLimit(SettingValue),
+    LearningTypedAnswer(SettingValue),
     Delete { kind: Kind, delete: Delete },
 }
 
@@ -266,6 +267,7 @@ impl Payload {
             Payload::LearningDailyLimits(_) => write(Kind::SettingsLearning, Group::DailyLimits),
             Payload::LearningDayStartsAt(_) => write(Kind::SettingsLearning, Group::DayStartsAt),
             Payload::LearningLearnAheadLimit(_) => write(Kind::SettingsLearning, Group::LearnAheadLimit),
+            Payload::LearningTypedAnswer(_) => write(Kind::SettingsLearning, Group::TypedAnswer),
             Payload::Delete { kind, .. } => (*kind, None, Op::Delete),
         }
     }
@@ -354,7 +356,8 @@ impl Payload {
             Payload::LearningDefaultTemplate(value) => encode_cbor(value, part),
             Payload::LearningDailyLimits(value)
             | Payload::LearningDayStartsAt(value)
-            | Payload::LearningLearnAheadLimit(value) => encode_cbor(value, part),
+            | Payload::LearningLearnAheadLimit(value)
+            | Payload::LearningTypedAnswer(value) => encode_cbor(value, part),
             Payload::Delete { delete, .. } => encode_cbor(delete, part),
         }
         .map_err(PayloadError::Envelope)
@@ -406,6 +409,9 @@ impl Payload {
             }
             (Kind::SettingsLearning, Some(Group::LearnAheadLimit)) => {
                 Payload::LearningLearnAheadLimit(decode_cbor(bytes, part)?)
+            }
+            (Kind::SettingsLearning, Some(Group::TypedAnswer)) => {
+                Payload::LearningTypedAnswer(decode_cbor(bytes, part)?)
             }
             // WHY: a validated header never names a group outside its kind; callers may pass an unvalidated one.
             (kind, Some(group)) => {

@@ -1,6 +1,6 @@
 use koloda::domain::settings::{Settings, SettingsName};
 use koloda::domain::settings_learning::{
-    CountedDailyLimit, DailyLimits, LearnAheadLimit, LearningDefaults, LearningSettings,
+    CountedDailyLimit, DailyLimits, LearnAheadLimit, LearningDefaults, LearningSettings, TypedAnswer, TypedAnswerDiff,
 };
 use serde_json::json;
 
@@ -102,6 +102,13 @@ fn test_learning_content_uses_camel_case_keys() {
         },
         day_starts_at: "04:00".to_string(),
         learn_ahead_limit: LearnAheadLimit(0, 30),
+        typed_answer: TypedAnswer {
+            diff: TypedAnswerDiff::Word,
+            match_case: true,
+            match_accents: false,
+            match_punctuation: true,
+            match_inner_whitespace: false,
+        },
     };
 
     assert_eq!(
@@ -116,6 +123,13 @@ fn test_learning_content_uses_camel_case_keys() {
             },
             "dayStartsAt": "04:00",
             "learnAheadLimit": [0, 30],
+            "typedAnswer": {
+                "diff": "word",
+                "matchCase": true,
+                "matchAccents": false,
+                "matchPunctuation": true,
+                "matchInnerWhitespace": false,
+            },
         })
     );
 }

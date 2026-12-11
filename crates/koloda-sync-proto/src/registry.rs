@@ -32,6 +32,7 @@ pub enum Group {
     DailyLimits,
     DayStartsAt,
     LearnAheadLimit,
+    TypedAnswer,
 }
 
 /// `Write` names a field group; its class decides whether it creates, updates, or inserts an immutable row.
@@ -190,6 +191,7 @@ const SETTINGS_LEARNING: KindSpec = KindSpec {
         group(Group::DailyLimits, Class::Update, &[], false),
         group(Group::DayStartsAt, Class::Update, &[], false),
         group(Group::LearnAheadLimit, Class::Update, &[], false),
+        group(Group::TypedAnswer, Class::Update, &[], false),
     ],
 };
 
@@ -237,7 +239,7 @@ impl Kind {
 }
 
 impl Group {
-    const ALL: [Group; 15] = [
+    const ALL: [Group; 16] = [
         Group::Create,
         Group::Content,
         Group::Scheduling,
@@ -253,6 +255,7 @@ impl Group {
         Group::DailyLimits,
         Group::DayStartsAt,
         Group::LearnAheadLimit,
+        Group::TypedAnswer,
     ];
 
     pub fn as_wire(self) -> &'static str {
@@ -272,6 +275,7 @@ impl Group {
             Group::DailyLimits => "dailyLimits",
             Group::DayStartsAt => "dayStartsAt",
             Group::LearnAheadLimit => "learnAheadLimit",
+            Group::TypedAnswer => "typedAnswer",
         }
     }
 

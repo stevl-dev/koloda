@@ -27,7 +27,7 @@ use crate::domain::reviews::InsertReviewData;
 use crate::domain::seed_ids::{SEED_ALGORITHM_SIMPLE_ID, SEED_TEMPLATE_TYPE_ID};
 use crate::domain::settings_learning::{
     validate_daily_limits, validate_day_starts_at, validate_default_algorithm, validate_default_template,
-    validate_learn_ahead_limit,
+    validate_learn_ahead_limit, validate_typed_answer,
 };
 use crate::domain::templates::TemplateContent;
 use crate::domain::time::to_datetime;
@@ -263,6 +263,7 @@ fn breaks_domain_rule(payload: &Payload) -> bool {
             Payload::LearningDailyLimits(group) => is_refused(&group.value, validate_daily_limits),
             Payload::LearningDayStartsAt(group) => is_refused(&group.value, validate_day_starts_at),
             Payload::LearningLearnAheadLimit(group) => is_refused(&group.value, validate_learn_ahead_limit),
+            Payload::LearningTypedAnswer(group) => is_refused(&group.value, validate_typed_answer),
             _ => false,
         }
 }
@@ -792,7 +793,8 @@ fn write_group(conn: &Connection, id: &str, payload: &Payload) -> Result<(), App
         | Payload::LearningDefaultTemplate(_)
         | Payload::LearningDailyLimits(_)
         | Payload::LearningDayStartsAt(_)
-        | Payload::LearningLearnAheadLimit(_) => return patch_learning(conn, id, payload),
+        | Payload::LearningLearnAheadLimit(_)
+        | Payload::LearningTypedAnswer(_) => return patch_learning(conn, id, payload),
         _ => return Err(protocol_error("an update group carries an update payload")),
     };
     conn.execute(sql, params![value, id])?;
@@ -829,6 +831,7 @@ const DEFAULT_TEMPLATE_PATH: &[&str] = &["defaults", "template"];
 const DAILY_LIMITS_PATH: &[&str] = &["dailyLimits"];
 const DAY_STARTS_AT_PATH: &[&str] = &["dayStartsAt"];
 const LEARN_AHEAD_LIMIT_PATH: &[&str] = &["learnAheadLimit"];
+const TYPED_ANSWER_PATH: &[&str] = &["typedAnswer"];
 
 // INVARIANT: each learning key is its own register, so a remote group replaces only its key and leaves the
 // rest of the stored document as this device holds it.
@@ -839,6 +842,7 @@ pub(super) fn patch_learning(conn: &Connection, id: &str, payload: &Payload) -> 
         Payload::LearningDailyLimits(group) => (DAILY_LIMITS_PATH, serde_json::from_str(&group.value)?),
         Payload::LearningDayStartsAt(group) => (DAY_STARTS_AT_PATH, serde_json::from_str(&group.value)?),
         Payload::LearningLearnAheadLimit(group) => (LEARN_AHEAD_LIMIT_PATH, serde_json::from_str(&group.value)?),
+        Payload::LearningTypedAnswer(group) => (TYPED_ANSWER_PATH, serde_json::from_str(&group.value)?),
         _ => return Err(protocol_error("a learning group carries a learning payload")),
     };
     let content: String = conn.query_row("SELECT content FROM settings WHERE name = ?1", params![id], |row| {

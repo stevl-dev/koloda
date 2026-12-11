@@ -260,6 +260,14 @@ pub fn samples() -> Vec<Sample> {
             None,
             Payload::LearningLearnAheadLimit(setting("[0,30]")),
         ),
+        sample(
+            "settings.learning.typedAnswer",
+            "learning",
+            None,
+            Payload::LearningTypedAnswer(setting(
+                r#"{"diff":"character","matchCase":false,"matchAccents":true,"matchPunctuation":true,"matchInnerWhitespace":true}"#,
+            )),
+        ),
     ]
 }
 

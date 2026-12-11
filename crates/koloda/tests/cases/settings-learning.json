@@ -25,7 +25,14 @@
               "review": { "value": 200, "counts": true }
             },
             "dayStartsAt": "05:00",
-            "learnAheadLimit": [0, 30]
+            "learnAheadLimit": [0, 30],
+            "typedAnswer": {
+              "diff": "character",
+              "matchCase": false,
+              "matchAccents": true,
+              "matchPunctuation": true,
+              "matchInnerWhitespace": true
+            }
           }
         }
       },
@@ -52,7 +59,14 @@
               "review": { "value": 200, "counts": true }
             },
             "dayStartsAt": "05:00",
-            "learnAheadLimit": [0, 30]
+            "learnAheadLimit": [0, 30],
+            "typedAnswer": {
+              "diff": "character",
+              "matchCase": false,
+              "matchAccents": true,
+              "matchPunctuation": true,
+              "matchInnerWhitespace": true
+            }
           }
         }
       },
@@ -79,7 +93,14 @@
               "review": { "value": 200, "counts": true }
             },
             "dayStartsAt": "05:00",
-            "learnAheadLimit": [0, 30]
+            "learnAheadLimit": [0, 30],
+            "typedAnswer": {
+              "diff": "character",
+              "matchCase": false,
+              "matchAccents": true,
+              "matchPunctuation": true,
+              "matchInnerWhitespace": true
+            }
           }
         }
       },
@@ -106,7 +127,14 @@
               "review": { "value": 200, "counts": false }
             },
             "dayStartsAt": "05:00",
-            "learnAheadLimit": [0, 30]
+            "learnAheadLimit": [0, 30],
+            "typedAnswer": {
+              "diff": "character",
+              "matchCase": false,
+              "matchAccents": true,
+              "matchPunctuation": true,
+              "matchInnerWhitespace": true
+            }
           }
         }
       },
@@ -133,7 +161,14 @@
               "review": { "value": 200, "counts": true }
             },
             "dayStartsAt": "05:00",
-            "learnAheadLimit": [0, 30]
+            "learnAheadLimit": [0, 30],
+            "typedAnswer": {
+              "diff": "character",
+              "matchCase": false,
+              "matchAccents": true,
+              "matchPunctuation": true,
+              "matchInnerWhitespace": true
+            }
           }
         }
       },
@@ -160,7 +195,14 @@
               "review": { "value": 20, "counts": true }
             },
             "dayStartsAt": "05:00",
-            "learnAheadLimit": [0, 30]
+            "learnAheadLimit": [0, 30],
+            "typedAnswer": {
+              "diff": "character",
+              "matchCase": false,
+              "matchAccents": true,
+              "matchPunctuation": true,
+              "matchInnerWhitespace": true
+            }
           }
         }
       },
@@ -187,7 +229,14 @@
               "review": { "value": 50, "counts": true }
             },
             "dayStartsAt": "05:00",
-            "learnAheadLimit": [0, 30]
+            "learnAheadLimit": [0, 30],
+            "typedAnswer": {
+              "diff": "character",
+              "matchCase": false,
+              "matchAccents": true,
+              "matchPunctuation": true,
+              "matchInnerWhitespace": true
+            }
           }
         }
       },
@@ -219,7 +268,49 @@
               "review": { "value": 0, "counts": true }
             },
             "dayStartsAt": "05:00",
-            "learnAheadLimit": [0, 30]
+            "learnAheadLimit": [0, 30],
+            "typedAnswer": {
+              "diff": "character",
+              "matchCase": false,
+              "matchAccents": true,
+              "matchPunctuation": true,
+              "matchInnerWhitespace": true
+            }
+          }
+        }
+      },
+      {
+        "name": "partial typed answer",
+        "input": {
+          "defaults": {
+            "algorithm": "01900000-0000-7000-8000-000000000001",
+            "template": "01900000-0000-7000-8000-000000000002"
+          },
+          "dailyLimits": {},
+          "typedAnswer": { "diff": "word", "matchCase": true }
+        },
+        "expect": {
+          "accepted": true,
+          "stored": {
+            "defaults": {
+              "algorithm": "01900000-0000-7000-8000-000000000001",
+              "template": "01900000-0000-7000-8000-000000000002"
+            },
+            "dailyLimits": {
+              "total": 200,
+              "untouched": { "value": 50, "counts": true },
+              "learn": { "value": null, "counts": false },
+              "review": { "value": 200, "counts": true }
+            },
+            "dayStartsAt": "05:00",
+            "learnAheadLimit": [0, 30],
+            "typedAnswer": {
+              "diff": "word",
+              "matchCase": true,
+              "matchAccents": true,
+              "matchPunctuation": true,
+              "matchInnerWhitespace": true
+            }
           }
         }
       }
@@ -509,7 +600,73 @@
         "name": "fractional learn-ahead minutes",
         "input": { "learnAheadLimit": [4, 1.5] },
         "expect": { "accepted": false }
-      }
+      },
+      {
+        "name": "typed answer diff off",
+        "input": {
+          "typedAnswer": {
+            "diff": "off",
+            "matchCase": false,
+            "matchAccents": true,
+            "matchPunctuation": true,
+            "matchInnerWhitespace": true
+          }
+        },
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "typed answer diff by word",
+        "input": {
+          "typedAnswer": {
+            "diff": "word",
+            "matchCase": false,
+            "matchAccents": true,
+            "matchPunctuation": true,
+            "matchInnerWhitespace": true
+          }
+        },
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "typed answer every option flipped",
+        "input": {
+          "typedAnswer": {
+            "diff": "character",
+            "matchCase": true,
+            "matchAccents": false,
+            "matchPunctuation": false,
+            "matchInnerWhitespace": false
+          }
+        },
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "typed answer unknown diff",
+        "input": {
+          "typedAnswer": {
+            "diff": "letter",
+            "matchCase": false,
+            "matchAccents": true,
+            "matchPunctuation": true,
+            "matchInnerWhitespace": true
+          }
+        },
+        "expect": { "accepted": false }
+      },
+      {
+        "name": "typed answer option not a boolean",
+        "input": {
+          "typedAnswer": {
+            "diff": "character",
+            "matchCase": "yes",
+            "matchAccents": true,
+            "matchPunctuation": true,
+            "matchInnerWhitespace": true
+          }
+        },
+        "expect": { "accepted": false }
+      },
+      { "name": "typed answer null", "input": { "typedAnswer": null }, "expect": { "accepted": false } }
     ]
   }
 ]

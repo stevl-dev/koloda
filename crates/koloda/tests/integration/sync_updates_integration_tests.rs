@@ -163,6 +163,7 @@ fn every_remote_update_group_reaches_the_other_replica() {
     settings["defaults"] = json!({ "algorithm": algorithm, "template": template });
     settings["dayStartsAt"] = json!("05:30");
     settings["learnAheadLimit"] = json!([2, 0]);
+    settings["typedAnswer"] = json!({ "diff": "word", "matchCase": true, "matchAccents": false });
     set_settings(&a, SettingsName::Learning, settings).unwrap();
 
     space.push(&a);

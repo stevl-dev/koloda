@@ -227,7 +227,7 @@ fn batches_enqueue_in_scan_order_and_never_split_an_entity() {
             expected.extend(std::iter::repeat_n((kind, id), envelopes));
         }
     }
-    expected.extend(std::iter::repeat_n((Kind::SettingsLearning, "learning".to_string()), 5));
+    expected.extend(std::iter::repeat_n((Kind::SettingsLearning, "learning".to_string()), 6));
     let reviews = column(&creator, "SELECT id FROM reviews ORDER BY created_at, id");
     assert!(!reviews.is_empty(), "the fixture holds a legacy review");
     expected.extend(reviews.into_iter().map(|id| (Kind::Reviews, id)));

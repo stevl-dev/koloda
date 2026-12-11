@@ -794,7 +794,7 @@ fn a_value_the_readers_refuse_holds_and_every_list_still_reads() {
 
 #[test]
 fn a_learning_value_this_app_refuses_holds_and_the_document_still_reads() {
-    let cases: [(&str, Payload); 2] = [
+    let cases: [(&str, Payload); 3] = [
         (
             "daily limits that pass their total",
             Payload::LearningDailyLimits(SettingValue {
@@ -805,6 +805,12 @@ fn a_learning_value_this_app_refuses_holds_and_the_document_still_reads() {
             "a default algorithm that is not a UUID",
             Payload::LearningDefaultAlgorithm(DefaultAlgorithm {
                 algorithm_id: "fsrs".to_string(),
+            }),
+        ),
+        (
+            "a typed-answer diff style this app does not know",
+            Payload::LearningTypedAnswer(SettingValue {
+                value: r#"{"diff":"letter"}"#.to_string(),
             }),
         ),
     ];

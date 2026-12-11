@@ -68,7 +68,12 @@ export {
   parseDayStartsAt,
   resolvedLearningSettingsValidation,
 } from "./lib/settings-learning";
-export type { LearningSettings, ResolvedLearningSettings } from "./lib/settings-learning";
+export type {
+  LearningSettings,
+  ResolvedLearningSettings,
+  TypedAnswerDiffStyle,
+  TypedAnswerSettings,
+} from "./lib/settings-learning";
 export {
   deepMerge,
   generateUUID,
