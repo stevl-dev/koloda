@@ -188,6 +188,13 @@ describe("diffTypedAnswer", () => {
       ],
     },
     {
+      name: "a miss too long to align, as a whole",
+      options: {},
+      typed: "a".repeat(1001),
+      correct: "b".repeat(1001),
+      segments: [["a".repeat(1001), "wrong"]],
+    },
+    {
       name: "no diff",
       options: { diff: "off" },
       typed: "cesa",
