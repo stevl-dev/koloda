@@ -67,6 +67,7 @@ export {
   learningSettingsValidation,
   parseDayStartsAt,
   resolvedLearningSettingsValidation,
+  TYPED_ANSWER_DIFF_STYLES,
 } from "./lib/settings-learning";
 export type {
   LearningSettings,

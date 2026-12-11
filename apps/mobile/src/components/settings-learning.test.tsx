@@ -87,6 +87,25 @@ describe("SettingsLearning", () => {
     expect(content.defaults).toEqual(SAVED.defaults);
   });
 
+  it("saves the typed-answer options the user chose", async () => {
+    const setSettings = jest.fn(echo);
+    await renderForm(setSettings);
+
+    await fireEvent.press(screen.getByRole("radio", { name: "By word" }));
+    await fireEvent(screen.getByLabelText("Letter case"), "valueChange", true);
+    await fireEvent(screen.getByLabelText("Punctuation"), "valueChange", false);
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(setSettings).toHaveBeenCalled());
+    const { content } = JSON.parse(setSettings.mock.calls[0]![0]);
+    expect(content.typedAnswer).toEqual({
+      ...SAVED.typedAnswer,
+      diff: "word",
+      matchCase: true,
+      matchPunctuation: false,
+    });
+  });
+
   it("saves the default preset and template the user chose", async () => {
     const setSettings = jest.fn(echo);
     await renderForm(setSettings);

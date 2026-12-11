@@ -16,6 +16,7 @@ import {
   INTERFACE_LIGHT_THEMES,
   INTERFACE_MOTION,
   INTERFACE_SCHEMES,
+  LEARNING_TYPED_ANSWER_DIFFS,
   SETTINGS_CHANGE_FIELD_NAMES,
 } from "./settings-changes";
 import type { SettingsChange } from "./settings-changes";
@@ -466,6 +467,8 @@ export const ASSISTANT_TOOL_SPECS = {
       '- learning.dayStartsAt: when the learning day starts, local time as "hh:mm".',
       "- learning.learnAheadLimit: how far ahead a card may come back in the same lesson, [hours 0-48, minutes 0-59].",
       "- learning.defaults.algorithm, learning.defaults.template: the preset and template a new deck starts with, ids from list_algorithms and list_templates, or from a mention.",
+      `- learning.typedAnswer.diff: how a wrong typed answer marks its differences, ${LEARNING_TYPED_ANSWER_DIFFS.join(", ")}.`,
+      "- learning.typedAnswer.matchCase, learning.typedAnswer.matchAccents, learning.typedAnswer.matchPunctuation, learning.typedAnswer.matchInnerWhitespace: whether letter case, accents, punctuation, or spaces inside a typed answer count as a mistake, true or false.",
       `- interface.language: ${INTERFACE_LANGUAGES.join(", ")}.`,
       `- interface.scheme: ${INTERFACE_SCHEMES.join(", ")}.`,
       `- interface.lightTheme: ${INTERFACE_LIGHT_THEMES.join(", ")}. interface.darkTheme: ${INTERFACE_DARK_THEMES.join(", ")}.`,

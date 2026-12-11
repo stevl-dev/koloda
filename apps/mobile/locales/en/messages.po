@@ -1343,6 +1343,46 @@ msgstr "New"
 msgid "mobile.settings.learning.save"
 msgstr "Save"
 
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer"
+msgstr "Typed answers"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.diff"
+msgstr "Mark differences in a typed answer"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.diff.character"
+msgstr "By character"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.diff.off"
+msgstr "Off"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.diff.word"
+msgstr "By word"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.match-accents"
+msgstr "Accents"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.match-case"
+msgstr "Letter case"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.match-inner-whitespace"
+msgstr "Spaces inside the answer"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.match-punctuation"
+msgstr "Punctuation"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.mistakes"
+msgstr "Count as a mistake in a typed answer"
+
 #: src/app/(tabs)/settings/_layout.tsx
 #: src/components/settings-list.tsx
 msgid "mobile.settings.sync"

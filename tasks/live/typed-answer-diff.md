@@ -158,7 +158,7 @@ Out:
   Commit: Show the typed-answer diff in lessons
   Depends on: 2
 
-- [ ] 4. Add the typed-answer options to the learning settings forms and the assistant
+- [x] 4. Add the typed-answer options to the learning settings forms and the assistant
   Goal: a Typed answers section in learning settings, on desktop and web
   (`libs/settings-react/src/lib/settings-learning.tsx`) and on the phone
   (`apps/mobile/src/components/settings-learning.tsx`): Diff (off, by character, by word) and four switches,

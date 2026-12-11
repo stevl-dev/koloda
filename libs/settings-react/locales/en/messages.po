@@ -385,6 +385,43 @@ msgstr "New counts towards total"
 msgid "settings.learning.limits.untouched.unlimited"
 msgstr "New unlimited"
 
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.diff"
+msgstr "Mark differences in a typed answer"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.diff.character"
+msgstr "By character"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.diff.off"
+msgstr "Off"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.diff.word"
+msgstr "By word"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.match-accents"
+msgstr "Accents"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.match-case"
+msgstr "Letter case"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.match-inner-whitespace"
+msgstr "Spaces inside the answer"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.match-punctuation"
+msgstr "Punctuation"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.mistakes"
+msgstr "Count as a mistake in a typed answer"
+
 #: ../../libs/settings-react/src/lib/sync/settings-sync-join.tsx
 #: ../../libs/settings-react/src/lib/sync/settings-sync-join.tsx
 #: ../../libs/settings-react/src/lib/sync/sync-import-choice.tsx

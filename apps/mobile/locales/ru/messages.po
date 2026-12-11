@@ -1343,6 +1343,46 @@ msgstr "Новые"
 msgid "mobile.settings.learning.save"
 msgstr "Сохранить"
 
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer"
+msgstr "Ввод ответа"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.diff"
+msgstr "Отмечать отличия во введённом ответе"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.diff.character"
+msgstr "По символам"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.diff.off"
+msgstr "Нет"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.diff.word"
+msgstr "По словам"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.match-accents"
+msgstr "Диакритические знаки"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.match-case"
+msgstr "Регистр букв"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.match-inner-whitespace"
+msgstr "Пробелы внутри ответа"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.match-punctuation"
+msgstr "Знаки препинания"
+
+#: src/components/settings-learning.tsx
+msgid "mobile.settings.learning.typed-answer.mistakes"
+msgstr "Считать ошибкой во введённом ответе"
+
 #: src/app/(tabs)/settings/_layout.tsx
 #: src/components/settings-list.tsx
 msgid "mobile.settings.sync"

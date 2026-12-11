@@ -385,6 +385,43 @@ msgstr "Новые: в счёт всего"
 msgid "settings.learning.limits.untouched.unlimited"
 msgstr "Новые: неограниченно"
 
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.diff"
+msgstr "Отмечать отличия во введённом ответе"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.diff.character"
+msgstr "По символам"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.diff.off"
+msgstr "Нет"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.diff.word"
+msgstr "По словам"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.match-accents"
+msgstr "Диакритические знаки"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.match-case"
+msgstr "Регистр букв"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.match-inner-whitespace"
+msgstr "Пробелы внутри ответа"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.match-punctuation"
+msgstr "Знаки препинания"
+
+#: ../../libs/settings-react/src/lib/settings-learning.tsx
+msgid "settings.learning.typed-answer.mistakes"
+msgstr "Считать ошибкой во введённом ответе"
+
 #: ../../libs/settings-react/src/lib/sync/settings-sync-join.tsx
 #: ../../libs/settings-react/src/lib/sync/settings-sync-join.tsx
 #: ../../libs/settings-react/src/lib/sync/sync-import-choice.tsx

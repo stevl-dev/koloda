@@ -1,5 +1,5 @@
 import { AppError, formatAppError, resolvedLearningSettingsValidation, timeFieldFormatOptions } from "@koloda/app";
-import type { ErrorCode, ResolvedLearningSettings } from "@koloda/app";
+import type { ErrorCode, ResolvedLearningSettings, TypedAnswerDiffStyle } from "@koloda/app";
 import { langAtom, queryKeys, timeFormatAtom, useWriteMutation } from "@koloda/core-react";
 import { LEARNING_SYNC_GROUPS, UNLIMITED_OFF_VALUES } from "@koloda/settings-react/learning-settings";
 import { useRefreshPristineFields } from "@koloda/ui/form-state";
@@ -111,6 +111,12 @@ export function SettingsLearning({ data }: SettingsLearningProps) {
     learn: _(msg`mobile.settings.learning.limits.learn`),
     review: _(msg`mobile.settings.learning.limits.review`),
   };
+  const typedAnswerMatchRows = [
+    { name: "matchCase", label: _(msg`mobile.settings.learning.typed-answer.match-case`) },
+    { name: "matchAccents", label: _(msg`mobile.settings.learning.typed-answer.match-accents`) },
+    { name: "matchPunctuation", label: _(msg`mobile.settings.learning.typed-answer.match-punctuation`) },
+    { name: "matchInnerWhitespace", label: _(msg`mobile.settings.learning.typed-answer.match-inner-whitespace`) },
+  ] as const;
 
   return (
     <View style={styles.screen}>
@@ -204,6 +210,36 @@ export function SettingsLearning({ data }: SettingsLearningProps) {
             </form.Field>
           </View>
           {errorText("learnAheadLimit")}
+        </View>
+        <View style={styles.section}>
+          <Text style={[styles.heading, { color: colors.text }]}>{_(msg`mobile.settings.learning.typed-answer`)}</Text>
+          <form.Field name="typedAnswer.diff">
+            {(field) => (
+              <ChoiceGroup
+                label={_(msg`mobile.settings.learning.typed-answer.diff`)}
+                choices={[
+                  { value: "off", label: _(msg`mobile.settings.learning.typed-answer.diff.off`) },
+                  { value: "character", label: _(msg`mobile.settings.learning.typed-answer.diff.character`) },
+                  { value: "word", label: _(msg`mobile.settings.learning.typed-answer.diff.word`) },
+                ]}
+                value={field.state.value}
+                onChange={(value) => field.handleChange(value as TypedAnswerDiffStyle)}
+              />
+            )}
+          </form.Field>
+          <Text style={{ color: colors.muted }}>{_(msg`mobile.settings.learning.typed-answer.mistakes`)}</Text>
+          {typedAnswerMatchRows.map(({ name, label }) => (
+            <form.Field name={`typedAnswer.${name}`} key={name}>
+              {(field) => (
+                <LabeledSwitch
+                  text={label}
+                  accessibilityLabel={label}
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                />
+              )}
+            </form.Field>
+          ))}
         </View>
       </ScrollView>
       <form.Subscribe selector={(state) => [state.isDirty, state.isSubmitting] as const}>

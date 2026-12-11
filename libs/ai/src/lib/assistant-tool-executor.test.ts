@@ -726,6 +726,21 @@ describe("createAssistantToolExecutor", () => {
       expect(output).toEqual({ changes: [{ field: "learning.dayStartsAt", from: "05:00", to: "04:00" }] });
     });
 
+    it("changes typed-answer options inside their key", async () => {
+      const { executor, setSettings } = changeSource();
+
+      await executor("change_settings", {
+        changes: [
+          { field: "learning.typedAnswer.diff", value: "word" },
+          { field: "learning.typedAnswer.matchCase", value: true },
+        ],
+      });
+
+      expect(setSettings.mock.calls).toEqual([
+        ["learning", { ...learningRow, typedAnswer: { diff: "word", matchCase: true } }],
+      ]);
+    });
+
     it("writes and reports nothing and says so when every value already matches", async () => {
       const { executor, setSettings, onSettingsSaved } = changeSource();
 
@@ -743,6 +758,11 @@ describe("createAssistantToolExecutor", () => {
         /learning\.dailyLimits\.total/,
       ],
       ["an unknown theme", [{ field: "interface.darkTheme", value: "solarized" }], /interface\.darkTheme/],
+      [
+        "an unknown typed-answer diff style",
+        [{ field: "learning.typedAnswer.diff", value: "letter" }],
+        /learning\.typedAnswer\.diff/,
+      ],
       [
         "a default preset that does not exist",
         [{ field: "learning.defaults.algorithm", value: DECK_ID }],

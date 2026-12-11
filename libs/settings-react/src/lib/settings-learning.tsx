@@ -1,11 +1,20 @@
 import { parseTime } from "@internationalized/date";
 import { timeFieldFormatOptions, toFormErrors } from "@koloda/app";
 import { resolvedLearningSettingsValidation } from "@koloda/app";
-import type { ResolvedLearningSettings } from "@koloda/app";
+import type { ResolvedLearningSettings, TypedAnswerDiffStyle } from "@koloda/app";
 import { queriesAtom, queryKeys, timeFormatAtom, useWriteMutation } from "@koloda/core-react";
 import { AlgorithmPicker } from "@koloda/srs-react";
 import { TemplatePicker } from "@koloda/srs-react";
-import { formLayout, Label, NumberField, Switch, TimeField, useAppForm, useRefreshPristineFields } from "@koloda/ui";
+import {
+  formLayout,
+  Label,
+  NumberField,
+  Switch,
+  TimeField,
+  ToggleGroup,
+  useAppForm,
+  useRefreshPristineFields,
+} from "@koloda/ui";
 import { WHOLE_NUMBER_FORMAT } from "@koloda/ui";
 import { FormLayout } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
@@ -116,6 +125,12 @@ export function SettingsLearning({ data }: SettingsLearningProps) {
       unlimitedName: _(msg`settings.learning.limits.review.unlimited`),
       countsName: _(msg`settings.learning.limits.review.counts-towards-total`),
     },
+  ] as const;
+  const typedAnswerMatchRows = [
+    { name: "matchCase", label: _(msg`settings.learning.typed-answer.match-case`) },
+    { name: "matchAccents", label: _(msg`settings.learning.typed-answer.match-accents`) },
+    { name: "matchPunctuation", label: _(msg`settings.learning.typed-answer.match-punctuation`) },
+    { name: "matchInnerWhitespace", label: _(msg`settings.learning.typed-answer.match-inner-whitespace`) },
   ] as const;
 
   return (
@@ -235,6 +250,36 @@ export function SettingsLearning({ data }: SettingsLearningProps) {
           </TimeField>
         )}
       </form.Field>
+      <FormLayout.Section term={_(msg`settings.learning.typed-answer.diff`)}>
+        <form.Field name="typedAnswer.diff">
+          {(field) => (
+            <ToggleGroup
+              aria-label={_(msg`settings.learning.typed-answer.diff`)}
+              disallowEmptySelection
+              selectedKeys={[field.state.value]}
+              onSelectionChange={([value]) => field.handleChange(value as TypedAnswerDiffStyle)}
+            >
+              <ToggleGroup.Item id="off">{_(msg`settings.learning.typed-answer.diff.off`)}</ToggleGroup.Item>
+              <ToggleGroup.Item id="character">
+                {_(msg`settings.learning.typed-answer.diff.character`)}
+              </ToggleGroup.Item>
+              <ToggleGroup.Item id="word">{_(msg`settings.learning.typed-answer.diff.word`)}</ToggleGroup.Item>
+            </ToggleGroup>
+          )}
+        </form.Field>
+      </FormLayout.Section>
+      <FormLayout.Section term={_(msg`settings.learning.typed-answer.mistakes`)}>
+        {typedAnswerMatchRows.map(({ name, label }) => (
+          <form.Field name={`typedAnswer.${name}`} key={name}>
+            {(field) => (
+              <Switch isSelected={field.state.value} onChange={field.handleChange}>
+                <Switch.Indicator />
+                <Switch.Label>{label}</Switch.Label>
+              </Switch>
+            )}
+          </form.Field>
+        ))}
+      </FormLayout.Section>
       <form.AppForm>
         <form.Controls />
       </form.AppForm>

@@ -13,6 +13,12 @@ import { describe, expect, it, vi } from "vitest";
 import { LEARNING_SYNC_GROUPS } from "./learning-form";
 import { DailyLimitCapField, SettingsLearning } from "./settings-learning";
 
+// WORKAROUND: jsdom lacks getAnimations; react-aria's SharedElementTransition under the toggle group
+// throws without it once the selection moves.
+if (!Element.prototype.getAnimations) {
+  Element.prototype.getAnimations = () => [];
+}
+
 function renderSettingsLearning(data: ResolvedLearningSettings) {
   const setSettings = vi.fn(async ({ content }: { content: ResolvedLearningSettings }) => ({
     name: "learning",
@@ -52,6 +58,23 @@ describe("SettingsLearning", () => {
 
     await waitFor(() => expect(setSettings).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(queryClient.getQueryState(totalsKey)?.isInvalidated).toBe(true));
+  });
+
+  it("saves the typed-answer options the user chose", async () => {
+    const { container, setSettings } = renderSettingsLearning(DEFAULT_LEARNING_SETTINGS);
+
+    fireEvent.click(screen.getByText("settings.learning.typed-answer.diff.word"));
+    fireEvent.click(screen.getByRole("switch", { name: "settings.learning.typed-answer.match-case" }));
+    fireEvent.click(screen.getByRole("switch", { name: "settings.learning.typed-answer.match-punctuation" }));
+    fireEvent.submit(container.querySelector("form")!);
+
+    await waitFor(() => expect(setSettings).toHaveBeenCalledTimes(1));
+    expect(setSettings.mock.calls[0]![0].content.typedAnswer).toEqual({
+      ...DEFAULT_LEARNING_SETTINGS.typedAnswer,
+      diff: "word",
+      matchCase: true,
+      matchPunctuation: false,
+    });
   });
 
   it("does not start a second save while the first is pending", async () => {

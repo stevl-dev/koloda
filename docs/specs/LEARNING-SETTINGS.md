@@ -2,7 +2,7 @@
 
 ## Scope
 
-Covers learning settings: defaults, daily limits, the learning-day boundary, and learn-ahead.
+Covers learning settings: defaults, daily limits, the learning-day boundary, learn-ahead, and typed answers.
 Does not cover lesson session flow, grading, or amount selection beyond how settings shape them.
 Does not cover where today's totals are shown on the Dashboard.
 Those behaviors are LESSONS.md.
@@ -15,6 +15,7 @@ They decide which algorithm and template are suggested as defaults.
 They set how many cards of each type count toward a day's work.
 They set when the study day rolls over.
 They set how far ahead a lesson may requeue a card after grading.
+They set what counts as a mistake in a typed answer, and how its differences are marked.
 
 They are edited on the learning settings screen and take effect for later study.
 
@@ -25,6 +26,7 @@ They are edited on the learning settings screen and take effect for later study.
 - **Counts toward total** — whether a per-type limit contributes to Total
 - **Day starts at** — local wall-clock time that begins a new learning day
 - **Learn-ahead limit** — how far into the future a graded card may still re-enter the same lesson
+- **Typed answers** — what counts as a mistake in a typed answer, and how a wrong one is marked
 
 ### Relationships
 
@@ -32,6 +34,7 @@ They are edited on the learning settings screen and take effect for later study.
 - Those same figures are shown on the Dashboard; see LESSONS.md (§Today's Progress).
 - Day starts at defines the time window used for today's review totals.
 - Learn-ahead is applied while studying; see LESSONS.md (§Learn Ahead).
+- Typed-answer options apply when a card is submitted; see LESSONS.md (§Field Operations).
 
 ## Defaults
 
@@ -118,9 +121,33 @@ Session details are covered by LESSONS.md.
 Setting both hours and minutes to zero means only cards whose new due time is already in the past can re-enter.
 That effectively turns learn-ahead off for cards scheduled into the future.
 
+## Typed Answers
+
+The diff decides how a wrong typed answer marks where it differs:
+
+- off — the whole answer is shown as incorrect, without marks
+- by character
+- by word
+
+The default is by character.
+
+Four switches decide what counts as a mistake.
+Each is either on, so the difference counts, or off, so it is ignored:
+
+- letter case
+- accents, such as é against e
+- punctuation
+- spaces inside the answer
+
+By default, letter case is off and the other three are on.
+Leading and trailing spaces never count.
+
+A difference that does not count neither makes the answer wrong nor is marked.
+The options are global: every deck and template compares typed answers the same way.
+
 ## Editing and Saving
 
-The learning settings form lets the user change defaults, limits, learn-ahead, and Day starts at.
+The learning settings form lets the user change defaults, limits, learn-ahead, Day starts at, and typed answers.
 
 While the form is open, fields the user has not changed take values synced from other devices; see SYNC.md (§Status).
 After a successful save, the form resets to the saved values.
@@ -137,7 +164,8 @@ Validation errors are shown on the form — for example when a counted per-type 
 The mobile app edits its learning settings under Settings → Learning.
 They save and sync as §Editing and Saving says, with Save and Discard below the form.
 
-- It edits every learning setting: the defaults, the daily limits, Day starts at, and the learn-ahead limit.
+- It edits every learning setting: the defaults, the daily limits, Day starts at, the learn-ahead limit,
+  and typed answers.
 - Day starts at takes an hour and a minute.
   With a 12-hour clock it also takes AM or PM.
 - Each number stays within its range as it is typed, and a cleared number keeps its last value.

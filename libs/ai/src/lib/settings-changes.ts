@@ -15,6 +15,8 @@ export const INTERFACE_SCHEMES = ["light", "dark", "system"] as const;
 export const INTERFACE_LIGHT_THEMES = ["atom-one-light", "github-light"] as const;
 export const INTERFACE_DARK_THEMES = ["atom-one-dark", "github-dark"] as const;
 export const INTERFACE_MOTION = ["on", "off", "system"] as const;
+// INVARIANT: repeats `TYPED_ANSWER_DIFF_STYLES` in `@koloda/app` settings-learning.ts, under the same pin test.
+export const LEARNING_TYPED_ANSWER_DIFFS = ["off", "character", "word"] as const;
 
 // WHY: each value is checked only for its shape here. The whole row goes through the host's own settings save,
 // which applies every rule the settings screen applies, such as a counted limit not above Total.
@@ -30,6 +32,11 @@ export const SETTINGS_CHANGE_FIELDS = {
   "learning.learnAheadLimit": z.tuple([z.int(), z.int()]),
   "learning.defaults.algorithm": z.uuid(),
   "learning.defaults.template": z.uuid(),
+  "learning.typedAnswer.diff": z.enum(LEARNING_TYPED_ANSWER_DIFFS),
+  "learning.typedAnswer.matchCase": z.boolean(),
+  "learning.typedAnswer.matchAccents": z.boolean(),
+  "learning.typedAnswer.matchPunctuation": z.boolean(),
+  "learning.typedAnswer.matchInnerWhitespace": z.boolean(),
   "interface.language": z.enum(INTERFACE_LANGUAGES),
   "interface.scheme": z.enum(INTERFACE_SCHEMES),
   "interface.lightTheme": z.enum(INTERFACE_LIGHT_THEMES),

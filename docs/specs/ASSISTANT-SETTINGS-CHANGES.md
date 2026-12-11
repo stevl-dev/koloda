@@ -42,6 +42,7 @@ Learning settings, as LEARNING-SETTINGS.md describes them:
 - Day starts at
 - the learn-ahead limit
 - the default algorithm (preset) and default template for a new deck
+- the typed-answer diff, and whether letter case, accents, punctuation, and inner spaces count as a mistake
 
 Interface settings, as INTERFACE-SETTINGS.md describes them:
 

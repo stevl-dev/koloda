@@ -206,12 +206,12 @@ Submitting from a type field is in §Submitting a Card.
 
 After submit, a typed text answer is compared to the real value.
 Leading and trailing whitespace never counts.
-Learning settings decide whether letter case, accents (é against e), punctuation, and inner spaces count.
-By default, letter case does not count and the other three do.
+Learning settings decide whether letter case, accents, punctuation, and inner spaces count
+(LEARNING-SETTINGS.md (§Typed Answers)).
 
 If they match, the typed answer is shown as correct.
 If they do not match, the typed answer is shown as incorrect and the correct value is shown below it.
-The typed answer then marks where it differs, by character (the default) or by word:
+The typed answer then marks where it differs, by character or by word:
 
 - a wrong part is underlined
 - an extra part is struck through
