@@ -14,6 +14,7 @@ use crate::domain::algorithms::{
     UpdateAlgorithmData,
 };
 use crate::domain::algorithms_fsrs::AlgorithmFSRS;
+use crate::domain::cards::Card;
 use crate::domain::common::{normalize_optional_notes, normalize_required_title};
 use crate::domain::optimizer::{replay_card_memories, ApplyAlgorithmOptimizationData};
 use crate::repo::cards::{scheduling_payload, select_card};
@@ -273,6 +274,21 @@ pub fn update_algorithm(db: &Database, data: UpdateAlgorithmData) -> Result<Algo
 
 /// Replaces only the weights, as a revision by the optimizer, and recomputes the memory of the cards that use them.
 /// Rust-only; see `docs/decisions/FSRS-OPTIMIZER.md`.
+// WHY: a push never splits a cohort, and a cohort past one push's caps is refused (PROTOCOL.md, Cohorts). A thousand
+// cards, one envelope each, keep the first cohort's two extra envelopes inside the engine's 2,000-envelope batch.
+const APPLY_COHORT_CARDS: usize = 1_000;
+
+fn capture_card_schedules(capture: &mut Capture<'_>, cards: &[Card]) -> Result<(), AppError> {
+    for card in cards {
+        capture.write(
+            &card.id,
+            Some(&card.deck_id),
+            &Payload::CardScheduling(scheduling_payload(card)),
+        )?;
+    }
+    Ok(())
+}
+
 pub fn apply_algorithm_optimization(
     db: &Database,
     data: ApplyAlgorithmOptimizationData,
@@ -335,23 +351,26 @@ pub fn apply_algorithm_optimization(
                 }
             }
 
-            // INVARIANT: the weights and the memory they recompute publish in one commit.
-            let mut capture = Capture::begin(tx)?;
-            capture.write(
-                &data.id,
-                None,
-                &Payload::AlgorithmContent(wire::JsonContent {
-                    content,
-                    updated_at: Some(now),
-                }),
-            )?;
-            capture.write(&revision.id, None, &Payload::AlgorithmRevision(revision.payload))?;
-            for card in recomputed {
+            // INVARIANT: one transaction, so the apply stays whole on this device. The weights and their revision go
+            // in the first cohort, each thousand recomputed cards in one, so another device may show part of the
+            // recompute until its next pull (PROTOCOL.md, Cohorts).
+            let mut chunks = recomputed.chunks(APPLY_COHORT_CARDS);
+            {
+                let mut capture = Capture::begin(tx)?;
                 capture.write(
-                    &card.id,
-                    Some(&card.deck_id),
-                    &Payload::CardScheduling(scheduling_payload(&card)),
+                    &data.id,
+                    None,
+                    &Payload::AlgorithmContent(wire::JsonContent {
+                        content,
+                        updated_at: Some(now),
+                    }),
                 )?;
+                capture.write(&revision.id, None, &Payload::AlgorithmRevision(revision.payload))?;
+                capture_card_schedules(&mut capture, chunks.next().unwrap_or_default())?;
+            }
+            for chunk in chunks {
+                let mut capture = Capture::begin(tx)?;
+                capture_card_schedules(&mut capture, chunk)?;
             }
             Ok(())
         })?;

@@ -42,7 +42,8 @@ The fitted weights only predict well if training sees days the way the scheduler
 so the two must change together.
 The scores the user compares only describe the scheduler if they use the weights it will grade with, after clipping.
 The recompute runs in Rust for the same reason: it reads every review of the algorithm's cards,
-and it lands in the same commit as the weights, so no device sees new weights beside old memory.
+and it lands in the same transaction as the weights, so this device never sees new weights beside old memory.
+Another device may, until its next pull: the cards go out in cohorts of a thousand, after the weights.
 
 ## Applies when
 

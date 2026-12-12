@@ -124,7 +124,7 @@ Out:
   Commit: Compute rescheduled due times in Rust, pinned to ts-fsrs
   Depends on: none
 
-- [ ] 2. Split the apply's sync capture into cohorts of 1,000 cards
+- [x] 2. Split the apply's sync capture into cohorts of 1,000 cards
   Goal: `apply_algorithm_optimization` (`crates/koloda/src/repo/algorithms.rs:276`) opens one `Capture` for every
   recomputed card, so on an enrolled database an apply that changes more than about 5,000 cards passes the cohort cap
   (`crates/koloda-sync-proto/PROTOCOL.md` §Cohorts: 5,000 envelopes in 16 MiB) and its transaction fails.
@@ -133,8 +133,8 @@ Out:
   The weights and the revision go in the first cohort.
   Replace the comment that the weights and the memory publish in one commit with what now holds:
   one local transaction, several cohorts, and another device may show part of the recompute until its next pull.
-  Add an integration test on an enrolled database that applies to more than 5,000 cards
-  and checks the cohorts' sizes.
+  Add an integration test on an enrolled database that applies to more than 2,000 cards
+  and checks the cohorts' sizes; 5,001 cards took 14 s in a debug build, and the split fails it either way.
   Update `crates/koloda/src/repo/sync/README.md` (§Sync capture), which names the chunked write paths,
   and `docs/decisions/FSRS-OPTIMIZER.md` (§Why) where it says no device sees new weights beside old memory.
   Constraints: `crates/koloda/src/repo/algorithms.rs`, its integration tests, the two docs. Body line

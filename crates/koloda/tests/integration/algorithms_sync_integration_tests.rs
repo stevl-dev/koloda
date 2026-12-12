@@ -142,6 +142,50 @@ fn deleting_an_algorithm_reassigns_its_decks_then_tombstones_it_with_the_success
 }
 
 #[test]
+fn applying_an_optimization_to_many_cards_writes_a_cohort_per_thousand_cards_in_one_transaction() {
+    // WHY: one cohort past 5,000 envelopes is refused and fails the apply (PROTOCOL.md, Cohorts).
+    let db = test_db();
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Deck");
+    let graded_at = [1_767_261_600_000, 1_767_261_600_000 + 3 * 86_400_000];
+    for _ in 0..2_001 {
+        add_graded_card(&db, &deck, &template, &graded_at, true);
+    }
+    enroll(&db);
+    let weights = "0.2, 2.2395, 3.9221, 11.7841, 6.1686, 0.6457, 3.6807, 1.9795, 0, 1.3826, 0.7024, 0.5999, \
+                   0.8146, 0.6398, 1, 1.3207, 0.6707, 3.8668, 0.4416, 0.0934, 1.8631, 0.6162, 1.0869, 0.1567, \
+                   0.0801, 0.2421, 0.9464, 0.1433, 0.7145, 0, 0.5667, 0.3734, 0.5333, 0.3048";
+
+    algorithms::apply_algorithm_optimization(
+        &db,
+        ApplyAlgorithmOptimizationData {
+            id: algorithm,
+            based_on: fsrs_algorithm_content(),
+            weights: weights.to_string(),
+        },
+    )
+    .unwrap();
+
+    let entries = outbox(&db);
+    let mut cohorts: Vec<((_, _), usize)> = Vec::new();
+    for header in entries.iter().map(|entry| &entry.envelope.header) {
+        let cohort = (header.commit_id, header.stamp);
+        match cohorts.last_mut() {
+            Some((last, size)) if *last == cohort => *size += 1,
+            _ => cohorts.push((cohort, 1)),
+        }
+    }
+    assert_eq!(
+        cohorts.iter().map(|(_, size)| *size).collect::<Vec<_>>(),
+        [1_002, 1_000, 1],
+        "the weights and their revision ride with the first thousand cards"
+    );
+    assert!(matches!(entries[0].payload, Payload::AlgorithmContent(_)));
+    assert!(matches!(entries[1].payload, Payload::AlgorithmRevision(_)));
+}
+
+#[test]
 fn applying_an_optimization_records_the_new_content_a_revision_and_each_recomputed_card_in_one_commit() {
     const DAY_MS: i64 = 86_400_000;
     let graded_at = [1_767_261_600_000, 1_767_261_600_000 + 3 * DAY_MS];
