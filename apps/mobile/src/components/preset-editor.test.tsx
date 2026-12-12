@@ -14,7 +14,9 @@ async function renderEditor({ saved = algorithm(), rejection }: RenderOptions = 
   const onOptimize = jest.fn();
   // WHY: the algorithm refetch after a save reads what the save wrote, as the database would.
   let stored = saved;
+  const calls: string[] = [];
   const updateAlgorithm = jest.fn((data: string) => {
+    calls.push("update");
     if (rejection) return Promise.reject(rejection);
     const { id, values } = JSON.parse(data);
     stored = { ...stored!, ...values, id };
@@ -28,9 +30,12 @@ async function renderEditor({ saved = algorithm(), rejection }: RenderOptions = 
       getAlgorithmDecks: returning([]),
       getAlgorithms: returning([stored]),
       getSettings: returning(null),
+      rescheduleAlgorithmCards: (args: string) => {
+        calls.push(`reschedule ${JSON.parse(args).id}`);
+      },
     },
   );
-  return { client, updateAlgorithm, onOptimize };
+  return { client, updateAlgorithm, onOptimize, calls };
 }
 
 async function save(updateAlgorithm: jest.Mock) {
@@ -71,6 +76,31 @@ describe("PresetEditor", () => {
       },
     });
     await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDisabled());
+  });
+
+  it("reschedules after saving a new retention, unless the option is turned off", async () => {
+    const { calls } = await renderEditor();
+
+    await fireEvent.changeText(await screen.findByLabelText("Retention, %"), "85");
+    expect(screen.getByLabelText("Reschedule due dates")).toHaveProp("value", true);
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(calls).toEqual(["update", `reschedule ${ID}`]));
+    expect(screen.queryByLabelText("Reschedule due dates")).toBeNull();
+
+    await fireEvent.changeText(screen.getByLabelText("Maximum interval, days"), "365");
+    await fireEvent(screen.getByLabelText("Reschedule due dates"), "valueChange", false);
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(calls).toEqual(["update", `reschedule ${ID}`, "update"]));
+  });
+
+  it("offers no reschedule for a change that does not set due times", async () => {
+    await renderEditor();
+
+    await fireEvent(await screen.findByLabelText("Apply fuzz factor"), "valueChange", false);
+
+    expect(screen.queryByLabelText("Reschedule due dates")).toBeNull();
   });
 
   it("adds a step that copies the last one, or the default first step to an empty list, and removes one", async () => {

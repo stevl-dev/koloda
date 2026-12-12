@@ -257,6 +257,8 @@ The mobile app lists its algorithms on a Presets screen, opened from the More ta
   Cancel, Discard, Close, going back, and an applied result return to the editor; the editor then shows the new
   weights.
   A refused or failed apply shows its error on the screen, with Try again.
+- The optimization screen and the editor offer to reschedule due dates as §Optimization and §Editing Algorithms say,
+  with a switch that is on each time it appears.
 - "New preset" on the Presets screen adds a preset as §Adding Algorithms says.
   After the add, the new preset's editor opens in place of the form, instead of a link to it.
 - Clone on the editor clones the preset as §Cloning Algorithms says, and then opens the clone's editor the same way.

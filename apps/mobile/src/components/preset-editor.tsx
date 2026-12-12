@@ -1,14 +1,15 @@
 import { AppError, formatAppError } from "@koloda/app";
 import type { ErrorCode } from "@koloda/app";
-import { useTimestampFormatter, useWriteMutation } from "@koloda/core-react";
+import { optimizerQueriesAtom, useTimestampFormatter, useWriteMutation } from "@koloda/core-react";
 import { DEFAULT_FSRS_ALGORITHM, LEARNING_STEPS_UNITS, updateAlgorithmSchema } from "@koloda/srs";
 import type { Algorithm, UpdateAlgorithmValues } from "@koloda/srs";
-import { ALGORITHM_SYNC_GROUPS } from "@koloda/srs-react/algorithms";
+import { ALGORITHM_SYNC_GROUPS, isRescheduleOffered } from "@koloda/srs-react/algorithms";
 import { useRefreshPristineFields } from "@koloda/ui/form-state";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useForm } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
+import { useAtomValue } from "jotai";
 import { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAppColors } from "../colors";
@@ -68,6 +69,11 @@ function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetE
   const formatTimestamp = useTimestampFormatter();
   const { updateAlgorithmMutation } = useMobileQueries();
   const { mutateAsync } = useWriteMutation(updateAlgorithmMutation(), ["algorithms"]);
+  // INVARIANT: the phone always provides the optimizer, which reschedules; the empty mutation is only its type's
+  // fallback and never runs.
+  const optimizer = useAtomValue(optimizerQueriesAtom);
+  const reschedule = useWriteMutation(optimizer?.rescheduleAlgorithmCardsMutation() ?? {}, ["cards"]);
+  const [isRescheduling, setIsRescheduling] = useState(true);
   const [errors, setErrors] = useState<ErrorsByPart>({});
   const messageOf = (code: string) => formatAppError(new AppError(code as ErrorCode), _).message;
   const values = useMemo<UpdateAlgorithmValues>(
@@ -88,6 +94,8 @@ function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetE
         setErrors(next);
         return;
       }
+      const isRescheduleRequested =
+        optimizer !== null && isRescheduling && isRescheduleOffered(algorithm.content, parsed.data.content);
       let saved: Algorithm;
       try {
         saved = await mutateAsync({ id: algorithm.id, values: parsed.data });
@@ -98,6 +106,15 @@ function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetE
       setErrors({});
       // WHY: reset must receive the saved values; a bare reset() restores the values from before the save.
       formApi.reset({ title: saved.title, notes: saved.notes, content: saved.content });
+      setIsRescheduling(true);
+      // WHY: after the save, so the reschedule reads the saved parameters. A failed reschedule keeps the save.
+      if (isRescheduleRequested) {
+        try {
+          await reschedule.mutateAsync(algorithm.id);
+        } catch (error) {
+          setErrors({ form: [formatAppError(error, _).message] });
+        }
+      }
     },
   });
   useRefreshPristineFields(form, values, ALGORITHM_SYNC_GROUPS);
@@ -276,6 +293,20 @@ function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetE
           </form.Field>
           {errorText("maximumInterval")}
         </View>
+        {optimizer && (
+          <form.Subscribe selector={(state) => isRescheduleOffered(algorithm.content, state.values.content)}>
+            {(isOffered) =>
+              isOffered && (
+                <LabeledSwitch
+                  text={_(msg`mobile.presets.reschedule`)}
+                  accessibilityLabel={_(msg`mobile.presets.reschedule`)}
+                  value={isRescheduling}
+                  onChange={setIsRescheduling}
+                />
+              )
+            }
+          </form.Subscribe>
+        )}
         <View style={styles.field}>
           {/* INVARIANT: optimization starts from the saved parameters, so it waits for unsaved changes (§Optimization). */}
           <form.Subscribe selector={(state) => state.isDirty}>

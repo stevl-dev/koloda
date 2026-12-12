@@ -972,6 +972,13 @@ msgstr "Единица интервала переучивания {stepNumber}"
 msgid "mobile.presets.relearning-steps"
 msgstr "Интервалы переучивания"
 
+#: src/components/optimize-preset.tsx
+#: src/components/optimize-preset.tsx
+#: src/components/preset-editor.tsx
+#: src/components/preset-editor.tsx
+msgid "mobile.presets.reschedule"
+msgstr "Перепланировать даты повторения"
+
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.retention"
 msgstr "Удержание, %"

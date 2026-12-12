@@ -88,7 +88,7 @@ describe("OptimizePreset", () => {
     expect(screen.queryByRole("button", { name: "Apply" })).toBeNull();
   });
 
-  it("applies new weights against the parameters the run read, and leaves", async () => {
+  it("applies new weights against the parameters the run read, rescheduling by default, and leaves", async () => {
     const applied = algorithm({ content: { ...BASED_ON, weights: FOUND_WEIGHTS } });
     const applyAlgorithmOptimization = jest.fn((_data: string) => Promise.resolve(JSON.stringify(applied)));
     const { client, onDone } = await renderScreen({
@@ -107,11 +107,28 @@ describe("OptimizePreset", () => {
       id: ID,
       basedOn: BASED_ON,
       weights: FOUND_WEIGHTS,
-      reschedule: false,
+      reschedule: true,
     });
     expect(client.getQueryData<Algorithm>(queryKeys.algorithms.detail(ID))?.content).toMatchObject({
       weights: FOUND_WEIGHTS,
     });
+  });
+
+  it("keeps due dates when rescheduling is turned off", async () => {
+    const applyAlgorithmOptimization = jest.fn((_data: string) => Promise.resolve(JSON.stringify(algorithm())));
+    const { onDone } = await renderScreen({
+      optimizeAlgorithm: () =>
+        Promise.resolve(
+          JSON.stringify({ status: "improved", reviewCount: 1, basedOn: BASED_ON, weights: FOUND_WEIGHTS, ...SCORES }),
+        ),
+      applyAlgorithmOptimization,
+    });
+
+    await fireEvent(await screen.findByLabelText("Reschedule due dates"), "valueChange", false);
+    await fireEvent.press(screen.getByRole("button", { name: "Apply" }));
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(JSON.parse(applyAlgorithmOptimization.mock.calls[0][0]).reschedule).toBe(false);
   });
 
   it("shows a refused apply's error and stays", async () => {

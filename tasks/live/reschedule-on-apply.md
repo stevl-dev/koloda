@@ -182,7 +182,7 @@ Out:
   Commit: Offer to reschedule due dates on desktop
   Depends on: 3
 
-- [ ] 5. Offer the reschedule on the phone
+- [x] 5. Offer the reschedule on the phone
   Goal: The same choice as item 4 in `apps/mobile/src/components/optimize-preset.tsx` and
   `apps/mobile/src/components/preset-editor.tsx`, through `apps/mobile/src/host/optimizer.ts`,
   on by default every time, with the phone's strings and translations.

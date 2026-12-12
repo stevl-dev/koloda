@@ -972,6 +972,13 @@ msgstr "Relearning step {stepNumber} unit"
 msgid "mobile.presets.relearning-steps"
 msgstr "Relearning steps"
 
+#: src/components/optimize-preset.tsx
+#: src/components/optimize-preset.tsx
+#: src/components/preset-editor.tsx
+#: src/components/preset-editor.tsx
+msgid "mobile.presets.reschedule"
+msgstr "Reschedule due dates"
+
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.retention"
 msgstr "Retention, %"

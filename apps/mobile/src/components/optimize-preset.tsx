@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 import { ActionButton } from "./action-button";
+import { LabeledSwitch } from "./labeled-switch";
 
 type ImprovedOptimization = Extract<AlgorithmOptimization, { status: "improved" }>;
 
@@ -38,6 +39,8 @@ function OptimizePresetRun({ algorithmId, onDone, optimizer }: OptimizePresetRun
   const queryClient = useQueryClient();
   const { mutate, isPending } = useWriteMutation(optimizer.applyOptimizationMutation(), ["algorithms", "cards"]);
   const [state, setState] = useState<OptimizationState>({ phase: "running", progress: null });
+  // INVARIANT: on each time the screen opens; the choice is not remembered (ALGORITHMS.md §Optimization).
+  const [isRescheduling, setIsRescheduling] = useState(true);
   const runRef = useRef<AbortController | null>(null);
 
   const stop = () => {
@@ -78,7 +81,7 @@ function OptimizePresetRun({ algorithmId, onDone, optimizer }: OptimizePresetRun
 
   const apply = ({ basedOn, weights }: ImprovedOptimization) => {
     mutate(
-      { id: algorithmId, basedOn, weights, reschedule: false },
+      { id: algorithmId, basedOn, weights, reschedule: isRescheduling },
       {
         onSuccess: (returning) => {
           queryClient.setQueryData(queryKeys.algorithms.detail(algorithmId), returning);
@@ -94,6 +97,14 @@ function OptimizePresetRun({ algorithmId, onDone, optimizer }: OptimizePresetRun
       <ScrollView contentContainerStyle={styles.content}>
         {state.phase === "running" && <OptimizationRunning progress={state.progress} />}
         {state.phase === "done" && <OptimizationResult result={state.result} />}
+        {state.phase === "done" && state.result.status === "improved" && (
+          <LabeledSwitch
+            text={_(msg`mobile.presets.reschedule`)}
+            accessibilityLabel={_(msg`mobile.presets.reschedule`)}
+            value={isRescheduling}
+            onChange={setIsRescheduling}
+          />
+        )}
         {state.phase === "failed" && (
           <Text accessibilityRole="alert" style={{ color: colors.danger }}>
             {formatAppError(state.error, _, ERROR_MESSAGES["algorithms.optimizer.failed"]).message}

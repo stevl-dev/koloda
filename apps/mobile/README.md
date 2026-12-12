@@ -262,6 +262,12 @@ Run on each platform after a change to the app.
   A finished run shows the reviews used and the two scores; Apply returns to the editor with the new weights, and
   desktop has them after a sync. Discard returns with the weights unchanged.
   On a fresh preset no deck uses, the screen says there are not enough reviews.
+- [ ] A finished run with new weights shows "Reschedule due dates", on.
+  Apply with it on moves the due dates of the preset's review cards; the Lessons tab counts the cards now due.
+  Apply with it off leaves every due date as it was. The option is on again the next time the screen opens.
+- [ ] In a preset's editor, a change to retention or the maximum interval shows "Reschedule due dates", on; a change to
+  any other parameter does not. Saving with it on moves the review cards' due dates, and desktop has them after a
+  sync; with it off they stay. After the save the option is gone until the next such change.
 - [ ] "New preset" on More → Presets opens a title form; adding opens the new preset's editor with the default
   parameters, and back returns to More → Presets, which lists it; desktop has it after a sync.
   Clone on a preset with notes opens a title form; cloning opens the clone's editor with the source's parameters and
