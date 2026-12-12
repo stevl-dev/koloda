@@ -1,5 +1,5 @@
 import type { OptimizationProgress, OptimizerQueries } from "@koloda/core-react";
-import type { AlgorithmOptimization, ApplyAlgorithmOptimizationData } from "@koloda/srs";
+import type { Algorithm, AlgorithmOptimization, ApplyAlgorithmOptimizationData } from "@koloda/srs";
 import { command, read } from "./facade";
 import type { KolodaFacade } from "./facade";
 
@@ -32,5 +32,8 @@ export const createOptimizerQueries = (facade: KolodaFacade): OptimizerQueries =
   },
   applyOptimizationMutation: () => ({
     mutationFn: (data: ApplyAlgorithmOptimizationData) => command(facade, "apply_algorithm_optimization", data),
+  }),
+  rescheduleAlgorithmCardsMutation: () => ({
+    mutationFn: (id: Algorithm["id"]) => command(facade, "reschedule_algorithm_cards", { id }),
   }),
 });

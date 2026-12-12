@@ -194,6 +194,10 @@ msgstr "Удалить интервал переучивания номер {ste
 msgid "algorithm.relearning-steps.unit.{stepNumber}"
 msgstr "Тип временного отрезка для интервала переучивания номер {stepNumber}"
 
+#: ../../libs/srs-react/src/lib/algorithms/algorithm.tsx
+msgid "algorithm.reschedule.label"
+msgstr "Перепланировать даты повторения"
+
 #: ../../libs/srs-react/src/lib/cards/reset-card-progress.tsx
 msgid "card.action.reset-progress"
 msgstr "Сбросить прогресс"
@@ -739,6 +743,10 @@ msgstr "Текущие веса уже лучше всего подходят к
 #: ../../libs/srs-react/src/lib/algorithms/optimize-algorithm.tsx
 msgid "optimize-algorithm.not-enough-data"
 msgstr "Пока недостаточно повторений. Веса подбираются по карточкам, которые повторяли снова в другой день."
+
+#: ../../libs/srs-react/src/lib/algorithms/optimize-algorithm.tsx
+msgid "optimize-algorithm.reschedule"
+msgstr "Перепланировать даты повторения"
 
 #: ../../libs/srs-react/src/lib/algorithms/optimize-algorithm.tsx
 msgid "optimize-algorithm.retry"

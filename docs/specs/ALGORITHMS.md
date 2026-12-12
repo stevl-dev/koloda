@@ -2,8 +2,8 @@
 
 ## Scope
 
-Covers algorithm presets: parameters, adding, cloning, editing, optimizing weights, deleting with a successor,
-and parameter history.
+Covers algorithm presets: parameters, adding, cloning, editing, optimizing weights, rescheduling,
+deleting with a successor, and parameter history.
 Does not cover how grades update card state (CARDS.md) or the learning settings UI (LEARNING-SETTINGS.md).
 FSRS scheduling math is out of scope too; it has no product spec.
 How decks pick an algorithm is covered lightly; deck management itself is not.
@@ -15,8 +15,9 @@ It can also carry optional notes.
 The product lists these under Presets.
 Each deck points at one algorithm.
 Editing an algorithm, or pointing a deck at a different algorithm, changes the parameters used for later grades.
-It does not rewrite existing card scheduling numbers until those cards are graded again.
-Applying optimized weights is the one exception; see §Optimization.
+It does not rewrite existing card scheduling numbers until those cards are graded again,
+unless the user chooses to reschedule them; see §Rescheduling.
+Applying optimized weights also recomputes card memory; see §Optimization.
 Its weights can be fitted to the user's own reviews; see §Optimization.
 
 ## Core model
@@ -25,6 +26,7 @@ Its weights can be fitted to the user's own reviews; see §Optimization.
 - **Notes** — optional text the user writes about the algorithm
 - **Parameters** — retention, weights, fuzz, learning steps, relearning steps, and maximum interval
 - **Optimization** — fitting an algorithm's weights to the review history of the cards that use it
+- **Rescheduling** — moving the due times of an algorithm's review cards to where its parameters would set them now
 - **Successor** — another algorithm that takes over decks when one is deleted
 - **Revision** — a recorded set of parameters, with when it was recorded and who made the change
 - **History** — the revisions of one algorithm, oldest first
@@ -104,6 +106,12 @@ See ASSISTANT-DATA-ACCESS.md (§Resources) for how the assistant reads notes.
 
 See §What it is for when changed parameters take effect.
 A save that changes parameters adds a revision; see §History.
+
+When the edit changes desired retention or the maximum interval, the editor offers to reschedule due dates.
+The option is on each time it appears, and nothing remembers the last choice.
+With it on, saving also reschedules the algorithm's cards, as §Rescheduling says.
+A failed reschedule shows its error, and the saved parameters stay.
+A change to any other parameter offers no reschedule.
 The learning settings default algorithm can be edited while it remains the default.
 See LEARNING-SETTINGS.md (§Defaults).
 
@@ -153,14 +161,35 @@ Applying also recomputes the memory of the cards in decks that use the algorithm
 Each card's stability and difficulty become what grading its reviews with the new weights would have given.
 It reads the same reviews optimization learns from.
 A card whose history the app does not hold from its first grade keeps its numbers, and so does a card never graded.
-Due times, intervals, and the other scheduling numbers stay as they are, until each card's next grade.
 The recomputed numbers reach the user's other devices like a grade's.
+
+Applying offers to reschedule due dates, beside Apply.
+The option is on each time new weights are shown, and nothing remembers the last choice.
+With it on, applying also reschedules the algorithm's cards from their recomputed memory, as §Rescheduling says.
+With it off, due times, intervals, and the other scheduling numbers stay as they are, until each card's next grade.
 
 If the algorithm's parameters changed after the optimization started, applying is refused.
 The weights stay as they are, and the user can optimize again.
 
 Running an optimization changes nothing until its weights are applied, and applying changes no reviews.
 There is no automatic optimization; it runs only when the user starts it.
+
+## Rescheduling
+
+Rescheduling moves each card's due time to where the algorithm's parameters would set it now.
+
+- It reschedules the cards in decks that use the algorithm, in review state.
+- New, learning, and relearning cards keep their schedule, and so does a review card that has no last review.
+- Each card's new interval comes from its memory and the algorithm's desired retention, counted from its last review.
+  Fuzz and the maximum interval apply as they do to a grade.
+- A card whose new due time has already passed is due at once.
+  A large change can bring many cards due on the same day.
+- Rescheduling adds no review and changes none, so a card's history does not show it.
+  The parameter change that led to it is in the algorithm's history; see §History.
+- The new due times reach the user's other devices like a grade's.
+  Another device may show part of a large reschedule until it syncs again.
+
+The web app offers no rescheduling.
 
 ## Deleting Algorithms
 

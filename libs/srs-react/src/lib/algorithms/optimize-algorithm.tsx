@@ -2,7 +2,7 @@ import { ERROR_MESSAGES, formatAppError } from "@koloda/app";
 import { optimizerQueriesAtom, queryKeys, useNumberFormatter, useWriteMutation } from "@koloda/core-react";
 import type { OptimizationProgress, OptimizerQueries } from "@koloda/core-react";
 import type { Algorithm, AlgorithmFitScores, AlgorithmOptimization } from "@koloda/srs";
-import { BrainIcon, Button, Dialog, ErrorMessage } from "@koloda/ui";
+import { BrainIcon, Button, Dialog, ErrorMessage, Switch } from "@koloda/ui";
 import { msg, plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -38,6 +38,7 @@ function OptimizeAlgorithmDialog({ id, isDisabled, onApplied, optimizer }: Optim
   const { mutate, isPending } = useWriteMutation(optimizer.applyOptimizationMutation(), ["algorithms", "cards"]);
   const [isOpen, setIsOpen] = useState(false);
   const [state, setState] = useState<OptimizationState>({ phase: "running", progress: null });
+  const [isRescheduling, setIsRescheduling] = useState(true);
   const runRef = useRef<AbortController | null>(null);
 
   const stop = () => {
@@ -72,13 +73,16 @@ function OptimizeAlgorithmDialog({ id, isDisabled, onApplied, optimizer }: Optim
 
   const handleOpenChange = (isNextOpen: boolean) => {
     setIsOpen(isNextOpen);
-    if (isNextOpen) start();
-    else stop();
+    if (isNextOpen) {
+      // INVARIANT: rescheduling is on each time the dialog opens; the choice is not remembered (ALGORITHMS.md).
+      setIsRescheduling(true);
+      start();
+    } else stop();
   };
 
   const handleApply = ({ basedOn, weights }: ImprovedOptimization) => {
     mutate(
-      { id, basedOn, weights, reschedule: false },
+      { id, basedOn, weights, reschedule: isRescheduling },
       {
         onSuccess: (returning) => {
           queryClient.setQueryData(queryKeys.algorithms.detail(id), returning);
@@ -103,6 +107,12 @@ function OptimizeAlgorithmDialog({ id, isDisabled, onApplied, optimizer }: Optim
           <Dialog.Content variants={{ class: "gap-4 py-4" }}>
             {state.phase === "running" && <OptimizationRunning progress={state.progress} />}
             {state.phase === "done" && <OptimizationResult result={state.result} />}
+            {state.phase === "done" && state.result.status === "improved" && (
+              <Switch isSelected={isRescheduling} onChange={setIsRescheduling}>
+                <Switch.Indicator />
+                <Switch.Label>{_(msg`optimize-algorithm.reschedule`)}</Switch.Label>
+              </Switch>
+            )}
             {state.phase === "failed" && (
               <ErrorMessage {...formatAppError(state.error, _, ERROR_MESSAGES["algorithms.optimizer.failed"])} />
             )}

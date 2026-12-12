@@ -1,6 +1,6 @@
 import type { OptimizerQueries } from "@koloda/core-react";
 import { OPTIMIZER_PROGRESS_CHANNEL } from "@koloda/native-ipc";
-import type { ApplyAlgorithmOptimizationData } from "@koloda/srs";
+import type { Algorithm, ApplyAlgorithmOptimizationData } from "@koloda/srs";
 import { invoke, subscribe } from "./electron";
 
 export const createOptimizerQueries = (): OptimizerQueries => ({
@@ -27,5 +27,8 @@ export const createOptimizerQueries = (): OptimizerQueries => ({
   },
   applyOptimizationMutation: () => ({
     mutationFn: (data: ApplyAlgorithmOptimizationData) => invoke("apply_algorithm_optimization", data),
+  }),
+  rescheduleAlgorithmCardsMutation: () => ({
+    mutationFn: (id: Algorithm["id"]) => invoke("reschedule_algorithm_cards", { id }),
   }),
 });

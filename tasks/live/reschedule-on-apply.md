@@ -162,7 +162,7 @@ Out:
   Commit: Reschedule an algorithm's review cards on apply and on request
   Depends on: 1, 2
 
-- [ ] 4. Offer the reschedule on desktop
+- [x] 4. Offer the reschedule on desktop
   Goal: In the optimize dialog (`libs/srs-react/src/lib/algorithms/optimize-algorithm.tsx`), New weights shows
   a "Reschedule due dates" option, on by default every time the dialog opens, and the apply passes it.
   In the algorithm editor (`libs/srs-react/src/lib/algorithms/algorithm.tsx`), when the unsaved changes include

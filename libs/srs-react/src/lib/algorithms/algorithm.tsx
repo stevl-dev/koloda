@@ -1,5 +1,5 @@
 import { toFormErrors } from "@koloda/app";
-import { queriesAtom, queryKeys, useWriteMutation } from "@koloda/core-react";
+import { optimizerQueriesAtom, queriesAtom, queryKeys, useWriteMutation } from "@koloda/core-react";
 import type { Algorithm as AlgorithmType, UpdateAlgorithmValues } from "@koloda/srs";
 import { updateAlgorithmSchema as schema } from "@koloda/srs";
 import { NotFound } from "@koloda/ui";
@@ -19,8 +19,9 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
+import { useState } from "react";
 import { AlgorithmLearningSteps } from "./algorithm-learning-steps";
-import { ALGORITHM_SYNC_GROUPS } from "./algorithm-rules";
+import { ALGORITHM_SYNC_GROUPS, isRescheduleOffered } from "./algorithm-rules";
 import { CloneAlgorithm } from "./clone-algorithm";
 import { DeleteAlgorithm } from "./delete-algorithm";
 import { OptimizeAlgorithm } from "./optimize-algorithm";
@@ -33,6 +34,11 @@ export function Algorithm({ id }: AlgorithmProps) {
   const { getAlgorithmQuery, updateAlgorithmMutation } = useAtomValue(queriesAtom);
   const { data, isSuccess } = useQuery(getAlgorithmQuery(id));
   const { mutateAsync } = useWriteMutation(updateAlgorithmMutation(), ["algorithms"]);
+  // INVARIANT: only the desktop reschedules (docs/decisions/FSRS-OPTIMIZER.md); on the web the option never shows,
+  // so the empty mutation never runs.
+  const optimizer = useAtomValue(optimizerQueriesAtom);
+  const reschedule = useWriteMutation(optimizer?.rescheduleAlgorithmCardsMutation() ?? {}, ["cards"]);
+  const [isRescheduling, setIsRescheduling] = useState(true);
   const form = useAppForm({
     defaultValues: data as UpdateAlgorithmValues,
     validators: { onSubmit: schema },
@@ -40,6 +46,8 @@ export function Algorithm({ id }: AlgorithmProps) {
       // WHY: await the save so the form stays submitting until it settles; canSubmit stays
       // false meanwhile, so a second press cannot save twice.
       let returning;
+      const isRescheduleRequested =
+        optimizer !== null && isRescheduling && !!data && isRescheduleOffered(data.content, value.content);
       try {
         returning = await mutateAsync({ id, values: schema.parse(value) });
       } catch (error) {
@@ -48,6 +56,15 @@ export function Algorithm({ id }: AlgorithmProps) {
       }
       queryClient.setQueryData(queryKeys.algorithms.detail(id), returning);
       formApi.reset(returning);
+      setIsRescheduling(true);
+      // WHY: after the save, so the reschedule reads the saved parameters. A failed reschedule keeps the save.
+      if (isRescheduleRequested) {
+        try {
+          await reschedule.mutateAsync(id);
+        } catch (error) {
+          formApi.setErrorMap({ onSubmit: toFormErrors(error) });
+        }
+      }
     },
   });
   useRefreshPristineFields(form, data, ALGORITHM_SYNC_GROUPS);
@@ -151,6 +168,23 @@ export function Algorithm({ id }: AlgorithmProps) {
           </NumberField>
         )}
       </form.Field>
+      {optimizer && (
+        <form.Subscribe selector={(state) => isRescheduleOffered(data.content, state.values.content)}>
+          {(isOffered) =>
+            isOffered && (
+              <FormLayout.Section>
+                <FormLayout.Section.Term />
+                <FormLayout.Section.Content>
+                  <Switch isSelected={isRescheduling} onChange={setIsRescheduling}>
+                    <Switch.Indicator />
+                    <Switch.Label>{_(msg`algorithm.reschedule.label`)}</Switch.Label>
+                  </Switch>
+                </FormLayout.Section.Content>
+              </FormLayout.Section>
+            )
+          }
+        </form.Subscribe>
+      )}
       <FormLayout.Section term={_(msg`algorithm.actions.label`)}>
         <div className="flex flex-row flex-wrap items-center gap-2">
           <CloneAlgorithm id={id} />

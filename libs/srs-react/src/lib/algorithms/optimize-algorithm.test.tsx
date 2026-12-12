@@ -54,6 +54,7 @@ function optimizerResolving(result: AlgorithmOptimization | null): Optimizer {
       return result ? Promise.resolve(result) : new Promise<AlgorithmOptimization>(() => {});
     },
     applyOptimizationMutation: () => ({ mutationFn: apply }),
+    rescheduleAlgorithmCardsMutation: () => ({ mutationFn: async () => {} }),
   };
 }
 
@@ -87,7 +88,7 @@ describe("OptimizeAlgorithm", () => {
     expect(screen.queryByRole("button", { name: "optimize-algorithm.trigger" })).toBeNull();
   });
 
-  it("applies found weights against the parameters the run read", async () => {
+  it("applies found weights against the parameters the run read, rescheduling by default", async () => {
     const basedOn = ALGORITHM.content;
     const optimizer = optimizerResolving({
       status: "improved",
@@ -111,12 +112,40 @@ describe("OptimizeAlgorithm", () => {
       id: ALGORITHM.id,
       basedOn,
       weights: FOUND_WEIGHTS,
-      reschedule: false,
+      reschedule: true,
     });
     await waitFor(() => expect(onApplied).toHaveBeenCalled());
     expect(onApplied.mock.calls[0]?.[0].content.weights).toBe(FOUND_WEIGHTS);
     expect(queryClient.getQueryData<Algorithm>(queryKeys.algorithms.detail(ALGORITHM.id))?.content.weights).toBe(
       FOUND_WEIGHTS,
+    );
+  });
+
+  it("keeps due dates when rescheduling is turned off, and offers it again on the next open", async () => {
+    const optimizer = optimizerResolving({
+      status: "improved",
+      reviewCount: 120,
+      basedOn: ALGORITHM.content,
+      weights: FOUND_WEIGHTS,
+      ...SCORES,
+    });
+    const onApplied = vi.fn();
+    renderWith(<OptimizeAlgorithm id={ALGORITHM.id} isDisabled={false} onApplied={onApplied} />, optimizer);
+
+    await openDialog();
+    fireEvent.click(await screen.findByRole("switch", { name: "optimize-algorithm.reschedule" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "optimize-algorithm.apply" }));
+    });
+
+    expect(optimizer.apply.mock.calls[0]?.[0].reschedule).toBe(false);
+    await waitFor(() => expect(onApplied).toHaveBeenCalled());
+
+    await openDialog();
+
+    expect(await screen.findByRole("switch", { name: "optimize-algorithm.reschedule" })).toHaveProperty(
+      "checked",
+      true,
     );
   });
 
@@ -172,6 +201,7 @@ describe("OptimizeAlgorithm", () => {
           resolveRuns.push(resolve);
         }),
       applyOptimizationMutation: () => ({ mutationFn: async () => ALGORITHM }),
+      rescheduleAlgorithmCardsMutation: () => ({ mutationFn: async () => {} }),
     };
     renderWith(<OptimizeAlgorithm id={ALGORITHM.id} isDisabled={false} onApplied={() => {}} />, optimizer);
 

@@ -16,6 +16,7 @@ export type OptimizeAlgorithmOptions = {
 export type OptimizerQueries = {
   optimizeAlgorithm: (options: OptimizeAlgorithmOptions) => Promise<AlgorithmOptimization>;
   applyOptimizationMutation: () => UseMutationOptions<Algorithm, AppError, ApplyAlgorithmOptimizationData>;
+  rescheduleAlgorithmCardsMutation: () => UseMutationOptions<void, AppError, Algorithm["id"]>;
 };
 
 // INVARIANT: set only by the desktop app, which runs the FSRS optimizer (docs/decisions/FSRS-OPTIMIZER.md).
