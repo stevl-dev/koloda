@@ -96,7 +96,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Compute a review card's rescheduled due time in Rust, pinned to ts-fsrs
+- [x] 1. Compute a review card's rescheduled due time in Rust, pinned to ts-fsrs
   Goal: Add a pure function in `crates/koloda/src/domain/` that takes a review-state card's memory
   (`stability`, `stability_fast`, `difficulty`), `reps`, `last_reviewed_at`, its id, the algorithm content
   (retention, maximum interval, fuzz), and `now`, and returns the new `scheduled_days` and `due_at`.

@@ -5,7 +5,7 @@
 - Fitting FSRS weights to review history runs in Rust, in `koloda` on the native hosts (desktop and the phone),
   through the `fsrs` crate.
 - Scheduling stays in TypeScript (`@koloda/srs` over ts-fsrs), as `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md` says.
-  The optimizer never schedules cards and never rewrites review rows.
+  The optimizer never grades cards and never rewrites review rows.
 - The only handoff between the two is an algorithm's weights string.
   It holds exactly `FSRS7_WEIGHT_COUNT` numbers, for FSRS-7, the model ts-fsrs schedules with.
 - Applying optimized weights is the one place Rust writes card memory.
@@ -13,6 +13,11 @@
   and difficulty; due dates and the rest of the schedule stay as the TypeScript scheduler computed them.
   The replay must equal what grading the same history with ts-fsrs stores.
   A test pair pins it on both sides (`replayed_memory_matches_what_the_scheduler_stores` and its TS twin).
+- A reschedule is the one place Rust sets due times (`crates/koloda/src/domain/reschedule.rs`).
+  It sets a review card's due time and scheduled days from its memory, counted from its last review.
+  The interval, its fuzz, and the maximum interval must equal what ts-fsrs gives for the same memory,
+  as `createFSRSScheduler` configures it.
+  A test pair pins it on both sides (`rescheduled_days_match_what_ts_fsrs_gives` and its TS twin).
 - The crate is pinned to an exact version, because a bump can change the fitted weights or the model it trains.
   It trains FSRS-7, and a bump must keep training the model the scheduler uses.
 - ts-fsrs is pinned to an exact version too, because a bump can change the day count, the clipping below,
@@ -41,10 +46,13 @@ and it lands in the same commit as the weights, so no device sees new weights be
 
 ## Applies when
 
-- A change touches `crates/koloda/src/domain/optimizer.rs`, `crates/koloda/src/repo/optimizer.rs`,
-  `apply_algorithm_optimization`, `koloda_host::optimizer`, or the desktop and phone calls that run them.
-- A change alters how ts-fsrs stores a graded card's memory (stability, fast stability, difficulty).
+- A change touches `crates/koloda/src/domain/optimizer.rs`, `crates/koloda/src/domain/reschedule.rs`,
+  `crates/koloda/src/repo/optimizer.rs`, `apply_algorithm_optimization`, `koloda_host::optimizer`,
+  or the desktop and phone calls that run them.
+- A change alters how ts-fsrs stores a graded card's memory (stability, fast stability, difficulty),
+  or how it turns memory into an interval: the desired retention, the fuzz, or the maximum interval.
 - A change bumps the `fsrs` crate or ts-fsrs, or changes how ts-fsrs counts elapsed days or clips weights.
 - A change touches the FSRS weight count or format on either side.
 
-Scheduling changes that keep the model, the weight count, the day count, and the clipping do not need this file.
+Scheduling changes that keep the model, the weight count, the day count, the clipping, and how memory becomes
+an interval do not need this file.

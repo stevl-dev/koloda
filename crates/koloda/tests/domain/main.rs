@@ -25,6 +25,7 @@ mod lessons_serde_tests;
 mod optimizer_replay_tests;
 mod optimizer_tests;
 mod optimizer_training_tests;
+mod reschedule_tests;
 mod reviews_serde_tests;
 mod reviews_totals_tests;
 mod reviews_validation_tests;

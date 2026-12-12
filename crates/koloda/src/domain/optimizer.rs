@@ -163,7 +163,7 @@ pub struct CardMemory {
 /// INVARIANT: equals what grading the same history with ts-fsrs stores (docs/decisions/FSRS-OPTIMIZER.md);
 /// the crate clips the weights to the FSRS-7 bounds as the scheduler does.
 pub fn replay_card_memories(weights: &str, reviews: &[ReviewRecord]) -> Result<BTreeMap<String, CardMemory>, AppError> {
-    let fsrs = FSRS::new(&parse_weights(weights)?).map_err(|err| optimizer_failed(&err))?;
+    let fsrs = clipped_model(weights)?;
     let mut memories = BTreeMap::new();
     for (card_id, history) in card_histories(reviews) {
         let Some(reviews) = card_reviews(&history) else {
@@ -333,6 +333,11 @@ fn score(weights: &[f32], set: &TrainingSet, progress: &OptimizationProgress) ->
 // WHY: a poisoned lock means a panic mid-run; stopping is the only safe reading.
 pub fn is_aborted(progress: &OptimizationProgress) -> bool {
     progress.lock().map_or(true, |state| state.want_abort)
+}
+
+/// The FSRS-7 model for a stored weights string; the crate clips the weights to the bounds ts-fsrs clips to.
+pub(crate) fn clipped_model(weights: &str) -> Result<FSRS, AppError> {
+    FSRS::new(&parse_weights(weights)?).map_err(|err| optimizer_failed(&err))
 }
 
 fn optimizer_failed(err: &FSRSError) -> AppError {

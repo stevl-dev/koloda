@@ -19,6 +19,7 @@ pub mod learning_day;
 pub mod lessons;
 pub mod optimizer;
 pub mod progress;
+pub mod reschedule;
 pub mod reviews;
 pub mod seed_ids;
 pub mod settings;

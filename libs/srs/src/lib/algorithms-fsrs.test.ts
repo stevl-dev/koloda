@@ -1,4 +1,5 @@
 import { Rating, State } from "ts-fsrs";
+import { withFuzzing } from "ts-fsrs/middlewares";
 import { describe, expect, it } from "vitest";
 import { algorithmFSRSValidation, createFSRSScheduler, DEFAULT_FSRS_ALGORITHM } from "./algorithms-fsrs";
 import type { FSRSCard, FSRSScheduler } from "./algorithms-fsrs";
@@ -91,6 +92,34 @@ const MEMORY_CASES = [
     ],
     [75.17760026, 331.12856497, 7.59131099],
   ],
+] as const;
+
+const LAPSED_MEMORY = { stability: 7.4692048, stabilityFast: 74.54883607, difficulty: 8.65874806 };
+const MATURE_MEMORY = { stability: 120, stabilityFast: 300, difficulty: 4 };
+const FRESH_MEMORY = { stability: 0.5, stabilityFast: 0.6, difficulty: 7 };
+
+// 100 is past the FSRS-7 bound for weight 26, which shapes the forgetting curve.
+const CLIPPED_CURVE_WEIGHTS = DEFAULT_FSRS_ALGORITHM.weights
+  .split(", ")
+  .map((weight, index) => (index === 26 ? "100" : weight))
+  .join(", ");
+
+/**
+ * Name, memory, algorithm changes, the fuzz seed's card id and reps, days since the last review,
+ * and the scheduled days.
+ */
+const RESCHEDULE_CASES = [
+  ["fuzz off keeps the fractional interval", LAPSED_MEMORY, { isFuzzEnabled: false }, ["card", 5], 1, 2.86618648],
+  ["fuzz draws a whole day", LAPSED_MEMORY, {}, ["card", 5], 1, 3],
+  ["fuzz leaves an interval under 2.5 days", FRESH_MEMORY, {}, ["card", 5], 0.5, 0.00113292],
+  ["the maximum interval caps it", MATURE_MEMORY, { maximumInterval: 30, isFuzzEnabled: false }, ["card", 5], 2, 30],
+  ["fuzz spreads below the cap", MATURE_MEMORY, { maximumInterval: 30 }, ["card", 5], 2, 22],
+  ["a higher retention brings it in", LAPSED_MEMORY, { retention: 97 }, ["card", 5], 60, 0.08948806],
+  ["a lower retention pushes it out", MATURE_MEMORY, { retention: 80 }, ["card", 5], 10, 2080],
+  ["fuzz", MATURE_MEMORY, {}, ["card", 5], 5, 362],
+  ["the days since the last review raise the fuzz floor", MATURE_MEMORY, {}, ["card", 5], 350, 367],
+  ["the seed is the card id and its reps", MATURE_MEMORY, {}, ["other", 2], 5, 343],
+  ["clipped weights", MATURE_MEMORY, { weights: CLIPPED_CURVE_WEIGHTS }, ["card", 5], 5, 2639],
 ] as const;
 
 function validPayload() {
@@ -293,6 +322,25 @@ describe("createFSRSScheduler", () => {
     expect([card.stability, card.stabilityFast, card.difficulty]).toEqual(
       expected.map((value) => expect.closeTo(value, 6)),
     );
+  });
+});
+
+// WHY: rescheduling sets due times in Rust from each card's memory, so it must give what ts-fsrs would: the model's
+// interval, the scheduler's fuzz, and the maximum interval (docs/decisions/FSRS-OPTIMIZER.md).
+// Rust twin: `rescheduled_days_match_what_ts_fsrs_gives` (reschedule_tests.rs).
+describe("rescheduling from memory", () => {
+  it.each(RESCHEDULE_CASES)("%s", (_, memory, changes, [cardId, reps], elapsedDays, expected) => {
+    const algorithm = { ...DEFAULT_FSRS_ALGORITHM, ...changes };
+    const scheduler = createFSRSScheduler(algorithm);
+    const interval = scheduler.model.nextInterval(memory, algorithm.retention / 100);
+    const fuzzed = withFuzzing(
+      interval,
+      elapsedDays,
+      { enableFuzz: algorithm.isFuzzEnabled, maximumInterval: algorithm.maximumInterval, fractionalDays: true },
+      `${cardId}${reps}`,
+    );
+
+    expect(Math.min(fuzzed, algorithm.maximumInterval)).toBeCloseTo(expected, 6);
   });
 });
 
