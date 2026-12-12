@@ -163,7 +163,7 @@ It reads the same reviews optimization learns from.
 A card whose history the app does not hold from its first grade keeps its numbers, and so does a card never graded.
 The recomputed numbers reach the user's other devices like a grade's.
 
-Applying offers to reschedule due dates, beside Apply.
+Applying offers to reschedule due dates.
 The option is on each time new weights are shown, and nothing remembers the last choice.
 With it on, applying also reschedules the algorithm's cards from their recomputed memory, as §Rescheduling says.
 With it off, due times, intervals, and the other scheduling numbers stay as they are, until each card's next grade.
@@ -257,8 +257,7 @@ The mobile app lists its algorithms on a Presets screen, opened from the More ta
   Cancel, Discard, Close, going back, and an applied result return to the editor; the editor then shows the new
   weights.
   A refused or failed apply shows its error on the screen, with Try again.
-- The optimization screen and the editor offer to reschedule due dates as §Optimization and §Editing Algorithms say,
-  with a switch that is on each time it appears.
+- The optimization screen and the editor offer to reschedule due dates, as §Optimization and §Editing Algorithms say.
 - "New preset" on the Presets screen adds a preset as §Adding Algorithms says.
   After the add, the new preset's editor opens in place of the form, instead of a link to it.
 - Clone on the editor clones the preset as §Cloning Algorithms says, and then opens the clone's editor the same way.

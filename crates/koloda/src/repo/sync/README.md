@@ -11,7 +11,7 @@ Cite its sections from here.
 - Call `Capture::delete` before deleting product rows; it reads descendants to forget their registers.
 - A capture refuses a write that takes its cohort past one push's caps (PROTOCOL.md §Cohorts).
   A write path that may pass them opens a new `Capture` per chunk in its transaction; `delete_cards`,
-  `reset_cards_progress`, and `apply_algorithm_optimization` open one per 1,000 cards.
+  `reset_cards_progress`, `apply_algorithm_optimization`, and `reschedule_algorithm_cards` open one per 1,000 cards.
 - Capture is a no-op until the database is enrolled, so web parity and non-sync tests are unaffected.
 - While backfill runs, `Capture::write` first backfills any unstamped row its envelope names (`backfill::touch`).
   Backfill itself writes through `write_envelope`, which skips that check.
