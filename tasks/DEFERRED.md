@@ -120,6 +120,8 @@ Entries are grouped under one heading per package directory.
   it has not run, though `bun run check:push` passed there.
   At `991d423d`, `typed-answer-diff` added the checks for the wrong, extra, and missing marks on a lesson card,
   the "empty" label, and the Typed answers options under Settings → Learning; none has run.
+  At `590fa22f`, `reschedule-on-apply` added the checks for "Reschedule due dates" on the optimization screen and in
+  the preset editor; none has run, though `bun run check:push` passed there.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
@@ -177,4 +179,13 @@ Entries are grouped under one heading per package directory.
   the "empty" label, saving the Typed answers options, and an assistant change to one of them with its undo.
   Kind: handoff
   Source: `tasks/archive/typed-answer-diff.md`
+  Deferred because: the human chose to land before running the checks.
+
+- Handoff: run the desktop and web checks for rescheduling due dates.
+  Evidence: at `590fa22f`, no app ran in `reschedule-on-apply`.
+  Unchecked on desktop: Apply with "Reschedule due dates" on moves review cards' due dates and today's lesson count,
+  Apply with it off keeps them, the option is on again when the dialog reopens, and the editor offers it only for
+  retention or maximum interval and reschedules on Save. Unchecked on web: the editor never offers it.
+  Kind: handoff
+  Source: `tasks/archive/reschedule-on-apply.md`
   Deferred because: the human chose to land before running the checks.

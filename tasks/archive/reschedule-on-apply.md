@@ -1,6 +1,6 @@
 # Reschedule due dates on applying optimized weights
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/RUST.md, agents/VERIFY.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/MARKDOWN.md, docs/decisions/FSRS-OPTIMIZER.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/HOST-COMMANDS.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/specs/ALGORITHMS.md, crates/koloda-host/README.md, crates/koloda/src/repo/sync/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/ADD-HOST-COMMAND.md, libs/native-host/README.md
 Flow: local
 
@@ -193,3 +193,25 @@ Out:
   Done when: `bun run check:push` passes; the device checks are listed for the human.
   Commit: Offer to reschedule due dates on the phone
   Depends on: 3
+
+## Outcome
+
+Shipped all five Plan items, plus one fix commit from self-review.
+Applying optimized weights offers "Reschedule due dates", on each time, on desktop and the phone (question 6).
+Saving a change to desired retention or the maximum interval in the editor offers the same (questions 2 and 8).
+A reschedule sets each review card's due time from its memory, desired retention, fuzz, and maximum interval,
+counted from its last review, in Rust (question 1); past due times are due at once (question 3), and it adds no
+review (question 4). Cards whose history the app does not hold from the first grade are rescheduled from the memory
+they keep (question 7).
+The crate's f32 interval matched ts-fsrs on all eleven pinned cases, so no f64 port was needed.
+The apply's sync capture now splits into cohorts of 1,000 cards (question 5), which also fixes an apply past about
+5,000 cards failing on a device in a sync space (`Escapes: 88e6a394`).
+The phone's host method for the reschedule landed in item 4, since both hosts fill the same optimizer type.
+The editor's reschedule runs after the save; a failed reschedule shows its error and keeps the save.
+
+`bun run check:push` passed on the tip.
+No app, e2e suite, or emulator ran; `tasks/DEFERRED.md` records the unrun checks.
+
+Spec: docs/specs/ALGORITHMS.md
+Review: not run — self-review only, blocking 1 (agents/FUNCTIONAL-SPECIFICATIONS.md §No chrome), nit 1 (crates/koloda/src/repo/sync/README.md §Sync capture, missing reschedule path)
+Change rounds: 0
