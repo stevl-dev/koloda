@@ -50,11 +50,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Why: The time is recorded on every review but never shown, and Anki users pace themselves by its timer.
   Brief: `tasks/backlog/lesson-answer-timer.md`
 
-- `reschedule-on-apply`: Offer to reschedule due dates when optimized weights are applied.
-  Area: `crates/koloda`, `libs/srs`, `libs/srs-react`, `apps/mobile`
-  Why: New weights only take effect at each card's next grade, which can be months away for a mature card.
-  Brief: `tasks/backlog/reschedule-on-apply.md`
-
 - `fsrs-workload-estimate`: Show the expected review workload next to a preset's desired retention.
   Area: `crates/koloda`, `crates/koloda-host`, `libs/srs-react`, `apps/mobile`
   Why: Users pick a high retention without seeing that it can double their daily reviews.
