@@ -22,3 +22,10 @@ Anki's "set due date" takes a day count or a range, such as `0`, `7`, or `3-10`,
 - Applying optimized weights recomputes memory from reviews.
   It must keep a manually set due date, or say that it does not.
 - What "keep the interval" means, as Anki's `!` suffix does: also set `scheduled_days`, or only the due date.
+
+## For Anki import
+
+Anki import needs this first (`tasks/backlog/anki-import.md`).
+Anki logs a set due date as a Manual revlog entry with no button pressed, a nonzero `factor`, and the new interval.
+Import turns each one into the review row with no rating that this feature defines, so whatever shape the row takes
+here, it must carry a due date set by hand at a past time.

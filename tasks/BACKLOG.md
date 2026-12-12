@@ -15,6 +15,66 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
 
 ## Items
 
+- `card-variants`: Let one note make several cards, one per template layout, starting with reverse cards.
+  Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
+  Why: Reverse cards and cloze need one record to make several studied items, and Anki import maps notes onto it.
+  Brief: `tasks/backlog/card-variants.md`
+
+- `cloze-cards`: Add cloze deletions as a variant kind, one card per cloze number.
+  Area: `libs/srs`, `libs/srs-react`, `crates/koloda`, `apps/mobile`
+  Why: Cloze is the most common note type in large shared Anki decks.
+  Brief: `tasks/backlog/cloze-cards.md`
+
+- `nested-decks`: Let decks nest under a parent deck, and study, browse, and count a subtree.
+  Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
+  Why: Anki users and shared decks organize by deck trees, and import keeps an Anki deck's place in its tree.
+  Brief: `tasks/backlog/nested-decks.md`
+
+- `deck-description`: Give decks a description field, separate from the user's deck notes.
+  Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
+  Why: Shared decks carry a description from their author, and import has nowhere to put it.
+  Brief: `tasks/backlog/deck-description.md`
+
+- `card-suspend`: Suspend and unsuspend cards, keeping them out of lessons without losing their history.
+  Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
+  Why: Deleting or resetting is the only way to drop a card from reviews, and Anki decks arrive with suspended cards.
+  Brief: `tasks/backlog/card-suspend.md`
+
+- `card-tags`: Add tags to notes, with table filters and tag-scoped lessons.
+  Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
+  Why: Anki users organize and study by tag, and import needs a place for tags, flags, and its own problem markers.
+  Brief: `tasks/backlog/card-tags.md`
+
+- `card-math`: Render math in card markdown with KaTeX, offline, on every platform.
+  Area: `libs/srs`, `libs/srs-react`, `apps/mobile`
+  Why: Math-heavy decks are unreadable without it, and Anki decks use MathJax.
+  Brief: `tasks/backlog/card-math.md`
+
+- `card-svg-images`: Accept SVG as a card image format.
+  Area: `crates/koloda`, `crates/koloda-sync-proto`, `crates/koloda-server`, `libs/srs`, `apps/electron`, `apps/mobile`
+  Why: Chemistry and diagram decks use SVG, and both platforms already draw it safely as an image.
+  Brief: `tasks/backlog/card-svg-images.md`
+
+- `card-images-in-files`: Store every card image in the media folder, and raise the image and audio caps to 100 MiB.
+  Area: `crates/koloda`, `crates/koloda-sync`, `crates/koloda-sync-proto`, `crates/koloda-server`, `libs/srs-react`, `apps/mobile`
+  Why: Anki syncs media up to 100 MiB, and a 5 MiB image cap would drop images from imported decks.
+  Brief: `tasks/backlog/card-images-in-files.md`
+
+- `card-audio-formats`: Accept FLAC, raw AAC, and audio-only WebM as card audio.
+  Area: `crates/koloda`, `crates/koloda-sync-proto`, `libs/srs`, `apps/mobile`
+  Why: Anki decks carry these formats, and both platforms can play them without conversion.
+  Brief: `tasks/backlog/card-audio-formats.md`
+
+- `mobile-inline-tags`: Render `ruby`, `sub`, `sup`, and `u` in card markdown on the phone.
+  Area: `apps/mobile`
+  Why: Desktop renders them and the phone strips them, so furigana and chemical formulas read wrong on the phone.
+  Brief: `tasks/backlog/mobile-inline-tags.md`
+
+- `anki-import`: Import Anki `.apkg` and `.colpkg` files with their notes, media, and review history.
+  Area: `crates/koloda`, `crates/koloda-host`, `libs/srs-react`, `apps/electron`, `apps/mobile`
+  Why: Anki users cannot switch without losing their decks and history, and shared decks are out of reach.
+  Brief: `tasks/backlog/anki-import.md`
+
 - `card-set-due-date`: Set the due date of one card or a selection of cards by hand.
   Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `apps/mobile`
   Why: Anki users move cards earlier or later this way, for example before an exam or after a break.
