@@ -163,6 +163,8 @@ host_commands! {
         |db, data| repo::algorithms::delete_algorithm(db, data);
     apply_algorithm_optimization(ApplyAlgorithmOptimizationData) -> Algorithm, sync: true, Renderer,
         |db, data| repo::algorithms::apply_algorithm_optimization(db, data);
+    reschedule_algorithm_cards(IdArgs) -> (), sync: true, Renderer,
+        |db, p| repo::algorithms::reschedule_algorithm_cards(db, &p.id);
 
     get_decks(()) -> Vec<Deck>, sync: false, Renderer, |db, ()| repo::decks::get_decks(db);
     get_deck(IdArgs) -> Option<Deck>, sync: false, Renderer, |db, p| repo::decks::get_deck(db, &p.id);

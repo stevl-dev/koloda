@@ -21,6 +21,7 @@ export const HOST_COMMANDS = [
   { name: "update_algorithm", notifiesSync: true, exposure: "renderer" },
   { name: "delete_algorithm", notifiesSync: true, exposure: "renderer" },
   { name: "apply_algorithm_optimization", notifiesSync: true, exposure: "renderer" },
+  { name: "reschedule_algorithm_cards", notifiesSync: true, exposure: "renderer" },
   { name: "get_decks", notifiesSync: false, exposure: "renderer" },
   { name: "get_deck", notifiesSync: false, exposure: "renderer" },
   { name: "add_deck", notifiesSync: true, exposure: "renderer" },

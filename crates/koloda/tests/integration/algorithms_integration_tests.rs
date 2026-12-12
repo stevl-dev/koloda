@@ -6,6 +6,7 @@ use koloda::domain::algorithms::{
 use koloda::domain::algorithms_fsrs::AlgorithmFSRS;
 use koloda::domain::cards::Card;
 use koloda::domain::optimizer::{replay_card_memories, ApplyAlgorithmOptimizationData, ReviewRecord};
+use koloda::domain::reschedule::{RescheduleCard, Rescheduler};
 use koloda::domain::settings::SettingsName;
 use koloda::repo::{algorithms, cards};
 
@@ -520,6 +521,7 @@ fn apply_data(id: &str) -> ApplyAlgorithmOptimizationData {
         id: id.to_string(),
         based_on: fsrs_algorithm_content(),
         weights: FOUND_WEIGHTS.to_string(),
+        reschedule: false,
     }
 }
 
@@ -649,4 +651,149 @@ fn applying_an_optimization_is_refused_without_writing_anything() {
         assert_eq!(revisions(&db, &algorithm_id).len(), 1, "{case}");
         assert_eq!(card(&db, &graded), graded_before, "{case}");
     }
+}
+
+/// The schedule the domain's rescheduler gives a stored card for `content`, which has fuzz off, read back as a card.
+fn rescheduled(db: &Database, id: &str, content: &AlgorithmFSRS) -> Card {
+    let stored = card(db, id);
+    let schedule = Rescheduler::new(content).expect("weights parse").schedule(
+        &RescheduleCard {
+            id,
+            reps: stored.reps,
+            stability: stored.stability,
+            stability_fast: stored.stability_fast,
+            difficulty: stored.difficulty,
+            last_reviewed_at: stored.last_reviewed_at.expect("a review card has a last review"),
+        },
+        // WHY: with fuzz off, the time of the reschedule does not change the due time; it counts from the last review.
+        stored.last_reviewed_at.expect("a review card has a last review"),
+    );
+    Card {
+        due_at: Some(schedule.due_at),
+        scheduled_days: schedule.scheduled_days,
+        ..stored
+    }
+}
+
+fn set_state(db: &Database, id: &str, state: i32) {
+    db.with_conn(|conn| {
+        conn.execute(
+            "UPDATE cards SET state = ?1 WHERE id = ?2",
+            rusqlite::params![state, id],
+        )?;
+        Ok(())
+    })
+    .expect("state should update");
+}
+
+#[test]
+fn applying_with_reschedule_sets_review_cards_due_times_from_their_new_memory() {
+    let db = test_db();
+    let algorithm_id = add_algorithm(&db, "FSRS");
+    let other_algorithm = add_algorithm(&db, "Other");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm_id, &template, "Deck");
+    let other_deck = add_deck(&db, &other_algorithm, &template, "Other");
+    let graded = add_graded_card(&db, &deck, &template, &GRADED_AT, true);
+    let partial = add_graded_card(&db, &deck, &template, &GRADED_AT, false);
+    let relearning = add_graded_card(&db, &deck, &template, &GRADED_AT, true);
+    set_state(&db, &relearning, 3);
+    let elsewhere = add_graded_card(&db, &other_deck, &template, &GRADED_AT, true);
+    let elsewhere_before = card(&db, &elsewhere);
+    let reviews_before = review_count(&db);
+    let saved = AlgorithmFSRS {
+        is_fuzz_enabled: false,
+        ..fsrs_algorithm_content()
+    };
+    algorithms::update_algorithm(
+        &db,
+        UpdateAlgorithmData {
+            id: algorithm_id.clone(),
+            values: update_values("FSRS", saved.clone(), None),
+        },
+    )
+    .expect("update should succeed");
+    let data = ApplyAlgorithmOptimizationData {
+        based_on: saved.clone(),
+        reschedule: true,
+        ..apply_data(&algorithm_id)
+    };
+    let content = AlgorithmFSRS {
+        weights: FOUND_WEIGHTS.to_string(),
+        ..saved
+    };
+
+    algorithms::apply_algorithm_optimization(&db, data).expect("apply should succeed");
+
+    let graded_after = card(&db, &graded);
+    assert_eq!(graded_after, rescheduled(&db, &graded, &content));
+    assert_ne!(graded_after.due_at, Some(GRADED_AT[2] + DAY_MS), "the due time moves");
+    assert_eq!(
+        card(&db, &partial),
+        rescheduled(&db, &partial, &content),
+        "a card with an incomplete history is rescheduled from the memory it keeps"
+    );
+    let relearning_after = card(&db, &relearning);
+    assert_eq!(
+        (relearning_after.due_at, relearning_after.scheduled_days),
+        (Some(GRADED_AT[2] + DAY_MS), 1.0),
+        "a relearning card keeps its step"
+    );
+    assert_eq!(
+        card(&db, &elsewhere),
+        elsewhere_before,
+        "another algorithm's card stays"
+    );
+    assert_eq!(review_count(&db), reviews_before, "a reschedule adds no review");
+}
+
+#[test]
+fn rescheduling_an_algorithms_cards_uses_its_saved_retention_and_maximum_interval() {
+    let db = test_db();
+    let algorithm_id = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm_id, &template, "Deck");
+    let graded = add_graded_card(&db, &deck, &template, &GRADED_AT, true);
+    let new_card = add_graded_card(&db, &deck, &template, &GRADED_AT, true);
+    set_state(&db, &new_card, 0);
+    let new_before = card(&db, &new_card);
+    let content = AlgorithmFSRS {
+        retention: 80.0,
+        maximum_interval: 2,
+        is_fuzz_enabled: false,
+        ..fsrs_algorithm_content()
+    };
+    algorithms::update_algorithm(
+        &db,
+        UpdateAlgorithmData {
+            id: algorithm_id.clone(),
+            values: update_values("FSRS", content.clone(), None),
+        },
+    )
+    .expect("update should succeed");
+
+    algorithms::reschedule_algorithm_cards(&db, &algorithm_id).expect("reschedule should succeed");
+
+    let graded_after = card(&db, &graded);
+    assert_eq!(graded_after, rescheduled(&db, &graded, &content));
+    assert_eq!(
+        graded_after.due_at,
+        Some(GRADED_AT[2] + 2 * DAY_MS),
+        "the maximum interval caps it"
+    );
+    assert_eq!(card(&db, &new_card), new_before, "a new card stays");
+}
+
+#[test]
+fn rescheduling_a_missing_algorithm_is_refused() {
+    let db = test_db();
+
+    let error = algorithms::reschedule_algorithm_cards(&db, "missing").expect_err("a missing algorithm");
+
+    assert_eq!(error.code, error_codes::NOT_FOUND_ALGORITHMS_RESCHEDULE_ALGORITHM);
+}
+
+fn review_count(db: &Database) -> i64 {
+    db.with_conn(|conn| Ok(conn.query_row("SELECT COUNT(*) FROM reviews", [], |row| row.get(0))?))
+        .expect("reviews count")
 }

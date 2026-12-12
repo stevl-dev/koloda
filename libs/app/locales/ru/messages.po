@@ -178,6 +178,10 @@ msgid "not-found.algorithms.optimize.algorithm"
 msgstr "Алгоритм не найден"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "not-found.algorithms.reschedule.algorithm"
+msgstr "Алгоритм не найден"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "not-found.algorithms.update.algorithm"
 msgstr "Алгоритм не найден"
 

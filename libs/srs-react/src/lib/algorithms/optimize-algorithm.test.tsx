@@ -107,7 +107,12 @@ describe("OptimizeAlgorithm", () => {
       fireEvent.click(await screen.findByRole("button", { name: "optimize-algorithm.apply" }));
     });
 
-    expect(optimizer.apply.mock.calls[0]?.[0]).toEqual({ id: ALGORITHM.id, basedOn, weights: FOUND_WEIGHTS });
+    expect(optimizer.apply.mock.calls[0]?.[0]).toEqual({
+      id: ALGORITHM.id,
+      basedOn,
+      weights: FOUND_WEIGHTS,
+      reschedule: false,
+    });
     await waitFor(() => expect(onApplied).toHaveBeenCalled());
     expect(onApplied.mock.calls[0]?.[0].content.weights).toBe(FOUND_WEIGHTS);
     expect(queryClient.getQueryData<Algorithm>(queryKeys.algorithms.detail(ALGORITHM.id))?.content.weights).toBe(

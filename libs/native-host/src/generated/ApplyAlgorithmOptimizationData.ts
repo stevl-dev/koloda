@@ -4,4 +4,8 @@ import type { AlgorithmFSRS } from "./AlgorithmFSRS";
 /**
  * Applies an optimization's weights (TS twin: `ApplyAlgorithmOptimizationData` in `@koloda/srs`).
  */
-export type ApplyAlgorithmOptimizationData = { id: string, basedOn: AlgorithmFSRS, weights: string, };
+export type ApplyAlgorithmOptimizationData = { id: string, basedOn: AlgorithmFSRS, weights: string, 
+/**
+ * Also reschedules the algorithm's review cards from their recomputed memory.
+ */
+reschedule: boolean, };

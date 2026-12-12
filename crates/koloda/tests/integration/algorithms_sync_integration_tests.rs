@@ -8,7 +8,7 @@ use koloda_sync_proto::payload::{CardScheduling, DeckAlgorithm, Delete, Payload}
 use koloda_sync_proto::registry::{Group, Kind};
 
 use crate::common::fixtures::{add_algorithm, add_deck, add_graded_card, add_template};
-use crate::common::sync::{enroll, outbox};
+use crate::common::sync::{enroll, outbox, OutboxEntry};
 use crate::common::{fsrs_algorithm_content, test_db};
 
 #[test]
@@ -163,21 +163,14 @@ fn applying_an_optimization_to_many_cards_writes_a_cohort_per_thousand_cards_in_
             id: algorithm,
             based_on: fsrs_algorithm_content(),
             weights: weights.to_string(),
+            reschedule: false,
         },
     )
     .unwrap();
 
     let entries = outbox(&db);
-    let mut cohorts: Vec<((_, _), usize)> = Vec::new();
-    for header in entries.iter().map(|entry| &entry.envelope.header) {
-        let cohort = (header.commit_id, header.stamp);
-        match cohorts.last_mut() {
-            Some((last, size)) if *last == cohort => *size += 1,
-            _ => cohorts.push((cohort, 1)),
-        }
-    }
     assert_eq!(
-        cohorts.iter().map(|(_, size)| *size).collect::<Vec<_>>(),
+        cohort_sizes(&entries),
         [1_002, 1_000, 1],
         "the weights and their revision ride with the first thousand cards"
     );
@@ -220,6 +213,7 @@ fn applying_an_optimization_records_the_new_content_a_revision_and_each_recomput
         id: algorithm,
         based_on: fsrs_algorithm_content(),
         weights: weights.to_string(),
+        reschedule: false,
     };
 
     let mut stale = data.clone();
@@ -266,4 +260,88 @@ fn applying_an_optimization_records_the_new_content_a_revision_and_each_recomput
     assert!(entries
         .iter()
         .all(|entry| entry.envelope.header.commit_id == entries[0].envelope.header.commit_id));
+}
+
+fn cohort_sizes(entries: &[OutboxEntry]) -> Vec<usize> {
+    let mut cohorts: Vec<((_, _), usize)> = Vec::new();
+    for header in entries.iter().map(|entry| &entry.envelope.header) {
+        let cohort = (header.commit_id, header.stamp);
+        match cohorts.last_mut() {
+            Some((last, size)) if *last == cohort => *size += 1,
+            _ => cohorts.push((cohort, 1)),
+        }
+    }
+    cohorts.into_iter().map(|(_, size)| size).collect()
+}
+
+#[test]
+fn rescheduling_captures_each_moved_card_once_a_thousand_per_cohort() {
+    let db = test_db();
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Deck");
+    let graded_at = [1_767_261_600_000, 1_767_261_600_000 + 3 * 86_400_000];
+    for _ in 0..1_001 {
+        add_graded_card(&db, &deck, &template, &graded_at, true);
+    }
+    enroll(&db);
+
+    algorithms::reschedule_algorithm_cards(&db, &algorithm).unwrap();
+
+    let entries = outbox(&db);
+    assert!(entries
+        .iter()
+        .all(|entry| matches!(entry.payload, Payload::CardScheduling(_))));
+    assert_eq!(cohort_sizes(&entries), [1_000, 1]);
+
+    algorithms::reschedule_algorithm_cards(&db, &algorithm).unwrap();
+
+    assert_eq!(
+        outbox(&db).len(),
+        entries.len(),
+        "a card already holding its schedule captures nothing"
+    );
+}
+
+#[test]
+fn applying_with_reschedule_captures_a_cards_new_memory_and_due_time_in_one_envelope() {
+    let db = test_db();
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Deck");
+    let graded_at = [1_767_261_600_000, 1_767_261_600_000 + 3 * 86_400_000];
+    let graded = add_graded_card(&db, &deck, &template, &graded_at, true);
+    let due_before = cards::get_card(&db, &graded).unwrap().unwrap().due_at;
+    enroll(&db);
+    let weights = "0.2, 2.2395, 3.9221, 11.7841, 6.1686, 0.6457, 3.6807, 1.9795, 0, 1.3826, 0.7024, 0.5999, \
+                   0.8146, 0.6398, 1, 1.3207, 0.6707, 3.8668, 0.4416, 0.0934, 1.8631, 0.6162, 1.0869, 0.1567, \
+                   0.0801, 0.2421, 0.9464, 0.1433, 0.7145, 0, 0.5667, 0.3734, 0.5333, 0.3048";
+
+    algorithms::apply_algorithm_optimization(
+        &db,
+        ApplyAlgorithmOptimizationData {
+            id: algorithm,
+            based_on: fsrs_algorithm_content(),
+            weights: weights.to_string(),
+            reschedule: true,
+        },
+    )
+    .unwrap();
+
+    let entries = outbox(&db);
+    let schedules: Vec<_> = entries
+        .iter()
+        .filter_map(|entry| match &entry.payload {
+            Payload::CardScheduling(scheduling) => Some((&entry.envelope.header.id, scheduling)),
+            _ => None,
+        })
+        .collect();
+    let card = cards::get_card(&db, &graded).unwrap().unwrap();
+    assert_ne!(card.due_at, due_before, "the due time moves");
+    assert_eq!(schedules.len(), 1);
+    assert_eq!(schedules[0].0, &graded);
+    assert_eq!(
+        (schedules[0].1.due_at, schedules[0].1.stability),
+        (card.due_at, card.stability)
+    );
 }

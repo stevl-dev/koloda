@@ -178,6 +178,10 @@ msgid "not-found.algorithms.optimize.algorithm"
 msgstr "Preset not found"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "not-found.algorithms.reschedule.algorithm"
+msgstr "Preset not found"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "not-found.algorithms.update.algorithm"
 msgstr "Preset not found"
 

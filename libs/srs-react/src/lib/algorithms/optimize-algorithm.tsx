@@ -78,7 +78,7 @@ function OptimizeAlgorithmDialog({ id, isDisabled, onApplied, optimizer }: Optim
 
   const handleApply = ({ basedOn, weights }: ImprovedOptimization) => {
     mutate(
-      { id, basedOn, weights },
+      { id, basedOn, weights, reschedule: false },
       {
         onSuccess: (returning) => {
           queryClient.setQueryData(queryKeys.algorithms.detail(id), returning);

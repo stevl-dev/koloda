@@ -78,7 +78,7 @@ function OptimizePresetRun({ algorithmId, onDone, optimizer }: OptimizePresetRun
 
   const apply = ({ basedOn, weights }: ImprovedOptimization) => {
     mutate(
-      { id: algorithmId, basedOn, weights },
+      { id: algorithmId, basedOn, weights, reschedule: false },
       {
         onSuccess: (returning) => {
           queryClient.setQueryData(queryKeys.algorithms.detail(algorithmId), returning);

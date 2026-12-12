@@ -2,6 +2,8 @@
 //!
 //! SQL, plus each write's sync capture of the field groups it changed. Validation lives in `domain/algorithms`.
 
+use std::collections::BTreeSet;
+
 use koloda_sync_proto::payload::{self as wire, InitialProductTs, Payload};
 use koloda_sync_proto::registry::Kind;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -17,7 +19,9 @@ use crate::domain::algorithms_fsrs::AlgorithmFSRS;
 use crate::domain::cards::Card;
 use crate::domain::common::{normalize_optional_notes, normalize_required_title};
 use crate::domain::optimizer::{replay_card_memories, ApplyAlgorithmOptimizationData};
+use crate::domain::reschedule::{RescheduleCard, Rescheduler};
 use crate::repo::cards::{scheduling_payload, select_card};
+use crate::repo::fsrs_sql;
 use crate::repo::optimizer::algorithm_reviews;
 use crate::repo::settings;
 use crate::repo::sync::capture::Capture;
@@ -318,41 +322,47 @@ pub fn apply_algorithm_optimization(
                 return Err(AppError::new(error_codes::ALGORITHMS_OPTIMIZER_STALE, None));
             }
 
-            let content = AlgorithmFSRS {
+            let new_content = AlgorithmFSRS {
                 weights: data.weights.clone(),
                 ..stored.clone()
             };
-            content.validate()?;
-            if content == stored {
+            new_content.validate()?;
+            if new_content == stored {
                 return Ok(());
             }
 
-            let memories = replay_card_memories(&content.weights, &algorithm_reviews(tx, &data.id)?)?;
-            let content = serde_json::to_string(&content)?;
+            let memories = replay_card_memories(&new_content.weights, &algorithm_reviews(tx, &data.id)?)?;
+            let content = serde_json::to_string(&new_content)?;
             tx.execute(
                 "UPDATE algorithms SET content = ?1, updated_at = ?2 WHERE id = ?3",
                 params![content, now, data.id],
             )?;
             let revision = insert_algorithm_revision(tx, &data.id, &content, AlgorithmRevisionActor::Optimizer, now)?;
 
-            // INVARIANT: only the memory changes; the schedule stays, and `updated_at` too, as a grade leaves it.
+            // INVARIANT: only the memory changes, unless the user asked to reschedule; `updated_at` stays, as a grade
+            // leaves it.
             // WHY: a card already holding the replayed memory is not rewritten, so it captures nothing to sync.
-            let mut recomputed = Vec::new();
+            let mut changed = BTreeSet::new();
             for (card_id, memory) in memories {
-                let changed = tx.execute(
+                let rows = tx.execute(
                     r#"
                     UPDATE cards SET stability = ?1, stability_fast = ?2, difficulty = ?3
                     WHERE id = ?4 AND (stability IS NOT ?1 OR stability_fast IS NOT ?2 OR difficulty IS NOT ?3)
                     "#,
                     params![memory.stability, memory.stability_fast, memory.difficulty, card_id],
                 )?;
-                if changed > 0 {
-                    recomputed.extend(select_card(tx, &card_id)?);
+                if rows > 0 {
+                    changed.insert(card_id);
                 }
             }
+            if data.reschedule {
+                // INVARIANT: after the memory, so each due time comes from the memory the new weights give.
+                changed.extend(reschedule_review_cards(tx, &data.id, &new_content, now)?);
+            }
+            let recomputed = select_cards(tx, &changed)?;
 
             // INVARIANT: one transaction, so the apply stays whole on this device. The weights and their revision go
-            // in the first cohort, each thousand recomputed cards in one, so another device may show part of the
+            // in the first cohort, each thousand changed cards in one, so another device may show part of the
             // recompute until its next pull (PROTOCOL.md, Cohorts).
             let mut chunks = recomputed.chunks(APPLY_COHORT_CARDS);
             {
@@ -377,6 +387,101 @@ pub fn apply_algorithm_optimization(
 
         get_algorithm(db, &data.id)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))
     })
+}
+
+pub fn reschedule_algorithm_cards(db: &Database, id: &str) -> Result<(), AppError> {
+    throw_known_error(error_codes::DB_UPDATE, || {
+        let now = get_current_timestamp()?;
+
+        // INVARIANT: one transaction, so the reschedule stays whole on this device. Each thousand cards is its own
+        // cohort, so another device may show part of it until its next pull (PROTOCOL.md, Cohorts).
+        db.with_transaction(|tx| {
+            let content = tx
+                .query_row("SELECT content FROM algorithms WHERE id = ?1", params![id], |row| {
+                    let content: String = row.get(0)?;
+                    parse_json_column::<AlgorithmFSRS>(0, &content)
+                })
+                .optional()?
+                .ok_or_else(|| {
+                    AppError::new(
+                        error_codes::NOT_FOUND_ALGORITHMS_RESCHEDULE_ALGORITHM,
+                        Some(format!("Algorithm id: {id}")),
+                    )
+                })?;
+            let changed = reschedule_review_cards(tx, id, &content, now)?;
+            for chunk in select_cards(tx, &changed)?.chunks(APPLY_COHORT_CARDS) {
+                let mut capture = Capture::begin(tx)?;
+                capture_card_schedules(&mut capture, chunk)?;
+            }
+            Ok(())
+        })
+    })
+}
+
+/// Sets the due time and scheduled days of every review card in decks that use the algorithm, from its memory;
+/// returns the ids of the cards it changed.
+///
+/// INVARIANT: learning, relearning, and new cards keep their steps, and a card with no last review keeps its due time.
+/// Reviews are not touched, and `updated_at` stays, as a grade leaves it.
+fn reschedule_review_cards(
+    conn: &Connection,
+    algorithm_id: &str,
+    content: &AlgorithmFSRS,
+    now: i64,
+) -> Result<BTreeSet<String>, AppError> {
+    let rescheduler = Rescheduler::new(content)?;
+    let mut statement = conn.prepare(&format!(
+        r#"
+        SELECT c.id, c.reps, c.stability, c.stability_fast, c.difficulty, c.last_reviewed_at
+        FROM cards c
+        JOIN decks d ON d.id = c.deck_id
+        WHERE d.algorithm_id = ?1 AND {is_review} AND c.last_reviewed_at IS NOT NULL
+        "#,
+        is_review = fsrs_sql::eq_review("c.state"),
+    ))?;
+    let cards = statement
+        .query_map(params![algorithm_id], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, i32>(1)?,
+                row.get::<_, Option<f64>>(2)?.unwrap_or_default(),
+                row.get::<_, Option<f64>>(3)?.unwrap_or_default(),
+                row.get::<_, Option<f64>>(4)?.unwrap_or_default(),
+                row.get::<_, i64>(5)?,
+            ))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let mut changed = BTreeSet::new();
+    for (id, reps, stability, stability_fast, difficulty, last_reviewed_at) in cards {
+        let schedule = rescheduler.schedule(
+            &RescheduleCard {
+                id: &id,
+                reps,
+                stability,
+                stability_fast,
+                difficulty,
+                last_reviewed_at,
+            },
+            now,
+        );
+        let rows = conn.execute(
+            "UPDATE cards SET due_at = ?1, scheduled_days = ?2 WHERE id = ?3 AND (due_at IS NOT ?1 OR scheduled_days IS NOT ?2)",
+            params![schedule.due_at, schedule.scheduled_days, id],
+        )?;
+        if rows > 0 {
+            changed.insert(id);
+        }
+    }
+    Ok(changed)
+}
+
+fn select_cards(conn: &Connection, ids: &BTreeSet<String>) -> Result<Vec<Card>, AppError> {
+    let mut cards = Vec::with_capacity(ids.len());
+    for id in ids {
+        cards.extend(select_card(conn, id)?);
+    }
+    Ok(cards)
 }
 
 pub fn clone_algorithm(db: &Database, data: CloneAlgorithmData) -> Result<Algorithm, AppError> {

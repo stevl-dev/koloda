@@ -37,6 +37,8 @@ pub struct ApplyAlgorithmOptimizationData {
     pub id: String,
     pub based_on: AlgorithmFSRS,
     pub weights: String,
+    /// Also reschedules the algorithm's review cards from their recomputed memory.
+    pub reschedule: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]

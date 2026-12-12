@@ -143,7 +143,7 @@ Out:
   Commit: Split the optimization apply's sync capture into cohorts of 1,000 cards
   Depends on: none
 
-- [ ] 3. Reschedule an algorithm's review cards in Rust, on apply and as a host command
+- [x] 3. Reschedule an algorithm's review cards in Rust, on apply and as a host command
   Goal: Add a repo function that, in a given transaction, sets `due_at` and `scheduled_days` with item 1's function
   for every card in state Review with a `last_reviewed_at`, in decks that use the algorithm.
   It writes only cards whose values change, leaves `updated_at` as a grade leaves it, and captures

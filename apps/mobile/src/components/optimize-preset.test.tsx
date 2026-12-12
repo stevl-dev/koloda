@@ -107,6 +107,7 @@ describe("OptimizePreset", () => {
       id: ID,
       basedOn: BASED_ON,
       weights: FOUND_WEIGHTS,
+      reschedule: false,
     });
     expect(client.getQueryData<Algorithm>(queryKeys.algorithms.detail(ID))?.content).toMatchObject({
       weights: FOUND_WEIGHTS,
