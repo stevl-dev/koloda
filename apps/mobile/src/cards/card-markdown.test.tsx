@@ -1,7 +1,8 @@
 import { DEFAULT_INTERFACE_SETTINGS } from "@koloda/app";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import type * as ExpoImage from "expo-image";
+import { Linking, StyleSheet } from "react-native";
 import { LIGHT_PALETTES } from "../colors";
 import type { KolodaFacade } from "../host/facade";
 import { createMobileQueries } from "../host/queries";
@@ -10,6 +11,16 @@ import { fakeFacade } from "../test/fake-facade";
 import type { FakeFacadeOverrides } from "../test/fake-facade";
 import { CardMarkdown } from "./card-markdown";
 import type { CardMarkdownProps } from "./card-markdown";
+
+let mockDecoded: { width: number; height: number } | null = null;
+
+// WHY: jest-expo mocks expo-image's native module, so nothing decodes; the decode's result is faked here.
+jest.mock("expo-image", () => ({
+  ...jest.requireActual<typeof ExpoImage>("expo-image"),
+  useImage: jest.fn(() => mockDecoded),
+}));
+
+const { useImage } = jest.requireMock<typeof ExpoImage>("expo-image");
 
 const IMAGE_ID = "a".repeat(64);
 
@@ -33,6 +44,11 @@ async function renderCard(
 }
 
 describe("CardMarkdown", () => {
+  beforeEach(() => {
+    mockDecoded = { width: 640, height: 480 };
+    jest.mocked(useImage).mockClear();
+  });
+
   it("renders each block and inline token kind as native text", async () => {
     await renderCard(
       [
@@ -107,9 +123,38 @@ describe("CardMarkdown", () => {
     const attachmentFile = jest.fn((_id: string, _cacheDir: string) => Promise.resolve(`/cache/${IMAGE_ID}.png`));
     await renderCard(`Before\n\n![a cat](attachment:${IMAGE_ID})`, attachmentFile);
 
-    const image = await screen.findByTestId("card-image");
-    expect(image.props.source).toEqual([expect.objectContaining({ uri: `file:///cache/${IMAGE_ID}.png` })]);
+    expect(await screen.findByTestId("card-image")).toBeTruthy();
+    expect(useImage).toHaveBeenCalledWith(`file:///cache/${IMAGE_ID}.png`, expect.anything());
     expect(attachmentFile).toHaveBeenCalledWith(IMAGE_ID, "/cache");
+  });
+
+  it("sizes a card image to its decoded size, no wider than the card", async () => {
+    mockDecoded = { width: 800, height: 200 };
+    await renderCard(`![a banner](attachment:${IMAGE_ID})`, () => Promise.resolve(`/cache/${IMAGE_ID}.png`));
+
+    const image = await screen.findByTestId("card-image");
+    expect(StyleSheet.flatten(image.props.style)).toMatchObject({ width: 800, maxWidth: "100%", aspectRatio: 4 });
+  });
+
+  it("keeps a card image's place empty until it decodes", async () => {
+    mockDecoded = null;
+    await renderCard(`![a cat](attachment:${IMAGE_ID})`, () => Promise.resolve(`/cache/${IMAGE_ID}.png`));
+
+    expect(await screen.findByTestId("card-image-pending")).toBeTruthy();
+    expect(screen.queryByTestId("card-image")).toBeNull();
+    expect(screen.queryByText("a cat")).toBeNull();
+  });
+
+  it("shows the alt text of a card image that fails to decode", async () => {
+    mockDecoded = null;
+    await renderCard(`![a broken cat](attachment:${IMAGE_ID})`, () => Promise.resolve(`/cache/${IMAGE_ID}.png`));
+    await screen.findByTestId("card-image-pending");
+
+    const options = jest.mocked(useImage).mock.lastCall?.[1];
+    await act(() => options?.onError?.(new Error("cannot decode"), () => {}));
+
+    expect(screen.getByText("a broken cat")).toBeTruthy();
+    expect(screen.queryByTestId("card-image-pending")).toBeNull();
   });
 
   it("shows a card image nested in emphasis, a link, or a table cell", async () => {
