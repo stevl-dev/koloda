@@ -1,6 +1,6 @@
 # Port the mobile app to iOS
 
-Status: draft
+Status: ready
 Guides: agents/TASKS.md, agents/IMPLEMENTATION-PLAN.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/VERIFY.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/DECISIONS.md, agents/MARKDOWN.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/specs/AI-PROVIDERS.md
 Flow: local
 
@@ -69,5 +69,130 @@ Out:
 - [x] 4. Are TestFlight, signing, and an iOS CI workflow out of scope? — Yes.
 
 ## Plan
+
+- [ ] 1. Build `koloda-mobile` and its React Native module for iOS
+  Goal: `nx run @koloda/mobile-native:build-ios` builds `koloda-mobile` for `aarch64-apple-ios` and
+  `aarch64-apple-ios-sim`, packs them into an xcframework, and generates the module's iOS sources and the Swift
+  bindings (`bunx ubrn build ios --native-bindings --config ubrn.config.yaml`, then
+  `generate jsi turbo-module` as `build-android` does).
+  Add `staticlib` to `koloda-mobile`'s `crate-type`, since ubrn links a static library on iOS;
+  rewrite the `[lib]` WHY comment and the one in `ubrn.config.yaml` to say which platform links which.
+  Add an `ios` section to `ubrn.config.yaml` with the two targets.
+  Add `build-ios-release` beside it, as for Android.
+  Make `bindings` read the library with the build machine's extension (`.so` on Linux, `.dylib` on macOS),
+  so it runs on both.
+  Check the Swift bindings hold both `koloda_mobile` and `koloda_mobile_vault`, and that the generated podspec
+  compiles them (`ios/**/*.swift`); the vault's Swift implementation needs `SecretVault` from them.
+  Constraints: `native/ios`, `native/cpp`, and the podspec stay generated and uncommitted (`native/.gitignore`).
+  `native/src` must not change on a macOS run of `bindings`.
+  Desktop and Android builds keep working.
+  Done when: `build-ios` succeeds on macOS; `build-android` still lists the same steps; `bun run check:push` passes.
+  Commit: Build koloda-mobile and its React Native module for iOS
+  Depends on: none
+
+- [ ] 2. Build and run the app on iOS
+  Goal: the app builds for the iOS simulator and for an iPhone, and opens to the Lessons tab.
+  In `app.json`, add `ios` to `platforms` and an `ios` block with `bundleIdentifier` `com.koloda.app`.
+  In `project.json`, make `prebuild` take a platform, and add `ios` (`expo run:ios`, simulator or `--device`),
+  `build-ios` (compile the debug app for the simulator, start nothing), and `ios-release`
+  (Release configuration on a connected iPhone, for the cold-start and frame-rate checks).
+  The iOS targets depend on `@koloda/mobile-native:build-ios` as the Android ones do on `build-android`.
+  Make `bundle` export both platforms, so `bun run check:push` catches a module Metro cannot resolve on iOS.
+  Ignore the generated `ios/` in `apps/mobile/.gitignore`.
+  The vault, the dialog, the icons, and background sync are later items; until then sync refuses to start on iOS.
+  README: Platform setup gains a macOS section (Xcode, CocoaPods, Node, the two Rust targets, signing in Xcode for an
+  iPhone); Running lists the new targets; drop "It targets Android only for now".
+  Constraints: no change to Android behavior.
+  Done when: `build-ios` succeeds; `bun run check:push` passes; with the human's approval, on the simulator
+  the app opens, a deck is added, and a lesson grades a card (async calls cross UniFFI on iOS).
+  Commit: Build and run the mobile app on iOS
+  Depends on: 1
+
+- [ ] 3. Keep secrets in the iOS Keychain
+  Goal: `modules/koloda-secrets` gains an iOS side: a Swift `KeychainVault` implementing `SecretVault` from the
+  Swift bindings, over generic-password items under one service, readable after first unlock on this device only
+  (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`), so background sync can read while locked and no item
+  leaves the device through a backup or transfer.
+  Errors map to `VaultError.App` with the code `secret-store`, as the Kotlin vault does.
+  The module's Swift `register` mirrors Kotlin's; its podspec depends on the `@koloda/mobile-native` pod.
+  `expo-module.config.json` lists the Apple platform.
+  Drop the `Platform.OS === "android"` guards in `src/host/start-sync.ts` and `src/host/background-sync.ts`.
+  Update the vault's doc comment in `src-rust/vault/src/lib.rs` if it no longer matches, and the README paragraph.
+  Constraints: no secret crosses into JS (`docs/decisions/MOBILE-HOST.md`); JS still never loads the vault component.
+  Done when: `build-ios` succeeds; `bun run check:push` passes; with the human's approval, on the simulator the
+  phone joins a sync space and is still in it after a force-quit and relaunch.
+  Commit: Keep the phone's secrets in the iOS Keychain
+  Depends on: 1, 2
+
+- [ ] 4. Confirm leaving a lesson on iOS
+  Goal: `src/lesson/use-leave-confirmation.ts` keeps `DialogManagerAndroid` on Android and shows an alert with the
+  same two buttons on iOS through `Alert.alert`, "End" destructive and "Continue" as cancel.
+  If the iOS alert shows an empty block for the missing title, give it the title the strings already hold, or say
+  so as an open question.
+  Rewrite the WORKAROUND comment so it no longer says the module exists on Android only, like the app.
+  Constraints: one guard on removal still covers back, the gesture, and the header.
+  Done when: Jest passes; with the human's approval, on the simulator a swipe back from a lesson asks first,
+  Continue stays, and End leaves.
+  Commit: Ask before leaving a lesson on iOS
+  Depends on: 2
+
+- [ ] 5. Show desktop's icons in the iOS tab bar
+  Goal: `bun run gen:tab-icons` also writes each tab icon as an SVG imageset (template rendering, vector data
+  preserved) under `assets/tab-icons-ios/`, from the same desktop icons.
+  `plugins/with-tab-icons.js` copies them into the iOS project's asset catalog on prebuild, as it does the
+  drawables for Android.
+  Each `NativeTabs.Trigger.Icon` in `src/app/(tabs)/_layout.tsx` names both its `drawable` and its `xcasset`.
+  The workspace-deps test that fails on stale drawables covers the imagesets too.
+  Constraints: desktop's icons in `libs/ui/src/lib/icons/` stay the only source.
+  Done when: `bun run check:push` passes; with the human's approval, on the simulator each tab shows its icon,
+  tinted when selected, in light and dark mode.
+  Commit: Show desktop's icons in the iOS tab bar
+  Depends on: 2
+
+- [ ] 6. Reach servers on the local network from iOS
+  Goal: release builds can use plain http to the local network on iOS, as `plugins/with-cleartext-traffic.js` lets
+  them on Android, and the app asks for local network access with a usage description.
+  Read the installed `isPlainHttpToPublicHost` and the sync https rule, then pick the ATS setting:
+  `NSAllowsLocalNetworking` if it covers every address they allow; otherwise `NSAllowsArbitraryLoads`, with the
+  same WHY as Android's.
+  Add `NSLocalNetworkUsageDescription` in English and Russian through the app config.
+  Update the README paragraph and `docs/specs/AI-PROVIDERS.md` (§Mobile App) where it names Android.
+  Constraints: keep the app's own http checks.
+  Done when: `bun run check:push` passes; with the human's approval, a release build on the iPhone syncs with a
+  server on the local network over http and chats with an AI server there.
+  Commit: Reach sync and AI servers on the local network from iOS
+  Depends on: 2
+
+- [ ] 7. Run background sync on iOS
+  Goal: the background sync task is registered with BGTaskScheduler on iOS.
+  Read the installed `expo-background-task` and its config plugin, and add what it leaves out of `Info.plist`
+  (the `processing` background mode, the permitted task identifier).
+  Rewrite the comments in `src/host/background-sync.ts` that name WorkManager so they hold on both platforms.
+  Constraints: one task definition for both platforms.
+  Done when: `bun run check:push` passes; with the human's approval, on the iPhone a background run is triggered
+  from Xcode's debugger (`_simulateLaunchForTaskWithIdentifier`) and syncs.
+  Commit: Run background sync on iOS
+  Depends on: 3
+
+- [ ] 8. Keep the library out of iCloud backups
+  Goal: on iOS, `koloda.db`, its WAL files, `preferences.json`, and the stored media beside the database are
+  excluded from iCloud backup and device transfer, matching Android's `allowBackup: false` and its reason.
+  Exclude them with `isExcludedFromBackup` from Swift, through a function on a local Expo module, called before the
+  façade opens the database.
+  README: the backup paragraph covers both platforms.
+  Constraints: no move of the database file, so no migration.
+  Done when: `bun run check:push` passes; with the human's approval, on the simulator the files carry the exclusion.
+  Commit: Keep the phone's library out of iCloud backups
+  Depends on: 2
+
+- [ ] 9. Record the iOS device checks
+  Goal: the human runs the device checks in `apps/mobile/README.md` (§Device checks) on the iPhone, with the
+  release build for cold start and frame rate.
+  Record what passes and fails under §Findings, mark which checks are Android-only, and update
+  `docs/decisions/MOBILE-HOST.md` (§Why) with what the verdict now rests on.
+  Constraints: a check that fails is recorded, not fixed here, unless the human asks.
+  Done when: the findings name the iPhone, the iOS version, and the commit.
+  Commit: Record the iOS device checks
+  Depends on: 2, 3, 4, 5, 6, 7, 8
 
 ## Outcome
