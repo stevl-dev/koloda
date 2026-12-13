@@ -101,7 +101,12 @@ An iOS build machine is a Mac with:
   through `rustup target add`.
 
 To install on an iPhone, sign in to an Apple account in Xcode (Settings → Accounts); a free account can sign builds
-for your own phone.
+for your own phone, and the phone trusts its developer under Settings → General → VPN & Device Management.
+Signing needs Apple's WWDR G3 intermediate certificate in the login keychain (`AppleWWDRCAG3.cer` from Apple's
+certificate authority page) and a development certificate Xcode's automatic signing creates when the project opens.
+If `codesign` fails with "errSecInternalComponent", delete that certificate and its key and let Xcode create another;
+if it asks for the password at every framework, run
+`security set-key-partition-list -S apple-tool:,apple:,codesign: -s ~/Library/Keychains/login.keychain-db`.
 The Expo prebuild writes the Xcode project into `ios/`, which is generated and not committed.
 
 iOS backup leaves the library out, for the same reason as Android's: `modules/koloda-backup` marks the app's Documents
@@ -653,3 +658,15 @@ What building and running the app showed:
   the value under its old name until the form changes again; field titles and types did the same.
   Each row's form fields are now keyed by position, and the same reorder and Discard then showed each row's saved
   operation.
+- 2026-12-12, iOS simulator (iPhone 16 Pro, iOS 27.2, debug build): the app boots to the Lessons tab, a deck and
+  its cards are added, and a lesson grades a card, so async calls cross UniFFI on iOS.
+  An AI profile's key survives a force-quit and relaunch, so the Keychain vault stores and reads secrets.
+  The tab bar shows desktop's icons, and swiping back from a lesson asks with the iOS alert.
+  The app's Documents directory carries the backup exclusion after a launch.
+  The debug build responds slowly; `koloda-mobile` is unoptimized there.
+  While a deck was added and a lesson ran, CoreGraphics logged "passed an invalid numeric value (NaN, or
+  not-a-number) to CoreGraphics API" several times; nothing looked wrong. Not diagnosed.
+- 2026-12-13, iPhone 12 (iOS 26.7.2, release build at `98ae6d8c`): the app installs and opens; the cold start to the
+  Lessons tab is instant.
+  Nearly every screen's layout is broken on this phone, so no card could be added and no lesson run. Not diagnosed.
+  The other device checks have not run on iOS.

@@ -19,7 +19,10 @@ The shared domain libraries and the in-process Rust core keep one scheduler, one
 which synced devices must agree on.
 The verdict rests on the Android emulator: the stack builds, the shared libs load under Hermes, async calls cross
 UniFFI, lessons grade with the desktop's intervals, and sync works both ways.
-On a phone, swipe feel, frame rate, and release-build cold start are not yet checked, and iOS is not checked at all.
+On iOS, the stack builds and runs on the simulator and on an iPhone, async calls cross UniFFI, lessons grade, and the
+Keychain vault holds secrets; a release build starts instantly on an iPhone 12.
+Swipe feel and frame rate are not yet checked on any phone, release-build cold start not on an Android phone, and
+sync not on iOS.
 A failure there reopens this ruling.
 The vault keeps secrets encrypted at rest, not out of JS: JS, Kotlin, and Rust share one process and one app
 sandbox, and nothing renders web content, so JS is not a weaker place than native code to hold a key in use.

@@ -68,6 +68,11 @@ Out:
   failed once inside `check:ts` at item 7 ("Unable to find an element with text: a broken cat", with an act warning
   from `CardImage`) and passed on two reruns.
   The Archive commit adds it to `tasks/DEFERRED.md` as a flake.
+- Fixing the screen layouts that break on an iPhone 12 (iOS 26.7.2) in the release build (question 5).
+- The rest of the iOS device checks: lessons and swipe feel on the iPhone, the local network prompt and an AI chat over
+  http, joining a sync space and staying in it after a relaunch, a background run, and the README's full list
+  (question 5).
+  The Archive commit adds both to `tasks/DEFERRED.md` as handoffs.
 
 ## Open questions
 
@@ -75,6 +80,9 @@ Out:
 - [x] 2. Do the iOS tabs use SF Symbols or desktop's icons? — Desktop's icons, as on Android.
 - [x] 3. Flow? — `local`.
 - [x] 4. Are TestFlight, signing, and an iOS CI workflow out of scope? — Yes.
+- [x] 5. At item 9, nearly every screen's layout broke on the iPhone 12, so no card could be added; do the layouts and
+  the remaining iOS checks stay in this task? — No; the human fixes the layouts later and wanted the build proven.
+  Item 9 records what ran.
 
 ## Plan
 
@@ -196,7 +204,7 @@ Out:
   Commit: Keep the phone's library out of iCloud backups
   Depends on: 2
 
-- [ ] 9. Record the iOS device checks
+- [x] 9. Record the iOS device checks
   Goal: the human runs the device checks in `apps/mobile/README.md` (§Device checks) on the iPhone, with the
   release build for cold start and frame rate.
   Record what passes and fails under §Findings, mark which checks are Android-only, and update
@@ -211,6 +219,8 @@ Out:
   The Learned-today bars are not the source (`getLearnedTodayProgress` never returns NaN).
   Constraints: a check that fails is recorded, not fixed here, unless the human asks.
   Done when: the findings name the iPhone, the iOS version, and the commit.
+  Narrowed by question 5: the findings record the simulator checks of items 2 to 8 and the iPhone's install, cold
+  start, and broken layouts; the checks that could not run are handed off.
   Commit: Record the iOS device checks
   Depends on: 2, 3, 4, 5, 6, 7, 8
 
