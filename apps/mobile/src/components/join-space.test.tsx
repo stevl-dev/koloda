@@ -59,6 +59,12 @@ describe("JoinSpace", () => {
     expect(joined.settings.learning).toBeTruthy();
   });
 
+  it("names an iPhone after its kind, as iOS does", async () => {
+    await renderJoin({});
+
+    expect((await screen.findByLabelText("Device name")).props.value).toBe("iPhone");
+  });
+
   it("says the code is wrong when the server refuses it", async () => {
     const rejection = { tag: "App", inner: { code: "sync.pairing-failed" } };
     await renderJoin({ syncPreview: () => Promise.reject(rejection) });

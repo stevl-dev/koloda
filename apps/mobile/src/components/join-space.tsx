@@ -11,8 +11,11 @@ import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { SettingsLinkRow, SettingsRow, SettingsSection } from "./settings-section";
 
-// WHY: the device's model is the closest React Native gets to its name without another package.
+// WHY: the device's model is the closest React Native gets to its name without another package, and React Native
+// reports it only on Android. On iOS the kind of device is the name: iOS gives an app the name the user chose only
+// with an entitlement, and otherwise answers "iPhone" or "iPad" itself.
 function defaultDeviceName(): string {
+  if (Platform.OS === "ios") return Platform.isPad ? "iPad" : "iPhone";
   const { Model } = Platform.constants as { Model?: string };
   return Model ?? Platform.OS;
 }
