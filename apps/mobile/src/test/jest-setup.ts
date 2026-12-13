@@ -39,33 +39,34 @@ jest.mock("expo-video", () => {
 // timer, and that timer kept Jest from exiting after any suite that saved something. Unref'd timers still fire, but
 // no longer hold the process open. The provider reads the global timer functions on each call, so fake timers work.
 timeoutManager.setTimeoutProvider({
-  setTimeout: (callback, delay) => {
-    const id = setTimeout(callback, delay);
-    if (typeof id === "object") id.unref?.();
-    return id;
-  },
+  setTimeout: (callback, delay) => unref(setTimeout(callback, delay)),
   clearTimeout: (id) => clearTimeout(id),
-  setInterval: (callback, delay) => {
-    const id = setInterval(callback, delay);
-    if (typeof id === "object") id.unref?.();
-    return id;
-  },
+  setInterval: (callback, delay) => unref(setInterval(callback, delay)),
   clearInterval: (id) => clearInterval(id),
 });
+
+// WHY: React Native types a timer's id as a number, but under Jest it is Node's timer object, which has `unref`.
+function unref<T>(id: T): T {
+  (id as { unref?: () => void }).unref?.();
+  return id;
+}
 
 // WHY: TanStack Form and Pacer each look for their devtools on first use, retrying on an interval (5 tries, up to 5
 // seconds) that kept Jest from exiting. A bus that answers at once counts as connected, so no retry loop starts. It
 // keeps only the connect listeners and drops every event, so the listeners Pacer adds per throttle do not pile up.
-const connectListeners = new Set<EventListener>();
-globalThis.__TANSTACK_EVENT_TARGET__ = {
-  addEventListener: (type: string, listener: EventListener) => {
+// WHY: the tests' types are React Native's, which have no DOM event types; the bus needs only an event's type.
+type BusEvent = { type: string };
+type BusListener = (event: BusEvent) => void;
+const connectListeners = new Set<BusListener>();
+(globalThis as { __TANSTACK_EVENT_TARGET__?: unknown }).__TANSTACK_EVENT_TARGET__ = {
+  addEventListener: (type: string, listener: BusListener) => {
     if (type === "tanstack-connect-success") connectListeners.add(listener);
   },
-  removeEventListener: (_type: string, listener: EventListener) => {
+  removeEventListener: (_type: string, listener: BusListener) => {
     connectListeners.delete(listener);
   },
-  dispatchEvent: (event: Event) => {
+  dispatchEvent: (event: BusEvent) => {
     if (event.type === "tanstack-connect") for (const listener of connectListeners) listener(event);
     return true;
   },
-} as EventTarget;
+};
