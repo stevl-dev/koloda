@@ -35,6 +35,21 @@ export type ConversationPersistenceHost = {
   dispose: () => void;
 };
 
+// WHY: the deadline timer is cleared once the race settles, so a flush that finishes early leaves no timer pending.
+async function raceDeadline(work: Promise<unknown>, ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      work,
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Engine-owned per-conversation save queue map. Lifetime is tied to the
  * assistant engine — not a mounted chat — so route/chat unmount does not
@@ -171,23 +186,13 @@ export function createConversationPersistenceHost({
         const remaining = deadline - Date.now();
         if (remaining <= 0) break;
         const waits = [...queues.values()].map((queue) => queue.waitUntilIdle());
-        await Promise.race([
-          Promise.all(waits),
-          new Promise<void>((resolve) => {
-            setTimeout(resolve, remaining);
-          }),
-        ]);
+        await raceDeadline(Promise.all(waits), remaining);
         break;
       }
 
       const remaining = deadline - Date.now();
       if (remaining <= 0) break;
-      await Promise.race([
-        Promise.all(kicked.values()),
-        new Promise<void>((resolve) => {
-          setTimeout(resolve, remaining);
-        }),
-      ]);
+      await raceDeadline(Promise.all(kicked.values()), remaining);
 
       for (const [id, outcome] of kicked) {
         const queue = queues.get(id);
