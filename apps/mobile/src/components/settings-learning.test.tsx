@@ -10,23 +10,7 @@ import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
 import { fakeFacade } from "../test/fake-facade";
-import type { FormHeaderActionsProps } from "./form-header-actions";
 import { SettingsLearning } from "./settings-learning";
-
-// WHY: the header's Save button and the leave guard need the stack navigator, which these tests lack; the stand-in
-// draws Save as a plain button with the same enabled state.
-jest.mock("./form-header-actions", () => {
-  const { createElement } = require("react");
-  const { Pressable, Text } = require("react-native");
-  return {
-    FormHeaderActions: ({ saveLabel, isDirty, isSubmitting, onSave }: FormHeaderActionsProps) =>
-      createElement(
-        Pressable,
-        { accessibilityRole: "button", disabled: !isDirty || isSubmitting, onPress: onSave },
-        createElement(Text, null, saveLabel),
-      ),
-  };
-});
 
 const SAVED: ResolvedLearningSettings = {
   defaults: { algorithm: "01900000-0000-7000-8000-000000000301", template: "01900000-0000-7000-8000-000000000201" },

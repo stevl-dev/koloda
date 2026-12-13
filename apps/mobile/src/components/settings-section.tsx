@@ -1,6 +1,7 @@
+import { Host, Icon } from "@expo/ui";
 import { Children, Fragment } from "react";
 import type { ReactNode } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 
 export type SettingsSectionProps = {
@@ -107,6 +108,47 @@ export function SettingsSwitchRow({
   );
 }
 
+export type SettingsLinkRowProps = {
+  label: string;
+  subtitle?: string;
+  isLabelMuted?: boolean;
+  isAction?: boolean;
+  onPress: () => void;
+};
+
+// WHY: a row that opens another screen ends in a chevron, as iOS lists do; one that acts in place (isAction) reads as
+// a button in the link color and has none. Android lists draw no chevron.
+export function SettingsLinkRow({
+  label,
+  subtitle,
+  isLabelMuted = false,
+  isAction = false,
+  onPress,
+}: SettingsLinkRowProps) {
+  const colors = useAppColors();
+  const labelColor = isAction ? colors.link : isLabelMuted ? colors.muted : colors.text;
+
+  return (
+    <Pressable
+      accessibilityRole={isAction ? "button" : "link"}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.border }]}
+    >
+      <View style={styles.line}>
+        <View style={styles.linkText}>
+          <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
+          {subtitle && <Text style={[styles.caption, { color: colors.muted }]}>{subtitle}</Text>}
+        </View>
+        {!isAction && Platform.OS === "ios" && (
+          <Host matchContents>
+            <Icon name="chevron.right" size={14} color={colors.muted} />
+          </Host>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   section: { gap: 6 },
   title: { fontSize: 13, paddingHorizontal: 16 },
@@ -117,6 +159,7 @@ const styles = StyleSheet.create({
   row: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, paddingVertical: 6 },
   line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   label: { fontSize: 17, flexShrink: 1 },
+  linkText: { flexShrink: 1, gap: 2 },
   below: { paddingTop: 4, paddingBottom: 8 },
   // WHY: the menu beside the label is taller than the text, which leaves room above the label; the caption line adds
   // the same room below, so a two-line row is not cramped at its bottom edge.

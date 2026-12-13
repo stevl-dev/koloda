@@ -1168,6 +1168,10 @@ msgstr "New AI profile"
 msgid "mobile.settings.ai.plain-http.refused"
 msgstr "Its base URL uses plain http to a public host, which this phone refuses. Edit it to use https."
 
+#: src/components/ai-profiles-list.tsx
+msgid "mobile.settings.ai.profiles"
+msgstr "Profiles"
+
 #: src/components/add-ai-profile.tsx
 msgid "mobile.settings.ai.provider"
 msgstr "Provider"
@@ -1189,10 +1193,6 @@ msgstr "Untitled"
 #: src/components/ai-profiles-list.tsx
 msgid "mobile.settings.assistant"
 msgstr "Assistant"
-
-#: src/components/settings-assistant.tsx
-msgid "mobile.settings.assistant.discard"
-msgstr "Discard"
 
 #: src/components/settings-assistant.tsx
 msgid "mobile.settings.assistant.error"
@@ -1222,6 +1222,7 @@ msgstr "Save"
 msgid "mobile.settings.assistant.summary"
 msgstr "Prompt and temperature"
 
+#: src/components/settings-assistant.tsx
 #: src/components/settings-assistant.tsx
 msgid "mobile.settings.assistant.temperature"
 msgstr "Temperature"

@@ -18,6 +18,8 @@ jest.mock(
 // the segmented-control stand-in above and calls `onChange` the same way.
 jest.mock("../components/segmented-choice.ios", () => jest.requireActual("../components/segmented-choice.tsx"));
 
+jest.mock("../components/form-header-actions", () => jest.requireActual("./form-header-actions"));
+
 jest.mock("expo-video", () => {
   const { View } = jest.requireActual<typeof ReactNative>("react-native");
   return {

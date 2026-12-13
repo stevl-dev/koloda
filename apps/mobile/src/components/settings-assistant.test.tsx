@@ -99,15 +99,12 @@ describe("SettingsAssistant", () => {
     expect(settings.patchSettings).not.toHaveBeenCalled();
   });
 
-  it("drops unsaved edits on Discard, and when the screen is left", async () => {
+  it("drops unsaved edits when the screen is left", async () => {
     const settings = aiSettings({ chatPromptMode: "default", chatPromptTemplate: null, temperature: 1 });
     const renderScreen = setup(settings);
     const first = await renderScreen();
 
     await fireEvent.changeText(await screen.findByLabelText("Temperature"), "1.5");
-    await fireEvent.press(screen.getByRole("button", { name: "Discard" }));
-    expect(screen.getByLabelText("Temperature")).toHaveDisplayValue("1");
-    await fireEvent.changeText(screen.getByLabelText("Temperature"), "1.5");
     first.unmount();
     await renderScreen();
 

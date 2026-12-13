@@ -87,5 +87,10 @@ function SegmentedControl({
   );
 }
 
-export const expoUi = { Host, Picker };
+// Icons are decoration, which a test does not look at.
+function Icon() {
+  return null;
+}
+
+export const expoUi = { Host, Icon, Picker };
 export const segmentedControl = { __esModule: true, default: SegmentedControl, SegmentedControl };

@@ -13,13 +13,13 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
-import { AboveTabBar } from "./above-tab-bar";
-import { ActionButton } from "./action-button";
-import { ChoiceGroup } from "./choice-group";
+import { FormHeaderActions } from "./form-header-actions";
+import { SegmentedChoice } from "./segmented-choice";
+import { SettingsControl, SettingsRow, SettingsSection } from "./settings-section";
 
 // WHY: errors group by the field they concern, so each shows under it; "form" holds the ones the save itself returned.
 type ErrorsByField = Partial<Record<"chatPromptTemplate" | "temperature" | "form", string[]>>;
@@ -99,11 +99,26 @@ function SettingsAssistantForm({ assistant }: SettingsAssistantFormProps) {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {errorText("form")}
-        <View style={styles.section}>
-          <form.Subscribe selector={(state) => [state.values.chatPromptMode, state.values.chatPromptTemplate] as const}>
-            {([mode, template]) => (
-              <>
-                <ChoiceGroup
+        {/* WHY: the built-in prompt runs several screens long, so the one-line temperature comes first, where it is
+            seen without scrolling past it. */}
+        <SettingsSection footer={errorText("temperature")}>
+          <form.Field name="temperature">
+            {(field) => (
+              <SettingsRow label={_(msg`mobile.settings.assistant.temperature`)}>
+                <TemperatureInput
+                  label={_(msg`mobile.settings.assistant.temperature`)}
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                />
+              </SettingsRow>
+            )}
+          </form.Field>
+        </SettingsSection>
+        <form.Subscribe selector={(state) => [state.values.chatPromptMode, state.values.chatPromptTemplate] as const}>
+          {([mode, template]) => (
+            <View style={styles.promptGroup}>
+              <SettingsControl title={promptLabel}>
+                <SegmentedChoice
                   label={promptLabel}
                   choices={[
                     { value: "default", label: _(msg`mobile.settings.assistant.prompt.default`) },
@@ -119,8 +134,10 @@ function SettingsAssistantForm({ assistant }: SettingsAssistantFormProps) {
                     form.setFieldValue("chatPromptMode", next as ChatPromptMode);
                   }}
                 />
+              </SettingsControl>
+              <SettingsSection footer={errorText("chatPromptTemplate")}>
                 {mode === "default" ? (
-                  <Text selectable style={[styles.prompt, { color: colors.muted, borderColor: colors.border }]}>
+                  <Text selectable style={[styles.prompt, { color: colors.muted }]}>
                     {DEFAULT_CHAT_PROMPT_TEMPLATE}
                   </Text>
                 ) : (
@@ -129,49 +146,22 @@ function SettingsAssistantForm({ assistant }: SettingsAssistantFormProps) {
                     multiline
                     value={template ?? ""}
                     onChangeText={(next) => form.setFieldValue("chatPromptTemplate", next)}
-                    style={[
-                      styles.prompt,
-                      { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface },
-                    ]}
+                    style={[styles.prompt, { color: colors.text }]}
                   />
                 )}
-              </>
-            )}
-          </form.Subscribe>
-          {errorText("chatPromptTemplate")}
-        </View>
-        <View style={styles.section}>
-          <form.Field name="temperature">
-            {(field) => (
-              <TemperatureInput
-                label={_(msg`mobile.settings.assistant.temperature`)}
-                value={field.state.value}
-                onChange={field.handleChange}
-              />
-            )}
-          </form.Field>
-          {errorText("temperature")}
-        </View>
+              </SettingsSection>
+            </View>
+          )}
+        </form.Subscribe>
       </ScrollView>
       <form.Subscribe selector={(state) => [state.isDirty, state.isSubmitting] as const}>
         {([isDirty, isSubmitting]) => (
-          <AboveTabBar>
-            <View style={styles.actions}>
-              <ActionButton
-                label={_(msg`mobile.settings.assistant.discard`)}
-                isDisabled={!isDirty || isSubmitting}
-                onPress={() => {
-                  setErrors({});
-                  form.reset();
-                }}
-              />
-              <ActionButton
-                label={_(msg`mobile.settings.assistant.save`)}
-                isDisabled={!isDirty || isSubmitting}
-                onPress={() => void form.handleSubmit()}
-              />
-            </View>
-          </AboveTabBar>
+          <FormHeaderActions
+            saveLabel={_(msg`mobile.settings.assistant.save`)}
+            isDirty={isDirty}
+            isSubmitting={isSubmitting}
+            onSave={() => void form.handleSubmit()}
+          />
         )}
       </form.Subscribe>
     </View>
@@ -193,30 +183,21 @@ function TemperatureInput({ label, value, onChange }: TemperatureInputProps) {
   const colors = useAppColors();
   const [text, setText] = useState(`${value}`);
 
-  // WHY: the field keeps what was typed, so "1." can still become "1.5"; it shows the value again only when the
-  // value changed from outside, as Discard does.
-  useEffect(() => {
-    setText((current) => (parseTemperature(current) === value ? current : `${value}`));
-  }, [value]);
-
   return (
-    <View style={styles.field}>
-      <Text style={{ color: colors.muted }}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        keyboardType="decimal-pad"
-        selectTextOnFocus
-        value={text}
-        onChangeText={(next) => {
-          setText(next);
-          // WHY: a cleared or unreadable field keeps the last number, as the phone's other number fields do; the
-          // value keeps the desktop slider's 0.1 steps (ASSISTANT-SETTINGS.md §Temperature).
-          const parsed = parseTemperature(next);
-          if (parsed !== null) onChange(parsed);
-        }}
-        style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
-      />
-    </View>
+    <TextInput
+      accessibilityLabel={label}
+      keyboardType="decimal-pad"
+      selectTextOnFocus
+      value={text}
+      onChangeText={(next) => {
+        setText(next);
+        // WHY: a cleared or unreadable field keeps the last number, as the phone's other number fields do; the
+        // value keeps the desktop slider's 0.1 steps (ASSISTANT-SETTINGS.md §Temperature).
+        const parsed = parseTemperature(next);
+        if (parsed !== null) onChange(parsed);
+      }}
+      style={[styles.input, { color: colors.text, backgroundColor: colors.background }]}
+    />
   );
 }
 
@@ -224,9 +205,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   message: { padding: 16 },
   content: { padding: 16, gap: 24 },
-  section: { gap: 12 },
-  field: { gap: 4 },
-  prompt: { minHeight: 160, borderWidth: 1, borderRadius: 10, padding: 12, fontSize: 15, textAlignVertical: "top" },
-  input: { minHeight: 44, minWidth: 88, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 17 },
-  actions: { flexDirection: "row", gap: 12, padding: 16 },
+  promptGroup: { gap: 12 },
+  prompt: { minHeight: 160, padding: 16, fontSize: 15, textAlignVertical: "top" },
+  input: { minWidth: 64, minHeight: 36, borderRadius: 8, paddingHorizontal: 10, fontSize: 17, textAlign: "right" },
 });
