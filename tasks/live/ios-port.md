@@ -60,9 +60,11 @@ Out:
 - An iOS CI workflow.
 - iPad layouts and Intel simulators (`x86_64-apple-ios`).
 - The Android device checks `tasks/DEFERRED.md` already lists.
-- `koloda-server`'s `listen_tests::a_connection_that_sends_nothing_closes_at_the_header_deadline`, which fails every
-  time on macOS (`closed at the deadline: Elapsed(())`, `crates/koloda-server/tests/server/listen_tests.rs:51`)
-  and passes in CI on Linux.
+- `koloda-server`'s header-deadline tests in `listen_tests`, which fail on macOS and pass in CI on Linux:
+  `a_connection_that_sends_nothing_closes_at_the_header_deadline` (`closed at the deadline: Elapsed(())`,
+  `crates/koloda-server/tests/server/listen_tests.rs:51`) and `a_header_sent_in_pieces_still_meets_the_deadline`
+  (line 67).
+  At self-review, three reruns failed one or both of them at random.
   The human treats it as known; the Archive commit adds it to `tasks/DEFERRED.md`.
 - `apps/mobile/src/cards/card-markdown.test.tsx` (`shows the alt text of a card image that fails to decode`), which
   failed once inside `check:ts` at item 7 ("Unable to find an element with text: a broken cat", with an act warning
