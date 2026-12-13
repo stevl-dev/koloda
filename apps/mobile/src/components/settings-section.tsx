@@ -1,16 +1,17 @@
 import { Host, Icon } from "@expo/ui";
 import { Children, Fragment } from "react";
 import type { ReactNode } from "react";
-import { Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Image, Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 
 export type SettingsSectionProps = {
   title?: string;
   footer?: ReactNode;
+  hasRowIcons?: boolean;
   children: ReactNode;
 };
 
-export function SettingsSection({ title, footer, children }: SettingsSectionProps) {
+export function SettingsSection({ title, footer, hasRowIcons = false, children }: SettingsSectionProps) {
   const colors = useAppColors();
   const rows = Children.toArray(children);
 
@@ -20,7 +21,11 @@ export function SettingsSection({ title, footer, children }: SettingsSectionProp
       <View style={[styles.group, { backgroundColor: colors.surface }]}>
         {rows.map((row, index) => (
           <Fragment key={index}>
-            {index > 0 && <View style={[styles.separator, { backgroundColor: colors.border }]} />}
+            {index > 0 && (
+              <View
+                style={[styles.separator, hasRowIcons && styles.iconSeparator, { backgroundColor: colors.border }]}
+              />
+            )}
             {row}
           </Fragment>
         ))}
@@ -110,6 +115,8 @@ export function SettingsSwitchRow({
 
 export type SettingsLinkRowProps = {
   label: string;
+  // INVARIANT: names a drawable and an imageset `bun run gen:tab-icons` writes (`tools/generate-tab-icons.ts`).
+  icon?: string;
   subtitle?: string;
   detail?: string;
   isDetailDanger?: boolean;
@@ -124,6 +131,7 @@ export type SettingsLinkRowProps = {
 // a button in the link color, or the danger color when it destroys, and has none. Android lists draw no chevron.
 export function SettingsLinkRow({
   label,
+  icon,
   subtitle,
   detail,
   isDetailDanger = false,
@@ -153,9 +161,12 @@ export function SettingsLinkRow({
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.border }]}
     >
       <View style={styles.line}>
-        <View style={styles.linkText}>
-          <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
-          {subtitle && <Text style={[styles.caption, { color: colors.muted }]}>{subtitle}</Text>}
+        <View style={styles.lead}>
+          {icon && <Image source={{ uri: icon }} style={[styles.icon, { tintColor: colors.text }]} />}
+          <View style={styles.linkText}>
+            <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
+            {subtitle && <Text style={[styles.caption, { color: colors.muted }]}>{subtitle}</Text>}
+          </View>
         </View>
         <View style={styles.trailing}>
           {detail && (
@@ -251,10 +262,14 @@ const styles = StyleSheet.create({
   group: { borderRadius: 12, overflow: "hidden" },
   // WHY: the separator starts at the row's text, as in iOS grouped lists.
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
+  // INVARIANT: the row's padding, the icon, and the gap after it, so the separator still starts at the text.
+  iconSeparator: { marginLeft: 16 + 24 + 12 },
   footer: { paddingHorizontal: 16 },
   row: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, paddingVertical: 6 },
   line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   label: { fontSize: 17, flexShrink: 1 },
+  lead: { flexDirection: "row", alignItems: "center", gap: 12, flexShrink: 1 },
+  icon: { width: 24, height: 24 },
   linkText: { flexShrink: 1, gap: 2 },
   trailing: { flexDirection: "row", alignItems: "center", gap: 8 },
   detail: { fontSize: 17 },
