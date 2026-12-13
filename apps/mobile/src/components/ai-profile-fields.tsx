@@ -12,10 +12,10 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import type { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput } from "react-native";
 import type { ZodType } from "zod";
 import { useAppColors } from "../colors";
-import { ActionButton } from "./action-button";
+import { SettingsLinkRow, SettingsRow, SettingsSection } from "./settings-section";
 
 // WHY: a mutation-level refresh, so a write that settles after its screen closes still refreshes the list.
 export function refreshAIProfiles(queryClient: QueryClient) {
@@ -53,142 +53,187 @@ export type AIProfileFieldsProps = {
   values: AIProfileFormValues;
   errors: AIProfileErrors;
   onChange: (values: AIProfileFormValues) => void;
+  // WHY: the provider leads the group of the profile's one-line fields, as a row of its own.
+  providerRow: ReactNode;
   // WHY: public profiles never return the key, so an edit shows Replace while a key is "stored", and the field once it
   // is "replacing" (AI-PROVIDERS.md §Editing a Profile).
   storedKey?: "stored" | "replacing";
   onReplaceKey?: () => void;
 };
 
-export function AIProfileFields({ fields, values, errors, onChange, storedKey, onReplaceKey }: AIProfileFieldsProps) {
+type LineField = AIProfileProviderField & { type: "title" | "baseUrl" | "apiKey" };
+
+function isLineField(field: AIProfileProviderField): field is LineField {
+  return field.type === "title" || field.type === "baseUrl" || field.type === "apiKey";
+}
+
+export function AIProfileFields({
+  fields,
+  values,
+  errors,
+  onChange,
+  providerRow,
+  storedKey,
+  onReplaceKey,
+}: AIProfileFieldsProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
-  const inputStyle = [
-    styles.input,
-    { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface },
-  ];
   const set = (patch: Partial<AIProfileFormValues>) => onChange({ ...values, ...patch });
-  const errorText = (key: string): ReactNode =>
-    errors[key]?.map((message) => (
-      <Text key={message} accessibilityRole="alert" style={{ color: colors.danger }}>
-        {message}
-      </Text>
-    ));
+  const errorText = (keys: string[]): ReactNode => {
+    const messages = keys.flatMap((key) => errors[key] ?? []);
+    return messages.length > 0
+      ? messages.map((message) => (
+          <Text key={message} accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
+            {message}
+          </Text>
+        ))
+      : null;
+  };
+  const labels = {
+    title: _(msg`mobile.settings.ai.field.title`),
+    baseUrl: _(msg`mobile.settings.ai.field.base-url`),
+    apiKey: _(msg`mobile.settings.ai.field.api-key`),
+    modelIds: _(msg`mobile.settings.ai.field.model-ids`),
+  };
+  const lineFields = fields.filter(isLineField);
+  const modelIdsField = fields.find((field) => field.type === "modelIds");
+  const hasHeaders = fields.some((field) => field.type === "headers");
 
-  return fields.map((field) => {
-    if (field.type === "headers") {
-      return (
+  return (
+    <>
+      <SettingsSection footer={errorText(lineFields.map((field) => field.type))}>
+        {providerRow}
+        {lineFields.map((field) => {
+          const label = labels[field.type];
+          if (field.type === "apiKey" && storedKey === "stored") {
+            return (
+              <SettingsRow key={field.type} label={label}>
+                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => onReplaceKey?.()}>
+                  <Text style={[styles.value, { color: colors.link }]}>
+                    {_(msg`mobile.settings.ai.field.api-key.replace`)}
+                  </Text>
+                </Pressable>
+              </SettingsRow>
+            );
+          }
+          return (
+            <SettingsRow key={field.type} label={label}>
+              <TextInput
+                accessibilityLabel={label}
+                autoFocus={field.type === "apiKey" && storedKey === "replacing"}
+                autoCapitalize={field.type === "title" ? "sentences" : "none"}
+                autoCorrect={field.type === "title"}
+                keyboardType={field.type === "baseUrl" ? "url" : "default"}
+                placeholder={
+                  field.type === "title"
+                    ? _(msg`mobile.settings.ai.untitled`)
+                    : field.type === "baseUrl"
+                      ? field.defaultValue
+                      : undefined
+                }
+                placeholderTextColor={colors.muted}
+                secureTextEntry={field.type === "apiKey"}
+                value={values[field.type] ?? ""}
+                onChangeText={(text) => set({ [field.type]: text })}
+                style={[styles.lineInput, { color: colors.text }]}
+              />
+            </SettingsRow>
+          );
+        })}
+      </SettingsSection>
+      {modelIdsField && (
+        <SettingsSection title={labels.modelIds} footer={errorText(["modelIds"])}>
+          <TextInput
+            accessibilityLabel={labels.modelIds}
+            autoCapitalize="none"
+            autoCorrect={false}
+            multiline
+            placeholder={_(msg`mobile.settings.ai.field.model-ids.placeholder`)}
+            placeholderTextColor={colors.muted}
+            value={values.modelIds ?? ""}
+            onChangeText={(modelIds) => set({ modelIds })}
+            style={[styles.multiline, { color: colors.text }]}
+          />
+        </SettingsSection>
+      )}
+      {hasHeaders && (
         <HeaderRows
-          key="headers"
           rows={values.headers ?? []}
-          errorText={errorText}
+          footer={errorText(Object.keys(errors).filter((key) => key.startsWith("headers.")))}
           onChange={(headers) => set({ headers })}
         />
-      );
-    }
-    const label = {
-      title: _(msg`mobile.settings.ai.field.title`),
-      baseUrl: _(msg`mobile.settings.ai.field.base-url`),
-      apiKey: _(msg`mobile.settings.ai.field.api-key`),
-      modelIds: _(msg`mobile.settings.ai.field.model-ids`),
-    }[field.type];
-    const value = values[field.type] ?? "";
-    return (
-      <View key={field.type} style={styles.field}>
-        <Text style={{ color: colors.muted }}>{label}</Text>
-        {field.type === "apiKey" && storedKey === "stored" ? (
-          <ActionButton label={_(msg`mobile.settings.ai.field.api-key.replace`)} onPress={() => onReplaceKey?.()} />
-        ) : (
-          <TextInput
-            accessibilityLabel={label}
-            autoFocus={field.type === "apiKey" && storedKey === "replacing"}
-            autoCapitalize={field.type === "title" ? "sentences" : "none"}
-            autoCorrect={field.type === "title"}
-            keyboardType={field.type === "baseUrl" ? "url" : "default"}
-            multiline={field.type === "modelIds"}
-            placeholder={
-              field.type === "title"
-                ? _(msg`mobile.settings.ai.untitled`)
-                : field.type === "modelIds"
-                  ? _(msg`mobile.settings.ai.field.model-ids.placeholder`)
-                  : field.type === "baseUrl"
-                    ? field.defaultValue
-                    : undefined
-            }
-            placeholderTextColor={colors.muted}
-            secureTextEntry={field.type === "apiKey"}
-            value={value}
-            onChangeText={(text) => set({ [field.type]: text })}
-            style={[inputStyle, field.type === "modelIds" && styles.multiline]}
-          />
-        )}
-        {errorText(field.type)}
-      </View>
-    );
-  });
+      )}
+    </>
+  );
 }
 
 type HeaderRowsProps = {
   rows: AIProfileHeaderRow[];
-  errorText: (key: string) => ReactNode;
+  footer: ReactNode;
   onChange: (rows: AIProfileHeaderRow[]) => void;
 };
 
-function HeaderRows({ rows, errorText, onChange }: HeaderRowsProps) {
+function HeaderRows({ rows, footer, onChange }: HeaderRowsProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
-  const inputStyle = [
-    styles.input,
-    { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface },
-  ];
   const setRow = (index: number, patch: Partial<AIProfileHeaderRow>) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 
   return (
-    <View style={styles.field}>
-      <Text style={{ color: colors.muted }}>{_(msg`mobile.settings.ai.field.headers`)}</Text>
-      {rows.map((row, index) => {
+    <SettingsSection title={_(msg`mobile.settings.ai.field.headers`)} footer={footer}>
+      {rows.flatMap((row, index) => {
         const rowNumber = index + 1;
-        return (
-          <View key={index} style={styles.header}>
+        const nameLabel = _(msg`mobile.settings.ai.field.headers.name.${rowNumber}`);
+        const valueLabel = _(msg`mobile.settings.ai.field.headers.value.${rowNumber}`);
+        return [
+          <SettingsRow key={`${index}-name`}>
             <TextInput
-              accessibilityLabel={_(msg`mobile.settings.ai.field.headers.name.${rowNumber}`)}
+              accessibilityLabel={nameLabel}
               autoCapitalize="none"
               autoCorrect={false}
+              placeholder={nameLabel}
+              placeholderTextColor={colors.muted}
               value={row.name}
               onChangeText={(name) => setRow(index, { name })}
-              style={inputStyle}
+              style={[styles.headerInput, { color: colors.text }]}
             />
-            {errorText(`headers.${index}.name`)}
+          </SettingsRow>,
+          <SettingsRow key={`${index}-value`}>
             <TextInput
-              accessibilityLabel={_(msg`mobile.settings.ai.field.headers.value.${rowNumber}`)}
+              accessibilityLabel={valueLabel}
               autoCapitalize="none"
               autoCorrect={false}
               secureTextEntry
-              placeholder={row.isStored ? _(msg`mobile.settings.ai.field.headers.stored`) : undefined}
+              placeholder={row.isStored ? _(msg`mobile.settings.ai.field.headers.stored`) : valueLabel}
               placeholderTextColor={colors.muted}
               value={row.value}
               onChangeText={(value) => setRow(index, { value })}
-              style={inputStyle}
+              style={[styles.headerInput, { color: colors.text }]}
             />
-            {errorText(`headers.${index}.value`)}
-            <ActionButton
-              label={_(msg`mobile.settings.ai.field.headers.remove.${rowNumber}`)}
-              onPress={() => onChange(rows.filter((_row, i) => i !== index))}
-            />
-          </View>
-        );
+          </SettingsRow>,
+          <SettingsLinkRow
+            key={`${index}-remove`}
+            label={_(msg`mobile.settings.ai.field.headers.remove.${rowNumber}`)}
+            isAction
+            isDestructive
+            onPress={() => onChange(rows.filter((_row, i) => i !== index))}
+          />,
+        ];
       })}
-      <ActionButton
+      <SettingsLinkRow
         label={_(msg`mobile.settings.ai.field.headers.add`)}
+        isAction
         onPress={() => onChange([...rows, { name: "", value: "", isStored: false }])}
       />
-    </View>
+    </SettingsSection>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { gap: 6 },
-  header: { gap: 6 },
-  input: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 16 },
-  multiline: { minHeight: 88, paddingVertical: 10, textAlignVertical: "top" },
+  value: { fontSize: 17 },
+  // WHY: the field takes the row's width past its label, and its text ends at the row's edge, as iOS form rows do.
+  lineInput: { flex: 1, minHeight: 32, fontSize: 17, textAlign: "right" },
+  headerInput: { flex: 1, minHeight: 32, fontSize: 17 },
+  multiline: { minHeight: 88, padding: 16, fontSize: 17, textAlignVertical: "top" },
+  error: { fontSize: 13 },
 });

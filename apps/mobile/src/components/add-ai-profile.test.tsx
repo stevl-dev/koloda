@@ -15,7 +15,7 @@ describe("AddAIProfile", () => {
 
     await fireEvent.changeText(screen.getByLabelText("Title"), "Work");
     await fireEvent.changeText(screen.getByLabelText("API key"), "sk-123");
-    await fireEvent.press(screen.getByRole("button", { name: "Add profile" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add" }));
 
     await waitFor(() => expect(onAdded).toHaveBeenCalled());
     expect(JSON.parse(addAiProfile.mock.calls[0][0])).toEqual({
@@ -28,7 +28,7 @@ describe("AddAIProfile", () => {
     const { addAiProfile } = await renderAdd();
 
     await fireEvent.press(screen.getByRole("radio", { name: "Ollama" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Add profile" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add" }));
 
     await waitFor(() => expect(addAiProfile).toHaveBeenCalled());
     expect(JSON.parse(addAiProfile.mock.calls[0][0])).toEqual({
@@ -42,7 +42,7 @@ describe("AddAIProfile", () => {
     await fireEvent.changeText(screen.getByLabelText("Title"), "Home");
     await fireEvent.changeText(screen.getByLabelText("API key"), "sk-123");
     await fireEvent.press(screen.getByRole("radio", { name: "Ollama" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Add profile" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add" }));
 
     await waitFor(() => expect(addAiProfile).toHaveBeenCalled());
     expect(JSON.parse(addAiProfile.mock.calls[0][0])).toEqual({
@@ -55,7 +55,7 @@ describe("AddAIProfile", () => {
     const { addAiProfile, onAdded } = await renderAdd();
 
     await fireEvent.changeText(screen.getByLabelText("Title"), "Work");
-    await fireEvent.press(screen.getByRole("button", { name: "Add profile" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add" }));
 
     expect(await screen.findByText("API key can't be empty")).toBeTruthy();
     expect(screen.getByLabelText("Title").props.value).toBe("Work");
@@ -68,12 +68,12 @@ describe("AddAIProfile", () => {
 
     await fireEvent.press(screen.getByRole("radio", { name: "Ollama" }));
     await fireEvent.changeText(screen.getByLabelText("Base URL"), "http://example.com:11434");
-    await fireEvent.press(screen.getByRole("button", { name: "Add profile" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add" }));
     expect(await screen.findByText(/Plain http works only for this phone or the local network/)).toBeTruthy();
     expect(addAiProfile).not.toHaveBeenCalled();
 
     await fireEvent.changeText(screen.getByLabelText("Base URL"), "http://192.168.1.10:11434");
-    await fireEvent.press(screen.getByRole("button", { name: "Add profile" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add" }));
     await waitFor(() => expect(addAiProfile).toHaveBeenCalled());
     expect(JSON.parse(addAiProfile.mock.calls[0][0])).toEqual({
       secrets: { provider: "ollama", baseUrl: "http://192.168.1.10:11434" },

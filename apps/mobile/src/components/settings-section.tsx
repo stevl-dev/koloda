@@ -113,20 +113,22 @@ export type SettingsLinkRowProps = {
   subtitle?: string;
   isLabelMuted?: boolean;
   isAction?: boolean;
+  isDestructive?: boolean;
   onPress: () => void;
 };
 
 // WHY: a row that opens another screen ends in a chevron, as iOS lists do; one that acts in place (isAction) reads as
-// a button in the link color and has none. Android lists draw no chevron.
+// a button in the link color, or the danger color when it destroys, and has none. Android lists draw no chevron.
 export function SettingsLinkRow({
   label,
   subtitle,
   isLabelMuted = false,
   isAction = false,
+  isDestructive = false,
   onPress,
 }: SettingsLinkRowProps) {
   const colors = useAppColors();
-  const labelColor = isAction ? colors.link : isLabelMuted ? colors.muted : colors.text;
+  const labelColor = isDestructive ? colors.danger : isAction ? colors.link : isLabelMuted ? colors.muted : colors.text;
 
   return (
     <Pressable
@@ -144,6 +146,48 @@ export function SettingsLinkRow({
             <Icon name="chevron.right" size={14} color={colors.muted} />
           </Host>
         )}
+      </View>
+    </Pressable>
+  );
+}
+
+export type SettingsCheckRowProps = {
+  label: string;
+  subtitle?: string;
+  isChecked: boolean;
+  isDisabled?: boolean;
+  onPress: () => void;
+};
+
+// WHY: iOS marks the chosen rows of a list with a checkmark at the row's end; Android has no such convention, so it
+// shows a check glyph there.
+export function SettingsCheckRow({ label, subtitle, isChecked, isDisabled = false, onPress }: SettingsCheckRowProps) {
+  const colors = useAppColors();
+  const textColor = isDisabled ? colors.muted : colors.text;
+  const checkColor = isDisabled ? colors.muted : colors.link;
+
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: isChecked, disabled: isDisabled }}
+      disabled={isDisabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.border }]}
+    >
+      <View style={styles.line}>
+        <View style={styles.linkText}>
+          <Text style={[styles.label, { color: textColor }]}>{label}</Text>
+          {subtitle && <Text style={[styles.caption, { color: colors.muted }]}>{subtitle}</Text>}
+        </View>
+        {isChecked &&
+          (Platform.OS === "ios" ? (
+            <Host matchContents>
+              <Icon name="checkmark" size={17} color={checkColor} />
+            </Host>
+          ) : (
+            <Text style={[styles.label, { color: checkColor }]}>✓</Text>
+          ))}
       </View>
     </Pressable>
   );

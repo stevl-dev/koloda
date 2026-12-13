@@ -11,9 +11,11 @@ import { useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
-import { ActionButton } from "./action-button";
 import { AIProfileFields, refreshAIProfiles, validateAIProfile } from "./ai-profile-fields";
 import type { AIProfileErrors } from "./ai-profile-fields";
+import { FormHeaderActions } from "./form-header-actions";
+import { SettingsLinkRow, SettingsRow, SettingsSection } from "./settings-section";
+import { useCloseAfterSave } from "./use-close-after-save";
 
 export type EditAIProfileProps = {
   profile: AIProfile;
@@ -32,10 +34,13 @@ export function EditAIProfile({ profile, onModels, onDone }: EditAIProfileProps)
   const config = AI_PROVIDER_FORM_CONFIG[provider];
   const hasSecrets = profile.hasSecrets ?? false;
   const hasBaseUrlField = config.fields.some((field) => field.type === "baseUrl");
-  const [values, setValues] = useState<AIProfileFormValues>(() => getEditDefaultValues(config, profile));
+  const [initialValues] = useState<AIProfileFormValues>(() => getEditDefaultValues(config, profile));
+  const [values, setValues] = useState<AIProfileFormValues>(initialValues);
   const [storedKey, setStoredKey] = useState<"stored" | "replacing" | undefined>(hasSecrets ? "stored" : undefined);
   const [errors, setErrors] = useState<AIProfileErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const { isClosing, closeAfterSave } = useCloseAfterSave(onDone);
+  const isDirty = storedKey === "replacing" || JSON.stringify(values) !== JSON.stringify(initialValues);
 
   const save = async () => {
     const result = validateAIProfile(getEditSchema(config, hasSecrets), values, _);
@@ -56,7 +61,7 @@ export function EditAIProfile({ profile, onModels, onDone }: EditAIProfileProps)
       setFormError(formatAppError(error, _).message);
       return;
     }
-    onDone();
+    closeAfterSave();
   };
 
   const confirmDelete = () =>
@@ -68,7 +73,7 @@ export function EditAIProfile({ profile, onModels, onDone }: EditAIProfileProps)
         {
           text: _(msg`mobile.settings.ai.delete.confirm`),
           style: "destructive",
-          onPress: () => removal.mutate({ id: profile.id }, { onSuccess: onDone }),
+          onPress: () => removal.mutate({ id: profile.id }, { onSuccess: closeAfterSave }),
         },
       ],
       { cancelable: true },
@@ -77,20 +82,29 @@ export function EditAIProfile({ profile, onModels, onDone }: EditAIProfileProps)
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={{ color: colors.muted }}>{AI_PROVIDER_LABELS[provider]}</Text>
+        {formError && (
+          <Text accessibilityRole="alert" style={{ color: colors.danger }}>
+            {formError}
+          </Text>
+        )}
         <AIProfileFields
           fields={config.fields}
           values={values}
           errors={errors}
           onChange={setValues}
+          providerRow={
+            <SettingsRow label={_(msg`mobile.settings.ai.provider`)}>
+              <Text style={[styles.detail, { color: colors.muted }]}>{AI_PROVIDER_LABELS[provider]}</Text>
+            </SettingsRow>
+          }
           storedKey={storedKey}
           onReplaceKey={() => {
             setValues((current) => ({ ...current, apiKey: "" }));
             setStoredKey("replacing");
           }}
         />
-        <View style={styles.row}>
-          <ActionButton
+        <SettingsSection>
+          <SettingsLinkRow
             label={_(msg`mobile.settings.ai.models`)}
             onPress={() => {
               // WHY: the models screen fetches on every open (AI-PROVIDERS.md §Allowlist), and model queries do not
@@ -99,42 +113,39 @@ export function EditAIProfile({ profile, onModels, onDone }: EditAIProfileProps)
               onModels();
             }}
           />
-        </View>
-        <View style={styles.row}>
-          <ActionButton
+        </SettingsSection>
+        <SettingsSection
+          footer={
+            removal.error && (
+              <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
+                {formatAppError(removal.error, _).message}
+              </Text>
+            )
+          }
+        >
+          <SettingsLinkRow
             label={_(msg`mobile.settings.ai.delete`)}
-            isDanger
-            isDisabled={removal.isPending}
-            onPress={confirmDelete}
+            isAction
+            isDestructive
+            onPress={() => {
+              if (!removal.isPending) confirmDelete();
+            }}
           />
-        </View>
-        {removal.error && (
-          <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-            {formatAppError(removal.error, _).message}
-          </Text>
-        )}
+        </SettingsSection>
       </ScrollView>
-      <View style={styles.actions}>
-        {formError && (
-          <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-            {formError}
-          </Text>
-        )}
-        <View style={styles.row}>
-          <ActionButton
-            label={_(msg`mobile.settings.ai.save`)}
-            isDisabled={update.isPending}
-            onPress={() => void save()}
-          />
-        </View>
-      </View>
+      <FormHeaderActions
+        saveLabel={_(msg`mobile.settings.ai.save`)}
+        isDirty={isDirty && !isClosing}
+        isSubmitting={update.isPending}
+        onSave={() => void save()}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: 16, gap: 20 },
-  actions: { padding: 16, gap: 8 },
-  row: { flexDirection: "row" },
+  content: { padding: 16, gap: 24 },
+  detail: { fontSize: 17 },
+  error: { fontSize: 13 },
 });

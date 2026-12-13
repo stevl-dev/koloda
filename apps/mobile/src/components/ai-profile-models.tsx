@@ -15,13 +15,20 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
-import { ActionButton } from "./action-button";
 import { refreshAIProfiles } from "./ai-profile-fields";
-import { ChoiceGroup } from "./choice-group";
-import { LabeledSwitch } from "./labeled-switch";
+import { FormHeaderActions } from "./form-header-actions";
+import { SegmentedChoice } from "./segmented-choice";
+import {
+  SettingsCheckRow,
+  SettingsControl,
+  SettingsLinkRow,
+  SettingsSection,
+  SettingsSwitchRow,
+} from "./settings-section";
+import { useCloseAfterSave } from "./use-close-after-save";
 
 export type AIProfileModelsProps = {
   profile: AIProfile;
@@ -36,9 +43,16 @@ export function AIProfileModels({ profile, onSaved }: AIProfileModelsProps) {
   const update = useMutation({ ...updateAIProfileMutation(), onSuccess: () => refreshAIProfiles(queryClient) });
   const { byProfileId } = useAIProfilesModels([profile.id]);
   const models = byProfileId[profile.id];
-  const [draft, setDraft] = useState<AllowlistDraft>(() => createAllowlistDraft(profile.whitelistModelIds));
-  const [imageInputIds, setImageInputIds] = useState(() => profile.imageInputModelIds ?? []);
-  const [pdfInputIds, setPdfInputIds] = useState(() => profile.pdfInputModelIds ?? []);
+  const [initial] = useState(() => ({
+    draft: createAllowlistDraft(profile.whitelistModelIds),
+    imageInputIds: profile.imageInputModelIds ?? [],
+    pdfInputIds: profile.pdfInputModelIds ?? [],
+  }));
+  const [draft, setDraft] = useState<AllowlistDraft>(initial.draft);
+  const [imageInputIds, setImageInputIds] = useState(initial.imageInputIds);
+  const [pdfInputIds, setPdfInputIds] = useState(initial.pdfInputIds);
+  const { isClosing, closeAfterSave } = useCloseAfterSave(onSaved);
+  const isDirty = JSON.stringify({ draft, imageInputIds, pdfInputIds }) !== JSON.stringify(initial);
   const [search, setSearch] = useState("");
   const rows = buildSettingsModelRows(models?.models ?? [], draft, search);
 
@@ -50,121 +64,135 @@ export function AIProfileModels({ profile, onSaved }: AIProfileModelsProps) {
         imageInputModelIds: imageInputIds,
         pdfInputModelIds: pdfInputIds,
       },
-      { onSuccess: onSaved },
+      { onSuccess: closeAfterSave },
     );
+
+  const modeLabel = _(msg`mobile.settings.ai.models.mode`);
+  const separator = (
+    <View style={{ backgroundColor: colors.surface }}>
+      <View style={[styles.separator, { backgroundColor: colors.border }]} />
+    </View>
+  );
 
   return (
     <View style={styles.screen}>
-      <View style={styles.controls}>
-        <ChoiceGroup
-          label={_(msg`mobile.settings.ai.models.mode`)}
-          choices={[
-            { value: "all", label: _(msg`mobile.settings.ai.models.mode.all`) },
-            { value: "selected", label: _(msg`mobile.settings.ai.models.mode.selected`) },
-          ]}
-          value={draft.mode}
-          onChange={(mode) => setDraft((current) => setAllowlistMode(current, mode as AllowlistDraft["mode"]))}
-        />
-        <TextInput
-          accessibilityLabel={_(msg`mobile.settings.ai.models.search`)}
-          placeholder={_(msg`mobile.settings.ai.models.search`)}
-          placeholderTextColor={colors.muted}
-          autoCapitalize="none"
-          autoCorrect={false}
-          value={search}
-          onChangeText={setSearch}
-          style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
-        />
-      </View>
-      {models?.isLoading ? (
-        <ActivityIndicator accessibilityLabel={_(msg`mobile.settings.ai.models.loading`)} color={colors.muted} />
-      ) : models?.isError ? (
-        <View style={styles.controls}>
-          <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-            {_(msg`mobile.settings.ai.models.error`)}
-          </Text>
-          <View style={styles.row}>
-            <ActionButton label={_(msg`mobile.settings.ai.models.retry`)} onPress={models.refetch} />
+      <FlatList
+        data={models?.isLoading || models?.isError ? [] : rows}
+        keyExtractor={(row) => row.id}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            {update.error && (
+              <Text accessibilityRole="alert" style={{ color: colors.danger }}>
+                {formatAppError(update.error, _).message}
+              </Text>
+            )}
+            <SettingsControl title={modeLabel}>
+              <SegmentedChoice
+                label={modeLabel}
+                choices={[
+                  { value: "all", label: _(msg`mobile.settings.ai.models.mode.all`) },
+                  { value: "selected", label: _(msg`mobile.settings.ai.models.mode.selected`) },
+                ]}
+                value={draft.mode}
+                onChange={(mode) => setDraft((current) => setAllowlistMode(current, mode as AllowlistDraft["mode"]))}
+              />
+            </SettingsControl>
+            <TextInput
+              accessibilityLabel={_(msg`mobile.settings.ai.models.search`)}
+              placeholder={_(msg`mobile.settings.ai.models.search`)}
+              placeholderTextColor={colors.muted}
+              autoCapitalize="none"
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+              value={search}
+              onChangeText={setSearch}
+              style={[styles.search, { color: colors.text, backgroundColor: colors.surface }]}
+            />
           </View>
-        </View>
-      ) : (
-        <FlatList
-          data={rows}
-          keyExtractor={(row) => row.id}
-          keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={
+        }
+        ListEmptyComponent={
+          models?.isLoading ? (
+            <ActivityIndicator accessibilityLabel={_(msg`mobile.settings.ai.models.loading`)} color={colors.muted} />
+          ) : models?.isError ? (
+            <SettingsSection
+              footer={
+                <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
+                  {_(msg`mobile.settings.ai.models.error`)}
+                </Text>
+              }
+            >
+              <SettingsLinkRow label={_(msg`mobile.settings.ai.models.retry`)} isAction onPress={models.refetch} />
+            </SettingsSection>
+          ) : (
             <Text style={[styles.message, { color: colors.muted }]}>{_(msg`mobile.settings.ai.models.empty`)}</Text>
-          }
-          renderItem={({ item }) => {
-            const isChecked = isSettingsModelRowSelected(draft, item.id);
-            const isDisabled = draft.mode === "all";
-            const { name } = item;
-            return (
-              <View style={[styles.model, { borderColor: colors.border }]}>
-                <Pressable
-                  accessibilityRole="checkbox"
-                  accessibilityLabel={name}
-                  accessibilityState={{ checked: isChecked, disabled: isDisabled }}
-                  disabled={isDisabled}
-                  onPress={() => setDraft((current) => setAllowlistModelSelected(current, item.id, !isChecked))}
-                  style={styles.modelCheckbox}
-                >
-                  <Text style={{ color: isDisabled ? colors.muted : colors.text }}>{isChecked ? "☑" : "☐"}</Text>
-                  <View style={styles.modelText}>
-                    <Text style={{ color: isDisabled ? colors.muted : colors.text }}>{name}</Text>
-                    {name !== item.id && <Text style={{ color: colors.muted }}>{item.id}</Text>}
-                  </View>
-                </Pressable>
-                {(item.hasUnknownImageInput || item.hasUnknownPdfInput) && (
-                  <View style={styles.inputs}>
-                    {item.hasUnknownImageInput && (
-                      <LabeledSwitch
-                        text={_(msg`mobile.settings.ai.models.image-input`)}
-                        accessibilityLabel={_(msg`mobile.settings.ai.models.image-input.label ${name}`)}
-                        value={imageInputIds.includes(item.id)}
-                        onChange={(isOn) => setImageInputIds((current) => setInputModel(current, item.id, isOn))}
-                      />
-                    )}
-                    {item.hasUnknownPdfInput && (
-                      <LabeledSwitch
-                        text={_(msg`mobile.settings.ai.models.pdf-input`)}
-                        accessibilityLabel={_(msg`mobile.settings.ai.models.pdf-input.label ${name}`)}
-                        value={pdfInputIds.includes(item.id)}
-                        onChange={(isOn) => setPdfInputIds((current) => setInputModel(current, item.id, isOn))}
-                      />
-                    )}
-                  </View>
-                )}
-              </View>
-            );
-          }}
-        />
-      )}
-      <View style={styles.actions}>
-        {update.error && (
-          <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-            {formatAppError(update.error, _).message}
-          </Text>
-        )}
-        <View style={styles.row}>
-          <ActionButton label={_(msg`mobile.settings.ai.save`)} isDisabled={update.isPending} onPress={save} />
-        </View>
-      </View>
+          )
+        }
+        ItemSeparatorComponent={() => separator}
+        renderItem={({ item, index }) => {
+          const isChecked = isSettingsModelRowSelected(draft, item.id);
+          const { name } = item;
+          return (
+            // WHY: the rows draw one rounded group, as a section does; a FlatList keeps a long model list fast.
+            <View
+              style={[
+                { backgroundColor: colors.surface },
+                index === 0 && styles.first,
+                index === rows.length - 1 && styles.last,
+              ]}
+            >
+              <SettingsCheckRow
+                label={name}
+                subtitle={name !== item.id ? item.id : undefined}
+                isChecked={isChecked}
+                isDisabled={draft.mode === "all"}
+                onPress={() => setDraft((current) => setAllowlistModelSelected(current, item.id, !isChecked))}
+              />
+              {item.hasUnknownImageInput && (
+                <>
+                  {separator}
+                  <SettingsSwitchRow
+                    label={_(msg`mobile.settings.ai.models.image-input`)}
+                    accessibilityLabel={_(msg`mobile.settings.ai.models.image-input.label ${name}`)}
+                    value={imageInputIds.includes(item.id)}
+                    onChange={(isOn) => setImageInputIds((current) => setInputModel(current, item.id, isOn))}
+                  />
+                </>
+              )}
+              {item.hasUnknownPdfInput && (
+                <>
+                  {separator}
+                  <SettingsSwitchRow
+                    label={_(msg`mobile.settings.ai.models.pdf-input`)}
+                    accessibilityLabel={_(msg`mobile.settings.ai.models.pdf-input.label ${name}`)}
+                    value={pdfInputIds.includes(item.id)}
+                    onChange={(isOn) => setPdfInputIds((current) => setInputModel(current, item.id, isOn))}
+                  />
+                </>
+              )}
+            </View>
+          );
+        }}
+      />
+      <FormHeaderActions
+        saveLabel={_(msg`mobile.settings.ai.save`)}
+        isDirty={isDirty && !isClosing}
+        isSubmitting={update.isPending}
+        onSave={save}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  controls: { padding: 16, gap: 12 },
-  message: { padding: 16 },
-  input: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 16 },
-  model: { paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-  // WHY: each model stays tall enough to tap.
-  modelCheckbox: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12 },
-  modelText: { flex: 1 },
-  // WHY: the switches line up under the model's name, past its checkbox.
-  inputs: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, paddingLeft: 28 },
-  actions: { padding: 16, gap: 8 },
-  row: { flexDirection: "row" },
+  content: { padding: 16 },
+  header: { gap: 24, paddingBottom: 24 },
+  message: { paddingHorizontal: 16 },
+  error: { fontSize: 13 },
+  search: { minHeight: 36, borderRadius: 10, paddingHorizontal: 12, fontSize: 17 },
+  separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
+  first: { borderTopLeftRadius: 12, borderTopRightRadius: 12 },
+  last: { borderBottomLeftRadius: 12, borderBottomRightRadius: 12 },
 });

@@ -1028,7 +1028,7 @@ msgstr "Add a profile"
 
 #: src/components/add-ai-profile.tsx
 msgid "mobile.settings.ai.add.submit"
-msgstr "Add profile"
+msgstr "Add"
 
 #: src/components/edit-ai-profile.tsx
 msgid "mobile.settings.ai.delete"
@@ -1173,6 +1173,7 @@ msgid "mobile.settings.ai.profiles"
 msgstr "Profiles"
 
 #: src/components/add-ai-profile.tsx
+#: src/components/edit-ai-profile.tsx
 msgid "mobile.settings.ai.provider"
 msgstr "Provider"
 
