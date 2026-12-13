@@ -5,6 +5,7 @@ import {
   startParamlessConversationAtom,
   useAssistantProfileSelection,
   useAssistantSession,
+  resetAssistantEngineForTests,
   useConversationPersistence,
 } from "@koloda/assistant-react/engine";
 import { aiRuntimeAtom } from "@koloda/core-react";
@@ -76,6 +77,10 @@ function Chat() {
 type SavedConversation = { state: { runs: Record<string, { status: string; reason?: string }> } };
 
 describe("AssistantHosts", () => {
+  // WHY: the test ends with a run still streaming; disposing the engine stops it and its save queue, which would
+  // otherwise retry after the screens unmount and keep the worker alive.
+  afterEach(() => resetAssistantEngineForTests());
+
   it("stops and saves a streaming run when the app goes to the background, and runs again on return", async () => {
     const listeners: Array<(state: AppStateStatus) => void> = [];
     jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {

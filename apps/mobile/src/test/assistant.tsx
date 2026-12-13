@@ -147,6 +147,10 @@ function DeckScreen() {
   return <Text>{`Deck ${id} screen`}</Text>;
 }
 
+// WHY: the engine and its save queues outlive the rendered tree. Without this, after a suite's last test the screens
+// unmount, a pending save retries on its backoff timer, logs after Jest has finished, and keeps the worker alive.
+afterEach(() => resetAssistantEngineForTests());
+
 export async function renderAssistant({
   chats = [],
   profiles = [PROFILE],
