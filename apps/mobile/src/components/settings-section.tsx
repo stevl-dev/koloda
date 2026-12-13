@@ -111,6 +111,8 @@ export function SettingsSwitchRow({
 export type SettingsLinkRowProps = {
   label: string;
   subtitle?: string;
+  detail?: string;
+  isDetailDanger?: boolean;
   isLabelMuted?: boolean;
   isAction?: boolean;
   isDestructive?: boolean;
@@ -123,6 +125,8 @@ export type SettingsLinkRowProps = {
 export function SettingsLinkRow({
   label,
   subtitle,
+  detail,
+  isDetailDanger = false,
   isLabelMuted = false,
   isAction = false,
   isDestructive = false,
@@ -153,11 +157,16 @@ export function SettingsLinkRow({
           <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
           {subtitle && <Text style={[styles.caption, { color: colors.muted }]}>{subtitle}</Text>}
         </View>
-        {!isAction && Platform.OS === "ios" && (
-          <Host matchContents>
-            <Icon name="chevron.right" size={14} color={colors.muted} />
-          </Host>
-        )}
+        <View style={styles.trailing}>
+          {detail && (
+            <Text style={[styles.detail, { color: isDetailDanger ? colors.danger : colors.muted }]}>{detail}</Text>
+          )}
+          {!isAction && Platform.OS === "ios" && (
+            <Host matchContents>
+              <Icon name="chevron.right" size={14} color={colors.muted} />
+            </Host>
+          )}
+        </View>
       </View>
     </Pressable>
   );
@@ -247,6 +256,8 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   label: { fontSize: 17, flexShrink: 1 },
   linkText: { flexShrink: 1, gap: 2 },
+  trailing: { flexDirection: "row", alignItems: "center", gap: 8 },
+  detail: { fontSize: 17 },
   below: { paddingTop: 4, paddingBottom: 8 },
   // WHY: the menu beside the label is taller than the text, which leaves room above the label; the caption line adds
   // the same room below, so a two-line row is not cramped at its bottom edge.
