@@ -137,7 +137,8 @@ Windows Credential Manager, the macOS Keychain, or the Secret Service on Linux.
 The rest of the profile, including the base URL, the header names, and the model IDs, is kept in the app's database.
 A stored key survives restarts.
 
-In the mobile app, API keys and custom header values are kept encrypted with a key in the Android Keystore.
+In the mobile app, API keys and custom header values are kept encrypted with an Android Keystore key,
+or in the iOS Keychain.
 The rest of the profile is kept in the app's database, as on desktop.
 
 In the browser, API keys and header values are kept in the app's local database in that browser,
@@ -353,3 +354,4 @@ The mobile app keeps its own profiles under Settings, AI; they do not sync, so a
 - The chat's model picker offers a profile's allowed models, as §Allowlist says, and their levels, as §Reasoning Effort
   says.
 - A plain `http` base URL must be this phone or a private network (§Plain HTTP); the phone refuses any other.
+- On iOS, reaching a local network server first asks for local network access.

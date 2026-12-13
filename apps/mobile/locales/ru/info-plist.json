@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSLocalNetworkUsageDescription": "Koloda подключается к серверам синхронизации и ИИ в вашей локальной сети."
+  }
+}

@@ -59,6 +59,8 @@ It sits under Settings → Sync, as on desktop.
   The Sync row on the Settings screen shows the state: syncing, up to date, or needs attention.
   A device that never joined a space, left one, or was removed shows neither.
 - It syncs while the app is open and when it returns to the foreground.
+- On iOS, reaching a sync server on the local network asks for local network access the first time.
+  While it is denied, sync cannot reach that server.
 - In the background, it syncs in short runs about every 15 minutes while the phone is online; the system may run
   them later.
   A run syncs nothing while the space downloads or the device waits for a choice; the download goes on once the app

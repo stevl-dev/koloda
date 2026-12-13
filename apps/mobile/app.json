@@ -10,11 +10,18 @@
     ],
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.koloda.app"
+      "bundleIdentifier": "com.koloda.app",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Koloda connects to sync and AI servers on your local network."
+      }
     },
     "android": {
       "package": "com.koloda.app",
       "allowBackup": false
+    },
+    "locales": {
+      "en": "./locales/en/info-plist.json",
+      "ru": "./locales/ru/info-plist.json"
     },
     "plugins": [
       "expo-router",

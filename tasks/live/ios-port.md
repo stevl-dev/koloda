@@ -1,7 +1,7 @@
 # Port the mobile app to iOS
 
 Status: ready
-Guides: agents/TASKS.md, agents/IMPLEMENTATION-PLAN.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/VERIFY.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/DECISIONS.md, agents/MARKDOWN.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/specs/AI-PROVIDERS.md
+Guides: agents/TASKS.md, agents/IMPLEMENTATION-PLAN.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/VERIFY.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/DECISIONS.md, agents/MARKDOWN.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/specs/AI-PROVIDERS.md, docs/specs/SYNC.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md
 Flow: local
 
 ## Intent
@@ -154,7 +154,7 @@ Out:
   Commit: Show desktop's icons in the iOS tab bar
   Depends on: 2
 
-- [ ] 6. Reach servers on the local network from iOS
+- [x] 6. Reach servers on the local network from iOS
   Goal: release builds can use plain http to the local network on iOS, as `plugins/with-cleartext-traffic.js` lets
   them on Android, and the app asks for local network access with a usage description.
   Read the installed `isPlainHttpToPublicHost` and the sync https rule, then pick the ATS setting:
@@ -163,8 +163,9 @@ Out:
   Add `NSLocalNetworkUsageDescription` in English and Russian through the app config.
   Update the README paragraph and `docs/specs/AI-PROVIDERS.md` (§Mobile App) where it names Android.
   Constraints: keep the app's own http checks.
-  Done when: `bun run check:push` passes; with the human's approval, a release build on the iPhone syncs with a
-  server on the local network over http and chats with an AI server there.
+  Done when: `bun run check:push` passes; the prebuilt `Info.plist` holds the ATS rule and the usage description.
+  A release build on the iPhone asking for local network access and chatting with an AI server there over http
+  moved to item 9, which runs the release build; sync takes http only to this phone, so it has no local http check.
   Commit: Reach sync and AI servers on the local network from iOS
   Depends on: 2
 
@@ -196,6 +197,8 @@ Out:
   Record what passes and fails under §Findings, mark which checks are Android-only, and update
   `docs/decisions/MOBILE-HOST.md` (§Why) with what the verdict now rests on.
   Include joining a sync space and staying in it after a force-quit and relaunch, which item 3 left to this item.
+  Include, on the release build, the local network prompt and an AI chat over http to a server on the local
+  network, which item 6 left to this item.
   Also record what sets off the CoreGraphics warning the simulator logged at item 2, while the human added a deck and
   ran a lesson: "passed an invalid numeric value (NaN, or not-a-number) to CoreGraphics API".
   The Learned-today bars are not the source (`getLearnedTodayProgress` never returns NaN).

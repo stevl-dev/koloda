@@ -81,6 +81,8 @@ A library moves to a new phone by joining its sync space.
 
 Release builds allow plain http (`plugins/with-cleartext-traffic.js`), so an AI server on the local network works.
 Android cannot allow it for private addresses only, so the app keeps it there itself.
+iOS allows it to IP addresses, unqualified names, `.local`, and `localhost`, and asks the user for local network
+access the first time the app reaches a device there, with the reason in `locales/<language>/info-plist.json`.
 An AI base URL may use http only to this phone or a private network (`docs/specs/AI-PROVIDERS.md` §Mobile App).
 Sync takes http only to this phone (`docs/specs/SYNC.md` §Servers).
 

@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSLocalNetworkUsageDescription": "Koloda connects to sync and AI servers on your local network."
+  }
+}
