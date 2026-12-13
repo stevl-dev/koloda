@@ -43,9 +43,10 @@ export function SettingsList() {
 }
 
 const styles = StyleSheet.create({
-  // WHY: each row stays tall enough to tap.
+  // WHY: the list has only a few rows, so they are taller than the 48 a tap needs, and easier to hit one-handed, as the
+  // More list's are.
   row: {
-    minHeight: 48,
+    minHeight: 60,
     justifyContent: "center",
     paddingHorizontal: 16,
     paddingVertical: 8,

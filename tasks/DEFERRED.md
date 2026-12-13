@@ -64,6 +64,14 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/ios-port.md`
   Deferred because: the test is outside the iOS port, and it did not fail again.
+- Handoff: give the Settings list's rows icons, as the More list's rows have.
+  Evidence: at `6a8b6bc4`, `apps/mobile/src/components/settings-list.tsx` draws Interface, Learning, AI, and Sync as
+  text alone, and desktop has no icons for these sections in `libs/ui/src/lib/icons/` to bring over.
+  The More list's rows show desktop's Presets and Templates icons, which `bun run gen:tab-icons` writes as native
+  images (`tools/generate-tab-icons.ts`).
+  Kind: handoff
+  Source: `tasks/archive/ios-port.md`
+  Deferred because: the icons have to be drawn first, and desktop's settings would want them too.
 
 - Handoff: build the mobile app at the tip and run the device checks `mobile-app`, `mobile-lesson-parity`, and
   `mobile-settings` changed on the emulator.
