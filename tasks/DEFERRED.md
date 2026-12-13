@@ -39,15 +39,31 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/mobile-spike.md`, question 18
   Deferred because: no Android phone is available.
 
-- Handoff: port the mobile app to iOS: the Swift Keychain vault, the iOS builds, and the device checks on an iPhone.
-  Evidence: at `abb4c255`, `apps/mobile/app.json` lists Android only, and no Swift vault registers on iOS.
-  It also answers whether uniffi-bindgen-react-native's async calls work on iOS.
-  At `98d0c69e`, background sync registers through `expo-background-task`, which needs BGTaskScheduler set up on iOS.
-  After `7b1e4398`, the leave-lesson dialog calls Android's dialog module directly
-  (`apps/mobile/src/lesson/use-leave-confirmation.ts`), so iOS needs a dialog of its own there.
+- Handoff: fix the screen layouts that break on an iPhone in the release build.
+  Evidence: at `1c484138`, `apps/mobile/README.md` (§Findings) records that on an iPhone 12 (iOS 26.7.2) nearly every
+  screen's layout is broken in the release build, so no card could be added and no lesson run; not diagnosed.
   Kind: handoff
-  Source: `tasks/archive/mobile-spike.md`, question 10
-  Deferred because: no Mac with Xcode was available.
+  Source: `tasks/archive/ios-port.md`, question 5
+  Deferred because: the human fixes the layouts later and wanted the build proven first.
+
+- Handoff: run the rest of the device checks on the iPhone once the layouts work.
+  Evidence: at `1c484138`, only install and cold start ran on the iPhone (`apps/mobile/README.md` §Findings).
+  Lessons and swipe feel, the local network prompt and an AI chat over http on the release build, joining a sync
+  space and staying in it after a force-quit and relaunch, a background run triggered from Xcode's debugger
+  (`com.expo.modules.backgroundtask.processing`), and the README's full list (§Device checks) have not run.
+  The CoreGraphics NaN warning the simulator logged while adding a deck and running a lesson is not diagnosed.
+  `docs/decisions/MOBILE-HOST.md` (§Why) says sync is not checked on iOS.
+  Kind: handoff
+  Source: `tasks/archive/ios-port.md`, question 5
+  Deferred because: the broken layouts blocked them on the iPhone.
+
+- Handoff: find why `card-markdown.test.tsx`'s alt-text test fails at random.
+  Evidence: at `14525e93`, `shows the alt text of a card image that fails to decode` in
+  `apps/mobile/src/cards/card-markdown.test.tsx` failed once inside `check:ts` ("Unable to find an element with text:
+  a broken cat", with an act warning from `CardImage`) and passed on two reruns.
+  Kind: handoff
+  Source: `tasks/archive/ios-port.md`
+  Deferred because: the test is outside the iOS port, and it did not fail again.
 
 - Handoff: build the mobile app at the tip and run the device checks `mobile-app`, `mobile-lesson-parity`, and
   `mobile-settings` changed on the emulator.
@@ -126,6 +142,17 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
   (`tasks/archive/mobile-lesson-parity.md`, question 4).
+
+## crates/koloda-server
+
+- Handoff: make the header-deadline tests in `listen_tests` pass on macOS.
+  Evidence: at `505ed2b9`, `a_connection_that_sends_nothing_closes_at_the_header_deadline`
+  (`crates/koloda-server/tests/server/listen_tests.rs:51`, "closed at the deadline: Elapsed(())") and
+  `a_header_sent_in_pieces_still_meets_the_deadline` (line 67) failed one or both at random in three reruns on macOS;
+  both pass in CI on Linux.
+  Kind: handoff
+  Source: `tasks/archive/ios-port.md`
+  Deferred because: the iOS port does not touch `koloda-server`, and the human treats the failures as known.
 
 ## libs/ai
 
