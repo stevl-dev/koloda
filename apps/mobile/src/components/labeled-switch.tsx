@@ -21,6 +21,7 @@ export function LabeledSwitch({ text, accessibilityLabel, value, isDisabled = fa
         accessibilityState={{ disabled: isDisabled }}
         onValueChange={onChange}
         trackColor={{ true: colors.link, false: colors.border }}
+        style={styles.switch}
       />
       <Text
         style={[styles.switchLabel, { color: isDisabled ? colors.muted : colors.text }]}
@@ -34,5 +35,8 @@ export function LabeledSwitch({ text, accessibilityLabel, value, isDisabled = fa
 
 const styles = StyleSheet.create({
   switchRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, flexShrink: 1 },
+  // WHY: React Native's iOS switch sets `alignSelf: "flex-start"` on itself, which pins it to the top of the row while
+  // the label is centered.
+  switch: { alignSelf: "center" },
   switchLabel: { flexShrink: 1 },
 });
