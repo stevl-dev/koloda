@@ -2,6 +2,10 @@
   "name": "@koloda/mobile-native",
   "version": "0.0.1",
   "private": true,
+  "description": "Koloda's Rust core, as a React Native module",
+  "license": "MIT",
+  "author": "Stepan Ogorodnikov",
+  "homepage": "https://github.com/stevl-dev/koloda",
   "repository": {
     "url": "https://github.com/stevl-dev/koloda.git"
   },

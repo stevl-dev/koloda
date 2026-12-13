@@ -45,7 +45,11 @@
         "bindings"
       ],
       "options": {
-        "command": "bunx ubrn build ios --native-bindings --config ubrn.config.yaml",
+        "commands": [
+          "bunx ubrn build ios --native-bindings --config ubrn.config.yaml",
+          "rm -rf ios/swift"
+        ],
+        "parallel": false,
         "cwd": "apps/mobile/native",
         "env": {
           "IPHONEOS_DEPLOYMENT_TARGET": "16.4"
@@ -58,7 +62,11 @@
         "bindings"
       ],
       "options": {
-        "command": "bunx ubrn build ios --native-bindings --release --config ubrn.config.yaml",
+        "commands": [
+          "bunx ubrn build ios --native-bindings --release --config ubrn.config.yaml",
+          "rm -rf ios/swift"
+        ],
+        "parallel": false,
         "cwd": "apps/mobile/native",
         "env": {
           "IPHONEOS_DEPLOYMENT_TARGET": "16.4"

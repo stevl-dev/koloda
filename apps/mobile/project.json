@@ -15,10 +15,17 @@
         "cwd": "apps/mobile"
       }
     },
-    "prebuild": {
+    "prebuild-android": {
       "executor": "nx:run-commands",
       "options": {
         "command": "bunx expo prebuild --platform android --no-install",
+        "cwd": "apps/mobile"
+      }
+    },
+    "prebuild-ios": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx expo prebuild --platform ios --no-install",
         "cwd": "apps/mobile"
       }
     },
@@ -40,7 +47,7 @@
     "build-android": {
       "executor": "nx:run-commands",
       "dependsOn": [
-        "prebuild",
+        "prebuild-android",
         {
           "projects": [
             "@koloda/mobile-native"
@@ -56,7 +63,7 @@
     "build-android-release": {
       "executor": "nx:run-commands",
       "dependsOn": [
-        "prebuild",
+        "prebuild-android",
         {
           "projects": [
             "@koloda/mobile-native"
@@ -69,6 +76,56 @@
         "cwd": "apps/mobile/android"
       }
     },
+    "ios": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx expo run:ios",
+        "cwd": "apps/mobile"
+      },
+      "dependsOn": [
+        {
+          "projects": [
+            "@koloda/mobile-native"
+          ],
+          "target": "build-ios"
+        }
+      ]
+    },
+    "build-ios": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "prebuild-ios",
+        {
+          "projects": [
+            "@koloda/mobile-native"
+          ],
+          "target": "build-ios"
+        }
+      ],
+      "options": {
+        "commands": [
+          "pod install",
+          "xcodebuild -workspace Koloda.xcworkspace -scheme Koloda -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build"
+        ],
+        "parallel": false,
+        "cwd": "apps/mobile/ios"
+      }
+    },
+    "ios-release": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx expo run:ios --configuration Release --device",
+        "cwd": "apps/mobile"
+      },
+      "dependsOn": [
+        {
+          "projects": [
+            "@koloda/mobile-native"
+          ],
+          "target": "build-ios-release"
+        }
+      ]
+    },
     "bundle": {
       "executor": "nx:run-commands",
       "cache": true,
@@ -76,7 +133,7 @@
         "{projectRoot}/dist/bundle"
       ],
       "options": {
-        "command": "bunx expo export --platform android --output-dir dist/bundle",
+        "command": "bunx expo export --platform all --output-dir dist/bundle",
         "cwd": "apps/mobile"
       }
     },

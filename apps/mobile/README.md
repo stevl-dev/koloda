@@ -34,9 +34,11 @@ FSRS optimization runs the optimizer host desktop runs (`koloda_host::optimizer`
 JS reads a run's progress every 250 ms (`src/host/optimizer.ts`) for the same reason.
 Background sync is a WorkManager task (`src/host/background-sync.ts`) that runs a bounded `syncTick`.
 The bundle's entry, `index.ts`, defines it before the router loads, since a background run mounts no screen.
-It targets Android only for now; iOS comes in a follow-up.
+It runs on Android and iOS.
 
 ## Platform setup
+
+### Android
 
 An Android build machine installs:
 
@@ -81,6 +83,22 @@ Android cannot allow it for private addresses only, so the app keeps it there it
 An AI base URL may use http only to this phone or a private network (`docs/specs/AI-PROVIDERS.md` §Mobile App).
 Sync takes http only to this phone (`docs/specs/SYNC.md` §Servers).
 
+### iOS
+
+An iOS build machine is a Mac with:
+
+- Xcode, with an iOS simulator runtime, selected as the developer directory
+  (`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`);
+  the Command Line Tools alone have no iOS SDK, and installing Homebrew can switch to them;
+- CocoaPods, Node 24, and Bun;
+  Node 26's own `localStorage` global hides jsdom's, so the lib tests fail under it;
+- the Rust targets `aarch64-apple-ios` (phones) and `aarch64-apple-ios-sim` (the simulator on Apple silicon),
+  through `rustup target add`.
+
+To install on an iPhone, sign in to an Apple account in Xcode (Settings → Accounts); a free account can sign builds
+for your own phone.
+The Expo prebuild writes the Xcode project into `ios/`, which is generated and not committed.
+
 ## Running
 
 - `nx run @koloda/mobile:start` — the Metro dev server.
@@ -93,8 +111,18 @@ Sync takes http only to this phone (`docs/specs/SYNC.md` §Servers).
   It builds only the ABIs `ubrn.config.yaml` lists; the app could not load `koloda-mobile` on any other.
   Gradle signs it with the debug key, so it installs over a debug build and keeps the app's data:
   `adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk`.
+- `nx run @koloda/mobile:ios` — builds the debug app and runs it on a simulator or a connected iPhone
+  (`-- --device` to pick one).
+- `nx run @koloda/mobile:build-ios` — compiles the debug app for the simulator only; it starts no simulator.
+  It builds `arm64` alone; Intel simulators are not supported.
+- `nx run @koloda/mobile:ios-release` — builds the release app with the JS bundled into it and installs it on a
+  connected iPhone, for the cold-start and frame-rate checks.
 - `nx run @koloda/mobile-native:build-ios` and `build-ios-release` — build `koloda-mobile` for an iPhone and the
-  simulator, pack it into an xcframework, and generate the module's iOS sources with the Swift bindings.
+  simulator, pack it into an xcframework, and generate the module's iOS sources.
+  The iOS app targets run them first.
+  They delete the Swift bindings ubrn writes into `native/ios/swift`: Swift there makes CocoaPods build the pod as a
+  Clang module, which fails on the C++ JSI headers the pod also exports.
+  The xcframework keeps the bindings' C headers and module maps.
   They build for iOS 16.4, the oldest Expo's modules support (`ExpoModulesCore.podspec`); Rust's default, 10.0,
   lacks symbols the C dependencies use.
 - `nx run @koloda/mobile-native:bindings` — regenerates the TS bindings from a desktop build of `koloda-mobile`;
@@ -102,13 +130,13 @@ Sync takes http only to this phone (`docs/specs/SYNC.md` §Servers).
   It generates them for `koloda_mobile` alone and deletes the vault's, so JS never loads the vault component.
   `build-android` runs it first instead of `ubrn`'s `--and-generate`, which would load every component.
 - `nx run @koloda/mobile:test-rust` — the façade's Rust tests; `bun run check:push` runs them.
-- `nx run @koloda/mobile:prebuild` — regenerates `android/` from the app config.
+- `nx run @koloda/mobile:prebuild-android` and `prebuild-ios` — regenerate `android/` or `ios/` from the app config.
   `plugins/with-tab-icons.js` copies the tab bar's drawables from `assets/tab-icons/` into it.
 - `bun run gen:tab-icons` — rewrites `assets/tab-icons/` from desktop's icons in `libs/ui/src/lib/icons/`.
   Run it after editing one of those icons; `bun run check:workspace-deps` runs the test that fails until then.
 - `nx run @koloda/mobile:test` — Jest unit tests; `bun run test:app-unit` runs them.
 - `nx run @koloda/mobile:typecheck`
-- `nx run @koloda/mobile:bundle` — bundles the JS for Android with `expo export`, as a release build does;
+- `nx run @koloda/mobile:bundle` — bundles the JS for Android and iOS with `expo export`, as a release build does;
   `bun run check:push` and CI run it.
   Debug builds load the JS from Metro, so a module Metro cannot resolve (`node:fs`, once) passes Jest and the type
   check and fails only here.

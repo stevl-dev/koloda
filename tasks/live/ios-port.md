@@ -94,7 +94,7 @@ Out:
   Commit: Build koloda-mobile and its React Native module for iOS
   Depends on: none
 
-- [ ] 2. Build and run the app on iOS
+- [x] 2. Build and run the app on iOS
   Goal: the app builds for the iOS simulator and for an iPhone, and opens to the Lessons tab.
   In `app.json`, add `ios` to `platforms` and an `ios` block with `bundleIdentifier` `com.koloda.app`.
   In `project.json`, make `prebuild` take a platform, and add `ios` (`expo run:ios`, simulator or `--device`),
@@ -194,6 +194,9 @@ Out:
   release build for cold start and frame rate.
   Record what passes and fails under §Findings, mark which checks are Android-only, and update
   `docs/decisions/MOBILE-HOST.md` (§Why) with what the verdict now rests on.
+  Also record what sets off the CoreGraphics warning the simulator logged at item 2, while the human added a deck and
+  ran a lesson: "passed an invalid numeric value (NaN, or not-a-number) to CoreGraphics API".
+  The Learned-today bars are not the source (`getLearnedTodayProgress` never returns NaN).
   Constraints: a check that fails is recorded, not fixed here, unless the human asks.
   Done when: the findings name the iPhone, the iOS version, and the commit.
   Commit: Record the iOS device checks

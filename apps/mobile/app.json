@@ -5,9 +5,13 @@
     "scheme": "koloda",
     "version": "0.0.1",
     "platforms": [
-      "android"
+      "android",
+      "ios"
     ],
     "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.koloda.app"
+    },
     "android": {
       "package": "com.koloda.app",
       "allowBackup": false

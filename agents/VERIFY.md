@@ -46,6 +46,7 @@ These commands launch:
 - `nx run @koloda/web:serve`, `nx run @koloda/electron:serve`, `nx run @koloda/electron-react:serve`,
   `nx run @koloda/design-system:serve`, or any other long-lived app process.
 - `nx run @koloda/mobile:start` (Metro), `nx run @koloda/mobile:android`, or `emulator -avd koloda`.
+- `nx run @koloda/mobile:ios`, `nx run @koloda/mobile:ios-release`, or booting an iOS simulator.
 - A command that includes a Playwright suite:
   - `nx run web-e2e:e2e`, `nx run electron-e2e:e2e`, `nx run @koloda/electron:test:e2e`, or a filtered Playwright spec.
   - `nx run @koloda/web:test` or `nx run web-e2e:test`, which run the web suite.

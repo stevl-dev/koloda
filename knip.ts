@@ -56,6 +56,8 @@ const config: KnipConfig = {
   // WHY: TanStack Router and uniffi-bindgen-react-native generate these whole,
   // including exports nothing imports.
   ignore: ["libs/app-react/src/lib/routeTree.gen.ts", "apps/mobile/native/src/**"],
+  // WHY: CocoaPods is a system tool on the iOS build machine (`apps/mobile/README.md`), not an npm package.
+  ignoreBinaries: ["pod"],
   // WHY: `"types": ["*"]` in `tsconfig.base.json` includes every `@types` package; it is not a module.
   ignoreUnresolved: [/^\*$/],
 };

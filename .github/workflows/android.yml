@@ -90,7 +90,7 @@ jobs:
           cache-provider: basic
 
       - name: Prebuild
-        run: bunx nx run @koloda/mobile:prebuild
+        run: bunx nx run @koloda/mobile:prebuild-android
 
       - name: Generate bindings
         run: bunx nx run @koloda/mobile-native:bindings
