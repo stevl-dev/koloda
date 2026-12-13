@@ -4,9 +4,10 @@ import type { MessageDescriptor } from "@lingui/core";
 import { I18nProvider, useLingui } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, ThemeProvider } from "expo-router";
+import type { NativeStackNavigationOptions } from "expo-router/native-stack";
 import { getFocusedRouteNameFromRoute } from "expo-router/react-navigation";
 import { useState } from "react";
-import { StatusBar, StyleSheet } from "react-native";
+import { Platform, StatusBar, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AssistantHosts } from "../components/assistant-hosts";
 import { Boot } from "../components/boot";
@@ -29,11 +30,20 @@ const TAB_TITLES: Record<string, MessageDescriptor> = {
   settings: msg`mobile.tabs.settings`,
 };
 
-function RootStack() {
+type RootStackProps = {
+  isDark: boolean;
+};
+
+function RootStack({ isDark }: RootStackProps) {
   const { _ } = useLingui();
+  // WHY: iOS takes the status bar's style from the screens, not from `StatusBar`, and its default follows the system
+  // scheme, so a dark scheme chosen in the app over a light system kept dark icons on dark screens. The tabs screen
+  // sets it for every tab. Android keeps `StatusBar`, which these options would override.
+  const screenOptions: NativeStackNavigationOptions =
+    Platform.OS === "ios" ? { ...stackScreenOptions, statusBarStyle: isDark ? "light" : "dark" } : stackScreenOptions;
 
   return (
-    <Stack screenOptions={stackScreenOptions}>
+    <Stack screenOptions={screenOptions}>
       <Stack.Screen
         name="(tabs)"
         options={({ route }) => ({
@@ -59,8 +69,9 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      {/* WHY: the color scheme override reaches the keyboard and alerts but not the status bar's icons, which stayed
-      white on light screens; they follow the resolved scheme only through this. */}
+      {/* WHY: on Android the color scheme override reaches the keyboard and alerts but not the status bar's icons,
+      which stayed white on light screens; they follow the resolved scheme only through this. iOS ignores it; see
+      `RootStack`. */}
       <StatusBar barStyle={theme.dark ? "light-content" : "dark-content"} />
       <I18nProvider i18n={i18n}>
         <QueryClientProvider client={queryClient}>
@@ -68,7 +79,7 @@ export default function RootLayout() {
             <ThemeProvider value={theme}>
               <Boot facade={facade}>
                 <AssistantHosts>
-                  <RootStack />
+                  <RootStack isDark={theme.dark} />
                 </AssistantHosts>
               </Boot>
             </ThemeProvider>
