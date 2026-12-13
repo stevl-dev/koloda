@@ -112,7 +112,7 @@ Out:
   Commit: Build and run the mobile app on iOS
   Depends on: 1
 
-- [ ] 3. Keep secrets in the iOS Keychain
+- [x] 3. Keep secrets in the iOS Keychain
   Goal: `modules/koloda-secrets` gains an iOS side: a Swift `KeychainVault` implementing `SecretVault` from the
   Swift bindings, over generic-password items under one service, readable after first unlock on this device only
   (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`), so background sync can read while locked and no item
@@ -123,8 +123,9 @@ Out:
   Drop the `Platform.OS === "android"` guards in `src/host/start-sync.ts` and `src/host/background-sync.ts`.
   Update the vault's doc comment in `src-rust/vault/src/lib.rs` if it no longer matches, and the README paragraph.
   Constraints: no secret crosses into JS (`docs/decisions/MOBILE-HOST.md`); JS still never loads the vault component.
-  Done when: `build-ios` succeeds; `bun run check:push` passes; with the human's approval, on the simulator the
-  phone joins a sync space and is still in it after a force-quit and relaunch.
+  Done when: `build-ios` succeeds; `bun run check:push` passes; with the human's approval, on the simulator an AI
+  profile's key survives a force-quit and relaunch (the vault holds AI keys too).
+  Joining a sync space and staying in it after a relaunch moved to item 9: it needs a server and a second device.
   Commit: Keep the phone's secrets in the iOS Keychain
   Depends on: 1, 2
 
@@ -194,6 +195,7 @@ Out:
   release build for cold start and frame rate.
   Record what passes and fails under §Findings, mark which checks are Android-only, and update
   `docs/decisions/MOBILE-HOST.md` (§Why) with what the verdict now rests on.
+  Include joining a sync space and staying in it after a force-quit and relaunch, which item 3 left to this item.
   Also record what sets off the CoreGraphics warning the simulator logged at item 2, while the human added a deck and
   ran a lesson: "passed an invalid numeric value (NaN, or not-a-number) to CoreGraphics API".
   The Learned-today bars are not the source (`getLearnedTodayProgress` never returns NaN).

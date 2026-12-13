@@ -1,9 +1,9 @@
 //! The host's secret vault, as a UniFFI component of its own inside `koloda-mobile`'s library.
 //!
 //! WHY a separate crate: UniFFI keeps one process-wide vtable per callback interface, and each language's bindings
-//! register theirs for every callback interface in a component. Kotlin implements the vault, so only the Kotlin
+//! register theirs for every callback interface in a component. Kotlin or Swift implements the vault, so only those
 //! bindings may load this component; the app's JS bindings are generated for `koloda_mobile` alone
-//! (`apps/mobile/native/project.json`). If JS registered a vtable here too, a JS reload would put it over Kotlin's.
+//! (`apps/mobile/native/project.json`). If JS registered a vtable here too, a JS reload would put it over the native one.
 
 use std::sync::{Arc, OnceLock};
 

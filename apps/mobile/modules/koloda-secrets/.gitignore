@@ -1,3 +1,5 @@
 # Gradle writes these when the app builds this module.
 /android/build
 /android/.cxx
+# `nx run @koloda/mobile-native:build-ios` moves the vault's Swift bindings here.
+/ios/generated

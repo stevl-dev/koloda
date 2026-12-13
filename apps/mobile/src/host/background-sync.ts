@@ -2,7 +2,6 @@ import { starterContent } from "@koloda/native-host";
 import { i18n } from "@lingui/core";
 import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
-import { Platform } from "react-native";
 import { registerSecretVault } from "../../modules/koloda-secrets";
 import { activateLanguage, deviceLanguage } from "../i18n";
 import { call, wireArgs } from "./facade";
@@ -21,7 +20,7 @@ TaskManager.defineTask(BACKGROUND_SYNC_TASK, async () => {
   try {
     // WHY: the starter content is named in the active language; a process started for this run has none yet.
     if (!i18n.locale) activateLanguage(deviceLanguage());
-    if (Platform.OS === "android") registerSecretVault();
+    registerSecretVault();
     const facade = openFacade();
     // WHY: a process the system started for this run has reported no policy and no network yet.
     await reportImageDownloads(facade, appPreferences());

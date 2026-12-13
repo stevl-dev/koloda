@@ -2,7 +2,6 @@ import type { SyncStatus } from "@koloda/app";
 import { starterContent } from "@koloda/native-host";
 import type { I18nContext } from "@lingui/react";
 import type { QueryClient } from "@tanstack/react-query";
-import { Platform } from "react-native";
 import { registerSecretVault } from "../../modules/koloda-secrets";
 import type { KolodaFacade } from "./facade";
 import { call, wireArgs } from "./facade";
@@ -14,7 +13,6 @@ import { applySyncEvent } from "./sync-events";
 export const SYNC_START_KEY = ["mobile-sync-start"] as const;
 
 // INVARIANT: the vault is registered before the engine starts; Rust refuses to start without one.
-// WHY: only Android has a vault yet; on iOS the start fails with the missing-store error until its follow-up.
 // INVARIANT: the image policy and the network reach the host before the engine starts, so its first cycle follows them.
 export async function startSync(
   facade: KolodaFacade,
@@ -22,7 +20,7 @@ export async function startSync(
   t: I18nContext["_"],
   preferences: PreferencesStorage,
 ) {
-  if (Platform.OS === "android") registerSecretVault();
+  registerSecretVault();
   await reportImageDownloads(facade, preferences);
   const json = await call(() => facade.syncStart(wireArgs(starterContent(t))));
   void applySyncEvents(facade, queryClient);

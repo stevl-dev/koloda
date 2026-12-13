@@ -21,7 +21,8 @@ Card audio and video play from the stored files beside the database, through `ex
 `koloda-mobile` also runs the sync host desktop runs (`koloda_host::sync`), with its own event queue;
 `src/host/start-sync.ts` starts it once the database is seeded.
 The engine reads secrets from a vault the host registers first: `modules/koloda-secrets`, a local Expo module in
-Kotlin over the Android Keystore, which calls Rust through the Kotlin bindings, so sync tokens never reach JS.
+Kotlin over the Android Keystore and in Swift over the iOS Keychain.
+It calls Rust through the Kotlin or Swift bindings, so sync tokens never reach JS.
 AI keys live in the same vault; JS reads them only to send a provider request (`docs/decisions/MOBILE-HOST.md`).
 The assistant runs on the shared engine from `@koloda/assistant-react/engine`, mounted above every screen
 (`src/components/assistant-hosts.tsx`); going to the background stops and saves its runs.
@@ -120,9 +121,10 @@ The Expo prebuild writes the Xcode project into `ios/`, which is generated and n
 - `nx run @koloda/mobile-native:build-ios` and `build-ios-release` — build `koloda-mobile` for an iPhone and the
   simulator, pack it into an xcframework, and generate the module's iOS sources.
   The iOS app targets run them first.
-  They delete the Swift bindings ubrn writes into `native/ios/swift`: Swift there makes CocoaPods build the pod as a
-  Clang module, which fails on the C++ JSI headers the pod also exports.
-  The xcframework keeps the bindings' C headers and module maps.
+  They move the vault's Swift bindings from `native/ios/swift` into `modules/koloda-secrets/ios/generated` and delete
+  the rest: Swift in the `MobileNative` pod makes CocoaPods build it as a Clang module, which fails on the C++ JSI
+  headers the pod also exports, and JS needs only the C++ bindings.
+  The xcframework keeps the bindings' C headers and module maps, which the vault's pod imports.
   They build for iOS 16.4, the oldest Expo's modules support (`ExpoModulesCore.podspec`); Rust's default, 10.0,
   lacks symbols the C dependencies use.
 - `nx run @koloda/mobile-native:bindings` — regenerates the TS bindings from a desktop build of `koloda-mobile`;

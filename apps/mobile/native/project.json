@@ -47,6 +47,8 @@
       "options": {
         "commands": [
           "bunx ubrn build ios --native-bindings --config ubrn.config.yaml",
+          "mkdir -p ../modules/koloda-secrets/ios/generated",
+          "mv ios/swift/koloda_mobile_vault.swift ../modules/koloda-secrets/ios/generated/",
           "rm -rf ios/swift"
         ],
         "parallel": false,
@@ -64,6 +66,8 @@
       "options": {
         "commands": [
           "bunx ubrn build ios --native-bindings --release --config ubrn.config.yaml",
+          "mkdir -p ../modules/koloda-secrets/ios/generated",
+          "mv ios/swift/koloda_mobile_vault.swift ../modules/koloda-secrets/ios/generated/",
           "rm -rf ios/swift"
         ],
         "parallel": false,
