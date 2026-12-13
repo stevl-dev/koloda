@@ -170,7 +170,7 @@ The vault's Keychain items are kept on this device only, so no backup or transfe
 Run on each platform after a change to the app.
 
 - [ ] The app boots to the Lessons tab.
-- [ ] The Lessons, Decks, Assistant, More, and Settings tabs each open, and Settings → Sync opens and returns to Settings.
+- [ ] The Lessons, Decks, Assistant, Settings, and More tabs each open, and Settings → Sync opens and returns to Settings.
   Each tab shows desktop's icon for its place (Lessons the Dashboard's), so the unselected tabs are not blank;
   the selected tab's icon and label take the text color, the rest the muted one, in light and dark.
   More lists Presets and Templates; each opens its list, and back returns to More.

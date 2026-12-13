@@ -242,7 +242,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Navigation",
         "depth": 2,
-        "markdown": "## Navigation\n\nThe tab bar lists Lessons, Decks, Assistant, More, and Settings.\nMore holds Presets and Templates.\nThe phone has no hotkeys, so they have no link.\n\n"
+        "markdown": "## Navigation\n\nThe tab bar lists Lessons, Decks, Assistant, Settings, and More.\nMore holds Presets and Templates.\nThe phone has no hotkeys, so they have no link.\n\n"
       },
       {
         "heading": "Lessons",

@@ -31,14 +31,14 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon drawable="tab_assistant" xcasset="tab_assistant" />
         <NativeTabs.Trigger.Label>{_(msg`mobile.tabs.assistant`)}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="more">
-        <NativeTabs.Trigger.Icon drawable="tab_more" xcasset="tab_more" />
-        <NativeTabs.Trigger.Label>{_(msg`mobile.tabs.more`)}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
         <NativeTabs.Trigger.Icon drawable="tab_settings" xcasset="tab_settings" />
         <NativeTabs.Trigger.Label>{_(msg`mobile.tabs.settings`)}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Badge hidden={indicator !== "attention"} />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="more">
+        <NativeTabs.Trigger.Icon drawable="tab_more" xcasset="tab_more" />
+        <NativeTabs.Trigger.Label>{_(msg`mobile.tabs.more`)}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );
