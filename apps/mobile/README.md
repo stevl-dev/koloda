@@ -133,8 +133,10 @@ The Expo prebuild writes the Xcode project into `ios/`, which is generated and n
   `build-android` runs it first instead of `ubrn`'s `--and-generate`, which would load every component.
 - `nx run @koloda/mobile:test-rust` — the façade's Rust tests; `bun run check:push` runs them.
 - `nx run @koloda/mobile:prebuild-android` and `prebuild-ios` — regenerate `android/` or `ios/` from the app config.
-  `plugins/with-tab-icons.js` copies the tab bar's drawables from `assets/tab-icons/` into it.
-- `bun run gen:tab-icons` — rewrites `assets/tab-icons/` from desktop's icons in `libs/ui/src/lib/icons/`.
+  `plugins/with-tab-icons.js` copies the tab bar's drawables from `assets/tab-icons/` into `android/`, and its
+  imagesets from `assets/tab-icons-ios/` into the iOS app's asset catalog.
+- `bun run gen:tab-icons` — rewrites `assets/tab-icons/` and `assets/tab-icons-ios/` from desktop's icons in
+  `libs/ui/src/lib/icons/`.
   Run it after editing one of those icons; `bun run check:workspace-deps` runs the test that fails until then.
 - `nx run @koloda/mobile:test` — Jest unit tests; `bun run test:app-unit` runs them.
 - `nx run @koloda/mobile:typecheck`

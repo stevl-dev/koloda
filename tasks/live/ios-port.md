@@ -141,7 +141,7 @@ Out:
   Commit: Ask before leaving a lesson on iOS
   Depends on: 2
 
-- [ ] 5. Show desktop's icons in the iOS tab bar
+- [x] 5. Show desktop's icons in the iOS tab bar
   Goal: `bun run gen:tab-icons` also writes each tab icon as an SVG imageset (template rendering, vector data
   preserved) under `assets/tab-icons-ios/`, from the same desktop icons.
   `plugins/with-tab-icons.js` copies them into the iOS project's asset catalog on prebuild, as it does the

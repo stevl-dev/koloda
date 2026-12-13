@@ -1,6 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildTabIcons, parseIcon, parseIconShell, renderVectorDrawable, tabIconPath } from "./generate-tab-icons.ts";
+import {
+  buildTabIcons,
+  parseIcon,
+  parseIconShell,
+  renderSvg,
+  renderVectorDrawable,
+  tabIconPath,
+} from "./generate-tab-icons.ts";
 
 const shellSource = `
 export function Icon({ strokeWidth = 1.5, children, ...props }: IconProps) {
@@ -37,6 +44,25 @@ describe("generate-tab-icons", () => {
     expect(paths[1]).not.toContain("fillColor");
   });
 
+  it("draws the same paths as an SVG for iOS, with the shell's stroke and the icon's caps and joins", () => {
+    const svg = renderSvg(
+      shell,
+      parseIcon(
+        "test-icon.tsx",
+        icon('<path d="M1 2L3 4" strokeLinecap="round" /><path d="M5 6Z" />', "strokeWidth={2}"),
+      ),
+    );
+
+    expect(svg).toContain('viewBox="0 0 24 24"');
+    expect(svg).toContain('stroke-width="2"');
+    const paths = svg.split("<path").slice(1);
+    expect(paths).toHaveLength(2);
+    expect(paths[0]).toContain('d="M1 2L3 4"');
+    expect(paths[0]).toContain('stroke-linecap="round"');
+    expect(paths[0]).not.toContain("stroke-linejoin");
+    expect(paths[1]).toBe(' d="M5 6Z" />\n</svg>\n');
+  });
+
   it("uses a stroke width the icon passes to the shell over the shell's default", () => {
     const xml = renderVectorDrawable(shell, parseIcon("test-icon.tsx", icon('<path d="M1 2" />', "strokeWidth={2}")));
 
@@ -51,11 +77,11 @@ describe("generate-tab-icons", () => {
     expect(() => parseIcon("test-icon.tsx", icon(body))).toThrow(message);
   });
 
-  it("matches the committed drawables, so a desktop icon edit regenerates them", () => {
-    for (const [name, xml] of Object.entries(buildTabIcons())) {
-      const path = tabIconPath(name);
+  it("matches the committed drawables and imagesets, so a desktop icon edit regenerates them", () => {
+    for (const [file, content] of Object.entries(buildTabIcons())) {
+      const path = tabIconPath(file);
       expect(existsSync(path), `${path} is missing; run \`bun run gen:tab-icons\``).toBe(true);
-      expect(readFileSync(path, "utf8"), `${path} is stale; run \`bun run gen:tab-icons\``).toBe(xml);
+      expect(readFileSync(path, "utf8"), `${path} is stale; run \`bun run gen:tab-icons\``).toBe(content);
     }
   });
 });
