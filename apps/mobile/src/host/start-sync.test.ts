@@ -1,9 +1,11 @@
+import type { SyncStatus } from "@koloda/app";
 import { queryKeys } from "@koloda/core-react";
 import type { I18nContext } from "@lingui/react";
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryObserver, skipToken } from "@tanstack/react-query";
+import { waitFor } from "@testing-library/react-native";
 import { fakeFacade } from "../test/fake-facade";
 import { memoryPreferences } from "../test/memory-preferences";
-import { startSync } from "./start-sync";
+import { startSync, SYNC_START_KEY, syncStartQuery } from "./start-sync";
 
 jest.mock("../../modules/koloda-secrets", () => ({ registerSecretVault: jest.fn() }));
 
@@ -45,5 +47,26 @@ describe("startSync", () => {
     await startSync(facade, new QueryClient(), t, memoryPreferences({ "koloda:image-policy": "whenShown" }));
 
     expect(calls).toEqual(['policy {"policy":"whenShown","mediaPolicy":"unmetered","isMetered":true}', "start"]);
+  });
+});
+
+describe("syncStartQuery", () => {
+  it("starts sync once, though every query is invalidated after the start", async () => {
+    const client = new QueryClient();
+    const start = jest.fn(() => Promise.resolve({} as SyncStatus));
+    const error = jest.spyOn(console, "error");
+    const boot = new QueryObserver(client, syncStartQuery(start, true));
+    // WHY: the Sync screen observes the start with skipToken, which a refetch would call.
+    const panel = new QueryObserver(client, { queryKey: SYNC_START_KEY, queryFn: skipToken });
+    const unsubscribe = [boot.subscribe(() => {}), panel.subscribe(() => {})];
+
+    await waitFor(() => expect(boot.getCurrentResult().isSuccess).toBe(true));
+    await client.invalidateQueries();
+
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(panel.getCurrentResult().error).toBeNull();
+    expect(error).not.toHaveBeenCalled();
+    unsubscribe.forEach((stop) => stop());
+    error.mockRestore();
   });
 });

@@ -12,6 +12,13 @@ import { applySyncEvent } from "./sync-events";
 
 export const SYNC_START_KEY = ["mobile-sync-start"] as const;
 
+// INVARIANT: the start runs once per launch. `static` keeps a blanket `invalidateQueries()` (after Add, Replace, or a
+// restore) from running it again, which `Infinity` does not: the skipToken observers would fail that fetch, and this
+// one would start a second engine loop.
+export function syncStartQuery(start: () => Promise<SyncStatus>, isEnabled: boolean) {
+  return { queryKey: SYNC_START_KEY, queryFn: start, enabled: isEnabled, staleTime: "static" as const, retry: false };
+}
+
 // INVARIANT: the vault is registered before the engine starts; Rust refuses to start without one.
 // INVARIANT: the image policy and the network reach the host before the engine starts, so its first cycle follows them.
 export async function startSync(
