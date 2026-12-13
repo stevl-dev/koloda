@@ -12,7 +12,7 @@
       "options": {
         "commands": [
           "cargo build -p koloda-mobile",
-          "bunx ubrn generate jsi bindings --library target/debug/libkoloda_mobile.so --ts-dir apps/mobile/native/src/generated --cpp-dir apps/mobile/native/cpp/generated",
+          "bunx ubrn generate jsi bindings --library target/debug/libkoloda_mobile.$([ $(uname) = Darwin ] && echo dylib || echo so) --ts-dir apps/mobile/native/src/generated --cpp-dir apps/mobile/native/cpp/generated",
           "rm -f apps/mobile/native/src/generated/koloda_mobile_vault.ts apps/mobile/native/src/generated/koloda_mobile_vault-ffi.ts",
           "cd apps/mobile/native && bunx ubrn generate jsi turbo-module --native-bindings --config ubrn.config.yaml koloda_mobile"
         ],
@@ -37,6 +37,32 @@
       "options": {
         "command": "bunx ubrn build android --native-bindings --release --config ubrn.config.yaml",
         "cwd": "apps/mobile/native"
+      }
+    },
+    "build-ios": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "bindings"
+      ],
+      "options": {
+        "command": "bunx ubrn build ios --native-bindings --config ubrn.config.yaml",
+        "cwd": "apps/mobile/native",
+        "env": {
+          "IPHONEOS_DEPLOYMENT_TARGET": "16.4"
+        }
+      }
+    },
+    "build-ios-release": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "bindings"
+      ],
+      "options": {
+        "command": "bunx ubrn build ios --native-bindings --release --config ubrn.config.yaml",
+        "cwd": "apps/mobile/native",
+        "env": {
+          "IPHONEOS_DEPLOYMENT_TARGET": "16.4"
+        }
       }
     }
   }

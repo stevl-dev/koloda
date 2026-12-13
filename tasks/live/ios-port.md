@@ -60,6 +60,10 @@ Out:
 - An iOS CI workflow.
 - iPad layouts and Intel simulators (`x86_64-apple-ios`).
 - The Android device checks `tasks/DEFERRED.md` already lists.
+- `koloda-server`'s `listen_tests::a_connection_that_sends_nothing_closes_at_the_header_deadline`, which fails every
+  time on macOS (`closed at the deadline: Elapsed(())`, `crates/koloda-server/tests/server/listen_tests.rs:51`)
+  and passes in CI on Linux.
+  The human treats it as known; the Archive commit adds it to `tasks/DEFERRED.md`.
 
 ## Open questions
 
@@ -70,7 +74,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Build `koloda-mobile` and its React Native module for iOS
+- [x] 1. Build `koloda-mobile` and its React Native module for iOS
   Goal: `nx run @koloda/mobile-native:build-ios` builds `koloda-mobile` for `aarch64-apple-ios` and
   `aarch64-apple-ios-sim`, packs them into an xcframework, and generates the module's iOS sources and the Swift
   bindings (`bunx ubrn build ios --native-bindings --config ubrn.config.yaml`, then

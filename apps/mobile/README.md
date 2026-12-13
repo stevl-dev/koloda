@@ -93,6 +93,10 @@ Sync takes http only to this phone (`docs/specs/SYNC.md` §Servers).
   It builds only the ABIs `ubrn.config.yaml` lists; the app could not load `koloda-mobile` on any other.
   Gradle signs it with the debug key, so it installs over a debug build and keeps the app's data:
   `adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk`.
+- `nx run @koloda/mobile-native:build-ios` and `build-ios-release` — build `koloda-mobile` for an iPhone and the
+  simulator, pack it into an xcframework, and generate the module's iOS sources with the Swift bindings.
+  They build for iOS 16.4, the oldest Expo's modules support (`ExpoModulesCore.podspec`); Rust's default, 10.0,
+  lacks symbols the C dependencies use.
 - `nx run @koloda/mobile-native:bindings` — regenerates the TS bindings from a desktop build of `koloda-mobile`;
   run it and commit `native/src` after changing the façade's API.
   It generates them for `koloda_mobile` alone and deletes the vault's, so JS never loads the vault component.

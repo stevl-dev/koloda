@@ -3,10 +3,11 @@ name = "koloda-mobile"
 version = "0.0.1"
 edition = "2021"
 
-# WHY: `cdylib` is what the Android build links; `lib` lets the tests call the façade directly.
+# WHY: Android links the `cdylib` and iOS the `staticlib` (uniffi-bindgen-react-native packs it into an xcframework);
+# `lib` lets the tests call the façade directly.
 [lib]
 name = "koloda_mobile"
-crate-type = ["lib", "cdylib"]
+crate-type = ["lib", "cdylib", "staticlib"]
 
 [lints]
 workspace = true
