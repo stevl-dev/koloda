@@ -33,7 +33,9 @@ JS takes the engine's events by calling `syncEvents` again and again, not throug
 `src-rust/src/sync.rs` (`EventQueue`) says why.
 FSRS optimization runs the optimizer host desktop runs (`koloda_host::optimizer`) on a thread of its own;
 JS reads a run's progress every 250 ms (`src/host/optimizer.ts`) for the same reason.
-Background sync is a WorkManager task (`src/host/background-sync.ts`) that runs a bounded `syncTick`.
+Background sync is a WorkManager task on Android and a BGTaskScheduler processing task on iOS
+(`src/host/background-sync.ts`) that runs a bounded `syncTick`.
+The `expo-background-task` config plugin declares the iOS task in `Info.plist`; iOS simulators never run it.
 The bundle's entry, `index.ts`, defines it before the router loads, since a background run mounts no screen.
 It runs on Android and iOS.
 

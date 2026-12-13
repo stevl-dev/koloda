@@ -25,6 +25,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-background-task",
       "./plugins/with-tab-icons",
       "./plugins/with-cleartext-traffic"
     ],

@@ -11,7 +11,8 @@ import { appPreferences } from "./preferences";
 
 const BACKGROUND_SYNC_TASK = "koloda-background-sync";
 
-// WHY: the shortest interval WorkManager allows; the system may run it later.
+// WHY: the shortest interval Android's WorkManager allows, and the earliest start of an iOS run; either system may
+// run it later.
 const MINIMUM_INTERVAL_MINUTES = 15;
 
 // INVARIANT: defined when the bundle loads, from its entry (`index.ts`). A background run loads the bundle in a

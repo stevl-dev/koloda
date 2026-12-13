@@ -63,6 +63,7 @@ It sits under Settings → Sync, as on desktop.
   While it is denied, sync cannot reach that server.
 - In the background, it syncs in short runs about every 15 minutes while the phone is online; the system may run
   them later.
+  On iOS the system picks the time, often when the phone is idle, and a run may come hours apart from the last.
   A run syncs nothing while the space downloads or the device waits for a choice; the download goes on once the app
   opens.
 - Settings → Sync has "Download images", which applies to this phone only:

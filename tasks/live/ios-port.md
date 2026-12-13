@@ -64,6 +64,10 @@ Out:
   time on macOS (`closed at the deadline: Elapsed(())`, `crates/koloda-server/tests/server/listen_tests.rs:51`)
   and passes in CI on Linux.
   The human treats it as known; the Archive commit adds it to `tasks/DEFERRED.md`.
+- `apps/mobile/src/cards/card-markdown.test.tsx` (`shows the alt text of a card image that fails to decode`), which
+  failed once inside `check:ts` at item 7 ("Unable to find an element with text: a broken cat", with an act warning
+  from `CardImage`) and passed on two reruns.
+  The Archive commit adds it to `tasks/DEFERRED.md` as a flake.
 
 ## Open questions
 
@@ -169,14 +173,15 @@ Out:
   Commit: Reach sync and AI servers on the local network from iOS
   Depends on: 2
 
-- [ ] 7. Run background sync on iOS
+- [x] 7. Run background sync on iOS
   Goal: the background sync task is registered with BGTaskScheduler on iOS.
   Read the installed `expo-background-task` and its config plugin, and add what it leaves out of `Info.plist`
   (the `processing` background mode, the permitted task identifier).
   Rewrite the comments in `src/host/background-sync.ts` that name WorkManager so they hold on both platforms.
   Constraints: one task definition for both platforms.
-  Done when: `bun run check:push` passes; with the human's approval, on the iPhone a background run is triggered
-  from Xcode's debugger (`_simulateLaunchForTaskWithIdentifier`) and syncs.
+  Done when: `bun run check:push` passes; the prebuilt `Info.plist` lists the `processing` mode and Expo's task
+  identifier.
+  A background run on the iPhone moved to item 9: simulators never run background tasks.
   Commit: Run background sync on iOS
   Depends on: 3
 
@@ -199,6 +204,8 @@ Out:
   Include joining a sync space and staying in it after a force-quit and relaunch, which item 3 left to this item.
   Include, on the release build, the local network prompt and an AI chat over http to a server on the local
   network, which item 6 left to this item.
+  Include a background run on the iPhone, triggered from Xcode's debugger
+  (`_simulateLaunchForTaskWithIdentifier` with `com.expo.modules.backgroundtask.processing`), which item 7 left here.
   Also record what sets off the CoreGraphics warning the simulator logged at item 2, while the human added a deck and
   ran a lesson: "passed an invalid numeric value (NaN, or not-a-number) to CoreGraphics API".
   The Learned-today bars are not the source (`getLearnedTodayProgress` never returns NaN).
