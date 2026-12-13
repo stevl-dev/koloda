@@ -129,7 +129,7 @@ Out:
   Commit: Keep the phone's secrets in the iOS Keychain
   Depends on: 1, 2
 
-- [ ] 4. Confirm leaving a lesson on iOS
+- [x] 4. Confirm leaving a lesson on iOS
   Goal: `src/lesson/use-leave-confirmation.ts` keeps `DialogManagerAndroid` on Android and shows an alert with the
   same two buttons on iOS through `Alert.alert`, "End" destructive and "Continue" as cancel.
   If the iOS alert shows an empty block for the missing title, give it the title the strings already hold, or say

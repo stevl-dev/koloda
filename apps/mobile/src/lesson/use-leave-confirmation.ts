@@ -7,7 +7,7 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { usePreventRemove } from "expo-router";
 import { useAtomValue, useSetAtom } from "jotai";
-import { TurboModuleRegistry } from "react-native";
+import { Alert, Platform, TurboModuleRegistry } from "react-native";
 import type { TurboModule } from "react-native";
 
 // React Native's Android dialog module, which `Alert.alert` wraps (`NativeDialogManagerAndroid` in react-native).
@@ -34,15 +34,24 @@ export function useLeaveConfirmation() {
   usePreventRemove(isGuarded, ({ repeat }) => {
     // WHY: the open request holds the card as it was, so nothing can be submitted or graded behind the dialog.
     requestTermination();
-    // WORKAROUND: the dialog has only its two buttons, and `Alert.alert` cannot show that: it sends a missing title
-    // or message as '', and Android draws an empty block for each. The module draws only what its config holds.
-    // It exists on Android only, like the app; an iOS port needs another dialog here.
+    const continueLabel = _(msg`mobile.lesson.leave.continue`);
+    const endLabel = _(msg`mobile.lesson.leave.end`);
+    if (Platform.OS === "ios") {
+      Alert.alert("", undefined, [
+        { text: continueLabel, style: "cancel", onPress: () => cancelTermination() },
+        { text: endLabel, style: "destructive", onPress: () => repeat() },
+      ]);
+      return;
+    }
+    // WORKAROUND: the dialog has only its two buttons, and `Alert.alert` cannot show that on Android: it sends a
+    // missing title or message as '', and Android draws an empty block for each. The module draws only what its
+    // config holds; it exists on Android only.
     const dialogs = TurboModuleRegistry.getEnforcing<DialogManagerAndroid>("DialogManagerAndroid");
     const { buttonClicked, buttonPositive } = dialogs.getConstants();
     dialogs.showAlert(
       {
-        buttonNegative: _(msg`mobile.lesson.leave.continue`),
-        buttonPositive: _(msg`mobile.lesson.leave.end`),
+        buttonNegative: continueLabel,
+        buttonPositive: endLabel,
         cancelable: true,
       },
       () => cancelTermination(),

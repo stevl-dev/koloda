@@ -7,7 +7,7 @@ import { router, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
-import { Text, TurboModuleRegistry } from "react-native";
+import { Alert, Platform, Text, TurboModuleRegistry } from "react-native";
 import LessonRoute from "../app/lesson";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
@@ -239,6 +239,8 @@ describe("Leaving a lesson", () => {
   };
 
   async function openLesson() {
+    // WHY: jest-expo runs as iOS; Android's dialog module is what these tests drive.
+    jest.replaceProperty(Platform, "OS", "android");
     const showAlert = jest.fn();
     const getEnforcing = TurboModuleRegistry.getEnforcing;
     jest
@@ -303,6 +305,35 @@ describe("Leaving a lesson", () => {
     await act(() => router.back());
     expect(showAlert).not.toHaveBeenCalled();
     expect(getPathname()).toBe("/");
+  });
+});
+
+describe("Leaving a lesson on iOS", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("asks with an alert, keeps the card on Continue studying, and leaves on End session", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => <Text>Lessons</Text>, lesson: LessonRoute },
+      { initialUrl: "/", wrapper: providers({ submitLessonResult: () => Promise.resolve() }) },
+    );
+    await act(() => router.push(`/lesson?type=total&deckId=${DECK}`));
+    await fireEvent.press(await screen.findByText("Start"));
+    expect(await screen.findByText("uno")).toBeTruthy();
+
+    await act(() => router.back());
+    expect(alert).toHaveBeenCalledTimes(1);
+    const [, , buttons] = alert.mock.lastCall!;
+    expect(buttons?.map(({ text, style }) => ({ text, style }))).toEqual([
+      { text: "Continue studying", style: "cancel" },
+      { text: "End session", style: "destructive" },
+    ]);
+    await act(() => buttons![0].onPress!());
+    expect(screen.getByText("uno")).toBeTruthy();
+
+    await act(() => router.back());
+    await act(() => alert.mock.lastCall![2]![1].onPress!());
+    expect(screen.getByText("Lessons")).toBeTruthy();
   });
 });
 
