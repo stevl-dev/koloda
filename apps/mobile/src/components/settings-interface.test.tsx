@@ -94,7 +94,7 @@ describe("SettingsInterface", () => {
       name: "interface",
       content: { dateFormat: "dd.MM.yyyy" },
     });
-    expect(screen.getByText("Preview: 27.11.2026")).toBeTruthy();
+    expect(screen.getByText("27.11.2026")).toBeTruthy();
     jest.useRealTimers();
   });
 

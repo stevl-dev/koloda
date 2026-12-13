@@ -1,0 +1,93 @@
+import { Children, Fragment } from "react";
+import type { ReactNode } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useAppColors } from "../colors";
+
+export type SettingsSectionProps = {
+  title?: string;
+  footer?: ReactNode;
+  children: ReactNode;
+};
+
+export function SettingsSection({ title, footer, children }: SettingsSectionProps) {
+  const colors = useAppColors();
+  const rows = Children.toArray(children);
+
+  return (
+    <View style={styles.section}>
+      {title && <Text style={[styles.title, { color: colors.muted }]}>{title}</Text>}
+      <View style={[styles.group, { backgroundColor: colors.surface }]}>
+        {rows.map((row, index) => (
+          <Fragment key={index}>
+            {index > 0 && <View style={[styles.separator, { backgroundColor: colors.border }]} />}
+            {row}
+          </Fragment>
+        ))}
+      </View>
+      {footer && <View style={styles.footer}>{footer}</View>}
+    </View>
+  );
+}
+
+export type SettingsControlProps = {
+  title?: string;
+  children: ReactNode;
+};
+
+// WHY: a native segmented control is a capsule whose corners no prop changes, so it sits on the screen, not inside a
+// section, where its round ends would clash with the section's smaller corners.
+export function SettingsControl({ title, children }: SettingsControlProps) {
+  const colors = useAppColors();
+
+  return (
+    <View style={styles.section}>
+      {title && <Text style={[styles.title, { color: colors.muted }]}>{title}</Text>}
+      {children}
+    </View>
+  );
+}
+
+export type SettingsRowProps = {
+  label?: string;
+  caption?: string;
+  detail?: string;
+  below?: ReactNode;
+  children: ReactNode;
+};
+
+export function SettingsRow({ label, caption, detail, below, children }: SettingsRowProps) {
+  const colors = useAppColors();
+
+  return (
+    <View style={styles.row}>
+      <View style={styles.line}>
+        {label && <Text style={[styles.label, { color: colors.text }]}>{label}</Text>}
+        {children}
+      </View>
+      {below && <View style={styles.below}>{below}</View>}
+      {caption && (
+        <View style={[styles.line, styles.captionLine]}>
+          <Text style={[styles.caption, { color: colors.muted }]}>{caption}</Text>
+          {detail && <Text style={[styles.caption, { color: colors.muted }]}>{detail}</Text>}
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: 6 },
+  title: { fontSize: 13, paddingHorizontal: 16 },
+  group: { borderRadius: 12, overflow: "hidden" },
+  // WHY: the separator starts at the row's text, as in iOS grouped lists.
+  separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
+  footer: { paddingHorizontal: 16 },
+  row: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, paddingVertical: 6 },
+  line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  label: { fontSize: 17, flexShrink: 1 },
+  below: { paddingTop: 4, paddingBottom: 8 },
+  // WHY: the menu beside the label is taller than the text, which leaves room above the label; the caption line adds
+  // the same room below, so a two-line row is not cramped at its bottom edge.
+  captionLine: { paddingTop: 2, paddingBottom: 8 },
+  caption: { fontSize: 15 },
+});

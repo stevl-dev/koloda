@@ -12,7 +12,8 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { useAppColors } from "../colors";
-import { ChoiceGroup } from "./choice-group";
+import { MenuPicker } from "./menu-picker";
+import { SettingsRow } from "./settings-section";
 
 export type TimestampFormatChoicesProps = {
   kind: TimestampKind;
@@ -35,41 +36,39 @@ export function TimestampFormatChoices({ kind, write }: TimestampFormatChoicesPr
     ...presets.map((preset) => ({ value: preset.value, label: preset.label ? _(preset.label) : preset.value })),
     ...(isDate ? [{ value: CUSTOM_OPTION, label: _(msg`mobile.settings.interface.date-format.custom`) }] : []),
   ];
+  const label = isDate ? _(msg`mobile.settings.interface.date-format`) : _(msg`mobile.settings.interface.time-format`);
 
   return (
-    <View style={styles.section}>
-      <ChoiceGroup
-        label={isDate ? _(msg`mobile.settings.interface.date-format`) : _(msg`mobile.settings.interface.time-format`)}
-        choices={choices}
-        value={selection}
-        onChange={select}
-      />
-      {selection === CUSTOM_OPTION && (
-        <TextInput
-          accessibilityLabel={_(msg`mobile.settings.interface.date-format.custom`)}
-          value={pattern}
-          onChangeText={setPattern}
-          onBlur={commit}
-          onSubmitEditing={commit}
-          placeholder={presets[0]!.value}
-          placeholderTextColor={colors.muted}
-          autoCapitalize="none"
-          autoCorrect={false}
-          style={[
-            styles.input,
-            { borderColor: error ? colors.danger : colors.border, color: colors.text, backgroundColor: colors.surface },
-          ]}
-        />
-      )}
-      {error && <Text style={{ color: colors.danger }}>{formatAppError(new AppError(error), _).message}</Text>}
-      <Text style={{ color: colors.muted }}>
-        {_(msg`mobile.settings.interface.timestamp-format.preview ${previewValue}`)}
-      </Text>
-    </View>
+    <SettingsRow
+      label={label}
+      caption={isDate ? _(msg`mobile.settings.interface.timestamp-format.preview`) : undefined}
+      detail={previewValue}
+      below={
+        selection === CUSTOM_OPTION && (
+          <View style={styles.custom}>
+            <TextInput
+              accessibilityLabel={_(msg`mobile.settings.interface.date-format.custom`)}
+              value={pattern}
+              onChangeText={setPattern}
+              onBlur={commit}
+              onSubmitEditing={commit}
+              placeholder={presets[0]!.value}
+              placeholderTextColor={colors.muted}
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={[styles.input, { color: error ? colors.danger : colors.text, backgroundColor: colors.background }]}
+            />
+            {error && <Text style={{ color: colors.danger }}>{formatAppError(new AppError(error), _).message}</Text>}
+          </View>
+        )
+      }
+    >
+      <MenuPicker label={label} choices={choices} value={selection} onChange={select} />
+    </SettingsRow>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 8 },
-  input: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12 },
+  custom: { gap: 6 },
+  input: { minHeight: 40, borderRadius: 8, paddingHorizontal: 12, fontSize: 17 },
 });
