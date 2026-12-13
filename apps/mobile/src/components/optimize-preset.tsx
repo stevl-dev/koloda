@@ -8,9 +8,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppColors } from "../colors";
-import { ActionButton } from "./action-button";
-import { LabeledSwitch } from "./labeled-switch";
+import { SettingsLinkRow, SettingsSection, SettingsSwitchRow } from "./settings-section";
 
 type ImprovedOptimization = Extract<AlgorithmOptimization, { status: "improved" }>;
 
@@ -37,6 +37,7 @@ function OptimizePresetRun({ algorithmId, onDone, optimizer }: OptimizePresetRun
   const { _ } = useLingui();
   const colors = useAppColors();
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const { mutate, isPending } = useWriteMutation(optimizer.applyOptimizationMutation(), ["algorithms", "cards"]);
   const [state, setState] = useState<OptimizationState>({ phase: "running", progress: null });
   // INVARIANT: on each time the screen opens; the choice is not remembered (ALGORITHMS.md §Optimization).
@@ -93,57 +94,63 @@ function OptimizePresetRun({ algorithmId, onDone, optimizer }: OptimizePresetRun
   };
 
   return (
-    <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
-        {state.phase === "running" && <OptimizationRunning progress={state.progress} />}
-        {state.phase === "done" && <OptimizationResult result={state.result} />}
-        {state.phase === "done" && state.result.status === "improved" && (
-          <LabeledSwitch
-            text={_(msg`mobile.presets.reschedule`)}
-            accessibilityLabel={_(msg`mobile.presets.reschedule`)}
+    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 16 + insets.bottom }]}>
+      {state.phase === "running" && <OptimizationRunning progress={state.progress} />}
+      {state.phase === "done" && <OptimizationResult result={state.result} />}
+      {state.phase === "done" && state.result.status === "improved" && (
+        <SettingsSection>
+          <SettingsSwitchRow
+            label={_(msg`mobile.presets.reschedule`)}
             value={isRescheduling}
             onChange={setIsRescheduling}
           />
-        )}
-        {state.phase === "failed" && (
-          <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-            {formatAppError(state.error, _, ERROR_MESSAGES["algorithms.optimizer.failed"]).message}
-          </Text>
-        )}
-      </ScrollView>
-      <View style={styles.actions}>
+        </SettingsSection>
+      )}
+      {state.phase === "failed" && (
+        <Text accessibilityRole="alert" style={[styles.text, { color: colors.danger }]}>
+          {formatAppError(state.error, _, ERROR_MESSAGES["algorithms.optimizer.failed"]).message}
+        </Text>
+      )}
+      <SettingsSection>
         {state.phase === "running" && (
-          <ActionButton
+          <SettingsLinkRow
             label={_(msg`mobile.presets.optimize.cancel`)}
+            isAction
             onPress={() => {
               stop();
               onDone();
             }}
           />
         )}
-        {state.phase === "failed" && (
-          <>
-            <ActionButton label={_(msg`mobile.presets.optimize.close`)} onPress={onDone} />
-            <ActionButton label={_(msg`mobile.presets.optimize.retry`)} onPress={start} />
-          </>
-        )}
-        {state.phase === "done" && state.result.status === "improved" && (
-          <>
-            <ActionButton label={_(msg`mobile.presets.optimize.discard`)} isDisabled={isPending} onPress={onDone} />
-            <ActionButton
+        {state.phase === "failed" && [
+          <SettingsLinkRow key="retry" label={_(msg`mobile.presets.optimize.retry`)} isAction onPress={start} />,
+          <SettingsLinkRow key="close" label={_(msg`mobile.presets.optimize.close`)} isAction onPress={onDone} />,
+        ]}
+        {state.phase === "done" &&
+          state.result.status === "improved" && [
+            <SettingsLinkRow
+              key="apply"
               label={_(msg`mobile.presets.optimize.apply`)}
+              isAction
               isDisabled={isPending}
               onPress={() => {
                 if (state.result.status === "improved") apply(state.result);
               }}
-            />
-          </>
-        )}
+            />,
+            <SettingsLinkRow
+              key="discard"
+              label={_(msg`mobile.presets.optimize.discard`)}
+              isAction
+              isDestructive
+              isDisabled={isPending}
+              onPress={onDone}
+            />,
+          ]}
         {state.phase === "done" && state.result.status !== "improved" && (
-          <ActionButton label={_(msg`mobile.presets.optimize.close`)} onPress={onDone} />
+          <SettingsLinkRow label={_(msg`mobile.presets.optimize.close`)} isAction onPress={onDone} />
         )}
-      </View>
-    </View>
+      </SettingsSection>
+    </ScrollView>
   );
 }
 
@@ -155,21 +162,23 @@ function OptimizationRunning({ progress }: OptimizationRunningProps) {
   const percentage = progress && progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0;
 
   return (
-    <View style={styles.section}>
-      <Text style={{ color: colors.text }}>{_(msg`mobile.presets.optimize.running`)}</Text>
-      <View style={styles.progress}>
-        <View
-          style={[styles.track, { backgroundColor: colors.border }]}
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel={_(msg`mobile.presets.optimize.running`)}
-          accessibilityValue={{ min: 0, max: 100, now: percentage }}
-        >
-          <View style={[styles.fill, { width: `${percentage}%`, backgroundColor: colors.link }]} />
+    <SettingsSection>
+      <View style={styles.block}>
+        <Text style={[styles.text, { color: colors.text }]}>{_(msg`mobile.presets.optimize.running`)}</Text>
+        <View style={styles.progress}>
+          <View
+            style={[styles.track, { backgroundColor: colors.border }]}
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={_(msg`mobile.presets.optimize.running`)}
+            accessibilityValue={{ min: 0, max: 100, now: percentage }}
+          >
+            <View style={[styles.fill, { width: `${percentage}%`, backgroundColor: colors.link }]} />
+          </View>
+          <Text style={[styles.percentage, { color: colors.muted }]}>{`${percentage}%`}</Text>
         </View>
-        <Text style={[styles.percentage, { color: colors.muted }]}>{`${percentage}%`}</Text>
       </View>
-    </View>
+    </SettingsSection>
   );
 }
 
@@ -184,22 +193,35 @@ function OptimizationResult({ result }: OptimizationResultProps) {
     case "cancelled":
       return null;
     case "notEnoughData":
-      return <Text style={{ color: colors.text }}>{_(msg`mobile.presets.optimize.not-enough-data`)}</Text>;
+      return (
+        <SettingsSection>
+          <View style={styles.block}>
+            <Text style={[styles.text, { color: colors.text }]}>{_(msg`mobile.presets.optimize.not-enough-data`)}</Text>
+          </View>
+        </SettingsSection>
+      );
     case "noImprovement":
     case "improved": {
       const { reviewCount } = result;
       return (
-        <View style={styles.section}>
-          <Text style={{ color: colors.text }}>
-            {result.status === "improved"
-              ? _(msg`mobile.presets.optimize.improved`)
-              : _(msg`mobile.presets.optimize.no-improvement`)}
-          </Text>
-          <Text style={{ color: colors.muted }}>
-            {_(msg`${plural(reviewCount, { other: "mobile.presets.optimize.review-count" })}`)}
-          </Text>
+        <>
+          <SettingsSection
+            footer={
+              <Text style={[styles.footer, { color: colors.muted }]}>
+                {_(msg`${plural(reviewCount, { other: "mobile.presets.optimize.review-count" })}`)}
+              </Text>
+            }
+          >
+            <View style={styles.block}>
+              <Text style={[styles.text, { color: colors.text }]}>
+                {result.status === "improved"
+                  ? _(msg`mobile.presets.optimize.improved`)
+                  : _(msg`mobile.presets.optimize.no-improvement`)}
+              </Text>
+            </View>
+          </SettingsSection>
           <FitScores current={result.current} optimized={result.optimized} />
-        </View>
+        </>
       );
     }
   }
@@ -218,12 +240,13 @@ function FitScores({ current, optimized }: FitScoresProps) {
   const muted = { color: colors.muted };
 
   return (
-    <View style={styles.scores}>
-      <Text style={muted}>{_(msg`mobile.presets.optimize.scores.caption`)}</Text>
-      <View style={styles.scoreRow}>
+    <SettingsSection title={_(msg`mobile.presets.optimize.scores.caption`)}>
+      <View style={[styles.scoreRow, styles.scoreHead]}>
         <Text style={styles.scoreLabel} />
-        <Text style={[styles.score, muted]}>{_(msg`mobile.presets.optimize.scores.log-loss`)}</Text>
-        <Text style={[styles.score, muted]}>{_(msg`mobile.presets.optimize.scores.rmse`)}</Text>
+        <Text style={[styles.score, styles.scoreHeading, muted]}>
+          {_(msg`mobile.presets.optimize.scores.log-loss`)}
+        </Text>
+        <Text style={[styles.score, styles.scoreHeading, muted]}>{_(msg`mobile.presets.optimize.scores.rmse`)}</Text>
       </View>
       {rows.map(({ label, scores }) => (
         <View key={label} style={styles.scoreRow} accessible>
@@ -232,21 +255,22 @@ function FitScores({ current, optimized }: FitScoresProps) {
           <Text style={[styles.score, { color: colors.text }]}>{formatNumber(scores.rmse, 4)}</Text>
         </View>
       ))}
-    </View>
+    </SettingsSection>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { padding: 16, gap: 16 },
-  section: { gap: 12 },
+  content: { padding: 16, gap: 24 },
+  block: { paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
+  text: { fontSize: 17 },
+  footer: { fontSize: 13 },
   progress: { flexDirection: "row", alignItems: "center", gap: 8 },
   track: { flex: 1, height: 4, borderRadius: 2, overflow: "hidden" },
   fill: { height: "100%" },
   percentage: { minWidth: 40, textAlign: "right", fontVariant: ["tabular-nums"] },
-  scores: { gap: 6 },
-  scoreRow: { flexDirection: "row", gap: 8 },
-  scoreLabel: { flex: 1 },
-  score: { flex: 1, textAlign: "right", fontVariant: ["tabular-nums"] },
-  actions: { flexDirection: "row", gap: 12, padding: 16 },
+  scoreRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 16 },
+  scoreHead: { minHeight: 32 },
+  scoreLabel: { flex: 1, fontSize: 17 },
+  scoreHeading: { fontSize: 13 },
+  score: { flex: 1, textAlign: "right", fontSize: 17, fontVariant: ["tabular-nums"] },
 });

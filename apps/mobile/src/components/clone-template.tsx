@@ -16,7 +16,7 @@ export function CloneTemplate({ sourceId, onCloned }: CloneTemplateProps) {
 
   return (
     <TitleForm
-      submitLabel={_(msg`mobile.templates.clone`)}
+      submitLabel={_(msg`mobile.title-form.clone`)}
       toData={(title) => ({ title, sourceId })}
       schema={cloneTemplateSchema}
       mutation={cloneTemplateMutation()}

@@ -5,11 +5,11 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
-import { ActionButton } from "./action-button";
-import { ChoiceGroup } from "./choice-group";
+import { MenuPicker } from "./menu-picker";
+import { SettingsLinkRow, SettingsRow, SettingsSection } from "./settings-section";
 
 export type DeletePresetProps = {
   algorithm: Algorithm;
@@ -58,31 +58,38 @@ export function DeletePreset({ algorithm, onDeleted }: DeletePresetProps) {
     );
 
   return (
-    <View style={styles.delete}>
+    <SettingsSection
+      footer={
+        deletion.error ? (
+          <Text accessibilityRole="alert" style={[styles.footer, { color: colors.danger }]}>
+            {formatAppError(deletion.error, _).message}
+          </Text>
+        ) : (
+          isKnown && reason && <Text style={[styles.footer, { color: colors.muted }]}>{reason}</Text>
+        )
+      }
+    >
       {isKnown && reason === null && deckCount > 0 && (
-        <ChoiceGroup
-          label={_(msg`mobile.presets.delete.successor ${deckCount}`)}
-          choices={others.map((other) => ({ value: other.id, label: other.title }))}
-          value={successorId ?? ""}
-          onChange={setChosenId}
-        />
+        <SettingsRow label={_(msg`mobile.presets.delete.move-to`)}>
+          <MenuPicker
+            label={_(msg`mobile.presets.delete.successor ${deckCount}`)}
+            choices={others.map((other) => ({ value: other.id, label: other.title }))}
+            value={successorId ?? ""}
+            onChange={setChosenId}
+          />
+        </SettingsRow>
       )}
-      <ActionButton
+      <SettingsLinkRow
         label={_(msg`mobile.presets.delete`)}
-        isDanger
+        isAction
+        isDestructive
         isDisabled={!isKnown || reason !== null || deletion.isPending}
         onPress={confirm}
       />
-      {isKnown && reason && <Text style={{ color: colors.muted }}>{reason}</Text>}
-      {deletion.error && (
-        <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-          {formatAppError(deletion.error, _).message}
-        </Text>
-      )}
-    </View>
+    </SettingsSection>
   );
 }
 
 const styles = StyleSheet.create({
-  delete: { gap: 8 },
+  footer: { fontSize: 13 },
 });

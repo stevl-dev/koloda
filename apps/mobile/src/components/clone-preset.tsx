@@ -16,7 +16,7 @@ export function ClonePreset({ sourceId, onCloned }: ClonePresetProps) {
 
   return (
     <TitleForm
-      submitLabel={_(msg`mobile.presets.clone`)}
+      submitLabel={_(msg`mobile.title-form.clone`)}
       toData={(title) => ({ title, sourceId })}
       schema={cloneAlgorithmSchema}
       mutation={cloneAlgorithmMutation()}

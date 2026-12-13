@@ -15,7 +15,7 @@ export function AddTemplate({ onAdded }: AddTemplateProps) {
 
   return (
     <TitleForm
-      submitLabel={_(msg`mobile.templates.add`)}
+      submitLabel={_(msg`mobile.title-form.add`)}
       // WHY: the default fields are built per add, in the interface language and with ids of their own
       // (TEMPLATES.md §Adding Templates).
       toData={(title) => {

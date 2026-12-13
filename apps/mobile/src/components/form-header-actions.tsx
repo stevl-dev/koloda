@@ -1,8 +1,9 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
-import { Stack, usePreventRemove } from "expo-router";
+import { usePreventRemove } from "expo-router";
 import { ActionSheetIOS, Alert, Platform } from "react-native";
-import { useAppColors, useIsDark } from "../colors";
+import { useIsDark } from "../colors";
+import { HeaderButton } from "./header-button";
 
 export type FormHeaderActionsProps = {
   saveLabel: string;
@@ -17,7 +18,6 @@ export type FormHeaderActionsProps = {
 // INVARIANT: render from a screen inside a stack; the toolbar and the guard need the navigator.
 export function FormHeaderActions({ saveLabel, isDirty, isSubmitting, onSave }: FormHeaderActionsProps) {
   const { _ } = useLingui();
-  const colors = useAppColors();
   const isDark = useIsDark();
 
   usePreventRemove(isDirty, ({ repeat }) => {
@@ -46,11 +46,5 @@ export function FormHeaderActions({ saveLabel, isDirty, isSubmitting, onSave }: 
     ]);
   });
 
-  return (
-    <Stack.Toolbar placement="right">
-      <Stack.Toolbar.Button tintColor={colors.link} disabled={!isDirty || isSubmitting} onPress={onSave}>
-        {saveLabel}
-      </Stack.Toolbar.Button>
-    </Stack.Toolbar>
-  );
+  return <HeaderButton label={saveLabel} isDisabled={!isDirty || isSubmitting} onPress={onSave} />;
 }

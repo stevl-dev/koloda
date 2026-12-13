@@ -795,12 +795,7 @@ msgstr "{label} {count}"
 msgid "mobile.more.title"
 msgstr "More"
 
-#: src/components/add-preset.tsx
-msgid "mobile.presets.add"
-msgstr "Add preset"
-
 #: src/app/preset/[id]/clone.tsx
-#: src/components/clone-preset.tsx
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.clone"
 msgstr "Clone preset"
@@ -838,6 +833,10 @@ msgid "mobile.presets.delete.message-decks {deckCount}"
 msgstr "{deckCount, plural, one {The preset is deleted on every device, and its # deck moves to the preset you chose. This cannot be undone.} other {The preset is deleted on every device, and its # decks move to the preset you chose. This cannot be undone.}}"
 
 #: src/components/delete-preset.tsx
+msgid "mobile.presets.delete.move-to"
+msgstr "Move decks to"
+
+#: src/components/delete-preset.tsx
 msgid "mobile.presets.delete.successor {deckCount}"
 msgstr "{deckCount, plural, one {# deck uses this preset. It moves to:} other {# decks use this preset. They move to:}}"
 
@@ -846,15 +845,10 @@ msgid "mobile.presets.delete.title"
 msgstr "Delete this preset?"
 
 #: src/components/preset-editor.tsx
-msgid "mobile.presets.discard"
-msgstr "Discard"
-
-#: src/components/preset-editor.tsx
 #: src/components/presets-list.tsx
 msgid "mobile.presets.error"
 msgstr "The presets could not load."
 
-#: src/components/preset-editor.tsx
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.fuzz"
 msgstr "Apply fuzz factor"
@@ -879,6 +873,7 @@ msgstr "Learning step {stepNumber} unit"
 msgid "mobile.presets.learning-steps"
 msgstr "Learning steps"
 
+#: src/components/preset-editor.tsx
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.maximum-interval"
 msgstr "Maximum interval, days"
@@ -989,12 +984,11 @@ msgid "mobile.presets.relearning-steps"
 msgstr "Relearning steps"
 
 #: src/components/optimize-preset.tsx
-#: src/components/optimize-preset.tsx
-#: src/components/preset-editor.tsx
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.reschedule"
 msgstr "Reschedule due dates"
 
+#: src/components/preset-editor.tsx
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.retention"
 msgstr "Retention, %"
@@ -1002,6 +996,10 @@ msgstr "Retention, %"
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.save"
 msgstr "Save"
+
+#: src/components/preset-editor.tsx
+msgid "mobile.presets.step {stepNumber}"
+msgstr "Step {stepNumber}"
 
 #: src/app/(tabs)/more/_layout.tsx
 #: src/components/more-list.tsx
@@ -1697,16 +1695,11 @@ msgstr "More"
 msgid "mobile.tabs.settings"
 msgstr "Settings"
 
-#: src/components/add-template.tsx
-msgid "mobile.templates.add"
-msgstr "Add template"
-
 #: src/components/template-editor.tsx
 msgid "mobile.templates.add-field"
 msgstr "Add a field"
 
 #: src/app/template/[id]/clone.tsx
-#: src/components/clone-template.tsx
 #: src/components/template-editor.tsx
 msgid "mobile.templates.clone"
 msgstr "Clone template"
@@ -1840,6 +1833,16 @@ msgstr "Untitled field"
 #: src/components/template-editor.tsx
 msgid "mobile.templates.updated-at"
 msgstr "Updated"
+
+#: src/components/add-preset.tsx
+#: src/components/add-template.tsx
+msgid "mobile.title-form.add"
+msgstr "Add"
+
+#: src/components/clone-preset.tsx
+#: src/components/clone-template.tsx
+msgid "mobile.title-form.clone"
+msgstr "Clone"
 
 #: src/components/title-form.tsx
 #: src/components/title-form.tsx

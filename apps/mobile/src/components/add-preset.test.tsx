@@ -11,7 +11,7 @@ describe("AddPreset", () => {
     await renderWithQueries(<AddPreset onAdded={onAdded} />, { addAlgorithm });
 
     await fireEvent.changeText(screen.getByLabelText("Title"), "Cramming");
-    await fireEvent.press(screen.getByRole("button", { name: "Add preset" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add" }));
 
     await waitFor(() => expect(onAdded).toHaveBeenCalledWith(expect.objectContaining({ id: added.id })));
     expect(JSON.parse(addAlgorithm.mock.calls[0][0])).toEqual({ title: "Cramming", content: DEFAULT_FSRS_ALGORITHM });

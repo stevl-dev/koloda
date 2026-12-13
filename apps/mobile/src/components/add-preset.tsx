@@ -15,7 +15,7 @@ export function AddPreset({ onAdded }: AddPresetProps) {
 
   return (
     <TitleForm
-      submitLabel={_(msg`mobile.presets.add`)}
+      submitLabel={_(msg`mobile.title-form.add`)}
       // INVARIANT: a new preset starts from the built-in FSRS defaults (ALGORITHMS.md §Adding Algorithms).
       toData={(title) => ({ title, content: DEFAULT_FSRS_ALGORITHM })}
       schema={insertAlgorithmSchema}

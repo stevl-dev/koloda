@@ -795,12 +795,7 @@ msgstr "{label} {count}"
 msgid "mobile.more.title"
 msgstr "Ещё"
 
-#: src/components/add-preset.tsx
-msgid "mobile.presets.add"
-msgstr "Добавить алгоритм"
-
 #: src/app/preset/[id]/clone.tsx
-#: src/components/clone-preset.tsx
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.clone"
 msgstr "Клонировать алгоритм"
@@ -838,6 +833,10 @@ msgid "mobile.presets.delete.message-decks {deckCount}"
 msgstr "{deckCount, plural, one {Алгоритм удаляется на всех устройствах, а его # колода переходит на выбранный алгоритм. Это нельзя отменить.} few {Алгоритм удаляется на всех устройствах, а его # колоды переходят на выбранный алгоритм. Это нельзя отменить.} many {Алгоритм удаляется на всех устройствах, а его # колод переходят на выбранный алгоритм. Это нельзя отменить.} other {Алгоритм удаляется на всех устройствах, а его # колоды переходят на выбранный алгоритм. Это нельзя отменить.}}"
 
 #: src/components/delete-preset.tsx
+msgid "mobile.presets.delete.move-to"
+msgstr "Перенести колоды в"
+
+#: src/components/delete-preset.tsx
 msgid "mobile.presets.delete.successor {deckCount}"
 msgstr "{deckCount, plural, one {Этот алгоритм использует # колода. Она перейдёт на:} few {Этот алгоритм используют # колоды. Они перейдут на:} many {Этот алгоритм используют # колод. Они перейдут на:} other {Этот алгоритм используют # колоды. Они перейдут на:}}"
 
@@ -846,15 +845,10 @@ msgid "mobile.presets.delete.title"
 msgstr "Удалить этот алгоритм?"
 
 #: src/components/preset-editor.tsx
-msgid "mobile.presets.discard"
-msgstr "Сбросить"
-
-#: src/components/preset-editor.tsx
 #: src/components/presets-list.tsx
 msgid "mobile.presets.error"
 msgstr "Не удалось загрузить алгоритмы."
 
-#: src/components/preset-editor.tsx
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.fuzz"
 msgstr "Добавить случайный разброс"
@@ -879,6 +873,7 @@ msgstr "Единица интервала заучивания {stepNumber}"
 msgid "mobile.presets.learning-steps"
 msgstr "Интервалы заучивания"
 
+#: src/components/preset-editor.tsx
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.maximum-interval"
 msgstr "Максимальный интервал, дни"
@@ -989,12 +984,11 @@ msgid "mobile.presets.relearning-steps"
 msgstr "Интервалы переучивания"
 
 #: src/components/optimize-preset.tsx
-#: src/components/optimize-preset.tsx
-#: src/components/preset-editor.tsx
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.reschedule"
 msgstr "Перепланировать даты повторения"
 
+#: src/components/preset-editor.tsx
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.retention"
 msgstr "Удержание, %"
@@ -1002,6 +996,10 @@ msgstr "Удержание, %"
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.save"
 msgstr "Сохранить"
+
+#: src/components/preset-editor.tsx
+msgid "mobile.presets.step {stepNumber}"
+msgstr "Шаг {stepNumber}"
 
 #: src/app/(tabs)/more/_layout.tsx
 #: src/components/more-list.tsx
@@ -1697,16 +1695,11 @@ msgstr "Ещё"
 msgid "mobile.tabs.settings"
 msgstr "Настройки"
 
-#: src/components/add-template.tsx
-msgid "mobile.templates.add"
-msgstr "Добавить шаблон"
-
 #: src/components/template-editor.tsx
 msgid "mobile.templates.add-field"
 msgstr "Добавить поле"
 
 #: src/app/template/[id]/clone.tsx
-#: src/components/clone-template.tsx
 #: src/components/template-editor.tsx
 msgid "mobile.templates.clone"
 msgstr "Клонировать шаблон"
@@ -1840,6 +1833,16 @@ msgstr "Поле без названия"
 #: src/components/template-editor.tsx
 msgid "mobile.templates.updated-at"
 msgstr "Изменён"
+
+#: src/components/add-preset.tsx
+#: src/components/add-template.tsx
+msgid "mobile.title-form.add"
+msgstr "Добавить"
+
+#: src/components/clone-preset.tsx
+#: src/components/clone-template.tsx
+msgid "mobile.title-form.clone"
+msgstr "Клонировать"
 
 #: src/components/title-form.tsx
 #: src/components/title-form.tsx

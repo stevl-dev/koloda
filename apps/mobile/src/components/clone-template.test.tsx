@@ -10,7 +10,7 @@ describe("CloneTemplate", () => {
     await renderWithQueries(<CloneTemplate sourceId={TEMPLATE_ID} onCloned={onCloned} />, { cloneTemplate });
 
     await fireEvent.changeText(screen.getByLabelText("Title"), "Copy");
-    await fireEvent.press(screen.getByRole("button", { name: "Clone template" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Clone" }));
 
     await waitFor(() => expect(onCloned).toHaveBeenCalledWith(expect.objectContaining({ id: clone.id })));
     expect(JSON.parse(cloneTemplate.mock.calls[0][0])).toEqual({ title: "Copy", sourceId: TEMPLATE_ID });

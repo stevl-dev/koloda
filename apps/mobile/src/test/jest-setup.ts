@@ -19,6 +19,12 @@ jest.mock(
 jest.mock("../components/segmented-choice.ios", () => jest.requireActual("../components/segmented-choice.tsx"));
 
 jest.mock("../components/form-header-actions", () => jest.requireActual("./form-header-actions"));
+jest.mock("../components/header-button", () => jest.requireActual("./header-button"));
+// WHY: the library's own stand-in, which reads zero insets where a test renders no safe-area provider.
+jest.mock(
+  "react-native-safe-area-context",
+  () => jest.requireActual("react-native-safe-area-context/jest/mock").default,
+);
 
 jest.mock("expo-video", () => {
   const { View } = jest.requireActual<typeof ReactNative>("react-native");

@@ -22,7 +22,7 @@ describe("AddTemplate", () => {
     await act(() => activateLanguage("ru"));
 
     await fireEvent.changeText(screen.getByLabelText("Название"), "Words");
-    await fireEvent.press(screen.getByRole("button", { name: "Добавить шаблон" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Добавить" }));
 
     await waitFor(() => expect(onAdded).toHaveBeenCalledWith(expect.objectContaining({ id: added.id })));
     expect(JSON.parse(addTemplate.mock.calls[0][0])).toEqual({
@@ -40,12 +40,13 @@ describe("AddTemplate", () => {
     });
   });
 
-  it("shows a blank title's error under it and adds nothing", async () => {
+  it("keeps Add off for a blank title, and shows its error when the keyboard submits it", async () => {
     const addTemplate = jest.fn();
     const { onAdded } = await renderAdd(addTemplate);
 
     await fireEvent.changeText(screen.getByLabelText("Title"), "  ");
-    await fireEvent.press(screen.getByRole("button", { name: "Add template" }));
+    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
+    await fireEvent(screen.getByLabelText("Title"), "submitEditing");
 
     expect(await screen.findByText("Title can't be empty")).toBeTruthy();
     expect(addTemplate).not.toHaveBeenCalled();
@@ -57,7 +58,7 @@ describe("AddTemplate", () => {
     const { onAdded } = await renderAdd(addTemplate);
 
     await fireEvent.changeText(screen.getByLabelText("Title"), "Words");
-    await fireEvent.press(screen.getByRole("button", { name: "Add template" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add" }));
 
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByDisplayValue("Words")).toBeTruthy();

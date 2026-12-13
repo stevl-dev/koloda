@@ -7,8 +7,10 @@ import { useLingui } from "@lingui/react";
 import type { UseMutationOptions } from "@tanstack/react-query";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { HeaderButton } from "./header-button";
+import { SettingsRow, SettingsSection } from "./settings-section";
 import { useAppColors } from "../colors";
-import { ActionButton } from "./action-button";
 
 type Parsed<TData> =
   | { success: true; data: TData }
@@ -33,6 +35,7 @@ export function TitleForm<TData, TEntity>({
 }: TitleFormProps<TData, TEntity>) {
   const { _ } = useLingui();
   const colors = useAppColors();
+  const insets = useSafeAreaInsets();
   const { mutateAsync, isPending } = useWriteMutation(mutation, kinds);
   const [title, setTitle] = useState("");
   const [errors, setErrors] = useState<{ title?: string[]; form?: string[] }>({});
@@ -59,40 +62,47 @@ export function TitleForm<TData, TEntity>({
     onDone(entity);
   };
 
-  const errorText = (key: keyof typeof errors) =>
-    errors[key]?.map((message) => (
-      <Text key={message} accessibilityRole="alert" style={{ color: colors.danger }}>
-        {message}
-      </Text>
-    ));
+  const messages = [...(errors.title ?? []), ...(errors.form ?? [])];
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.field}>
-          <Text style={{ color: colors.muted }}>{_(msg`mobile.title-form.title`)}</Text>
-          <TextInput
-            accessibilityLabel={_(msg`mobile.title-form.title`)}
-            autoFocus
-            value={title}
-            onChangeText={setTitle}
-            style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
-          />
-          {errorText("title")}
-        </View>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: 16 + insets.bottom }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <SettingsSection
+          footer={
+            messages.length > 0 &&
+            messages.map((message) => (
+              <Text key={message} accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
+                {message}
+              </Text>
+            ))
+          }
+        >
+          <SettingsRow>
+            <TextInput
+              accessibilityLabel={_(msg`mobile.title-form.title`)}
+              placeholder={_(msg`mobile.title-form.title`)}
+              placeholderTextColor={colors.muted}
+              autoFocus
+              returnKeyType="done"
+              value={title}
+              onChangeText={setTitle}
+              onSubmitEditing={() => void submit()}
+              style={[styles.input, { color: colors.text }]}
+            />
+          </SettingsRow>
+        </SettingsSection>
       </ScrollView>
-      <View style={styles.actions}>
-        {errorText("form")}
-        <ActionButton label={submitLabel} isDisabled={isPending} onPress={() => void submit()} />
-      </View>
+      <HeaderButton label={submitLabel} isDisabled={isPending || title.trim() === ""} onPress={() => void submit()} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: 16, gap: 20 },
-  field: { gap: 6 },
-  input: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 16 },
-  actions: { padding: 16, gap: 8 },
+  content: { padding: 16 },
+  input: { flex: 1, minHeight: 32, fontSize: 17 },
+  error: { fontSize: 13 },
 });

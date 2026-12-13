@@ -1,4 +1,4 @@
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { TextInput } from "react-native";
 import type { StyleProp, TextStyle } from "react-native";
 import { useAppColors } from "../colors";
 
@@ -40,25 +40,3 @@ export function NumberField({
     />
   );
 }
-
-export type NumberInputProps = Omit<NumberFieldProps, "style" | "minDigits">;
-
-export function NumberInput({ label, ...props }: NumberInputProps) {
-  const colors = useAppColors();
-
-  return (
-    <View style={styles.field}>
-      <Text style={{ color: colors.muted }}>{label}</Text>
-      <NumberField
-        label={label}
-        {...props}
-        style={[styles.input, { borderColor: colors.border, backgroundColor: colors.surface }]}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  field: { gap: 4 },
-  input: { minHeight: 44, minWidth: 88, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 17 },
-});

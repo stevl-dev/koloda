@@ -11,14 +11,17 @@ import { useForm } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Host, Icon } from "@expo/ui";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
-import { ActionButton } from "./action-button";
-import { ChoiceGroup } from "./choice-group";
 import { DeletePreset } from "./delete-preset";
-import { LabeledSwitch } from "./labeled-switch";
-import { NumberInput } from "./number-input";
+import { FormHeaderActions } from "./form-header-actions";
+import { MenuPicker } from "./menu-picker";
+import { NumberField } from "./number-input";
+import { SettingsLinkRow, SettingsRow, SettingsSection, SettingsSwitchRow } from "./settings-section";
+import { useCloseAfterSave } from "./use-close-after-save";
 
 type Part =
   | "title"
@@ -67,6 +70,7 @@ function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetE
   const { _ } = useLingui();
   const colors = useAppColors();
   const formatTimestamp = useTimestampFormatter();
+  const insets = useSafeAreaInsets();
   const { updateAlgorithmMutation } = useMobileQueries();
   const { mutateAsync } = useWriteMutation(updateAlgorithmMutation(), ["algorithms"]);
   // INVARIANT: the phone always provides the optimizer, which reschedules; the empty mutation is only its type's
@@ -75,6 +79,8 @@ function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetE
   const reschedule = useWriteMutation(optimizer?.rescheduleAlgorithmCardsMutation() ?? {}, ["cards"]);
   const [isRescheduling, setIsRescheduling] = useState(true);
   const [errors, setErrors] = useState<ErrorsByPart>({});
+  // WHY: a delete leaves the screen while an edit may be unsaved; the leave guard is off for it.
+  const { isClosing, closeAfterSave } = useCloseAfterSave(onDeleted);
   const messageOf = (code: string) => formatAppError(new AppError(code as ErrorCode), _).message;
   const values = useMemo<UpdateAlgorithmValues>(
     () => ({ title: algorithm.title, notes: algorithm.notes, content: algorithm.content }),
@@ -119,151 +125,184 @@ function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetE
   });
   useRefreshPristineFields(form, values, ALGORITHM_SYNC_GROUPS);
 
-  const errorText = (key: Part) =>
-    errors[key]?.map((message) => (
-      <Text key={message} accessibilityRole="alert" style={{ color: colors.danger }}>
-        {message}
-      </Text>
-    ));
-  const inputStyle = [
-    styles.input,
-    { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface },
-  ];
+  const errorFooter = (...keys: Part[]) => {
+    const messages = keys.flatMap((key) => errors[key] ?? []);
+    return (
+      messages.length > 0 &&
+      messages.map((message) => (
+        <Text key={message} accessibilityRole="alert" style={[styles.footer, { color: colors.danger }]}>
+          {message}
+        </Text>
+      ))
+    );
+  };
+  const numberStyle = [styles.number, { backgroundColor: colors.background }];
   const units = LEARNING_STEPS_UNITS.map(({ id, long }) => ({ value: id, label: _(long) }));
 
   const steps = (type: "learningSteps" | "relearningSteps") => (
     <form.Field name={`content.${type}`} mode="array">
       {(stepsField) => (
-        <View style={styles.section}>
-          <Text style={[styles.heading, { color: colors.text }]}>
-            {type === "learningSteps" ? _(msg`mobile.presets.learning-steps`) : _(msg`mobile.presets.relearning-steps`)}
-          </Text>
+        <SettingsSection
+          title={
+            type === "learningSteps" ? _(msg`mobile.presets.learning-steps`) : _(msg`mobile.presets.relearning-steps`)
+          }
+          footer={errorFooter(type)}
+        >
           {stepsField.state.value.map((_step, i) => {
             const stepNumber = i + 1;
             return (
-              <View key={i} style={[styles.row, { borderColor: colors.border }]}>
-                <form.Field name={`content.${type}[${i}][0]`}>
-                  {(field) => (
-                    <NumberInput
-                      label={
-                        type === "learningSteps"
-                          ? _(msg`mobile.presets.learning-step.amount ${stepNumber}`)
-                          : _(msg`mobile.presets.relearning-step.amount ${stepNumber}`)
-                      }
-                      value={field.state.value}
-                      onChange={field.handleChange}
-                    />
-                  )}
-                </form.Field>
-                <form.Field name={`content.${type}[${i}][1]`}>
-                  {(field) => (
-                    <ChoiceGroup
-                      label={
-                        type === "learningSteps"
-                          ? _(msg`mobile.presets.learning-step.unit ${stepNumber}`)
-                          : _(msg`mobile.presets.relearning-step.unit ${stepNumber}`)
-                      }
-                      choices={units}
-                      value={field.state.value}
-                      onChange={(unit) => field.handleChange(unit as StepUnit)}
-                    />
-                  )}
-                </form.Field>
-                <ActionButton
-                  label={
-                    type === "learningSteps"
-                      ? _(msg`mobile.presets.learning-step.remove ${stepNumber}`)
-                      : _(msg`mobile.presets.relearning-step.remove ${stepNumber}`)
-                  }
-                  isDanger
-                  onPress={() => stepsField.removeValue(i)}
-                />
-              </View>
+              <SettingsRow key={i}>
+                <View style={styles.stepLead}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      type === "learningSteps"
+                        ? _(msg`mobile.presets.learning-step.remove ${stepNumber}`)
+                        : _(msg`mobile.presets.relearning-step.remove ${stepNumber}`)
+                    }
+                    hitSlop={8}
+                    onPress={() => stepsField.removeValue(i)}
+                  >
+                    {Platform.OS === "ios" ? (
+                      <Host matchContents>
+                        <Icon name="minus.circle.fill" size={22} color={colors.danger} />
+                      </Host>
+                    ) : (
+                      <Text style={[styles.label, { color: colors.danger }]}>−</Text>
+                    )}
+                  </Pressable>
+                  <Text style={[styles.label, { color: colors.text }]}>
+                    {_(msg`mobile.presets.step ${stepNumber}`)}
+                  </Text>
+                </View>
+                <View style={styles.stepValue}>
+                  <form.Field name={`content.${type}[${i}][0]`}>
+                    {(field) => (
+                      <NumberField
+                        label={
+                          type === "learningSteps"
+                            ? _(msg`mobile.presets.learning-step.amount ${stepNumber}`)
+                            : _(msg`mobile.presets.relearning-step.amount ${stepNumber}`)
+                        }
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                        style={numberStyle}
+                      />
+                    )}
+                  </form.Field>
+                  <form.Field name={`content.${type}[${i}][1]`}>
+                    {(field) => (
+                      <MenuPicker
+                        label={
+                          type === "learningSteps"
+                            ? _(msg`mobile.presets.learning-step.unit ${stepNumber}`)
+                            : _(msg`mobile.presets.relearning-step.unit ${stepNumber}`)
+                        }
+                        choices={units}
+                        value={field.state.value}
+                        onChange={(unit) => field.handleChange(unit as StepUnit)}
+                      />
+                    )}
+                  </form.Field>
+                </View>
+              </SettingsRow>
             );
           })}
-          <ActionButton
+          <SettingsLinkRow
             label={
               type === "learningSteps"
                 ? _(msg`mobile.presets.learning-step.add`)
                 : _(msg`mobile.presets.relearning-step.add`)
             }
+            isAction
             // WHY: a new step copies the last one, or starts from the list's default first step (ALGORITHMS.md
             // §Parameters).
             onPress={() => stepsField.pushValue(stepsField.state.value.at(-1) ?? DEFAULT_FSRS_ALGORITHM[type][0])}
           />
-          {errorText(type)}
-        </View>
+        </SettingsSection>
       )}
     </form.Field>
   );
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.field}>
-          <Text style={{ color: colors.muted }}>
-            {_(msg`mobile.presets.created-at`)}: {formatTimestamp(algorithm.createdAt, "datetime")}
+      {/* WHY: the screen is outside the tabs, so nothing else keeps its last row clear of the rounded corners and the
+      home indicator. */}
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: 16 + insets.bottom }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        {errors.form?.map((message) => (
+          <Text key={message} accessibilityRole="alert" style={{ color: colors.danger }}>
+            {message}
           </Text>
-          {algorithm.updatedAt && (
-            <Text style={{ color: colors.muted }}>
-              {_(msg`mobile.presets.updated-at`)}: {formatTimestamp(algorithm.updatedAt, "datetime")}
-            </Text>
-          )}
-        </View>
-        <View style={styles.field}>
-          <Text style={{ color: colors.muted }}>{_(msg`mobile.presets.preset-title`)}</Text>
-          <form.Field name="title">
-            {(field) => (
-              <TextInput
-                accessibilityLabel={_(msg`mobile.presets.preset-title`)}
-                value={field.state.value}
-                onChangeText={field.handleChange}
-                style={inputStyle}
-              />
-            )}
-          </form.Field>
-          {errorText("title")}
-        </View>
-        <View style={styles.field}>
-          <Text style={{ color: colors.muted }}>{_(msg`mobile.presets.notes`)}</Text>
+        ))}
+        <SettingsSection footer={errorFooter("title", "notes")}>
+          <SettingsRow label={_(msg`mobile.presets.preset-title`)}>
+            <form.Field name="title">
+              {(field) => (
+                <TextInput
+                  accessibilityLabel={_(msg`mobile.presets.preset-title`)}
+                  value={field.state.value}
+                  onChangeText={field.handleChange}
+                  style={[styles.lineInput, { color: colors.text }]}
+                />
+              )}
+            </form.Field>
+          </SettingsRow>
           <form.Field name="notes">
             {(field) => (
               <TextInput
                 accessibilityLabel={_(msg`mobile.presets.notes`)}
                 multiline
+                placeholder={_(msg`mobile.presets.notes`)}
+                placeholderTextColor={colors.muted}
                 value={field.state.value ?? ""}
                 onChangeText={field.handleChange}
-                style={[inputStyle, styles.multiline]}
+                style={[styles.multiline, { color: colors.text }]}
               />
             )}
           </form.Field>
-          {errorText("notes")}
-        </View>
-        <View style={styles.field}>
-          <form.Field name="content.retention">
+        </SettingsSection>
+        <SettingsSection footer={errorFooter("retention", "maximumInterval")}>
+          <SettingsRow label={_(msg`mobile.presets.retention`)}>
+            <form.Field name="content.retention">
+              {(field) => (
+                <NumberField
+                  label={_(msg`mobile.presets.retention`)}
+                  max={99}
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                  style={numberStyle}
+                />
+              )}
+            </form.Field>
+          </SettingsRow>
+          <SettingsRow label={_(msg`mobile.presets.maximum-interval`)}>
+            <form.Field name="content.maximumInterval">
+              {(field) => (
+                <NumberField
+                  label={_(msg`mobile.presets.maximum-interval`)}
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                  style={numberStyle}
+                />
+              )}
+            </form.Field>
+          </SettingsRow>
+          <form.Field name="content.isFuzzEnabled">
             {(field) => (
-              <NumberInput
-                label={_(msg`mobile.presets.retention`)}
-                max={99}
+              <SettingsSwitchRow
+                label={_(msg`mobile.presets.fuzz`)}
                 value={field.state.value}
                 onChange={field.handleChange}
               />
             )}
           </form.Field>
-          {errorText("retention")}
-        </View>
-        <form.Field name="content.isFuzzEnabled">
-          {(field) => (
-            <LabeledSwitch
-              text={_(msg`mobile.presets.fuzz`)}
-              accessibilityLabel={_(msg`mobile.presets.fuzz`)}
-              value={field.state.value}
-              onChange={field.handleChange}
-            />
-          )}
-        </form.Field>
-        <View style={styles.field}>
-          <Text style={{ color: colors.muted }}>{_(msg`mobile.presets.weights`)}</Text>
+        </SettingsSection>
+        {steps("learningSteps")}
+        {steps("relearningSteps")}
+        <SettingsSection title={_(msg`mobile.presets.weights`)} footer={errorFooter("weights")}>
           <form.Field name="content.weights">
             {(field) => (
               <TextInput
@@ -273,73 +312,58 @@ function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetE
                 autoCorrect={false}
                 value={field.state.value}
                 onChangeText={field.handleChange}
-                style={[inputStyle, styles.multiline]}
+                style={[styles.multiline, styles.weights, { color: colors.text }]}
               />
             )}
           </form.Field>
-          {errorText("weights")}
-        </View>
-        {steps("learningSteps")}
-        {steps("relearningSteps")}
-        <View style={styles.field}>
-          <form.Field name="content.maximumInterval">
-            {(field) => (
-              <NumberInput
-                label={_(msg`mobile.presets.maximum-interval`)}
-                value={field.state.value}
-                onChange={field.handleChange}
-              />
+          {/* INVARIANT: optimization starts from the saved parameters, so it waits for unsaved changes (§Optimization). */}
+          <form.Subscribe selector={(state) => state.isDirty}>
+            {(isDirty) => (
+              <SettingsLinkRow label={_(msg`mobile.presets.optimize`)} isDisabled={isDirty} onPress={onOptimize} />
             )}
-          </form.Field>
-          {errorText("maximumInterval")}
-        </View>
+          </form.Subscribe>
+        </SettingsSection>
         {optimizer && (
           <form.Subscribe selector={(state) => isRescheduleOffered(algorithm.content, state.values.content)}>
             {(isOffered) =>
               isOffered && (
-                <LabeledSwitch
-                  text={_(msg`mobile.presets.reschedule`)}
-                  accessibilityLabel={_(msg`mobile.presets.reschedule`)}
-                  value={isRescheduling}
-                  onChange={setIsRescheduling}
-                />
+                <SettingsSection>
+                  <SettingsSwitchRow
+                    label={_(msg`mobile.presets.reschedule`)}
+                    value={isRescheduling}
+                    onChange={setIsRescheduling}
+                  />
+                </SettingsSection>
               )
             }
           </form.Subscribe>
         )}
-        <View style={styles.field}>
-          {/* INVARIANT: optimization starts from the saved parameters, so it waits for unsaved changes (§Optimization). */}
-          <form.Subscribe selector={(state) => state.isDirty}>
-            {(isDirty) => (
-              <ActionButton label={_(msg`mobile.presets.optimize`)} isDisabled={isDirty} onPress={onOptimize} />
-            )}
-          </form.Subscribe>
-          <ActionButton label={_(msg`mobile.presets.clone`)} onPress={onClone} />
-        </View>
-        <DeletePreset algorithm={algorithm} onDeleted={onDeleted} />
-      </ScrollView>
-      <View style={styles.footer}>
-        {errorText("form")}
-        <form.Subscribe selector={(state) => [state.isDirty, state.isSubmitting] as const}>
-          {([isDirty, isSubmitting]) => (
-            <View style={styles.actions}>
-              <ActionButton
-                label={_(msg`mobile.presets.discard`)}
-                isDisabled={!isDirty || isSubmitting}
-                onPress={() => {
-                  setErrors({});
-                  form.reset();
-                }}
-              />
-              <ActionButton
-                label={_(msg`mobile.presets.save`)}
-                isDisabled={!isDirty || isSubmitting}
-                onPress={() => void form.handleSubmit()}
-              />
-            </View>
+        {/* WHY: the dates only inform, so they read as footnote text, not as rows in a group that look tappable. */}
+        <View style={styles.dates}>
+          <Text style={[styles.dateText, { color: colors.muted }]}>
+            {_(msg`mobile.presets.created-at`)}: {formatTimestamp(algorithm.createdAt, "datetime")}
+          </Text>
+          {algorithm.updatedAt && (
+            <Text style={[styles.dateText, { color: colors.muted }]}>
+              {_(msg`mobile.presets.updated-at`)}: {formatTimestamp(algorithm.updatedAt, "datetime")}
+            </Text>
           )}
-        </form.Subscribe>
-      </View>
+        </View>
+        <SettingsSection>
+          <SettingsLinkRow label={_(msg`mobile.presets.clone`)} onPress={onClone} />
+        </SettingsSection>
+        <DeletePreset algorithm={algorithm} onDeleted={closeAfterSave} />
+      </ScrollView>
+      <form.Subscribe selector={(state) => [state.isDirty, state.isSubmitting] as const}>
+        {([isDirty, isSubmitting]) => (
+          <FormHeaderActions
+            saveLabel={_(msg`mobile.presets.save`)}
+            isDirty={isDirty && !isClosing}
+            isSubmitting={isSubmitting}
+            onSave={() => void form.handleSubmit()}
+          />
+        )}
+      </form.Subscribe>
     </View>
   );
 }
@@ -347,13 +371,16 @@ function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetE
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   message: { padding: 16 },
-  content: { padding: 16, gap: 20 },
-  section: { gap: 12 },
-  heading: { fontSize: 17, fontWeight: "600" },
-  field: { gap: 6 },
-  row: { gap: 8, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  input: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
-  multiline: { minHeight: 88, textAlignVertical: "top" },
-  footer: { padding: 16, gap: 8 },
-  actions: { flexDirection: "row", gap: 12 },
+  content: { padding: 16, gap: 24 },
+  footer: { fontSize: 13 },
+  dates: { paddingHorizontal: 16, gap: 4 },
+  dateText: { fontSize: 15 },
+  label: { fontSize: 17 },
+  // WHY: the field takes the row's width past its label, and its text ends at the row's edge, as iOS form rows do.
+  lineInput: { flex: 1, minHeight: 32, fontSize: 17, textAlign: "right" },
+  multiline: { minHeight: 88, padding: 16, fontSize: 17, textAlignVertical: "top" },
+  weights: { fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }), fontSize: 15 },
+  number: { minWidth: 64, minHeight: 36, borderRadius: 8, paddingHorizontal: 10, fontSize: 17, textAlign: "right" },
+  stepLead: { flexDirection: "row", alignItems: "center", gap: 12, flexShrink: 1 },
+  stepValue: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

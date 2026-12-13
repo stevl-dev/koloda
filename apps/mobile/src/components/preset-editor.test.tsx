@@ -150,25 +150,23 @@ describe("PresetEditor", () => {
     expect(screen.getByDisplayValue("Cramming")).toBeTruthy();
   });
 
-  it("discards an edit back to the saved values", async () => {
+  it("keeps Save off until something changes", async () => {
     await renderEditor();
 
-    await fireEvent.changeText(await screen.findByLabelText("Retention, %"), "80");
+    expect(await screen.findByRole("button", { name: "Save" })).toBeDisabled();
     await fireEvent.press(screen.getByRole("button", { name: "Remove learning step 1" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Discard" }));
 
-    expect(screen.getByLabelText("Retention, %").props.value).toBe("90");
-    expect(screen.getByLabelText("Learning step 2")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Discard" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   });
 
   it("offers Optimize for the saved preset only", async () => {
-    const { onOptimize } = await renderEditor();
-    const optimize = await screen.findByRole("button", { name: "Optimize weights" });
+    const { onOptimize, updateAlgorithm } = await renderEditor();
+    const optimize = await screen.findByRole("link", { name: "Optimize weights" });
 
     await fireEvent.changeText(screen.getByLabelText("Retention, %"), "80");
     expect(optimize).toBeDisabled();
-    await fireEvent.press(screen.getByRole("button", { name: "Discard" }));
+    await save(updateAlgorithm);
+    await waitFor(() => expect(optimize).toBeEnabled());
     await fireEvent.press(optimize);
 
     expect(onOptimize).toHaveBeenCalledTimes(1);

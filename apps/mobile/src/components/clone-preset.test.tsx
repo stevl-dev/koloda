@@ -10,7 +10,7 @@ describe("ClonePreset", () => {
     await renderWithQueries(<ClonePreset sourceId={DECK.algorithmId} onCloned={onCloned} />, { cloneAlgorithm });
 
     await fireEvent.changeText(screen.getByLabelText("Title"), "Copy");
-    await fireEvent.press(screen.getByRole("button", { name: "Clone preset" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Clone" }));
 
     await waitFor(() => expect(onCloned).toHaveBeenCalledWith(expect.objectContaining({ id: clone.id })));
     expect(JSON.parse(cloneAlgorithm.mock.calls[0][0])).toEqual({ title: "Copy", sourceId: DECK.algorithmId });
