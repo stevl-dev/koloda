@@ -59,8 +59,7 @@ describe("SyncDevices", () => {
     await renderDevices({ syncDevices: listing(PHONE, LAPTOP, GONE) });
 
     expect(await screen.findByText("Laptop")).toBeTruthy();
-    expect(screen.getByText("This device")).toBeTruthy();
-    expect(screen.getByText("Android")).toBeTruthy();
+    expect(screen.getByText("Android · This device")).toBeTruthy();
     expect(screen.queryByText("Old desktop")).toBeNull();
     expect(screen.getAllByText("Remove")).toHaveLength(1);
   });

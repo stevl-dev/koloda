@@ -2,12 +2,12 @@ import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import { useLingui } from "@lingui/react";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { useAppColors } from "../colors";
 import { IMAGE_POLICIES } from "../host/image-downloads";
 import type { DownloadKind, ImagePolicy } from "../host/image-downloads";
 import { useMobileQueries } from "../host/queries-context";
-import { ChoiceGroup } from "./choice-group";
+import { SettingsCheckRow, SettingsSection } from "./settings-section";
 
 const TITLES: Record<DownloadKind, MessageDescriptor> = {
   images: msg`mobile.sync.images`,
@@ -33,10 +33,6 @@ const HINTS: Record<DownloadKind, Record<ImagePolicy, MessageDescriptor>> = {
   },
 };
 
-function isImagePolicy(value: string): value is ImagePolicy {
-  return IMAGE_POLICIES.some((policy) => policy === value);
-}
-
 export function ImageDownloadsSetting({ kind }: { kind: DownloadKind }) {
   const { _ } = useLingui();
   const colors = useAppColors();
@@ -44,24 +40,28 @@ export function ImageDownloadsSetting({ kind }: { kind: DownloadKind }) {
   const [policy, setPolicy] = useState(() => downloadPolicy.get(kind));
 
   return (
-    <View style={styles.setting}>
-      <ChoiceGroup
-        label={_(TITLES[kind])}
-        choices={IMAGE_POLICIES.map((value) => ({ value, label: _(LABELS[value]) }))}
-        value={policy}
-        onChange={(value) => {
-          if (!isImagePolicy(value)) return;
-          setPolicy(value);
-          // WHY: the choice is saved before it is reported; a report that fails reaches the engine with the next
-          // network change or start.
-          downloadPolicy.save(kind, value).catch(() => {});
-        }}
-      />
-      <Text style={{ color: colors.muted }}>{_(HINTS[kind][policy])}</Text>
-    </View>
+    <SettingsSection
+      title={_(TITLES[kind])}
+      footer={<Text style={[styles.hint, { color: colors.muted }]}>{_(HINTS[kind][policy])}</Text>}
+    >
+      {IMAGE_POLICIES.map((value) => (
+        <SettingsCheckRow
+          key={value}
+          role="radio"
+          label={_(LABELS[value])}
+          isChecked={value === policy}
+          onPress={() => {
+            setPolicy(value);
+            // WHY: the choice is saved before it is reported; a report that fails reaches the engine with the next
+            // network change or start.
+            downloadPolicy.save(kind, value).catch(() => {});
+          }}
+        />
+      ))}
+    </SettingsSection>
   );
 }
 
 const styles = StyleSheet.create({
-  setting: { gap: 8 },
+  hint: { fontSize: 13 },
 });

@@ -3,8 +3,9 @@ import { queryKeys } from "@koloda/core-react";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
+import { Alert } from "react-native";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { SYNC_START_KEY } from "../host/start-sync";
@@ -53,11 +54,18 @@ async function renderPanel(status: SyncStatus, overrides: FakeFacadeOverrides = 
   );
 }
 
+function answer(alert: jest.SpyInstance, choice: string) {
+  const buttons: { text: string; onPress?: () => void }[] = alert.mock.lastCall[2];
+  return act(() => buttons.find(({ text }) => text === choice)!.onPress?.());
+}
+
 describe("SyncPanel", () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it("offers joining a space to a device in none", async () => {
     await renderPanel(statusWith({ type: "notEnrolled" }));
 
-    expect(await screen.findByPlaceholderText("Pairing code")).toBeTruthy();
+    expect(await screen.findByLabelText("Pairing code")).toBeTruthy();
   });
 
   it("shows an up-to-date device's state in words, with what waits to upload", async () => {
@@ -106,13 +114,15 @@ describe("SyncPanel", () => {
       syncDetach,
     });
 
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+
     await fireEvent.press(await screen.findByText("Leave the space"));
-    expect(screen.getByText(/stops syncing/)).toBeTruthy();
+    expect(alert.mock.lastCall?.[1]).toMatch(/stops syncing/);
     expect(syncDetach).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByText("Leave"));
+    await answer(alert, "Leave");
 
-    expect(await screen.findByPlaceholderText("Pairing code")).toBeTruthy();
+    expect(await screen.findByLabelText("Pairing code")).toBeTruthy();
     expect(syncDetach).toHaveBeenCalledTimes(1);
   });
 
@@ -122,8 +132,10 @@ describe("SyncPanel", () => {
       syncDetach: () => Promise.reject({ tag: "App", inner: { code: "sync.unreachable" } }),
     });
 
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+
     await fireEvent.press(await screen.findByText("Leave the space"));
-    await fireEvent.press(screen.getByText("Leave"));
+    await answer(alert, "Leave");
 
     expect(await screen.findByText("Couldn't reach the sync server")).toBeTruthy();
     expect(screen.getByText("Up to date")).toBeTruthy();
@@ -134,7 +146,7 @@ describe("SyncPanel", () => {
 
     expect(await screen.findByText("Leave the space")).toBeTruthy();
     expect(screen.queryByText("Sync now")).toBeNull();
-    expect(screen.queryByPlaceholderText("Pairing code")).toBeNull();
+    expect(screen.queryByLabelText("Pairing code")).toBeNull();
   });
 
   it.each<[string, SyncState]>([
@@ -143,7 +155,7 @@ describe("SyncPanel", () => {
   ])("offers a device that %s to join again, instead of its status", async (_case, state) => {
     await renderPanel(statusWith(state));
 
-    expect(await screen.findByPlaceholderText("Pairing code")).toBeTruthy();
+    expect(await screen.findByLabelText("Pairing code")).toBeTruthy();
     expect(screen.queryByText("Sync now")).toBeNull();
   });
 
@@ -155,8 +167,8 @@ describe("SyncPanel", () => {
       syncJoin: () => Promise.resolve(JSON.stringify(joined)),
     });
 
-    await fireEvent.changeText(await screen.findByPlaceholderText("Server address"), "https://sync.example");
-    await fireEvent.changeText(screen.getByPlaceholderText("Pairing code"), "ABCD-1234");
+    await fireEvent.changeText(await screen.findByLabelText("Server address"), "https://sync.example");
+    await fireEvent.changeText(screen.getByLabelText("Pairing code"), "ABCD-1234");
     await fireEvent.press(screen.getByText("Show the space"));
     await fireEvent.press(await screen.findByText("Join"));
 
@@ -186,11 +198,13 @@ describe("SyncPanel", () => {
       syncDevices: () => Promise.resolve("[]"),
     });
 
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+
     await fireEvent.press(await screen.findByText("Replace"));
-    expect(screen.getByText(/will be deleted/)).toBeTruthy();
+    expect(alert.mock.lastCall?.[0]).toMatch(/will be deleted/);
     expect(syncImport).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByText("Delete and replace"));
+    await answer(alert, "Delete and replace");
 
     expect(await screen.findByText("Downloading the space")).toBeTruthy();
     expect(syncImport.mock.calls.map(([mode]) => JSON.parse(mode))).toEqual(["replace"]);
@@ -219,12 +233,14 @@ describe("SyncPanel", () => {
       syncDevices: () => Promise.resolve("[]"),
     });
 
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+
     expect(await screen.findByText(/restored from a backup/)).toBeTruthy();
     await fireEvent.press(screen.getByText("Continue"));
-    expect(screen.getByText(/Changes made here since the backup are lost/)).toBeTruthy();
+    expect(alert.mock.lastCall?.[0]).toMatch(/Changes made here since the backup are lost/);
     expect(syncAcceptRestore).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByText("Replace"));
+    await answer(alert, "Replace");
 
     expect(await screen.findByText("Downloading the space")).toBeTruthy();
     expect(syncAcceptRestore).toHaveBeenCalledTimes(1);
@@ -236,8 +252,10 @@ describe("SyncPanel", () => {
       syncDevices: () => Promise.resolve("[]"),
     });
 
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+
     await fireEvent.press(await screen.findByText("Continue"));
-    await fireEvent.press(screen.getByText("Replace"));
+    await answer(alert, "Replace");
 
     expect(await screen.findByText("Couldn't reach the sync server")).toBeTruthy();
     expect(screen.getByText("Sync stopped")).toBeTruthy();

@@ -6,9 +6,10 @@ import { useLingui } from "@lingui/react";
 import { useMutation } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
-import { Button, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
+import { SettingsLinkRow, SettingsSection, SettingsTextRow } from "./settings-section";
 
 // INVARIANT: hiding the code does not cancel it; it still expires on its own (SYNC.md §Inviting a Device).
 export function InviteDevice() {
@@ -20,53 +21,87 @@ export function InviteDevice() {
 
   if (!isOpen) {
     return (
-      <Button
-        title={_(msg`mobile.sync.invite`)}
-        onPress={() => {
-          setIsOpen(true);
-          mutate();
-        }}
-      />
+      <SettingsSection>
+        <SettingsLinkRow
+          label={_(msg`mobile.sync.invite`)}
+          isAction
+          onPress={() => {
+            setIsOpen(true);
+            mutate();
+          }}
+        />
+      </SettingsSection>
     );
   }
 
+  const close = () => {
+    setIsOpen(false);
+    reset();
+  };
+
+  if (data) return <Pairing pairing={data} isPending={isPending} onNewCode={() => mutate()} onDone={close} />;
+
   return (
-    <View style={styles.panel}>
-      {error && <Text style={{ color: colors.danger }}>{formatAppError(error, _).message}</Text>}
-      {error && <Button title={_(msg`mobile.sync.invite.new-code`)} disabled={isPending} onPress={() => mutate()} />}
-      {data && <Pairing pairing={data} isPending={isPending} onNewCode={() => mutate()} />}
-      <Button
-        title={_(msg`mobile.sync.invite.done`)}
-        onPress={() => {
-          setIsOpen(false);
-          reset();
-        }}
-      />
-    </View>
+    <SettingsSection
+      footer={
+        error && (
+          <Text accessibilityRole="alert" style={[styles.footer, { color: colors.danger }]}>
+            {formatAppError(error, _).message}
+          </Text>
+        )
+      }
+    >
+      {isPending && (
+        <View style={styles.loading}>
+          <ActivityIndicator color={colors.muted} />
+        </View>
+      )}
+      {error && (
+        <SettingsLinkRow
+          label={_(msg`mobile.sync.invite.new-code`)}
+          isAction
+          isDisabled={isPending}
+          onPress={() => mutate()}
+        />
+      )}
+      <SettingsLinkRow label={_(msg`mobile.sync.invite.done`)} isAction onPress={close} />
+    </SettingsSection>
   );
 }
 
-type PairingProps = { pairing: IssuedPairing; isPending: boolean; onNewCode: () => void };
+type PairingProps = { pairing: IssuedPairing; isPending: boolean; onNewCode: () => void; onDone: () => void };
 
-function Pairing({ pairing, isPending, onNewCode }: PairingProps) {
+function Pairing({ pairing, isPending, onNewCode, onDone }: PairingProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const secondsLeft = pairingSecondsLeft(pairing.expiresAt, useNow());
-  const muted = { color: colors.muted };
+  const done = <SettingsLinkRow label={_(msg`mobile.sync.invite.done`)} isAction onPress={onDone} />;
 
   if (secondsLeft === 0) {
     return (
-      <>
-        <Text style={muted}>{_(msg`mobile.sync.invite.expired`)}</Text>
-        <Button title={_(msg`mobile.sync.invite.new-code`)} disabled={isPending} onPress={onNewCode} />
-      </>
+      <SettingsSection>
+        <SettingsTextRow text={_(msg`mobile.sync.invite.expired`)} isMuted />
+        <SettingsLinkRow
+          label={_(msg`mobile.sync.invite.new-code`)}
+          isAction
+          isDisabled={isPending}
+          onPress={onNewCode}
+        />
+        {done}
+      </SettingsSection>
     );
   }
 
   const timeLeft = formatTimeLeft(secondsLeft);
   return (
-    <>
-      <Text style={muted}>{_(msg`mobile.sync.invite.message`)}</Text>
+    <SettingsSection
+      title={_(msg`mobile.sync.invite.message`)}
+      footer={
+        <Text style={[styles.footer, { color: colors.muted }]}>
+          {_(msg`mobile.sync.invite.expires-in ${timeLeft}`)}
+        </Text>
+      }
+    >
       <CopyRow
         label={_(msg`mobile.sync.invite.code`)}
         value={formatPairingCode(pairing.code)}
@@ -77,8 +112,8 @@ function Pairing({ pairing, isPending, onNewCode }: PairingProps) {
         value={pairing.serverUrl}
         copyLabel={_(msg`mobile.sync.invite.copy-server-url`)}
       />
-      <Text style={muted}>{_(msg`mobile.sync.invite.expires-in ${timeLeft}`)}</Text>
-    </>
+      {done}
+    </SettingsSection>
   );
 }
 
@@ -89,25 +124,36 @@ function CopyRow({ label, value, copyLabel }: CopyRowProps) {
   const colors = useAppColors();
 
   return (
-    <View style={styles.row}>
+    <View style={styles.copyRow}>
       <View style={styles.value}>
-        <Text style={{ color: colors.muted }}>{label}</Text>
+        <Text style={[styles.copyLabel, { color: colors.muted }]}>{label}</Text>
         <Text selectable style={[styles.code, { color: colors.text }]}>
           {value}
         </Text>
       </View>
-      <Button
-        title={_(msg`mobile.sync.invite.copy`)}
+      <Pressable
+        accessibilityRole="button"
         accessibilityLabel={copyLabel}
+        hitSlop={8}
         onPress={() => void Clipboard.setStringAsync(value)}
-      />
+      >
+        {({ pressed }) => (
+          <Text style={[styles.copy, { color: colors.link, opacity: pressed ? 0.5 : 1 }]}>
+            {_(msg`mobile.sync.invite.copy`)}
+          </Text>
+        )}
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: { gap: 12 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  loading: { minHeight: 44, justifyContent: "center" },
+  copyRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
   value: { flex: 1, gap: 2 },
-  code: { fontFamily: "monospace", fontSize: 18 },
+  copyLabel: { fontSize: 13 },
+  // WHY: iOS has no font family named "monospace"; Menlo is its built-in monospaced face.
+  code: { fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }), fontSize: 17 },
+  copy: { fontSize: 17 },
+  footer: { fontSize: 13 },
 });

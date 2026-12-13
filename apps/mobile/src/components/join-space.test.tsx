@@ -28,9 +28,9 @@ async function renderJoin(overrides: FakeFacadeOverrides) {
 }
 
 async function fillAndPreview() {
-  await fireEvent.changeText(await screen.findByPlaceholderText("Server address"), "https://sync.example");
-  await fireEvent.changeText(screen.getByPlaceholderText("Pairing code"), "ABCD-1234");
-  await fireEvent.changeText(screen.getByPlaceholderText("Device name"), "Test phone");
+  await fireEvent.changeText(await screen.findByLabelText("Server address"), "https://sync.example");
+  await fireEvent.changeText(screen.getByLabelText("Pairing code"), "ABCD-1234");
+  await fireEvent.changeText(screen.getByLabelText("Device name"), "Test phone");
   await fireEvent.press(screen.getByText("Show the space"));
 }
 

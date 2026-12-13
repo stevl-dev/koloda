@@ -1577,6 +1577,7 @@ msgid "mobile.sync.invite.copy-server-url"
 msgstr "Copy the server address"
 
 #: src/components/invite-device.tsx
+#: src/components/invite-device.tsx
 msgid "mobile.sync.invite.done"
 msgstr "Done"
 
@@ -1601,6 +1602,7 @@ msgstr "New code"
 msgid "mobile.sync.join"
 msgstr "Join"
 
+#: src/components/leave-space.tsx
 #: src/components/leave-space.tsx
 msgid "mobile.sync.leave"
 msgstr "Leave the space"
@@ -1640,6 +1642,10 @@ msgstr "Decks {decks} · Cards {cards} · Reviews {reviews}"
 #: src/components/join-space.tsx
 msgid "mobile.sync.preview-size {megabytes}"
 msgstr "Size: {megabytes} MB"
+
+#: src/components/join-space.tsx
+msgid "mobile.sync.required"
+msgstr "Required"
 
 #: src/components/accept-restore.tsx
 msgid "mobile.sync.restore.confirm"

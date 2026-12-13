@@ -8,7 +8,7 @@ import {
   useSyncStopMessage,
 } from "@koloda/settings-react/sync-status";
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { Button, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { SYNC_START_KEY } from "../host/start-sync";
@@ -17,6 +17,7 @@ import { ImportChoice } from "./import-choice";
 import { InviteDevice } from "./invite-device";
 import { JoinSpace } from "./join-space";
 import { LeaveSpace } from "./leave-space";
+import { SettingsLinkRow, SettingsRow, SettingsSection } from "./settings-section";
 import { SyncDevices } from "./sync-devices";
 
 export function SyncPanel() {
@@ -29,9 +30,11 @@ export function SyncPanel() {
   const statusLines = useSyncStatusLines();
   const stopMessage = useSyncStopMessage();
 
+  const notice = (text: string, color: string) => <Text style={[styles.notice, { color }]}>{text}</Text>;
+
   if (start.error) {
     const { message } = start.error;
-    return <Text style={{ color: colors.danger }}>{_(msg`mobile.sync.start-failed ${message}`)}</Text>;
+    return notice(_(msg`mobile.sync.start-failed ${message}`), colors.danger);
   }
   if (!status.data) return null;
   const { state } = status.data;
@@ -41,45 +44,56 @@ export function SyncPanel() {
   const stop = stopMessage(status.data);
   if (hasLeftSpace(status.data)) {
     return (
-      <View style={styles.status}>
-        <Text style={{ color: colors.text }}>{stop}</Text>
+      <>
+        {stop && notice(stop, colors.text)}
         <JoinSpace />
-      </View>
+      </>
     );
   }
   if (isUnknownDevice(status.data)) {
     return (
-      <View style={styles.status}>
-        <Text style={{ color: colors.danger }}>{stop}</Text>
+      <>
+        {stop && notice(stop, colors.danger)}
         <LeaveSpace />
-      </View>
+      </>
     );
   }
 
   // WHY: the engine's text is a developer's English diagnostic, shown under the message as details, as on desktop.
   const stopDetails = state.type === "stopped" && state.stop.reason === "error" ? state.stop.message : null;
   const { downloadLeft, lastSync, pending, uploads, fetches } = statusLines(status.data);
-  const muted = { color: colors.muted };
+  const muted = [styles.line, { color: colors.muted }];
   return (
-    <View style={styles.status}>
-      <Text style={[styles.title, { color: colors.text }]}>{_(SYNC_STATE_LABELS[state.type])}</Text>
-      <Button title={_(msg`mobile.sync.sync-now`)} onPress={() => void sync.nudge()} />
-      <InviteDevice />
-      {stop && <Text style={{ color: colors.danger }}>{stop}</Text>}
-      {stopDetails && <Text style={muted}>{stopDetails}</Text>}
+    <>
+      <SettingsSection>
+        <SettingsRow
+          label={_(SYNC_STATE_LABELS[state.type])}
+          below={
+            <View style={styles.lines}>
+              {stop && <Text style={[styles.line, { color: colors.danger }]}>{stop}</Text>}
+              {stopDetails && <Text style={muted}>{stopDetails}</Text>}
+              {downloadLeft && <Text style={[styles.line, { color: colors.text }]}>{downloadLeft}</Text>}
+              <Text style={muted}>{lastSync}</Text>
+              {pending && <Text style={muted}>{pending}</Text>}
+              {uploads && <Text style={muted}>{uploads}</Text>}
+              {fetches && <Text style={muted}>{fetches}</Text>}
+            </View>
+          }
+        >
+          {null}
+        </SettingsRow>
+        <SettingsLinkRow label={_(msg`mobile.sync.sync-now`)} isAction onPress={() => void sync.nudge()} />
+      </SettingsSection>
       {state.type === "stopped" && state.stop.reason === "authoritativeRestore" && <AcceptRestore />}
-      {downloadLeft && <Text style={{ color: colors.text }}>{downloadLeft}</Text>}
-      <Text style={muted}>{lastSync}</Text>
-      {pending && <Text style={muted}>{pending}</Text>}
-      {uploads && <Text style={muted}>{uploads}</Text>}
-      {fetches && <Text style={muted}>{fetches}</Text>}
+      <InviteDevice />
       <SyncDevices />
       <LeaveSpace />
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  status: { gap: 8 },
-  title: { fontSize: 20, fontWeight: "600" },
+  notice: { fontSize: 15, paddingHorizontal: 16 },
+  lines: { gap: 2 },
+  line: { fontSize: 15 },
 });

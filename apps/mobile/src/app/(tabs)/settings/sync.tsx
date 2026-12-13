@@ -13,5 +13,5 @@ export default function SyncSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 16, gap: 16 },
+  screen: { padding: 16, gap: 24 },
 });

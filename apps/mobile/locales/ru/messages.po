@@ -1577,6 +1577,7 @@ msgid "mobile.sync.invite.copy-server-url"
 msgstr "Скопировать адрес сервера"
 
 #: src/components/invite-device.tsx
+#: src/components/invite-device.tsx
 msgid "mobile.sync.invite.done"
 msgstr "Готово"
 
@@ -1601,6 +1602,7 @@ msgstr "Новый код"
 msgid "mobile.sync.join"
 msgstr "Присоединиться"
 
+#: src/components/leave-space.tsx
 #: src/components/leave-space.tsx
 msgid "mobile.sync.leave"
 msgstr "Выйти из пространства"
@@ -1640,6 +1642,10 @@ msgstr "Колоды {decks} · Карточки {cards} · Повторения
 #: src/components/join-space.tsx
 msgid "mobile.sync.preview-size {megabytes}"
 msgstr "Размер: {megabytes} МБ"
+
+#: src/components/join-space.tsx
+msgid "mobile.sync.required"
+msgstr "Обязательно"
 
 #: src/components/accept-restore.tsx
 msgid "mobile.sync.restore.confirm"

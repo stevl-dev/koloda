@@ -71,7 +71,7 @@ describe("SettingsList", () => {
 
     await fireEvent.press(await screen.findByText("Sync"));
 
-    expect(await screen.findByPlaceholderText("Pairing code")).toBeTruthy();
+    expect(await screen.findByLabelText("Pairing code")).toBeTruthy();
   });
 
   it.each<[string, SyncStatus, string]>([

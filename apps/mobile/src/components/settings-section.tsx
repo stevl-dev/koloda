@@ -114,6 +114,7 @@ export type SettingsLinkRowProps = {
   isLabelMuted?: boolean;
   isAction?: boolean;
   isDestructive?: boolean;
+  isDisabled?: boolean;
   onPress: () => void;
 };
 
@@ -125,14 +126,25 @@ export function SettingsLinkRow({
   isLabelMuted = false,
   isAction = false,
   isDestructive = false,
+  isDisabled = false,
   onPress,
 }: SettingsLinkRowProps) {
   const colors = useAppColors();
-  const labelColor = isDestructive ? colors.danger : isAction ? colors.link : isLabelMuted ? colors.muted : colors.text;
+  const labelColor = isDisabled
+    ? colors.muted
+    : isDestructive
+      ? colors.danger
+      : isAction
+        ? colors.link
+        : isLabelMuted
+          ? colors.muted
+          : colors.text;
 
   return (
     <Pressable
       accessibilityRole={isAction ? "button" : "link"}
+      accessibilityState={{ disabled: isDisabled }}
+      disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.border }]}
     >
@@ -153,24 +165,34 @@ export function SettingsLinkRow({
 
 export type SettingsCheckRowProps = {
   label: string;
+  role?: "checkbox" | "radio";
   subtitle?: string;
   isChecked: boolean;
   isDisabled?: boolean;
   onPress: () => void;
 };
 
-// WHY: iOS marks the chosen rows of a list with a checkmark at the row's end; Android has no such convention, so it
-// shows a check glyph there.
-export function SettingsCheckRow({ label, subtitle, isChecked, isDisabled = false, onPress }: SettingsCheckRowProps) {
+// WHY: iOS marks the chosen rows of a list with a checkmark at the row's end, both where many can be chosen and where
+// one is (role "radio"); Android has no such convention, so it shows a check glyph there.
+export function SettingsCheckRow({
+  label,
+  role = "checkbox",
+  subtitle,
+  isChecked,
+  isDisabled = false,
+  onPress,
+}: SettingsCheckRowProps) {
   const colors = useAppColors();
   const textColor = isDisabled ? colors.muted : colors.text;
   const checkColor = isDisabled ? colors.muted : colors.link;
 
   return (
     <Pressable
-      accessibilityRole="checkbox"
+      accessibilityRole={role}
       accessibilityLabel={label}
-      accessibilityState={{ checked: isChecked, disabled: isDisabled }}
+      accessibilityState={
+        role === "radio" ? { selected: isChecked, disabled: isDisabled } : { checked: isChecked, disabled: isDisabled }
+      }
       disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.border }]}
@@ -193,7 +215,28 @@ export function SettingsCheckRow({ label, subtitle, isChecked, isDisabled = fals
   );
 }
 
+export function SettingsSeparator() {
+  const colors = useAppColors();
+  return <View style={[styles.separator, { backgroundColor: colors.border }]} />;
+}
+
+export type SettingsTextRowProps = {
+  text: string;
+  isMuted?: boolean;
+};
+
+export function SettingsTextRow({ text, isMuted = false }: SettingsTextRowProps) {
+  const colors = useAppColors();
+
+  return (
+    <View style={[styles.row, styles.textRow]}>
+      <Text style={[styles.caption, { color: isMuted ? colors.muted : colors.text }]}>{text}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  textRow: { paddingVertical: 11 },
   section: { gap: 6 },
   title: { fontSize: 13, paddingHorizontal: 16 },
   group: { borderRadius: 12, overflow: "hidden" },

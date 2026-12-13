@@ -6,9 +6,10 @@ import { syncKnownIdsAtom } from "@koloda/settings-react/sync-status";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSetAtom } from "jotai";
 import { useState } from "react";
-import { Button, Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, StyleSheet, Text, TextInput } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
+import { SettingsLinkRow, SettingsRow, SettingsSection } from "./settings-section";
 
 // WHY: the device's model is the closest React Native gets to its name without another package.
 function defaultDeviceName(): string {
@@ -19,8 +20,6 @@ function defaultDeviceName(): string {
 export function JoinSpace() {
   const { _ } = useLingui();
   const colors = useAppColors();
-  const text = { color: colors.text };
-  const input = [styles.input, { borderColor: colors.border, color: colors.text, backgroundColor: colors.surface }];
   const queryClient = useQueryClient();
   const { sync } = useMobileQueries();
   const setKnownIds = useSetAtom(syncKnownIdsAtom);
@@ -40,7 +39,11 @@ export function JoinSpace() {
   });
 
   const failure = preview.error ?? join.error;
-  const error = failure ? <Text style={{ color: colors.danger }}>{formatAppError(failure, _).message}</Text> : null;
+  const error = failure ? (
+    <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
+      {formatAppError(failure, _).message}
+    </Text>
+  ) : null;
 
   if (preview.data) {
     const { spaceName, counts, bytes } = preview.data;
@@ -48,68 +51,102 @@ export function JoinSpace() {
     const cards = counts.cards ?? 0;
     const reviews = counts.reviews ?? 0;
     const megabytes = (bytes / 1_000_000).toFixed(1);
+    const muted = [styles.detail, { color: colors.muted }];
     return (
-      <View style={styles.form}>
-        <Text style={[styles.title, text]}>{spaceName}</Text>
-        <Text style={text}>{_(msg`mobile.sync.preview-counts ${decks} ${cards} ${reviews}`)}</Text>
-        <Text style={text}>{_(msg`mobile.sync.preview-size ${megabytes}`)}</Text>
-        {error}
-        <Button
-          title={_(msg`mobile.sync.back`)}
-          disabled={join.isPending}
-          onPress={() => {
-            preview.reset();
-            join.reset();
-          }}
-        />
-        <Button
-          title={_(msg`mobile.sync.join`)}
-          disabled={join.isPending}
-          onPress={() => join.mutate({ serverUrl, code, deviceName })}
-        />
-      </View>
+      <>
+        <SettingsSection footer={error}>
+          <SettingsRow
+            label={spaceName}
+            below={
+              <>
+                <Text style={muted}>{_(msg`mobile.sync.preview-counts ${decks} ${cards} ${reviews}`)}</Text>
+                <Text style={muted}>{_(msg`mobile.sync.preview-size ${megabytes}`)}</Text>
+              </>
+            }
+          >
+            {null}
+          </SettingsRow>
+        </SettingsSection>
+        <SettingsSection>
+          <SettingsLinkRow
+            label={_(msg`mobile.sync.join`)}
+            isAction
+            isDisabled={join.isPending}
+            onPress={() => join.mutate({ serverUrl, code, deviceName })}
+          />
+          <SettingsLinkRow
+            label={_(msg`mobile.sync.back`)}
+            isAction
+            isDisabled={join.isPending}
+            onPress={() => {
+              preview.reset();
+              join.reset();
+            }}
+          />
+        </SettingsSection>
+      </>
     );
   }
 
-  const isFilled = serverUrl.trim() && code.trim() && deviceName.trim();
+  const isFilled = Boolean(serverUrl.trim() && code.trim() && deviceName.trim());
+  const input = [styles.input, { color: colors.text }];
+  const serverLabel = _(msg`mobile.sync.server-url`);
+  const codeLabel = _(msg`mobile.sync.code`);
+  const deviceLabel = _(msg`mobile.sync.device-name`);
+  const required = _(msg`mobile.sync.required`);
   return (
-    <View style={styles.form}>
-      <TextInput
-        style={input}
-        placeholderTextColor={colors.muted}
-        placeholder={_(msg`mobile.sync.server-url`)}
-        value={serverUrl}
-        onChangeText={setServerUrl}
-        autoCapitalize="none"
-        keyboardType="url"
-      />
-      <TextInput
-        style={input}
-        placeholderTextColor={colors.muted}
-        placeholder={_(msg`mobile.sync.code`)}
-        value={code}
-        onChangeText={setCode}
-        autoCapitalize="none"
-      />
-      <TextInput
-        style={input}
-        placeholderTextColor={colors.muted}
-        placeholder={_(msg`mobile.sync.device-name`)}
-        value={deviceName}
-        onChangeText={setDeviceName}
-      />
-      {error}
-      <Button
-        title={_(msg`mobile.sync.preview`)}
-        disabled={!isFilled || preview.isPending}
-        onPress={() => preview.mutate({ serverUrl: serverUrl.trim(), code: code.trim() })}
-      />
-    </View>
+    <>
+      <SettingsSection footer={error}>
+        <SettingsRow label={serverLabel}>
+          <TextInput
+            accessibilityLabel={serverLabel}
+            placeholder={required}
+            placeholderTextColor={colors.muted}
+            style={input}
+            value={serverUrl}
+            onChangeText={setServerUrl}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+          />
+        </SettingsRow>
+        <SettingsRow label={codeLabel}>
+          <TextInput
+            accessibilityLabel={codeLabel}
+            placeholder={required}
+            placeholderTextColor={colors.muted}
+            style={input}
+            value={code}
+            onChangeText={setCode}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+        </SettingsRow>
+        <SettingsRow label={deviceLabel}>
+          <TextInput
+            accessibilityLabel={deviceLabel}
+            placeholder={required}
+            placeholderTextColor={colors.muted}
+            style={input}
+            value={deviceName}
+            onChangeText={setDeviceName}
+          />
+        </SettingsRow>
+      </SettingsSection>
+      <SettingsSection>
+        <SettingsLinkRow
+          label={_(msg`mobile.sync.preview`)}
+          isAction
+          isDisabled={!isFilled || preview.isPending}
+          onPress={() => preview.mutate({ serverUrl: serverUrl.trim(), code: code.trim() })}
+        />
+      </SettingsSection>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  form: { gap: 12, alignSelf: "stretch" },
-  title: { fontSize: 20, fontWeight: "600" },
-  input: { borderWidth: 1, borderRadius: 8, padding: 10 },
+  input: { flex: 1, minHeight: 32, fontSize: 17, textAlign: "right" },
+  detail: { fontSize: 15 },
+  error: { fontSize: 13 },
 });
