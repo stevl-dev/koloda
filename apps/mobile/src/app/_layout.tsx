@@ -8,6 +8,7 @@ import { StatusBar, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AssistantHosts } from "../components/assistant-hosts";
 import { Boot } from "../components/boot";
+import { stackScreenOptions } from "../components/stack-screen-options";
 import { useApplyColorScheme, useNavigationTheme } from "../colors";
 import { activateLanguage, deviceLanguage, useCatalogFollowsLanguage } from "../i18n";
 import { imageCacheDir, openFacade } from "../host/open-facade";
@@ -21,7 +22,7 @@ function RootStack() {
   const { _ } = useLingui();
 
   return (
-    <Stack>
+    <Stack screenOptions={stackScreenOptions}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="lesson" options={{ title: _(msg`mobile.lesson.title`) }} />
     </Stack>
