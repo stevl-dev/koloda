@@ -1648,22 +1648,27 @@ msgstr "Не удалось запустить синхронизацию: {mess
 msgid "mobile.sync.sync-now"
 msgstr "Синхронизировать"
 
+#: src/app/_layout.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.assistant"
 msgstr "Ассистент"
 
+#: src/app/_layout.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.decks"
 msgstr "Колоды"
 
+#: src/app/_layout.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.lessons"
 msgstr "Уроки"
 
+#: src/app/_layout.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.more"
 msgstr "Ещё"
 
+#: src/app/_layout.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.settings"
 msgstr "Настройки"

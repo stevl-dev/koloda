@@ -1648,22 +1648,27 @@ msgstr "Sync could not start: {message}"
 msgid "mobile.sync.sync-now"
 msgstr "Sync now"
 
+#: src/app/_layout.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.assistant"
 msgstr "Assistant"
 
+#: src/app/_layout.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.decks"
 msgstr "Decks"
 
+#: src/app/_layout.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.lessons"
 msgstr "Lessons"
 
+#: src/app/_layout.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.more"
 msgstr "More"
 
+#: src/app/_layout.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.settings"
 msgstr "Settings"
