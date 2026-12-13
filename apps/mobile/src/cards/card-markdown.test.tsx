@@ -1,6 +1,6 @@
 import { DEFAULT_INTERFACE_SETTINGS } from "@koloda/app";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type * as ExpoImage from "expo-image";
 import { Linking, StyleSheet } from "react-native";
 import { LIGHT_PALETTES } from "../colors";
@@ -148,7 +148,8 @@ describe("CardMarkdown", () => {
   it("shows the alt text of a card image that fails to decode", async () => {
     mockDecoded = null;
     await renderCard(`![a broken cat](attachment:${IMAGE_ID})`, () => Promise.resolve(`/cache/${IMAGE_ID}.png`));
-    await screen.findByTestId("card-image-pending");
+    // WHY: the empty place also shows while the file path loads, before any decode; the options are the decode's.
+    await waitFor(() => expect(useImage).toHaveBeenCalled());
 
     const options = jest.mocked(useImage).mock.lastCall?.[1];
     await act(() => options?.onError?.(new Error("cannot decode"), () => {}));
