@@ -2,10 +2,10 @@ import type { Template } from "@koloda/srs";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
-import { ActionButton } from "./action-button";
+import { SettingsLinkRow, SettingsSection } from "./settings-section";
 
 export type TemplatesListProps = {
   onOpenTemplate: (templateId: Template["id"]) => void;
@@ -22,32 +22,21 @@ export function TemplatesList({ onOpenTemplate, onAdd }: TemplatesListProps) {
   if (!data) return null;
 
   return (
-    <FlatList
-      data={data}
-      keyExtractor={(template) => template.id}
-      refreshing={isRefetching}
-      onRefresh={() => void refetch()}
-      ListHeaderComponent={
-        <View style={styles.controls}>
-          <ActionButton label={_(msg`mobile.templates.new`)} onPress={onAdd} />
-        </View>
-      }
-      renderItem={({ item }) => (
-        <Pressable
-          accessibilityRole="link"
-          style={[styles.row, { borderColor: colors.border }]}
-          onPress={() => onOpenTemplate(item.id)}
-        >
-          <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>
-        </Pressable>
-      )}
-    />
+    <ScrollView
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+    >
+      <SettingsSection>
+        {data.map((template) => (
+          <SettingsLinkRow key={template.id} label={template.title} onPress={() => onOpenTemplate(template.id)} />
+        ))}
+        <SettingsLinkRow label={_(msg`mobile.templates.new`)} isAction onPress={onAdd} />
+      </SettingsSection>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   message: { padding: 16 },
-  controls: { padding: 16 },
-  row: { minHeight: 48, paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: StyleSheet.hairlineWidth },
-  title: { fontSize: 17 },
+  content: { padding: 16 },
 });

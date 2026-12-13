@@ -1741,10 +1741,6 @@ msgid "mobile.templates.delete.used"
 msgstr "Шаблон используется колодой, поэтому его нельзя удалить."
 
 #: src/components/template-editor.tsx
-msgid "mobile.templates.discard"
-msgstr "Сбросить"
-
-#: src/components/template-editor.tsx
 #: src/components/templates-list.tsx
 msgid "mobile.templates.error"
 msgstr "Не удалось загрузить шаблоны."
@@ -1820,6 +1816,10 @@ msgstr "Название"
 #: src/components/more-list.tsx
 msgid "mobile.templates.title"
 msgstr "Шаблоны"
+
+#: src/components/template-editor.tsx
+msgid "mobile.templates.type"
+msgstr "Тип"
 
 #: src/components/template-editor.tsx
 msgid "mobile.templates.unlocked"

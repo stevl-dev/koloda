@@ -4,10 +4,10 @@ import type { Template } from "@koloda/srs";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
-import { ActionButton } from "./action-button";
+import { SettingsLinkRow, SettingsSection } from "./settings-section";
 
 export type DeleteTemplateProps = {
   template: Template;
@@ -50,23 +50,28 @@ export function DeleteTemplate({ template, onDeleted }: DeleteTemplateProps) {
     );
 
   return (
-    <View style={styles.delete}>
-      <ActionButton
+    <SettingsSection
+      footer={
+        deletion.error ? (
+          <Text accessibilityRole="alert" style={[styles.footer, { color: colors.danger }]}>
+            {formatAppError(deletion.error, _).message}
+          </Text>
+        ) : (
+          isKnown && reason && <Text style={[styles.footer, { color: colors.muted }]}>{reason}</Text>
+        )
+      }
+    >
+      <SettingsLinkRow
         label={_(msg`mobile.templates.delete`)}
-        isDanger
+        isAction
+        isDestructive
         isDisabled={!isKnown || reason !== null || deletion.isPending}
         onPress={confirm}
       />
-      {isKnown && reason && <Text style={{ color: colors.muted }}>{reason}</Text>}
-      {deletion.error && (
-        <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-          {formatAppError(deletion.error, _).message}
-        </Text>
-      )}
-    </View>
+    </SettingsSection>
   );
 }
 
 const styles = StyleSheet.create({
-  delete: { gap: 6 },
+  footer: { fontSize: 13 },
 });

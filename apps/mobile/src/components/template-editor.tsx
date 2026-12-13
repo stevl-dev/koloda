@@ -15,14 +15,23 @@ import { useLingui } from "@lingui/react";
 import { useForm } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Host, Icon } from "@expo/ui";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
-import { ActionButton } from "./action-button";
-import { ChoiceGroup } from "./choice-group";
 import { DeleteTemplate } from "./delete-template";
-import { LabeledSwitch } from "./labeled-switch";
+import { FormHeaderActions } from "./form-header-actions";
+import { MenuPicker } from "./menu-picker";
+import {
+  SettingsLinkRow,
+  SettingsRow,
+  SettingsSection,
+  SettingsSeparator,
+  SettingsSwitchRow,
+} from "./settings-section";
 import { SortableList } from "./sortable-list";
+import { useCloseAfterSave } from "./use-close-after-save";
 
 // WHY: errors group by the part of the form they concern, so each shows under it; content errors split into fields
 // and layout, and "form" holds the ones the save itself returned.
@@ -57,9 +66,12 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
   const { _ } = useLingui();
   const colors = useAppColors();
   const formatTimestamp = useTimestampFormatter();
+  const insets = useSafeAreaInsets();
   const { updateTemplateMutation, newId } = useMobileQueries();
   const { mutateAsync } = useWriteMutation(updateTemplateMutation(), ["templates"]);
   const [errors, setErrors] = useState<ErrorsByPart>({});
+  // WHY: a delete leaves the screen while an edit may be unsaved; the leave guard is off for it.
+  const { isClosing, closeAfterSave } = useCloseAfterSave(onDeleted);
   const messageOf = (code: string) => formatAppError(new AppError(code as ErrorCode), _).message;
   const values = useMemo<UpdateTemplateValues>(
     () => ({ title: template.title, notes: template.notes, content: template.content }),
@@ -94,69 +106,62 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
   });
   useRefreshPristineFields(form, values, TEMPLATE_SYNC_GROUPS);
 
-  const errorText = (key: keyof ErrorsByPart) =>
-    errors[key]?.map((message) => (
-      <Text key={message} accessibilityRole="alert" style={{ color: colors.danger }}>
-        {message}
-      </Text>
-    ));
-  const inputStyle = [
-    styles.input,
-    { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface },
-  ];
+  const errorText = (...keys: (keyof ErrorsByPart)[]) =>
+    keys
+      .flatMap((key) => errors[key] ?? [])
+      .map((message) => (
+        <Text key={message} accessibilityRole="alert" style={[styles.footer, { color: colors.danger }]}>
+          {message}
+        </Text>
+      ));
+  const errorFooter = (...keys: (keyof ErrorsByPart)[]) => {
+    const messages = errorText(...keys);
+    return messages.length > 0 && messages;
+  };
   const fieldTypes = TEMPLATE_FIELD_TYPES_MESSAGES.map(({ id, value }) => ({ value: id, label: _(value) }));
   const operations = TEMPLATE_OPERATIONS_MESSAGES.map(({ id, value }) => ({ value: id, label: _(value) }));
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.field}>
-          <Text style={{ color: colors.muted }}>
-            {_(msg`mobile.templates.created-at`)}: {formatTimestamp(template.createdAt, "datetime")}
-          </Text>
-          {template.updatedAt && (
-            <Text style={{ color: colors.muted }}>
-              {_(msg`mobile.templates.updated-at`)}: {formatTimestamp(template.updatedAt, "datetime")}
-            </Text>
-          )}
-        </View>
-        <View style={styles.field}>
-          <Text style={{ color: colors.muted }}>{_(msg`mobile.templates.template-title`)}</Text>
-          <form.Field name="title">
-            {(field) => (
-              <TextInput
-                accessibilityLabel={_(msg`mobile.templates.template-title`)}
-                value={field.state.value}
-                onChangeText={field.handleChange}
-                style={inputStyle}
-              />
-            )}
-          </form.Field>
-          {errorText("title")}
-        </View>
-        <View style={styles.field}>
-          <Text style={{ color: colors.muted }}>{_(msg`mobile.templates.notes`)}</Text>
+      {/* WHY: the screen is outside the tabs, so nothing else keeps its last row clear of the rounded corners and the
+      home indicator. */}
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: 16 + insets.bottom }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        {errorText("form")}
+        <SettingsSection footer={errorFooter("title", "notes")}>
+          <SettingsRow label={_(msg`mobile.templates.template-title`)}>
+            <form.Field name="title">
+              {(field) => (
+                <TextInput
+                  accessibilityLabel={_(msg`mobile.templates.template-title`)}
+                  value={field.state.value}
+                  onChangeText={field.handleChange}
+                  style={[styles.lineInput, { color: colors.text }]}
+                />
+              )}
+            </form.Field>
+          </SettingsRow>
           <form.Field name="notes">
             {(field) => (
               <TextInput
                 accessibilityLabel={_(msg`mobile.templates.notes`)}
                 multiline
+                placeholder={_(msg`mobile.templates.notes`)}
+                placeholderTextColor={colors.muted}
                 value={field.state.value ?? ""}
                 onChangeText={field.handleChange}
-                style={[inputStyle, styles.notes]}
+                style={[styles.multiline, { color: colors.text }]}
               />
             )}
           </form.Field>
-          {errorText("notes")}
-        </View>
-        <Text style={{ color: colors.text }}>
-          {isLocked ? _(msg`mobile.templates.locked`) : _(msg`mobile.templates.unlocked`)}
-        </Text>
-        <View style={styles.section}>
-          <Text style={[styles.heading, { color: colors.text }]}>{_(msg`mobile.templates.fields`)}</Text>
+        </SettingsSection>
+        <View style={styles.block}>
+          <Text style={[styles.blockTitle, { color: colors.muted }]}>{_(msg`mobile.templates.fields`)}</Text>
           <form.Field name="content.fields" mode="array">
             {(fieldsField) => (
-              <>
+              <View style={styles.cards}>
                 <SortableList
                   items={fieldsField.state.value}
                   keyOf={(item) => item.id}
@@ -165,40 +170,72 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
                     return _(msg`mobile.templates.reorder-field ${fieldNumber}`);
                   }}
                   onMove={(from, to) => fieldsField.moveValue(from, to)}
-                  renderItem={(item, i) => {
+                  renderItem={(item, i, handle) => {
                     const fieldNumber = i + 1;
+                    const isRemovable = !isLocked && fieldsField.state.value.length > 1;
                     return (
                       // WHY: keyed by position. A row is keyed by its field and its form fields by index; a form
-                      // field renamed in place reads its value under the old name until the form changes again, so
-                      // Discard after a reorder showed another row's values. A new key mounts them under the new name.
-                      <View key={i} style={[styles.row, { borderColor: colors.border }]}>
-                        <form.Field name={`content.fields[${i}].title`}>
-                          {(field) => (
-                            <TextInput
-                              accessibilityLabel={_(msg`mobile.templates.field-title ${fieldNumber}`)}
-                              placeholder={_(msg`mobile.templates.untitled-field`)}
-                              placeholderTextColor={colors.muted}
-                              value={field.state.value}
-                              onChangeText={field.handleChange}
-                              style={inputStyle}
-                            />
-                          )}
-                        </form.Field>
-                        <form.Field name={`content.fields[${i}].type`}>
-                          {(field) => (
-                            <ChoiceGroup
-                              label={_(msg`mobile.templates.field-type ${fieldNumber}`)}
-                              choices={fieldTypes}
-                              value={field.state.value}
-                              isDisabled={isLocked}
-                              onChange={(type) => field.handleChange(type as TemplateFieldType)}
-                            />
-                          )}
-                        </form.Field>
+                      // field renamed in place reads its value under the old name until the form changes again, so a
+                      // reset after a reorder showed another row's values. A new key mounts them under the new name.
+                      <SettingsSection key={i}>
+                        <SettingsRow>
+                          <View style={styles.titleLine}>
+                            {isRemovable && (
+                              <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={_(msg`mobile.templates.remove-field ${fieldNumber}`)}
+                                hitSlop={8}
+                                onPress={() => {
+                                  fieldsField.removeValue(i);
+                                  form.setFieldValue(
+                                    "content.layout",
+                                    form.state.values.content.layout.filter(
+                                      (layoutItem) => layoutItem.field !== item.id,
+                                    ),
+                                  );
+                                }}
+                              >
+                                {Platform.OS === "ios" ? (
+                                  <Host matchContents>
+                                    <Icon name="minus.circle.fill" size={22} color={colors.danger} />
+                                  </Host>
+                                ) : (
+                                  <Text style={[styles.label, { color: colors.danger }]}>−</Text>
+                                )}
+                              </Pressable>
+                            )}
+                            <form.Field name={`content.fields[${i}].title`}>
+                              {(field) => (
+                                <TextInput
+                                  accessibilityLabel={_(msg`mobile.templates.field-title ${fieldNumber}`)}
+                                  placeholder={_(msg`mobile.templates.untitled-field`)}
+                                  placeholderTextColor={colors.muted}
+                                  value={field.state.value}
+                                  onChangeText={field.handleChange}
+                                  style={[styles.fieldTitle, { color: colors.text }]}
+                                />
+                              )}
+                            </form.Field>
+                          </View>
+                          {handle}
+                        </SettingsRow>
+                        <SettingsRow label={_(msg`mobile.templates.type`)}>
+                          <form.Field name={`content.fields[${i}].type`}>
+                            {(field) => (
+                              <MenuPicker
+                                label={_(msg`mobile.templates.field-type ${fieldNumber}`)}
+                                choices={fieldTypes}
+                                value={field.state.value}
+                                isDisabled={isLocked}
+                                onChange={(type) => field.handleChange(type as TemplateFieldType)}
+                              />
+                            )}
+                          </form.Field>
+                        </SettingsRow>
                         <form.Field name={`content.fields[${i}].isRequired`}>
                           {(field) => (
-                            <LabeledSwitch
-                              text={_(msg`mobile.templates.required`)}
+                            <SettingsSwitchRow
+                              label={_(msg`mobile.templates.required`)}
                               accessibilityLabel={_(msg`mobile.templates.field-required ${fieldNumber}`)}
                               value={field.state.value}
                               isDisabled={isLocked}
@@ -206,107 +243,110 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
                             />
                           )}
                         </form.Field>
-                        {!isLocked && fieldsField.state.value.length > 1 && (
-                          <ActionButton
-                            label={_(msg`mobile.templates.remove-field ${fieldNumber}`)}
-                            isDanger
-                            onPress={() => {
-                              fieldsField.removeValue(i);
-                              form.setFieldValue(
-                                "content.layout",
-                                form.state.values.content.layout.filter((layoutItem) => layoutItem.field !== item.id),
-                              );
-                            }}
-                          />
-                        )}
-                      </View>
+                      </SettingsSection>
                     );
                   }}
                 />
                 {!isLocked && (
-                  <ActionButton
-                    label={_(msg`mobile.templates.add-field`)}
-                    onPress={() => {
-                      const id = newId();
-                      fieldsField.pushValue({ ...DEFAULT_TEMPLATE_FIELD, id });
-                      form.pushFieldValue("content.layout", { field: id, operation: "display" });
-                    }}
-                  />
+                  <SettingsSection>
+                    <SettingsLinkRow
+                      label={_(msg`mobile.templates.add-field`)}
+                      isAction
+                      onPress={() => {
+                        const id = newId();
+                        fieldsField.pushValue({ ...DEFAULT_TEMPLATE_FIELD, id });
+                        form.pushFieldValue("content.layout", { field: id, operation: "display" });
+                      }}
+                    />
+                  </SettingsSection>
                 )}
-              </>
+              </View>
             )}
           </form.Field>
-          {errorText("fields")}
+          <View style={styles.blockFooter}>
+            {errorText("fields")}
+            <Text style={[styles.footer, { color: colors.muted }]}>
+              {isLocked ? _(msg`mobile.templates.locked`) : _(msg`mobile.templates.unlocked`)}
+            </Text>
+          </View>
         </View>
-        <View style={styles.section}>
-          <Text style={[styles.heading, { color: colors.text }]}>{_(msg`mobile.templates.layout`)}</Text>
-          <form.Subscribe selector={(state) => state.values.content.fields}>
-            {(fields) => (
-              <form.Field name="content.layout" mode="array">
-                {(layoutField) => (
-                  <SortableList
-                    items={layoutField.state.value}
-                    keyOf={(item) => item.field}
-                    handleLabel={(_item, i) => {
-                      const rowNumber = i + 1;
-                      return _(msg`mobile.templates.reorder-layout-row ${rowNumber}`);
-                    }}
-                    onMove={(from, to) => layoutField.moveValue(from, to)}
-                    renderItem={(item, i) => {
-                      const rowNumber = i + 1;
-                      const fieldTitle =
-                        fields.find((field) => field.id === item.field)?.title ||
-                        _(msg`mobile.templates.untitled-field`);
-                      return (
-                        // WHY: keyed by position, as each field's row above.
-                        <View key={i} style={[styles.row, { borderColor: colors.border }]}>
-                          <form.Field name={`content.layout[${i}].operation`}>
-                            {(field) => (
-                              <ChoiceGroup
-                                label={_(msg`mobile.templates.layout-row ${rowNumber} ${fieldTitle}`)}
-                                choices={operations}
-                                value={field.state.value}
-                                onChange={(operation) => field.handleChange(operation as TemplateOperation)}
-                              />
-                            )}
-                          </form.Field>
-                        </View>
-                      );
-                    }}
-                  />
-                )}
-              </form.Field>
-            )}
-          </form.Subscribe>
-          {errorText("layout")}
+        <View style={styles.block}>
+          <Text style={[styles.blockTitle, { color: colors.muted }]}>{_(msg`mobile.templates.layout`)}</Text>
+          <View style={[styles.group, { backgroundColor: colors.surface }]}>
+            <form.Subscribe selector={(state) => state.values.content.fields}>
+              {(fields) => (
+                <form.Field name="content.layout" mode="array">
+                  {(layoutField) => (
+                    <SortableList
+                      items={layoutField.state.value}
+                      keyOf={(item) => item.field}
+                      gap={0}
+                      handleLabel={(_item, i) => {
+                        const rowNumber = i + 1;
+                        return _(msg`mobile.templates.reorder-layout-row ${rowNumber}`);
+                      }}
+                      onMove={(from, to) => layoutField.moveValue(from, to)}
+                      renderItem={(item, i, handle) => {
+                        const rowNumber = i + 1;
+                        const fieldTitle =
+                          fields.find((field) => field.id === item.field)?.title ||
+                          _(msg`mobile.templates.untitled-field`);
+                        return (
+                          // WHY: keyed by position, as each field's card above. The separator moves with its row.
+                          <View key={i} style={{ backgroundColor: colors.surface }}>
+                            {i > 0 && <SettingsSeparator />}
+                            <SettingsRow label={fieldTitle}>
+                              <View style={styles.trailing}>
+                                <form.Field name={`content.layout[${i}].operation`}>
+                                  {(field) => (
+                                    <MenuPicker
+                                      label={_(msg`mobile.templates.layout-row ${rowNumber} ${fieldTitle}`)}
+                                      choices={operations}
+                                      value={field.state.value}
+                                      onChange={(operation) => field.handleChange(operation as TemplateOperation)}
+                                    />
+                                  )}
+                                </form.Field>
+                                {handle}
+                              </View>
+                            </SettingsRow>
+                          </View>
+                        );
+                      }}
+                    />
+                  )}
+                </form.Field>
+              )}
+            </form.Subscribe>
+          </View>
+          {errors.layout && <View style={styles.blockFooter}>{errorText("layout")}</View>}
         </View>
-        <View style={styles.field}>
-          <ActionButton label={_(msg`mobile.templates.clone`)} onPress={onClone} />
-        </View>
-        <DeleteTemplate template={template} onDeleted={onDeleted} />
-      </ScrollView>
-      <View style={styles.footer}>
-        {errorText("form")}
-        <form.Subscribe selector={(state) => [state.isDirty, state.isSubmitting] as const}>
-          {([isDirty, isSubmitting]) => (
-            <View style={styles.actions}>
-              <ActionButton
-                label={_(msg`mobile.templates.discard`)}
-                isDisabled={!isDirty || isSubmitting}
-                onPress={() => {
-                  setErrors({});
-                  form.reset();
-                }}
-              />
-              <ActionButton
-                label={_(msg`mobile.templates.save`)}
-                isDisabled={!isDirty || isSubmitting}
-                onPress={() => void form.handleSubmit()}
-              />
-            </View>
+        {/* WHY: the dates only inform, so they read as footnote text, not as rows in a group that look tappable. */}
+        <View style={styles.dates}>
+          <Text style={[styles.dateText, { color: colors.muted }]}>
+            {_(msg`mobile.templates.created-at`)}: {formatTimestamp(template.createdAt, "datetime")}
+          </Text>
+          {template.updatedAt && (
+            <Text style={[styles.dateText, { color: colors.muted }]}>
+              {_(msg`mobile.templates.updated-at`)}: {formatTimestamp(template.updatedAt, "datetime")}
+            </Text>
           )}
-        </form.Subscribe>
-      </View>
+        </View>
+        <SettingsSection>
+          <SettingsLinkRow label={_(msg`mobile.templates.clone`)} onPress={onClone} />
+        </SettingsSection>
+        <DeleteTemplate template={template} onDeleted={closeAfterSave} />
+      </ScrollView>
+      <form.Subscribe selector={(state) => [state.isDirty, state.isSubmitting] as const}>
+        {([isDirty, isSubmitting]) => (
+          <FormHeaderActions
+            saveLabel={_(msg`mobile.templates.save`)}
+            isDirty={isDirty && !isClosing}
+            isSubmitting={isSubmitting}
+            onSave={() => void form.handleSubmit()}
+          />
+        )}
+      </form.Subscribe>
     </View>
   );
 }
@@ -314,13 +354,22 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   message: { padding: 16 },
-  content: { padding: 16, gap: 20 },
-  section: { gap: 12 },
-  heading: { fontSize: 17, fontWeight: "600" },
-  field: { gap: 6 },
-  row: { gap: 8, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  input: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
-  notes: { minHeight: 88, textAlignVertical: "top" },
-  footer: { padding: 16, gap: 8 },
-  actions: { flexDirection: "row", gap: 12 },
+  content: { padding: 16, gap: 24 },
+  footer: { fontSize: 13 },
+  label: { fontSize: 17 },
+  // WHY: the field takes the row's width past its label, and its text ends at the row's edge, as iOS form rows do.
+  lineInput: { flex: 1, minHeight: 32, fontSize: 17, textAlign: "right" },
+  multiline: { minHeight: 88, padding: 16, fontSize: 17, textAlignVertical: "top" },
+  // INVARIANT: matches a section's title, footer and gaps (`settings-section.tsx`), for a block built of several groups.
+  block: { gap: 6 },
+  blockTitle: { fontSize: 13, paddingHorizontal: 16 },
+  blockFooter: { paddingHorizontal: 16, gap: 2 },
+  group: { borderRadius: 12, overflow: "hidden" },
+  // INVARIANT: the same as the space `SortableList` leaves between field cards, so Add a field sits as one more card.
+  cards: { gap: 12 },
+  titleLine: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
+  fieldTitle: { flex: 1, minHeight: 32, fontSize: 17 },
+  trailing: { flexDirection: "row", alignItems: "center", gap: 8 },
+  dates: { paddingHorizontal: 16, gap: 4 },
+  dateText: { fontSize: 15 },
 });

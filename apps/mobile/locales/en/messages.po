@@ -1741,10 +1741,6 @@ msgid "mobile.templates.delete.used"
 msgstr "A deck uses this template, so it cannot be deleted."
 
 #: src/components/template-editor.tsx
-msgid "mobile.templates.discard"
-msgstr "Discard"
-
-#: src/components/template-editor.tsx
 #: src/components/templates-list.tsx
 msgid "mobile.templates.error"
 msgstr "The templates could not load."
@@ -1820,6 +1816,10 @@ msgstr "Title"
 #: src/components/more-list.tsx
 msgid "mobile.templates.title"
 msgstr "Templates"
+
+#: src/components/template-editor.tsx
+msgid "mobile.templates.type"
+msgstr "Type"
 
 #: src/components/template-editor.tsx
 msgid "mobile.templates.unlocked"

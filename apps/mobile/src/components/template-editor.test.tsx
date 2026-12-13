@@ -6,11 +6,10 @@ import { TemplateEditor } from "./template-editor";
 // WHY: the drag runs on Reanimated's UI runtime, which Jest lacks; these tests reorder through the handles'
 // accessibility actions.
 jest.mock("./draggable-row", () => {
-  const { createElement, Fragment } = require("react");
   return {
     useDragState: () => null,
-    DraggableRow: ({ handle, children }: { handle: unknown; children: unknown }) =>
-      createElement(Fragment, null, handle, children),
+    DraggableRow: ({ handle, children }: { handle: unknown; children: (handle: unknown) => unknown }) =>
+      children(handle),
   };
 });
 
@@ -157,16 +156,13 @@ describe("TemplateEditor", () => {
     expect(screen.queryByLabelText("Field 2 title")).toBeNull();
   });
 
-  it("discards an edit back to the saved values", async () => {
+  it("keeps Save off until something changes", async () => {
     await renderEditor();
 
-    await fireEvent.press(await screen.findByRole("button", { name: "Remove field 2" }));
-    await fireEvent.changeText(screen.getByLabelText("Title"), "Words");
-    await fireEvent.press(screen.getByRole("button", { name: "Discard" }));
+    expect(await screen.findByRole("button", { name: "Save" })).toBeDisabled();
+    await fireEvent.press(screen.getByRole("button", { name: "Remove field 2" }));
 
-    expect(screen.getByDisplayValue("Vocabulary")).toBeTruthy();
-    expect(screen.getByLabelText("Field 2 title")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Discard" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   });
 
   it("takes a change synced from desktop into an untouched part and keeps the user's edit", async () => {
@@ -220,19 +216,20 @@ describe("TemplateEditor", () => {
       expect(values.content.layout.map(({ field }: { field: string }) => field)).toEqual([BACK, FRONT]);
     });
 
-    it("discards a reorder back to each row's saved values", async () => {
-      await renderEditor();
+    it("shows each row's own values after a reorder is saved", async () => {
+      const { updateTemplate } = await renderEditor();
 
       await screen.findByLabelText("Reorder field 1");
       await move("Reorder field 1", "moveDown");
       await move("Reorder layout row 1", "moveDown");
-      await fireEvent.press(screen.getByRole("button", { name: "Discard" }));
+      await save(updateTemplate);
+      await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDisabled());
 
-      expect(screen.getByLabelText("Field 1 title").props.value).toBe("Front");
-      expect(choice("Field 1 type", "Markdown")).toBeSelected();
-      expect(choice("Field 2 type", "Text")).toBeSelected();
-      expect(choice("1. Front", "Display")).toBeSelected();
-      expect(choice("2. Back", "Reveal")).toBeSelected();
+      expect(screen.getByLabelText("Field 1 title").props.value).toBe("Back");
+      expect(choice("Field 1 type", "Text")).toBeSelected();
+      expect(choice("Field 2 type", "Markdown")).toBeSelected();
+      expect(choice("1. Back", "Reveal")).toBeSelected();
+      expect(choice("2. Front", "Display")).toBeSelected();
     });
 
     it("offers no move up on the first row and no move down on the last", async () => {

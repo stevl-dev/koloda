@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { useEffect, useMemo } from "react";
-import { StyleSheet, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import type { SharedValue } from "react-native-reanimated";
@@ -47,7 +46,8 @@ export type DraggableRowProps = {
   gap: number;
   onDrop: (from: number, to: number) => void;
   handle: ReactNode;
-  children: ReactNode;
+  // WHY: the row places its handle, so a handle can sit inside the row's own layout, as iOS puts it at the row's end.
+  children: (handle: ReactNode) => ReactNode;
 };
 
 // INVARIANT: the drag and the rows making room run on the UI thread; only the drop crosses to JS.
@@ -90,7 +90,7 @@ export function DraggableRow({ index, drag, gap, onDrop, handle, children }: Dra
 
   return (
     <Animated.View
-      style={[styles.row, animatedStyle]}
+      style={animatedStyle}
       onLayout={(event) => {
         const { y, height } = event.nativeEvent.layout;
         // WHY: `modify` runs on the UI thread against its current array. A JS write reaches the UI thread later, and a
@@ -104,13 +104,7 @@ export function DraggableRow({ index, drag, gap, onDrop, handle, children }: Dra
         });
       }}
     >
-      <GestureDetector gesture={pan}>{handle}</GestureDetector>
-      <View style={styles.content}>{children}</View>
+      {children(<GestureDetector gesture={pan}>{handle}</GestureDetector>)}
     </Animated.View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: 8 },
-  content: { flex: 1 },
-});
