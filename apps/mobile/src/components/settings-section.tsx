@@ -1,6 +1,6 @@
 import { Children, Fragment } from "react";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Switch, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 
 export type SettingsSectionProps = {
@@ -75,6 +75,38 @@ export function SettingsRow({ label, caption, detail, below, children }: Setting
   );
 }
 
+export type SettingsSwitchRowProps = {
+  label: string;
+  accessibilityLabel?: string;
+  value: boolean;
+  isDisabled?: boolean;
+  onChange: (value: boolean) => void;
+};
+
+export function SettingsSwitchRow({
+  label,
+  accessibilityLabel,
+  value,
+  isDisabled = false,
+  onChange,
+}: SettingsSwitchRowProps) {
+  const colors = useAppColors();
+
+  return (
+    <SettingsRow label={label}>
+      <Switch
+        accessibilityLabel={accessibilityLabel ?? label}
+        value={value}
+        disabled={isDisabled}
+        accessibilityState={{ disabled: isDisabled }}
+        onValueChange={onChange}
+        trackColor={{ true: colors.link, false: colors.border }}
+        style={styles.switch}
+      />
+    </SettingsRow>
+  );
+}
+
 const styles = StyleSheet.create({
   section: { gap: 6 },
   title: { fontSize: 13, paddingHorizontal: 16 },
@@ -90,4 +122,6 @@ const styles = StyleSheet.create({
   // the same room below, so a two-line row is not cramped at its bottom edge.
   captionLine: { paddingTop: 2, paddingBottom: 8 },
   caption: { fontSize: 15 },
+  // WHY: React Native's iOS switch sets `alignSelf: "flex-start"` on itself, which pins it to the top of the row.
+  switch: { alignSelf: "center" },
 });

@@ -602,9 +602,11 @@ msgid "mobile.decks.add"
 msgstr "Создать"
 
 #: src/components/deck-choices.tsx
+#: src/components/deck-choices.tsx
 msgid "mobile.decks.algorithm"
 msgstr "Алгоритм"
 
+#: src/components/deck-choices.tsx
 #: src/components/deck-choices.tsx
 msgid "mobile.decks.algorithms-error"
 msgstr "Не удалось загрузить алгоритмы."
@@ -674,9 +676,11 @@ msgid "mobile.decks.save"
 msgstr "Сохранить"
 
 #: src/components/deck-choices.tsx
+#: src/components/deck-choices.tsx
 msgid "mobile.decks.template"
 msgstr "Шаблон"
 
+#: src/components/deck-choices.tsx
 #: src/components/deck-choices.tsx
 msgid "mobile.decks.templates-error"
 msgstr "Не удалось загрузить шаблоны."
@@ -684,6 +688,18 @@ msgstr "Не удалось загрузить шаблоны."
 #: src/app/(tabs)/decks/_layout.tsx
 msgid "mobile.decks.title"
 msgstr "Колоды"
+
+#: src/components/form-header-actions.tsx
+msgid "mobile.form.leave.discard"
+msgstr "Не сохранять"
+
+#: src/components/form-header-actions.tsx
+msgid "mobile.form.leave.keep"
+msgstr "Продолжить редактирование"
+
+#: src/components/form-header-actions.tsx
+msgid "mobile.form.leave.message"
+msgstr "Отменить несохранённые изменения?"
 
 #: src/components/lessons-list.tsx
 msgid "mobile.learned-today.error"
@@ -1294,10 +1310,6 @@ msgstr "PM"
 msgid "mobile.settings.learning.defaults"
 msgstr "По умолчанию для новых колод"
 
-#: src/components/settings-learning.tsx
-msgid "mobile.settings.learning.discard"
-msgstr "Сбросить"
-
 #: src/app/(tabs)/settings/learning.tsx
 #: src/components/add-deck.tsx
 msgid "mobile.settings.learning.error"
@@ -1308,9 +1320,11 @@ msgid "mobile.settings.learning.learn-ahead"
 msgstr "Лимит изучения наперёд"
 
 #: src/components/settings-learning.tsx
+#: src/components/settings-learning.tsx
 msgid "mobile.settings.learning.learn-ahead.hours"
 msgstr "Часы"
 
+#: src/components/settings-learning.tsx
 #: src/components/settings-learning.tsx
 msgid "mobile.settings.learning.learn-ahead.minutes"
 msgstr "Минуты"
@@ -1356,9 +1370,6 @@ msgid "mobile.settings.learning.save"
 msgstr "Сохранить"
 
 #: src/components/settings-learning.tsx
-msgid "mobile.settings.learning.typed-answer"
-msgstr "Ввод ответа"
-
 #: src/components/settings-learning.tsx
 msgid "mobile.settings.learning.typed-answer.diff"
 msgstr "Отмечать отличия во введённом ответе"

@@ -160,7 +160,7 @@ export const DARK_PALETTES: Record<string, AppColors> = {
   },
 };
 
-function useIsDark(): boolean {
+export function useIsDark(): boolean {
   const scheme = useAtomValue(schemeAtom);
   const system = useColorScheme();
   return scheme === "dark" || (scheme !== "light" && system === "dark");

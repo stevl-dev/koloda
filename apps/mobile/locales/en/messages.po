@@ -602,9 +602,11 @@ msgid "mobile.decks.add"
 msgstr "Add deck"
 
 #: src/components/deck-choices.tsx
+#: src/components/deck-choices.tsx
 msgid "mobile.decks.algorithm"
 msgstr "Preset"
 
+#: src/components/deck-choices.tsx
 #: src/components/deck-choices.tsx
 msgid "mobile.decks.algorithms-error"
 msgstr "The presets could not load."
@@ -674,9 +676,11 @@ msgid "mobile.decks.save"
 msgstr "Save"
 
 #: src/components/deck-choices.tsx
+#: src/components/deck-choices.tsx
 msgid "mobile.decks.template"
 msgstr "Template"
 
+#: src/components/deck-choices.tsx
 #: src/components/deck-choices.tsx
 msgid "mobile.decks.templates-error"
 msgstr "The templates could not load."
@@ -684,6 +688,18 @@ msgstr "The templates could not load."
 #: src/app/(tabs)/decks/_layout.tsx
 msgid "mobile.decks.title"
 msgstr "Decks"
+
+#: src/components/form-header-actions.tsx
+msgid "mobile.form.leave.discard"
+msgstr "Discard Changes"
+
+#: src/components/form-header-actions.tsx
+msgid "mobile.form.leave.keep"
+msgstr "Keep Editing"
+
+#: src/components/form-header-actions.tsx
+msgid "mobile.form.leave.message"
+msgstr "Discard your unsaved changes?"
 
 #: src/components/lessons-list.tsx
 msgid "mobile.learned-today.error"
@@ -1294,10 +1310,6 @@ msgstr "PM"
 msgid "mobile.settings.learning.defaults"
 msgstr "Defaults for new decks"
 
-#: src/components/settings-learning.tsx
-msgid "mobile.settings.learning.discard"
-msgstr "Discard"
-
 #: src/app/(tabs)/settings/learning.tsx
 #: src/components/add-deck.tsx
 msgid "mobile.settings.learning.error"
@@ -1308,9 +1320,11 @@ msgid "mobile.settings.learning.learn-ahead"
 msgstr "Learn ahead limit"
 
 #: src/components/settings-learning.tsx
+#: src/components/settings-learning.tsx
 msgid "mobile.settings.learning.learn-ahead.hours"
 msgstr "Hours"
 
+#: src/components/settings-learning.tsx
 #: src/components/settings-learning.tsx
 msgid "mobile.settings.learning.learn-ahead.minutes"
 msgstr "Minutes"
@@ -1356,9 +1370,6 @@ msgid "mobile.settings.learning.save"
 msgstr "Save"
 
 #: src/components/settings-learning.tsx
-msgid "mobile.settings.learning.typed-answer"
-msgstr "Typed answers"
-
 #: src/components/settings-learning.tsx
 msgid "mobile.settings.learning.typed-answer.diff"
 msgstr "Mark differences in a typed answer"

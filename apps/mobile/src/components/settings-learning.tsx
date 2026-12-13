@@ -9,16 +9,17 @@ import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import type { ScrollViewInstance, ViewInstance } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
-import { AboveTabBar } from "./above-tab-bar";
-import { ActionButton } from "./action-button";
-import { ChoiceGroup } from "./choice-group";
-import { AlgorithmChoice, TemplateChoice } from "./deck-choices";
-import { LabeledSwitch } from "./labeled-switch";
-import { NumberInput } from "./number-input";
+import { AlgorithmMenuRow, TemplateMenuRow } from "./deck-choices";
+import { FormHeaderActions } from "./form-header-actions";
+import { MenuPicker } from "./menu-picker";
+import { NumberField } from "./number-input";
+import { SegmentedChoice } from "./segmented-choice";
+import { SettingsControl, SettingsRow, SettingsSection, SettingsSwitchRow } from "./settings-section";
 
 // WHY: errors group by the first segment of their path, so each shows under the section it names; "form" holds the
 // ones the save itself returned.
@@ -131,21 +132,19 @@ export function SettingsLearning({ data }: SettingsLearningProps) {
         keyboardShouldPersistTaps="handled"
       >
         {errorText("form")}
-        <View style={styles.section}>
-          <Text style={[styles.heading, { color: colors.text }]}>{_(msg`mobile.settings.learning.defaults`)}</Text>
+        <SettingsSection title={_(msg`mobile.settings.learning.defaults`)} footer={errorText("defaults")}>
           <form.Field name="defaults.algorithm">
-            {(field) => <AlgorithmChoice value={field.state.value} onChange={field.handleChange} />}
+            {(field) => <AlgorithmMenuRow value={field.state.value} onChange={field.handleChange} />}
           </form.Field>
           <form.Field name="defaults.template">
-            {(field) => <TemplateChoice value={field.state.value} onChange={field.handleChange} />}
+            {(field) => <TemplateMenuRow value={field.state.value} onChange={field.handleChange} />}
           </form.Field>
-          {errorText("defaults")}
-        </View>
-        <View style={styles.section}>
-          <Text style={[styles.heading, { color: colors.text }]}>{_(msg`mobile.settings.learning.limits`)}</Text>
+        </SettingsSection>
+        <View style={styles.limits}>
           <form.Field name="dailyLimits.total">
             {(field) => (
-              <CapInput
+              <CapSection
+                title={_(msg`mobile.settings.learning.limits`)}
                 label={_(msg`mobile.settings.learning.limits.total`)}
                 unlimitedOffValue={UNLIMITED_OFF_VALUES.total}
                 value={field.state.value}
@@ -156,67 +155,68 @@ export function SettingsLearning({ data }: SettingsLearningProps) {
           {LIMIT_TYPES.map((type) => {
             const label = limitLabels[type];
             return (
-              <View key={type} style={styles.section}>
-                <form.Field name={`dailyLimits.${type}.value`}>
-                  {(field) => (
-                    <CapInput
-                      label={label}
-                      unlimitedOffValue={UNLIMITED_OFF_VALUES[type]}
-                      value={field.state.value}
-                      onChange={field.handleChange}
-                    />
-                  )}
-                </form.Field>
-                <form.Field name={`dailyLimits.${type}.counts`}>
-                  {(field) => (
-                    <LabeledSwitch
-                      text={_(msg`mobile.settings.learning.limits.counts`)}
-                      accessibilityLabel={_(msg`mobile.settings.learning.limits.counts-for ${label}`)}
-                      value={field.state.value}
-                      onChange={field.handleChange}
-                    />
-                  )}
-                </form.Field>
-              </View>
+              <form.Field key={type} name={`dailyLimits.${type}.value`}>
+                {(field) => (
+                  <CapSection
+                    label={label}
+                    unlimitedOffValue={UNLIMITED_OFF_VALUES[type]}
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  >
+                    <form.Field name={`dailyLimits.${type}.counts`}>
+                      {(countsField) => (
+                        <SettingsSwitchRow
+                          label={_(msg`mobile.settings.learning.limits.counts`)}
+                          accessibilityLabel={_(msg`mobile.settings.learning.limits.counts-for ${label}`)}
+                          value={countsField.state.value}
+                          onChange={countsField.handleChange}
+                        />
+                      )}
+                    </form.Field>
+                  </CapSection>
+                )}
+              </form.Field>
             );
           })}
-          {errorText("dailyLimits")}
+          {errorText("dailyLimits") && <View style={styles.footer}>{errorText("dailyLimits")}</View>}
         </View>
         <form.Field name="dayStartsAt">
-          {(field) => <DayStartInput value={field.state.value} onChange={field.handleChange} />}
+          {(field) => (
+            <DayStartInput value={field.state.value} onChange={field.handleChange} footer={errorText("dayStartsAt")} />
+          )}
         </form.Field>
-        {errorText("dayStartsAt")}
-        <View style={styles.section}>
-          <Text style={[styles.heading, { color: colors.text }]}>{_(msg`mobile.settings.learning.learn-ahead`)}</Text>
-          <View style={styles.row}>
-            <form.Field name="learnAheadLimit[0]">
-              {(field) => (
-                <NumberInput
+        <SettingsSection title={_(msg`mobile.settings.learning.learn-ahead`)} footer={errorText("learnAheadLimit")}>
+          <form.Field name="learnAheadLimit[0]">
+            {(field) => (
+              <SettingsRow label={_(msg`mobile.settings.learning.learn-ahead.hours`)}>
+                <NumberField
                   label={_(msg`mobile.settings.learning.learn-ahead.hours`)}
                   max={48}
                   value={field.state.value}
                   onChange={field.handleChange}
+                  style={[styles.field, { backgroundColor: colors.background }]}
                 />
-              )}
-            </form.Field>
-            <form.Field name="learnAheadLimit[1]">
-              {(field) => (
-                <NumberInput
+              </SettingsRow>
+            )}
+          </form.Field>
+          <form.Field name="learnAheadLimit[1]">
+            {(field) => (
+              <SettingsRow label={_(msg`mobile.settings.learning.learn-ahead.minutes`)}>
+                <NumberField
                   label={_(msg`mobile.settings.learning.learn-ahead.minutes`)}
                   max={59}
                   value={field.state.value}
                   onChange={field.handleChange}
+                  style={[styles.field, { backgroundColor: colors.background }]}
                 />
-              )}
-            </form.Field>
-          </View>
-          {errorText("learnAheadLimit")}
-        </View>
-        <View style={styles.section}>
-          <Text style={[styles.heading, { color: colors.text }]}>{_(msg`mobile.settings.learning.typed-answer`)}</Text>
-          <form.Field name="typedAnswer.diff">
-            {(field) => (
-              <ChoiceGroup
+              </SettingsRow>
+            )}
+          </form.Field>
+        </SettingsSection>
+        <form.Field name="typedAnswer.diff">
+          {(field) => (
+            <SettingsControl title={_(msg`mobile.settings.learning.typed-answer.diff`)}>
+              <SegmentedChoice
                 label={_(msg`mobile.settings.learning.typed-answer.diff`)}
                 choices={[
                   { value: "off", label: _(msg`mobile.settings.learning.typed-answer.diff.off`) },
@@ -226,82 +226,78 @@ export function SettingsLearning({ data }: SettingsLearningProps) {
                 value={field.state.value}
                 onChange={(value) => field.handleChange(value as TypedAnswerDiffStyle)}
               />
-            )}
-          </form.Field>
-          <Text style={{ color: colors.muted }}>{_(msg`mobile.settings.learning.typed-answer.mistakes`)}</Text>
+            </SettingsControl>
+          )}
+        </form.Field>
+        <SettingsSection title={_(msg`mobile.settings.learning.typed-answer.mistakes`)}>
           {typedAnswerMatchRows.map(({ name, label }) => (
             <form.Field name={`typedAnswer.${name}`} key={name}>
-              {(field) => (
-                <LabeledSwitch
-                  text={label}
-                  accessibilityLabel={label}
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                />
-              )}
+              {(field) => <SettingsSwitchRow label={label} value={field.state.value} onChange={field.handleChange} />}
             </form.Field>
           ))}
-        </View>
+        </SettingsSection>
       </ScrollView>
       <form.Subscribe selector={(state) => [state.isDirty, state.isSubmitting] as const}>
         {([isDirty, isSubmitting]) => (
-          <AboveTabBar>
-            <View style={styles.actions}>
-              <ActionButton
-                label={_(msg`mobile.settings.learning.discard`)}
-                isDisabled={!isDirty || isSubmitting}
-                onPress={() => {
-                  setErrors({});
-                  form.reset();
-                }}
-              />
-              <ActionButton
-                label={_(msg`mobile.settings.learning.save`)}
-                isDisabled={!isDirty || isSubmitting}
-                onPress={() => void form.handleSubmit()}
-              />
-            </View>
-          </AboveTabBar>
+          <FormHeaderActions
+            saveLabel={_(msg`mobile.settings.learning.save`)}
+            isDirty={isDirty}
+            isSubmitting={isSubmitting}
+            onSave={() => void form.handleSubmit()}
+          />
         )}
       </form.Subscribe>
     </View>
   );
 }
 
-type CapInputProps = {
+type CapSectionProps = {
+  title?: string;
   label: string;
   unlimitedOffValue: number;
   value: number | null;
   onChange: (value: number | null) => void;
+  children?: ReactNode;
 };
 
-function CapInput({ label, unlimitedOffValue, value, onChange }: CapInputProps) {
+function CapSection({ title, label, unlimitedOffValue, value, onChange, children }: CapSectionProps) {
   const { _ } = useLingui();
+  const colors = useAppColors();
   const lastNumber = useRef(value ?? unlimitedOffValue);
   if (typeof value === "number") lastNumber.current = value;
   const isUnlimited = value == null;
 
   return (
-    <View style={styles.row}>
-      <NumberInput label={label} isEditable={!isUnlimited} value={lastNumber.current} onChange={onChange} />
-      <LabeledSwitch
-        text={_(msg`mobile.settings.learning.limits.unlimited`)}
+    <SettingsSection title={title}>
+      <SettingsRow label={label}>
+        <NumberField
+          label={label}
+          isEditable={!isUnlimited}
+          value={lastNumber.current}
+          onChange={onChange}
+          style={[styles.field, { backgroundColor: colors.background }]}
+        />
+      </SettingsRow>
+      <SettingsSwitchRow
+        label={_(msg`mobile.settings.learning.limits.unlimited`)}
         accessibilityLabel={_(msg`mobile.settings.learning.limits.unlimited-for ${label}`)}
         value={isUnlimited}
         onChange={(isOn) => onChange(isOn ? null : lastNumber.current)}
       />
-    </View>
+      {children}
+    </SettingsSection>
   );
 }
 
 type DayStartInputProps = {
   value: string;
+  footer?: ReactNode;
   onChange: (value: string) => void;
 };
 
 // INVARIANT: the clock follows the time format; Default takes the language's clock (INTERFACE-SETTINGS.md
 // §Date and Time Format).
-function DayStartInput({ value, onChange }: DayStartInputProps) {
+function DayStartInput({ value, footer, onChange }: DayStartInputProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const timeFormat = useAtomValue(timeFormatAtom);
@@ -312,44 +308,53 @@ function DayStartInput({ value, onChange }: DayStartInputProps) {
   const [hours, minutes] = value.split(":").map(Number) as [number, number];
   const isPm = hours >= 12;
   const write = (nextHours: number, nextMinutes: number) => onChange(`${pad(nextHours)}:${pad(nextMinutes)}`);
+  const fieldStyle = [styles.field, styles.timeField, { backgroundColor: colors.background }];
 
   return (
-    <View style={styles.section}>
-      <Text style={[styles.heading, { color: colors.text }]}>{_(msg`mobile.settings.learning.day-starts-at`)}</Text>
-      <View style={styles.row}>
-        <NumberInput
-          label={_(msg`mobile.settings.learning.day-starts-at.hour`)}
-          max={is12Hour ? 12 : 23}
-          value={is12Hour ? hours % 12 || 12 : hours}
-          onChange={(next) => write(is12Hour ? (next % 12) + (isPm ? 12 : 0) : next, minutes)}
-        />
-        <NumberInput
-          label={_(msg`mobile.settings.learning.day-starts-at.minute`)}
-          max={59}
-          value={minutes}
-          onChange={(next) => write(hours, next)}
-        />
-      </View>
-      {is12Hour && (
-        <ChoiceGroup
-          label={_(msg`mobile.settings.learning.day-starts-at.period`)}
-          choices={[
-            { value: "am", label: _(msg`mobile.settings.learning.day-starts-at.am`) },
-            { value: "pm", label: _(msg`mobile.settings.learning.day-starts-at.pm`) },
-          ]}
-          value={isPm ? "pm" : "am"}
-          onChange={(period) => write((hours % 12) + (period === "pm" ? 12 : 0), minutes)}
-        />
-      )}
-    </View>
+    <SettingsSection footer={footer}>
+      <SettingsRow label={_(msg`mobile.settings.learning.day-starts-at`)}>
+        <View style={styles.time}>
+          <NumberField
+            label={_(msg`mobile.settings.learning.day-starts-at.hour`)}
+            max={is12Hour ? 12 : 23}
+            value={is12Hour ? hours % 12 || 12 : hours}
+            minDigits={is12Hour ? 1 : 2}
+            onChange={(next) => write(is12Hour ? (next % 12) + (isPm ? 12 : 0) : next, minutes)}
+            style={fieldStyle}
+          />
+          <Text style={[styles.timeSeparator, { color: colors.text }]}>:</Text>
+          <NumberField
+            label={_(msg`mobile.settings.learning.day-starts-at.minute`)}
+            max={59}
+            value={minutes}
+            minDigits={2}
+            onChange={(next) => write(hours, next)}
+            style={fieldStyle}
+          />
+          {is12Hour && (
+            <MenuPicker
+              label={_(msg`mobile.settings.learning.day-starts-at.period`)}
+              choices={[
+                { value: "am", label: _(msg`mobile.settings.learning.day-starts-at.am`) },
+                { value: "pm", label: _(msg`mobile.settings.learning.day-starts-at.pm`) },
+              ]}
+              value={isPm ? "pm" : "am"}
+              onChange={(period) => write((hours % 12) + (period === "pm" ? 12 : 0), minutes)}
+            />
+          )}
+        </View>
+      </SettingsRow>
+    </SettingsSection>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: 16, gap: 24 },
-  section: { gap: 12 },
-  heading: { fontSize: 17, fontWeight: "600" },
-  row: { flexDirection: "row", alignItems: "flex-end", gap: 16 },
-  actions: { flexDirection: "row", gap: 12, padding: 16 },
+  limits: { gap: 12 },
+  footer: { paddingHorizontal: 16 },
+  field: { minWidth: 64, minHeight: 36, borderRadius: 8, paddingHorizontal: 10, fontSize: 17, textAlign: "right" },
+  time: { flexDirection: "row", alignItems: "center", gap: 2 },
+  timeField: { minWidth: 48, textAlign: "center" },
+  timeSeparator: { fontSize: 17 },
 });
