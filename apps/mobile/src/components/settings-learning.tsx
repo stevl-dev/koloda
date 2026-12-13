@@ -13,6 +13,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import type { ScrollViewInstance, ViewInstance } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
+import { AboveTabBar } from "./above-tab-bar";
 import { ActionButton } from "./action-button";
 import { ChoiceGroup } from "./choice-group";
 import { AlgorithmChoice, TemplateChoice } from "./deck-choices";
@@ -244,21 +245,23 @@ export function SettingsLearning({ data }: SettingsLearningProps) {
       </ScrollView>
       <form.Subscribe selector={(state) => [state.isDirty, state.isSubmitting] as const}>
         {([isDirty, isSubmitting]) => (
-          <View style={styles.actions}>
-            <ActionButton
-              label={_(msg`mobile.settings.learning.discard`)}
-              isDisabled={!isDirty || isSubmitting}
-              onPress={() => {
-                setErrors({});
-                form.reset();
-              }}
-            />
-            <ActionButton
-              label={_(msg`mobile.settings.learning.save`)}
-              isDisabled={!isDirty || isSubmitting}
-              onPress={() => void form.handleSubmit()}
-            />
-          </View>
+          <AboveTabBar>
+            <View style={styles.actions}>
+              <ActionButton
+                label={_(msg`mobile.settings.learning.discard`)}
+                isDisabled={!isDirty || isSubmitting}
+                onPress={() => {
+                  setErrors({});
+                  form.reset();
+                }}
+              />
+              <ActionButton
+                label={_(msg`mobile.settings.learning.save`)}
+                isDisabled={!isDirty || isSubmitting}
+                onPress={() => void form.handleSubmit()}
+              />
+            </View>
+          </AboveTabBar>
         )}
       </form.Subscribe>
     </View>

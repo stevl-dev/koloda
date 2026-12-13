@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
+import { AboveTabBar } from "./above-tab-bar";
 import { ActionButton } from "./action-button";
 import { ChoiceGroup } from "./choice-group";
 
@@ -154,21 +155,23 @@ function SettingsAssistantForm({ assistant }: SettingsAssistantFormProps) {
       </ScrollView>
       <form.Subscribe selector={(state) => [state.isDirty, state.isSubmitting] as const}>
         {([isDirty, isSubmitting]) => (
-          <View style={styles.actions}>
-            <ActionButton
-              label={_(msg`mobile.settings.assistant.discard`)}
-              isDisabled={!isDirty || isSubmitting}
-              onPress={() => {
-                setErrors({});
-                form.reset();
-              }}
-            />
-            <ActionButton
-              label={_(msg`mobile.settings.assistant.save`)}
-              isDisabled={!isDirty || isSubmitting}
-              onPress={() => void form.handleSubmit()}
-            />
-          </View>
+          <AboveTabBar>
+            <View style={styles.actions}>
+              <ActionButton
+                label={_(msg`mobile.settings.assistant.discard`)}
+                isDisabled={!isDirty || isSubmitting}
+                onPress={() => {
+                  setErrors({});
+                  form.reset();
+                }}
+              />
+              <ActionButton
+                label={_(msg`mobile.settings.assistant.save`)}
+                isDisabled={!isDirty || isSubmitting}
+                onPress={() => void form.handleSubmit()}
+              />
+            </View>
+          </AboveTabBar>
         )}
       </form.Subscribe>
     </View>
