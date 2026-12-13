@@ -185,11 +185,11 @@ Out:
   Commit: Run background sync on iOS
   Depends on: 3
 
-- [ ] 8. Keep the library out of iCloud backups
+- [x] 8. Keep the library out of iCloud backups
   Goal: on iOS, `koloda.db`, its WAL files, `preferences.json`, and the stored media beside the database are
   excluded from iCloud backup and device transfer, matching Android's `allowBackup: false` and its reason.
-  Exclude them with `isExcludedFromBackup` from Swift, through a function on a local Expo module, called before the
-  façade opens the database.
+  Exclude them with `isExcludedFromBackup` from Swift, in an app-delegate subscriber of a local Expo module
+  (`modules/koloda-backup`) that marks the Documents directory at every launch, before JS opens the database.
   README: the backup paragraph covers both platforms.
   Constraints: no move of the database file, so no migration.
   Done when: `bun run check:push` passes; with the human's approval, on the simulator the files carry the exclusion.

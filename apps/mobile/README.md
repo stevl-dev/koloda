@@ -104,6 +104,10 @@ To install on an iPhone, sign in to an Apple account in Xcode (Settings → Acco
 for your own phone.
 The Expo prebuild writes the Xcode project into `ios/`, which is generated and not committed.
 
+iOS backup leaves the library out, for the same reason as Android's: `modules/koloda-backup` marks the app's Documents
+directory, which holds `koloda.db`, its media, and `preferences.json`, as excluded at every launch.
+The vault's Keychain items are kept on this device only, so no backup or transfer carries them.
+
 ## Running
 
 - `nx run @koloda/mobile:start` — the Metro dev server.
