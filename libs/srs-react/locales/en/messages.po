@@ -459,6 +459,10 @@ msgid "deck-tree.collapse {title}"
 msgstr "Collapse {title}"
 
 #: ../../libs/srs-react/src/lib/decks/deck-tree-list.tsx
+msgid "deck-tree.drop-top-level"
+msgstr "Drop here to move to the top level"
+
+#: ../../libs/srs-react/src/lib/decks/deck-tree-list.tsx
 msgid "deck-tree.expand {title}"
 msgstr "Expand {title}"
 

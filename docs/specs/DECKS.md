@@ -137,6 +137,13 @@ A deck with subdecks has a toggle that collapses them, and every deck below them
 The toggle is reachable from the keyboard and says whether the deck is expanded.
 Which decks are collapsed is kept on each device and does not sync.
 
+Dragging a deck onto another deck in the list moves it, with its subdecks, under that deck.
+While a deck drags, an area at the top of the list moves it to the top level when it is dropped there.
+A drop onto the deck itself or onto one of its subdecks is refused: that row does not highlight, and nothing changes.
+A drop that leaves the deck where it is changes nothing.
+A move that fails shows its error above the list.
+Dragging needs a pointer; from the keyboard, a deck moves through its parent on Details (§Editing Decks).
+
 A parent that no longer exists, for example one deleted on another device, leaves its subdecks at the top level.
 If decks synced from two devices each end up under the other, the one created first in the cycle's order shows at
 the top level, so every device shows the same tree.

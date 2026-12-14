@@ -92,7 +92,7 @@ export type {
   UpdateDeckData,
   UpdateDeckValues,
 } from "./lib/decks";
-export { buildDeckTree, deckPath, deckSubtreeIds, deckTreeRows } from "./lib/deck-tree";
+export { buildDeckTree, deckDropParent, deckPath, deckSubtreeIds, deckTreeRows } from "./lib/deck-tree";
 export type { DeckTreeNode, DeckTreeRow } from "./lib/deck-tree";
 export {
   LESSON_TYPES,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDeckTree, deckPath, deckSubtreeIds, deckTreeRows } from "./deck-tree";
+import { buildDeckTree, deckDropParent, deckPath, deckSubtreeIds, deckTreeRows } from "./deck-tree";
 
 const deck = (id: string, parentId: string | null = null) => ({ id, title: id.toUpperCase(), parentId });
 
@@ -60,5 +60,31 @@ describe("deckPath", () => {
   it("joins the titles from the root down", () => {
     expect(deckPath(DECKS, "spanish")).toBe("LANGUAGES / ROMANCE / SPANISH");
     expect(deckPath(DECKS, "music")).toBe("MUSIC");
+  });
+});
+
+describe("deckDropParent", () => {
+  it("moves a deck under the deck it is dropped on", () => {
+    expect(deckDropParent(DECKS, "spanish", "music")).toBe("music");
+    expect(deckDropParent(DECKS, "music", "spanish")).toBe("spanish");
+  });
+
+  it("moves a deck to the top level when it is dropped there", () => {
+    expect(deckDropParent(DECKS, "romance", null)).toBeNull();
+  });
+
+  it("refuses a drop on the deck itself or on a deck below it", () => {
+    expect(deckDropParent(DECKS, "romance", "romance")).toBeUndefined();
+    expect(deckDropParent(DECKS, "languages", "spanish")).toBeUndefined();
+  });
+
+  it("ignores a drop that changes nothing", () => {
+    expect(deckDropParent(DECKS, "spanish", "romance")).toBeUndefined();
+    expect(deckDropParent(DECKS, "music", null)).toBeUndefined();
+  });
+
+  it("ignores a drop that names a deck no longer listed", () => {
+    expect(deckDropParent(DECKS, "spanish", "gone")).toBeUndefined();
+    expect(deckDropParent(DECKS, "gone", "music")).toBeUndefined();
   });
 });

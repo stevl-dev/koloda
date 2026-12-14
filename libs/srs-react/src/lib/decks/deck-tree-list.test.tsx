@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createDeck, testId } from "../../test/test-helpers";
-import { DeckTreeList } from "./deck-tree-list";
+import { DeckTreeList, dropMove, TOP_LEVEL_DROP } from "./deck-tree-list";
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
 
@@ -79,5 +79,39 @@ describe("DeckTreeList", () => {
     renderList([createDeck({ id: MUSIC, title: "Music" })]);
 
     expect(screen.queryAllByRole("button")).toEqual([]);
+  });
+
+  it("shows no top-level drop area while nothing drags", () => {
+    render(
+      <I18nProvider i18n={i18n}>
+        <JotaiProvider store={createStore()}>
+          <DeckTreeList
+            decks={DECKS}
+            renderLink={(deck) => <a href={`#${deck.id}`}>{deck.title}</a>}
+            onMove={() => {}}
+          />
+        </JotaiProvider>
+      </I18nProvider>,
+    );
+
+    expect(screen.queryByText("deck-tree.drop-top-level")).toBeNull();
+    expect(titles()).toEqual(["Languages", "Romance", "Spanish", "Music"]);
+  });
+});
+
+describe("dropMove", () => {
+  const deckOf = (id: string) => DECKS.find((deck) => deck.id === id);
+
+  it("moves a deck dropped on another deck under it", () => {
+    expect(dropMove(DECKS, SPANISH, MUSIC)).toEqual({ deck: deckOf(SPANISH), parentId: MUSIC });
+  });
+
+  it("moves a deck dropped on the top-level area to the top level", () => {
+    expect(dropMove(DECKS, ROMANCE, TOP_LEVEL_DROP)).toEqual({ deck: deckOf(ROMANCE), parentId: null });
+  });
+
+  it("refuses a drop on the deck itself or below it", () => {
+    expect(dropMove(DECKS, ROMANCE, ROMANCE)).toBeUndefined();
+    expect(dropMove(DECKS, LANGUAGES, SPANISH)).toBeUndefined();
   });
 });

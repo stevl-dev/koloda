@@ -81,3 +81,22 @@ export function deckPath(decks: readonly (TreeDeck & Pick<Deck, "title">)[], id:
   }
   return titles.join(" / ");
 }
+
+/**
+ * The parent a drop gives the dragged deck: the deck it was dropped on, or null for the top level. Undefined when the
+ * drop is refused, because the target is the deck itself or below it, or changes nothing.
+ */
+export function deckDropParent(
+  decks: readonly TreeDeck[],
+  deckId: string,
+  targetId: string | null,
+): string | null | undefined {
+  const deck = decks.find((candidate) => candidate.id === deckId);
+  if (!deck) return undefined;
+  if (targetId !== null) {
+    if (!decks.some((candidate) => candidate.id === targetId)) return undefined;
+    if (deckSubtreeIds(decks, deckId).has(targetId)) return undefined;
+  }
+  if ((deck.parentId ?? null) === targetId) return undefined;
+  return targetId;
+}

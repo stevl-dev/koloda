@@ -248,7 +248,7 @@ Decided in the brief, restated here so later sessions need not open it:
   Commit: Choose a deck's parent in the deck form
   Depends on: 3, 5
 
-- [ ] 7. Move a deck by dragging it in the deck list
+- [x] 7. Move a deck by dragging it in the deck list
   Goal: Dragging a deck onto another deck makes it that deck's child; dropping it on the list's root area makes it
   a root.
   A drop that would make a cycle is refused before any write.
