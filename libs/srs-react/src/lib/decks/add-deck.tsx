@@ -16,14 +16,17 @@ import {
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useStore } from "@tanstack/react-form";
+import { useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { AlgorithmPicker } from "../algorithms/algorithm-picker";
+import { DeckParentPicker } from "./deck-parent-picker";
 import { TemplatePicker } from "../templates/template-picker";
 import { useCreateEntityDialog } from "../components/use-create-entity-dialog";
 
 export function AddDeck() {
   const { _ } = useLingui();
-  const { addDeckMutation } = useAtomValue(queriesAtom);
+  const { addDeckMutation, getDecksQuery } = useAtomValue(queriesAtom);
+  const { data: decks } = useQuery(getDecksQuery());
   const isMotionOn = useMotionSetting();
   const defaultAlgorithm = useAtomValue(defaultAlgorithmAtom);
   const defaultTemplate = useAtomValue(defaultTemplateAtom);
@@ -32,7 +35,12 @@ export function AddDeck() {
     ["decks"],
   );
   const form = useAppForm({
-    defaultValues: { title: "", algorithmId: defaultAlgorithm, templateId: defaultTemplate } as InsertDeckData,
+    defaultValues: {
+      title: "",
+      algorithmId: defaultAlgorithm,
+      templateId: defaultTemplate,
+      parentId: null,
+    } as InsertDeckData,
     validators: { onSubmit: schema },
     listeners,
     onSubmit: async ({ value, formApi }) => {
@@ -40,6 +48,20 @@ export function AddDeck() {
     },
   });
   const formErrorMap = useStore(form.store, (state) => state.errorMap);
+
+  // WHY: a subdeck usually studies like its parent, so it starts with the parent's preset and template; a choice the
+  // user already made stays.
+  const handleParentChange = (parentId: InsertDeckData["parentId"]) => {
+    form.setFieldValue("parentId", parentId);
+    const parent = decks?.find((deck) => deck.id === parentId);
+    if (!parent) return;
+    if (!form.getFieldMeta("algorithmId")?.isDirty) {
+      form.setFieldValue("algorithmId", parent.algorithmId, { dontUpdateMeta: true });
+    }
+    if (!form.getFieldMeta("templateId")?.isDirty) {
+      form.setFieldValue("templateId", parent.templateId, { dontUpdateMeta: true });
+    }
+  };
 
   return (
     <Dialog.Root isOpen={isOpen} onOpenChange={setIsOpen}>
@@ -73,6 +95,9 @@ export function AddDeck() {
                     <TextField.Input />
                   </TextField>
                 )}
+              </form.Field>
+              <form.Field name="parentId">
+                {(field) => <DeckParentPicker value={field.state.value} onChange={handleParentChange} />}
               </form.Field>
               <form.Field name="algorithmId">
                 {(field) => <AlgorithmPicker value={field.state.value} onChange={field.handleChange} />}

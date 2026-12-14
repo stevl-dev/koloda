@@ -35,8 +35,12 @@ Each subdeck keeps its own algorithm and template; it does not take its parent's
 ## Adding Decks
 
 The user adds a deck by giving it a title and choosing an algorithm and a template.
+The user may also choose a parent deck; by default the new deck is top-level.
+The parent picker lists every deck as an indented tree, under a "None" entry for the top level.
 
 See LEARNING-SETTINGS.md (§Defaults) for the algorithm and template offered when the user does not pick otherwise.
+Choosing a parent offers the parent's algorithm and template instead.
+An algorithm or template the user already chose in the form stays.
 Two decks may have the same title; they remain distinct.
 
 The title is required and at most 255 characters long.
@@ -44,6 +48,7 @@ Some characters, such as emoji, count as two toward this limit.
 Leading and trailing whitespace is stripped before a title is saved.
 A title that is empty or contains only whitespace is rejected.
 The chosen algorithm and template must already exist; otherwise add fails and nothing is created.
+So must the chosen parent.
 
 After a successful add, the dialog offers a link to open the new deck.
 Changing the form again clears that success state so another add can be submitted.
@@ -61,10 +66,18 @@ On Details the user can change:
 
 - **Title**
 - **Notes**
+- **Parent deck**
 - **Algorithm**
 - **Template**
 
-Saving applies title, notes, algorithm, and template together.
+Saving applies title, notes, parent, algorithm, and template together.
+
+The parent picker leaves out the deck itself and every deck below it, so a deck cannot end up inside itself.
+Moving a deck moves its subdecks with it.
+A save that would put a deck inside itself or one of its subdecks is rejected, for example after another device
+moved decks in the meantime.
+A move changes the deck's last update time.
+The mobile app does not offer a parent picker; a save there keeps the deck's parent.
 Discard restores the last saved values.
 
 Notes are optional.

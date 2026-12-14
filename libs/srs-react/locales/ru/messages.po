@@ -446,6 +446,14 @@ msgstr "Успешно"
 msgid "clone-template.trigger"
 msgstr "Создать копию"
 
+#: ../../libs/srs-react/src/lib/decks/deck-parent-picker.tsx
+msgid "deck-parent-picker.label"
+msgstr "Родительская колода"
+
+#: ../../libs/srs-react/src/lib/decks/deck-parent-picker.tsx
+msgid "deck-parent-picker.top-level"
+msgstr "Нет (верхний уровень)"
+
 #: ../../libs/srs-react/src/lib/decks/deck-tree-list.tsx
 msgid "deck-tree.collapse {title}"
 msgstr "Свернуть «{title}»"

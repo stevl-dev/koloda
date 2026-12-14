@@ -60,6 +60,7 @@ async function openDialog(row: DialogCase, write: (data: unknown) => Promise<{ i
     // The deck dialog's pickers; the other dialogs do not read these.
     getAlgorithmsQuery: () => ({ queryKey: queryKeys.algorithms.all(), queryFn: async () => [ALGORITHM] }),
     getTemplatesQuery: () => ({ queryKey: queryKeys.templates.all(), queryFn: async () => [TEMPLATE] }),
+    getDecksQuery: () => ({ queryKey: queryKeys.decks.all(), queryFn: async () => [] }),
     [row.mutation]: () => ({ mutationFn: write }),
   } as unknown as Queries;
   const store = createStore();

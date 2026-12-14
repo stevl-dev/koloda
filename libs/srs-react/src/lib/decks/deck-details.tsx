@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { AlgorithmPicker } from "../algorithms/algorithm-picker";
 import { TemplatePicker } from "../templates/template-picker";
+import { DeckParentPicker } from "./deck-parent-picker";
 import { DECK_SYNC_GROUPS } from "./deck-rules";
 import { DeleteDeck } from "./delete-deck";
 
@@ -72,6 +73,16 @@ export function DeckDetails({ id }: DeckDetailsProps) {
             <Label variants={{ layout: "form" }}>{_(msg`deck.inputs.notes.label`)}</Label>
             <TextField.TextArea variants={{ layout: "form" }} canAutoResize rows={2} />
           </TextField>
+        )}
+      </form.Field>
+      <form.Field name="parentId">
+        {(field) => (
+          <DeckParentPicker
+            variants={{ layout: "form" }}
+            deckId={id}
+            value={field.state.value}
+            onChange={field.handleChange}
+          />
         )}
       </form.Field>
       <form.Field name="algorithmId">

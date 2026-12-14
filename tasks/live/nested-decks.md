@@ -235,7 +235,7 @@ Decided in the brief, restated here so later sessions need not open it:
   Commit: Show decks as a collapsible tree in the deck list
   Depends on: 1
 
-- [ ] 6. Choose a deck's parent in the deck form
+- [x] 6. Choose a deck's parent in the deck form
   Goal: Adding a deck and its Details tab offer a parent picker, listing decks as an indented tree with a "None"
   root entry.
   Details leaves out the deck itself and its descendants.
