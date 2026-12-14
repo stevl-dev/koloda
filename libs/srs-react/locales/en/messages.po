@@ -468,7 +468,7 @@ msgstr "Parent deck"
 
 #: ../../libs/srs-react/src/lib/decks/deck-parent-picker.tsx
 msgid "deck-parent-picker.top-level"
-msgstr "None (top level)"
+msgstr "None"
 
 #: ../../libs/srs-react/src/lib/decks/deck-tree-toggle.tsx
 msgid "deck-tree.collapse {title}"
