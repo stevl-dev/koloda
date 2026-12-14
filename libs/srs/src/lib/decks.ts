@@ -39,3 +39,12 @@ export type UpdateDeckValues = z.input<typeof updateDeckSchema>;
 export type UpdateDeckData = UpdateData<Deck, "id", UpdateDeckValues>;
 
 export type DeleteDeckData = Pick<Deck, "id">;
+
+/** What deleting a deck removes: the deck with every deck below it, and their cards. Twin of Rust `DeckSubtreeTotals`. */
+export const deckSubtreeTotalsSchema = z.object({
+  // INVARIANT: counts the deck itself, so it is 0 only for a deck that does not exist.
+  decks: z.coerce.number(),
+  cards: z.coerce.number(),
+});
+
+export type DeckSubtreeTotals = z.infer<typeof deckSubtreeTotalsSchema>;

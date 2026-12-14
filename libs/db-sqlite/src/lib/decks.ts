@@ -1,6 +1,6 @@
 import { AppError, mintedUuidv7, throwKnownError } from "@koloda/app";
 import type { ErrorCode } from "@koloda/app";
-import { deckRowSchema, insertDeckSchema, updateDeckSchema } from "@koloda/srs";
+import { deckRowSchema, deckSubtreeTotalsSchema, insertDeckSchema, updateDeckSchema } from "@koloda/srs";
 import type { Deck, DeleteDeckData, InsertDeckData, UpdateDeckData } from "@koloda/srs";
 import { getAlgorithm } from "./algorithms";
 import { DECK_SELECT } from "./columns";
@@ -43,6 +43,18 @@ export const DECK_TREE_CTES = `
   )
 `;
 
+/**
+ * `deck_subtree(id)`: the deck the first parameter names and every deck in the resolved tree below it. Follows
+ * `DECK_TREE_CTES` in one `WITH RECURSIVE`. Mirrors `DECK_SUBTREE_CTE` in `koloda` `repo/decks.rs`.
+ */
+export const DECK_SUBTREE_CTE = `
+  deck_subtree(id) AS (
+    SELECT d.id FROM decks d WHERE d.id = ?
+    UNION
+    SELECT t.id FROM deck_tree t JOIN deck_subtree s ON t.parent_id = s.id
+  )
+`;
+
 const DECKS_FROM = `WITH RECURSIVE ${DECK_TREE_CTES} SELECT ${DECK_SELECT} FROM decks d JOIN deck_tree t ON t.id = d.id`;
 
 export async function getDecks(db: DB, ids?: Deck["id"][]) {
@@ -62,19 +74,31 @@ export async function getDeck(db: DB, id: Deck["id"]) {
   });
 }
 
+/** Deck `id` and every deck below it, by id. */
+async function subtreeIds(db: DB, id: Deck["id"]) {
+  const rows = await db.all(
+    `WITH RECURSIVE ${DECK_TREE_CTES}, ${DECK_SUBTREE_CTE} SELECT id FROM deck_subtree ORDER BY id`,
+    [id],
+  );
+  return rows.map((row) => String(row["id"]));
+}
+
 /** Whether `parentId` names a deck in the resolved tree below `id`. */
 async function isBelow(db: DB, id: Deck["id"], parentId: Deck["id"]) {
-  const row = await db.get(
-    `WITH RECURSIVE ${DECK_TREE_CTES},
-    deck_below(id) AS (
-      SELECT t.id FROM deck_tree t WHERE t.parent_id = ?
-      UNION
-      SELECT t.id FROM deck_tree t JOIN deck_below b ON t.parent_id = b.id
-    )
-    SELECT EXISTS (SELECT 1 FROM deck_below WHERE id = ?) AS isBelow`,
-    [id, parentId],
-  );
-  return row?.["isBelow"] === 1;
+  return (await subtreeIds(db, id)).some((below) => below !== id && below === parentId);
+}
+
+export async function getDeckSubtreeTotals(db: DB, id: Deck["id"]) {
+  return throwKnownError("db.get", async () => {
+    const result = await db.get(
+      `WITH RECURSIVE ${DECK_TREE_CTES}, ${DECK_SUBTREE_CTE}
+       SELECT
+         (SELECT COUNT(*) FROM deck_subtree) AS decks,
+         (SELECT COUNT(*) FROM cards WHERE deck_id IN (SELECT id FROM deck_subtree)) AS cards`,
+      [id],
+    );
+    return deckSubtreeTotalsSchema.parse(result);
+  });
 }
 
 /**
@@ -158,12 +182,15 @@ export async function updateDeck(db: DB, { id, values }: UpdateDeckData) {
   });
 }
 
+/** Deletes the deck and every deck below it, with their cards and reviews. Twin of Rust `delete_deck`. */
 export async function deleteDeck(db: DB, { id }: DeleteDeckData) {
   return throwKnownError("db.delete", async () => {
     await db.transaction(async (tx) => {
-      await tx.run(`DELETE FROM reviews WHERE card_id IN (SELECT id FROM cards WHERE deck_id = ?)`, [id]);
-      await tx.run(`DELETE FROM cards WHERE deck_id = ?`, [id]);
-      await tx.run(`DELETE FROM decks WHERE id = ?`, [id]);
+      for (const deckId of await subtreeIds(tx, id)) {
+        await tx.run(`DELETE FROM reviews WHERE card_id IN (SELECT id FROM cards WHERE deck_id = ?)`, [deckId]);
+        await tx.run(`DELETE FROM cards WHERE deck_id = ?`, [deckId]);
+        await tx.run(`DELETE FROM decks WHERE id = ?`, [deckId]);
+      }
     });
   });
 }

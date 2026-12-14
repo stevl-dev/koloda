@@ -30,11 +30,12 @@ const STATISTICS = queryKeys.statistics.all();
 // Each entry lists the query prefixes whose screens read that kind's rows.
 export const DATA_KIND_QUERY_KEYS: Record<DataKind, readonly QueryKey[]> = {
   // WHY: a template is locked while a card uses it, so a card change can change `templates`.
-  cards: [queryKeys.cards.all(), queryKeys.templates.all(), ...LESSONS, STATISTICS],
+  cards: [queryKeys.cards.all(), queryKeys.templates.all(), queryKeys.decks.subtreeTotalsAll(), ...LESSONS, STATISTICS],
   reviews: [queryKeys.reviews.all(), ...LESSONS, STATISTICS],
   // WHY: deck usage counts feed the delete guards on presets and templates, and lesson rows carry the deck title.
   decks: [
     queryKeys.decks.all(),
+    queryKeys.decks.subtreeTotalsAll(),
     queryKeys.algorithms.decksAll(),
     queryKeys.templates.decksAll(),
     ...LESSONS,

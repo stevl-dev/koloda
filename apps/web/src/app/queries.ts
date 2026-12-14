@@ -63,6 +63,7 @@ import {
   getConversationAttachment,
   getConversationAttachmentBytes,
   getCardReviewTotals,
+  getDeckSubtreeTotals,
   getCards,
   getConversation,
   getConversations,
@@ -153,6 +154,10 @@ export const queriesFn = (db: DB): Queries => ({
   getDeckQuery: (id: Deck["id"]) => ({
     queryKey: queryKeys.decks.detail(id),
     queryFn: () => getDeck(db, id),
+  }),
+  getDeckSubtreeTotalsQuery: (id: Deck["id"]) => ({
+    queryKey: queryKeys.decks.subtreeTotals(id),
+    queryFn: () => getDeckSubtreeTotals(db, id),
   }),
   addDeckMutation: () => ({ mutationFn: (data: InsertDeckData) => addDeck(db, data) }),
   addCardsMutation: () => ({ mutationFn: (data: InsertCardData[]) => addCards(db, data) }),

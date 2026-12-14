@@ -52,6 +52,10 @@ function buildQueries(mutation: UpdateMutation, write: () => Promise<never>): Qu
   return {
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     getDeckQuery: (id: string) => ({ queryKey: queryKeys.decks.detail(id), queryFn: async () => DECK }),
+    getDeckSubtreeTotalsQuery: (id: string) => ({
+      queryKey: queryKeys.decks.subtreeTotals(id),
+      queryFn: async () => ({ decks: 1, cards: 0 }),
+    }),
     getAlgorithmsQuery: () => ({ queryKey: queryKeys.algorithms.all(), queryFn: async () => [ALGORITHM] }),
     getAlgorithmQuery: (id: string) => ({ queryKey: queryKeys.algorithms.detail(id), queryFn: async () => ALGORITHM }),
     getAlgorithmDecksQuery: (id: string) => ({ queryKey: queryKeys.algorithms.decks(id), queryFn: async () => [] }),

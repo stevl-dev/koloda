@@ -515,6 +515,10 @@ msgid "delete-deck.confirm"
 msgstr "Delete deck"
 
 #: ../../libs/srs-react/src/lib/decks/delete-deck.tsx
+msgid "delete-deck.message-subtree {subdeckCount} {cardCount}"
+msgstr "{cardCount, plural, =0 {Are you sure you want to delete this deck and its {subdeckCount, plural, one {# subdeck} other {# subdecks}}?} one {Are you sure you want to delete this deck, its {subdeckCount, plural, one {# subdeck} other {# subdecks}}, and their # card with its reviews?} other {Are you sure you want to delete this deck, its {subdeckCount, plural, one {# subdeck} other {# subdecks}}, and their # cards with their reviews?}}"
+
+#: ../../libs/srs-react/src/lib/decks/delete-deck.tsx
 msgid "delete-deck.trigger"
 msgstr "Delete deck"
 

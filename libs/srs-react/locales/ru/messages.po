@@ -515,6 +515,10 @@ msgid "delete-deck.confirm"
 msgstr "Удалить"
 
 #: ../../libs/srs-react/src/lib/decks/delete-deck.tsx
+msgid "delete-deck.message-subtree {subdeckCount} {cardCount}"
+msgstr "{cardCount, plural, =0 {Вы уверены, что хотите удалить эту колоду и {subdeckCount, plural, one {её # подколоду} few {её # подколоды} many {её # подколод} other {её # подколоды}}?} one {Вы уверены, что хотите удалить эту колоду, {subdeckCount, plural, one {её # подколоду} few {её # подколоды} many {её # подколод} other {её # подколоды}} и их # карточку с повторениями?} few {Вы уверены, что хотите удалить эту колоду, {subdeckCount, plural, one {её # подколоду} few {её # подколоды} many {её # подколод} other {её # подколоды}} и их # карточки с повторениями?} many {Вы уверены, что хотите удалить эту колоду, {subdeckCount, plural, one {её # подколоду} few {её # подколоды} many {её # подколод} other {её # подколоды}} и их # карточек с повторениями?} other {Вы уверены, что хотите удалить эту колоду, {subdeckCount, plural, one {её # подколоду} few {её # подколоды} many {её # подколод} other {её # подколоды}} и их # карточки с повторениями?}}"
+
+#: ../../libs/srs-react/src/lib/decks/delete-deck.tsx
 msgid "delete-deck.trigger"
 msgstr "Удалить колоду"
 

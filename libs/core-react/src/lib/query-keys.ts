@@ -51,6 +51,9 @@ export const queryKeys = {
   decks: {
     all: () => ["decks"] as const,
     detail: (id: Deck["id"]) => ["decks", String(id)] as const,
+    subtreeTotals: (id: Deck["id"]) => ["deck_subtree_totals", String(id)] as const,
+    // WHY: outside the `decks` prefix, so a card change refreshes the counts without every deck query.
+    subtreeTotalsAll: () => ["deck_subtree_totals"] as const,
   },
   lessons: {
     // WHY: normalize missing filters to {} so invalidations like all() and all({})

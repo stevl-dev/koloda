@@ -1,7 +1,7 @@
 import { queryKeys } from "@koloda/core-react";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Alert } from "react-native";
-import { card, DECK, DECK_ID, renderWithQueries, returning, template } from "../test/cards";
+import { DECK, DECK_ID, renderWithQueries, returning, template } from "../test/cards";
 import { DeckDetails } from "./deck-details";
 
 const OTHER_ALGORITHM = "01900000-0000-7000-8000-000000000302";
@@ -11,11 +11,16 @@ const SAVED_DECK = { ...DECK, notes: "Verbs first" };
 type RenderOptions = {
   rejection?: unknown;
   decks?: unknown[];
-  cards?: unknown[];
+  totals?: { decks: number; cards: number };
   deleteDeck?: jest.Mock;
 };
 
-async function renderDetails({ rejection, decks = [SAVED_DECK], cards = [], deleteDeck }: RenderOptions = {}) {
+async function renderDetails({
+  rejection,
+  decks = [SAVED_DECK],
+  totals = { decks: 1, cards: 0 },
+  deleteDeck,
+}: RenderOptions = {}) {
   // WHY: the decks refetch after a save reads what the save wrote, as the database would.
   let stored = decks;
   const updateDeck = jest.fn((data: string) => {
@@ -28,7 +33,7 @@ async function renderDetails({ rejection, decks = [SAVED_DECK], cards = [], dele
   const onDeleted = jest.fn();
   const { client } = await renderWithQueries(<DeckDetails deckId={DECK_ID} onDeleted={onDeleted} />, {
     getDecks: () => Promise.resolve(JSON.stringify(stored)),
-    getCards: returning(cards),
+    getDeckSubtreeTotals: returning(totals),
     ...(deleteDeck && { deleteDeck }),
     getAlgorithms: returning([
       { id: DECK.algorithmId, title: "FSRS" },
@@ -127,7 +132,7 @@ describe("DeckDetails", () => {
     it("counts the deck's cards, and deletes the deck once the dialog confirms", async () => {
       const deleteDeck = jest.fn((_data: string) => Promise.resolve());
       const { alert, onDeleted } = await renderDelete({
-        cards: [card("c1", "uno", ""), card("c2", "dos", "")],
+        totals: { decks: 1, cards: 2 },
         deleteDeck,
       });
 
@@ -139,6 +144,14 @@ describe("DeckDetails", () => {
 
       await waitFor(() => expect(onDeleted).toHaveBeenCalled());
       expect(JSON.parse(deleteDeck.mock.calls[0][0])).toEqual({ id: DECK_ID });
+    });
+
+    it("counts the subdecks and every card below the deck", async () => {
+      const { alert } = await renderDelete({ totals: { decks: 3, cards: 5 } });
+
+      expect(alert.mock.lastCall?.[1]).toBe(
+        "The deck, its 2 subdecks, their 5 cards, and the cards' reviews are deleted on every device. This cannot be undone.",
+      );
     });
 
     it("asks only about the deck when it has no cards", async () => {

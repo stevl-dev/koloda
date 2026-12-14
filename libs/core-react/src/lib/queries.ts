@@ -19,6 +19,7 @@ import type {
   ConversationAttachment,
   ConversationAttachmentContent,
   Deck,
+  DeckSubtreeTotals,
   DeckWithOnlyTitle,
   DeleteAlgorithmData,
   DeleteCardData,
@@ -83,6 +84,7 @@ export type Queries = {
   getAlgorithmDecksQuery: (id: Algorithm["id"]) => AppQueryOptions<DeckWithOnlyTitle[]>;
   getDecksQuery: () => AppQueryOptions<Deck[]>;
   getDeckQuery: (id: Deck["id"]) => AppQueryOptions<Deck | null>;
+  getDeckSubtreeTotalsQuery: (id: Deck["id"]) => AppQueryOptions<DeckSubtreeTotals>;
   addDeckMutation: () => UseMutationOptions<Deck, AppError, InsertDeckData, unknown>;
   updateDeckMutation: () => UseMutationOptions<Deck, AppError, UpdateDeckData, unknown>;
   deleteDeckMutation: () => UseMutationOptions<unknown, AppError, DeleteDeckData, unknown>;

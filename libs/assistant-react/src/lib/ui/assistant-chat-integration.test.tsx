@@ -124,6 +124,10 @@ function buildQueries(): Queries {
     deleteAlgorithmMutation: () => ({ mutationFn: async () => undefined }),
     getAlgorithmDecksQuery: (id) => ({ queryKey: queryKeys.algorithms.decks(id), queryFn: async () => [] }),
     getDecksQuery: () => ({ queryKey: queryKeys.decks.all(), queryFn: async () => [] }),
+    getDeckSubtreeTotalsQuery: (id: string) => ({
+      queryKey: queryKeys.decks.subtreeTotals(id),
+      queryFn: async () => ({ decks: 1, cards: 0 }),
+    }),
     getDeckQuery: (id: string) => ({
       queryKey: queryKeys.decks.detail(id),
       queryFn: async () => ({

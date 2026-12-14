@@ -81,17 +81,20 @@ Opening a missing or invalid deck link shows not found.
 
 ## Deleting Decks
 
+Deleting a deck deletes its subdecks too, and theirs, down to the last level.
 Delete asks for confirmation.
-The confirmation states how many cards the deck holds.
-It says that the deck, those cards, and their reviews will be removed.
-For a deck without cards, it asks only about the deck.
+The confirmation states how many subdecks the deck has and how many cards it and its subdecks hold.
+It says that the deck, those subdecks and cards, and the cards' reviews will be removed.
+For a deck without subdecks or cards, it asks only about the deck.
 
 On success:
 
-- the deck is deleted
-- every card in the deck is deleted
+- the deck and every deck below it are deleted
+- every card in those decks is deleted
 - every review belonging to those cards is deleted
 - the user is returned to the decks list
+
+A deck that another device moves under the deleted one at the same time is kept, at the top level.
 
 Delete is always available for an existing deck.
 There is no “last deck” or default-deck protection.
@@ -124,7 +127,7 @@ The mobile app lists its decks on a Decks tab, in the order §Listing and Naviga
   Each rejected field shows its error under that field.
 - A change synced from another device shows in a field the user has not touched yet.
 - A deck deleted on another device while its details are open says it no longer exists.
-- Details deletes the deck as §Deleting Decks says, in a dialog that counts the deck's cards.
+- Details deletes the deck as §Deleting Decks says, in a dialog that counts the deck's subdecks and cards.
   Once deleted, the app returns to the Decks tab.
   A failed delete shows its error on the details, and the deck stays.
 - A library with no decks says so.

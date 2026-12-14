@@ -74,6 +74,11 @@ fn call(db: &Database, operation: &str, input: &Value) -> Option<Result<Value, A
             db,
             require_ok(parse(input["data"].clone()), "data"),
         ))),
+        "deleteDeck" => Some(
+            decks::delete_deck(db, require_ok(parse(input["data"].clone()), "data"))
+                .and_then(|()| left_after_delete(db)),
+        ),
+        "getDeckSubtreeTotals" => Some(json(decks::get_deck_subtree_totals(db, str_field(input, "id")))),
         "getLessons" => Some(json(lessons::get_lessons(
             db,
             require_ok(parse(input.clone()), "input"),
@@ -93,6 +98,17 @@ fn call(db: &Database, operation: &str, input: &Value) -> Option<Result<Value, A
         "getTemplate" => Some(json(templates::get_template(db, str_field(input, "id")))),
         _ => None,
     }
+}
+
+/// What a delete left, since it returns nothing: the decks' ids in list order, and how many cards and reviews.
+fn left_after_delete(db: &Database) -> Result<Value, AppError> {
+    let decks: Vec<String> = decks::get_decks(db)?.into_iter().map(|deck| deck.id).collect();
+    let count = |table: &str| {
+        db.with_conn(|conn| {
+            Ok(conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| row.get::<_, i64>(0))?)
+        })
+    };
+    Ok(serde_json::json!({ "decks": decks, "cards": count("cards")?, "reviews": count("reviews")? }))
 }
 
 fn json<T: Serialize>(result: Result<T, AppError>) -> Result<Value, AppError> {

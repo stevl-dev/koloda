@@ -635,6 +635,10 @@ msgid "mobile.decks.delete.message {cardCount}"
 msgstr "{cardCount, plural, =0 {The deck is deleted on every device. This cannot be undone.} one {The deck, its # card, and the card's reviews are deleted on every device. This cannot be undone.} other {The deck, its # cards, and their reviews are deleted on every device. This cannot be undone.}}"
 
 #: src/components/deck-details.tsx
+msgid "mobile.decks.delete.message-subtree {subdeckCount} {cardCount}"
+msgstr "{cardCount, plural, =0 {The deck and its {subdeckCount, plural, one {# subdeck} other {# subdecks}} are deleted on every device. This cannot be undone.} one {The deck, its {subdeckCount, plural, one {# subdeck} other {# subdecks}}, their # card, and the card's reviews are deleted on every device. This cannot be undone.} other {The deck, its {subdeckCount, plural, one {# subdeck} other {# subdecks}}, their # cards, and the cards' reviews are deleted on every device. This cannot be undone.}}"
+
+#: src/components/deck-details.tsx
 msgid "mobile.decks.delete.title"
 msgstr "Delete this deck?"
 

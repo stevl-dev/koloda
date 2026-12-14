@@ -76,9 +76,16 @@ export type {
   UpdateCardProgress,
   UpdateCardValues,
 } from "./lib/cards";
-export { deckRowSchema, deckWithOnlyTitleSchema, insertDeckSchema, updateDeckSchema } from "./lib/decks";
+export {
+  deckRowSchema,
+  deckSubtreeTotalsSchema,
+  deckWithOnlyTitleSchema,
+  insertDeckSchema,
+  updateDeckSchema,
+} from "./lib/decks";
 export type {
   Deck,
+  DeckSubtreeTotals,
   DeckWithOnlyTitle,
   DeleteDeckData,
   InsertDeckData,

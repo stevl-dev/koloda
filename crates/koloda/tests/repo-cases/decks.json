@@ -713,5 +713,239 @@
         "expect": { "code": "validation.decks.parent" }
       }
     ]
+  },
+  {
+    "operation": "deleteDeck",
+    "cases": [
+      {
+        "name": "deleting a root deck deletes every deck below it with their cards and reviews",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "as": "hola", "deckId": "@spanish", "templateId": "@basic" },
+          { "add": "card", "as": "ciao", "deckId": "@romance", "templateId": "@basic" },
+          { "add": "card", "as": "hallo", "deckId": "@languages", "templateId": "@basic" },
+          { "add": "card", "as": "jazz", "deckId": "@music", "templateId": "@basic" },
+          { "add": "review", "cardId": "@hola" },
+          { "add": "review", "cardId": "@jazz" }
+        ],
+        "input": { "data": { "id": "@languages" } },
+        "expect": { "returns": { "decks": ["@music"], "cards": 1, "reviews": 1 } }
+      },
+      {
+        "name": "deleting a middle deck keeps the decks above it",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "as": "hola", "deckId": "@spanish", "templateId": "@basic" },
+          { "add": "card", "as": "ciao", "deckId": "@romance", "templateId": "@basic" },
+          { "add": "card", "as": "hallo", "deckId": "@languages", "templateId": "@basic" },
+          { "add": "card", "as": "jazz", "deckId": "@music", "templateId": "@basic" },
+          { "add": "review", "cardId": "@hola" },
+          { "add": "review", "cardId": "@jazz" }
+        ],
+        "input": { "data": { "id": "@romance" } },
+        "expect": { "returns": { "decks": ["@languages", "@music"], "cards": 2, "reviews": 1 } }
+      },
+      {
+        "name": "deleting a leaf deck deletes only that deck",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "as": "hola", "deckId": "@spanish", "templateId": "@basic" },
+          { "add": "card", "as": "ciao", "deckId": "@romance", "templateId": "@basic" },
+          { "add": "card", "as": "hallo", "deckId": "@languages", "templateId": "@basic" },
+          { "add": "card", "as": "jazz", "deckId": "@music", "templateId": "@basic" },
+          { "add": "review", "cardId": "@hola" },
+          { "add": "review", "cardId": "@jazz" }
+        ],
+        "input": { "data": { "id": "@spanish" } },
+        "expect": { "returns": { "decks": ["@languages", "@music", "@romance"], "cards": 3, "reviews": 1 } }
+      },
+      {
+        "name": "deleting a deck that a stored cycle puts on top deletes the cycle",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          {
+            "add": "deck",
+            "as": "first",
+            "title": "First",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@second" }
+          },
+          {
+            "add": "deck",
+            "as": "second",
+            "title": "Second",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@first" }
+          },
+          { "add": "deck", "as": "other", "title": "Other", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "input": { "data": { "id": "@first" } },
+        "expect": { "returns": { "decks": ["@other"], "cards": 0, "reviews": 0 } }
+      }
+    ]
+  },
+  {
+    "operation": "getDeckSubtreeTotals",
+    "cases": [
+      {
+        "name": "counts a deck with every deck and card below it",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "as": "hola", "deckId": "@spanish", "templateId": "@basic" },
+          { "add": "card", "as": "ciao", "deckId": "@romance", "templateId": "@basic" },
+          { "add": "card", "as": "hallo", "deckId": "@languages", "templateId": "@basic" },
+          { "add": "card", "as": "jazz", "deckId": "@music", "templateId": "@basic" },
+          { "add": "review", "cardId": "@hola" },
+          { "add": "review", "cardId": "@jazz" }
+        ],
+        "input": { "id": "@languages" },
+        "expect": { "returns": { "decks": 3, "cards": 3 } }
+      },
+      {
+        "name": "counts a leaf deck alone",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "as": "hola", "deckId": "@spanish", "templateId": "@basic" },
+          { "add": "card", "as": "ciao", "deckId": "@romance", "templateId": "@basic" },
+          { "add": "card", "as": "hallo", "deckId": "@languages", "templateId": "@basic" },
+          { "add": "card", "as": "jazz", "deckId": "@music", "templateId": "@basic" },
+          { "add": "review", "cardId": "@hola" },
+          { "add": "review", "cardId": "@jazz" }
+        ],
+        "input": { "id": "@spanish" },
+        "expect": { "returns": { "decks": 1, "cards": 1 } }
+      },
+      {
+        "name": "counts nothing for a deck that does not exist",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "as": "hola", "deckId": "@spanish", "templateId": "@basic" },
+          { "add": "card", "as": "ciao", "deckId": "@romance", "templateId": "@basic" },
+          { "add": "card", "as": "hallo", "deckId": "@languages", "templateId": "@basic" },
+          { "add": "card", "as": "jazz", "deckId": "@music", "templateId": "@basic" },
+          { "add": "review", "cardId": "@hola" },
+          { "add": "review", "cardId": "@jazz" }
+        ],
+        "input": { "id": "01920000-0000-7000-8000-0000000000ff" },
+        "expect": { "returns": { "decks": 0, "cards": 0 } }
+      }
+    ]
   }
 ]

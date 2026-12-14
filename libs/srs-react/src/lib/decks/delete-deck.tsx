@@ -15,11 +15,12 @@ export function DeleteDeck({ id }: DeleteDeckProps) {
   const queryClient = useQueryClient();
   const { _ } = useLingui();
   const navigate = useNavigate({ from: "/decks/$deckId" });
-  const { deleteDeckMutation, getCardsQuery } = useAtomValue(queriesAtom);
-  // WHY: deleting the deck deletes its cards and their reviews.
+  const { deleteDeckMutation, getDeckSubtreeTotalsQuery } = useAtomValue(queriesAtom);
+  // WHY: deleting the deck deletes its subdecks, their cards, and the cards' reviews.
   const { mutate, error, reset } = useWriteMutation(deleteDeckMutation(), ["decks", "cards", "reviews"]);
-  const { data: cards } = useQuery(getCardsQuery({ deckId: id }));
-  const cardCount = cards?.length ?? 0;
+  const { data: totals } = useQuery(getDeckSubtreeTotalsQuery(id));
+  const subdeckCount = Math.max((totals?.decks ?? 0) - 1, 0);
+  const cardCount = totals?.cards ?? 0;
 
   const handleOpenChange = (isOpen: boolean) => {
     if (isOpen) reset();
@@ -47,7 +48,11 @@ export function DeleteDeck({ id }: DeleteDeckProps) {
               <ErrorMessage {...formatAppError(error, _, ERROR_MESSAGES["db.delete"])} />
             </Fade>
           ) : (
-            <Fade>{_(msg`${plural(cardCount, { other: "delete-deck.message" })}`)}</Fade>
+            <Fade>
+              {subdeckCount > 0
+                ? _(msg`delete-deck.message-subtree ${subdeckCount} ${cardCount}`)
+                : _(msg`${plural(cardCount, { other: "delete-deck.message" })}`)}
+            </Fade>
           )}
         </AnimatePresence>
         <DeleteDialog.Actions>

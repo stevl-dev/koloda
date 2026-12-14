@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getAlgorithm, getAlgorithms } from "./algorithms";
 import { getConversation, getConversations } from "./conversations";
 import type { DB } from "./db";
-import { addDeck, getDeck, getDecks, updateDeck } from "./decks";
+import { addDeck, deleteDeck, getDeck, getDeckSubtreeTotals, getDecks, updateDeck } from "./decks";
 import { getLessonCards, getLessons } from "./lessons";
 import { getCardReviewTotals } from "./reviews";
 import { getStatistics } from "./statistics";
@@ -19,6 +19,11 @@ const OPERATIONS: Record<string, (db: DB, input: Record<string, never>) => Promi
   getDeck: (db, input) => getDeck(db, input.id),
   addDeck: (db, input) => addDeck(db, input.data),
   updateDeck: (db, input) => updateDeck(db, input.data),
+  deleteDeck: async (db, input) => {
+    await deleteDeck(db, input.data);
+    return leftAfterDelete(db);
+  },
+  getDeckSubtreeTotals: (db, input) => getDeckSubtreeTotals(db, input.id),
   getConversations: (db) => getConversations(db),
   getConversation: (db, input) => getConversation(db, input.id),
   getLessons: (db, input) => getLessons(db, input.dueAt, input.filters),
@@ -28,6 +33,16 @@ const OPERATIONS: Record<string, (db: DB, input: Record<string, never>) => Promi
   getTemplates: (db) => getTemplates(db),
   getTemplate: (db, input) => getTemplate(db, input.id),
 };
+
+/** What a delete left, since it returns nothing: the decks' ids in list order, and how many cards and reviews. */
+async function leftAfterDelete(db: DB) {
+  const count = async (table: string) => Number((await db.get(`SELECT COUNT(*) AS n FROM ${table}`))?.["n"]);
+  return {
+    decks: (await getDecks(db)).map((deck) => deck.id),
+    cards: await count("cards"),
+    reviews: await count("reviews"),
+  };
+}
 
 describe("shared repository cases", () => {
   let testDb: TestDb;

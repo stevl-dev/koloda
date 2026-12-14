@@ -82,6 +82,16 @@ pub struct DeleteDeckData {
     pub id: String,
 }
 
+/// What deleting a deck removes: the deck with every deck below it, and their cards.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct DeckSubtreeTotals {
+    // INVARIANT: counts the deck itself, so it is 0 only for a deck that does not exist.
+    pub decks: i64,
+    pub cards: i64,
+}
+
 impl InsertDeckData {
     pub fn validate(&self) -> Result<(), AppError> {
         validate_title(&self.title)?;

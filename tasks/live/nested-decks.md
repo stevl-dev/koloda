@@ -206,7 +206,7 @@ Decided in the brief, restated here so later sessions need not open it:
   Commit: Add and move decks under a parent
   Depends on: 2
 
-- [ ] 4. Delete a deck with its subtree
+- [x] 4. Delete a deck with its subtree
   Goal: Deleting a deck deletes its resolved subtree, after a confirmation that counts decks and cards.
   Both repos work out the subtree with the item 1 CTE and delete each deck, its cards, and their reviews in one
   transaction; the desktop repo captures one tombstone per deck.

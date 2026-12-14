@@ -262,3 +262,40 @@ fn deleting_a_deck_records_one_tombstone_for_the_whole_subtree() {
     );
     assert_eq!(count(&db, "SELECT COUNT(*) FROM sync_stamps WHERE kind = 'cards'"), 0);
 }
+
+#[test]
+fn deleting_a_deck_with_subdecks_records_one_tombstone_per_deck_in_one_commit() {
+    let db = test_db();
+    let fixture = enrolled_deck(&db);
+    raise_decks(&db);
+    let child = add_deck_under(&db, &fixture, "Verbs", Some(&fixture.deck));
+    let grandchild = add_deck_under(&db, &fixture, "Irregular", Some(&child));
+    let other = add_deck_under(&db, &fixture, "Other", None);
+    FakeSpace::default().push(&db);
+
+    decks::delete_deck(
+        &db,
+        DeleteDeckData {
+            id: fixture.deck.clone(),
+        },
+    )
+    .unwrap();
+
+    let entries = outbox(&db);
+    let mut ids: Vec<_> = entries.iter().map(|entry| entry.envelope.header.id.clone()).collect();
+    ids.sort();
+    let mut expected = vec![fixture.deck.clone(), child, grandchild];
+    expected.sort();
+    assert_eq!(ids, expected);
+    assert!(
+        entries.iter().all(|entry| entry.envelope.header.group.is_none()),
+        "each is a tombstone"
+    );
+    assert!(entries
+        .iter()
+        .all(|entry| entry.envelope.header.commit_id == entries[0].envelope.header.commit_id));
+    assert!(
+        decks::get_deck(&db, &other).unwrap().is_some(),
+        "a deck outside the subtree stays"
+    );
+}

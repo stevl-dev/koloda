@@ -47,11 +47,11 @@ type DeckDetailsFormProps = {
 function DeckDetailsForm({ deck, onDeleted }: DeckDetailsFormProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
-  const { updateDeckMutation, deleteDeckMutation, getCardsQuery } = useMobileQueries();
+  const { updateDeckMutation, deleteDeckMutation, getDeckSubtreeTotalsQuery } = useMobileQueries();
   const { mutateAsync } = useWriteMutation(updateDeckMutation(), ["decks"]);
-  // WHY: deleting the deck deletes its cards and their reviews.
+  // WHY: deleting the deck deletes its subdecks, their cards, and the cards' reviews.
   const deletion = useWriteMutation(deleteDeckMutation(), ["decks", "cards", "reviews"]);
-  const cards = useQuery(getCardsQuery({ deckId: deck.id }));
+  const totals = useQuery(getDeckSubtreeTotalsQuery(deck.id));
   const [errors, setErrors] = useState<ErrorsByField>({});
   const messageOf = (code: string) => formatAppError(new AppError(code as ErrorCode), _).message;
   const values = useMemo<UpdateDeckValues>(
@@ -97,10 +97,12 @@ function DeckDetailsForm({ deck, onDeleted }: DeckDetailsFormProps) {
         {message}
       </Text>
     ));
-  const confirmDelete = (cardCount: number) =>
+  const confirmDelete = (subdeckCount: number, cardCount: number) =>
     Alert.alert(
       _(msg`mobile.decks.delete.title`),
-      _(msg`mobile.decks.delete.message ${cardCount}`),
+      subdeckCount > 0
+        ? _(msg`mobile.decks.delete.message-subtree ${subdeckCount} ${cardCount}`)
+        : _(msg`mobile.decks.delete.message ${cardCount}`),
       [
         { text: _(msg`mobile.decks.delete.cancel`), style: "cancel" },
         {
@@ -161,12 +163,12 @@ function DeckDetailsForm({ deck, onDeleted }: DeckDetailsFormProps) {
           {errorText("templateId")}
         </View>
         <View style={styles.field}>
-          {/* WHY: the dialog counts the deck's cards, so it waits for them. */}
+          {/* WHY: the dialog counts the subdecks and cards, so it waits for them. */}
           <ActionButton
             label={_(msg`mobile.decks.delete`)}
             isDanger
-            isDisabled={deletion.isPending || !cards.data}
-            onPress={() => confirmDelete(cards.data?.length ?? 0)}
+            isDisabled={deletion.isPending || !totals.data}
+            onPress={() => confirmDelete(Math.max((totals.data?.decks ?? 0) - 1, 0), totals.data?.cards ?? 0)}
           />
           {deletion.error && (
             <Text accessibilityRole="alert" style={{ color: colors.danger }}>

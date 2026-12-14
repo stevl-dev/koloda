@@ -14,7 +14,7 @@ use koloda::domain::cards::{
     ResetCardProgressData, ResetCardsProgressData, UpdateCardData,
 };
 use koloda::domain::conversations::{Conversation, ConversationListItem, SetConversationInput};
-use koloda::domain::decks::{Deck, DeleteDeckData, InsertDeckData, UpdateDeckData};
+use koloda::domain::decks::{Deck, DeckSubtreeTotals, DeleteDeckData, InsertDeckData, UpdateDeckData};
 use koloda::domain::lessons::{GetLessonDataParams, GetLessonsParams, LessonData, LessonResultData, LessonsResult};
 use koloda::domain::optimizer::ApplyAlgorithmOptimizationData;
 use koloda::domain::reviews::{CardReviewTotals, GetReviewsData, Review, TodaysReviewTotals};
@@ -168,6 +168,8 @@ host_commands! {
 
     get_decks(()) -> Vec<Deck>, sync: false, Renderer, |db, ()| repo::decks::get_decks(db);
     get_deck(IdArgs) -> Option<Deck>, sync: false, Renderer, |db, p| repo::decks::get_deck(db, &p.id);
+    get_deck_subtree_totals(IdArgs) -> DeckSubtreeTotals, sync: false, Renderer,
+        |db, p| repo::decks::get_deck_subtree_totals(db, &p.id);
     add_deck(InsertDeckData) -> Deck, sync: true, Renderer, |db, data| repo::decks::add_deck(db, data);
     update_deck(UpdateDeckData) -> Deck, sync: true, Renderer, |db, data| repo::decks::update_deck(db, data);
     delete_deck(DeleteDeckData) -> (), sync: true, Renderer, |db, data| repo::decks::delete_deck(db, data);

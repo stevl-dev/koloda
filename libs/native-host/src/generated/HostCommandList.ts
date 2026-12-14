@@ -24,6 +24,7 @@ export const HOST_COMMANDS = [
   { name: "reschedule_algorithm_cards", notifiesSync: true, exposure: "renderer" },
   { name: "get_decks", notifiesSync: false, exposure: "renderer" },
   { name: "get_deck", notifiesSync: false, exposure: "renderer" },
+  { name: "get_deck_subtree_totals", notifiesSync: false, exposure: "renderer" },
   { name: "add_deck", notifiesSync: true, exposure: "renderer" },
   { name: "update_deck", notifiesSync: true, exposure: "renderer" },
   { name: "delete_deck", notifiesSync: true, exposure: "renderer" },

@@ -63,6 +63,7 @@ export type MobileQueries = Pick<
   | "getCardsQuery"
   | "getTemplateQuery"
   | "getDeckQuery"
+  | "getDeckSubtreeTotalsQuery"
   | "updateTemplateMutation"
   | "addTemplateMutation"
   | "cloneTemplateMutation"
@@ -125,6 +126,10 @@ export function createMobileQueries(
     getDeckQuery: (id: Deck["id"]) => ({
       queryKey: queryKeys.decks.detail(id),
       queryFn: () => command(facade, "get_deck", { id }),
+    }),
+    getDeckSubtreeTotalsQuery: (id: Deck["id"]) => ({
+      queryKey: queryKeys.decks.subtreeTotals(id),
+      queryFn: () => command(facade, "get_deck_subtree_totals", { id }),
     }),
     addDeckMutation: () => ({
       mutationFn: (data: InsertDeckData) => command(facade, "add_deck", data),

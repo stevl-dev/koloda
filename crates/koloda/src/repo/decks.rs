@@ -10,7 +10,7 @@ use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::{get_current_timestamp, minted_uuidv7};
 use crate::domain::common::{normalize_optional_notes, normalize_required_title};
-use crate::domain::decks::{Deck, DeleteDeckData, InsertDeckData, UpdateDeckData};
+use crate::domain::decks::{Deck, DeckSubtreeTotals, DeleteDeckData, InsertDeckData, UpdateDeckData};
 use crate::repo::algorithms::get_algorithm;
 use crate::repo::sync::capture::Capture;
 use crate::repo::templates::get_template;
@@ -168,21 +168,55 @@ pub(crate) fn create_payloads(conn: &Connection, id: &str) -> Result<Vec<Payload
     Ok(payloads)
 }
 
+/// `deck_subtree(id)`: deck `?1` and every deck in the resolved tree below it. Follows `DECK_TREE_CTES` in one
+/// `WITH RECURSIVE`. Mirrors `DECK_SUBTREE_CTE` in `@koloda/db-sqlite` `lib/decks.ts`.
+pub(crate) const DECK_SUBTREE_CTE: &str = r#"
+    deck_subtree(id) AS (
+        SELECT d.id FROM decks d WHERE d.id = ?1
+        UNION
+        SELECT t.id FROM deck_tree t JOIN deck_subtree s ON t.parent_id = s.id
+    )
+"#;
+
+/// Deck `id` and every deck below it, by id.
+fn subtree_ids(conn: &Connection, id: &str) -> Result<Vec<String>, AppError> {
+    let ids = conn
+        .prepare(&format!(
+            "WITH RECURSIVE {DECK_TREE_CTES}, {DECK_SUBTREE_CTE} SELECT id FROM deck_subtree ORDER BY id"
+        ))?
+        .query_map(params![id], |row| row.get(0))?
+        .collect::<Result<_, _>>()?;
+    Ok(ids)
+}
+
 /// Whether `parent_id` names a deck in the resolved tree below `id`.
 fn is_below(conn: &Connection, id: &str, parent_id: &str) -> Result<bool, AppError> {
-    Ok(conn.query_row(
-        &format!(
-            "WITH RECURSIVE {DECK_TREE_CTES},
-            deck_below(id) AS (
-                SELECT t.id FROM deck_tree t WHERE t.parent_id = ?1
-                UNION
-                SELECT t.id FROM deck_tree t JOIN deck_below b ON t.parent_id = b.id
-            )
-            SELECT EXISTS (SELECT 1 FROM deck_below WHERE id = ?2)"
-        ),
-        params![id, parent_id],
-        |row| row.get(0),
-    )?)
+    Ok(subtree_ids(conn, id)?
+        .iter()
+        .any(|below| below != id && below == parent_id))
+}
+
+pub fn get_deck_subtree_totals(db: &Database, id: &str) -> Result<DeckSubtreeTotals, AppError> {
+    throw_known_error(error_codes::DB_GET, || {
+        db.with_conn(|conn| {
+            let totals = conn.query_row(
+                &format!(
+                    "WITH RECURSIVE {DECK_TREE_CTES}, {DECK_SUBTREE_CTE}
+                    SELECT
+                        (SELECT COUNT(*) FROM deck_subtree),
+                        (SELECT COUNT(*) FROM cards WHERE deck_id IN (SELECT id FROM deck_subtree))"
+                ),
+                params![id],
+                |row| {
+                    Ok(DeckSubtreeTotals {
+                        decks: row.get(0)?,
+                        cards: row.get(1)?,
+                    })
+                },
+            )?;
+            Ok(totals)
+        })
+    })
 }
 
 /// Checks a parent for deck `id`, or for a new deck when `id` is `None`: a live deck that is neither the deck itself
@@ -372,21 +406,30 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
     })
 }
 
+/// Deletes the deck and every deck below it, with their cards and reviews.
+// INVARIANT: one tombstone per deck, all in one commit: a deck's parent is no ancestry on the wire
+// (crates/koloda-sync-proto/PROTOCOL.md, Referents are not parents), so no receiver cascades from the top deck.
 pub fn delete_deck(db: &Database, data: DeleteDeckData) -> Result<(), AppError> {
     throw_known_error(error_codes::DB_DELETE, || {
         db.with_transaction(|tx| {
-            if select_deck(tx, &data.id)?.is_some() {
-                Capture::begin(tx)?.delete(Kind::Decks, &data.id, None, None)?;
+            let ids = subtree_ids(tx, &data.id)?;
+            if !ids.is_empty() {
+                let mut capture = Capture::begin(tx)?;
+                for id in &ids {
+                    capture.delete(Kind::Decks, id, None, None)?;
+                }
             }
-            tx.execute(
-                r#"
-                DELETE FROM reviews
-                WHERE card_id IN (SELECT id FROM cards WHERE deck_id = ?1)
-                "#,
-                params![data.id],
-            )?;
-            tx.execute("DELETE FROM cards WHERE deck_id = ?1", params![data.id])?;
-            tx.execute("DELETE FROM decks WHERE id = ?1", params![data.id])?;
+            for id in &ids {
+                tx.execute(
+                    r#"
+                    DELETE FROM reviews
+                    WHERE card_id IN (SELECT id FROM cards WHERE deck_id = ?1)
+                    "#,
+                    params![id],
+                )?;
+                tx.execute("DELETE FROM cards WHERE deck_id = ?1", params![id])?;
+                tx.execute("DELETE FROM decks WHERE id = ?1", params![id])?;
+            }
 
             Ok(())
         })

@@ -108,6 +108,10 @@ export const queriesFn = (): Queries => ({
     queryKey: queryKeys.decks.detail(id),
     queryFn: () => invoke("get_deck", { id }),
   }),
+  getDeckSubtreeTotalsQuery: (id: Deck["id"]) => ({
+    queryKey: queryKeys.decks.subtreeTotals(id),
+    queryFn: () => invoke("get_deck_subtree_totals", { id }),
+  }),
   addDeckMutation: () => ({
     mutationFn: (data: InsertDeckData) => invoke("add_deck", data),
   }),
