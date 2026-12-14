@@ -25,6 +25,13 @@ Entries are grouped under one heading per package directory.
 
 ## apps/mobile
 
+- Handoff: give the phone the deck tree, moving a deck, and the Cards tab's choice of this deck or its subdecks.
+  Evidence: at `24941ef7`, `docs/specs/DECKS.md` (§Mobile App) and `docs/specs/LESSONS.md` (§Mobile App) say the
+  phone lists decks flat, and `docs/specs/CARDS.md` (§Mobile App) says a deck opens its own cards only.
+  Kind: handoff
+  Source: `tasks/archive/nested-decks.md`, question 9
+  Deferred because: the human kept the phone out of this task.
+
 - Handoff: offer the phone the intro lesson, the grade hints, and the Lessons tab's next due time.
   Evidence: at `0f9d1241`, `docs/specs/ONBOARDING.md` (§Mobile App) says the phone has no onboarding, and
   `docs/specs/LESSONS.md` (§Mobile App) says the Lessons tab does not say when the next card comes due.
@@ -224,3 +231,21 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/reschedule-on-apply.md`
   Deferred because: the human chose to land before running the checks.
+
+- Handoff: run the web, desktop, and phone checks for nested decks.
+  Evidence: at `24941ef7`, no app ran in `nested-decks`.
+  Unchecked: adding a subdeck takes the parent's preset and template; dragging onto a deck, onto the top-level area,
+  and onto the deck's own subdeck; the lessons overview's subtree counts and shared collapsing; the statistics and
+  Cards tab subdeck choices; a move syncing to another device once the space is at decks schema 2; the phone's subtree
+  delete confirmation and Lessons tab counts.
+  Kind: handoff
+  Source: `tasks/archive/nested-decks.md`
+  Deferred because: the human chose to land before running the checks.
+
+## Repository
+
+- Handoff: split `docs/specs/LESSONS.md` before it grows, since it sits at the help-topic size limit.
+  Evidence: at `24941ef7`, the file is 16,376 bytes against the 16 KB limit `tools/docs.test.ts` enforces.
+  Kind: handoff
+  Source: `tasks/archive/nested-decks.md`
+  Deferred because: a split is a spec reorganization outside this task's scope.

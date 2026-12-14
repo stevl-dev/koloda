@@ -1,6 +1,6 @@
 # Nested decks
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/DECKS.md, docs/specs/LESSONS.md, docs/specs/STATISTICS.md, docs/specs/CARDS.md, docs/specs/ASSISTANT-DATA-ACCESS.md, agents/ASSISTANT-MAP.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, agents/DB.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/STORAGE-BUCKETS.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/FIXED-CARD-PARENTS.md, docs/decisions/HOST-COMMANDS.md, crates/koloda-host/README.md, agents/RUST.md, crates/koloda/src/repo/sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync-proto/README.md, crates/koloda-sync/README.md, crates/koloda-server/README.md, apps/electron/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/I18N.md, agents/CSS.md
 Flow: local
 
@@ -310,3 +310,23 @@ Decided in the brief, restated here so later sessions need not open it:
 
 ## Outcome
 
+Decks nest under a parent deck on desktop and web.
+A deck stores a parent, and both hosts read the resolved tree: a missing parent reads as top-level, and a cycle breaks
+at its smallest id.
+Parents sync in a `decks.parent` group at decks schema 2; a device holds parent writes until the operator raises the
+space's write schema (rollout: server, devices, then `write-schema`).
+The deck form picks a parent, the deck list shows a collapsible tree and moves a deck by dragging, and deleting a deck
+deletes its subtree after a confirmation that counts decks and cards.
+A lesson on a deck covers its subtree, and the lessons overview shows the tree with subtree counts.
+Statistics and the Cards tab choose between this deck only and the deck with its subdecks; statistics default to the
+subtree, the Cards tab to this deck only.
+The assistant sees each deck's path, adds a deck under a parent, and reads lesson figures and statistics for a deck
+with its subdecks.
+The phone keeps flat lists, with subtree counts, subtree study, and subtree delete.
+`docs/specs/LESSONS.md` ends 8 bytes under the 16 KB help-topic limit; its next change needs a split.
+Left for later: the phone's tree, moving, and subtree choice; the LESSONS.md split; the manual checks
+(`tasks/DEFERRED.md`).
+
+Spec: docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/CARDS.md, docs/specs/DECKS.md, docs/specs/LESSONS.md, docs/specs/STATISTICS.md
+Review: not run
+Change rounds: 0
