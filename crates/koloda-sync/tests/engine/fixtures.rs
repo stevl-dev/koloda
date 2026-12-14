@@ -232,6 +232,7 @@ impl Device {
                 title: title.to_string(),
                 algorithm_id: algorithm.to_string(),
                 template_id: template.to_string(),
+                parent_id: None,
             },
         )
         .expect("deck is created")
@@ -340,6 +341,7 @@ impl Device {
                     algorithm_id: algorithm.to_string(),
                     template_id: template.to_string(),
                     notes: None,
+                    parent_id: None,
                 },
             },
         )

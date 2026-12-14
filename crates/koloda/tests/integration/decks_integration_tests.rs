@@ -19,6 +19,7 @@ fn update_deck_round_trips_every_field() {
             title: "Deck".to_string(),
             algorithm_id,
             template_id,
+            parent_id: None,
         },
     )
     .expect("deck should be created");
@@ -32,6 +33,7 @@ fn update_deck_round_trips_every_field() {
                 algorithm_id: other_algorithm_id.clone(),
                 template_id: other_template_id.clone(),
                 notes: Some("Deck notes".to_string()),
+                parent_id: None,
             },
         },
     )
@@ -76,6 +78,7 @@ fn update_deck_with_unchanged_values_keeps_the_update_time() {
                 algorithm_id,
                 template_id,
                 notes: deck.notes.clone(),
+                parent_id: None,
             },
         },
     )
@@ -99,6 +102,7 @@ fn add_and_update_store_deck_titles_trimmed() {
             title: "  Padded deck  ".to_string(),
             algorithm_id: algorithm_id.clone(),
             template_id: template_id.clone(),
+            parent_id: None,
         },
     )
     .expect("deck should be created");
@@ -116,6 +120,7 @@ fn add_and_update_store_deck_titles_trimmed() {
                 algorithm_id,
                 template_id,
                 notes: None,
+                parent_id: None,
             },
         },
     )
@@ -137,6 +142,7 @@ fn add_deck_rejects_missing_algorithm() {
             title: "Deck".to_string(),
             algorithm_id: "01900000-0000-7000-8000-0000000f423f".to_string(),
             template_id: template_id.clone(),
+            parent_id: None,
         },
     )
     .expect_err("missing algorithm should fail");
@@ -155,6 +161,7 @@ fn add_deck_rejects_missing_template() {
             title: "Deck".to_string(),
             algorithm_id: algorithm_id.clone(),
             template_id: "01900000-0000-7000-8000-0000000f423f".to_string(),
+            parent_id: None,
         },
     )
     .expect_err("missing template should fail");
@@ -177,6 +184,7 @@ fn update_deck_rejects_missing_deck() {
                 algorithm_id: algorithm_id.clone(),
                 template_id: template_id.clone(),
                 notes: None,
+                parent_id: None,
             },
         },
     )
@@ -201,6 +209,7 @@ fn update_deck_rejects_missing_algorithm_and_template() {
                 algorithm_id: "01900000-0000-7000-8000-0000000f423f".to_string(),
                 template_id: template_id.clone(),
                 notes: None,
+                parent_id: None,
             },
         },
     )
@@ -216,6 +225,7 @@ fn update_deck_rejects_missing_algorithm_and_template() {
                 algorithm_id: algorithm_id.clone(),
                 template_id: "01900000-0000-7000-8000-0000000f423f".to_string(),
                 notes: None,
+                parent_id: None,
             },
         },
     )

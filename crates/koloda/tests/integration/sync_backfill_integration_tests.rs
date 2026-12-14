@@ -95,6 +95,7 @@ fn legacy_rows(db: &Database) -> Legacy {
                 algorithm_id: stored.algorithm_id,
                 template_id: stored.template_id,
                 notes: Some("verbs first".to_string()),
+                parent_id: None,
             },
         },
     )

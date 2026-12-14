@@ -144,15 +144,6 @@ pub struct AddProfileData {
     pub secrets: AISecrets,
 }
 
-/// Patch for an optional stored field: missing = leave unchanged, `null` = clear, value = set.
-fn deserialize_optional_patch<'de, D, T>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
-where
-    D: Deserializer<'de>,
-    T: Deserialize<'de>,
-{
-    Ok(Some(Option::deserialize(deserializer)?))
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -164,7 +155,7 @@ pub struct UpdateProfileData {
     pub secrets: Option<AISecrets>,
     // WHY: `undefined` leaves the stored allowlist unchanged; `null` clears it
     // (show all models); an array replaces it (`[]` is an empty allowlist).
-    #[serde(default, deserialize_with = "deserialize_optional_patch")]
+    #[serde(default, deserialize_with = "common::deserialize_optional_patch")]
     #[cfg_attr(feature = "ts", ts(optional, type = "Array<string> | null"))]
     pub whitelist_model_ids: Option<Option<Vec<String>>>,
     // WHY: `undefined` leaves the stored list unchanged; an array replaces it.

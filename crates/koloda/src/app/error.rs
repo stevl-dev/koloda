@@ -25,9 +25,11 @@ pub mod error_codes {
     pub const NOT_FOUND_CARDS_UPDATE_TEMPLATE: &str = "not-found.cards.update.template";
     pub const NOT_FOUND_DECKS_ADD_ALGORITHM: &str = "not-found.decks.add.algorithm";
     pub const NOT_FOUND_DECKS_ADD_TEMPLATE: &str = "not-found.decks.add.template";
+    pub const NOT_FOUND_DECKS_ADD_PARENT: &str = "not-found.decks.add.parent";
     pub const NOT_FOUND_DECKS_UPDATE_DECK: &str = "not-found.decks.update.deck";
     pub const NOT_FOUND_DECKS_UPDATE_ALGORITHM: &str = "not-found.decks.update.algorithm";
     pub const NOT_FOUND_DECKS_UPDATE_TEMPLATE: &str = "not-found.decks.update.template";
+    pub const NOT_FOUND_DECKS_UPDATE_PARENT: &str = "not-found.decks.update.parent";
     pub const NOT_FOUND_AI_PROFILE: &str = "not-found.ai-profile";
 
     pub const VALIDATION_COMMON_TITLE_TOO_SHORT: &str = "validation.common.title.too-short";
@@ -36,6 +38,8 @@ pub mod error_codes {
 
     pub const VALIDATION_DECKS_ALGORITHM: &str = "validation.decks.algorithm";
     pub const VALIDATION_DECKS_TEMPLATE: &str = "validation.decks.template";
+    // A deck's parent is the deck itself or one of its subdecks.
+    pub const VALIDATION_DECKS_PARENT: &str = "validation.decks.parent";
 
     pub const VALIDATION_SETTINGS_LEARNING_DAILY_LIMITS_UNTOUCHED_EXCEEDS_TOTAL: &str =
         "validation.settings-learning.daily-limits.untouched-exceeds-total";

@@ -168,6 +168,39 @@ pub(crate) fn create_payloads(conn: &Connection, id: &str) -> Result<Vec<Payload
     Ok(payloads)
 }
 
+/// Whether `parent_id` names a deck in the resolved tree below `id`.
+fn is_below(conn: &Connection, id: &str, parent_id: &str) -> Result<bool, AppError> {
+    Ok(conn.query_row(
+        &format!(
+            "WITH RECURSIVE {DECK_TREE_CTES},
+            deck_below(id) AS (
+                SELECT t.id FROM deck_tree t WHERE t.parent_id = ?1
+                UNION
+                SELECT t.id FROM deck_tree t JOIN deck_below b ON t.parent_id = b.id
+            )
+            SELECT EXISTS (SELECT 1 FROM deck_below WHERE id = ?2)"
+        ),
+        params![id, parent_id],
+        |row| row.get(0),
+    )?)
+}
+
+/// Checks a parent for deck `id`, or for a new deck when `id` is `None`: a live deck that is neither the deck itself
+/// nor below it, so a move never makes a cycle.
+fn check_parent(conn: &Connection, id: Option<&str>, parent_id: &str, not_found: &'static str) -> Result<(), AppError> {
+    if id == Some(parent_id) {
+        return Err(AppError::new(error_codes::VALIDATION_DECKS_PARENT, None));
+    }
+    select_deck(conn, parent_id)?
+        .ok_or_else(|| AppError::new(not_found, Some(format!("Parent deck id: {parent_id}"))))?;
+    if let Some(id) = id {
+        if is_below(conn, id, parent_id)? {
+            return Err(AppError::new(error_codes::VALIDATION_DECKS_PARENT, None));
+        }
+    }
+    Ok(())
+}
+
 pub fn add_deck(db: &Database, data: InsertDeckData) -> Result<Deck, AppError> {
     throw_known_error(error_codes::DB_ADD, || {
         data.validate()?;
@@ -189,13 +222,16 @@ pub fn add_deck(db: &Database, data: InsertDeckData) -> Result<Deck, AppError> {
         let title = normalize_required_title(&data.title);
 
         let id = db.with_transaction(|tx| {
+            if let Some(parent_id) = &data.parent_id {
+                check_parent(tx, None, parent_id, error_codes::NOT_FOUND_DECKS_ADD_PARENT)?;
+            }
             let id = minted_uuidv7(None);
             tx.execute(
                 r#"
-                INSERT INTO decks (id, title, algorithm_id, template_id, created_at, updated_at)
-                VALUES (?1, ?2, ?3, ?4, ?5, NULL)
+                INSERT INTO decks (id, title, algorithm_id, template_id, parent_id, created_at, updated_at)
+                VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL)
                 "#,
-                params![id, title, data.algorithm_id, data.template_id, now],
+                params![id, title, data.algorithm_id, data.template_id, data.parent_id, now],
             )?;
 
             let mut capture = Capture::begin(tx)?;
@@ -245,9 +281,24 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
             let notes_changed = original.notes != notes;
             let algorithm_changed = original.algorithm_id != data.values.algorithm_id;
             let template_changed = original.template_id != data.values.template_id;
+            // WHY: compared with the resolved parent, the one the user saw; a stored parent that reads as none is
+            // left alone by a save that keeps none.
+            let parent = data
+                .values
+                .parent_id
+                .clone()
+                .filter(|parent| *parent != original.parent_id);
+            if let Some(Some(parent_id)) = &parent {
+                check_parent(
+                    tx,
+                    Some(&data.id),
+                    parent_id,
+                    error_codes::NOT_FOUND_DECKS_UPDATE_PARENT,
+                )?;
+            }
             // INVARIANT: a save with nothing changed writes nothing. Sync derives `updated_at` from the field groups
             // (PROTOCOL.md, `updated_at`), so moving it without a captured change would show a time no other device has.
-            if !(title_changed || notes_changed || algorithm_changed || template_changed) {
+            if !(title_changed || notes_changed || algorithm_changed || template_changed || parent.is_some()) {
                 return Ok(());
             }
             tx.execute(
@@ -270,6 +321,13 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
                     data.id
                 ],
             )?;
+
+            if let Some(parent_id) = &parent {
+                tx.execute(
+                    "UPDATE decks SET parent_id = ?1 WHERE id = ?2",
+                    params![parent_id, data.id],
+                )?;
+            }
 
             let updated_at = Some(now);
             let mut capture = Capture::begin(tx)?;
@@ -297,6 +355,13 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
                         template_id: data.values.template_id.clone(),
                         updated_at,
                     }),
+                )?;
+            }
+            if let Some(parent_id) = parent {
+                capture.write(
+                    &data.id,
+                    None,
+                    &Payload::DeckParent(wire::DeckParent { parent_id, updated_at }),
                 )?;
             }
 

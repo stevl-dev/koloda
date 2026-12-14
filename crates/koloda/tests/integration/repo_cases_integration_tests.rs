@@ -66,6 +66,14 @@ fn call(db: &Database, operation: &str, input: &Value) -> Option<Result<Value, A
             None => decks::get_decks(db),
         })),
         "getDeck" => Some(json(decks::get_deck(db, str_field(input, "id")))),
+        "addDeck" => Some(json(decks::add_deck(
+            db,
+            require_ok(parse(input["data"].clone()), "data"),
+        ))),
+        "updateDeck" => Some(json(decks::update_deck(
+            db,
+            require_ok(parse(input["data"].clone()), "data"),
+        ))),
         "getLessons" => Some(json(lessons::get_lessons(
             db,
             require_ok(parse(input.clone()), "input"),

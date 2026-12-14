@@ -335,5 +335,383 @@
         "divergence": "Web repos parse every stored entity row with the write-time Zod schema; desktop repos deserialize it without `validate()`"
       }
     ]
+  },
+  {
+    "operation": "addDeck",
+    "cases": [
+      {
+        "name": "adds a deck under a parent",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "parent", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "input": {
+          "data": { "title": "Spanish", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": "@parent" }
+        },
+        "expect": { "returns": { "title": "Spanish", "parentId": "@parent" } }
+      },
+      {
+        "name": "adds a deck at the root when its parent is null",
+        "seed": [{ "add": "algorithm", "as": "fsrs" }, { "add": "template", "as": "basic" }],
+        "input": { "data": { "title": "Spanish", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": null } },
+        "expect": { "returns": { "title": "Spanish", "parentId": null } }
+      },
+      {
+        "name": "adds a deck at the root when its parent is left out",
+        "seed": [{ "add": "algorithm", "as": "fsrs" }, { "add": "template", "as": "basic" }],
+        "input": { "data": { "title": "Spanish", "algorithmId": "@fsrs", "templateId": "@basic" } },
+        "expect": { "returns": { "title": "Spanish", "parentId": null } }
+      },
+      {
+        "name": "refuses a parent that names no deck",
+        "seed": [{ "add": "algorithm", "as": "fsrs" }, { "add": "template", "as": "basic" }],
+        "input": {
+          "data": {
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "01920000-0000-7000-8000-0000000000ff"
+          }
+        },
+        "expect": { "code": "not-found.decks.add.parent" }
+      },
+      {
+        "name": "refuses a parent that is not an id",
+        "seed": [{ "add": "algorithm", "as": "fsrs" }, { "add": "template", "as": "basic" }],
+        "input": {
+          "data": { "title": "Spanish", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": "languages" }
+        },
+        "expect": { "code": "validation.decks.parent" }
+      }
+    ]
+  },
+  {
+    "operation": "updateDeck",
+    "cases": [
+      {
+        "name": "moves a deck under another parent",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "input": {
+          "data": {
+            "id": "@spanish",
+            "values": { "title": "Spanish", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": "@music" }
+          }
+        },
+        "expect": { "returns": { "id": "@spanish", "parentId": "@music" } }
+      },
+      {
+        "name": "moves a deck to the root",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "input": {
+          "data": {
+            "id": "@spanish",
+            "values": { "title": "Spanish", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": null }
+          }
+        },
+        "expect": { "returns": { "id": "@spanish", "parentId": null } }
+      },
+      {
+        "name": "keeps the parent when the values leave it out",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "input": {
+          "data": {
+            "id": "@spanish",
+            "values": { "title": "Español", "algorithmId": "@fsrs", "templateId": "@basic" }
+          }
+        },
+        "expect": { "returns": { "id": "@spanish", "title": "Español", "parentId": "@romance" } }
+      },
+      {
+        "name": "moves a deck with its subdecks",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "input": {
+          "data": {
+            "id": "@romance",
+            "values": { "title": "Romance", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": "@music" }
+          }
+        },
+        "expect": { "returns": { "id": "@romance", "parentId": "@music" } }
+      },
+      {
+        "name": "refuses the deck itself as its parent",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "input": {
+          "data": {
+            "id": "@romance",
+            "values": { "title": "Romance", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": "@romance" }
+          }
+        },
+        "expect": { "code": "validation.decks.parent" }
+      },
+      {
+        "name": "refuses a subdeck as its parent",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "input": {
+          "data": {
+            "id": "@romance",
+            "values": { "title": "Romance", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": "@spanish" }
+          }
+        },
+        "expect": { "code": "validation.decks.parent" }
+      },
+      {
+        "name": "refuses a deck below a subdeck as its parent",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "input": {
+          "data": {
+            "id": "@languages",
+            "values": { "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": "@spanish" }
+          }
+        },
+        "expect": { "code": "validation.decks.parent" }
+      },
+      {
+        "name": "refuses a parent that names no deck",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "input": {
+          "data": {
+            "id": "@spanish",
+            "values": {
+              "title": "Spanish",
+              "algorithmId": "@fsrs",
+              "templateId": "@basic",
+              "parentId": "01920000-0000-7000-8000-0000000000ff"
+            }
+          }
+        },
+        "expect": { "code": "not-found.decks.update.parent" }
+      },
+      {
+        "name": "refuses a parent that is not an id",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "romance",
+            "title": "Romance",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@languages"
+          },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "parentId": "@romance"
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "input": {
+          "data": {
+            "id": "@spanish",
+            "values": { "title": "Spanish", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": "music" }
+          }
+        },
+        "expect": { "code": "validation.decks.parent" }
+      },
+      {
+        "name": "refuses a deck that a stored cycle puts below the deck",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          {
+            "add": "deck",
+            "as": "first",
+            "title": "First",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@second" }
+          },
+          {
+            "add": "deck",
+            "as": "second",
+            "title": "Second",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@first" }
+          }
+        ],
+        "input": {
+          "data": {
+            "id": "@first",
+            "values": { "title": "First", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": "@second" }
+          }
+        },
+        "expect": { "code": "validation.decks.parent" }
+      }
+    ]
   }
 ]

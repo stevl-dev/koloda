@@ -1,4 +1,5 @@
 import { AppError, mintedUuidv7, throwKnownError } from "@koloda/app";
+import type { ErrorCode } from "@koloda/app";
 import { deckRowSchema, insertDeckSchema, updateDeckSchema } from "@koloda/srs";
 import type { Deck, DeleteDeckData, InsertDeckData, UpdateDeckData } from "@koloda/srs";
 import { getAlgorithm } from "./algorithms";
@@ -61,6 +62,32 @@ export async function getDeck(db: DB, id: Deck["id"]) {
   });
 }
 
+/** Whether `parentId` names a deck in the resolved tree below `id`. */
+async function isBelow(db: DB, id: Deck["id"], parentId: Deck["id"]) {
+  const row = await db.get(
+    `WITH RECURSIVE ${DECK_TREE_CTES},
+    deck_below(id) AS (
+      SELECT t.id FROM deck_tree t WHERE t.parent_id = ?
+      UNION
+      SELECT t.id FROM deck_tree t JOIN deck_below b ON t.parent_id = b.id
+    )
+    SELECT EXISTS (SELECT 1 FROM deck_below WHERE id = ?) AS isBelow`,
+    [id, parentId],
+  );
+  return row?.["isBelow"] === 1;
+}
+
+/**
+ * Checks a parent for deck `id`, or for a new deck when `id` is null: a live deck that is neither the deck itself
+ * nor below it, so a move never makes a cycle. Twin of Rust `check_parent`.
+ */
+async function checkParent(db: DB, id: Deck["id"] | null, parentId: Deck["id"], notFound: ErrorCode) {
+  if (id === parentId) throw new AppError("validation.decks.parent");
+  const parent = await getDeck(db, parentId);
+  if (!parent) throw new AppError(notFound, `Parent deck id: ${parentId}`);
+  if (id && (await isBelow(db, id, parentId))) throw new AppError("validation.decks.parent");
+}
+
 export async function addDeck(db: DB, data: InsertDeckData) {
   return throwKnownError("db.add", async () => {
     const payload = insertDeckSchema.parse(data);
@@ -74,11 +101,13 @@ export async function addDeck(db: DB, data: InsertDeckData) {
       if (!algorithm) throw new AppError("not-found.decks.add.algorithm", `Algorithm id: ${payload.algorithmId}`);
       const template = await getTemplate(tx, payload.templateId);
       if (!template) throw new AppError("not-found.decks.add.template", `Template id: ${payload.templateId}`);
+      if (payload.parentId) await checkParent(tx, null, payload.parentId, "not-found.decks.add.parent");
 
       const rowId = mintedUuidv7();
       await tx.run(
-        `INSERT INTO decks (id, title, algorithm_id, template_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, NULL)`,
-        [rowId, payload.title, payload.algorithmId, payload.templateId, nowMs()],
+        `INSERT INTO decks (id, title, algorithm_id, template_id, parent_id, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, NULL)`,
+        [rowId, payload.title, payload.algorithmId, payload.templateId, payload.parentId ?? null, nowMs()],
       );
       const result = await getDeck(tx, rowId);
       if (!result) throw new Error("no row returned");
@@ -98,19 +127,30 @@ export async function updateDeck(db: DB, { id, values }: UpdateDeckData) {
     const template = await getTemplate(db, payload.templateId);
     if (!template) throw new AppError("not-found.decks.update.template", `Template id: ${payload.templateId}`);
 
+    // WHY: compared with the resolved parent, the one the user saw; a stored parent that reads as none is left
+    // alone by a save that keeps none.
+    const isParentChanged = payload.parentId !== undefined && payload.parentId !== existing.parentId;
+    if (isParentChanged && payload.parentId) {
+      await checkParent(db, id, payload.parentId, "not-found.decks.update.parent");
+    }
+
     // INVARIANT: a save with nothing changed writes nothing, so the update time moves only with an edit.
     // Twin of Rust `update_deck`.
     const isUnchanged =
       existing.title === payload.title &&
       (existing.notes ?? null) === (payload.notes ?? null) &&
       existing.algorithmId === payload.algorithmId &&
-      existing.templateId === payload.templateId;
+      existing.templateId === payload.templateId &&
+      !isParentChanged;
     if (isUnchanged) return existing;
 
-    await db.run(
-      `UPDATE decks SET title = ?, algorithm_id = ?, template_id = ?, notes = ?, updated_at = ? WHERE id = ?`,
-      [payload.title, payload.algorithmId, payload.templateId, payload.notes ?? null, nowMs(), id],
-    );
+    await db.transaction(async (tx) => {
+      await tx.run(
+        `UPDATE decks SET title = ?, algorithm_id = ?, template_id = ?, notes = ?, updated_at = ? WHERE id = ?`,
+        [payload.title, payload.algorithmId, payload.templateId, payload.notes ?? null, nowMs(), id],
+      );
+      if (isParentChanged) await tx.run(`UPDATE decks SET parent_id = ? WHERE id = ?`, [payload.parentId ?? null, id]);
+    });
 
     const result = await getDeck(db, id);
     if (!result) throw new Error("no row returned");

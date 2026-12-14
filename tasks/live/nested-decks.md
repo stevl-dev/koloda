@@ -190,7 +190,7 @@ Decided in the brief, restated here so later sessions need not open it:
   Commit: Sync deck parents in a decks.parent group at decks schema 2
   Depends on: 1
 
-- [ ] 3. Add and move decks under a parent on both hosts
+- [x] 3. Add and move decks under a parent on both hosts
   Goal: Let the domain and repos make a subdeck and move a deck, and capture the move for sync.
   `insertDeckSchema` and `updateDeckSchema` accept an optional `parentId`; the Rust domain mirrors them.
   Add and update reject a parent that is not a live deck, the deck itself, or one of its resolved descendants.

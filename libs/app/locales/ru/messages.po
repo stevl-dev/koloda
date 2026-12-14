@@ -210,6 +210,10 @@ msgid "not-found.decks.add.algorithm"
 msgstr "Алгоритм не найден"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "not-found.decks.add.parent"
+msgstr "Родительская колода не найдена"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "not-found.decks.add.template"
 msgstr "Шаблон не найден"
 
@@ -220,6 +224,10 @@ msgstr "Алгоритм не найден"
 #: ../../libs/app/src/lib/error.ts
 msgid "not-found.decks.update.deck"
 msgstr "Колода не найдена"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "not-found.decks.update.parent"
+msgstr "Родительская колода не найдена"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "not-found.decks.update.template"
@@ -604,6 +612,10 @@ msgstr "Текстовый файл не может быть больше 1 МБ
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.decks.algorithm"
 msgstr "Недопустимый алгоритм"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.decks.parent"
+msgstr "Колоду нельзя вложить в неё саму или в её подколоду"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.decks.template"

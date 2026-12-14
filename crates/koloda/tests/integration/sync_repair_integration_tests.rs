@@ -33,6 +33,7 @@ fn repoint_deck(db: &Database, id: &str, algorithm_id: Option<&str>, template_id
                 algorithm_id: algorithm_id.map_or(deck.algorithm_id, str::to_string),
                 template_id: template_id.map_or(deck.template_id, str::to_string),
                 notes: deck.notes,
+                parent_id: None,
             },
         },
     )

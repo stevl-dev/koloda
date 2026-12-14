@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::app::error::{error_codes, AppError};
-use crate::domain::common::{validate_notes, validate_title, validate_uuid};
+use crate::domain::common::{deserialize_optional_patch, validate_notes, validate_title, validate_uuid};
 use crate::domain::time::{
     deserialize_optional_timestamp, deserialize_timestamp, serialize_optional_timestamp, serialize_timestamp,
 };
@@ -43,6 +43,10 @@ pub struct InsertDeckData {
     pub title: String,
     pub algorithm_id: String,
     pub template_id: String,
+    // WHY: missing or `null` adds the deck at the root.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
+    pub parent_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -56,6 +60,11 @@ pub struct UpdateDeckValues {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub notes: Option<String>,
+    // WHY: unlike the other values, a patch: missing keeps the parent, so a form without a parent picker (the phone's)
+    // never moves a deck; `null` moves it to the root.
+    #[serde(default, deserialize_with = "deserialize_optional_patch")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "string | null"))]
+    pub parent_id: Option<Option<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -78,6 +87,9 @@ impl InsertDeckData {
         validate_title(&self.title)?;
         validate_uuid(&self.algorithm_id, error_codes::VALIDATION_DECKS_ALGORITHM)?;
         validate_uuid(&self.template_id, error_codes::VALIDATION_DECKS_TEMPLATE)?;
+        if let Some(parent_id) = &self.parent_id {
+            validate_uuid(parent_id, error_codes::VALIDATION_DECKS_PARENT)?;
+        }
         Ok(())
     }
 }
@@ -88,6 +100,9 @@ impl UpdateDeckValues {
         validate_uuid(&self.algorithm_id, error_codes::VALIDATION_DECKS_ALGORITHM)?;
         validate_uuid(&self.template_id, error_codes::VALIDATION_DECKS_TEMPLATE)?;
         validate_notes(self.notes.as_deref())?;
+        if let Some(Some(parent_id)) = &self.parent_id {
+            validate_uuid(parent_id, error_codes::VALIDATION_DECKS_PARENT)?;
+        }
         Ok(())
     }
 }

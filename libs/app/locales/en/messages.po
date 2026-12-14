@@ -210,6 +210,10 @@ msgid "not-found.decks.add.algorithm"
 msgstr "Preset not found"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "not-found.decks.add.parent"
+msgstr "Parent deck not found"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "not-found.decks.add.template"
 msgstr "Template not found"
 
@@ -220,6 +224,10 @@ msgstr "Preset not found"
 #: ../../libs/app/src/lib/error.ts
 msgid "not-found.decks.update.deck"
 msgstr "Deck not found"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "not-found.decks.update.parent"
+msgstr "Parent deck not found"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "not-found.decks.update.template"
@@ -604,6 +612,10 @@ msgstr "Text file can't be larger than 1 MB"
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.decks.algorithm"
 msgstr "Invalid preset"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.decks.parent"
+msgstr "A deck can't go inside itself or one of its subdecks"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.decks.template"

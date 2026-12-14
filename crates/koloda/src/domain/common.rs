@@ -1,3 +1,5 @@
+use serde::{Deserialize, Deserializer};
+
 use crate::app::error::{error_codes, AppError};
 
 pub const TITLE_MIN_LENGTH: usize = 1;
@@ -9,6 +11,16 @@ pub const NOTES_MAX_LENGTH: usize = 1024;
 // hosts. The two sets differ in two characters: JS strips U+FEFF and keeps U+0085; Rust does the opposite.
 pub fn trim_title_value(title: &str) -> &str {
     title.trim_matches(|c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}')
+}
+
+/// Patch for an optional stored field: missing = leave unchanged, `null` = clear, value = set.
+/// Pair it with `#[serde(default)]`, so a missing key reads as `None`.
+pub fn deserialize_optional_patch<'de, D, T>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Ok(Some(Option::deserialize(deserializer)?))
 }
 
 pub fn normalize_required_title(title: &str) -> String {

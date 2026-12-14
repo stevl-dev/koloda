@@ -1,10 +1,14 @@
+use std::collections::BTreeMap;
+
+use koloda::app::db::Database;
 use koloda::domain::decks::{DeleteDeckData, InsertDeckData, UpdateDeckData, UpdateDeckValues};
 use koloda::repo::decks;
-use koloda_sync_proto::payload::{Delete, Payload};
+use koloda::repo::sync::outbox::note_write_schemas;
+use koloda_sync_proto::payload::{DeckParent, Delete, Payload};
 use koloda_sync_proto::registry::{Group, Kind};
 
 use crate::common::fixtures::{add_algorithm, add_card, add_template, insert_review_row};
-use crate::common::sync::{count, enroll, enrolled_deck, outbox, DeckFixture};
+use crate::common::sync::{count, enroll, enrolled_deck, outbox, DeckFixture, FakeSpace};
 use crate::common::test_db;
 
 #[test]
@@ -20,6 +24,7 @@ fn adding_a_deck_records_its_create_and_both_pointers_in_one_commit() {
             title: "Spanish".to_string(),
             algorithm_id: algorithm.clone(),
             template_id: template.clone(),
+            parent_id: None,
         },
     )
     .unwrap();
@@ -79,6 +84,7 @@ fn editing_a_deck_records_only_the_groups_that_changed() {
             algorithm_id: algorithm,
             template_id: template,
             notes: None,
+            parent_id: None,
         };
         edit(&mut values, &other_algorithm, &other_template);
         decks::update_deck(&db, UpdateDeckData { id: deck, values }).unwrap();
@@ -88,6 +94,142 @@ fn editing_a_deck_records_only_the_groups_that_changed() {
             .filter_map(|entry| entry.envelope.header.group)
             .collect();
         assert_eq!(groups, expected);
+    }
+}
+
+/// Records that the space writes `decks` at schema 2, so a parent goes out with the rest.
+fn raise_decks(db: &Database) {
+    note_write_schemas(db, &BTreeMap::from([("decks".to_string(), 2)])).expect("the schemas are noted");
+}
+
+fn add_deck_under(db: &Database, fixture: &DeckFixture, title: &str, parent_id: Option<&str>) -> String {
+    decks::add_deck(
+        db,
+        InsertDeckData {
+            title: title.to_string(),
+            algorithm_id: fixture.algorithm.clone(),
+            template_id: fixture.template.clone(),
+            parent_id: parent_id.map(str::to_string),
+        },
+    )
+    .expect("the deck adds")
+    .id
+}
+
+fn held_groups(db: &Database) -> Vec<String> {
+    db.with_conn(|conn| {
+        let groups = conn
+            .prepare("SELECT group_name FROM sync_held ORDER BY sender_seq")?
+            .query_map([], |row| row.get(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(groups)
+    })
+    .expect("held rows read")
+}
+
+#[test]
+fn adding_a_subdeck_records_its_parent_in_the_create_commit() {
+    let db = test_db();
+    let fixture = enrolled_deck(&db);
+    raise_decks(&db);
+
+    let child = add_deck_under(&db, &fixture, "Verbs", Some(&fixture.deck));
+
+    let entries = outbox(&db);
+    let groups: Vec<_> = entries.iter().map(|entry| entry.envelope.header.group).collect();
+    assert_eq!(
+        groups,
+        [
+            Some(Group::Create),
+            Some(Group::Algorithm),
+            Some(Group::Template),
+            Some(Group::Parent)
+        ]
+    );
+    assert!(entries
+        .iter()
+        .all(|entry| entry.envelope.header.commit_id == entries[0].envelope.header.commit_id));
+    let parent = &entries[3];
+    assert_eq!(parent.envelope.header.id, child);
+    assert_eq!(parent.envelope.header.parent, None, "a deck's parent is no ancestry");
+    assert_eq!(parent.envelope.header.refs, Default::default(), "and no ref");
+    assert_eq!(
+        parent.payload,
+        Payload::DeckParent(DeckParent {
+            parent_id: Some(fixture.deck.clone()),
+            updated_at: None,
+        })
+    );
+}
+
+#[test]
+fn adding_a_subdeck_before_the_space_writes_parents_keeps_the_parent_waiting() {
+    let db = test_db();
+    let fixture = enrolled_deck(&db);
+
+    add_deck_under(&db, &fixture, "Verbs", Some(&fixture.deck));
+
+    let groups: Vec<_> = outbox(&db).iter().map(|entry| entry.envelope.header.group).collect();
+    assert_eq!(
+        groups,
+        [Some(Group::Create), Some(Group::Algorithm), Some(Group::Template)]
+    );
+    assert_eq!(held_groups(&db), ["parent"]);
+}
+
+#[test]
+fn moving_a_deck_records_only_its_parent_and_only_when_it_changed() {
+    // (parent before, parent the save names (`None` leaves it out), groups recorded)
+    type Move = (Option<&'static str>, Option<Option<&'static str>>, Vec<Group>);
+    let cases: [Move; 5] = [
+        (None, Some(Some("other")), vec![Group::Parent]),
+        (Some("other"), Some(Some("deck")), vec![Group::Parent]),
+        (Some("other"), Some(None), vec![Group::Parent]),
+        (Some("other"), Some(Some("other")), vec![]),
+        (Some("other"), None, vec![]),
+    ];
+
+    for (before, save, expected) in cases {
+        let db = test_db();
+        let fixture = enrolled_deck(&db);
+        raise_decks(&db);
+        let other = add_deck_under(&db, &fixture, "Other", None);
+        let name = |name: &str| {
+            if name == "other" {
+                other.clone()
+            } else {
+                fixture.deck.clone()
+            }
+        };
+        let moved = add_deck_under(&db, &fixture, "Verbs", before.map(&name).as_deref());
+        // WHY: pushed, so a move's write does not replace the create commit's pending parent.
+        FakeSpace::default().push(&db);
+
+        decks::update_deck(
+            &db,
+            UpdateDeckData {
+                id: moved,
+                values: UpdateDeckValues {
+                    title: "Verbs".to_string(),
+                    algorithm_id: fixture.algorithm.clone(),
+                    template_id: fixture.template.clone(),
+                    notes: None,
+                    parent_id: save.map(|parent| parent.map(&name)),
+                },
+            },
+        )
+        .expect("the deck updates");
+
+        let entries = outbox(&db);
+        let groups: Vec<_> = entries.iter().filter_map(|entry| entry.envelope.header.group).collect();
+        assert_eq!(groups, expected, "{before:?} → {save:?}");
+        if let Some(entry) = entries.first() {
+            let Payload::DeckParent(parent) = &entry.payload else {
+                panic!("a move records a parent");
+            };
+            assert_eq!(parent.parent_id, save.flatten().map(name));
+            assert!(parent.updated_at.is_some(), "a move is an edit");
+        }
     }
 }
 

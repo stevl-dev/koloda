@@ -50,6 +50,7 @@ fn rename_deck(db: &Database, id: &str, title: &str) {
                 algorithm_id: deck.algorithm_id,
                 template_id: deck.template_id,
                 notes: deck.notes,
+                parent_id: None,
             },
         },
     )
@@ -129,6 +130,7 @@ fn every_remote_update_group_reaches_the_other_replica() {
                 algorithm_id: SEED_ALGORITHM_SIMPLE_ID.to_string(),
                 template_id: SEED_TEMPLATE_TYPE_ID.to_string(),
                 notes: Some("verbs first".to_string()),
+                parent_id: None,
             },
         },
     )

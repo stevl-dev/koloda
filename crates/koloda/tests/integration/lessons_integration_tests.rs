@@ -286,6 +286,7 @@ fn get_lesson_data_carries_each_cards_own_template_after_its_deck_switches() {
                 algorithm_id: algorithm_id.clone(),
                 template_id: deck_template_id,
                 notes: None,
+                parent_id: None,
             },
         },
     )

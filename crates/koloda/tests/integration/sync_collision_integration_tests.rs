@@ -148,6 +148,7 @@ fn edit_deck(db: &Database, id: &str, title: Option<&str>, notes: Option<&str>) 
                 algorithm_id: deck.algorithm_id,
                 template_id: deck.template_id,
                 notes: notes.map(str::to_string).or(deck.notes),
+                parent_id: None,
             },
         },
     )

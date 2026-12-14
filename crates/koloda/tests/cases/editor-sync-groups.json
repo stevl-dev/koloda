@@ -11,7 +11,7 @@
       "notes": "notes",
       "algorithm": "algorithmId",
       "template": "templateId",
-      "parent": null
+      "parent": "parentId"
     }
   },
   {

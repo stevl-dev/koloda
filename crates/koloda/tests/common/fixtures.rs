@@ -42,6 +42,7 @@ pub fn add_deck(db: &Database, algorithm_id: &str, template_id: &str, title: &st
             title: title.to_string(),
             algorithm_id: algorithm_id.to_string(),
             template_id: template_id.to_string(),
+            parent_id: None,
         },
     )
     .expect("deck should be created");

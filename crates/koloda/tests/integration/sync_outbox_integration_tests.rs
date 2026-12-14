@@ -388,6 +388,7 @@ fn retitle(db: &Database, deck: &str, title: &str) {
                 algorithm_id: current.algorithm_id,
                 template_id: current.template_id,
                 notes: current.notes,
+                parent_id: None,
             },
         },
     )
