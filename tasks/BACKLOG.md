@@ -25,11 +25,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Why: Cloze is the most common note type in large shared Anki decks.
   Brief: `tasks/backlog/cloze-cards.md`
 
-- `nested-decks`: Let decks nest under a parent deck, and study, browse, and count a subtree.
-  Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
-  Why: Anki users and shared decks organize by deck trees, and import keeps an Anki deck's place in its tree.
-  Brief: `tasks/backlog/nested-decks.md`
-
 - `deck-description`: Give decks a description field, separate from the user's deck notes.
   Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
   Why: Shared decks carry a description from their author, and import has nowhere to put it.
