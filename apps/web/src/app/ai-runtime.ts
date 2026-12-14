@@ -33,7 +33,7 @@ function createWebToolExecutor(db: DB, onSettingsSaved: (changes: SettingsChange
     getLessons: (filters) => getLessons(db, new Date(), filters),
     getTodaysReviewTotals: () => getTodaysReviewTotals(db),
     getStatisticsSummary: async ({ deckId, period }) =>
-      summarizeStatistics(await getStatistics(db, { deckId }), period),
+      summarizeStatistics(await getStatistics(db, { deckId, withSubdecks: true }), period),
     getAppInfo: async () => ({ app: "web" }),
     help: DESKTOP_HELP_CORPUS,
     createDeck: (input) => addDeck(db, input),

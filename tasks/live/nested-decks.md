@@ -299,7 +299,7 @@ Decided in the brief, restated here so later sessions need not open it:
   Commit: Show a deck's cards with or without its subdecks
   Depends on: 1
 
-- [ ] 11. Show deck paths to the assistant and let it add subdecks
+- [x] 11. Show deck paths to the assistant and let it add subdecks
   Goal: `list_decks` and `get_deck` (`libs/ai/src/lib/assistant-tools.ts`) return each deck's path, such as
   `Japanese › Vocab`, built from resolved parents; `add_deck` takes an optional parent.
   `docs/specs/ASSISTANT-DATA-ACCESS.md` states the path and the parent.

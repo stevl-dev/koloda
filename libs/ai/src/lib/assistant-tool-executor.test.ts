@@ -140,6 +140,7 @@ describe("createAssistantToolExecutor", () => {
     expect(output).toEqual({
       deckId: DECK_ID,
       title: "Spanish",
+      path: "Spanish",
       cardCount: 3,
       templateTitle: "Basic",
       fieldTitles: ["Front", "Back"],
@@ -242,6 +243,7 @@ describe("createAssistantToolExecutor", () => {
     expect(output).toEqual({
       deckId: createdId,
       title: "Spanish verbs",
+      path: "Spanish verbs",
       templateId: TEMPLATE_ID,
       templateTitle: "Basic",
       fieldTitles: ["Front", "Back"],
@@ -255,6 +257,69 @@ describe("createAssistantToolExecutor", () => {
     });
     expect(getSettings).not.toHaveBeenCalled();
     expect(getCards).not.toHaveBeenCalled();
+  });
+
+  describe("nested decks", () => {
+    const VOCAB_ID = "01900000-0000-7000-8000-000000000011";
+    const nestedDecks = async () => [
+      { id: DECK_ID, title: "Japanese", templateId: TEMPLATE_ID, parentId: null },
+      { id: VOCAB_ID, title: "Vocab", templateId: TEMPLATE_ID, parentId: DECK_ID },
+    ];
+
+    it("list_decks and get_deck name each deck's path and parent", async () => {
+      const executor = createAssistantToolExecutor(makeDataSource({ getDecks: nestedDecks }));
+
+      const list = (await executor("list_decks", {})) as { decks: Array<Record<string, unknown>> };
+      expect(list.decks.map(({ path, parentDeckId }) => ({ path, parentDeckId }))).toEqual([
+        { path: "Japanese", parentDeckId: undefined },
+        { path: "Japanese › Vocab", parentDeckId: DECK_ID },
+      ]);
+      expect(await executor("get_deck", { deckId: VOCAB_ID })).toMatchObject({
+        path: "Japanese › Vocab",
+        parentDeckId: DECK_ID,
+      });
+    });
+
+    it("add_deck adds a deck under the parent it names", async () => {
+      const createdId = "01900000-0000-7000-8000-000000000099";
+      const createDeck = vi.fn(
+        async (input: { title: string; templateId: string; algorithmId: string; parentId?: string }) => ({
+          id: createdId,
+          ...input,
+        }),
+      );
+      const executor = createAssistantToolExecutor(makeDataSource({ getDecks: nestedDecks, createDeck }));
+
+      const output = await executor("add_deck", {
+        title: "Kanji",
+        templateId: TEMPLATE_ID,
+        algorithmId: ALGORITHM_ID,
+        parentDeckId: VOCAB_ID,
+      });
+
+      expect(createDeck).toHaveBeenCalledExactlyOnceWith({
+        title: "Kanji",
+        templateId: TEMPLATE_ID,
+        algorithmId: ALGORITHM_ID,
+        parentId: VOCAB_ID,
+      });
+      expect(output).toMatchObject({ deckId: createdId, path: "Japanese › Vocab › Kanji", parentDeckId: VOCAB_ID });
+    });
+
+    it("add_deck writes nothing when the parent is missing", async () => {
+      const createDeck = vi.fn();
+      const executor = createAssistantToolExecutor(makeDataSource({ getDecks: nestedDecks, createDeck }));
+
+      await expect(
+        executor("add_deck", {
+          title: "Kanji",
+          templateId: TEMPLATE_ID,
+          algorithmId: ALGORITHM_ID,
+          parentDeckId: MISSING_DECK_ID,
+        }),
+      ).rejects.toThrow(`Deck not found: ${MISSING_DECK_ID}`);
+      expect(createDeck).not.toHaveBeenCalled();
+    });
   });
 
   it("add_deck does not write when the run is canceled during its reads", async () => {

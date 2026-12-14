@@ -107,7 +107,7 @@ function createChatToolExecutor(db: AiIpcDb, sender: WebContents) {
     getLessons: (filters) => db.call("get_lessons", { filters }),
     getTodaysReviewTotals: () => db.call("get_todays_review_totals", null),
     getStatisticsSummary: async ({ deckId, period }) =>
-      summarizeStatistics(await db.call("get_statistics", { deckId }), period),
+      summarizeStatistics(await db.call("get_statistics", { deckId, withSubdecks: true }), period),
     getAppInfo: async () => ({ app: "desktop", syncStatus: await db.syncStatus() }),
     help: DESKTOP_HELP_CORPUS,
     createDeck: (input) => db.call("add_deck", input),

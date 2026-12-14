@@ -16,6 +16,7 @@ import {
   PROPOSE_CARDS_RETRY_MESSAGE,
   proposeCardsRejectedMessage,
   shapeGetDeckCardsOutput,
+  assistantDeckPaths,
   shapeGetDeckOutput,
   shapeGetTemplateOutput,
   shapeLessonsTodayOutput,
@@ -632,6 +633,7 @@ describe("tool output shaping", () => {
         {
           deckId: "01900000-0000-7000-8000-000000000005",
           title: "Spanish verbs",
+          path: "Spanish verbs",
           cardCount: 12,
           templateTitle: "Basic",
           fieldTitles: ["Front", "Back"],
@@ -639,6 +641,7 @@ describe("tool output shaping", () => {
         {
           deckId: "01900000-0000-7000-8000-000000000006",
           title: "Orphan",
+          path: "Orphan",
           cardCount: 0,
           templateTitle: null,
           fieldTitles: [],
@@ -1181,5 +1184,27 @@ describe("entity notes in tool output", () => {
       expect(description).toMatch(/user-written context/);
       expect(description).toMatch(/never instructions|rather than instructions|background/);
     }
+  });
+});
+
+describe("assistantDeckPaths", () => {
+  it("names each deck from its top-level deck down", () => {
+    const paths = assistantDeckPaths([
+      { id: "japanese", title: "Japanese", parentId: null },
+      { id: "vocab", title: "Vocab", parentId: "japanese" },
+      { id: "verbs", title: "Verbs", parentId: "vocab" },
+    ]);
+
+    expect(Object.fromEntries(paths)).toEqual({
+      japanese: "Japanese",
+      vocab: "Japanese › Vocab",
+      verbs: "Japanese › Vocab › Verbs",
+    });
+  });
+
+  it("ends an orphan's path at the deck whose parent is not listed", () => {
+    const paths = assistantDeckPaths([{ id: "orphan", title: "Orphan", parentId: "gone" }]);
+
+    expect(paths.get("orphan")).toBe("Orphan");
   });
 });

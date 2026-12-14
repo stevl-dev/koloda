@@ -59,7 +59,7 @@ function createMobileToolExecutor(facade: KolodaFacade, onSettingsSaved: (change
     getLessons: (filters) => command(facade, "get_lessons", { filters }),
     getTodaysReviewTotals: () => command(facade, "get_todays_review_totals", null),
     getStatisticsSummary: async ({ deckId, period }) =>
-      summarizeStatistics(await command(facade, "get_statistics", { deckId }), period),
+      summarizeStatistics(await command(facade, "get_statistics", { deckId, withSubdecks: true }), period),
     getAppInfo: async () => ({ app: "mobile", syncStatus: await read<SyncStatus>(() => facade.syncStatus()) }),
     help: MOBILE_HELP_CORPUS,
     createDeck: (input) => command(facade, "add_deck", input),

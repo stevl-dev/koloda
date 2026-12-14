@@ -1,5 +1,6 @@
 import type { ResolvedLearningSettings } from "@koloda/app";
 import {
+  assistantDeckPaths,
   ASSISTANT_TOOL_SPECS,
   shapeAddDeckOutput,
   shapeAppInfoOutput,
@@ -43,7 +44,9 @@ import type { SettingsChange, SettingsChangeRow, SettingsRowContents } from "./s
  * stays I/O-free (libs/ai holds shaping and budgets only — hosts bind the DB).
  */
 type AssistantToolDataSource = {
-  getDecks: () => Promise<Array<{ id: string; title: string; templateId: string; notes?: string | null }>>;
+  getDecks: () => Promise<
+    Array<{ id: string; title: string; templateId: string; notes?: string | null; parentId?: string | null }>
+  >;
   getTemplates: () => Promise<AssistantToolTemplate[]>;
   getAlgorithms: () => Promise<AssistantToolAlgorithm[]>;
   getCards: (params: { deckId: string }) => Promise<AssistantToolCard[]>;
@@ -76,7 +79,8 @@ type AssistantToolDataSource = {
     title: string;
     templateId: string;
     algorithmId: string;
-  }) => Promise<{ id: string; title: string; templateId: string; algorithmId: string }>;
+    parentId?: string;
+  }) => Promise<{ id: string; title: string; templateId: string; algorithmId: string; parentId?: string | null }>;
   /**
    * Save one settings row whole, through the same validation as the settings screen's save.
    * Rejects, writing nothing, when the content fails it.
@@ -117,10 +121,13 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
         data.getTemplates(),
         data.getCardCounts(),
       ]);
+      const paths = assistantDeckPaths(decks);
       return shapeListDecksOutput(
         decks.map((deck) => ({
           id: deck.id,
           title: deck.title,
+          path: paths.get(deck.id),
+          parentId: deck.parentId,
           templateId: deck.templateId,
           cardCount: counts[deck.id] ?? 0,
           notes: deck.notes,
@@ -149,6 +156,8 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
         {
           id: deck.id,
           title: deck.title,
+          path: assistantDeckPaths(decks).get(deck.id),
+          parentId: deck.parentId,
           templateId: deck.templateId,
           cardCount: counts[deck.id] ?? 0,
           notes: deck.notes,
@@ -174,7 +183,12 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
         title,
         templateId,
         algorithmId: requestedAlgorithmId,
+        parentDeckId,
       } = ASSISTANT_TOOL_SPECS.add_deck.inputSchema.parse(input);
+      const decks = parentDeckId ? await data.getDecks() : [];
+      if (parentDeckId && !decks.some((row) => row.id === parentDeckId)) {
+        throw new Error(`Deck not found: ${parentDeckId}`);
+      }
       const templates = await data.getTemplates();
       const template = templates.find((row) => row.id === templateId);
       if (template == null) throw new Error(`Template not found: ${templateId}`);
@@ -187,8 +201,14 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
       // refreshes deck caches as soon as the run ends. Never start the write for a
       // canceled run; a write already under way finishes, and that refresh follows it.
       abortSignal?.throwIfAborted();
-      const created = await data.createDeck({ title, templateId, algorithmId });
-      return shapeAddDeckOutput(created, template);
+      const created = await data.createDeck({
+        title,
+        templateId,
+        algorithmId,
+        ...(parentDeckId ? { parentId: parentDeckId } : {}),
+      });
+      const path = assistantDeckPaths([...decks, { ...created, parentId: parentDeckId ?? null }]).get(created.id);
+      return shapeAddDeckOutput({ ...created, parentId: parentDeckId ?? null, path }, template);
     }
     if (name === "propose_cards") {
       const { deckId, cards } = ASSISTANT_TOOL_SPECS.propose_cards.inputSchema.parse(input);

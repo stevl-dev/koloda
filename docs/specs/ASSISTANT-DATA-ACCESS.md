@@ -61,8 +61,10 @@ The assistant may list templates and fetch one template by id.
 Deck tools may still surface template title and field titles;
 that is not a substitute for full field metadata (types, required, field ids) when the model needs it.
 
-- It can list every deck: its id, name, card count, template title, and field titles.
-- It can fetch one deck's structural summary: its id, name, card count, template title, and field titles.
+- It can list every deck: its id, name, path, card count, template title, and field titles.
+- It can fetch one deck's structural summary: its id, name, path, card count, template title, and field titles.
+- A deck's path names it from its top-level deck down, such as `Japanese › Vocab` (DECKS.md §Core model).
+  A nested deck also names the deck it sits under.
 - It can list every template: its id, title, and field titles.
 - It can fetch one template's full structure: its id, title, and fields (id, title, type, required).
 - It can list every algorithm (preset): its id, title, and FSRS settings.
@@ -84,7 +86,7 @@ that is not a substitute for full field metadata (types, required, field ids) wh
 - For AI settings, it reads each profile's title, provider, allowed models, and whether a key is stored.
   It also reads the assistant's temperature, and whether the prompt is the built-in or a custom one.
   It never reads a key, a provider's server address, or the text of a custom prompt.
-- It can read today's lesson figures for all decks or one deck: per type, the cards available now,
+- It can read today's lesson figures for all decks or one deck with its subdecks: per type, the cards available now,
   the cards studied today, the daily limit and the room left under it,
   and the amount a lesson would pre-fill (LESSONS.md (§Default Amounts)).
   Limits and studied counts cover all decks, even for one deck.
@@ -95,7 +97,8 @@ that is not a substitute for full field metadata (types, required, field ids) wh
   It never reads the server's address, a space or device identifier, a token, or the text of a sync error.
   In the web demo it reads only that sync is not available there; see SYNC.md (§Platform Availability).
 
-- It can read the user's statistics over a period, for all decks or one deck, as STATISTICS.md describes them:
+- It can read the user's statistics over a period, for all decks or one deck with its subdecks, as STATISTICS.md
+  describes them:
   reviews by the card's state before the grade, days studied, streaks, true retention, the grades given,
   and the time spent.
   It also reads the overdue cards, the cards coming due over the next 30 days, the cards added in the period,
@@ -126,12 +129,12 @@ Those still need a named product spec with undo and validation.
 The model sees the conversation and fourteen tools.
 It may call them to read data, read the app's help, create an empty deck, change settings, or propose cards.
 
-- `list_decks` — every deck's id, name, card count, template title, and field titles,
+- `list_decks` — every deck's id, name, path, card count, template title, and field titles,
   plus a preview of each deck's notes.
 - `list_templates` — every template's id, title, and field titles, plus a preview of each template's notes.
 - `list_algorithms` — every preset's id, title, and FSRS settings, plus the preset's notes when present.
   Users call algorithms presets.
-- `get_deck` — one deck's id, name, card count, template title,
+- `get_deck` — one deck's id, name, path, card count, template title,
   and field titles, identified by the id from `list_decks`.
   It also returns the deck's full notes.
   It does not return card bodies.
@@ -140,14 +143,14 @@ It may call them to read data, read the app's help, create an empty deck, change
   It also returns the template's full notes.
   It does not return decks or card bodies.
 - `get_deck_cards` — the existing cards of one deck, identified by the id from the list.
-- `add_deck` — an empty deck for one template.
+- `add_deck` — an empty deck for one template, at the top level or under a deck from `list_decks`.
   The template id comes from `list_templates`.
   The algorithm id is optional and comes from `list_algorithms`.
   Without one, the app stores the same default algorithm as manual deck create.
   This writes the deck immediately.
   If the user cancels the run before the write starts, no deck is created; a write already under way finishes.
-  A missing template or algorithm fails the call and leaves no deck.
-  It does not create cards, edit templates, or edit algorithms.
+  A missing template, algorithm, or parent deck fails the call and leaves no deck.
+  It does not create cards, move decks, edit templates, or edit algorithms.
   Inventing cards still requires `propose_cards`.
 - `propose_cards` — new flashcards for a deck.
   It is the only way to create cards, and it cannot pick an existing card.
