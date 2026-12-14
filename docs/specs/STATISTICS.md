@@ -21,7 +21,7 @@ It shows the figures for all decks or for one deck, over a chosen period.
 
 - **Review** — one grade given to a card in a lesson, with the card's state before the grade and the time spent
 - **Learning day** — the day a review counts toward; see LEARNING-SETTINGS.md (§Learning Day)
-- **Deck filter** — all decks, or one deck
+- **Deck filter** — all decks, or one deck with or without its subdecks
 - **Period** — how far back the period-bound figures reach: a month, 3 months, a year, or all time
 - **Activity** — reviews per learning day, the last year of reviews as a calendar, and streaks
 - **Streak** — consecutive learning days with at least one review
@@ -45,9 +45,14 @@ It shows the figures for all decks or for one deck, over a chosen period.
 
 ## Filters
 
-The deck filter lists All decks, then each deck.
+The deck filter lists All decks, then the decks as the deck list's tree, each subdeck indented under its parent.
 All decks is the default.
 Choosing a deck limits every figure to that deck's cards and their reviews.
+
+For a deck with subdecks, a second choice sets the scope:
+
+- With subdecks — the deck's cards and those of every deck below it (DECKS.md §Core model); the default
+- This deck — the deck's own cards only
 
 The period is one of:
 
@@ -86,8 +91,8 @@ The retention section counts the reviews in the period:
 
 - True retention, as a percentage.
   With no reviews of cards in review state in the period, it shows a dash.
-- The deck preset's desired retention, next to it, when one deck is chosen.
-  With All decks it is not shown, since decks may use different presets.
+- The preset's desired retention, next to it, when every deck in scope uses the same preset.
+  With All decks, or a subtree whose decks use different presets, it is not shown.
 - How many reviews of cards in review state there were.
 - How many reviews got each grade, Again, Hard, Good, and Easy, with each one's share of them.
 - The same grade counts split by the card's state before the grade: new, learning, relearning, and review.

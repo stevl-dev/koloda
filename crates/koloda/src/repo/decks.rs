@@ -191,7 +191,7 @@ pub(crate) const DECK_CLOSURE_CTE: &str = r#"
 "#;
 
 /// Deck `id` and every deck below it, by id.
-fn subtree_ids(conn: &Connection, id: &str) -> Result<Vec<String>, AppError> {
+pub(crate) fn subtree_ids(conn: &Connection, id: &str) -> Result<Vec<String>, AppError> {
     let ids = conn
         .prepare(&format!(
             "WITH RECURSIVE {DECK_TREE_CTES}, {DECK_SUBTREE_CTE} SELECT id FROM deck_subtree ORDER BY id"

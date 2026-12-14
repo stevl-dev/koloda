@@ -320,6 +320,123 @@
             "algorithms": [{ "id": "@first-preset" }]
           }
         }
+      },
+      {
+        "name": "reads a deck with its subdecks",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "parent", "algorithmId": "@algorithm", "templateId": "@template" },
+          {
+            "add": "deck",
+            "as": "child",
+            "algorithmId": "@algorithm",
+            "templateId": "@template",
+            "stored": { "parent_id": "@parent" }
+          },
+          { "add": "deck", "as": "other", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "card", "as": "one", "deckId": "@parent", "templateId": "@template" },
+          { "add": "card", "as": "two", "deckId": "@child", "templateId": "@template" },
+          { "add": "card", "as": "three", "deckId": "@other", "templateId": "@template" },
+          { "add": "review", "cardId": "@one" },
+          { "add": "review", "cardId": "@two" },
+          { "add": "review", "cardId": "@three" }
+        ],
+        "input": { "deckId": "@parent", "withSubdecks": true },
+        "expect": {
+          "returns": { "days": [{ "review": 2 }], "cards": { "new": 0, "review": 2 }, "added": [{ "count": 2 }] }
+        }
+      },
+      {
+        "name": "reads only the deck itself without its subdecks",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "parent", "algorithmId": "@algorithm", "templateId": "@template" },
+          {
+            "add": "deck",
+            "as": "child",
+            "algorithmId": "@algorithm",
+            "templateId": "@template",
+            "stored": { "parent_id": "@parent" }
+          },
+          { "add": "deck", "as": "other", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "card", "as": "one", "deckId": "@parent", "templateId": "@template" },
+          { "add": "card", "as": "two", "deckId": "@child", "templateId": "@template" },
+          { "add": "card", "as": "three", "deckId": "@other", "templateId": "@template" },
+          { "add": "review", "cardId": "@one" },
+          { "add": "review", "cardId": "@two" },
+          { "add": "review", "cardId": "@three" }
+        ],
+        "input": { "deckId": "@parent", "withSubdecks": false },
+        "expect": {
+          "returns": { "days": [{ "review": 1 }], "cards": { "new": 0, "review": 1 }, "added": [{ "count": 1 }] }
+        }
+      },
+      {
+        "name": "gives a subtree's desired retention when all its decks share one preset",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "parent", "algorithmId": "@algorithm", "templateId": "@template" },
+          {
+            "add": "deck",
+            "as": "child",
+            "algorithmId": "@algorithm",
+            "templateId": "@template",
+            "stored": { "parent_id": "@parent" }
+          },
+          { "add": "deck", "as": "other", "algorithmId": "@algorithm", "templateId": "@template" },
+          { "add": "card", "as": "one", "deckId": "@parent", "templateId": "@template" },
+          { "add": "card", "as": "two", "deckId": "@child", "templateId": "@template" },
+          { "add": "card", "as": "three", "deckId": "@other", "templateId": "@template" },
+          { "add": "review", "cardId": "@one" },
+          { "add": "review", "cardId": "@two" },
+          { "add": "review", "cardId": "@three" }
+        ],
+        "input": { "deckId": "@parent", "withSubdecks": true },
+        "expect": { "returns": { "desiredRetention": 90 } }
+      },
+      {
+        "name": "gives no desired retention when a subdeck uses another preset",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "algorithm", "as": "another" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "parent", "algorithmId": "@algorithm", "templateId": "@template" },
+          {
+            "add": "deck",
+            "as": "child",
+            "algorithmId": "@another",
+            "templateId": "@template",
+            "stored": { "parent_id": "@parent" }
+          }
+        ],
+        "input": { "deckId": "@parent", "withSubdecks": true },
+        "expect": { "returns": { "desiredRetention": null } }
+      },
+      {
+        "name": "gives the deck's own desired retention without its subdecks",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "algorithm" },
+          { "add": "algorithm", "as": "another" },
+          { "add": "template", "as": "template" },
+          { "add": "deck", "as": "parent", "algorithmId": "@algorithm", "templateId": "@template" },
+          {
+            "add": "deck",
+            "as": "child",
+            "algorithmId": "@another",
+            "templateId": "@template",
+            "stored": { "parent_id": "@parent" }
+          }
+        ],
+        "input": { "deckId": "@parent" },
+        "expect": { "returns": { "desiredRetention": 90 } }
       }
     ]
   }

@@ -88,7 +88,7 @@ export async function getDeck(db: DB, id: Deck["id"]) {
 }
 
 /** Deck `id` and every deck below it, by id. */
-async function subtreeIds(db: DB, id: Deck["id"]) {
+export async function subtreeIds(db: DB, id: Deck["id"]) {
   const rows = await db.all(
     `WITH RECURSIVE ${DECK_TREE_CTES}, ${DECK_SUBTREE_CTE} SELECT id FROM deck_subtree ORDER BY id`,
     [id],

@@ -1019,6 +1019,18 @@ msgstr "Retention"
 msgid "statistics.retention.true"
 msgstr "True retention"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.scope.deck"
+msgstr "This deck"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.scope.label"
+msgstr "Subdecks"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.scope.subtree"
+msgstr "With subdecks"
+
 #: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
 msgid "statistics.time.average"
 msgstr "Average per card"

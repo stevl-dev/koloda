@@ -12,7 +12,7 @@ import {
 import type { GetStatisticsData, Statistics } from "@koloda/srs";
 import { getAlgorithm } from "./algorithms";
 import type { DB } from "./db";
-import { getDeck } from "./decks";
+import { getDeck, subtreeIds } from "./decks";
 import { getSettings } from "./settings";
 import { FSRS_LEARNING, FSRS_NEW, FSRS_RELEARNING, FSRS_REVIEW } from "./sql";
 
@@ -20,13 +20,15 @@ import { FSRS_LEARNING, FSRS_NEW, FSRS_RELEARNING, FSRS_REVIEW } from "./sql";
 
 const DAY_MS = 86_400_000;
 
-export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Promise<Statistics> {
+export async function getStatistics(db: DB, { deckId, withSubdecks }: GetStatisticsData): Promise<Statistics> {
   return throwKnownError("db.get", async () => {
     const learningSettings = await getSettings(db, "learning");
     // WHY: absent learning settings fail with `db.get` like desktop `get_statistics`.
     if (!learningSettings) throw new AppError("db.get");
     const { dayStartsAt } = learningSettingsValidation.parse(learningSettings.content);
-    const deck = deckId ?? null;
+    // WHY: one JSON array of the decks in scope, or null for all decks, keeps each query's filter one parameter.
+    const scope = deckId ? (withSubdecks ? await subtreeIds(db, deckId) : [deckId]) : null;
+    const deck = scope ? JSON.stringify(scope) : null;
     const now = new Date();
 
     const reviews = await db.all(
@@ -34,7 +36,7 @@ export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Prom
        FROM reviews r
        JOIN cards c ON c.id = r.card_id
        WHERE r.is_ignored = 0
-         AND (?1 IS NULL OR c.deck_id = ?1)
+         AND (?1 IS NULL OR c.deck_id IN (SELECT value FROM json_each(?1)))
        ORDER BY r.created_at, r.id`,
       [deck],
     );
@@ -48,7 +50,7 @@ export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Prom
          COUNT(*) FILTER (WHERE state = ${FSRS_REVIEW} AND scheduled_days < ?2) AS young,
          COUNT(*) FILTER (WHERE state = ${FSRS_REVIEW} AND scheduled_days >= ?2) AS mature
        FROM cards
-       WHERE (?1 IS NULL OR deck_id = ?1)`,
+       WHERE (?1 IS NULL OR deck_id IN (SELECT value FROM json_each(?1)))`,
       [deck, MATURE_INTERVAL_DAYS],
     );
 
@@ -60,7 +62,7 @@ export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Prom
        WHERE NOT (state = ${FSRS_NEW})
          AND due_at IS NOT NULL
          AND due_at < ?2
-         AND (?1 IS NULL OR deck_id = ?1)`,
+         AND (?1 IS NULL OR deck_id IN (SELECT value FROM json_each(?1)))`,
       [deck, dueBefore],
     );
     const dueAts = dueRows.map((row) => Number(row.dueAt));
@@ -68,7 +70,7 @@ export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Prom
     const createdRows = await db.all(
       `SELECT created_at AS createdAt
        FROM cards
-       WHERE (?1 IS NULL OR deck_id = ?1)
+       WHERE (?1 IS NULL OR deck_id IN (SELECT value FROM json_each(?1)))
        ORDER BY created_at`,
       [deck],
     );
@@ -79,7 +81,7 @@ export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Prom
        FROM cards c
        JOIN decks d ON d.id = c.deck_id
        WHERE c.state = ${FSRS_REVIEW}
-         AND (?1 IS NULL OR c.deck_id = ?1)
+         AND (?1 IS NULL OR c.deck_id IN (SELECT value FROM json_each(?1)))
        ORDER BY c.id`,
       [deck],
     );
@@ -104,8 +106,14 @@ export async function getStatistics(db: DB, { deckId }: GetStatisticsData): Prom
       time: Number(row.time),
     }));
 
-    const algorithmId = deckId ? (await getDeck(db, deckId))?.algorithmId : undefined;
-    const algorithm = algorithmId ? await getAlgorithm(db, algorithmId) : null;
+    // WHY: one figure is meaningful only when every deck in scope aims for it; All decks never shows one.
+    const scopeAlgorithmIds = new Set<string>();
+    for (const id of scope ?? []) {
+      const scopeDeck = await getDeck(db, id);
+      if (scopeDeck) scopeAlgorithmIds.add(scopeDeck.algorithmId);
+    }
+    const [algorithmId] = scopeAlgorithmIds;
+    const algorithm = scopeAlgorithmIds.size === 1 && algorithmId ? await getAlgorithm(db, algorithmId) : null;
 
     return {
       today: learningDayDate(now, dayStartsAt),

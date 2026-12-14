@@ -78,7 +78,8 @@ export const queryKeys = {
   },
   statistics: {
     all: () => ["statistics"] as const,
-    detail: ({ deckId }: GetStatisticsData) => ["statistics", { deckId: deckId ?? null }] as const,
+    detail: ({ deckId, withSubdecks }: GetStatisticsData) =>
+      ["statistics", { deckId: deckId ?? null, withSubdecks: !!deckId && !!withSubdecks }] as const,
   },
   sync: {
     status: () => ["sync", "status"] as const,

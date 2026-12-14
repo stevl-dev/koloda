@@ -1019,6 +1019,18 @@ msgstr "Запоминание"
 msgid "statistics.retention.true"
 msgstr "Фактическое запоминание"
 
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.scope.deck"
+msgstr "Только эта колода"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.scope.label"
+msgstr "Подколоды"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics.tsx
+msgid "statistics.scope.subtree"
+msgstr "С подколодами"
+
 #: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
 msgid "statistics.time.average"
 msgstr "В среднем на карточку"

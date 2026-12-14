@@ -276,7 +276,7 @@ Decided in the brief, restated here so later sessions need not open it:
   Commit: Study a deck with its subdecks
   Depends on: 5
 
-- [ ] 9. Scope statistics to a deck or its subtree
+- [x] 9. Scope statistics to a deck or its subtree
   Goal: The statistics deck filter lists decks as a tree and, for a deck with subdecks, chooses this deck only or
   the deck with its subdecks.
   The statistics read on both hosts takes the choice; a subtree uses the item 1 CTE.

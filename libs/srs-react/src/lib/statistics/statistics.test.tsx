@@ -60,13 +60,15 @@ function statistics(overrides: Partial<StatisticsData> = {}): StatisticsData {
   };
 }
 
-function renderStatistics(getStatistics: (data: GetStatisticsData) => StatisticsData) {
+const SPANISH = createDeck({ title: "Spanish" });
+
+function renderStatistics(getStatistics: (data: GetStatisticsData) => StatisticsData, decks = [SPANISH]) {
   const store = createStore();
   store.set(langAtom, "en");
   const read = vi.fn(async (data: GetStatisticsData) => getStatistics(data));
   store.set(queriesAtom, {
     getSettingsQuery: () => ({ queryKey: queryKeys.settings.detail("hotkeys"), queryFn: async () => null }),
-    getDecksQuery: () => ({ queryKey: queryKeys.decks.all(), queryFn: async () => [createDeck({ title: "Spanish" })] }),
+    getDecksQuery: () => ({ queryKey: queryKeys.decks.all(), queryFn: async () => decks }),
     getStatisticsQuery: (data: GetStatisticsData) => ({
       queryKey: queryKeys.statistics.detail(data),
       queryFn: () => read(data),
@@ -124,6 +126,48 @@ describe("Statistics", () => {
     await screen.findByText("statistics.activity.empty");
 
     expect(read).toHaveBeenLastCalledWith({ deckId: testId(1) });
+    expect(screen.queryByRole("radiogroup", { name: "statistics.scope.label" })).toBeNull();
+  });
+
+  describe("a deck with subdecks", () => {
+    const LANGUAGES = createDeck({ id: testId(11), title: "Languages" });
+    const ROMANCE = createDeck({ id: testId(12), title: "Romance", parentId: LANGUAGES.id });
+    const MUSIC = createDeck({ id: testId(13), title: "Music" });
+
+    async function chooseLanguages() {
+      const read = renderStatistics(() => statistics(), [LANGUAGES, MUSIC, ROMANCE]);
+      await screen.findByText("statistics.activity.empty");
+      fireEvent.click(screen.getByRole("button", { name: /statistics.deck.label/ }));
+      const options = within(await screen.findByRole("listbox")).getAllByRole("option");
+      expect(options.map((option) => option.textContent)).toEqual([
+        "statistics.deck.all",
+        "Languages",
+        "Romance",
+        "Music",
+      ]);
+      fireEvent.click(options[1]!);
+      await screen.findByText("statistics.activity.empty");
+      return read;
+    }
+
+    it("reads the deck with its subdecks by default", async () => {
+      const read = await chooseLanguages();
+
+      expect(read).toHaveBeenLastCalledWith({ deckId: LANGUAGES.id, withSubdecks: true });
+      const scopes = screen.getByRole("radiogroup", { name: "statistics.scope.label" });
+      expect(within(scopes).getByRole("radio", { name: "statistics.scope.subtree" }).getAttribute("aria-checked")).toBe(
+        "true",
+      );
+    });
+
+    it("reads the deck alone when the user chooses this deck only", async () => {
+      const read = await chooseLanguages();
+
+      const scopes = screen.getByRole("radiogroup", { name: "statistics.scope.label" });
+      fireEvent.click(within(scopes).getByRole("radio", { name: "statistics.scope.deck" }));
+
+      await vi.waitFor(() => expect(read).toHaveBeenLastCalledWith({ deckId: LANGUAGES.id, withSubdecks: false }));
+    });
   });
 
   it("shows true retention, the grades, and the deck's desired retention", async () => {

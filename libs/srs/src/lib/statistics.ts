@@ -10,7 +10,8 @@ import { emptyStatisticsDay } from "./statistics-views";
 export const MATURE_INTERVAL_DAYS = 21;
 export const FORECAST_DAYS = 365;
 
-export type GetStatisticsData = { deckId?: string };
+/** `withSubdecks` with `deckId` also counts every deck below it. */
+export type GetStatisticsData = { deckId?: string; withSubdecks?: boolean };
 
 /** The review columns statistics read; `state` is the card's state before the grade. */
 export type StatisticsReview = {

@@ -28,6 +28,10 @@ pub struct GetStatisticsData {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_id: Option<String>,
+    /// With `deck_id`, also counts every deck below it.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub with_subdecks: Option<bool>,
 }
 
 /// The review columns statistics read; `state` is the card's state before the grade.
