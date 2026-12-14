@@ -41,9 +41,6 @@ const topLevelDrop = tv({
 const DRAG_SENSORS = [PointerSensor];
 const DRAG_PLUGINS = [AutoScroller, Cursor, Feedback, PreventSelection];
 
-// WHY: rem per level; depth is unbounded, so it cannot be a recipe variant.
-export const DECK_INDENT_REM = 1;
-
 type DeckTreeListProps = {
   decks: Deck[];
   renderLink: (deck: Deck) => ReactNode;

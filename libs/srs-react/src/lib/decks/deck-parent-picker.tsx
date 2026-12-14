@@ -8,10 +8,13 @@ import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
-import { DECK_INDENT_REM } from "./deck-tree-list";
+import { DeckDepthDots } from "./deck-depth-dots";
 
 // WHY: a select key is a string, so the top level, which stores null, needs a key of its own.
 const TOP_LEVEL_KEY = "top-level";
+
+// WHY: faded, not disabled, so the choice of no parent stands apart from the decks.
+const topLevelLabel = "block truncate fg-level-3";
 
 type ParentOption = { id: string; title: string; depth: number };
 
@@ -53,7 +56,11 @@ export function DeckParentPicker({ value, onChange, deckId, ...props }: DeckPare
     >
       {({ id, title, depth }) => (
         <Select.ListBoxItem textValue={title} key={id}>
-          <DeckOptionLabel title={title} depth={depth} />
+          {id === TOP_LEVEL_KEY ? (
+            <span className={topLevelLabel}>{title}</span>
+          ) : (
+            <DeckOptionLabel title={title} depth={depth} />
+          )}
         </Select.ListBoxItem>
       )}
     </Select>
@@ -62,16 +69,14 @@ export function DeckParentPicker({ value, onChange, deckId, ...props }: DeckPare
 
 type DeckOptionLabelProps = { title: string; depth: number };
 
-/** A deck in a select's list, indented to its depth in the tree. */
+/** A deck in a select's list, after one dot per level below the top. */
 export function DeckOptionLabel({ title, depth }: DeckOptionLabelProps) {
   return (
     <span className="flex flex-row min-w-0">
-      {/* WHY: indents the list only; the chosen deck shows flush in the select's button. */}
-      <span
-        aria-hidden="true"
-        className="shrink-0 [button_&]:hidden"
-        style={{ width: `${depth * DECK_INDENT_REM}rem` }}
-      />
+      {/* WHY: the dots mark the list only; the chosen deck shows flush in the select's button. */}
+      <span className="contents [button_&]:hidden">
+        <DeckDepthDots depth={depth} />
+      </span>
       <span className="truncate">{title}</span>
     </span>
   );
