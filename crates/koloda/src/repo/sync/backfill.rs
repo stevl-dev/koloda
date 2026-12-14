@@ -425,7 +425,7 @@ fn entity(conn: &Connection, step: Step, id: &str) -> Result<Entity, AppError> {
         Step::Algorithms => vec![algorithms::create_payload(conn, id)?],
         Step::AlgorithmRevisions => vec![Payload::AlgorithmRevision(algorithms::revision_payload(conn, id)?)],
         Step::Templates => vec![templates::create_payload(conn, id)?],
-        Step::Decks => decks::create_payloads(conn, id)?.into(),
+        Step::Decks => decks::create_payloads(conn, id)?,
         Step::Cards => vec![cards::create_payload(conn, id)?],
         Step::Learning => learning_payloads(conn)?,
         Step::Reviews => vec![Payload::Review(reviews::review_payload(conn, id)?)],

@@ -22,7 +22,6 @@ use koloda::repo::templates::get_templates;
 use koloda_sync_proto::envelope::Envelope;
 use koloda_sync_proto::payload::{
     CardContent, CardReset, CardScheduling, DefaultAlgorithm, Delete, JsonContent, Payload, Review, SettingValue,
-    SCHEMA,
 };
 use koloda_sync_proto::registry::{Kind, Lane};
 use uuid::Uuid;
@@ -230,6 +229,16 @@ fn with_header_key(envelope: &Envelope) -> Vec<u8> {
     )
 }
 
+/// A schema above this app's for every kind.
+fn newer_schema() -> u32 {
+    Kind::ALL
+        .into_iter()
+        .map(|kind| kind.spec().schema)
+        .max()
+        .unwrap_or_default()
+        + 1
+}
+
 /// The header at the next schema with an attachment ref its group lacks, as a schema that adds one would write it.
 fn newer_schema_with_ref(envelope: &Envelope) -> Vec<u8> {
     let header = envelope.header.encode().expect("header encodes");
@@ -239,7 +248,7 @@ fn newer_schema_with_ref(envelope: &Envelope) -> Vec<u8> {
         .expect("the CBOR is a map");
     for (key, value) in &mut entries {
         if key.as_text() == Some("schema") {
-            *value = Value::Integer((SCHEMA + 1).into());
+            *value = Value::Integer(newer_schema().into());
         }
     }
     let at = entries
@@ -265,10 +274,21 @@ fn with_payload_key(envelope: &Envelope) -> Vec<u8> {
     .expect("envelope encodes")
 }
 
+// WHY: edits the encoded header, since a schema that has no group of this name does not encode through `Header`.
 fn at_schema(envelope: &Envelope, schema: u32) -> Vec<u8> {
-    let mut envelope = envelope.clone();
-    envelope.header.schema = schema;
-    envelope.encode().expect("envelope encodes")
+    let header = envelope.header.encode().expect("header encodes");
+    let mut entries = ciborium::from_reader::<Value, _>(header.as_slice())
+        .expect("the header is CBOR")
+        .into_map()
+        .expect("the CBOR is a map");
+    for (key, value) in &mut entries {
+        if key.as_text() == Some("schema") {
+            *value = Value::Integer(schema.into());
+        }
+    }
+    let mut bytes = Vec::new();
+    ciborium::into_writer(&Value::Map(entries), &mut bytes).expect("the header encodes");
+    framed(bytes, envelope)
 }
 
 fn apply_held(db: &Database, page: &Page) -> Applied {
@@ -547,7 +567,7 @@ fn an_unreadable_hot_entry_reports_why() {
         (
             "newer schema",
             |written| (Kind::Decks, written.deck.clone(), "title"),
-            |envelope| at_schema(envelope, SCHEMA + 1),
+            |envelope| at_schema(envelope, newer_schema()),
             HoldReason::UpdateRequired,
         ),
         (
@@ -979,7 +999,7 @@ fn a_delete_at_a_newer_schema_holds_instead_of_applying() {
             seq: 4,
             sender: remote,
             sender_seq: 1,
-            envelope: at_schema(&delete, SCHEMA + 1),
+            envelope: at_schema(&delete, newer_schema()),
         }],
         scanned_through: 4,
     };

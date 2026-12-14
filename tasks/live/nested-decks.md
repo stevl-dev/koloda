@@ -156,7 +156,7 @@ Decided in the brief, restated here so later sessions need not open it:
   Commit: Store a parent on decks and read the resolved tree
   Depends on: none
 
-- [ ] 2. Sync deck parents in a `decks.parent` group at decks schema 2
+- [x] 2. Sync deck parents in a `decks.parent` group at decks schema 2
   Goal: Carry a deck's parent between devices, under the existing schema gate.
   This is the protocol's first schema bump; every kind is at schema 1 and the client has one `SCHEMA` constant
   (`crates/koloda-sync/src/client.rs`).

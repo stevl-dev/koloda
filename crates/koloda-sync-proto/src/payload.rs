@@ -1,4 +1,4 @@
-//! Schema-1 payloads for every registry group, and sealing: building a header from a payload,
+//! Payloads for every registry group, at every schema this app reads, and sealing: building a header from a payload,
 //! encoding, and round-tripping before the bytes leave the caller (`PROTOCOL.md` §Payloads).
 //!
 //! JSON columns (card content, template structure, algorithm parameters, revision actor, settings values)
@@ -11,10 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::envelope::{decode_cbor, encode_cbor, is_attachment_id, Envelope, EnvelopeError, Header, Part, Refs};
 use crate::hlc::Stamp;
-use crate::registry::{Group, Kind, Op, RegistryError};
-
-/// The only payload schema this crate writes and reads, for every kind.
-pub const SCHEMA: u32 = 1;
+use crate::registry::{Group, Kind, Op, RegistryError, FIRST_SCHEMA};
 
 const ATTACHMENT_LINK_PREFIX: &str = "attachment:";
 const ATTACHMENT_ID_LEN: usize = 64;
@@ -138,6 +135,14 @@ pub struct DeckTemplate {
     pub updated_at: Option<i64>,
 }
 
+/// A deck's parent, a soft reference: it may name a deck this device does not hold, or close a cycle.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeckParent {
+    pub parent_id: Option<String>,
+    pub updated_at: Option<i64>,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AlgorithmRevision {
@@ -185,6 +190,7 @@ pub enum Payload {
     DeckNotes(Notes),
     DeckAlgorithm(DeckAlgorithm),
     DeckTemplate(DeckTemplate),
+    DeckParent(DeckParent),
     TemplateCreate(DocumentCreate),
     TemplateTitle(Title),
     TemplateNotes(Notes),
@@ -205,12 +211,14 @@ pub enum Payload {
 
 /// Header fields the payload cannot supply. `parent` is required for card updates and deletes, whose
 /// payloads do not carry the deck; for card creates and reviews it must be absent or equal the payload's.
+/// `schema` is the one the space writes the kind at, no higher than the kind's in this app.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Seal {
     pub id: String,
     pub parent: Option<String>,
     pub stamp: Stamp,
     pub commit_id: [u8; 16],
+    pub schema: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -253,6 +261,7 @@ impl Payload {
             Payload::DeckNotes(_) => write(Kind::Decks, Group::Notes),
             Payload::DeckAlgorithm(_) => write(Kind::Decks, Group::Algorithm),
             Payload::DeckTemplate(_) => write(Kind::Decks, Group::Template),
+            Payload::DeckParent(_) => write(Kind::Decks, Group::Parent),
             Payload::TemplateCreate(_) => write(Kind::Templates, Group::Create),
             Payload::TemplateTitle(_) => write(Kind::Templates, Group::Title),
             Payload::TemplateNotes(_) => write(Kind::Templates, Group::Notes),
@@ -292,6 +301,7 @@ impl Payload {
             }
             Payload::DeckAlgorithm(value) => value.updated_at,
             Payload::DeckTemplate(value) => value.updated_at,
+            Payload::DeckParent(value) => value.updated_at,
             Payload::TemplateStructure(value) | Payload::AlgorithmContent(value) => value.updated_at,
             _ => None,
         }
@@ -349,6 +359,7 @@ impl Payload {
             }
             Payload::DeckAlgorithm(value) => encode_cbor(value, part),
             Payload::DeckTemplate(value) => encode_cbor(value, part),
+            Payload::DeckParent(value) => encode_cbor(value, part),
             Payload::TemplateCreate(value) | Payload::AlgorithmCreate(value) => encode_cbor(value, part),
             Payload::TemplateStructure(value) | Payload::AlgorithmContent(value) => encode_cbor(value, part),
             Payload::AlgorithmRevision(value) => encode_cbor(value, part),
@@ -364,7 +375,9 @@ impl Payload {
     }
 
     pub fn decode(header: &Header, bytes: &[u8]) -> Result<Payload, PayloadError> {
-        if header.schema != SCHEMA {
+        // WHY: a newer schema of a kind only adds groups, so the groups an older one has keep their shapes and decode
+        // alike at every schema; `Header::validate` refuses a group older than its `since`.
+        if !(FIRST_SCHEMA..=header.kind.spec().schema).contains(&header.schema) {
             return Err(PayloadError::UnknownSchema {
                 kind: header.kind,
                 schema: header.schema,
@@ -386,6 +399,7 @@ impl Payload {
             (Kind::Decks, Some(Group::Notes)) => Payload::DeckNotes(decode_cbor(bytes, part)?),
             (Kind::Decks, Some(Group::Algorithm)) => Payload::DeckAlgorithm(decode_cbor(bytes, part)?),
             (Kind::Decks, Some(Group::Template)) => Payload::DeckTemplate(decode_cbor(bytes, part)?),
+            (Kind::Decks, Some(Group::Parent)) => Payload::DeckParent(decode_cbor(bytes, part)?),
             (Kind::Templates, Some(Group::Create)) => Payload::TemplateCreate(decode_cbor(bytes, part)?),
             (Kind::Templates, Some(Group::Title)) => Payload::TemplateTitle(decode_cbor(bytes, part)?),
             (Kind::Templates, Some(Group::Notes)) => Payload::TemplateNotes(decode_cbor(bytes, part)?),
@@ -464,7 +478,7 @@ pub fn seal(seal: Seal, payload: &Payload) -> Result<Sealed, PayloadError> {
             group,
             op,
             stamp: seal.stamp,
-            schema: SCHEMA,
+            schema: seal.schema,
             commit_id: seal.commit_id,
         },
         payload: payload.encode()?,
@@ -482,6 +496,24 @@ pub fn seal(seal: Seal, payload: &Payload) -> Result<Sealed, PayloadError> {
         });
     }
     Ok(Sealed { envelope, bytes })
+}
+
+/// Seals sealed bytes again at another schema of their kind, keeping every other header field and the payload, for a
+/// write that waited for its space to write that schema (`PROTOCOL.md` §Schema versions).
+pub fn reseal(bytes: &[u8], schema: u32) -> Result<Sealed, PayloadError> {
+    let envelope = Envelope::decode(bytes).map_err(PayloadError::Envelope)?;
+    let payload = Payload::decode(&envelope.header, &envelope.payload)?;
+    let header = envelope.header;
+    seal(
+        Seal {
+            id: header.id,
+            parent: header.parent,
+            stamp: header.stamp,
+            commit_id: header.commit_id,
+            schema,
+        },
+        &payload,
+    )
 }
 
 pub fn attachment_ids_in(content: &str) -> Vec<String> {

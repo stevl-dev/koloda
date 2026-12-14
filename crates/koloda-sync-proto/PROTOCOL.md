@@ -160,7 +160,7 @@ Every field decodes into a fixed type, so nesting depth is bounded without a sep
 ## Payloads
 
 A payload is a CBOR map whose shape the header's kind, group, and `schema` decide.
-Every kind is at schema 1.
+Every kind is at schema 1, except `decks`, at schema 2, which added the `parent` group.
 Optional values are encoded as null, except a delete's `successor`, which is omitted when absent.
 Unknown keys are rejected.
 One logical payload has one encoding, the one sealing writes.
@@ -186,6 +186,7 @@ a revision's actor, and each learning-settings value.
 | `templates` / `structure`, `algorithms` / `content` | `content`, `updated_at` |
 | `decks` / `algorithm` | `algorithm_id`, `updated_at` |
 | `decks` / `template` | `template_id`, `updated_at` |
+| `decks` / `parent` | `parent_id`, `updated_at` |
 | `algorithm_revisions` / `row` | `algorithm_id`, `content`, `actor`, `created_at` |
 | `settings.learning` / `defaults.algorithm` | `algorithm_id` |
 | `settings.learning` / `defaults.template` | `template_id` |
@@ -280,6 +281,7 @@ Kinds, groups, ops, and lanes travel as the strings in the tables below.
 | `decks` | `notes` | update | `notes`, `updated_at` | hot |
 | `decks` | `algorithm` | update | `algorithm_id`, `updated_at` | hot |
 | `decks` | `template` | update | `template_id`, `updated_at` | hot |
+| `decks` | `parent` | update | `parent_id`, `updated_at` (since schema 2) | hot |
 | `templates` | `create` | create | Whole row as inserted | hot |
 | `templates` | `title` | update | `title`, `updated_at` | hot |
 | `templates` | `notes` | update | `notes`, `updated_at` | hot |
@@ -298,7 +300,8 @@ Who writes what:
 - A card edit writes `cards.content`.
 - A grade writes `cards.scheduling` and a `reviews` row in one commit.
 - A reset writes `cards.reset` and blank `cards.scheduling` in one commit (§Deletes).
-- A deck create writes `decks.create`, `decks.algorithm`, and `decks.template` in one commit.
+- A deck create writes `decks.create`, `decks.algorithm`, and `decks.template` in one commit, and `decks.parent` when
+  the deck has a parent.
 - An algorithm create, or a save that changes parameters, writes the matching `algorithm_revisions` row in the
   same commit.
   Applying a remote `algorithms.content` never records a local revision.
@@ -394,7 +397,7 @@ A losing replica therefore does not keep a higher timestamp from a losing write.
 Contributing groups:
 
 - `cards.content`;
-- every deck group except `create`;
+- every deck group except `create`, `parent` included, so a move reads as an edit of the deck it moves;
 - `title`, `notes`, and `structure` or `content` for templates and algorithms.
 
 `cards.scheduling` and `cards.reset` never contribute, so a grade or reset never looks like an edit.
@@ -453,6 +456,9 @@ The client runs it because it must be correct against any server, and it alone s
 | Tied HLC reset vs grade | One total order on `(hlc, stamp_device)` across all four envelopes; never mixed |
 | Delete deck on A, add or edit a card in it on B | Delete wins; the card is dropped and fenced everywhere |
 | Rename a deck on A, edit its notes on B | Both survive; different groups |
+| Move a deck under X on A and under Y on B | Later stamp wins `decks.parent` |
+| Move X under Y on A and Y under X on B | Both apply; reads resolve the cycle, so the one with the lower id is a root |
+| Delete a deck on A, move a deck under it on B | Both win; the moved deck reads as a root, since its parent names no deck |
 | Rename an algorithm on A, change its parameters on B | Both survive; both devices' revisions are kept |
 | Two devices change the same algorithm's parameters | Later stamp wins `content`; both revisions are kept |
 | Apply optimized weights on A, grade one of its cards offline on B | As with two offline grades: `cards.scheduling` is the later stamp's, the recompute's from A's base or the grade's from B's; B's review is kept |
@@ -498,6 +504,9 @@ The parent is the one written at `create` and never changes.
 | `settings.learning` / `defaults.algorithm` | none | `algorithm_id` |
 | `settings.learning` / `defaults.template` | none | `template_id` |
 | everything else | none | none |
+
+`decks.parent` is not an ancestry: it carries no header `parent` and no ref, so a deck's death never reaches its
+subdecks (§Referents are not parents).
 
 An entity is dead if it or an ancestor is tombstoned, or its id is in `deleted_ids`.
 `attachment_ids` are **soft** refs: they never block a push and never cascade (§Attachments).
@@ -590,6 +599,12 @@ After catch-up, a learning default that names no live row is repaired to its kin
 That covers a joiner's stamp-zero defaults naming a seed id the space does not hold.
 After catch-up, a missing referent cannot still be in flight: its create sits below every pointer to it.
 
+A deck's parent is a soft reference too.
+`decks.parent` carries it in its payload only: no header `parent` and no ref, so the server checks nothing and a
+deck never cascades with its parent.
+A device stores the parent as it came and resolves it on read: a parent that names no deck it holds reads as none,
+and in a cycle the deck with the lowest id reads as a root.
+
 ### Arrivals
 
 | Situation | Resolution |
@@ -601,6 +616,7 @@ After catch-up, a missing referent cannot still be in flight: its create sits be
 | Pointer or card create names a missing algorithm or template | `existence` on the server; the sender drops or recaptures locally |
 | Card content names an attachment this device lacks | Applied; the attachment is fetched |
 | Revision names a deleted or absent algorithm | Inserted; soft reference |
+| `decks.parent` names a deleted or absent deck, or closes a cycle | Applied; soft reference, which reads resolve |
 
 `deleted_ids` outlives tombstones, so a bootstrap after tombstone GC cannot resurrect a fenced id.
 There is no restore of deleted entities.
@@ -1098,8 +1114,8 @@ What the device does for each:
 - `dependency_fenced { repair_pointer }`: it drops the pending write.
   The referent's tombstone, when pulled, sweeps the pointer.
 - `held`: the row moves to `sync_held` with its reason.
-  A `quota` hold clears once a device record shows the space has room again (§Quotas); a `schema` hold waits for an
-  app version that writes the newer schema, so this one never regenerates it.
+  A `quota` hold clears once a device record shows the space has room again (§Quotas); a `schema` hold clears once a
+  device record shows the kind's `write_schema` raised to a schema this app writes (§Schema versions).
 - `seq_reused`: the push stops, and the file forks to a new device id (§Devices).
 
 `held` reasons:
@@ -1236,6 +1252,7 @@ stays.
 Those tombstones are server-authored.
 Their `stamp_device` and `sender` are the nil UUID, `SERVER_SENDER`, which no device id is.
 The HLC is above both the dropped envelope's and server now, and the payload names no `successor`.
+It is sealed at the kind's `write_schema`.
 The server sender takes seqs of its own, recorded like a device's, so a restore's cutoffs cover the server tombstones
 its backup holds; heal re-pushes the others like any write a device holds (§Server restore).
 Dropping an update or review leaves devices with what they had.
@@ -1969,10 +1986,34 @@ It runs beside `serve` and sets `write_schema[kind]` to `<schema>`.
 It refuses a schema that is not exactly one above the current one, so lowering, staying equal, and skipping a version
 are all refused.
 It refuses while any active device of the space has not advertised at least that schema for that kind.
+A new space starts every kind at schema 1.
 Active means the same as for tombstone collection (§Pull cursor): not revoked, not `rebase_required`, and not stale.
 A device that never advertised, or whose latest value omits the kind, counts as not having advertised it.
 The refusal names the devices.
 A device left out of the check, and one that returns with an older app, has its writes held (`held { schema }`).
+
+A device seals each kind at the `write_schema` its latest device record shows (`DeviceMeta.write_schema`), or the
+newest schema it writes if that is lower; before its first record, at schema 1.
+It stores those schemas, so a write captured offline seals at what the space last accepted.
+A group newer than that schema, such as `decks.parent` before `decks` reaches 2, is captured as usual and waits in
+`sync_held` with the reason `space_schema`, sealed at the app's schema.
+Its seq is never sent: a skipped seq pushed later would be `seq_reused`, so it takes a new seq when it goes out.
+A newer write of the same group replaces it, and a restamp of its cohort moves its stamp with the cohort's.
+When a device record shows a different schema, before the round pushes:
+
+- every unsent outbox row is sealed again at its kind's new schema, in place;
+- every `held { schema }` row the new schema clears goes back at the tail, sealed at it, followed by every
+  `dependency` row, then the rows still pending, as a `quota` release does (§Push outcomes);
+- a waiting row whose group the space now writes goes back right after the last pending row of its commit, or at the
+  tail when none is left, so a push never splits its cohort around other rows.
+  It joins its cohort if that is still pending, and else a `fixed` one.
+  A row whose commit is in flight waits for that push to settle.
+
+A raise of `decks` to 2 therefore runs: the server first, then every device's app, then the operator's
+`write-schema` for `decks`.
+Until the raise, devices exchange deck titles, notes, and pointers at schema 1, and each keeps its parent moves
+waiting.
+A web database and a device that does not sync write parents with no limit.
 
 A client that meets an unknown `schema` or `kind` holds that lane at that envelope.
 A `hot` hold also stops `cold`.
@@ -1987,14 +2028,14 @@ Only native hosts write them; they are device-local runtime state, never synced.
 
 | Table | Key | Holds |
 | --- | --- | --- |
-| `sync_state` | Singleton | `device_id`, `space_id`, `epoch`, server URL, join phase, bootstrap flag, cursors, last HLC, stable high-water, `next_sender_seq`, last observed server seq, role (creator or joiner), backfill phase stamps and watermark, rebase generation and barrier flag, fork nonce, clock pause, heal scan step and watermark, an authoritative restore waiting for the host, the image check a restore asks for, when and why the file detached |
+| `sync_state` | Singleton | `device_id`, `space_id`, `epoch`, server URL, join phase, bootstrap flag, cursors, last HLC, stable high-water, `next_sender_seq`, last observed server seq, role (creator or joiner), backfill phase stamps and watermark, rebase generation and barrier flag, fork nonce, clock pause, heal scan step and watermark, an authoritative restore waiting for the host, the image check a restore asks for, when and why the file detached, the schema the space writes each kind at |
 | `sync_enrolling` | Singleton | A claim or space creation sent and not recorded: kind, nonce, and for a claim the code's hash, space id, and server URL; its token waits in the secret store |
 | `sync_stamps` | `(kind, id, group)` | LWW register (§Field groups and merge) |
 | `sync_origins` | `(kind, id, group)` | Stamp and sender of immutable rows; legacy timestamp floor for creates; the re-bootstrap generation that last delivered a create |
 | `sync_outbox` | `sender_seq` | Encoded envelope, digest, `commit_id`, in-flight flag |
 | `sync_cohorts` | `commit_id` | Members, `local` / `uncertain` / `fixed`, original stamp, whether a member was consumed |
 | `sync_tombstones` | `(kind, id)` | Stamp, sender, hints, parent (a card's deck) |
-| `sync_held` | `sender_seq` | Consumed `held` envelopes and their reason |
+| `sync_held` | `sender_seq` | Consumed `held` envelopes and their reason; writes waiting for their group's schema (`space_schema`) |
 | `sync_attachment_queue` | `(id, direction)` | Pending uploads and fetches |
 | `sync_heal_cutoffs` | `sender` | Each sender's cutoff while a heal runs (§Server restore) |
 

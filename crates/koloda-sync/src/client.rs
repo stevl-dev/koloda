@@ -8,7 +8,6 @@ use std::sync::Mutex;
 
 use koloda::app::error::{error_codes, AppError};
 use koloda::app::utility::get_current_timestamp;
-use koloda_sync_proto::payload::SCHEMA;
 use koloda_sync_proto::transport::{encode_schemas, ErrorCode, Meta, Reply, MAX_BODY_BYTES, MAX_EXPANSION_RATIO};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
@@ -112,7 +111,7 @@ impl Client<'_> {
             url: format!("{}{path}", self.base),
             token: token.map(str::to_string),
             epoch: self.epoch,
-            schemas: self.epoch.map(|_| encode_schemas(|_| SCHEMA)),
+            schemas: self.epoch.map(|_| encode_schemas(|kind| kind.spec().schema)),
             body: None,
             is_zstd: false,
         }

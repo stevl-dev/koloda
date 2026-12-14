@@ -33,7 +33,12 @@ pub enum Group {
     DayStartsAt,
     LearnAheadLimit,
     TypedAnswer,
+    Parent,
 }
+
+/// The payload schema every kind started at. A space accepts it for a kind until the operator raises that kind
+/// (`PROTOCOL.md` §Schema versions).
+pub const FIRST_SCHEMA: u32 = 1;
 
 /// `Write` names a field group; its class decides whether it creates, updates, or inserts an immutable row.
 /// `Delete` names no group and tombstones the whole entity.
@@ -68,6 +73,8 @@ pub enum RefName {
 #[derive(Debug, PartialEq, Eq)]
 pub struct KindSpec {
     pub kind: Kind,
+    /// The highest payload schema this app reads and writes for the kind; it reads every one from `FIRST_SCHEMA`.
+    pub schema: u32,
     pub lane: Lane,
     pub parent: Option<Kind>,
     pub has_tombstones: bool,
@@ -80,6 +87,8 @@ pub struct GroupSpec {
     pub class: Class,
     pub refs: &'static [RefName],
     pub contributes_updated_at: bool,
+    /// The first schema of its kind that has the group; an envelope at an older schema must not name it.
+    pub since: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -89,6 +98,7 @@ pub enum RegistryError {
     UnknownOp(String),
     UnknownLane(String),
     GroupNotInKind { kind: Kind, group: Group },
+    GroupNotInSchema { kind: Kind, group: Group, schema: u32 },
     WriteWithoutGroup { kind: Kind },
     DeleteWithGroup { kind: Kind, group: Group },
     DeleteNotAllowed { kind: Kind },
@@ -101,11 +111,17 @@ const fn group(group: Group, class: Class, refs: &'static [RefName], contributes
         class,
         refs,
         contributes_updated_at,
+        since: FIRST_SCHEMA,
     }
+}
+
+const fn since(spec: GroupSpec, schema: u32) -> GroupSpec {
+    GroupSpec { since: schema, ..spec }
 }
 
 const CARDS: KindSpec = KindSpec {
     kind: Kind::Cards,
+    schema: FIRST_SCHEMA,
     lane: Lane::Hot,
     parent: Some(Kind::Decks),
     has_tombstones: true,
@@ -124,6 +140,7 @@ const CARDS: KindSpec = KindSpec {
 
 const REVIEWS: KindSpec = KindSpec {
     kind: Kind::Reviews,
+    schema: FIRST_SCHEMA,
     lane: Lane::Cold,
     parent: Some(Kind::Cards),
     has_tombstones: false,
@@ -132,6 +149,7 @@ const REVIEWS: KindSpec = KindSpec {
 
 const DECKS: KindSpec = KindSpec {
     kind: Kind::Decks,
+    schema: 2,
     lane: Lane::Hot,
     parent: None,
     has_tombstones: true,
@@ -141,11 +159,16 @@ const DECKS: KindSpec = KindSpec {
         group(Group::Notes, Class::Update, &[], true),
         group(Group::Algorithm, Class::Update, &[RefName::AlgorithmId], true),
         group(Group::Template, Class::Update, &[RefName::TemplateId], true),
+        // INVARIANT: no header parent and no refs. A deck's parent is a soft payload reference that may name a
+        // deleted deck or close a cycle; devices resolve both when they read the tree, so the server never checks it
+        // and a deck tombstone never cascades along it (PROTOCOL.md, Groups).
+        since(group(Group::Parent, Class::Update, &[], true), 2),
     ],
 };
 
 const TEMPLATES: KindSpec = KindSpec {
     kind: Kind::Templates,
+    schema: FIRST_SCHEMA,
     lane: Lane::Hot,
     parent: None,
     has_tombstones: true,
@@ -159,6 +182,7 @@ const TEMPLATES: KindSpec = KindSpec {
 
 const ALGORITHMS: KindSpec = KindSpec {
     kind: Kind::Algorithms,
+    schema: FIRST_SCHEMA,
     lane: Lane::Hot,
     parent: None,
     has_tombstones: true,
@@ -174,6 +198,7 @@ const ALGORITHMS: KindSpec = KindSpec {
 // so an algorithm tombstone never cascades to them.
 const ALGORITHM_REVISIONS: KindSpec = KindSpec {
     kind: Kind::AlgorithmRevisions,
+    schema: FIRST_SCHEMA,
     lane: Lane::Hot,
     parent: None,
     has_tombstones: false,
@@ -182,6 +207,7 @@ const ALGORITHM_REVISIONS: KindSpec = KindSpec {
 
 const SETTINGS_LEARNING: KindSpec = KindSpec {
     kind: Kind::SettingsLearning,
+    schema: FIRST_SCHEMA,
     lane: Lane::Hot,
     parent: None,
     has_tombstones: false,
@@ -239,7 +265,7 @@ impl Kind {
 }
 
 impl Group {
-    const ALL: [Group; 16] = [
+    const ALL: [Group; 17] = [
         Group::Create,
         Group::Content,
         Group::Scheduling,
@@ -256,6 +282,7 @@ impl Group {
         Group::DayStartsAt,
         Group::LearnAheadLimit,
         Group::TypedAnswer,
+        Group::Parent,
     ];
 
     pub fn as_wire(self) -> &'static str {
@@ -276,6 +303,7 @@ impl Group {
             Group::DayStartsAt => "dayStartsAt",
             Group::LearnAheadLimit => "learnAheadLimit",
             Group::TypedAnswer => "typedAnswer",
+            Group::Parent => "parent",
         }
     }
 
@@ -372,6 +400,12 @@ impl fmt::Display for RegistryError {
             RegistryError::GroupNotInKind { kind, group } => {
                 write!(f, "group `{}` is not a group of `{}`", group.as_wire(), kind.as_wire())
             }
+            RegistryError::GroupNotInSchema { kind, group, schema } => write!(
+                f,
+                "group `{}` is not a group of `{}` at schema {schema}",
+                group.as_wire(),
+                kind.as_wire()
+            ),
             RegistryError::WriteWithoutGroup { kind } => write!(f, "write to `{}` names no group", kind.as_wire()),
             RegistryError::DeleteWithGroup { kind, group } => {
                 write!(f, "delete of `{}` names group `{}`", kind.as_wire(), group.as_wire())

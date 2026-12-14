@@ -1,7 +1,6 @@
 use ciborium::Value;
 use koloda_sync_proto::envelope::{digest, Envelope, EnvelopeError, Header, Part, Refs};
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
-use koloda_sync_proto::payload::SCHEMA;
 use koloda_sync_proto::registry::{Group, Kind, Op, RefName, RegistryError};
 
 fn stamp() -> Stamp {
@@ -347,7 +346,8 @@ fn decode_rejects_headers_that_do_not_parse_or_validate() {
             Value::Text("template-1".to_string()),
         )])
     };
-    let newer_schema = || Value::Integer((SCHEMA + 1).into());
+    let newer = Kind::Cards.spec().schema + 1;
+    let newer_schema = || Value::Integer(newer.into());
     let deck_algorithm = header(
         Kind::Decks,
         "deck-1",
@@ -402,7 +402,7 @@ fn decode_rejects_headers_that_do_not_parse_or_validate() {
             }),
             EnvelopeError::NewerSchema {
                 kind: Kind::Cards,
-                schema: SCHEMA + 1,
+                schema: newer,
             },
         ),
         (
@@ -412,7 +412,7 @@ fn decode_rejects_headers_that_do_not_parse_or_validate() {
             }),
             EnvelopeError::NewerSchema {
                 kind: Kind::Cards,
-                schema: SCHEMA + 1,
+                schema: newer,
             },
         ),
         (
@@ -452,6 +452,27 @@ fn decode_rejects_headers_that_do_not_parse_or_validate() {
                 set(entries, "refs", refs);
             }),
             not_canonical,
+        ),
+        (
+            raw_header(
+                &Header {
+                    schema: 2,
+                    ..header(
+                        Kind::Decks,
+                        "deck-1",
+                        None,
+                        Some(Group::Parent),
+                        Op::Write,
+                        Refs::default(),
+                    )
+                },
+                |entries| set(entries, "schema", Value::Integer(1.into())),
+            ),
+            EnvelopeError::Registry(RegistryError::GroupNotInSchema {
+                kind: Kind::Decks,
+                group: Group::Parent,
+                schema: 1,
+            }),
         ),
     ];
     for (bytes, expected) in cases {

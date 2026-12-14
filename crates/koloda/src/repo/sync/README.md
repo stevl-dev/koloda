@@ -13,6 +13,9 @@ Cite its sections from here.
   A write path that may pass them opens a new `Capture` per chunk in its transaction; `delete_cards`,
   `reset_cards_progress`, `apply_algorithm_optimization`, and `reschedule_algorithm_cards` open one per 1,000 cards.
 - Capture is a no-op until the database is enrolled, so web parity and non-sync tests are unaffected.
+- Capture seals each kind at the schema the space writes it at (`WriteSchemas`, from `sync_state.write_schemas`).
+  A group the space does not write yet goes to `sync_held` as `space_schema` instead of the outbox
+  (PROTOCOL.md §Schema versions); heal skips such a group the same way.
 - While backfill runs, `Capture::write` first backfills any unstamped row its envelope names (`backfill::touch`).
   Backfill itself writes through `write_envelope`, which skips that check.
 
@@ -39,6 +42,9 @@ removes what only an earlier lease of that bootstrap delivered, sets `cold`'s cu
 - `release_held` puts `quota` and `dependency` holds back at the tail with their bytes and stamps, in `fixed`
   cohorts, renumbers their registers, origins, or tombstones, and moves pending rows behind them.
   A held update whose register moved on is dropped.
+- `note_write_schemas` takes each device record's `write_schema`; on a change it seals unsent rows again and
+  releases what the new schemas clear through the same requeue as `release_held`.
+  A `space_schema` row goes right after the last pending row of its commit, so no cohort is split.
 - A row in flight when `push_batch` runs means an earlier push never settled; its cohort is fixed.
 - `settle_push` records the highest seq it saw consumed; `standing` compares it with the device record, and
   `has_foreign_receipt` tells a seq this file dropped from one another copy pushed.

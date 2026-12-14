@@ -423,7 +423,7 @@ fn pointers(kind: Kind) -> &'static [(&'static str, &'static str)] {
     match kind {
         Kind::Algorithms => &[("decks", "algorithm_id"), ("algorithm_revisions", "algorithm_id")],
         Kind::Templates => &[("decks", "template_id"), ("cards", "template_id")],
-        Kind::Decks => &[("cards", "deck_id")],
+        Kind::Decks => &[("cards", "deck_id"), ("decks", "parent_id")],
         Kind::Cards => &[("reviews", "card_id")],
         _ => &[],
     }

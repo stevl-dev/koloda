@@ -150,6 +150,13 @@ fn tombstone(tx: &Connection, version: &Version, now_ms: u64) -> Result<(), ApiE
                 device: DeviceId(SERVER_SENDER),
             },
             commit_id: auth::random_bytes().map_err(|error| ApiError::internal(error.to_string()))?,
+            // WHY: at the space's write schema, as a device's tombstone would be, so every device that reads the
+            // space can read it.
+            schema: tx.query_row(
+                "SELECT schema FROM write_schema WHERE kind = ?1",
+                params![kind.as_wire()],
+                |row| row.get(0),
+            )?,
         },
         &Payload::Delete {
             kind,

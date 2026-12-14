@@ -9,8 +9,8 @@ use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use std::collections::HashSet;
 
 use koloda_sync_proto::payload::{
-    seal, CardContent, CardReset, DeckAlgorithm, DeckTemplate, Delete, InitialProductTs, JsonContent, Notes, Payload,
-    Seal, Title,
+    seal, CardContent, CardReset, DeckAlgorithm, DeckParent, DeckTemplate, Delete, InitialProductTs, JsonContent,
+    Notes, Payload, Seal, Title,
 };
 use koloda_sync_proto::registry::{Class, Group, Kind};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -18,7 +18,7 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use super::apply::table;
-use super::{protocol_error, renumber_row, CREATE_GROUP, ROW_GROUP};
+use super::{protocol_error, renumber_row, WriteSchemas, CREATE_GROUP, ROW_GROUP};
 use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::domain::settings::SettingsName;
@@ -195,6 +195,7 @@ fn run_batch(conn: &Connection, max_envelopes: usize, max_bytes: usize) -> Resul
         commit_id: *Uuid::new_v4().as_bytes(),
         top: None,
         moved: HashSet::new(),
+        schemas: WriteSchemas::read(conn)?,
     };
     let mut budget = max_envelopes;
     let mut bytes = 0;
@@ -462,8 +463,8 @@ fn entity_writes(conn: &Connection, kind: Kind, id: &str) -> Result<Vec<Write>, 
             Kind::Algorithms => algorithms::create_payload(conn, id)?,
             Kind::Templates => templates::create_payload(conn, id)?,
             Kind::Decks => {
-                let [create, _, _] = decks::create_payloads(conn, id)?;
-                create
+                let mut payloads = decks::create_payloads(conn, id)?;
+                payloads.swap_remove(0)
             }
             Kind::Cards => cards::create_payload(conn, id)?,
             other => return Err(protocol_error(format!("{other:?} has no create"))),
@@ -647,6 +648,10 @@ fn update_payload(
             template_id: text("SELECT template_id FROM decks WHERE id = ?1")?,
             updated_at: product_ts,
         }),
+        (Kind::Decks, Group::Parent) => Payload::DeckParent(DeckParent {
+            parent_id: notes("SELECT parent_id FROM decks WHERE id = ?1")?,
+            updated_at: product_ts,
+        }),
         (Kind::Templates, Group::Title) => Payload::TemplateTitle(title("templates")?),
         (Kind::Templates, Group::Notes) => Payload::TemplateNotes(note("templates")?),
         (Kind::Templates, Group::Structure) => Payload::TemplateStructure(content("templates")?),
@@ -701,6 +706,7 @@ struct Writer<'c> {
     top: Option<Stamp>,
     /// Seqs this batch moved to the tail; another member of a moved cohort is already waiting there.
     moved: HashSet<i64>,
+    schemas: WriteSchemas,
 }
 
 impl Writer<'_> {
@@ -726,12 +732,18 @@ impl Writer<'_> {
             }
         }
 
+        // WHY: a group the space does not write yet waits in `sync_held`, where capture put it; it goes out from there
+        // once the space is raised (`outbox::note_write_schemas`).
+        if !self.schemas.admits(write.kind, write.payload.target().1) {
+            return Ok(0);
+        }
         let sealed = seal(
             Seal {
                 id: write.id.clone(),
                 parent: write.parent.clone(),
                 stamp: write.stamp,
                 commit_id: self.commit_id,
+                schema: self.schemas.of(write.kind),
             },
             &write.payload,
         )

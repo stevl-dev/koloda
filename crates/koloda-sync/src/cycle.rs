@@ -8,7 +8,8 @@ use koloda::repo::sync::apply::{apply_page, Hold, Page, PageEntry};
 use koloda::repo::sync::attachments::release_deferred_uploads;
 use koloda::repo::sync::join::add_to_space;
 use koloda::repo::sync::outbox::{
-    has_foreign_receipt, highest_pending_hlc, pending_count, release_held, standing, unfix_unconsumed, Standing,
+    has_foreign_receipt, highest_pending_hlc, note_write_schemas, pending_count, release_held, standing,
+    unfix_unconsumed, Standing,
 };
 use koloda::repo::sync::repair::repair_dangling_defaults;
 use koloda::repo::sync::restamp::restamp_local_cohorts;
@@ -233,7 +234,7 @@ impl Shared {
         Ok(false)
     }
 
-    async fn device_record(&self, session: &Session) -> Result<(DeviceInfo, Heads), SyncError> {
+    async fn device_record(self: &Arc<Self>, session: &Session) -> Result<(DeviceInfo, Heads), SyncError> {
         let answer = self
             .cycle_client(session)
             .call::<(), DeviceInfo>(
@@ -246,6 +247,12 @@ impl Shared {
         let heads = Heads::from_meta(answer.meta.device.as_ref())?;
         self.note_heads(heads.head_hot, heads.head_cold)?;
         self.note_quota(heads.is_over_quota)?;
+        // INVARIANT: before any push of the round, so the outbox is sealed at the schemas the space writes, and a
+        // write that waited for a raise goes out in it (PROTOCOL.md, Schema versions).
+        if let Some(device) = answer.meta.device {
+            self.blocking(move |shared| note_write_schemas(&shared.db, &device.write_schema))
+                .await?;
+        }
         Ok((answer.ok, heads))
     }
 

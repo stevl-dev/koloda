@@ -5,8 +5,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use koloda_sync_proto::payload::SCHEMA;
-use koloda_sync_proto::registry::Kind;
+use koloda_sync_proto::registry::{Kind, FIRST_SCHEMA};
 use koloda_sync_proto::transport::{decode_schemas, Nudge};
 use rusqlite::{params, Connection};
 use tokio::sync::watch;
@@ -114,7 +113,7 @@ impl Server {
         for kind in Kind::ALL {
             tx.execute(
                 "INSERT INTO write_schema (kind, schema) VALUES (?1, ?2)",
-                params![kind.as_wire(), SCHEMA],
+                params![kind.as_wire(), FIRST_SCHEMA],
             )?;
         }
         tx.commit()?;

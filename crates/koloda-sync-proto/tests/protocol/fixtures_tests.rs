@@ -1,4 +1,4 @@
-//! Golden schema-1 envelopes: `fixtures/<sample>.hex` holds the sealed bytes of each `samples()` entry.
+//! Golden envelopes: `fixtures/<sample>.hex` holds the sealed bytes of each `samples()` entry.
 //! After an intended wire change, regenerate with
 //! `cargo test -p koloda-sync-proto --test protocol write_envelope_fixtures -- --ignored` and commit the diff.
 

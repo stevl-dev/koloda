@@ -1,9 +1,9 @@
 use ciborium::Value;
 use koloda_sync_proto::envelope::{EnvelopeError, Header, Refs};
 use koloda_sync_proto::payload::{
-    attachment_ids_in, seal, CardContent, CardScheduling, Delete, Payload, PayloadError, SCHEMA,
+    attachment_ids_in, reseal, seal, CardContent, CardScheduling, Delete, Payload, PayloadError,
 };
-use koloda_sync_proto::registry::Kind;
+use koloda_sync_proto::registry::{Group, Kind, RegistryError, FIRST_SCHEMA};
 
 use crate::samples::{
     card_content_text, samples, scheduling, seal_for, ATTACHMENT_A, ATTACHMENT_B, CARD_ID, DECK_ID, TEMPLATE_ID,
@@ -12,14 +12,21 @@ use crate::samples::{
 #[test]
 fn every_group_and_delete_has_a_sample() {
     // WHY: each sample is a golden fixture (`fixtures_tests.rs`), so a group added without one has no pinned bytes.
+    let name = |kind: Kind, group: &str, schema: u32| match schema {
+        FIRST_SCHEMA => format!("{}.{group}", kind.as_wire()),
+        schema => format!("{}.{group}@{schema}", kind.as_wire()),
+    };
     let mut expected: Vec<String> = Kind::ALL
         .into_iter()
         .flat_map(|kind| {
             let spec = kind.spec();
-            spec.groups
-                .iter()
-                .map(move |group| format!("{}.{}", kind.as_wire(), group.group.as_wire()))
-                .chain(spec.has_tombstones.then(|| format!("{}.delete", kind.as_wire())))
+            (FIRST_SCHEMA..=spec.schema).flat_map(move |schema| {
+                spec.groups
+                    .iter()
+                    .filter(move |group| group.since <= schema)
+                    .map(move |group| name(kind, group.group.as_wire(), schema))
+                    .chain(spec.has_tombstones.then(|| name(kind, "delete", schema)))
+            })
         })
         .collect();
     let mut names: Vec<String> = samples().iter().map(|sample| sample.name.to_string()).collect();
@@ -184,13 +191,74 @@ fn a_payload_of_an_unknown_schema_is_not_decoded() {
         .find(|sample| sample.name == "decks.title")
         .unwrap();
     let mut envelope = seal(sample.seal, &sample.payload).unwrap().envelope;
-    envelope.header.schema = SCHEMA + 1;
+    let newer = Kind::Decks.spec().schema + 1;
+    envelope.header.schema = newer;
     assert_eq!(
         Payload::decode(&envelope.header, &envelope.payload),
         Err(PayloadError::UnknownSchema {
             kind: Kind::Decks,
-            schema: SCHEMA + 1,
+            schema: newer,
         })
+    );
+    envelope.header.schema = 0;
+    assert_eq!(
+        Payload::decode(&envelope.header, &envelope.payload),
+        Err(PayloadError::UnknownSchema {
+            kind: Kind::Decks,
+            schema: 0,
+        }),
+        "no schema comes before the first"
+    );
+}
+
+#[test]
+fn a_group_cannot_be_sealed_at_a_schema_before_it_existed() {
+    let parent = samples()
+        .into_iter()
+        .find(|sample| sample.name == "decks.parent@2")
+        .unwrap();
+    let at_first = seal_for(DECK_ID, None);
+    assert_eq!(
+        seal(at_first, &parent.payload).map(|_| ()),
+        Err(PayloadError::Envelope(EnvelopeError::Registry(
+            RegistryError::GroupNotInSchema {
+                kind: Kind::Decks,
+                group: Group::Parent,
+                schema: FIRST_SCHEMA,
+            }
+        )))
+    );
+}
+
+#[test]
+fn reseal_moves_a_write_to_another_schema_and_keeps_the_rest() {
+    let title = samples()
+        .into_iter()
+        .find(|sample| sample.name == "decks.title")
+        .unwrap();
+    let first = seal(title.seal, &title.payload).unwrap();
+
+    let second = reseal(&first.bytes, 2).unwrap();
+
+    assert_eq!(second.envelope.header.schema, 2);
+    assert_eq!(
+        Header {
+            schema: FIRST_SCHEMA,
+            ..second.envelope.header.clone()
+        },
+        first.envelope.header,
+        "only the schema changes"
+    );
+    assert_eq!(second.envelope.payload, first.envelope.payload);
+
+    let parent = samples()
+        .into_iter()
+        .find(|sample| sample.name == "decks.parent@2")
+        .unwrap();
+    let sealed = seal(parent.seal, &parent.payload).unwrap();
+    assert!(
+        reseal(&sealed.bytes, FIRST_SCHEMA).is_err(),
+        "a group cannot move to a schema before it existed"
     );
 }
 

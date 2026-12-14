@@ -6,7 +6,6 @@ use axum::http::header::AUTHORIZATION;
 use axum::http::{Method, StatusCode};
 use futures_util::{SinkExt, StreamExt};
 use koloda_server::listen::{self, Limits};
-use koloda_sync_proto::payload::SCHEMA;
 use koloda_sync_proto::registry::{Group, Kind};
 use koloda_sync_proto::transport::{
     encode_schemas, AttachmentBody, Empty, ErrorCode, Nudge, EPOCH_HEADER, SCHEMAS_HEADER,
@@ -56,7 +55,9 @@ async fn connect(address: SocketAddr, device: &Enrolled) -> Socket {
     headers.insert(EPOCH_HEADER, epoch.parse().expect("a header value"));
     headers.insert(
         SCHEMAS_HEADER,
-        encode_schemas(|_| SCHEMA).parse().expect("a header value"),
+        encode_schemas(|kind| kind.spec().schema)
+            .parse()
+            .expect("a header value"),
     );
     let (socket, _) = tokio_tungstenite::connect_async(request)
         .await

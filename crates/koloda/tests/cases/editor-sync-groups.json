@@ -10,7 +10,8 @@
       "title": "title",
       "notes": "notes",
       "algorithm": "algorithmId",
-      "template": "templateId"
+      "template": "templateId",
+      "parent": null
     }
   },
   {

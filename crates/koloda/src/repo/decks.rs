@@ -131,13 +131,18 @@ fn select_deck(conn: &Connection, id: &str) -> Result<Option<Deck>, AppError> {
     .map_err(AppError::from)
 }
 
-// INVARIANT: a deck create carries no pointers; its algorithm and template travel as same-commit update groups
-// (crates/koloda-sync-proto/PROTOCOL.md, Existence and order). A legacy `updated_at` cannot be attributed to a
-// group, so it travels only as the create's floor.
-pub(crate) fn create_payloads(conn: &Connection, id: &str) -> Result<[Payload; 3], AppError> {
+// INVARIANT: a deck create carries no pointers; its algorithm, template, and parent travel as same-commit update
+// groups (crates/koloda-sync-proto/PROTOCOL.md, Existence and order), the parent only when it has one. The parent is
+// the stored one, not the resolved one a read gives. A legacy `updated_at` cannot be attributed to a group, so it
+// travels only as the create's floor.
+pub(crate) fn create_payloads(conn: &Connection, id: &str) -> Result<Vec<Payload>, AppError> {
     let deck = select_deck(conn, id)?.ok_or_else(|| AppError::new(error_codes::DB_GET, None))?;
+    let parent_id: Option<String> =
+        conn.query_row("SELECT parent_id FROM decks WHERE id = ?1", params![id], |row| {
+            row.get(0)
+        })?;
 
-    Ok([
+    let mut payloads = vec![
         Payload::DeckCreate(wire::DeckCreate {
             title: deck.title,
             notes: deck.notes,
@@ -153,7 +158,14 @@ pub(crate) fn create_payloads(conn: &Connection, id: &str) -> Result<[Payload; 3
             template_id: deck.template_id,
             updated_at: None,
         }),
-    ])
+    ];
+    if parent_id.is_some() {
+        payloads.push(Payload::DeckParent(wire::DeckParent {
+            parent_id,
+            updated_at: None,
+        }));
+    }
+    Ok(payloads)
 }
 
 pub fn add_deck(db: &Database, data: InsertDeckData) -> Result<Deck, AppError> {

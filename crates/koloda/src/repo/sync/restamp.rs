@@ -6,7 +6,7 @@ use koloda_sync_proto::hlc::{DeviceId, Hlc, HlcClock, Stamp};
 use koloda_sync_proto::registry::{allow, Class, Kind};
 use rusqlite::{params, Connection};
 
-use super::{protocol_error, CREATE_GROUP, ROW_GROUP};
+use super::{protocol_error, CREATE_GROUP, ROW_GROUP, SPACE_SCHEMA_REASON};
 use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 
@@ -88,19 +88,36 @@ pub(super) fn restamp(conn: &Connection, now_ms: u64) -> Result<(), AppError> {
 
 fn restamp_cohort(conn: &Connection, commit_id: &[u8], old: (i64, &[u8]), stamp: Stamp) -> Result<(), AppError> {
     let hlc = i64::try_from(stamp.hlc.raw()).map_err(protocol_error)?;
-    let members: Vec<(i64, Vec<u8>)> = conn
-        .prepare("SELECT sender_seq, envelope FROM sync_outbox WHERE commit_id = ?1")?
-        .query_map(params![commit_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+    // WHY: a member waiting for its space's schema was never sent either, so it moves with its cohort and keeps
+    // the one stamp a commit's envelopes share.
+    let members: Vec<(i64, Vec<u8>, bool)> = conn
+        .prepare(
+            r#"
+            SELECT sender_seq, envelope, 0 FROM sync_outbox WHERE commit_id = ?1
+            UNION ALL
+            SELECT sender_seq, envelope, 1 FROM sync_held WHERE commit_id = ?1 AND reason = ?2
+            "#,
+        )?
+        .query_map(params![commit_id, SPACE_SCHEMA_REASON], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+        })?
         .collect::<Result<_, _>>()?;
 
-    for (sender_seq, bytes) in members {
+    for (sender_seq, bytes, is_waiting) in members {
         let mut envelope = Envelope::decode(&bytes).map_err(protocol_error)?;
         envelope.header.stamp = stamp;
         let encoded = envelope.encode().map_err(protocol_error)?;
-        conn.execute(
-            "UPDATE sync_outbox SET envelope = ?2, digest = ?3 WHERE sender_seq = ?1",
-            params![sender_seq, encoded, digest(&encoded).0.as_slice()],
-        )?;
+        if is_waiting {
+            conn.execute(
+                "UPDATE sync_held SET envelope = ?2 WHERE sender_seq = ?1",
+                params![sender_seq, encoded],
+            )?;
+        } else {
+            conn.execute(
+                "UPDATE sync_outbox SET envelope = ?2, digest = ?3 WHERE sender_seq = ?1",
+                params![sender_seq, encoded, digest(&encoded).0.as_slice()],
+            )?;
+        }
 
         let header = &envelope.header;
         let class = allow(header.kind, header.group, header.op)

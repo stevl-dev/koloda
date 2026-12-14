@@ -1,12 +1,13 @@
-//! One sample payload per registry group plus deletes, with fixed ids and stamps.
+//! One sample payload per registry group plus deletes, at every schema of its kind that has it, with fixed ids and
+//! stamps. A sample at a schema above the first is named `<kind>.<group>@<schema>`.
 
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use koloda_sync_proto::payload::{
-    AlgorithmRevision, CardContent, CardCreate, CardReset, CardScheduling, DeckAlgorithm, DeckCreate, DeckTemplate,
-    DefaultAlgorithm, DefaultTemplate, Delete, DocumentCreate, InitialProductTs, JsonContent, Notes, Payload, Review,
-    Seal, SettingValue, Title,
+    AlgorithmRevision, CardContent, CardCreate, CardReset, CardScheduling, DeckAlgorithm, DeckCreate, DeckParent,
+    DeckTemplate, DefaultAlgorithm, DefaultTemplate, Delete, DocumentCreate, InitialProductTs, JsonContent, Notes,
+    Payload, Review, Seal, SettingValue, Title,
 };
-use koloda_sync_proto::registry::Kind;
+use koloda_sync_proto::registry::{Kind, FIRST_SCHEMA};
 
 pub const DECK_ID: &str = "01920000-0000-7000-8000-000000000001";
 pub const CARD_ID: &str = "01920000-0000-7000-8000-000000000002";
@@ -34,6 +35,7 @@ pub fn seal_for(id: &str, parent: Option<&str>) -> Seal {
         parent: parent.map(str::to_string),
         stamp: stamp(),
         commit_id: [0x22; 16],
+        schema: FIRST_SCHEMA,
     }
 }
 
@@ -80,6 +82,35 @@ pub fn samples() -> Vec<Sample> {
         name,
         seal: seal_for(id, parent),
         payload,
+    };
+    let deck = |name, schema, payload| Sample {
+        name,
+        seal: Seal {
+            schema,
+            ..seal_for(DECK_ID, None)
+        },
+        payload,
+    };
+    let deck_create = || {
+        Payload::DeckCreate(DeckCreate {
+            title: "Spanish".to_string(),
+            notes: None,
+            created_at: 1_726_000_000_000,
+            initial_product_ts: InitialProductTs::new(),
+            legacy_product_ts_floor: None,
+        })
+    };
+    let deck_algorithm = || {
+        Payload::DeckAlgorithm(DeckAlgorithm {
+            algorithm_id: ALGORITHM_ID.to_string(),
+            updated_at: None,
+        })
+    };
+    let deck_template = || {
+        Payload::DeckTemplate(DeckTemplate {
+            template_id: TEMPLATE_ID.to_string(),
+            updated_at: None,
+        })
     };
     vec![
         sample(
@@ -141,39 +172,26 @@ pub fn samples() -> Vec<Sample> {
                 created_at: 1_727_000_000_000,
             }),
         ),
-        sample(
-            "decks.create",
-            DECK_ID,
-            None,
-            Payload::DeckCreate(DeckCreate {
-                title: "Spanish".to_string(),
-                notes: None,
-                created_at: 1_726_000_000_000,
-                initial_product_ts: InitialProductTs::new(),
-                legacy_product_ts_floor: None,
+        deck("decks.create", 1, deck_create()),
+        deck("decks.title", 1, Payload::DeckTitle(title())),
+        deck("decks.notes", 1, Payload::DeckNotes(notes())),
+        deck("decks.algorithm", 1, deck_algorithm()),
+        deck("decks.template", 1, deck_template()),
+        deck("decks.delete", 1, delete(Kind::Decks, None)),
+        deck("decks.create@2", 2, deck_create()),
+        deck("decks.title@2", 2, Payload::DeckTitle(title())),
+        deck("decks.notes@2", 2, Payload::DeckNotes(notes())),
+        deck("decks.algorithm@2", 2, deck_algorithm()),
+        deck("decks.template@2", 2, deck_template()),
+        deck(
+            "decks.parent@2",
+            2,
+            Payload::DeckParent(DeckParent {
+                parent_id: Some(DECK_ID.to_string()),
+                updated_at: Some(1_727_000_000_000),
             }),
         ),
-        sample("decks.title", DECK_ID, None, Payload::DeckTitle(title())),
-        sample("decks.notes", DECK_ID, None, Payload::DeckNotes(notes())),
-        sample(
-            "decks.algorithm",
-            DECK_ID,
-            None,
-            Payload::DeckAlgorithm(DeckAlgorithm {
-                algorithm_id: ALGORITHM_ID.to_string(),
-                updated_at: None,
-            }),
-        ),
-        sample(
-            "decks.template",
-            DECK_ID,
-            None,
-            Payload::DeckTemplate(DeckTemplate {
-                template_id: TEMPLATE_ID.to_string(),
-                updated_at: None,
-            }),
-        ),
-        sample("decks.delete", DECK_ID, None, delete(Kind::Decks, None)),
+        deck("decks.delete@2", 2, delete(Kind::Decks, None)),
         sample(
             "templates.create",
             TEMPLATE_ID,

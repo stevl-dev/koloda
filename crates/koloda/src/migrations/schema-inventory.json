@@ -1582,6 +1582,13 @@
           "notnull": 1,
           "pk": 0,
           "dflt_value": "0"
+        },
+        {
+          "name": "write_schemas",
+          "type": "TEXT",
+          "notnull": 0,
+          "pk": 0,
+          "dflt_value": null
         }
       ],
       "indexes": [],

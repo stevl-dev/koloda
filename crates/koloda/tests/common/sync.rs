@@ -88,6 +88,7 @@ pub fn sealed(id: &str, parent: Option<&str>, stamp: Stamp, payload: &Payload) -
             parent: parent.map(str::to_string),
             stamp,
             commit_id: [7; 16],
+            schema: payload.target().0.spec().schema,
         },
         payload,
     )

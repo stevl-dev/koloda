@@ -26,7 +26,9 @@ pub mod switch;
 
 use koloda_sync_proto::hlc::{DeviceId, Stamp};
 use koloda_sync_proto::payload::Payload;
-use koloda_sync_proto::registry::{Class, Kind};
+use std::collections::BTreeMap;
+
+use koloda_sync_proto::registry::{allow, Class, Group, Kind, Op, FIRST_SCHEMA};
 use rusqlite::{params, Connection, OptionalExtension};
 use uuid::Uuid;
 
@@ -35,6 +37,47 @@ use crate::app::error::{error_codes, throw_known_error, AppError};
 
 const CREATE_GROUP: &str = "create";
 const ROW_GROUP: &str = "row";
+
+/// The `sync_held` reason of a write captured before its space wrote the schema its group needs. Unlike the reasons a
+/// push reply gives, its seq was never sent (PROTOCOL.md, Schema versions).
+const SPACE_SCHEMA_REASON: &str = "space_schema";
+
+/// The schema the space writes each kind at, as the last device record gave it (`PROTOCOL.md` §Schema versions).
+struct WriteSchemas(BTreeMap<String, u32>);
+
+impl WriteSchemas {
+    fn read(conn: &Connection) -> Result<WriteSchemas, AppError> {
+        let text: Option<String> = conn
+            .query_row("SELECT write_schemas FROM sync_state WHERE id = 1", [], |row| {
+                row.get(0)
+            })
+            .optional()?
+            .flatten();
+        let schemas = match text {
+            Some(text) => serde_json::from_str(&text).map_err(protocol_error)?,
+            None => BTreeMap::new(),
+        };
+        Ok(WriteSchemas(schemas))
+    }
+
+    /// The schema to seal a write of `kind` at.
+    // WHY: a kind no record named yet is at the first schema, the one every new space accepts; a seal above the
+    // space's schema fails the whole push (`schema_read_only`), one below is only held. This app writes no schema
+    // outside its own range, whatever the space names.
+    fn of(&self, kind: Kind) -> u32 {
+        let space = self.0.get(kind.as_wire()).copied().unwrap_or(FIRST_SCHEMA);
+        space.clamp(FIRST_SCHEMA, kind.spec().schema)
+    }
+
+    /// Whether the space writes `group` of `kind` at all; a delete names no group and always is.
+    fn admits(&self, kind: Kind, group: Option<Group>) -> bool {
+        let op = if group.is_some() { Op::Write } else { Op::Delete };
+        allow(kind, group, op)
+            .ok()
+            .flatten()
+            .is_none_or(|spec| spec.since <= self.of(kind))
+    }
+}
 
 /// The device's part in its space. Only the creator backfills seed rows and the `learning` document; a joiner
 /// takes both from the space (PROTOCOL.md, Existing rows at enable time).

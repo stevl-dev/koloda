@@ -8,7 +8,7 @@ use koloda_sync_proto::envelope::{Envelope, EnvelopeError, Header};
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use koloda_sync_proto::payload::{
     AlgorithmRevision, CardCreate, CardReset, CardScheduling, DeckCreate, Delete, DocumentCreate, Payload,
-    PayloadError, Review, SCHEMA,
+    PayloadError, Review,
 };
 use koloda_sync_proto::registry::{allow, check_lane, Class, Group, Kind, Lane, RegistryError};
 use rusqlite::{params, Connection, OptionalExtension, ToSql};
@@ -179,7 +179,7 @@ fn decode(lane: Lane, entry: &PageEntry) -> Result<Result<Entry, HoldReason>, Ap
     }
     let payload = match Payload::decode(&envelope.header, &envelope.payload) {
         Ok(payload) => payload,
-        Err(PayloadError::UnknownSchema { schema, .. }) if schema > SCHEMA => {
+        Err(PayloadError::UnknownSchema { kind, schema }) if schema > kind.spec().schema => {
             return Ok(Err(HoldReason::UpdateRequired));
         }
         Err(PayloadError::UnknownSchema { .. }) => return Ok(Err(HoldReason::CorruptEnvelope)),
@@ -781,6 +781,9 @@ fn write_group(conn: &Connection, id: &str, payload: &Payload) -> Result<(), App
         Payload::DeckNotes(group) => ("UPDATE decks SET notes = ?1 WHERE id = ?2", &group.notes),
         Payload::DeckAlgorithm(group) => ("UPDATE decks SET algorithm_id = ?1 WHERE id = ?2", &group.algorithm_id),
         Payload::DeckTemplate(group) => ("UPDATE decks SET template_id = ?1 WHERE id = ?2", &group.template_id),
+        // WHY: a soft reference, written as it came; it may name a deck this device does not hold, or close a cycle,
+        // and reads resolve both (`DECK_TREE_CTES` in `repo/decks.rs`).
+        Payload::DeckParent(group) => ("UPDATE decks SET parent_id = ?1 WHERE id = ?2", &group.parent_id),
         Payload::TemplateTitle(group) => ("UPDATE templates SET title = ?1 WHERE id = ?2", &group.title),
         Payload::TemplateNotes(group) => ("UPDATE templates SET notes = ?1 WHERE id = ?2", &group.notes),
         Payload::TemplateStructure(group) => ("UPDATE templates SET content = ?1 WHERE id = ?2", &group.content),

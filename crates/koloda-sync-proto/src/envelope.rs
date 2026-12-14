@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 
 use crate::hlc::{DeviceId, Hlc, Stamp};
-use crate::payload::SCHEMA;
 use crate::registry::{allow, Group, Kind, Op, RefName, RegistryError};
 
 pub const MAX_HEADER_BYTES: usize = 16 * 1024;
@@ -163,7 +162,7 @@ impl Header {
         // WHY: a newer schema may change a group's refs or a kind's parent (PROTOCOL.md, Schema versions), so this
         // app's registry cannot judge the header; the reader needs an update, not a corrupt hold.
         header.validate().map_err(|error| {
-            if header.schema > SCHEMA {
+            if header.schema > header.kind.spec().schema {
                 EnvelopeError::NewerSchema {
                     kind: header.kind,
                     schema: header.schema,
@@ -184,6 +183,13 @@ impl Header {
     pub fn validate(&self) -> Result<(), EnvelopeError> {
         let kind = self.kind;
         let group_spec = allow(kind, self.group, self.op).map_err(EnvelopeError::Registry)?;
+        if let Some(spec) = group_spec.filter(|spec| spec.since > self.schema) {
+            return Err(EnvelopeError::Registry(RegistryError::GroupNotInSchema {
+                kind,
+                group: spec.group,
+                schema: self.schema,
+            }));
+        }
 
         match (kind.spec().parent, &self.parent) {
             (Some(_), None) => return Err(EnvelopeError::MissingParent { kind }),
@@ -409,8 +415,9 @@ impl fmt::Display for EnvelopeError {
             EnvelopeError::NewerSchema { kind, schema } => {
                 write!(
                     f,
-                    "`{}` envelope is at schema {schema}, newer than this app's {SCHEMA}",
-                    kind.as_wire()
+                    "`{}` envelope is at schema {schema}, newer than this app's {}",
+                    kind.as_wire(),
+                    kind.spec().schema
                 )
             }
             EnvelopeError::NonCanonical { reason } => write!(f, "non-canonical encoding: {reason}"),

@@ -3,18 +3,19 @@
 //! A batch puts its rows in flight and its `local` cohorts in `uncertain`. Its reply, its loss, or its refusal then
 //! settles every row it carried in one transaction.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use koloda_sync_proto::envelope::{digest, Envelope, Header};
 use koloda_sync_proto::hlc::{DeviceId, Hlc};
-use koloda_sync_proto::registry::{Group, Kind};
+use koloda_sync_proto::payload::reseal;
+use koloda_sync_proto::registry::{Group, Kind, FIRST_SCHEMA};
 use koloda_sync_proto::transport::{DependencyAction, HeldReason, Outcome, PushOutcome};
 use rusqlite::{params, Connection, OptionalExtension, ToSql};
 
 use super::apply::{delete_entity, drop_entity};
 use super::attachments;
 use super::repair::Starter;
-use super::{protocol_error, renumber_row, Changed, StampValues};
+use super::{protocol_error, renumber_row, Changed, StampValues, WriteSchemas, SPACE_SCHEMA_REASON};
 use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 
@@ -309,10 +310,6 @@ pub fn held_count(db: &Database) -> Result<usize, AppError> {
 
 /// Moves the writes held for `quota`, and every write held for `dependency`, back to the outbox once the space has room;
 /// returns how many went back (`PROTOCOL.md` §Push outcomes). Nothing moves while no write is held for `quota`.
-///
-/// INVARIANT: a released write keeps its bytes, stamp, and `commit_id`, and takes a new seq in a `fixed` cohort; the
-/// register, origin, or tombstone it lives in takes that seq. Writes still pending move behind the released ones, so a
-/// write that names a held create goes out after it.
 pub fn release_held(db: &Database) -> Result<usize, AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
         db.with_transaction(|tx| {
@@ -324,28 +321,218 @@ pub fn release_held(db: &Database) -> Result<usize, AppError> {
             if !has_quota {
                 return Ok(0);
             }
-            let (device, mut next): (Vec<u8>, i64) = tx.query_row(
-                "SELECT device_id, next_sender_seq FROM sync_state WHERE id = 1",
-                [],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )?;
-            let held: Vec<(i64, Vec<u8>, Vec<u8>)> = tx
-                .prepare(
-                    r#"
-                    SELECT sender_seq, commit_id, envelope FROM sync_held
-                    WHERE reason IN ('quota', 'dependency') ORDER BY sender_seq
-                    "#,
-                )?
-                .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
-                .collect::<Result<_, _>>()?;
-            let pending: Vec<(i64, String, String)> = tx
-                .prepare("SELECT sender_seq, kind, id FROM sync_outbox WHERE in_flight = 0 ORDER BY sender_seq")?
-                .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
-                .collect::<Result<_, _>>()?;
+            let held = held_rows(tx, "reason IN ('quota', 'dependency')")?
+                .into_iter()
+                .map(|row| (row, None))
+                .collect();
+            requeue(tx, held, Vec::new())
+        })
+    })
+}
 
-            let mut released = 0;
-            for (held_seq, commit_id, envelope) in held {
-                tx.execute("DELETE FROM sync_held WHERE sender_seq = ?1", params![held_seq])?;
+/// Records the schemas the space writes each kind at, from a device record, and moves every write they affect;
+/// returns how many held writes went back to the outbox (`PROTOCOL.md` §Schema versions).
+///
+/// When the schemas changed, a write not yet sent is sealed again at its kind's new schema, in place, and a write held
+/// for `schema` goes back at the tail sealed at the new one, with every write held for `dependency` behind it, since
+/// those name a create the space held. A write waiting for its group goes out once the space writes the group.
+pub fn note_write_schemas(db: &Database, schemas: &BTreeMap<String, u32>) -> Result<usize, AppError> {
+    throw_known_error(error_codes::DB_UPDATE, || {
+        db.with_transaction(|tx| {
+            // WHY: stored as the schemas this app writes at, not as the record gave them, so an app update that
+            // writes a kind's newer schema reads as a change at its first record.
+            let effective: BTreeMap<&str, u32> = Kind::ALL
+                .into_iter()
+                .map(|kind| {
+                    let space = schemas.get(kind.as_wire()).copied().unwrap_or(FIRST_SCHEMA);
+                    (kind.as_wire(), space.clamp(FIRST_SCHEMA, kind.spec().schema))
+                })
+                .collect();
+            let text = serde_json::to_string(&effective).map_err(protocol_error)?;
+            let changed = tx.execute(
+                "UPDATE sync_state SET write_schemas = ?1 WHERE id = 1 AND write_schemas IS NOT ?1",
+                params![text],
+            )?;
+            let schemas = WriteSchemas::read(tx)?;
+            let mut held = Vec::new();
+            if changed > 0 {
+                reseal_unsent(tx, &schemas)?;
+                for row in held_rows(tx, "reason = 'schema'")? {
+                    let header = Envelope::decode(&row.envelope).map_err(protocol_error)?.header;
+                    let schema = schemas.of(header.kind);
+                    if header.schema != schema && schemas.admits(header.kind, header.group) {
+                        held.push((row, Some(schema)));
+                    }
+                }
+                if !held.is_empty() {
+                    held.extend(
+                        held_rows(tx, "reason = 'dependency'")?
+                            .into_iter()
+                            .map(|row| (row, None)),
+                    );
+                    held.sort_by_key(|(row, _)| row.sender_seq);
+                }
+            }
+
+            // WHY: checked on every record, not only on a change: a write whose commit is still in flight waits for
+            // that push to settle, since a cohort a push took must not grow before its outcome arrives.
+            let mut waiting = Vec::new();
+            let filter =
+                "reason = 'space_schema' AND commit_id NOT IN (SELECT commit_id FROM sync_outbox WHERE in_flight = 1)";
+            for row in held_rows(tx, filter)? {
+                let header = Envelope::decode(&row.envelope).map_err(protocol_error)?.header;
+                if schemas.admits(header.kind, header.group) {
+                    let schema = schemas.of(header.kind);
+                    waiting.push((row, Some(schema)));
+                }
+            }
+            requeue(tx, held, waiting)
+        })
+    })
+}
+
+/// Seals each unsent outbox row again at its kind's schema; a group the space does not write moves to `sync_held`.
+fn reseal_unsent(tx: &Connection, schemas: &WriteSchemas) -> Result<(), AppError> {
+    let unsent: Vec<(i64, Vec<u8>)> = tx
+        .prepare("SELECT sender_seq, envelope FROM sync_outbox WHERE in_flight = 0")?
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    for (sender_seq, envelope) in unsent {
+        let header = Envelope::decode(&envelope).map_err(protocol_error)?.header;
+        let schema = schemas.of(header.kind);
+        if header.schema == schema {
+            continue;
+        }
+        if !schemas.admits(header.kind, header.group) {
+            tx.execute(
+                r#"
+                INSERT INTO sync_held (sender_seq, kind, id, group_name, commit_id, envelope, reason)
+                SELECT sender_seq, kind, id, group_name, commit_id, envelope, ?2
+                FROM sync_outbox WHERE sender_seq = ?1
+                "#,
+                params![sender_seq, SPACE_SCHEMA_REASON],
+            )?;
+            tx.execute("DELETE FROM sync_outbox WHERE sender_seq = ?1", params![sender_seq])?;
+            continue;
+        }
+        let sealed = reseal(&envelope, schema).map_err(protocol_error)?;
+        tx.execute(
+            "UPDATE sync_outbox SET envelope = ?2, digest = ?3 WHERE sender_seq = ?1",
+            params![sender_seq, sealed.bytes, digest(&sealed.bytes).0.as_slice()],
+        )?;
+    }
+    Ok(())
+}
+
+struct HeldRow {
+    sender_seq: i64,
+    commit_id: Vec<u8>,
+    envelope: Vec<u8>,
+}
+
+fn held_rows(conn: &Connection, filter: &str) -> Result<Vec<HeldRow>, AppError> {
+    Ok(conn
+        .prepare(&format!(
+            "SELECT sender_seq, commit_id, envelope FROM sync_held WHERE {filter} ORDER BY sender_seq"
+        ))?
+        .query_map([], |row| {
+            Ok(HeldRow {
+                sender_seq: row.get(0)?,
+                commit_id: row.get(1)?,
+                envelope: row.get(2)?,
+            })
+        })?
+        .collect::<Result<_, _>>()?)
+}
+
+/// One row of the outbox's new order.
+enum Queued {
+    Pending { sender_seq: i64, kind: String, id: String },
+    Held(HeldRow, Option<u32>, Release),
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Release {
+    /// The server consumed the write as `held`.
+    Consumed,
+    /// The write waited for its space's schema and was never sent.
+    Waited,
+}
+
+/// Moves held writes to the outbox, each sealed again at the schema paired with it if any, and gives the outbox a new
+/// order; returns how many went back.
+///
+/// INVARIANT: `held` writes go first, in the order given, and the writes still pending move behind them, so a write
+/// that names a held create goes out after it. A `waiting` write goes right after the last pending write of its
+/// commit, so a push never splits that cohort around writes of others, and else at the tail.
+///
+/// INVARIANT: a released write keeps its stamp and `commit_id`, and takes a new seq; the register, origin, or
+/// tombstone it lives in takes that seq. A write the server consumed marks its cohort `fixed` and consumed. A waiting
+/// one joins its cohort while that is pending, and else a `fixed` one, since its siblings went out.
+fn requeue(
+    tx: &Connection,
+    held: Vec<(HeldRow, Option<u32>)>,
+    waiting: Vec<(HeldRow, Option<u32>)>,
+) -> Result<usize, AppError> {
+    if held.is_empty() && waiting.is_empty() {
+        return Ok(0);
+    }
+    let (device, mut next): (Vec<u8>, i64) = tx.query_row(
+        "SELECT device_id, next_sender_seq FROM sync_state WHERE id = 1",
+        [],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?;
+    let pending: Vec<(i64, String, String, Vec<u8>)> = tx
+        .prepare("SELECT sender_seq, kind, id, commit_id FROM sync_outbox WHERE in_flight = 0 ORDER BY sender_seq")?
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))?
+        .collect::<Result<_, _>>()?;
+
+    let mut order: Vec<Queued> = held
+        .into_iter()
+        .map(|(row, schema)| Queued::Held(row, schema, Release::Consumed))
+        .collect();
+    let mut waiting: Vec<Option<(HeldRow, Option<u32>)>> = waiting.into_iter().map(Some).collect();
+    for (at, (sender_seq, kind, id, commit_id)) in pending.iter().enumerate() {
+        order.push(Queued::Pending {
+            sender_seq: *sender_seq,
+            kind: kind.clone(),
+            id: id.clone(),
+        });
+        let is_last_of_commit = pending.iter().skip(at + 1).all(|later| later.3 != *commit_id);
+        if is_last_of_commit {
+            for slot in &mut waiting {
+                if slot.as_ref().is_some_and(|(row, _)| row.commit_id == *commit_id) {
+                    let (row, schema) = slot.take().expect("the slot is filled");
+                    order.push(Queued::Held(row, schema, Release::Waited));
+                }
+            }
+        }
+    }
+    order.extend(
+        waiting
+            .into_iter()
+            .flatten()
+            .map(|(row, schema)| Queued::Held(row, schema, Release::Waited)),
+    );
+
+    let mut released = 0;
+    for queued in order {
+        match queued {
+            Queued::Pending { sender_seq, kind, id } => {
+                let new_seq = next;
+                next += 1;
+                tx.execute(
+                    "UPDATE sync_outbox SET sender_seq = ?2 WHERE sender_seq = ?1",
+                    params![sender_seq, new_seq],
+                )?;
+                renumber_row(tx, &kind, &id, (&device, sender_seq), (&device, new_seq))?;
+            }
+            Queued::Held(row, schema, release) => {
+                tx.execute("DELETE FROM sync_held WHERE sender_seq = ?1", params![row.sender_seq])?;
+                let envelope = match schema {
+                    Some(schema) => reseal(&row.envelope, schema).map_err(protocol_error)?.bytes,
+                    None => row.envelope,
+                };
                 let header = Envelope::decode(&envelope).map_err(protocol_error)?.header;
                 let Some(home) = Home::of(tx, &header)? else {
                     continue;
@@ -362,41 +549,36 @@ pub fn release_held(db: &Database) -> Result<usize, AppError> {
                         header.kind.as_wire(),
                         header.id,
                         header.group.map(|group| group.as_wire()),
-                        commit_id,
+                        row.commit_id,
                         envelope,
                         digest(&envelope).0.as_slice()
                     ],
                 )?;
                 home.renumber(tx, &header, &device, sender_seq)?;
-                tx.execute(
-                    r#"
-                    INSERT INTO sync_cohorts (commit_id, state, hlc, stamp_device, has_consumed)
-                    VALUES (?1, 'fixed', ?2, ?3, 1)
-                    ON CONFLICT (commit_id) DO UPDATE SET state = 'fixed', has_consumed = 1
-                    "#,
-                    params![
-                        commit_id,
-                        i64::try_from(header.stamp.hlc.raw()).map_err(protocol_error)?,
-                        header.stamp.device.0.as_slice()
-                    ],
-                )?;
+                let hlc = i64::try_from(header.stamp.hlc.raw()).map_err(protocol_error)?;
+                let cohort = match release {
+                    Release::Consumed => {
+                        r#"
+                        INSERT INTO sync_cohorts (commit_id, state, hlc, stamp_device, has_consumed)
+                        VALUES (?1, 'fixed', ?2, ?3, 1)
+                        ON CONFLICT (commit_id) DO UPDATE SET state = 'fixed', has_consumed = 1
+                        "#
+                    }
+                    Release::Waited => {
+                        r#"
+                        INSERT INTO sync_cohorts (commit_id, state, hlc, stamp_device, has_consumed)
+                        VALUES (?1, 'fixed', ?2, ?3, 1)
+                        ON CONFLICT (commit_id) DO NOTHING
+                        "#
+                    }
+                };
+                tx.execute(cohort, params![row.commit_id, hlc, header.stamp.device.0.as_slice()])?;
                 released += 1;
             }
-            if released > 0 {
-                for (old_seq, kind, id) in pending {
-                    let new_seq = next;
-                    next += 1;
-                    tx.execute(
-                        "UPDATE sync_outbox SET sender_seq = ?2 WHERE sender_seq = ?1",
-                        params![old_seq, new_seq],
-                    )?;
-                    renumber_row(tx, &kind, &id, (&device, old_seq), (&device, new_seq))?;
-                }
-            }
-            tx.execute("UPDATE sync_state SET next_sender_seq = ?1 WHERE id = 1", params![next])?;
-            Ok(released)
-        })
-    })
+        }
+    }
+    tx.execute("UPDATE sync_state SET next_sender_seq = ?1 WHERE id = 1", params![next])?;
+    Ok(released)
 }
 
 /// The row a held write lives in: a tombstone, the origin of a create or immutable row, or a group's register.

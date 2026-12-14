@@ -36,8 +36,8 @@ use koloda_sync::transport::{
 };
 use koloda_sync_proto::envelope::Envelope;
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
-use koloda_sync_proto::payload::{seal, Payload, Seal, SCHEMA};
-use koloda_sync_proto::registry::Lane;
+use koloda_sync_proto::payload::{seal, Payload, Seal};
+use koloda_sync_proto::registry::{Lane, FIRST_SCHEMA};
 use koloda_sync_proto::transport::{
     encode_schemas, ClaimPairing, Empty, Enrollment, ErrorBody, ErrorCode, IssuePairing, Meta, Outcome, Pairing,
     PairingClaim, Platform, PullPage, Push, PushItem, PushReply, Receipts, Reply, RestoreMode, Snapshot, EPOCH_HEADER,
@@ -313,7 +313,7 @@ impl TestServer {
             url: format!("{SERVER_URL}{path}"),
             token: token.map(str::to_string),
             epoch: token.and_then(|_| self.current_epoch(path)),
-            schemas: token.map(|_| encode_schemas(|_| SCHEMA)),
+            schemas: token.map(|_| encode_schemas(|kind| kind.spec().schema)),
             body,
             is_zstd: false,
         })
@@ -488,6 +488,7 @@ impl Space {
                             parent,
                             stamp,
                             commit_id,
+                            schema: FIRST_SCHEMA,
                         },
                         &payload,
                     )
@@ -502,7 +503,7 @@ impl Space {
             url: format!("{SERVER_URL}{path}"),
             token: Some(self.raw.token.clone()),
             epoch: self.server.current_epoch(&path),
-            schemas: Some(encode_schemas(|_| SCHEMA)),
+            schemas: Some(encode_schemas(|kind| kind.spec().schema)),
             body: Some(cbor(&push)),
             is_zstd: false,
         }

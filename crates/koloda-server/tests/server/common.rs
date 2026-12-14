@@ -17,8 +17,7 @@ use koloda_server::router;
 use koloda_server::server::Server;
 use koloda_sync_proto::envelope::{Envelope, Header, Refs};
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
-use koloda_sync_proto::payload::SCHEMA;
-use koloda_sync_proto::registry::{Group, Kind, Op};
+use koloda_sync_proto::registry::{Group, Kind, Op, FIRST_SCHEMA};
 use koloda_sync_proto::transport::{
     encode_schemas, ClaimPairing, CreateSpace, DeviceInfo, DeviceMeta, Enrollment, ErrorCode, IssuePairing, Outcome,
     Pairing, PairingClaim, Platform, PullPage, Push, PushItem, PushReply, Reply, EPOCH_HEADER, SCHEMAS_HEADER,
@@ -85,7 +84,7 @@ enum Epoch {
 
 /// The `koloda-schemas` header a call sends.
 enum Schemas {
-    /// Schema `SCHEMA` for every kind, on a call with a token.
+    /// This app's schema for every kind, on a call with a token.
     Current,
     Named(String),
     Missing,
@@ -299,7 +298,7 @@ impl Call<'_> {
         self
     }
 
-    /// Sends `schemas` as the schemas this device writes, instead of `SCHEMA` for every kind.
+    /// Sends `schemas` as the schemas this device writes, instead of this app's for every kind.
     pub fn schemas(mut self, schemas: &str) -> Self {
         self.schemas = Schemas::Named(schemas.to_string());
         self
@@ -319,7 +318,7 @@ impl Call<'_> {
         let schemas = match self.schemas {
             Schemas::Named(schemas) => Some(schemas),
             Schemas::Missing => None,
-            Schemas::Current => self.token.as_ref().map(|_| encode_schemas(|_| SCHEMA)),
+            Schemas::Current => self.token.as_ref().map(|_| encode_schemas(|kind| kind.spec().schema)),
         };
         let mut request = Request::builder().method(self.method).uri(self.path);
         if let Some(token) = &self.token {
@@ -440,7 +439,7 @@ pub fn write(kind: Kind, id: &str, group: Group, stamp: Stamp) -> Header {
         group: Some(group),
         op: Op::Write,
         stamp,
-        schema: SCHEMA,
+        schema: FIRST_SCHEMA,
         commit_id: [0xc0; 16],
     }
 }

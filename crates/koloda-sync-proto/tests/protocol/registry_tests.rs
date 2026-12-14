@@ -1,4 +1,4 @@
-use koloda_sync_proto::registry::{allow, check_lane, Class, Group, Kind, Lane, Op, RegistryError};
+use koloda_sync_proto::registry::{allow, check_lane, Class, Group, Kind, Lane, Op, RegistryError, FIRST_SCHEMA};
 
 type HeaderCase = (
     &'static str,
@@ -140,6 +140,7 @@ fn each_group_keeps_its_class_and_updated_at_contribution() {
         ("decks", "notes", Class::Update, true),
         ("decks", "algorithm", Class::Update, true),
         ("decks", "template", Class::Update, true),
+        ("decks", "parent", Class::Update, true),
         ("templates", "create", Class::Create, false),
         ("templates", "title", Class::Update, true),
         ("templates", "notes", Class::Update, true),
@@ -171,4 +172,38 @@ fn each_group_keeps_its_class_and_updated_at_contribution() {
         })
         .collect();
     assert_eq!(registry, expected);
+}
+
+// WHY: a kind's schema is on the wire, and a group's first schema decides which envelopes may name it
+// (PROTOCOL.md, Schema versions); changing either needs a schema bump and its fixtures.
+#[test]
+fn each_kind_keeps_its_schema_and_each_group_its_first_schema() {
+    let schemas: Vec<_> = Kind::ALL
+        .into_iter()
+        .map(|kind| (kind.as_wire(), kind.spec().schema))
+        .collect();
+    assert_eq!(
+        schemas,
+        [
+            ("cards", 1),
+            ("reviews", 1),
+            ("decks", 2),
+            ("templates", 1),
+            ("algorithms", 1),
+            ("algorithm_revisions", 1),
+            ("settings.learning", 1),
+        ]
+    );
+
+    let later: Vec<_> = Kind::ALL
+        .into_iter()
+        .flat_map(|kind| {
+            kind.spec()
+                .groups
+                .iter()
+                .filter(|spec| spec.since > FIRST_SCHEMA)
+                .map(move |spec| (kind.as_wire(), spec.group.as_wire(), spec.since))
+        })
+        .collect();
+    assert_eq!(later, [("decks", "parent", 2)]);
 }

@@ -157,8 +157,8 @@ fn held(space: &Space) -> Check {
     space
         .server
         .server()
-        .set_write_schema(space.space_id(), Kind::Decks, 2)
-        .expect("write schema is raised");
+        .set_write_schema(space.space_id(), Kind::Decks, Kind::Decks.spec().schema + 1)
+        .expect("write schema is raised past this app's");
     space
         .device
         .update_deck(&library.deck, "Renamed", &library.algorithm, &library.template);

@@ -8,7 +8,8 @@ use uuid::Uuid;
 
 use super::backfill;
 use super::{
-    delete_empty_cohort, forget_card_reviews, forget_entity, protocol_error, SpaceRole, StampValues, ROW_GROUP,
+    delete_empty_cohort, forget_card_reviews, forget_entity, protocol_error, SpaceRole, StampValues, WriteSchemas,
+    ROW_GROUP, SPACE_SCHEMA_REASON,
 };
 use crate::app::error::AppError;
 use crate::app::utility::get_current_timestamp;
@@ -35,6 +36,7 @@ struct DeviceState {
     reserved: Option<Hlc>,
     role: SpaceRole,
     is_backfilling: bool,
+    schemas: WriteSchemas,
 }
 
 #[derive(Clone, Copy)]
@@ -71,6 +73,7 @@ impl<'c> Capture<'c> {
                 reserved: None,
                 role: SpaceRole::from_sql(&role)?,
                 is_backfilling,
+                schemas: WriteSchemas::read(conn)?,
             }),
             None => None,
         };
@@ -123,7 +126,15 @@ impl<'c> Capture<'c> {
             .ok_or_else(|| protocol_error("a write must name a group"))?;
         let group_name = group.map(|group| group.as_wire()).unwrap_or_default();
 
-        let sealed = seal_payload(commit, id, parent, payload)?;
+        // WHY: a group the space does not write yet cannot go out; sealed at this app's schema, it waits in
+        // `sync_held` until a device record shows the space raised (`outbox::note_write_schemas`).
+        let is_waiting = !state.schemas.admits(kind, group);
+        let schema = if is_waiting {
+            kind.spec().schema
+        } else {
+            state.schemas.of(kind)
+        };
+        let sealed = seal_payload(commit, id, parent, payload, schema)?;
         let sender_seq = state.next_seq(conn)?;
         let stamp_values = StampValues::new(commit.stamp, state.device, sender_seq)?;
 
@@ -134,19 +145,23 @@ impl<'c> Capture<'c> {
         }
 
         // INVARIANT: at most one not-in-flight outbox row per group. A newer write replaces it at the tail;
-        // an in-flight row is never touched.
+        // an in-flight row is never touched. A write still waiting for its space's schema is replaced the same way.
         let replaced: Option<(i64, Vec<u8>, usize)> = conn
             .query_row(
                 r#"
                 SELECT sender_seq, commit_id, length(envelope) FROM sync_outbox
                 WHERE kind = ?1 AND id = ?2 AND group_name = ?3 AND in_flight = 0
+                UNION ALL
+                SELECT sender_seq, commit_id, length(envelope) FROM sync_held
+                WHERE kind = ?1 AND id = ?2 AND group_name = ?3 AND reason = ?4
                 "#,
-                params![kind.as_wire(), id, group_name],
+                params![kind.as_wire(), id, group_name, SPACE_SCHEMA_REASON],
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             )
             .optional()?;
         if let Some((replaced_seq, replaced_commit, replaced_bytes)) = replaced {
             conn.execute("DELETE FROM sync_outbox WHERE sender_seq = ?1", params![replaced_seq])?;
+            conn.execute("DELETE FROM sync_held WHERE sender_seq = ?1", params![replaced_seq])?;
             // INVARIANT: every outbox row names a cohort row, which restamp and the push marks read. A row of this
             // capture's own commit gives way to the row inserted below, so its cohort stays even while it is empty.
             if replaced_commit == commit.commit_id {
@@ -157,7 +172,25 @@ impl<'c> Capture<'c> {
         }
 
         state.admit(sealed.bytes.len())?;
-        insert_outbox(conn, sender_seq, kind, id, Some(group_name), commit, &sealed)?;
+        if is_waiting {
+            conn.execute(
+                r#"
+                INSERT INTO sync_held (sender_seq, kind, id, group_name, commit_id, envelope, reason)
+                VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                "#,
+                params![
+                    sender_seq,
+                    kind.as_wire(),
+                    id,
+                    group_name,
+                    commit.commit_id.as_slice(),
+                    sealed.bytes,
+                    SPACE_SCHEMA_REASON
+                ],
+            )?;
+        } else {
+            insert_outbox(conn, sender_seq, kind, id, Some(group_name), commit, &sealed)?;
+        }
         Ok(sealed.bytes.len())
     }
 
@@ -190,7 +223,7 @@ impl<'c> Capture<'c> {
                 successor: successor.map(str::to_string),
             },
         };
-        let sealed = seal_payload(commit, id, parent, &payload)?;
+        let sealed = seal_payload(commit, id, parent, &payload, state.schemas.of(kind))?;
         let sender_seq = state.next_seq(conn)?;
         let stamp_values = StampValues::new(commit.stamp, state.device, sender_seq)?;
 
@@ -280,6 +313,7 @@ fn seal_payload(
     id: &str,
     parent: Option<&str>,
     payload: &Payload,
+    schema: u32,
 ) -> Result<koloda_sync_proto::payload::Sealed, AppError> {
     seal(
         Seal {
@@ -287,6 +321,7 @@ fn seal_payload(
             parent: parent.map(str::to_string),
             stamp: commit.stamp,
             commit_id: commit.commit_id,
+            schema,
         },
         payload,
     )
