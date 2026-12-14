@@ -10,15 +10,11 @@ import { collapsedDecksAtom } from "../decks/deck-tree-list";
 import { LessonsTableCell } from "./lessons-table-cell";
 import { createLessonsColumnHelper, useLessonsTable } from "./lessons-table-hook";
 
-/**
- * A row of the overview: the all-decks row first, then each deck at its depth in the tree. `hasToggles` says the list
- * has a toggle column, so a deck without subdecks keeps its place in it.
- */
+/** A row of the overview: the all-decks row first, then each deck at its depth in the tree. */
 export type LessonTreeRow = LessonTableRow & {
   depth: number;
   hasChildren: boolean;
   isCollapsed: boolean;
-  hasToggles: boolean;
 };
 
 /**
@@ -29,21 +25,14 @@ export function toLessonTreeRows(
   { total, decks }: LessonsResult,
   collapsedIds: ReadonlySet<string> | null,
 ): LessonTreeRow[] {
-  const flat = { depth: 0, hasChildren: false, isCollapsed: false, hasToggles: false };
+  const flat = { depth: 0, hasChildren: false, isCollapsed: false };
   // WHY: LessonsTable pins row "0"; the all-decks row must stay first.
   const all = { id: null, title: null, ...total, ...flat };
   if (!collapsedIds) return [all, ...decks.map((deck) => ({ ...deck, ...flat }))];
   const rows = deckTreeRows(buildDeckTree(decks), collapsedIds);
-  const hasToggles = rows.some((row) => row.hasChildren);
   return [
     all,
-    ...rows.map(({ deck, depth, hasChildren, isCollapsed }) => ({
-      ...deck,
-      depth,
-      hasChildren,
-      isCollapsed,
-      hasToggles,
-    })),
+    ...rows.map(({ deck, depth, hasChildren, isCollapsed }) => ({ ...deck, depth, hasChildren, isCollapsed })),
   ];
 }
 

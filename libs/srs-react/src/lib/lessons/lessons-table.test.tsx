@@ -51,7 +51,7 @@ describe("toLessonTreeRows", () => {
       [SPANISH, 1],
       [MUSIC, 0],
     ]);
-    expect(rows[1]).toMatchObject({ hasChildren: true, isCollapsed: false, hasToggles: true });
+    expect(rows[1]).toMatchObject({ hasChildren: true, isCollapsed: false });
   });
 
   it("leaves out the subdecks of a collapsed deck", () => {
@@ -78,7 +78,9 @@ describe("LessonsTable", () => {
     const store = renderTable();
     expect(screen.getByText("Spanish")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: `deck-tree.collapse Languages` }));
+    const languages = screen.getByRole("button", { name: "Languages" });
+    expect(languages.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(languages);
 
     expect(screen.queryByText("Spanish")).toBeNull();
     expect(store.get(collapsedDecksAtom)).toEqual([LANGUAGES]);
@@ -90,8 +92,6 @@ describe("LessonsTable", () => {
     renderTable(store);
 
     expect(screen.queryByText("Spanish")).toBeNull();
-    expect(screen.getByRole("button", { name: `deck-tree.expand Languages` }).getAttribute("aria-expanded")).toBe(
-      "false",
-    );
+    expect(screen.getByRole("button", { name: "Languages" }).getAttribute("aria-expanded")).toBe("false");
   });
 });

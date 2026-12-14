@@ -3,54 +3,40 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { tv } from "tailwind-variants";
 
-// WHY: `Button` replaces its recipe with a `className` prop, so the margin goes in through `variants.class`.
-// `end` insets the icon by 1rem, the same as a sidebar link's padding. It is positioned so it paints over the link
-// before it, which is too, and its focus ring is not hidden under the open deck's link background.
-const toggleButton = {
-  start: { style: "ghost", size: "smallIcon", class: "ms-1" },
-  end: { style: "ghost", size: "miniIcon", class: "relative shrink-0 me-3" },
-} as const;
-
 const toggleIcon = tv({
-  base: "motion:transition-transform",
-  variants: {
-    isExpanded: { true: "rotate-90" },
-    placement: { start: "", end: "size-4" },
-  },
-  defaultVariants: { placement: "start" },
+  base: "size-4 motion:transition-transform",
+  variants: { isExpanded: { true: "rotate-90" } },
 });
-
-// WHY: the smaller `end` icon thins its stroke with it, so it takes a heavier one to read at the same weight.
-const toggleIconStroke = { start: 1.5, end: 2 } as const;
 
 type DeckTreeToggleProps = {
   title: string;
   isCollapsed: boolean;
   onToggle: () => void;
-  /** `start` sits before the title; `end` is the smaller toggle after it, at the end of a deck list row. */
-  placement?: "start" | "end";
+  /** Classes that place the toggle in its row, such as a margin. */
+  className?: string;
 };
 
-/** Collapses or expands the subdecks under a deck row. */
-export function DeckTreeToggle({ title, isCollapsed, onToggle, placement = "start" }: DeckTreeToggleProps) {
+/** Collapses or expands the subdecks under a deck row; it sits after the deck's title. */
+export function DeckTreeToggle({ title, isCollapsed, onToggle, className }: DeckTreeToggleProps) {
   const { _ } = useLingui();
 
+  // WHY: `Button` replaces its recipe with a `className` prop, so classes go in through `variants.class`. It is
+  // positioned so it paints over a positioned title before it, and its focus ring is not hidden under that title's
+  // background.
   return (
     <Button
-      variants={toggleButton[placement]}
+      variants={{ style: "ghost", size: "miniIcon", class: ["relative shrink-0", className] }}
       aria-expanded={!isCollapsed}
       aria-label={isCollapsed ? _(msg`deck-tree.expand ${title}`) : _(msg`deck-tree.collapse ${title}`)}
       onPress={onToggle}
     >
-      <ChevronRightIcon
-        className={toggleIcon({ isExpanded: !isCollapsed, placement })}
-        strokeWidth={toggleIconStroke[placement]}
-      />
+      <DeckTreeChevron isExpanded={!isCollapsed} />
     </Button>
   );
 }
 
-/** Holds the toggle column's place on a row without subdecks, so titles line up. */
-export function DeckTreeToggleSpacer() {
-  return <div className="ms-1 w-8 shrink-0" />;
+/** The toggle's chevron, pointing down while the subdecks show; for a control that is wider than the toggle. */
+export function DeckTreeChevron({ isExpanded }: { isExpanded: boolean }) {
+  // WHY: at 16px, the icons' usual 1.5 stroke reads too thin.
+  return <ChevronRightIcon aria-hidden="true" className={toggleIcon({ isExpanded })} strokeWidth={2} />;
 }

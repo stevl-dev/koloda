@@ -10,6 +10,7 @@ import { atomWithStorage } from "jotai/utils";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { tv } from "tailwind-variants";
+import { DeckDepthDots } from "./deck-depth-dots";
 import { DeckTreeToggle } from "./deck-tree-toggle";
 
 // WHY: which decks are collapsed is per device (docs/decisions/STORAGE-BUCKETS.md), so it lives in `localStorage`,
@@ -42,9 +43,6 @@ const DRAG_PLUGINS = [AutoScroller, Cursor, Feedback, PreventSelection];
 
 // WHY: rem per level; depth is unbounded, so it cannot be a recipe variant.
 export const DECK_INDENT_REM = 1;
-
-// WHY: half the usual step; the dots show the depth, so the list spends less of its width on indent.
-const DECK_LIST_INDENT_REM = 0.5;
 
 type DeckTreeListProps = {
   decks: Deck[];
@@ -132,38 +130,19 @@ function DeckTreeItem({ row, decks, isDraggable, onToggle, renderLink }: DeckTre
         }}
         className={deckRow({ isDragging, isDropTarget })}
       >
-        {depth > 0 && <DeckDepthDots depth={depth} />}
+        <DeckDepthDots depth={depth} variants={{ titleInset: "link" }} />
         <div className="relative flex flex-col flex-1 min-w-0">{renderLink(deck)}</div>
         {hasChildren && (
+          // WHY: `me-3` insets the icon by 1rem, the same as the link's padding.
           <DeckTreeToggle
             title={deck.title}
             isCollapsed={isCollapsed}
-            placement="end"
+            className="me-3"
             onToggle={() => onToggle(deck.id)}
           />
         )}
       </div>
     </Layout.SidebarItem>
-  );
-}
-
-// WHY: the dots fill the indent where it shows, between the link's 1rem padding and the title, so the strip starts
-// a quarter rem short of that padding; each dot then lines up with an ancestor's title, and the last one is a step
-// before the title. `z-1` keeps them over the current link's background.
-const depthDots = "absolute inset-y-0 start-3 z-1 flex flex-row w-full pointer-events-none";
-
-/** A subdeck's indent, with one dot per level below the top in front of the title. */
-function DeckDepthDots({ depth }: { depth: number }) {
-  return (
-    <div aria-hidden="true" className="relative shrink-0" style={{ width: `${depth * DECK_LIST_INDENT_REM}rem` }}>
-      <div className={depthDots}>
-        {Array.from({ length: depth }, (_, level) => (
-          <div key={level} className="flex flex-row flex-1 items-center justify-center">
-            <div className="size-1 rounded-full bg-fg-level-4" />
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }
 
