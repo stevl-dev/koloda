@@ -1,6 +1,7 @@
 import { buildDeckTree, deckDropParent, deckTreeRows } from "@koloda/srs";
 import type { Deck, DeckTreeRow } from "@koloda/srs";
 import { Layout } from "@koloda/ui";
+import { AutoScroller, Cursor, Feedback, PreventSelection } from "@dnd-kit/dom";
 import { DragDropProvider, PointerSensor, useDraggable, useDragOperation, useDroppable } from "@dnd-kit/react";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -9,7 +10,7 @@ import { atomWithStorage } from "jotai/utils";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { tv } from "tailwind-variants";
-import { DeckTreeToggle, DeckTreeToggleSpacer } from "./deck-tree-toggle";
+import { DeckTreeToggle } from "./deck-tree-toggle";
 
 // WHY: which decks are collapsed is per device (docs/decisions/STORAGE-BUCKETS.md), so it lives in `localStorage`,
 // not in a synced setting.
@@ -18,8 +19,10 @@ export const collapsedDecksAtom = atomWithStorage<string[]>("decks-collapsed", [
 // WHY: a droppable id of its own; deck ids are UUIDs, so it cannot name a deck.
 export const TOP_LEVEL_DROP = "top-level";
 
+// WHY: no gap; the link's own padding spaces the title from the indent and the toggle. The open deck's link marks
+// itself `data-current`, and its row takes the same background, so the indent and the toggle are part of it.
 const deckRow = tv({
-  base: "flex flex-row items-center gap-1 animate-colors",
+  base: "flex flex-row items-center has-data-current:bg-main-sidebar-link-active animate-colors",
   variants: {
     isDragging: { true: "opacity-50" },
     isDropTarget: { true: "bg-button-hover" },
@@ -31,8 +34,17 @@ const topLevelDrop = tv({
   variants: { isDropTarget: { true: "bg-button-hover fg-level-1" } },
 });
 
+// WHY: dragging is pointer only, so the defaults minus Accessibility, which would make each row a tab stop and tell
+// screen readers it picks up with Space or Enter. Module constants, since the provider reapplies a changed array
+// and would drop the scroll plugins the manager adds at creation.
+const DRAG_SENSORS = [PointerSensor];
+const DRAG_PLUGINS = [AutoScroller, Cursor, Feedback, PreventSelection];
+
 // WHY: rem per level; depth is unbounded, so it cannot be a recipe variant.
 export const DECK_INDENT_REM = 1;
+
+// WHY: half the usual step; the dots show the depth, so the list spends less of its width on indent.
+const DECK_LIST_INDENT_REM = 0.5;
 
 type DeckTreeListProps = {
   decks: Deck[];
@@ -49,8 +61,6 @@ type DeckTreeListProps = {
 export function DeckTreeList({ decks, renderLink, onMove }: DeckTreeListProps) {
   const [collapsedIds, setCollapsedIds] = useAtom(collapsedDecksAtom);
   const rows = useMemo(() => deckTreeRows(buildDeckTree(decks), new Set(collapsedIds)), [decks, collapsedIds]);
-  // WHY: a flat library keeps its rows flush; the toggle column appears with the first subdeck.
-  const hasToggles = rows.some((row) => row.hasChildren);
 
   const toggle = (id: Deck["id"]) =>
     setCollapsedIds((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
@@ -58,7 +68,8 @@ export function DeckTreeList({ decks, renderLink, onMove }: DeckTreeListProps) {
   // WHY: the provider wraps the list even without `onMove`, since every row's drag hooks need its manager.
   return (
     <DragDropProvider
-      sensors={[PointerSensor]}
+      sensors={DRAG_SENSORS}
+      plugins={DRAG_PLUGINS}
       onDragEnd={({ operation, canceled }) => {
         if (!onMove || canceled || !operation.source || !operation.target) return;
         const move = dropMove(decks, operation.source.id, operation.target.id);
@@ -73,7 +84,6 @@ export function DeckTreeList({ decks, renderLink, onMove }: DeckTreeListProps) {
             row={row}
             decks={decks}
             isDraggable={!!onMove}
-            hasToggles={hasToggles}
             onToggle={toggle}
             renderLink={renderLink}
           />
@@ -102,12 +112,11 @@ type DeckTreeItemProps = {
   row: DeckTreeRow<Deck>;
   decks: Deck[];
   isDraggable: boolean;
-  hasToggles: boolean;
   onToggle: (id: Deck["id"]) => void;
   renderLink: (deck: Deck) => ReactNode;
 };
 
-function DeckTreeItem({ row, decks, isDraggable, hasToggles, onToggle, renderLink }: DeckTreeItemProps) {
+function DeckTreeItem({ row, decks, isDraggable, onToggle, renderLink }: DeckTreeItemProps) {
   const { deck, depth, hasChildren, isCollapsed } = row;
   const { ref: dragRef, isDragging } = useDraggable({ id: deck.id, disabled: !isDraggable });
   // WHY: a refused target takes no drop, so it never lights up and its drop ends with no target.
@@ -122,15 +131,39 @@ function DeckTreeItem({ row, decks, isDraggable, hasToggles, onToggle, renderLin
           dropRef(element);
         }}
         className={deckRow({ isDragging, isDropTarget })}
-        style={{ paddingInlineStart: `${depth * DECK_INDENT_REM}rem` }}
       >
-        {hasChildren && (
-          <DeckTreeToggle title={deck.title} isCollapsed={isCollapsed} onToggle={() => onToggle(deck.id)} />
-        )}
-        {hasToggles && !hasChildren && <DeckTreeToggleSpacer />}
+        {depth > 0 && <DeckDepthDots depth={depth} />}
         <div className="relative flex flex-col flex-1 min-w-0">{renderLink(deck)}</div>
+        {hasChildren && (
+          <DeckTreeToggle
+            title={deck.title}
+            isCollapsed={isCollapsed}
+            placement="end"
+            onToggle={() => onToggle(deck.id)}
+          />
+        )}
       </div>
     </Layout.SidebarItem>
+  );
+}
+
+// WHY: the dots fill the indent where it shows, between the link's 1rem padding and the title, so the strip starts
+// a quarter rem short of that padding; each dot then lines up with an ancestor's title, and the last one is a step
+// before the title. `z-1` keeps them over the current link's background.
+const depthDots = "absolute inset-y-0 start-3 z-1 flex flex-row w-full pointer-events-none";
+
+/** A subdeck's indent, with one dot per level below the top in front of the title. */
+function DeckDepthDots({ depth }: { depth: number }) {
+  return (
+    <div aria-hidden="true" className="relative shrink-0" style={{ width: `${depth * DECK_LIST_INDENT_REM}rem` }}>
+      <div className={depthDots}>
+        {Array.from({ length: depth }, (_, level) => (
+          <div key={level} className="flex flex-row flex-1 items-center justify-center">
+            <div className="size-1 rounded-full bg-fg-level-4" />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
