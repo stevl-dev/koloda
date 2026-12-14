@@ -1,5 +1,5 @@
 import { queriesAtom } from "@koloda/core-react";
-import { AddDeck } from "@koloda/srs-react";
+import { AddDeck, DeckTreeList } from "@koloda/srs-react";
 import { QueryState } from "@koloda/ui";
 import { Layout, layoutSidebarItemLink, Link, useMotionSetting, useRouteFocus } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
@@ -34,20 +34,19 @@ function DecksRoute() {
         <Layout.Container ref={ref} tabIndex={-1}>
           <QueryState query={query}>
             {(data) => (
-              <div className="flex flex-col">
-                {data.map(({ id, title }) => (
-                  <Layout.SidebarItem key={id}>
-                    <Link
-                      className={layoutSidebarItemLink}
-                      to="/decks/$deckId"
-                      params={{ deckId: id }}
-                      viewTransition={isMotionOn}
-                    >
-                      <Layout.SidebarItemLinkContent>{title}</Layout.SidebarItemLinkContent>
-                    </Link>
-                  </Layout.SidebarItem>
-                ))}
-              </div>
+              <DeckTreeList
+                decks={data}
+                renderLink={({ id, title }) => (
+                  <Link
+                    className={layoutSidebarItemLink}
+                    to="/decks/$deckId"
+                    params={{ deckId: id }}
+                    viewTransition={isMotionOn}
+                  >
+                    <Layout.SidebarItemLinkContent>{title}</Layout.SidebarItemLinkContent>
+                  </Link>
+                )}
+              />
             )}
           </QueryState>
         </Layout.Container>

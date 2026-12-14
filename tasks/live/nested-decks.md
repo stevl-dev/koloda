@@ -221,7 +221,7 @@ Decided in the brief, restated here so later sessions need not open it:
   Commit: Delete a deck with its subtree
   Depends on: 3
 
-- [ ] 5. Show decks as a collapsible tree in the deck list
+- [x] 5. Show decks as a collapsible tree in the deck list
   Goal: The deck list (`libs/app-react/src/lib/routes/_.decks.tsx`) shows the resolved tree, siblings by title,
   and each parent collapses.
   A pure function in `libs/srs` builds the tree from the resolved parents.

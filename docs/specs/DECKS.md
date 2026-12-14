@@ -2,7 +2,8 @@
 
 ## Scope
 
-Covers decks: creating with defaults, editing title, notes, algorithm, and template, and cascade delete.
+Covers decks: creating with defaults, editing title, notes, algorithm, and template, nesting decks under other
+decks, and cascade delete.
 It also covers how decks relate to cards, lessons, and the assistant, and the mobile app's decks.
 Does not cover card browsing, reset progress, preview, lesson session flow, algorithm or template editing, or how
 the assistant reads and creates decks.
@@ -18,6 +19,11 @@ It can also carry optional notes.
 - **Deck** — a titled collection with an algorithm and a current template
 - **Notes** — optional text the user writes about the deck
 - **Current template** — the deck's template for new cards (§Relationships)
+- **Parent** — the deck a deck sits under, if any; a deck under another is its **subdeck**
+- **Top-level deck** — a deck with no parent
+
+Subdecks nest to any depth.
+Each subdeck keeps its own algorithm and template; it does not take its parent's.
 
 ### Relationships
 
@@ -109,9 +115,18 @@ A template or algorithm that was only referenced as this deck's current choice b
 
 ## Listing and Navigation
 
-Decks appear in a sidebar list ordered by title, ignoring case.
+Decks appear in a sidebar list as a tree: each subdeck sits indented under its parent.
+Top-level decks, and the subdecks of one parent, are ordered by title, ignoring case.
 Decks with the same title keep a fixed order among themselves.
 Each entry opens that deck.
+
+A deck with subdecks has a toggle that collapses them, and every deck below them, out of the list.
+The toggle is reachable from the keyboard and says whether the deck is expanded.
+Which decks are collapsed is kept on each device and does not sync.
+
+A parent that no longer exists, for example one deleted on another device, leaves its subdecks at the top level.
+If decks synced from two devices each end up under the other, the one created first in the cycle's order shows at
+the top level, so every device shows the same tree.
 An empty library with no decks is allowed.
 
 ## Mobile App

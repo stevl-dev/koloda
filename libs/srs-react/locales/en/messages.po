@@ -446,6 +446,14 @@ msgstr "Done"
 msgid "clone-template.trigger"
 msgstr "Clone template"
 
+#: ../../libs/srs-react/src/lib/decks/deck-tree-list.tsx
+msgid "deck-tree.collapse {title}"
+msgstr "Collapse {title}"
+
+#: ../../libs/srs-react/src/lib/decks/deck-tree-list.tsx
+msgid "deck-tree.expand {title}"
+msgstr "Expand {title}"
+
 #: ../../libs/srs-react/src/lib/decks/deck-details.tsx
 msgid "deck.actions.label"
 msgstr "Actions"

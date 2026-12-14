@@ -1117,13 +1117,13 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
   {
     "id": "decks",
     "title": "Decks",
-    "summary": "Covers decks: creating with defaults, editing title, notes, algorithm, and template, and cascade delete.",
+    "summary": "Covers decks: creating with defaults, editing title, notes, algorithm, and template, nesting decks under other decks, and cascade delete.",
     "intro": "# Decks\n\n",
     "sections": [
       {
         "heading": "Scope",
         "depth": 2,
-        "markdown": "## Scope\n\nCovers decks: creating with defaults, editing title, notes, algorithm, and template, and cascade delete.\nIt also covers how decks relate to cards, lessons, and the assistant, and the mobile app's decks.\nDoes not cover card browsing, reset progress, preview, lesson session flow, algorithm or template editing, or how\nthe assistant reads and creates decks.\nThose are covered by CARDS.md, LESSONS.md, ALGORITHMS.md, TEMPLATES.md, and ASSISTANT-DATA-ACCESS.md.\n\n"
+        "markdown": "## Scope\n\nCovers decks: creating with defaults, editing title, notes, algorithm, and template, nesting decks under other\ndecks, and cascade delete.\nIt also covers how decks relate to cards, lessons, and the assistant, and the mobile app's decks.\nDoes not cover card browsing, reset progress, preview, lesson session flow, algorithm or template editing, or how\nthe assistant reads and creates decks.\nThose are covered by CARDS.md, LESSONS.md, ALGORITHMS.md, TEMPLATES.md, and ASSISTANT-DATA-ACCESS.md.\n\n"
       },
       {
         "heading": "What it is",
@@ -1133,7 +1133,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Core model",
         "depth": 2,
-        "markdown": "## Core model\n\n- **Deck** — a titled collection with an algorithm and a current template\n- **Notes** — optional text the user writes about the deck\n- **Current template** — the deck's template for new cards (§Relationships)\n\n"
+        "markdown": "## Core model\n\n- **Deck** — a titled collection with an algorithm and a current template\n- **Notes** — optional text the user writes about the deck\n- **Current template** — the deck's template for new cards (§Relationships)\n- **Parent** — the deck a deck sits under, if any; a deck under another is its **subdeck**\n- **Top-level deck** — a deck with no parent\n\nSubdecks nest to any depth.\nEach subdeck keeps its own algorithm and template; it does not take its parent's.\n\n"
       },
       {
         "heading": "Relationships",
@@ -1158,7 +1158,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Listing and Navigation",
         "depth": 2,
-        "markdown": "## Listing and Navigation\n\nDecks appear in a sidebar list ordered by title, ignoring case.\nDecks with the same title keep a fixed order among themselves.\nEach entry opens that deck.\nAn empty library with no decks is allowed.\n\n"
+        "markdown": "## Listing and Navigation\n\nDecks appear in a sidebar list as a tree: each subdeck sits indented under its parent.\nTop-level decks, and the subdecks of one parent, are ordered by title, ignoring case.\nDecks with the same title keep a fixed order among themselves.\nEach entry opens that deck.\n\nA deck with subdecks has a toggle that collapses them, and every deck below them, out of the list.\nThe toggle is reachable from the keyboard and says whether the deck is expanded.\nWhich decks are collapsed is kept on each device and does not sync.\n\nA parent that no longer exists, for example one deleted on another device, leaves its subdecks at the top level.\nIf decks synced from two devices each end up under the other, the one created first in the cycle's order shows at\nthe top level, so every device shows the same tree.\nAn empty library with no decks is allowed.\n\n"
       },
       {
         "heading": "Mobile App",

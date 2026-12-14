@@ -5,6 +5,7 @@ export { LearnedToday } from "./lib/components/learned-today";
 export { AddDeck } from "./lib/decks/add-deck";
 export { DeckCards } from "./lib/decks/deck-cards";
 export { DeckDetails } from "./lib/decks/deck-details";
+export { collapsedDecksAtom, DeckTreeList } from "./lib/decks/deck-tree-list";
 export { lessonAtom } from "./lib/lessons/lesson-actions";
 export { LessonHeaderLayout } from "./lib/lessons/lesson-header";
 export { LessonProgressAmountsView } from "./lib/lessons/lesson-progress-amounts";

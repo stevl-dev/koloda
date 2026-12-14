@@ -446,6 +446,14 @@ msgstr "Успешно"
 msgid "clone-template.trigger"
 msgstr "Создать копию"
 
+#: ../../libs/srs-react/src/lib/decks/deck-tree-list.tsx
+msgid "deck-tree.collapse {title}"
+msgstr "Свернуть «{title}»"
+
+#: ../../libs/srs-react/src/lib/decks/deck-tree-list.tsx
+msgid "deck-tree.expand {title}"
+msgstr "Развернуть «{title}»"
+
 #: ../../libs/srs-react/src/lib/decks/deck-details.tsx
 msgid "deck.actions.label"
 msgstr "Действия"
