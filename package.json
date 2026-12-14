@@ -101,7 +101,7 @@
     "@nx/react": "23.3.0",
     "@nx/vite": "23.3.0",
     "@nx/vitest": "23.3.0",
-    "@playwright/test": "^1.59.1",
+    "@playwright/test": "^1.66.0",
     "@swc-node/register": "1.12.1",
     "@swc/cli": "0.8.1",
     "@swc/core": "^1.15.46",
