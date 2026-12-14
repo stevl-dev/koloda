@@ -15,6 +15,41 @@ use crate::repo::algorithms::get_algorithm;
 use crate::repo::sync::capture::Capture;
 use crate::repo::templates::get_template;
 
+/// The `WITH RECURSIVE` tables that resolve the deck tree: `deck_tree(id, parent_id)` holds every deck with its
+/// resolved parent. A stored parent is dropped when it names no deck, and when the deck sits in a cycle and has the
+/// smallest id in it, so every device reads the same tree from the same rows. Mirrors `DECK_TREE_CTES` in
+/// `@koloda/db-sqlite` `lib/decks.ts`.
+// WHY: every ancestor of a deck in a cycle is in that cycle, because each deck has one parent; so the smallest
+// ancestor `deck_walk` reaches from a cycle member is the cycle's smallest id. `UNION` (not `UNION ALL`) ends the
+// walk around a cycle.
+pub(crate) const DECK_TREE_CTES: &str = r#"
+    deck_walk(id, ancestor) AS (
+        SELECT d.id, d.parent_id FROM decks d WHERE d.parent_id IN (SELECT id FROM decks)
+        UNION
+        SELECT w.id, p.parent_id
+        FROM deck_walk w
+        JOIN decks p ON p.id = w.ancestor
+        WHERE p.parent_id IN (SELECT id FROM decks)
+    ),
+    deck_cycle_root(id) AS (
+        SELECT w.id
+        FROM deck_walk w
+        WHERE w.ancestor = w.id
+          AND w.id = (SELECT MIN(a.ancestor) FROM deck_walk a WHERE a.id = w.id)
+    ),
+    deck_tree(id, parent_id) AS (
+        SELECT d.id,
+               CASE
+                   WHEN d.id IN (SELECT id FROM deck_cycle_root) THEN NULL
+                   WHEN d.parent_id IN (SELECT id FROM decks) THEN d.parent_id
+               END
+        FROM decks d
+    )
+"#;
+
+const DECK_COLUMNS: &str =
+    "d.id, d.title, d.algorithm_id, d.template_id, d.created_at, d.updated_at, d.notes, t.parent_id";
+
 fn get_deck_row(row: &rusqlite::Row<'_>) -> Result<Deck, rusqlite::Error> {
     Ok(Deck {
         id: row.get(0)?,
@@ -24,19 +59,20 @@ fn get_deck_row(row: &rusqlite::Row<'_>) -> Result<Deck, rusqlite::Error> {
         created_at: row.get(4)?,
         updated_at: row.get(5)?,
         notes: row.get(6)?,
+        parent_id: row.get(7)?,
     })
 }
 
 pub fn get_decks(db: &Database) -> Result<Vec<Deck>, AppError> {
     throw_known_error(error_codes::DB_GET, || {
         db.with_conn(|conn| {
-            let mut stmt = conn.prepare(
-                r#"
-                SELECT id, title, algorithm_id, template_id, created_at, updated_at, notes
-                FROM decks
-                ORDER BY created_at
-                "#,
-            )?;
+            let mut stmt = conn.prepare(&format!(
+                "WITH RECURSIVE {DECK_TREE_CTES}
+                SELECT {DECK_COLUMNS}
+                FROM decks d
+                JOIN deck_tree t ON t.id = d.id
+                ORDER BY d.title COLLATE NOCASE, d.id"
+            ))?;
 
             let decks = stmt.query_map([], get_deck_row)?.collect::<Result<Vec<_>, _>>()?;
 
@@ -53,12 +89,12 @@ pub fn get_decks_by_ids(db: &Database, ids: &[String]) -> Result<Vec<Deck>, AppE
 
         let placeholders: Vec<String> = ids.iter().enumerate().map(|(i, _)| format!("?{}", i + 1)).collect();
         let sql = format!(
-            r#"
-            SELECT id, title, algorithm_id, template_id, created_at, updated_at, notes
-            FROM decks
-            WHERE id IN ({})
-            ORDER BY created_at
-            "#,
+            "WITH RECURSIVE {DECK_TREE_CTES}
+            SELECT {DECK_COLUMNS}
+            FROM decks d
+            JOIN deck_tree t ON t.id = d.id
+            WHERE d.id IN ({})
+            ORDER BY d.title COLLATE NOCASE, d.id",
             placeholders.join(", ")
         );
 
@@ -80,12 +116,14 @@ pub fn get_deck(db: &Database, id: &str) -> Result<Option<Deck>, AppError> {
 
 fn select_deck(conn: &Connection, id: &str) -> Result<Option<Deck>, AppError> {
     conn.query_row(
-        r#"
-        SELECT id, title, algorithm_id, template_id, created_at, updated_at, notes
-        FROM decks
-        WHERE id = ?1
-        LIMIT 1
-        "#,
+        &format!(
+            "WITH RECURSIVE {DECK_TREE_CTES}
+            SELECT {DECK_COLUMNS}
+            FROM decks d
+            JOIN deck_tree t ON t.id = d.id
+            WHERE d.id = ?1
+            LIMIT 1"
+        ),
         params![id],
         get_deck_row,
     )

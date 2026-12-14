@@ -11,7 +11,11 @@ export const deckValidation = z.object({
   templateId: z.uuid({ message: "validation.decks.template" }),
 });
 
-export const deckRowSchema = deckValidation.extend(timestampsValidation.shape);
+// INVARIANT: `parentId` is the resolved parent the repos read, never the stored one: null for a root, an orphan,
+// or the deck that breaks a cycle (`DECK_TREE_CTES` in `@koloda/db-sqlite` `lib/decks.ts`).
+export const deckRowSchema = deckValidation
+  .extend({ parentId: z.uuid().nullable() })
+  .extend(timestampsValidation.shape);
 
 export type Deck = z.infer<typeof deckRowSchema>;
 

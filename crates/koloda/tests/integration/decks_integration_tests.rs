@@ -49,6 +49,7 @@ fn update_deck_round_trips_every_field() {
             algorithm_id: other_algorithm_id,
             template_id: other_template_id,
             notes: Some("Deck notes".to_string()),
+            parent_id: None,
             created_at: deck.created_at,
             updated_at: stored.updated_at,
         }

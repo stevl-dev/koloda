@@ -3,8 +3,8 @@ export const ALGORITHM_SELECT = "id, title, content, notes, created_at AS create
 export const TEMPLATE_SELECT =
   "t.id, t.title, t.content, t.notes, t.created_at AS createdAt, t.updated_at AS updatedAt";
 
-export const DECK_SELECT =
-  "id, title, algorithm_id AS algorithmId, template_id AS templateId, notes, created_at AS createdAt, updated_at AS updatedAt";
+export const DECK_SELECT = `d.id, d.title, d.algorithm_id AS algorithmId, d.template_id AS templateId, d.notes,
+  t.parent_id AS parentId, d.created_at AS createdAt, d.updated_at AS updatedAt`;
 
 export const CARD_SELECT = `id, deck_id AS deckId, template_id AS templateId, content, state, due_at AS dueAt,
   stability, stability_fast AS stabilityFast, difficulty, scheduled_days AS scheduledDays,

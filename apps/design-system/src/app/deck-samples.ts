@@ -12,6 +12,7 @@ export const SAMPLE_DECK: Deck = {
   notes: "Preterite forms; each prompt names the verb and the person.",
   algorithmId: SAMPLE_ALGORITHM.id,
   templateId: SAMPLE_TEMPLATE.id,
+  parentId: null,
   createdAt: new Date("2026-09-20T18:00:00.000Z"),
   updatedAt: new Date("2026-10-05T19:30:00.000Z"),
 };
@@ -23,6 +24,7 @@ export const SAMPLE_NEW_DECK: Deck = {
   notes: "Preterite forms of irregular verbs, one per card.",
   algorithmId: SAMPLE_ALGORITHM.id,
   templateId: SAMPLE_TEMPLATE.id,
+  parentId: null,
   createdAt: new Date("2026-10-28T09:10:08.000Z"),
   updatedAt: new Date("2026-10-28T09:10:08.000Z"),
 };

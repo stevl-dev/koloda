@@ -131,7 +131,7 @@ Decided in the brief, restated here so later sessions need not open it:
 
 ## Plan
 
-- [ ] 1. Store a parent on decks and read the resolved tree on both hosts
+- [x] 1. Store a parent on decks and read the resolved tree on both hosts
   Goal: Add a nullable deck parent and read every deck with its resolved parent, the same way on desktop and web.
   Add `crates/koloda/src/migrations/V23__deck_parent.sql`: `ALTER TABLE decks ADD COLUMN parent_id text` with no
   foreign key, and an index `decks_parent_id_idx`.

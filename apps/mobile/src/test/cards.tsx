@@ -25,6 +25,7 @@ export const DECK: Deck = {
   notes: undefined,
   algorithmId: "01900000-0000-7000-8000-000000000301",
   templateId: TEMPLATE_ID,
+  parentId: null,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
   updatedAt: null,
 };

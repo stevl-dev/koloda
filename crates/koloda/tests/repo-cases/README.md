@@ -41,6 +41,7 @@ A step is `{ "add": "<kind>", "as": "<name>", ... }`.
 - `stored` maps column names to values written over the added row with plain SQL, past the repos.
   An object or array value is written as JSON text.
   It is only for cases about reading a stored row the repos refuse to write, such as one outside today's rules.
+  It is written after every step has run, so its `"@<name>"` may name a row a later step adds.
 
 ### Names, timestamps, and matching
 

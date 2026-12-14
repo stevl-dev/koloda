@@ -8,19 +8,55 @@ import { parseRowOrNull, parseRows } from "./parse-rows";
 import { nowMs, placeholders } from "./sql";
 import { getTemplate } from "./templates";
 
+/**
+ * The `WITH RECURSIVE` tables that resolve the deck tree: `deck_tree(id, parent_id)` holds every deck with its
+ * resolved parent. A stored parent is dropped when it names no deck, and when the deck sits in a cycle and has the
+ * smallest id in it, so every device reads the same tree from the same rows. Mirrors `DECK_TREE_CTES` in `koloda`
+ * `repo/decks.rs`.
+ */
+// WHY: every ancestor of a deck in a cycle is in that cycle, because each deck has one parent; so the smallest
+// ancestor `deck_walk` reaches from a cycle member is the cycle's smallest id. `UNION` (not `UNION ALL`) ends the
+// walk around a cycle.
+export const DECK_TREE_CTES = `
+  deck_walk(id, ancestor) AS (
+    SELECT d.id, d.parent_id FROM decks d WHERE d.parent_id IN (SELECT id FROM decks)
+    UNION
+    SELECT w.id, p.parent_id
+    FROM deck_walk w
+    JOIN decks p ON p.id = w.ancestor
+    WHERE p.parent_id IN (SELECT id FROM decks)
+  ),
+  deck_cycle_root(id) AS (
+    SELECT w.id
+    FROM deck_walk w
+    WHERE w.ancestor = w.id
+      AND w.id = (SELECT MIN(a.ancestor) FROM deck_walk a WHERE a.id = w.id)
+  ),
+  deck_tree(id, parent_id) AS (
+    SELECT d.id,
+           CASE
+             WHEN d.id IN (SELECT id FROM deck_cycle_root) THEN NULL
+             WHEN d.parent_id IN (SELECT id FROM decks) THEN d.parent_id
+           END
+    FROM decks d
+  )
+`;
+
+const DECKS_FROM = `WITH RECURSIVE ${DECK_TREE_CTES} SELECT ${DECK_SELECT} FROM decks d JOIN deck_tree t ON t.id = d.id`;
+
 export async function getDecks(db: DB, ids?: Deck["id"][]) {
   return throwKnownError("db.get", async () => {
     if (ids && ids.length === 0) return [];
 
-    const filter = ids?.length ? `WHERE id IN (${placeholders(ids.length)})` : "";
-    const result = await db.all(`SELECT ${DECK_SELECT} FROM decks ${filter} ORDER BY created_at`, ids);
+    const filter = ids?.length ? `WHERE d.id IN (${placeholders(ids.length)})` : "";
+    const result = await db.all(`${DECKS_FROM} ${filter} ORDER BY d.title COLLATE NOCASE, d.id`, ids);
     return parseRows(deckRowSchema, result);
   });
 }
 
 export async function getDeck(db: DB, id: Deck["id"]) {
   return throwKnownError("db.get", async () => {
-    const result = await db.get(`SELECT ${DECK_SELECT} FROM decks WHERE id = ? LIMIT 1`, [id]);
+    const result = await db.get(`${DECKS_FROM} WHERE d.id = ? LIMIT 1`, [id]);
     return parseRowOrNull(deckRowSchema, result);
   });
 }

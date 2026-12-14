@@ -581,6 +581,13 @@
           "dflt_value": null
         },
         {
+          "name": "parent_id",
+          "type": "TEXT",
+          "notnull": 0,
+          "pk": 0,
+          "dflt_value": null
+        },
+        {
           "name": "template_id",
           "type": "TEXT",
           "notnull": 1,
@@ -608,6 +615,13 @@
           "unique": 0,
           "columns": [
             "algorithm_id"
+          ]
+        },
+        {
+          "name": "decks_parent_id_idx",
+          "unique": 0,
+          "columns": [
+            "parent_id"
           ]
         },
         {

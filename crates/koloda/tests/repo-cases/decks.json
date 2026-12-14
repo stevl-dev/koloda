@@ -4,51 +4,70 @@
     "cases": [
       { "name": "an empty database lists no decks", "expect": { "returns": [] } },
       {
-        "name": "lists decks oldest first, with their algorithm and template",
+        "name": "lists decks by title, ignoring case, with their algorithm, template, and no parent",
         "seed": [
           { "add": "algorithm", "as": "fsrs" },
           { "add": "algorithm", "as": "other" },
           { "add": "template", "as": "basic" },
           {
             "add": "deck",
-            "as": "newer",
-            "title": "Newer",
-            "algorithmId": "@other",
+            "as": "cherry",
+            "title": "cherry",
+            "algorithmId": "@fsrs",
             "templateId": "@basic",
-            "createdAt": 1700000009000
+            "createdAt": 1700000007000
           },
           {
             "add": "deck",
-            "as": "older",
-            "title": "Older",
-            "algorithmId": "@fsrs",
+            "as": "banana",
+            "title": "banana",
+            "algorithmId": "@other",
             "templateId": "@basic",
             "createdAt": 1700000008000
+          },
+          {
+            "add": "deck",
+            "as": "apple",
+            "title": "Apple",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "createdAt": 1700000009000
           }
         ],
         "expect": {
           "returns": [
             {
-              "id": "@older",
-              "title": "Older",
+              "id": "@apple",
+              "title": "Apple",
               "algorithmId": "@fsrs",
               "templateId": "@basic",
               "notes": null,
-              "createdAt": 1700000008000
+              "parentId": null,
+              "createdAt": 1700000009000
             },
             {
-              "id": "@newer",
-              "title": "Newer",
+              "id": "@banana",
+              "title": "banana",
               "algorithmId": "@other",
               "templateId": "@basic",
               "notes": null,
-              "createdAt": 1700000009000
+              "parentId": null,
+              "createdAt": 1700000008000
+            },
+            {
+              "id": "@cherry",
+              "title": "cherry",
+              "algorithmId": "@fsrs",
+              "templateId": "@basic",
+              "notes": null,
+              "parentId": null,
+              "createdAt": 1700000007000
             }
           ]
         }
       },
       {
-        "name": "lists only the requested ids, oldest first",
+        "name": "lists only the requested ids, by title and then by id",
         "seed": [
           { "add": "algorithm", "as": "fsrs" },
           { "add": "template", "as": "basic" },
@@ -58,6 +77,179 @@
         ],
         "input": { "ids": ["@third", "@first"] },
         "expect": { "returns": [{ "id": "@first" }, { "id": "@third" }] }
+      },
+      {
+        "name": "decks with the same title list in id order",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "first", "title": "Same", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "second", "title": "Same", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "expect": { "returns": [{ "id": "@first" }, { "id": "@second" }] }
+      },
+      {
+        "name": "a chain of decks reads each deck's parent",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "root", "title": "A", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "child",
+            "title": "B",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@root" }
+          },
+          {
+            "add": "deck",
+            "as": "grandchild",
+            "title": "C",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@child" }
+          }
+        ],
+        "expect": {
+          "returns": [
+            { "id": "@root", "parentId": null },
+            { "id": "@child", "parentId": "@root" },
+            { "id": "@grandchild", "parentId": "@child" }
+          ]
+        }
+      },
+      {
+        "name": "a deck whose parent is gone reads as a root",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          {
+            "add": "deck",
+            "as": "orphan",
+            "title": "A",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "01900000-0000-7000-8000-0000000000ff" }
+          }
+        ],
+        "expect": { "returns": [{ "id": "@orphan", "parentId": null }] }
+      },
+      {
+        "name": "a deck stored as its own parent reads as a root",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          {
+            "add": "deck",
+            "as": "self",
+            "title": "A",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@self" }
+          }
+        ],
+        "expect": { "returns": [{ "id": "@self", "parentId": null }] }
+      },
+      {
+        "name": "a two-deck cycle reads the deck with the smaller id as the root",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          {
+            "add": "deck",
+            "as": "smaller",
+            "title": "B",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@larger" }
+          },
+          {
+            "add": "deck",
+            "as": "larger",
+            "title": "A",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@smaller" }
+          }
+        ],
+        "expect": { "returns": [{ "id": "@larger", "parentId": "@smaller" }, { "id": "@smaller", "parentId": null }] }
+      },
+      {
+        "name": "a three-deck cycle reads only the deck with the smallest id as a root",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          {
+            "add": "deck",
+            "as": "first",
+            "title": "A",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@second" }
+          },
+          {
+            "add": "deck",
+            "as": "second",
+            "title": "B",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@third" }
+          },
+          {
+            "add": "deck",
+            "as": "third",
+            "title": "C",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@first" }
+          }
+        ],
+        "expect": {
+          "returns": [
+            { "id": "@first", "parentId": null },
+            { "id": "@second", "parentId": "@third" },
+            { "id": "@third", "parentId": "@first" }
+          ]
+        }
+      },
+      {
+        "name": "a deck hanging off a cycle keeps its parent",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          {
+            "add": "deck",
+            "as": "smaller",
+            "title": "A",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@larger" }
+          },
+          {
+            "add": "deck",
+            "as": "larger",
+            "title": "B",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@smaller" }
+          },
+          {
+            "add": "deck",
+            "as": "hanging",
+            "title": "C",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@larger" }
+          }
+        ],
+        "expect": {
+          "returns": [
+            { "id": "@smaller", "parentId": null },
+            { "id": "@larger", "parentId": "@smaller" },
+            { "id": "@hanging", "parentId": "@larger" }
+          ]
+        }
       },
       {
         "name": "an empty id list lists no decks",
@@ -79,7 +271,7 @@
         ],
         "expect": {
           "ts": { "code": "db.get" },
-          "rust": { "returns": [{ "id": "@valid" }, { "id": "@stored", "title": "" }] }
+          "rust": { "returns": [{ "id": "@stored", "title": "" }, { "id": "@valid" }] }
         },
         "divergence": "Web repos parse every stored entity row with the write-time Zod schema; desktop repos deserialize it without `validate()`"
       }
@@ -100,6 +292,31 @@
         "expect": {
           "returns": { "id": "@deck", "title": "Deck", "algorithmId": "@fsrs", "templateId": "@basic", "notes": null }
         }
+      },
+      {
+        "name": "reads a deck's resolved parent, not its stored one",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          {
+            "add": "deck",
+            "as": "smaller",
+            "title": "A",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@larger" }
+          },
+          {
+            "add": "deck",
+            "as": "larger",
+            "title": "B",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@smaller" }
+          }
+        ],
+        "input": { "id": "@smaller" },
+        "expect": { "returns": { "id": "@smaller", "parentId": null } }
       },
       {
         "name": "a missing id reads as null",

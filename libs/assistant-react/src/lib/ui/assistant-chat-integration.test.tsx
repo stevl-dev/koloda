@@ -131,6 +131,7 @@ function buildQueries(): Queries {
         title: "Test deck",
         algorithmId: "01900000-0000-7000-8000-000000000002",
         templateId: wire.template.id,
+        parentId: null,
         createdAt: new Date(1),
         updatedAt: null,
       }),

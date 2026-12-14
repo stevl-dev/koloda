@@ -1118,7 +1118,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Listing and Navigation",
         "depth": 2,
-        "markdown": "## Listing and Navigation\n\nDecks appear in a sidebar list ordered by creation time.\nEach entry opens that deck.\nAn empty library with no decks is allowed.\n\n"
+        "markdown": "## Listing and Navigation\n\nDecks appear in a sidebar list ordered by title, ignoring case.\nDecks with the same title keep a fixed order among themselves.\nEach entry opens that deck.\nAn empty library with no decks is allowed.\n\n"
       }
     ]
   },

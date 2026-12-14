@@ -20,6 +20,9 @@ pub struct Deck {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub notes: Option<String>,
+    // INVARIANT: the resolved parent, never the stored one: null for a root, an orphan, or the deck that breaks a
+    // cycle (`DECK_TREE_CTES` in `repo/decks.rs`).
+    pub parent_id: Option<String>,
     // WHY: accepts the RFC 3339 string `serialize_timestamp` emits, so the wire shape round-trips.
     #[serde(deserialize_with = "deserialize_timestamp", serialize_with = "serialize_timestamp")]
     #[cfg_attr(feature = "ts", ts(type = "Date"))]

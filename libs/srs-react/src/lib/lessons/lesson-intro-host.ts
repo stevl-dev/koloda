@@ -55,6 +55,7 @@ const INTRO_LESSON_DATA_BASE: Omit<LessonData, "cards"> = {
       title: "",
       algorithmId: INTRO_ALGORITHM_ID,
       templateId: INTRO_TEMPLATE_ID,
+      parentId: null,
       createdAt: new Date(0),
       updatedAt: null,
     },

@@ -61,6 +61,7 @@ export function createDeck(overrides: DeepPartial<Deck> = {}): Deck {
     title: "Default Deck",
     algorithmId: testId(1),
     templateId: testId(1),
+    parentId: null,
     createdAt: DEFAULT_DATE,
     updatedAt: null,
   };

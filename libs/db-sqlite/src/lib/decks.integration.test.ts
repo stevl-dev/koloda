@@ -30,6 +30,7 @@ describe("decks repository integration", () => {
       id: deck.id,
       ...values,
       notes: "Deck notes",
+      parentId: null,
       createdAt: deck.createdAt,
       updatedAt: stored?.updatedAt,
     });

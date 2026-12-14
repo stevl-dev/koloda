@@ -156,6 +156,7 @@ async function addReview(db: DB, { card, ...review }: InsertReviewData & { card:
 export async function seed(db: DB, repoCase: RepoCase): Promise<Names> {
   const defaults = readJson<Record<string, JsonObject>>(DEFAULTS_FILE);
   const names = new Names();
+  const storedRows: { table: string; id: string; stored: JsonObject }[] = [];
   for (const [index, step] of repoCase.seed.entries()) {
     const { add: kind, as: name, createdAt = SEED_TIME + 1000 * index, stored = {}, ...fields } = step;
     const seeder = typeof kind === "string" ? SEEDERS[kind] : undefined;
@@ -165,12 +166,16 @@ export async function seed(db: DB, repoCase: RepoCase): Promise<Names> {
     const data = timestampsAsDates({ ...structuredClone(base), ...(names.resolve(fields) as JsonObject) }) as never;
     const { id } = await seeder.add(db, data);
     // WHY: rows added in the same millisecond would tie on `created_at`, and lists order by it.
-    // `stored` holds what the repos refuse to write, for cases about reading such a row.
-    const columns = { created_at: createdAt, ...(names.resolve(stored) as JsonObject) };
-    for (const [column, value] of Object.entries(columns)) {
-      await db.run(`UPDATE ${seeder.table} SET ${column} = ? WHERE id = ?`, [sqlValue(value), id]);
-    }
+    await db.run(`UPDATE ${seeder.table} SET created_at = ? WHERE id = ?`, [createdAt, id]);
+    storedRows.push({ table: seeder.table, id, stored: stored as JsonObject });
     if (typeof name === "string") names.add(name, id);
+  }
+  // WHY: `stored` holds what the repos refuse to write, for cases about reading such a row.
+  // It is written once every step has run, so it can name a row a later step adds, as a deck cycle needs.
+  for (const { table, id, stored } of storedRows) {
+    for (const [column, value] of Object.entries(names.resolve(stored) as JsonObject)) {
+      await db.run(`UPDATE ${table} SET ${column} = ? WHERE id = ?`, [sqlValue(value), id]);
+    }
   }
   return names;
 }
