@@ -122,6 +122,19 @@ export async function addCard(page: Page, front: string, back: string) {
 
 type CreateDeckOptions = { presetTitle?: string; templateTitle?: string };
 
+/**
+ * Follow a create dialog's link to the new entity, and return once the dialog is gone.
+ */
+async function followNewEntityLink(dialog: Locator, name: string) {
+  const redirectLink = dialog.getByRole("link", { name, exact: true });
+  await expect(redirectLink).toBeVisible();
+  await redirectLink.click();
+  // WHY: the popover fades out even with motion off, and its form, emptied after the create, stays in the DOM
+  // until the fade ends. A production build can render the new page first, so a page-wide locator such as
+  // the "Title" field would match both inputs.
+  await expect(dialog).toBeHidden();
+}
+
 export async function createDeck(page: Page, title: string, { presetTitle, templateTitle }: CreateDeckOptions = {}) {
   const dialog = await openNewDeckDialog(page);
   await dialog.getByLabel("Title", { exact: true }).fill(title);
@@ -141,9 +154,7 @@ export async function createDeck(page: Page, title: string, { presetTitle, templ
   await expect(createButton).toBeEnabled();
   await createButton.click();
 
-  const redirectLink = dialog.getByRole("link", { name: "Go to the new deck", exact: true });
-  await expect(redirectLink).toBeVisible();
-  await redirectLink.click();
+  await followNewEntityLink(dialog, "Go to the new deck");
 
   await expect(page).toHaveURL(/\/decks\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/);
   await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
@@ -180,9 +191,7 @@ export async function createAlgorithm(page: Page, title: string) {
   await expect(createButton).toBeEnabled();
   await createButton.click();
 
-  const redirectLink = dialog.getByRole("link", { name: "Go to the new preset", exact: true });
-  await expect(redirectLink).toBeVisible();
-  await redirectLink.click();
+  await followNewEntityLink(dialog, "Go to the new preset");
 
   await expect(page).toHaveURL(
     /\/algorithms\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/,
@@ -232,9 +241,7 @@ export async function createTemplate(page: Page, title: string) {
   await expect(createButton).toBeEnabled();
   await createButton.click();
 
-  const redirectLink = dialog.getByRole("link", { name: "Go to the new template", exact: true });
-  await expect(redirectLink).toBeVisible();
-  await redirectLink.click();
+  await followNewEntityLink(dialog, "Go to the new template");
 
   await expect(page).toHaveURL(
     /\/templates\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/,
