@@ -139,7 +139,7 @@ Which decks are collapsed is kept on each device and does not sync.
 
 Dragging a deck onto another deck in the list moves it, with its subdecks, under that deck.
 While a deck drags, an area at the top of the list moves it to the top level when it is dropped there.
-A drop onto the deck itself or onto one of its subdecks is refused: that row does not highlight, and nothing changes.
+A drop onto the deck itself or onto one of its subdecks is refused, and nothing changes.
 A drop that leaves the deck where it is changes nothing.
 A move that fails shows its error above the list.
 Dragging needs a pointer; from the keyboard, a deck moves through its parent on Details (§Editing Decks).

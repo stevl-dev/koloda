@@ -8,6 +8,7 @@ import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
+import { DECK_INDENT_REM } from "./deck-tree-list";
 
 // WHY: a select key is a string, so the top level, which stores null, needs a key of its own.
 const TOP_LEVEL_KEY = "top-level";
@@ -52,13 +53,26 @@ export function DeckParentPicker({ value, onChange, deckId, ...props }: DeckPare
     >
       {({ id, title, depth }) => (
         <Select.ListBoxItem textValue={title} key={id}>
-          <span className="flex flex-row min-w-0">
-            {/* WHY: indents the list only; the chosen deck shows flush in the select's button. */}
-            <span aria-hidden="true" className="shrink-0 [button_&]:hidden" style={{ width: `${depth}rem` }} />
-            <span className="truncate">{title}</span>
-          </span>
+          <DeckOptionLabel title={title} depth={depth} />
         </Select.ListBoxItem>
       )}
     </Select>
+  );
+}
+
+type DeckOptionLabelProps = { title: string; depth: number };
+
+/** A deck in a select's list, indented to its depth in the tree. */
+export function DeckOptionLabel({ title, depth }: DeckOptionLabelProps) {
+  return (
+    <span className="flex flex-row min-w-0">
+      {/* WHY: indents the list only; the chosen deck shows flush in the select's button. */}
+      <span
+        aria-hidden="true"
+        className="shrink-0 [button_&]:hidden"
+        style={{ width: `${depth * DECK_INDENT_REM}rem` }}
+      />
+      <span className="truncate">{title}</span>
+    </span>
   );
 }

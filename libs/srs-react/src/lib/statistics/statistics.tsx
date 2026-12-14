@@ -7,6 +7,7 @@ import { useLingui } from "@lingui/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useMemo, useState } from "react";
+import { DeckOptionLabel } from "../decks/deck-parent-picker";
 import { StatisticsActivity } from "./statistics-activity";
 import { StatisticsAdded } from "./statistics-added";
 import { StatisticsCollection } from "./statistics-collection";
@@ -75,11 +76,7 @@ export function Statistics() {
             >
               {({ id, title, depth }) => (
                 <Select.ListBoxItem id={id} textValue={title} key={id}>
-                  <span className="flex flex-row min-w-0">
-                    {/* WHY: indents the list only; the chosen deck shows flush in the select's button. */}
-                    <span aria-hidden="true" className="shrink-0 [button_&]:hidden" style={{ width: `${depth}rem` }} />
-                    <span className="truncate">{title}</span>
-                  </span>
+                  <DeckOptionLabel title={title} depth={depth} />
                 </Select.ListBoxItem>
               )}
             </Select>
