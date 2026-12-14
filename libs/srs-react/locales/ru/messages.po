@@ -348,6 +348,18 @@ msgstr "Сбросить прогресс изученных карточек с
 msgid "cards-table.selection.reset.trigger"
 msgstr "Сбросить прогресс"
 
+#: ../../libs/srs-react/src/lib/decks/deck-cards.tsx
+msgid "cards.scope.deck"
+msgstr "Только эта колода"
+
+#: ../../libs/srs-react/src/lib/decks/deck-cards.tsx
+msgid "cards.scope.label"
+msgstr "Подколоды"
+
+#: ../../libs/srs-react/src/lib/decks/deck-cards.tsx
+msgid "cards.scope.subtree"
+msgstr "С подколодами"
+
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.average-time"
 msgstr "Среднее время"
@@ -355,6 +367,10 @@ msgstr "Среднее время"
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.created-at"
 msgstr "Создана"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.deck"
+msgstr "Колода"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.difficulty"

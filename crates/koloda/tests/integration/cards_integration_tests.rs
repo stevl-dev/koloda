@@ -153,7 +153,7 @@ fn add_cards_rejects_missing_deck_per_item() {
         Some(error_codes::NOT_FOUND_CARDS_ADD_DECK)
     );
 
-    let cards_after = cards::get_cards(&db, &deck_id).expect("cards query should succeed");
+    let cards_after = cards::get_cards(&db, &deck_id, false).expect("cards query should succeed");
     assert!(cards_after.is_empty(), "no card should be inserted for a missing deck");
 }
 
@@ -211,7 +211,7 @@ fn add_cards_keeps_previously_inserted_cards_on_failure() {
         "failure item must keep the structured error code"
     );
 
-    let cards_after = cards::get_cards(&db, &deck_id).expect("cards query should succeed");
+    let cards_after = cards::get_cards(&db, &deck_id, false).expect("cards query should succeed");
     assert_eq!(
         cards_after.len(),
         1,
@@ -276,8 +276,8 @@ fn add_cards_supports_mixed_templates_in_one_batch() {
     assert!(results[0].error.is_none(), "first card (template A) should succeed");
     assert!(results[1].error.is_none(), "second card (template B) should succeed");
 
-    let cards_a = cards::get_cards(&db, &deck_id_a).expect("cards query should succeed");
-    let cards_b = cards::get_cards(&db, &deck_id_b).expect("cards query should succeed");
+    let cards_a = cards::get_cards(&db, &deck_id_a, false).expect("cards query should succeed");
+    let cards_b = cards::get_cards(&db, &deck_id_b, false).expect("cards query should succeed");
     assert_eq!(cards_a.len(), 1);
     assert_eq!(cards_b.len(), 1);
     assert_eq!(cards_a[0].template_id, template_id_a);
@@ -517,7 +517,7 @@ fn delete_card_removes_card_and_cascades_reviews() {
     let deleted_card = cards::get_card(&db, &card_id).expect("card lookup should succeed");
     assert!(deleted_card.is_none(), "deleted card should no longer exist");
 
-    let remaining_cards = cards::get_cards(&db, &deck_id).expect("cards query should succeed");
+    let remaining_cards = cards::get_cards(&db, &deck_id, false).expect("cards query should succeed");
     assert!(
         remaining_cards.is_empty(),
         "deleted card should be removed from the deck"
@@ -571,7 +571,7 @@ fn delete_cards_removes_only_selected_cards() {
     assert_eq!(review_count(&third_card_id), 0);
     assert_eq!(review_count(&second_card_id), 1);
 
-    let remaining_cards = cards::get_cards(&db, &deck_id).expect("cards query should succeed");
+    let remaining_cards = cards::get_cards(&db, &deck_id, false).expect("cards query should succeed");
     assert_eq!(remaining_cards.len(), 1);
     assert_eq!(remaining_cards[0].id, second_card_id);
     assert_eq!(
@@ -780,7 +780,7 @@ fn card_writes_store_only_the_template_fields() {
 
         write(&db, &deck_id, &template_id, content);
 
-        let stored = cards::get_cards(&db, &deck_id).expect("cards query should succeed");
+        let stored = cards::get_cards(&db, &deck_id, false).expect("cards query should succeed");
         assert_eq!(stored[0].content, card_content("question", "answer"), "{name}");
     }
 }

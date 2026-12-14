@@ -136,7 +136,7 @@ host_commands! {
     // WHY: no sync notice: the database is blank, so it is in no space yet, and joining one backfills these rows.
     seed_db(SeedData) -> (), sync: false, Renderer, |db, data| init::seed_db(db, data);
 
-    get_cards(GetCardsParams) -> Vec<Card>, sync: false, Renderer, |db, p| repo::cards::get_cards(db, &p.deck_id);
+    get_cards(GetCardsParams) -> Vec<Card>, sync: false, Renderer, |db, p| repo::cards::get_cards(db, &p.deck_id, p.with_subdecks == Some(true));
     get_card_counts(()) -> Vec<CardCount>, sync: false, Renderer, |db, ()| repo::cards::get_card_counts(db);
     add_card(InsertCardData) -> Card, sync: true, Renderer, |db, data| repo::cards::add_card(db, data);
     add_cards(Vec<InsertCardData>) -> AddCardsResponse, sync: true, Renderer, |db, data| repo::cards::add_cards(db, data);
@@ -211,7 +211,7 @@ host_commands! {
         |db, data| repo::lessons::submit_lesson_result(db, data);
     get_reviews(GetReviewsData) -> Vec<Review>, sync: false, Renderer, |db, data| repo::reviews::get_reviews(db, data);
     get_card_review_totals(GetCardsParams) -> Vec<CardReviewTotals>, sync: false, Renderer,
-        |db, p| repo::reviews::get_card_review_totals(db, &p.deck_id);
+        |db, p| repo::reviews::get_card_review_totals(db, &p.deck_id, p.with_subdecks == Some(true));
     get_todays_review_totals(()) -> TodaysReviewTotals, sync: false, Renderer,
         |db, ()| repo::reviews::get_todays_review_totals(db);
     get_statistics(GetStatisticsData) -> Statistics, sync: false, Renderer,

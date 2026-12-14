@@ -196,6 +196,9 @@ The chosen view is remembered while the app stays open; it is not persisted acro
 
 On narrow screens the stack view is forced and the view toggle is hidden.
 
+A deck with subdecks offers its own cards (the default) or also those of every deck below it.
+With subdecks, the table adds a Deck column and the stack shows each card's deck title.
+
 ### Table View
 
 The table view shows every card in a paginated, sortable table.
@@ -258,7 +261,7 @@ There is no filtering, selection, or pagination in the stack view.
 
 The mobile app browses and changes the cards of the decks it already has.
 
-- A deck on the Decks tab opens that deck's cards, as DECKS.md (§Mobile App) says.
+- A deck on the Decks tab opens that deck's own cards, as DECKS.md (§Mobile App) says.
 - Each card in the list shows its first two fields on one line each, as §Table View shows a field.
   A card image shows as an image symbol.
 - Each card also shows its state, and its due time once it has been graded.

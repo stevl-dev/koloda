@@ -46,18 +46,21 @@ pub fn get_card_row(row: &rusqlite::Row<'_>) -> Result<Card, rusqlite::Error> {
     })
 }
 
-pub fn get_cards(db: &Database, deck_id: &str) -> Result<Vec<Card>, AppError> {
+/// The cards of deck `deck_id`, and with `with_subdecks` those of every deck below it, oldest first.
+pub fn get_cards(db: &Database, deck_id: &str, with_subdecks: bool) -> Result<Vec<Card>, AppError> {
     throw_known_error(error_codes::DB_GET, || {
         db.with_conn(|conn| {
-            let mut stmt = conn.prepare(
+            let (with, scope) = crate::repo::decks::deck_scope_sql("deck_id", with_subdecks);
+            let mut stmt = conn.prepare(&format!(
                 r#"
+                {with}
                 SELECT id, deck_id, template_id, content, state, due_at, stability, stability_fast, difficulty,
                        scheduled_days, learning_steps, reps, lapses, last_reviewed_at, created_at, updated_at
                 FROM cards
-                WHERE deck_id = ?1
+                WHERE {scope}
                 ORDER BY created_at
                 "#,
-            )?;
+            ))?;
 
             let cards = stmt
                 .query_map(params![deck_id], get_card_row)?

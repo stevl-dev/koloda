@@ -10,6 +10,7 @@ import {
 import type { GetCardsParams, GetReviewsData, GetReviewTotalsProps } from "@koloda/srs";
 import { REVIEW_SELECT } from "./columns";
 import type { DB } from "./db";
+import { deckScopeSql } from "./decks";
 import { parseRow, parseRows } from "./parse-rows";
 import { getSettings } from "./settings";
 import { FSRS_LEARNING, FSRS_NEW, FSRS_RELEARNING, FSRS_REVIEW, toUnixMs } from "./sql";
@@ -23,13 +24,16 @@ export async function getReviews(db: DB, { cardId }: GetReviewsData) {
   });
 }
 
-export async function getCardReviewTotals(db: DB, { deckId }: GetCardsParams) {
+/** Review totals of each card of deck `deckId`, and with `withSubdecks` of every deck below it. */
+export async function getCardReviewTotals(db: DB, { deckId, withSubdecks }: GetCardsParams) {
   return throwKnownError("db.get", async () => {
+    const sql = deckScopeSql("c.deck_id", withSubdecks);
     const result = await db.all(
-      `SELECT r.card_id AS cardId, COUNT(*) AS count, SUM(r.time) AS time
+      `${sql.with}
+       SELECT r.card_id AS cardId, COUNT(*) AS count, SUM(r.time) AS time
        FROM reviews r
        JOIN cards c ON c.id = r.card_id
-       WHERE c.deck_id = ?
+       WHERE ${sql.scope}
          AND r.is_ignored = 0
        GROUP BY r.card_id
        ORDER BY r.card_id`,

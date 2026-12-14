@@ -190,6 +190,18 @@ pub(crate) const DECK_CLOSURE_CTE: &str = r#"
     )
 "#;
 
+/// The `WITH` prefix and the `WHERE` condition that match `column` to deck `?1`, or also to every deck below it.
+pub(crate) fn deck_scope_sql(column: &str, with_subdecks: bool) -> (String, String) {
+    if with_subdecks {
+        (
+            format!("WITH RECURSIVE {DECK_TREE_CTES}, {DECK_SUBTREE_CTE}"),
+            format!("{column} IN (SELECT id FROM deck_subtree)"),
+        )
+    } else {
+        (String::new(), format!("{column} = ?1"))
+    }
+}
+
 /// Deck `id` and every deck below it, by id.
 pub(crate) fn subtree_ids(conn: &Connection, id: &str) -> Result<Vec<String>, AppError> {
     let ids = conn

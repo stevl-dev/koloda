@@ -257,7 +257,7 @@ fn delete_deck_removes_deck_and_cascades_cards_and_reviews() {
     let deleted_deck = decks::get_deck(&db, &deck_id).expect("deck lookup should succeed");
     assert!(deleted_deck.is_none(), "deleted deck should no longer exist");
 
-    let remaining_cards = cards::get_cards(&db, &deck_id).expect("cards query should succeed");
+    let remaining_cards = cards::get_cards(&db, &deck_id, false).expect("cards query should succeed");
     assert!(
         remaining_cards.is_empty(),
         "deleting a deck should cascade to its cards"
@@ -280,7 +280,7 @@ fn delete_deck_removes_deck_and_cascades_cards_and_reviews() {
         .expect("other decks should be unaffected");
     assert_eq!(untouched_deck.title, "Other deck");
 
-    let untouched_cards = cards::get_cards(&db, &other_deck_id).expect("cards query should succeed");
+    let untouched_cards = cards::get_cards(&db, &other_deck_id, false).expect("cards query should succeed");
     assert_eq!(
         untouched_cards.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(),
         vec![other_card_id.as_str()],

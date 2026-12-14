@@ -25,18 +25,27 @@ type SetupOptions = {
   deckTemplateId?: Template["id"];
   attachments?: Attachment[];
   reviewTotals?: CardReviewTotals[];
+  withSubdecks?: boolean;
 };
 
 function setup(
   initialCards: Card[],
-  { templates = [createTemplate()], deckTemplateId, attachments = [], reviewTotals = [] }: SetupOptions = {},
+  {
+    templates = [createTemplate()],
+    deckTemplateId,
+    attachments = [],
+    reviewTotals = [],
+    withSubdecks,
+  }: SetupOptions = {},
 ) {
   let cards = initialCards;
   const deleteCards = vi.fn(async (_data: { ids: Card["id"][] }) => undefined);
   const resetCards = vi.fn(async (_data: { ids: Card["id"][] }) => undefined);
   const readAttachments = vi.fn(async (ids: Attachment["id"][]) => attachments.filter((row) => ids.includes(row.id)));
   const deck = createDeck({ templateId: deckTemplateId ?? templates[0].id });
+  const subdeck = createDeck({ id: testId(50), title: "Subdeck", parentId: deck.id, templateId: deck.templateId });
   const queries = {
+    getDecksQuery: () => ({ queryKey: queryKeys.decks.all(), queryFn: async () => [deck, subdeck] }),
     getCardsQuery: (params: { deckId: string }) => ({
       queryKey: queryKeys.cards.deck(params),
       queryFn: async () => cards,
@@ -71,7 +80,7 @@ function setup(
     <I18nProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
         <JotaiProvider store={store}>
-          <CardsTable deckId={deck.id} controlsNode={controls} />
+          <CardsTable deckId={deck.id} withSubdecks={withSubdecks} controlsNode={controls} />
         </JotaiProvider>
       </QueryClientProvider>
     </I18nProvider>,
@@ -447,5 +456,22 @@ describe("CardsTable refetch", () => {
     await refetchTemplates();
 
     expect(screen.queryByRole("dialog")).not.toBeNull();
+  });
+});
+
+describe("CardsTable with subdecks", () => {
+  it("names each card's deck in a column of its own", async () => {
+    const [own, below] = createCards(2);
+    setup([own!, { ...below!, deckId: testId(50) }], { withSubdecks: true });
+
+    expect(await screen.findByRole("columnheader", { name: /cards.table.columns.deck/ })).toBeTruthy();
+    expect(await screen.findByText("Subdeck")).toBeTruthy();
+  });
+
+  it("has no deck column for the deck's own cards", async () => {
+    setup(createCards(1));
+
+    await screen.findByText("card 1");
+    expect(screen.queryByRole("columnheader", { name: /cards.table.columns.deck/ })).toBeNull();
   });
 });

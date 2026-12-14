@@ -42,7 +42,8 @@ export const cardRowSchema = cardFieldsSchema.safeExtend(timestampsValidation.sh
 // insert/update callers omit defaults through `InsertCardData` (`z.input`) instead.
 export type Card = z.infer<typeof cardRowSchema>;
 
-export type GetCardsParams = { deckId: Card["deckId"] };
+/** `withSubdecks` also reads the cards of every deck below `deckId`. */
+export type GetCardsParams = { deckId: Card["deckId"]; withSubdecks?: boolean };
 
 export function getCardContentValidation(fields: TemplateFields) {
   const validation = fields.reduce(

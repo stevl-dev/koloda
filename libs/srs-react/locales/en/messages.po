@@ -348,6 +348,18 @@ msgstr "Reset progress on the graded cards among the selected ({gradedCount}) an
 msgid "cards-table.selection.reset.trigger"
 msgstr "Reset progress"
 
+#: ../../libs/srs-react/src/lib/decks/deck-cards.tsx
+msgid "cards.scope.deck"
+msgstr "This deck"
+
+#: ../../libs/srs-react/src/lib/decks/deck-cards.tsx
+msgid "cards.scope.label"
+msgstr "Subdecks"
+
+#: ../../libs/srs-react/src/lib/decks/deck-cards.tsx
+msgid "cards.scope.subtree"
+msgstr "With subdecks"
+
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.average-time"
 msgstr "Average time"
@@ -355,6 +367,10 @@ msgstr "Average time"
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.created-at"
 msgstr "Created"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.deck"
+msgstr "Deck"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.difficulty"

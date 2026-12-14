@@ -33,9 +33,12 @@ export const DATA_KIND_QUERY_KEYS: Record<DataKind, readonly QueryKey[]> = {
   cards: [queryKeys.cards.all(), queryKeys.templates.all(), queryKeys.decks.subtreeTotalsAll(), ...LESSONS, STATISTICS],
   reviews: [queryKeys.reviews.all(), ...LESSONS, STATISTICS],
   // WHY: deck usage counts feed the delete guards on presets and templates, and lesson rows carry the deck title.
+  // A move changes which cards a deck's subtree holds.
   decks: [
     queryKeys.decks.all(),
     queryKeys.decks.subtreeTotalsAll(),
+    queryKeys.cards.subtreeAll(),
+    queryKeys.reviews.deckTotalsSubtreeAll(),
     queryKeys.algorithms.decksAll(),
     queryKeys.templates.decksAll(),
     ...LESSONS,

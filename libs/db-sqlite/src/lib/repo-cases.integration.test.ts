@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getAlgorithm, getAlgorithms } from "./algorithms";
+import { getCards } from "./cards";
 import { getConversation, getConversations } from "./conversations";
 import type { DB } from "./db";
 import { addDeck, deleteDeck, getDeck, getDeckSubtreeTotals, getDecks, updateDeck } from "./decks";
@@ -28,7 +29,9 @@ const OPERATIONS: Record<string, (db: DB, input: Record<string, never>) => Promi
   getConversation: (db, input) => getConversation(db, input.id),
   getLessons: (db, input) => getLessons(db, input.dueAt, input.filters),
   getLessonCards: (db, input) => getLessonCards(db, input.dueAt, input.filters, input.amounts),
-  getCardReviewTotals: (db, input) => getCardReviewTotals(db, { deckId: input.deckId }),
+  getCards: (db, input) => getCards(db, { deckId: input.deckId, withSubdecks: input.withSubdecks }),
+  getCardReviewTotals: (db, input) =>
+    getCardReviewTotals(db, { deckId: input.deckId, withSubdecks: input.withSubdecks }),
   getStatistics: (db, input) => getStatistics(db, input),
   getTemplates: (db) => getTemplates(db),
   getTemplate: (db, input) => getTemplate(db, input.id),

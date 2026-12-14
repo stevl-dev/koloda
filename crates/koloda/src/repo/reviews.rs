@@ -131,20 +131,27 @@ pub fn get_reviews(db: &Database, data: GetReviewsData) -> Result<Vec<Review>, A
     })
 }
 
-pub fn get_card_review_totals(db: &Database, deck_id: &str) -> Result<Vec<CardReviewTotals>, AppError> {
+/// Review totals of each card of deck `deck_id`, and with `with_subdecks` of every deck below it.
+pub fn get_card_review_totals(
+    db: &Database,
+    deck_id: &str,
+    with_subdecks: bool,
+) -> Result<Vec<CardReviewTotals>, AppError> {
     throw_known_error(error_codes::DB_GET, || {
         db.with_conn(|conn| {
-            let mut stmt = conn.prepare(
+            let (with, scope) = crate::repo::decks::deck_scope_sql("c.deck_id", with_subdecks);
+            let mut stmt = conn.prepare(&format!(
                 r#"
+                {with}
                 SELECT r.card_id, COUNT(*), SUM(r.time)
                 FROM reviews r
                 JOIN cards c ON c.id = r.card_id
-                WHERE c.deck_id = ?1
+                WHERE {scope}
                   AND r.is_ignored = 0
                 GROUP BY r.card_id
                 ORDER BY r.card_id
                 "#,
-            )?;
+            ))?;
 
             let totals = stmt
                 .query_map(params![deck_id], |row| {

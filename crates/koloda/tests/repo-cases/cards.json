@@ -1,0 +1,100 @@
+[
+  {
+    "operation": "getCards",
+    "cases": [
+      {
+        "name": "lists only the deck's own cards, oldest first",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "parent", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "child",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@parent" }
+          },
+          {
+            "add": "deck",
+            "as": "grandchild",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@child" }
+          },
+          { "add": "deck", "as": "other", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "as": "own", "deckId": "@parent", "templateId": "@basic", "createdAt": 30 },
+          { "add": "card", "as": "childCard", "deckId": "@child", "templateId": "@basic", "createdAt": 10 },
+          { "add": "card", "as": "grandchildCard", "deckId": "@grandchild", "templateId": "@basic", "createdAt": 20 },
+          { "add": "card", "deckId": "@other", "templateId": "@basic", "createdAt": 5 }
+        ],
+        "input": { "deckId": "@parent" },
+        "expect": { "returns": [{ "id": "@own", "deckId": "@parent" }] }
+      },
+      {
+        "name": "lists the cards of the deck and every deck below it, oldest first",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "parent", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "child",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@parent" }
+          },
+          {
+            "add": "deck",
+            "as": "grandchild",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@child" }
+          },
+          { "add": "deck", "as": "other", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "as": "own", "deckId": "@parent", "templateId": "@basic", "createdAt": 30 },
+          { "add": "card", "as": "childCard", "deckId": "@child", "templateId": "@basic", "createdAt": 10 },
+          { "add": "card", "as": "grandchildCard", "deckId": "@grandchild", "templateId": "@basic", "createdAt": 20 },
+          { "add": "card", "deckId": "@other", "templateId": "@basic", "createdAt": 5 }
+        ],
+        "input": { "deckId": "@parent", "withSubdecks": true },
+        "expect": {
+          "returns": [
+            { "id": "@childCard", "deckId": "@child" },
+            { "id": "@grandchildCard", "deckId": "@grandchild" },
+            { "id": "@own", "deckId": "@parent" }
+          ]
+        }
+      },
+      {
+        "name": "a deck without subdecks lists the same cards either way",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "parent", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "child",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@parent" }
+          },
+          {
+            "add": "deck",
+            "as": "grandchild",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@child" }
+          },
+          { "add": "deck", "as": "other", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "as": "own", "deckId": "@parent", "templateId": "@basic", "createdAt": 30 },
+          { "add": "card", "as": "childCard", "deckId": "@child", "templateId": "@basic", "createdAt": 10 },
+          { "add": "card", "as": "grandchildCard", "deckId": "@grandchild", "templateId": "@basic", "createdAt": 20 },
+          { "add": "card", "deckId": "@other", "templateId": "@basic", "createdAt": 5 }
+        ],
+        "input": { "deckId": "@grandchild", "withSubdecks": true },
+        "expect": { "returns": [{ "id": "@grandchildCard" }] }
+      }
+    ]
+  }
+]

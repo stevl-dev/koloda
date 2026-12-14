@@ -805,7 +805,9 @@ fn a_value_the_readers_refuse_holds_and_every_list_still_reads() {
             serde_json::to_value(get_algorithms(&reader).unwrap_or_else(|error| panic!("{case}: {error:?}"))),
             serde_json::to_value(get_templates(&reader).unwrap_or_else(|error| panic!("{case}: {error:?}"))),
             serde_json::to_value(get_decks(&reader).unwrap_or_else(|error| panic!("{case}: {error:?}"))),
-            serde_json::to_value(get_cards(&reader, &written.deck).unwrap_or_else(|error| panic!("{case}: {error:?}"))),
+            serde_json::to_value(
+                get_cards(&reader, &written.deck, false).unwrap_or_else(|error| panic!("{case}: {error:?}")),
+            ),
         ];
         for list in lists {
             list.unwrap_or_else(|error| panic!("{case}: a list serializes: {error}"));

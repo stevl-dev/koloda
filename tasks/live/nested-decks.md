@@ -288,7 +288,7 @@ Decided in the brief, restated here so later sessions need not open it:
   Commit: Scope statistics to a deck or its subtree
   Depends on: 1
 
-- [ ] 10. Show a deck's cards with or without its subdecks
+- [x] 10. Show a deck's cards with or without its subdecks
   Goal: A deck with subdecks offers this deck only (the default) or the deck with its subdecks on its Cards tab.
   With subdecks, each card shows its deck's title.
   Card reads take the choice on both hosts; the phone keeps this deck only.

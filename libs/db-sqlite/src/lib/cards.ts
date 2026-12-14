@@ -14,15 +14,19 @@ import type {
 } from "@koloda/srs";
 import { ZodError } from "zod";
 import { CARD_SELECT } from "./columns";
-import { getDeck, getDecks } from "./decks";
+import { deckScopeSql, getDeck, getDecks } from "./decks";
 import type { DB } from "./db";
 import { parseRow, parseRowOrUndefined, parseRows } from "./parse-rows";
 import { FSRS_NEW, nowMs, placeholders } from "./sql";
 import { getTemplate, getTemplatesByIds } from "./templates";
 
-export async function getCards(db: DB, { deckId }: GetCardsParams) {
+/** The cards of deck `deckId`, and with `withSubdecks` those of every deck below it, oldest first. */
+export async function getCards(db: DB, { deckId, withSubdecks }: GetCardsParams) {
   return throwKnownError("db.get", async () => {
-    const result = await db.all(`SELECT ${CARD_SELECT} FROM cards WHERE deck_id = ? ORDER BY created_at`, [deckId]);
+    const sql = deckScopeSql("deck_id", withSubdecks);
+    const result = await db.all(`${sql.with} SELECT ${CARD_SELECT} FROM cards WHERE ${sql.scope} ORDER BY created_at`, [
+      deckId,
+    ]);
     return parseRows(cardRowSchema, result);
   });
 }

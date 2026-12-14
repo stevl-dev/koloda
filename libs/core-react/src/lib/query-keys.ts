@@ -42,7 +42,11 @@ export const queryKeys = {
   },
   cards: {
     all: () => ["cards"] as const,
-    deck: ({ deckId }: GetCardsParams) => ["cards", String(deckId)] as const,
+    // WHY: a subtree list sits under one prefix of its own, so a deck move refreshes every subtree list at once
+    // (`subtreeAll`); deck ids are UUIDs, so "subtree" cannot name a deck.
+    deck: ({ deckId, withSubdecks }: GetCardsParams): readonly ["cards", ...string[]] =>
+      withSubdecks ? ["cards", "subtree", String(deckId)] : ["cards", String(deckId)],
+    subtreeAll: () => ["cards", "subtree"] as const,
   },
   conversations: {
     all: () => ["conversations"] as const,
@@ -74,7 +78,9 @@ export const queryKeys = {
     // review list via this prefix.
     all: () => ["reviews"] as const,
     card: (data: GetReviewsData) => ["reviews", String(data.cardId)] as const,
-    deckTotals: ({ deckId }: GetCardsParams) => ["reviews", "deck-totals", String(deckId)] as const,
+    deckTotals: ({ deckId, withSubdecks }: GetCardsParams): readonly ["reviews", "deck-totals", ...string[]] =>
+      withSubdecks ? ["reviews", "deck-totals", "subtree", String(deckId)] : ["reviews", "deck-totals", String(deckId)],
+    deckTotalsSubtreeAll: () => ["reviews", "deck-totals", "subtree"] as const,
   },
   statistics: {
     all: () => ["statistics"] as const,

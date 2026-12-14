@@ -1012,7 +1012,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Card Views",
         "depth": 2,
-        "markdown": "## Card Views\n\nThe user can switch between two ways to browse a deck's cards: a table view and a stack view.\nThe chosen view is remembered while the app stays open; it is not persisted across reloads.\n\nOn narrow screens the stack view is forced and the view toggle is hidden.\n\n"
+        "markdown": "## Card Views\n\nThe user can switch between two ways to browse a deck's cards: a table view and a stack view.\nThe chosen view is remembered while the app stays open; it is not persisted across reloads.\n\nOn narrow screens the stack view is forced and the view toggle is hidden.\n\nA deck with subdecks offers its own cards (the default) or also those of every deck below it.\nWith subdecks, the table adds a Deck column and the stack shows each card's deck title.\n\n"
       },
       {
         "heading": "Table View",

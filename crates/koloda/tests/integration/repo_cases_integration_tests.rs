@@ -3,6 +3,7 @@
 
 use koloda::app::db::Database;
 use koloda::app::error::AppError;
+use koloda::domain::cards::GetCardsParams;
 use koloda::domain::settings::SettingsName;
 use koloda::domain::statistics::GetStatisticsData;
 use koloda::repo::{algorithms, cards, conversations, decks, lessons, reviews, settings, statistics, templates};
@@ -89,7 +90,14 @@ fn call(db: &Database, operation: &str, input: &Value) -> Option<Result<Value, A
         ))),
         "getConversations" => Some(json(conversations::get_conversations(db))),
         "getConversation" => Some(json(conversations::get_conversation(db, str_field(input, "id")))),
-        "getCardReviewTotals" => Some(json(reviews::get_card_review_totals(db, str_field(input, "deckId")))),
+        "getCards" => Some(json({
+            let params: GetCardsParams = require_ok(parse(input.clone()), "input");
+            cards::get_cards(db, &params.deck_id, params.with_subdecks == Some(true))
+        })),
+        "getCardReviewTotals" => Some(json({
+            let params: GetCardsParams = require_ok(parse(input.clone()), "input");
+            reviews::get_card_review_totals(db, &params.deck_id, params.with_subdecks == Some(true))
+        })),
         "getStatistics" => Some(json(statistics::get_statistics(
             db,
             require_ok(parse::<GetStatisticsData>(input.clone()), "input"),

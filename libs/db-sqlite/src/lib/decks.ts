@@ -87,6 +87,17 @@ export async function getDeck(db: DB, id: Deck["id"]) {
   });
 }
 
+/** The `WITH` prefix and the `WHERE` condition that match `column` to the first parameter's deck, or also to every
+ * deck below it. Mirrors `deck_scope_sql` in `koloda` `repo/decks.rs`. */
+export function deckScopeSql(column: string, withSubdecks: boolean | undefined) {
+  return withSubdecks
+    ? {
+        with: `WITH RECURSIVE ${DECK_TREE_CTES}, ${DECK_SUBTREE_CTE}`,
+        scope: `${column} IN (SELECT id FROM deck_subtree)`,
+      }
+    : { with: "", scope: `${column} = ?` };
+}
+
 /** Deck `id` and every deck below it, by id. */
 export async function subtreeIds(db: DB, id: Deck["id"]) {
   const rows = await db.all(

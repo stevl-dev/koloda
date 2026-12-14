@@ -43,12 +43,15 @@ const SCHEDULING_COLUMN = { enableGlobalFilter: false, sortUndefined: "last", si
 
 type CardsTableProps = {
   deckId: Deck["id"];
+  /** Also lists the cards of every deck below `deckId`, with a column for each card's deck. */
+  withSubdecks?: boolean;
   controlsNode: HTMLDivElement | null;
 };
 
-export function CardsTable({ deckId, controlsNode }: CardsTableProps) {
+export function CardsTable({ deckId, withSubdecks = false, controlsNode }: CardsTableProps) {
   const { _ } = useLingui();
-  const { getCardsQuery, getCardReviewTotalsQuery, getDeckQuery } = useAtomValue(queriesAtom);
+  const { getCardsQuery, getCardReviewTotalsQuery, getDeckQuery, getDecksQuery } = useAtomValue(queriesAtom);
+  const scope = withSubdecks ? { deckId, withSubdecks } : { deckId };
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: PAGE_SIZES[0] });
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({
     lapses: false,
@@ -70,9 +73,11 @@ export function CardsTable({ deckId, controlsNode }: CardsTableProps) {
   });
   const [searchValue, setSearchValue] = useState("");
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const { data: cards = [] } = useQuery(getCardsQuery({ deckId }));
+  const { data: cards = [] } = useQuery(getCardsQuery(scope));
   const { data: deck } = useQuery(getDeckQuery(deckId));
-  const { data: reviewTotals } = useQuery(getCardReviewTotalsQuery({ deckId }));
+  const { data: reviewTotals } = useQuery(getCardReviewTotalsQuery(scope));
+  const { data: decks } = useQuery({ ...getDecksQuery(), enabled: withSubdecks });
+  const deckTitles = useMemo(() => new Map(decks?.map(({ id, title }) => [id, title])), [decks]);
   const reviewTotalsByCard = useMemo(
     () => reviewTotals && new Map(reviewTotals.map((totals) => [totals.cardId, totals])),
     [reviewTotals],
@@ -105,6 +110,18 @@ export function CardsTable({ deckId, controlsNode }: CardsTableProps) {
             },
           ),
         ),
+        // WHY: only a list with subdecks mixes decks, so only it names each card's deck.
+        ...(withSubdecks
+          ? [
+              columnHelper.accessor((card) => deckTitles.get(card.deckId) ?? "", {
+                id: "deck",
+                header: _(msg`cards.table.columns.deck`),
+                enableHiding: false,
+                size: 14,
+                cell: renderCell,
+              }),
+            ]
+          : []),
         columnHelper.accessor("state", {
           header: _(msg`cards.table.columns.state`),
           enableGlobalFilter: false,
@@ -213,7 +230,7 @@ export function CardsTable({ deckId, controlsNode }: CardsTableProps) {
           cell: renderCell,
         }),
       ]),
-    [_, templates, templateMapRef, reviewTotalsByCard],
+    [_, templates, templateMapRef, reviewTotalsByCard, withSubdecks, deckTitles],
   );
 
   const table = useCardsTable({

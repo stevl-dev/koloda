@@ -28,6 +28,7 @@ function setup(initialCards: Card[]) {
   const template = createTemplate();
   const deck = createDeck({ templateId: template.id });
   const queries = {
+    getDecksQuery: () => ({ queryKey: queryKeys.decks.all(), queryFn: async () => [] }),
     getCardsQuery: (params: { deckId: string }) => ({
       queryKey: queryKeys.cards.deck(params),
       queryFn: async () => cards,

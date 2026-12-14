@@ -70,10 +70,11 @@ export function CardDetails({ card }: CardDetailsProps) {
         formApi.setErrorMap({ onSubmit: toFormErrors(error) });
         return;
       }
-      // WHY: the editor reads its card from the deck's list; a card has no detail entry. The saved row goes
-      // there before the reset, or the form takes the list's old row as its defaults until the refetch lands.
-      queryClient.setQueryData<Card[]>(queryKeys.cards.deck({ deckId: card.deckId }), (cards) =>
-        cards?.map((item) => (item.id === returning.id ? returning : item)),
+      // WHY: the editor reads its card from a deck's list, its own deck's or a parent's with subdecks; a card has no
+      // detail entry. The saved row goes into every list before the reset, or the form takes the list's old row as
+      // its defaults until the refetch lands.
+      queryClient.setQueriesData<Card[]>({ queryKey: queryKeys.cards.all() }, (cards) =>
+        Array.isArray(cards) ? cards.map((item) => (item.id === returning.id ? returning : item)) : cards,
       );
       // WHY: reset must receive the saved values; a bare reset() restores the values from before the save.
       formApi.reset(returning as UpdateCardValues);

@@ -10,7 +10,9 @@ const ID = "01900000-0000-7000-8000-000000000001";
 // One query a screen really mounts for each prefix the table can name.
 const SCREENS = {
   deckCards: queryKeys.cards.deck({ deckId: ID }),
+  subtreeCards: queryKeys.cards.deck({ deckId: ID, withSubdecks: true }),
   cardReviews: queryKeys.reviews.card({ cardId: ID }),
+  subtreeReviewTotals: queryKeys.reviews.deckTotals({ deckId: ID, withSubdecks: true }),
   decks: queryKeys.decks.all(),
   deck: queryKeys.decks.detail(ID),
   deckLessons: queryKeys.lessons.all({ deckIds: [ID] }),
@@ -41,13 +43,31 @@ describe("refreshKinds", () => {
   // WHY: a card on a template locks it, a deck's lesson rows are filtered by deck, and a review changes
   // today's totals; each row names the screens that would show old data if the kind missed them.
   it.each<{ kinds: DataKind[]; stale: Screen[] }>([
-    { kinds: ["cards"], stale: ["deckCards", "deckLessons", "lessonData", "totals", "statistics", "template"] },
-    { kinds: ["reviews"], stale: ["cardReviews", "deckLessons", "lessonData", "totals", "statistics"] },
     {
-      kinds: ["decks"],
-      stale: ["decks", "deck", "deckLessons", "lessonData", "totals", "statistics", "templateDecks", "algorithmDecks"],
+      kinds: ["cards"],
+      stale: ["deckCards", "subtreeCards", "deckLessons", "lessonData", "totals", "statistics", "template"],
     },
-    { kinds: ["templates"], stale: ["deckCards", "lessonData", "template", "templateDecks"] },
+    {
+      kinds: ["reviews"],
+      stale: ["cardReviews", "subtreeReviewTotals", "deckLessons", "lessonData", "totals", "statistics"],
+    },
+    {
+      // WHY: a move changes which cards a subtree list holds; a deck's own list does not change.
+      kinds: ["decks"],
+      stale: [
+        "decks",
+        "deck",
+        "subtreeCards",
+        "subtreeReviewTotals",
+        "deckLessons",
+        "lessonData",
+        "totals",
+        "statistics",
+        "templateDecks",
+        "algorithmDecks",
+      ],
+    },
+    { kinds: ["templates"], stale: ["deckCards", "subtreeCards", "lessonData", "template", "templateDecks"] },
     {
       kinds: ["algorithms"],
       stale: ["deckLessons", "lessonData", "totals", "statistics", "algorithm", "algorithmDecks"],

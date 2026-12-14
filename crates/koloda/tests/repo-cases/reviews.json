@@ -62,6 +62,73 @@
             { "cardId": "@second", "count": 1, "time": 3000 }
           ]
         }
+      },
+      {
+        "name": "counts the reviews of the deck's own cards only",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "parent", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "child",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@parent" }
+          },
+          {
+            "add": "deck",
+            "as": "grandchild",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@child" }
+          },
+          { "add": "deck", "as": "other", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "as": "own", "deckId": "@parent", "templateId": "@basic", "createdAt": 30 },
+          { "add": "card", "as": "childCard", "deckId": "@child", "templateId": "@basic", "createdAt": 10 },
+          { "add": "card", "as": "grandchildCard", "deckId": "@grandchild", "templateId": "@basic", "createdAt": 20 },
+          { "add": "card", "deckId": "@other", "templateId": "@basic", "createdAt": 5 },
+          { "add": "review", "cardId": "@own", "time": 4 },
+          { "add": "review", "cardId": "@grandchildCard", "time": 6 }
+        ],
+        "input": { "deckId": "@parent" },
+        "expect": { "returns": [{ "cardId": "@own", "count": 1, "time": 4 }] }
+      },
+      {
+        "name": "counts the reviews of the cards of every deck below it too",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "parent", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "child",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@parent" }
+          },
+          {
+            "add": "deck",
+            "as": "grandchild",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@child" }
+          },
+          { "add": "deck", "as": "other", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "as": "own", "deckId": "@parent", "templateId": "@basic", "createdAt": 30 },
+          { "add": "card", "as": "childCard", "deckId": "@child", "templateId": "@basic", "createdAt": 10 },
+          { "add": "card", "as": "grandchildCard", "deckId": "@grandchild", "templateId": "@basic", "createdAt": 20 },
+          { "add": "card", "deckId": "@other", "templateId": "@basic", "createdAt": 5 },
+          { "add": "review", "cardId": "@own", "time": 4 },
+          { "add": "review", "cardId": "@grandchildCard", "time": 6 }
+        ],
+        "input": { "deckId": "@parent", "withSubdecks": true },
+        "expect": {
+          "returns": [
+            { "cardId": "@own", "count": 1, "time": 4 },
+            { "cardId": "@grandchildCard", "count": 1, "time": 6 }
+          ]
+        }
       }
     ]
   }

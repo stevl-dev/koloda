@@ -246,6 +246,10 @@ pub type AddCardsResponse = Vec<AddCardsItemResult>;
 #[serde(rename_all = "camelCase")]
 pub struct GetCardsParams {
     pub deck_id: String,
+    /// Also reads the cards of every deck below `deck_id`.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub with_subdecks: Option<bool>,
 }
 
 impl InsertCardData {

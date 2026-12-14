@@ -12,13 +12,16 @@ import { CardDetails } from "./card-details";
 
 type CardsStackProps = {
   deckId: Deck["id"];
+  /** Also shows the cards of every deck below `deckId`, each under its deck's title. */
+  withSubdecks?: boolean;
   controlsNode: HTMLDivElement | null;
 };
 
-export function CardsStack({ deckId, controlsNode }: CardsStackProps) {
+export function CardsStack({ deckId, withSubdecks = false, controlsNode }: CardsStackProps) {
   const { _ } = useLingui();
-  const { getCardsQuery } = useAtomValue(queriesAtom);
-  const { data: cards = [] } = useQuery(getCardsQuery({ deckId }));
+  const { getCardsQuery, getDecksQuery } = useAtomValue(queriesAtom);
+  const { data: cards = [] } = useQuery(getCardsQuery(withSubdecks ? { deckId, withSubdecks } : { deckId }));
+  const { data: decks } = useQuery({ ...getDecksQuery(), enabled: withSubdecks });
   const [index, setIndex] = useState(0);
   // WHY: a delete shrinks the list under the stored index; show the last card instead of none.
   const position = Math.min(index, Math.max(cards.length - 1, 0));
@@ -59,7 +62,12 @@ export function CardsStack({ deckId, controlsNode }: CardsStackProps) {
         )}
       <div className="flex flex-col relative">
         <AnimatePresence mode="popLayout">
-          <Fade key={card?.id}>{card && <CardDetails card={card} key={card?.id} />}</Fade>
+          <Fade key={card?.id}>
+            {card && withSubdecks && (
+              <div className="px-2 pb-2 text-sm fg-level-3">{decks?.find(({ id }) => id === card.deckId)?.title}</div>
+            )}
+            {card && <CardDetails card={card} key={card?.id} />}
+          </Fade>
         </AnimatePresence>
       </div>
     </>
