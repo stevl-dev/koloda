@@ -134,3 +134,7 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Area: `libs/ai`, `libs/ai-react`, `libs/settings-react`, `apps/electron`
   Why: Users who already pay for SuperGrok or X Premium could use the assistant without an xAI API key.
   Brief: `tasks/backlog/grok-build-provider.md`
+
+- `deck-picker-search`: Let the deck parent picker and the statistics deck select filter decks by typing.
+  Area: `libs/srs-react`
+  Why: In a long nested library, finding a deck by scrolling an indented list is slow.
