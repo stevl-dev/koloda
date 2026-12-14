@@ -55,6 +55,19 @@ export const DECK_SUBTREE_CTE = `
   )
 `;
 
+/**
+ * Every deck paired with itself and each deck below it, by the resolved tree: `ancestor` heads a subtree that holds
+ * `id`. Follows `DECK_TREE_CTES` in one `WITH RECURSIVE`. Mirrors `DECK_CLOSURE_CTE` in `koloda` `repo/decks.rs`.
+ */
+// WHY: `deck_tree` has no cycle, so the walk ends; `UNION` keeps each pair once.
+export const DECK_CLOSURE_CTE = `
+  deck_closure(ancestor, id) AS (
+    SELECT t.id, t.id FROM deck_tree t
+    UNION
+    SELECT k.ancestor, t.id FROM deck_closure k JOIN deck_tree t ON t.parent_id = k.id
+  )
+`;
+
 const DECKS_FROM = `WITH RECURSIVE ${DECK_TREE_CTES} SELECT ${DECK_SELECT} FROM decks d JOIN deck_tree t ON t.id = d.id`;
 
 export async function getDecks(db: DB, ids?: Deck["id"][]) {

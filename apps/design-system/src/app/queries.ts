@@ -32,7 +32,7 @@ const SAMPLE_LESSON_DECKS = [
 // A deck's total is its three buckets, and the summary row adds up the decks.
 function sampleLessons(filters?: LessonFilters): LessonsResult {
   const decks = SAMPLE_LESSON_DECKS.filter(({ id }) => !filters?.deckIds?.length || filters.deckIds.includes(id)).map(
-    (deck) => ({ ...deck, total: deck.untouched + deck.learn + deck.review }),
+    (deck) => ({ ...deck, parentId: null, total: deck.untouched + deck.learn + deck.review }),
   );
   const total = decks.reduce(
     (sum, deck) => ({

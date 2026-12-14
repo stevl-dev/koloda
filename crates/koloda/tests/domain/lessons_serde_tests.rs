@@ -16,6 +16,7 @@ fn test_lessons_result_serializes_wire_shape() {
         decks: vec![LessonDeck {
             id: "01900000-0000-7000-8000-000000000005".to_string(),
             title: "German".to_string(),
+            parent_id: Some("01900000-0000-7000-8000-000000000006".to_string()),
             untouched: 2,
             learn: 3,
             review: 5,
@@ -31,7 +32,15 @@ fn test_lessons_result_serializes_wire_shape() {
         json!({
             "total": { "untouched": 2, "learn": 3, "review": 5, "total": 8 },
             "decks": [
-                { "id": "01900000-0000-7000-8000-000000000005", "title": "German", "untouched": 2, "learn": 3, "review": 5, "total": 10 },
+                {
+                    "id": "01900000-0000-7000-8000-000000000005",
+                    "title": "German",
+                    "parentId": "01900000-0000-7000-8000-000000000006",
+                    "untouched": 2,
+                    "learn": 3,
+                    "review": 5,
+                    "total": 10,
+                },
             ],
             "nextDueAt": "2023-11-14T22:13:20+00:00",
         })

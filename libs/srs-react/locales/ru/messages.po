@@ -454,7 +454,7 @@ msgstr "Родительская колода"
 msgid "deck-parent-picker.top-level"
 msgstr "Нет (верхний уровень)"
 
-#: ../../libs/srs-react/src/lib/decks/deck-tree-list.tsx
+#: ../../libs/srs-react/src/lib/decks/deck-tree-toggle.tsx
 msgid "deck-tree.collapse {title}"
 msgstr "Свернуть «{title}»"
 
@@ -462,7 +462,7 @@ msgstr "Свернуть «{title}»"
 msgid "deck-tree.drop-top-level"
 msgstr "Перетащите сюда, чтобы перенести на верхний уровень"
 
-#: ../../libs/srs-react/src/lib/decks/deck-tree-list.tsx
+#: ../../libs/srs-react/src/lib/decks/deck-tree-toggle.tsx
 msgid "deck-tree.expand {title}"
 msgstr "Развернуть «{title}»"
 

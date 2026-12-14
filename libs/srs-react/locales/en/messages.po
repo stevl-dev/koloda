@@ -454,7 +454,7 @@ msgstr "Parent deck"
 msgid "deck-parent-picker.top-level"
 msgstr "None (top level)"
 
-#: ../../libs/srs-react/src/lib/decks/deck-tree-list.tsx
+#: ../../libs/srs-react/src/lib/decks/deck-tree-toggle.tsx
 msgid "deck-tree.collapse {title}"
 msgstr "Collapse {title}"
 
@@ -462,7 +462,7 @@ msgstr "Collapse {title}"
 msgid "deck-tree.drop-top-level"
 msgstr "Drop here to move to the top level"
 
-#: ../../libs/srs-react/src/lib/decks/deck-tree-list.tsx
+#: ../../libs/srs-react/src/lib/decks/deck-tree-toggle.tsx
 msgid "deck-tree.expand {title}"
 msgstr "Expand {title}"
 

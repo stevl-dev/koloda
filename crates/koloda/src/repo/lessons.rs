@@ -15,6 +15,7 @@ use crate::domain::lessons::{
     LessonTemplate, LessonTemplateLayoutItem, LessonsResult,
 };
 use crate::repo::cards::{get_card_row, scheduling_payload, select_card};
+use crate::repo::decks::{DECK_CLOSURE_CTE, DECK_TREE_CTES};
 use crate::repo::fsrs_sql;
 use crate::repo::reviews;
 use crate::repo::sync::capture::Capture;
@@ -23,22 +24,12 @@ fn get_lesson_deck_row(row: &Row) -> Result<LessonDeck, rusqlite::Error> {
     Ok(LessonDeck {
         id: row.get(0)?,
         title: row.get(1)?,
-        untouched: row.get::<_, Option<i64>>(2)?.unwrap_or(0),
-        learn: row.get::<_, Option<i64>>(3)?.unwrap_or(0),
-        review: row.get::<_, Option<i64>>(4)?.unwrap_or(0),
-        total: row.get::<_, Option<i64>>(5)?.unwrap_or(0),
+        parent_id: row.get(2)?,
+        untouched: row.get::<_, Option<i64>>(3)?.unwrap_or(0),
+        learn: row.get::<_, Option<i64>>(4)?.unwrap_or(0),
+        review: row.get::<_, Option<i64>>(5)?.unwrap_or(0),
+        total: row.get::<_, Option<i64>>(6)?.unwrap_or(0),
     })
-}
-
-fn sum_lesson_amounts(decks: &[LessonDeck]) -> LessonAmounts {
-    let mut total = LessonAmounts::default();
-    for deck in decks {
-        total.untouched += deck.untouched;
-        total.learn += deck.learn;
-        total.review += deck.review;
-        total.total += deck.total;
-    }
-    total
 }
 
 pub fn get_lessons(db: &Database, params: GetLessonsParams) -> Result<LessonsResult, AppError> {
@@ -49,62 +40,107 @@ pub fn get_lessons(db: &Database, params: GetLessonsParams) -> Result<LessonsRes
                 .as_ref()
                 .and_then(|f| f.deck_ids.as_deref())
                 .filter(|ids| !ids.is_empty());
-            let mut next_param = 1;
-            let (filters, mut query_params) = lesson_deck_filter_sql("d.id", deck_ids, &mut next_param, "WHERE");
-            let due_at_param = format!("?{}", next_param);
-            query_params.push(rusqlite::types::Value::Integer(params.due_at));
+            let due_at = rusqlite::types::Value::Integer(params.due_at);
 
+            // WHY: a deck's row sums its whole subtree, so the total counts cards, not rows: a card in a subdeck is in
+            // its parent's row too.
+            let mut next_param = 2;
+            let (filters, mut query_params) = lesson_deck_filter_sql("d.id", deck_ids, &mut next_param, "WHERE");
+            query_params.insert(0, due_at.clone());
             let query = format!(
                 r#"
-            WITH per_deck AS (
-                SELECT
-                    d.id,
-                    d.title,
-                    COALESCE(SUM(CASE WHEN {untouched} THEN 1 END), 0) AS untouched,
-                    COALESCE(SUM(CASE WHEN {learn_due} THEN 1 END), 0) AS learn,
-                    COALESCE(SUM(CASE WHEN {review_due} THEN 1 END), 0) AS review
-                FROM decks d
-                LEFT JOIN cards c ON c.deck_id = d.id
-                {filters}
-                GROUP BY d.id, d.title
-            )
-            SELECT id, title, untouched, learn, review, untouched + learn + review AS total
-            FROM per_deck
-            ORDER BY id
+            WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}, {own}
+            SELECT d.id, d.title, t.parent_id,
+                   SUM(o.untouched), SUM(o.learn), SUM(o.review), SUM(o.untouched + o.learn + o.review)
+            FROM decks d
+            JOIN deck_tree t ON t.id = d.id
+            JOIN deck_closure k ON k.ancestor = d.id
+            JOIN own_amounts o ON o.id = k.id
+            {filters}
+            GROUP BY d.id, d.title, t.parent_id
+            ORDER BY d.title COLLATE NOCASE, d.id
             "#,
-                untouched = fsrs_sql::eq_new("c.state"),
-                learn_due = format_args!("{} AND c.due_at < {}", fsrs_sql::in_learn("c.state"), due_at_param),
-                review_due = format_args!("{} AND c.due_at < {}", fsrs_sql::eq_review("c.state"), due_at_param),
+                own = own_amounts_cte("?1"),
             );
+            let decks = query_rows(conn, &query, &query_params, get_lesson_deck_row)?;
 
-            let sql_params: Vec<&dyn rusqlite::ToSql> =
-                query_params.iter().map(|value| value as &dyn rusqlite::ToSql).collect();
-            let mut stmt = conn.prepare(&query)?;
-            let decks = stmt
-                .query_map(sql_params.as_slice(), get_lesson_deck_row)?
-                .collect::<Result<Vec<_>, _>>()?;
+            let mut next_param = 2;
+            let (card_filters, mut total_params) = subtree_filter_sql("o.id", deck_ids, &mut next_param, "WHERE");
+            total_params.insert(0, due_at.clone());
+            let total_query = format!(
+                "WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}, {own}
+                SELECT SUM(o.untouched), SUM(o.learn), SUM(o.review) FROM own_amounts o{card_filters}",
+                own = own_amounts_cte("?1"),
+            );
+            let total = query_row(conn, &total_query, &total_params, |row| {
+                let untouched = row.get::<_, Option<i64>>(0)?.unwrap_or(0);
+                let learn = row.get::<_, Option<i64>>(1)?.unwrap_or(0);
+                let review = row.get::<_, Option<i64>>(2)?.unwrap_or(0);
+                Ok(LessonAmounts {
+                    untouched,
+                    learn,
+                    review,
+                    total: untouched + learn + review,
+                })
+            })?;
 
-            let mut next_param = 1;
-            let (card_filters, mut next_due_params) =
-                lesson_deck_filter_sql("c.deck_id", deck_ids, &mut next_param, "AND");
-            next_due_params.push(rusqlite::types::Value::Integer(params.due_at));
+            let mut next_param = 2;
+            let (card_filters, mut next_due_params) = subtree_filter_sql("c.deck_id", deck_ids, &mut next_param, "AND");
+            next_due_params.insert(0, due_at);
             let next_due_query = format!(
-                "SELECT MIN(c.due_at) FROM cards c WHERE ({learn} OR {review}) AND c.due_at >= ?{next_param}{card_filters}",
+                "WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}
+                SELECT MIN(c.due_at) FROM cards c WHERE ({learn} OR {review}) AND c.due_at >= ?1{card_filters}",
                 learn = fsrs_sql::in_learn("c.state"),
                 review = fsrs_sql::eq_review("c.state"),
             );
-            let next_due_sql_params: Vec<&dyn rusqlite::ToSql> =
-                next_due_params.iter().map(|value| value as &dyn rusqlite::ToSql).collect();
-            let next_due_at: Option<i64> =
-                conn.query_row(&next_due_query, next_due_sql_params.as_slice(), |row| row.get(0))?;
+            let next_due_at: Option<i64> = query_row(conn, &next_due_query, &next_due_params, |row| row.get(0))?;
 
             Ok(LessonsResult {
-                total: sum_lesson_amounts(&decks),
+                total,
                 decks,
                 next_due_at,
             })
         })
     })
+}
+
+/// `own_amounts(id, untouched, learn, review)`: each deck's own cards, not its subdecks', by lesson type; `due_at`
+/// is the cutoff's placeholder.
+fn own_amounts_cte(due_at: &str) -> String {
+    format!(
+        "own_amounts(id, untouched, learn, review) AS (
+            SELECT d.id,
+                   COALESCE(SUM(CASE WHEN {untouched} THEN 1 END), 0),
+                   COALESCE(SUM(CASE WHEN {learn} AND c.due_at < {due_at} THEN 1 END), 0),
+                   COALESCE(SUM(CASE WHEN {review} AND c.due_at < {due_at} THEN 1 END), 0)
+            FROM decks d
+            LEFT JOIN cards c ON c.deck_id = d.id
+            GROUP BY d.id
+        )",
+        untouched = fsrs_sql::eq_new("c.state"),
+        learn = fsrs_sql::in_learn("c.state"),
+        review = fsrs_sql::eq_review("c.state"),
+    )
+}
+
+fn query_rows<T>(
+    conn: &rusqlite::Connection,
+    query: &str,
+    params: &[rusqlite::types::Value],
+    map: impl FnMut(&Row) -> Result<T, rusqlite::Error>,
+) -> Result<Vec<T>, rusqlite::Error> {
+    let mut stmt = conn.prepare(query)?;
+    let rows = stmt.query_map(rusqlite::params_from_iter(params), map)?.collect();
+    rows
+}
+
+fn query_row<T>(
+    conn: &rusqlite::Connection,
+    query: &str,
+    params: &[rusqlite::types::Value],
+    map: impl FnOnce(&Row) -> Result<T, rusqlite::Error>,
+) -> Result<T, rusqlite::Error> {
+    conn.query_row(query, rusqlite::params_from_iter(params), map)
 }
 
 pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<Vec<Card>, AppError> {
@@ -117,7 +153,7 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
             let mut query_params: Vec<rusqlite::types::Value> = Vec::new();
 
             let (filters_untouched, untouched_deck_params) =
-                lesson_deck_filter_sql("deck_id", deck_ids, &mut next_param, "AND");
+                subtree_filter_sql("deck_id", deck_ids, &mut next_param, "AND");
             query_params.extend(untouched_deck_params);
             let limit_untouched_param = {
                 let placeholder = format!("?{}", next_param);
@@ -133,8 +169,7 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
             };
             query_params.push(rusqlite::types::Value::Integer(params.due_at));
 
-            let (filters_learn, learn_deck_params) =
-                lesson_deck_filter_sql("deck_id", deck_ids, &mut next_param, "AND");
+            let (filters_learn, learn_deck_params) = subtree_filter_sql("deck_id", deck_ids, &mut next_param, "AND");
             query_params.extend(learn_deck_params);
             let limit_learn_param = {
                 let placeholder = format!("?{}", next_param);
@@ -143,14 +178,14 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
             };
             query_params.push(rusqlite::types::Value::Integer(params.amounts.learn));
 
-            let (filters_review, review_deck_params) =
-                lesson_deck_filter_sql("deck_id", deck_ids, &mut next_param, "AND");
+            let (filters_review, review_deck_params) = subtree_filter_sql("deck_id", deck_ids, &mut next_param, "AND");
             query_params.extend(review_deck_params);
             let limit_review_param = format!("?{}", next_param);
             query_params.push(rusqlite::types::Value::Integer(params.amounts.review));
 
             let query = format!(
                 r#"
+            WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}
             SELECT * FROM (
                 SELECT id, deck_id, template_id, content, state, due_at, stability, stability_fast, difficulty,
                        scheduled_days, learning_steps, reps, lapses, last_reviewed_at,
@@ -415,5 +450,23 @@ fn lesson_deck_filter_sql(
     (
         format!(" {prefix} {column} IN ({})", placeholders.join(", ")),
         ids.iter().map(|id| rusqlite::types::Value::Text(id.clone())).collect(),
+    )
+}
+
+/// Like `lesson_deck_filter_sql`, but `column` matches the listed decks and every deck below them. The query must
+/// define `deck_closure` (`DECK_CLOSURE_CTE`).
+fn subtree_filter_sql(
+    column: &str,
+    deck_ids: Option<&[String]>,
+    next_param: &mut i32,
+    prefix: &str,
+) -> (String, Vec<rusqlite::types::Value>) {
+    let (filter, params) = lesson_deck_filter_sql("k.ancestor", deck_ids, next_param, "WHERE");
+    if params.is_empty() {
+        return (filter, params);
+    }
+    (
+        format!(" {prefix} {column} IN (SELECT k.id FROM deck_closure k{filter})"),
+        params,
     )
 }

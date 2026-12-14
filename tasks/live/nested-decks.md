@@ -260,7 +260,7 @@ Decided in the brief, restated here so later sessions need not open it:
   Commit: Move a deck by dragging it in the deck list
   Depends on: 5, 6
 
-- [ ] 8. Study a deck with its subdecks
+- [x] 8. Study a deck with its subdecks
   Goal: A lesson on a deck takes cards from the deck and its resolved descendants, and the lessons overview shows
   the tree with each parent's counts summed over its subtree.
   Both lesson repos expand a deck filter through the item 1 CTE.

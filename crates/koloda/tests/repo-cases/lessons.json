@@ -137,6 +137,173 @@
         ],
         "input": { "dueAt": 1000 },
         "expect": { "returns": { "nextDueAt": null } }
+      },
+      {
+        "name": "a deck's row counts its cards and every subdeck's, and the total counts each card once",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@languages" }
+          },
+          {
+            "add": "deck",
+            "as": "verbs",
+            "title": "Verbs",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@spanish" }
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "languagesNew",
+            "deckId": "@languages",
+            "templateId": "@basic",
+            "state": 0,
+            "createdAt": 30
+          },
+          { "add": "card", "as": "spanishDue", "deckId": "@spanish", "templateId": "@basic", "state": 2, "dueAt": 800 },
+          { "add": "card", "as": "verbsNew", "deckId": "@verbs", "templateId": "@basic", "state": 0, "createdAt": 10 },
+          { "add": "card", "as": "verbsLearn", "deckId": "@verbs", "templateId": "@basic", "state": 1, "dueAt": 900 },
+          { "add": "card", "deckId": "@verbs", "templateId": "@basic", "state": 2, "dueAt": 1400 },
+          { "add": "card", "deckId": "@music", "templateId": "@basic", "state": 2, "dueAt": 700 }
+        ],
+        "input": { "dueAt": 1000 },
+        "expect": {
+          "returns": {
+            "total": { "untouched": 2, "learn": 1, "review": 2, "total": 5 },
+            "decks": [
+              {
+                "id": "@languages",
+                "title": "Languages",
+                "parentId": null,
+                "untouched": 2,
+                "learn": 1,
+                "review": 1,
+                "total": 4
+              },
+              {
+                "id": "@music",
+                "title": "Music",
+                "parentId": null,
+                "untouched": 0,
+                "learn": 0,
+                "review": 1,
+                "total": 1
+              },
+              {
+                "id": "@spanish",
+                "title": "Spanish",
+                "parentId": "@languages",
+                "untouched": 1,
+                "learn": 1,
+                "review": 1,
+                "total": 3
+              },
+              {
+                "id": "@verbs",
+                "title": "Verbs",
+                "parentId": "@spanish",
+                "untouched": 1,
+                "learn": 1,
+                "review": 0,
+                "total": 2
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "a deck filter counts the listed decks with their subdecks, each card once",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@languages" }
+          },
+          {
+            "add": "deck",
+            "as": "verbs",
+            "title": "Verbs",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@spanish" }
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "languagesNew",
+            "deckId": "@languages",
+            "templateId": "@basic",
+            "state": 0,
+            "createdAt": 30
+          },
+          { "add": "card", "as": "spanishDue", "deckId": "@spanish", "templateId": "@basic", "state": 2, "dueAt": 800 },
+          { "add": "card", "as": "verbsNew", "deckId": "@verbs", "templateId": "@basic", "state": 0, "createdAt": 10 },
+          { "add": "card", "as": "verbsLearn", "deckId": "@verbs", "templateId": "@basic", "state": 1, "dueAt": 900 },
+          { "add": "card", "deckId": "@verbs", "templateId": "@basic", "state": 2, "dueAt": 1400 },
+          { "add": "card", "deckId": "@music", "templateId": "@basic", "state": 2, "dueAt": 700 }
+        ],
+        "input": { "dueAt": 1000, "filters": { "deckIds": ["@spanish", "@verbs"] } },
+        "expect": {
+          "returns": {
+            "total": { "untouched": 1, "learn": 1, "review": 1, "total": 3 },
+            "decks": [{ "id": "@spanish", "total": 3 }, { "id": "@verbs", "total": 2 }]
+          }
+        }
+      },
+      {
+        "name": "the next due time of a deck counts its subdecks",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@languages" }
+          },
+          {
+            "add": "deck",
+            "as": "verbs",
+            "title": "Verbs",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@spanish" }
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "languagesNew",
+            "deckId": "@languages",
+            "templateId": "@basic",
+            "state": 0,
+            "createdAt": 30
+          },
+          { "add": "card", "as": "spanishDue", "deckId": "@spanish", "templateId": "@basic", "state": 2, "dueAt": 800 },
+          { "add": "card", "as": "verbsNew", "deckId": "@verbs", "templateId": "@basic", "state": 0, "createdAt": 10 },
+          { "add": "card", "as": "verbsLearn", "deckId": "@verbs", "templateId": "@basic", "state": 1, "dueAt": 900 },
+          { "add": "card", "deckId": "@verbs", "templateId": "@basic", "state": 2, "dueAt": 1400 },
+          { "add": "card", "deckId": "@music", "templateId": "@basic", "state": 2, "dueAt": 700 }
+        ],
+        "input": { "dueAt": 1000, "filters": { "deckIds": ["@spanish"] } },
+        "expect": { "returns": { "nextDueAt": 1400 } }
       }
     ]
   },
@@ -245,6 +412,56 @@
           "amounts": { "untouched": -1, "learn": 0, "review": 0, "total": 0 }
         },
         "expect": { "code": "validation.lessons.amounts.negative" }
+      },
+      {
+        "name": "a deck's lesson draws from its subdecks too",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "spanish",
+            "title": "Spanish",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@languages" }
+          },
+          {
+            "add": "deck",
+            "as": "verbs",
+            "title": "Verbs",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@spanish" }
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "languagesNew",
+            "deckId": "@languages",
+            "templateId": "@basic",
+            "state": 0,
+            "createdAt": 30
+          },
+          { "add": "card", "as": "spanishDue", "deckId": "@spanish", "templateId": "@basic", "state": 2, "dueAt": 800 },
+          { "add": "card", "as": "verbsNew", "deckId": "@verbs", "templateId": "@basic", "state": 0, "createdAt": 10 },
+          { "add": "card", "as": "verbsLearn", "deckId": "@verbs", "templateId": "@basic", "state": 1, "dueAt": 900 },
+          { "add": "card", "deckId": "@verbs", "templateId": "@basic", "state": 2, "dueAt": 1400 },
+          { "add": "card", "deckId": "@music", "templateId": "@basic", "state": 2, "dueAt": 700 }
+        ],
+        "input": {
+          "dueAt": 1000,
+          "filters": { "deckIds": ["@spanish"] },
+          "amounts": { "untouched": 5, "learn": 5, "review": 5, "total": 15 }
+        },
+        "expect": {
+          "returns": [
+            { "id": "@verbsNew", "deckId": "@verbs", "state": 0 },
+            { "id": "@verbsLearn", "deckId": "@verbs", "state": 1 },
+            { "id": "@spanishDue", "deckId": "@spanish", "state": 2 }
+          ]
+        }
       }
     ]
   }

@@ -3,7 +3,6 @@ import type {
   Deck,
   LessonAmounts,
   LessonData,
-  LessonDeck,
   LessonFilters,
   LessonResultData,
   LessonsResult,
@@ -20,59 +19,78 @@ import {
 } from "@koloda/srs";
 import { CARD_SELECT } from "./columns";
 import type { DB } from "./db";
-import { getDecks } from "./decks";
+import { DECK_CLOSURE_CTE, DECK_TREE_CTES, getDecks } from "./decks";
 import { parseRows } from "./parse-rows";
 import { FSRS_LEARNING, FSRS_NEW, FSRS_RELEARNING, FSRS_REVIEW, nowMs, placeholders } from "./sql";
-
-function sumLessonAmounts(decks: LessonDeck[]): LessonAmounts {
-  return decks.reduce<LessonAmounts>(
-    (total, deck) => ({
-      untouched: total.untouched + deck.untouched,
-      learn: total.learn + deck.learn,
-      review: total.review + deck.review,
-      total: total.total + deck.total,
-    }),
-    { untouched: 0, learn: 0, review: 0, total: 0 },
-  );
-}
 
 function lessonDeckFilter(column: string, deckIds: Deck["id"][] | undefined, prefix: "WHERE" | "AND") {
   if (!deckIds?.length) return { sql: "", params: [] as unknown[] };
   return { sql: ` ${prefix} ${column} IN (${placeholders(deckIds.length)})`, params: [...deckIds] };
 }
 
+/** Like `lessonDeckFilter`, but `column` matches the listed decks and every deck below them; needs `deck_closure`. */
+function subtreeFilter(column: string, deckIds: Deck["id"][] | undefined, prefix: "WHERE" | "AND") {
+  const filter = lessonDeckFilter("k.ancestor", deckIds, "WHERE");
+  if (!filter.params.length) return filter;
+  return { sql: ` ${prefix} ${column} IN (SELECT k.id FROM deck_closure k${filter.sql})`, params: filter.params };
+}
+
+const LESSON_CTES = `WITH RECURSIVE ${DECK_TREE_CTES}, ${DECK_CLOSURE_CTE}`;
+
+// WHY: each deck's own cards, not its subdecks', by lesson type; the one parameter is the due cutoff.
+const OWN_AMOUNTS_CTE = `
+  own_amounts(id, untouched, learn, review) AS (
+    SELECT d.id,
+           COALESCE(SUM(CASE WHEN c.state = ${FSRS_NEW} THEN 1 END), 0),
+           COALESCE(SUM(CASE WHEN c.state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}) AND c.due_at < ?1 THEN 1 END), 0),
+           COALESCE(SUM(CASE WHEN c.state = ${FSRS_REVIEW} AND c.due_at < ?1 THEN 1 END), 0)
+    FROM decks d
+    LEFT JOIN cards c ON c.deck_id = d.id
+    GROUP BY d.id
+  )
+`;
+
 export async function getLessons(db: DB, dueAt: Date, filters: LessonFilters = {}): Promise<LessonsResult> {
   return throwKnownError("db.get", async () => {
-    const { sql: filtersSQL, params: filterParams } = lessonDeckFilter("d.id", filters.deckIds, "WHERE");
+    // WHY: a deck's row sums its whole subtree, so the total counts cards, not rows: a card in a subdeck is in its
+    // parent's row too.
+    const deckFilter = lessonDeckFilter("d.id", filters.deckIds, "WHERE");
     const result = await db.all(
-      `WITH per_deck AS (
-        SELECT
-          d.id,
-          d.title,
-          COALESCE(SUM(CASE WHEN c.state = ${FSRS_NEW} THEN 1 END), 0) AS untouched,
-          COALESCE(SUM(CASE WHEN c.state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}) AND c.due_at < ? THEN 1 END), 0) AS learn,
-          COALESCE(SUM(CASE WHEN c.state = ${FSRS_REVIEW} AND c.due_at < ? THEN 1 END), 0) AS review
-        FROM decks d
-        LEFT JOIN cards c ON c.deck_id = d.id
-        ${filtersSQL}
-        GROUP BY d.id, d.title
-      )
-      SELECT id, title, untouched, learn, review,
-             untouched + learn + review AS total
-      FROM per_deck
-      ORDER BY id`,
-      [dueAt.getTime(), dueAt.getTime(), ...filterParams],
+      `${LESSON_CTES}, ${OWN_AMOUNTS_CTE}
+      SELECT d.id, d.title, t.parent_id AS parentId,
+             SUM(o.untouched) AS untouched, SUM(o.learn) AS learn, SUM(o.review) AS review,
+             SUM(o.untouched + o.learn + o.review) AS total
+      FROM decks d
+      JOIN deck_tree t ON t.id = d.id
+      JOIN deck_closure k ON k.ancestor = d.id
+      JOIN own_amounts o ON o.id = k.id
+      ${deckFilter.sql}
+      GROUP BY d.id, d.title, t.parent_id
+      ORDER BY d.title COLLATE NOCASE, d.id`,
+      [dueAt.getTime(), ...deckFilter.params],
     );
-
     const lessonDecks = parseRows(lessonDeckSchema, result);
-    const cardFilter = lessonDeckFilter("deck_id", filters.deckIds, "AND");
+
+    const totalFilter = subtreeFilter("o.id", filters.deckIds, "WHERE");
+    const totals = await db.get(
+      `${LESSON_CTES}, ${OWN_AMOUNTS_CTE}
+      SELECT SUM(o.untouched) AS untouched, SUM(o.learn) AS learn, SUM(o.review) AS review
+      FROM own_amounts o${totalFilter.sql}`,
+      [dueAt.getTime(), ...totalFilter.params],
+    );
+    const untouched = Number(totals?.["untouched"] ?? 0);
+    const learn = Number(totals?.["learn"] ?? 0);
+    const review = Number(totals?.["review"] ?? 0);
+
+    const cardFilter = subtreeFilter("deck_id", filters.deckIds, "AND");
     const nextDue = await db.get(
-      `SELECT MIN(due_at) AS next_due_at FROM cards
+      `${LESSON_CTES}
+       SELECT MIN(due_at) AS next_due_at FROM cards
        WHERE state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}, ${FSRS_REVIEW}) AND due_at >= ?${cardFilter.sql}`,
       [dueAt.getTime(), ...cardFilter.params],
     );
     return {
-      total: sumLessonAmounts(lessonDecks),
+      total: { untouched, learn, review, total: untouched + learn + review },
       decks: lessonDecks,
       nextDueAt: nextDue?.next_due_at == null ? null : new Date(Number(nextDue.next_due_at)),
     };
@@ -85,9 +103,9 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
     // failing.
     validateLessonAmounts(amounts);
 
-    const untouchedFilter = lessonDeckFilter("deck_id", filters.deckIds, "AND");
-    const learnFilter = lessonDeckFilter("deck_id", filters.deckIds, "AND");
-    const reviewFilter = lessonDeckFilter("deck_id", filters.deckIds, "AND");
+    const untouchedFilter = subtreeFilter("deck_id", filters.deckIds, "AND");
+    const learnFilter = subtreeFilter("deck_id", filters.deckIds, "AND");
+    const reviewFilter = subtreeFilter("deck_id", filters.deckIds, "AND");
 
     const params: unknown[] = [
       ...untouchedFilter.params,
@@ -101,7 +119,8 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
     ];
 
     const rows = await db.all(
-      `SELECT * FROM (
+      `${LESSON_CTES}
+       SELECT * FROM (
          SELECT ${CARD_SELECT}
          FROM cards
          WHERE state = ${FSRS_NEW}${untouchedFilter.sql}

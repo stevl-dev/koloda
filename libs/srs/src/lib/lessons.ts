@@ -25,6 +25,8 @@ export type LessonType = (typeof LESSON_TYPES)[number];
 export const lessonDeckSchema = z.object({
   id: z.uuid(),
   title: z.string(),
+  // WHY: the resolved parent, as `Deck.parentId`; the amounts count this deck and every deck below it.
+  parentId: z.uuid().nullable(),
   untouched: z.coerce.number(),
   learn: z.coerce.number(),
   review: z.coerce.number(),
@@ -43,6 +45,7 @@ export type LessonsResult = {
 export type LessonTableRow = LessonAmounts & {
   id: Deck["id"] | null;
   title: string | null;
+  parentId?: Deck["id"] | null;
 };
 
 export function toLessonTableRows({ total, decks }: LessonsResult): LessonTableRow[] {

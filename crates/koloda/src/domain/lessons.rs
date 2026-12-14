@@ -19,6 +19,8 @@ use crate::domain::time::{
 pub struct LessonDeck {
     pub id: String,
     pub title: String,
+    /// The resolved parent, as `Deck::parent_id`; the amounts count this deck and every deck below it.
+    pub parent_id: Option<String>,
     pub untouched: i64,
     pub learn: i64,
     pub review: i64,

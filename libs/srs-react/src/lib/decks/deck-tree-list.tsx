@@ -1,6 +1,6 @@
 import { buildDeckTree, deckDropParent, deckTreeRows } from "@koloda/srs";
 import type { Deck, DeckTreeRow } from "@koloda/srs";
-import { Button, ChevronRightIcon, Layout } from "@koloda/ui";
+import { Layout } from "@koloda/ui";
 import { DragDropProvider, PointerSensor, useDraggable, useDragOperation, useDroppable } from "@dnd-kit/react";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -9,6 +9,7 @@ import { atomWithStorage } from "jotai/utils";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { tv } from "tailwind-variants";
+import { DeckTreeToggle, DeckTreeToggleSpacer } from "./deck-tree-toggle";
 
 // WHY: which decks are collapsed is per device (docs/decisions/STORAGE-BUCKETS.md), so it lives in `localStorage`,
 // not in a synced setting.
@@ -16,11 +17,6 @@ export const collapsedDecksAtom = atomWithStorage<string[]>("decks-collapsed", [
 
 // WHY: a droppable id of its own; deck ids are UUIDs, so it cannot name a deck.
 export const TOP_LEVEL_DROP = "top-level";
-
-const toggleIcon = tv({
-  base: "motion:transition-transform",
-  variants: { isExpanded: { true: "rotate-90" } },
-});
 
 const deckRow = tv({
   base: "flex flex-row items-center gap-1 animate-colors",
@@ -36,7 +32,7 @@ const topLevelDrop = tv({
 });
 
 // WHY: rem per level; depth is unbounded, so it cannot be a recipe variant.
-const INDENT_REM = 1;
+export const DECK_INDENT_REM = 1;
 
 type DeckTreeListProps = {
   decks: Deck[];
@@ -112,9 +108,7 @@ type DeckTreeItemProps = {
 };
 
 function DeckTreeItem({ row, decks, isDraggable, hasToggles, onToggle, renderLink }: DeckTreeItemProps) {
-  const { _ } = useLingui();
   const { deck, depth, hasChildren, isCollapsed } = row;
-  const title = deck.title;
   const { ref: dragRef, isDragging } = useDraggable({ id: deck.id, disabled: !isDraggable });
   // WHY: a refused target takes no drop, so it never lights up and its drop ends with no target.
   const isDropAllowed = useIsDropAllowed(decks, deck.id, isDraggable);
@@ -128,20 +122,12 @@ function DeckTreeItem({ row, decks, isDraggable, hasToggles, onToggle, renderLin
           dropRef(element);
         }}
         className={deckRow({ isDragging, isDropTarget })}
-        style={{ paddingInlineStart: `${depth * INDENT_REM}rem` }}
+        style={{ paddingInlineStart: `${depth * DECK_INDENT_REM}rem` }}
       >
         {hasChildren && (
-          <Button
-            variants={{ style: "ghost", size: "smallIcon" }}
-            className="ms-1"
-            aria-expanded={!isCollapsed}
-            aria-label={isCollapsed ? _(msg`deck-tree.expand ${title}`) : _(msg`deck-tree.collapse ${title}`)}
-            onPress={() => onToggle(deck.id)}
-          >
-            <ChevronRightIcon className={toggleIcon({ isExpanded: !isCollapsed })} />
-          </Button>
+          <DeckTreeToggle title={deck.title} isCollapsed={isCollapsed} onToggle={() => onToggle(deck.id)} />
         )}
-        {hasToggles && !hasChildren && <div className="ms-1 w-8 shrink-0" />}
+        {hasToggles && !hasChildren && <DeckTreeToggleSpacer />}
         <div className="relative flex flex-col flex-1 min-w-0">{renderLink(deck)}</div>
       </div>
     </Layout.SidebarItem>

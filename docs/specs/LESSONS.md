@@ -49,6 +49,10 @@ Closing the dialog clears the session.
 The Dashboard lists every deck with available counts for "New", "Learn", "Review", and "Total".
 A first row aggregates the same counts across all decks.
 
+A deck's counts include its subdecks' cards (DECKS.md §Core model); the all-decks row counts each card once.
+The decks show as the deck list's tree and share its collapsed decks (DECKS.md §Listing and Navigation).
+Sorting by a column lists the decks flat until the sort is cleared.
+
 Each count is a badge.
 A badge with a non-zero count starts a lesson of that type for that deck (or for all decks on the aggregate row).
 A badge with zero is disabled and shows "0".
@@ -76,10 +80,9 @@ Closing a lesson refreshes these figures.
 Clicking an enabled badge opens the lesson dialog.
 The click carries a lesson type and an optional deck.
 
-If a deck is set, the lesson is filtered to that deck.
-If no deck is set, the lesson includes cards from all decks.
+The lesson takes cards from that deck and every deck below it, or from all decks when no deck is set.
 
-Opening a lesson disables navigation hotkeys for the duration of the dialog.
+Navigation hotkeys are off while the dialog is open.
 Closing the lesson restores them and refreshes the available counts and today's review totals.
 
 How Escape and the "Close popover" hotkey close the dialog is in §Phases.
@@ -114,7 +117,6 @@ Overlapping a configurable hotkey with a system key is HOTKEYS.md.
 A lesson moves through six phases: closed, preparing, configuring, loading cards, studying, and finished.
 
 - **closed** — no lesson is open.
-  It is the resting state before opening and after closing.
 - **preparing** — the dialog has opened and the app is loading the available counts and today's review totals.
   The dialog shows its title and no content yet.
 - **configuring** — the init screen is shown with the loaded counts.
@@ -177,7 +179,6 @@ Manual edits are not re-clamped to daily limits — only to the available count 
 When the user starts the lesson, cards are loaded for the chosen amounts and filters.
 If the load succeeds but matches no cards — for example because cards were removed after init —
 the lesson skips studying and shows the completion screen immediately.
-No current card is shown in that case.
 
 Cards are included in this order:
 
@@ -294,9 +295,7 @@ Each finished card's dot reflects save status:
 
 ## Persisting Results
 
-Graded results are saved one at a time.
-A successful save marks that card's progress dot as success.
-A failed save marks the dot as error.
+Graded results are saved one at a time; each save shows on its progress dot (§Progress).
 A failed save is not retried automatically.
 
 Results already saved stay saved even if the user later abandons the lesson.
@@ -310,7 +309,6 @@ When every card in the session has been graded, the lesson is finished.
 The content area shows "Done".
 
 If card data fails to load after the user starts the lesson, the lesson is also finished.
-No cards are studied.
 The content area shows the load error instead of "Done".
 The lesson also finishes with the load error when the counts, totals, or learning settings fail to load at open.
 
@@ -335,6 +333,7 @@ What happens to results not yet saved is in §Persisting Results.
 The mobile app runs lessons with fewer choices than the desktop and web apps.
 
 - Its Lessons tab lists the same rows as the Dashboard (§Lessons Overview), with the all-decks row first.
+  Its rows are flat, by title.
   Each count starts a lesson of its type, as a badge does; a count of zero starts nothing.
   A row with nothing due says so instead of showing its counts.
   The tab shows no rows, not even the all-decks row, while the library has no decks.
