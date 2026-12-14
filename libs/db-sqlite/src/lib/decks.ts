@@ -47,7 +47,7 @@ export const DECK_TREE_CTES = `
  * `deck_subtree(id)`: the deck the first parameter names and every deck in the resolved tree below it. Follows
  * `DECK_TREE_CTES` in one `WITH RECURSIVE`. Mirrors `DECK_SUBTREE_CTE` in `koloda` `repo/decks.rs`.
  */
-export const DECK_SUBTREE_CTE = `
+const DECK_SUBTREE_CTE = `
   deck_subtree(id) AS (
     SELECT d.id FROM decks d WHERE d.id = ?
     UNION
