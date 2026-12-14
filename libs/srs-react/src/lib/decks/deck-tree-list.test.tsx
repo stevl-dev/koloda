@@ -2,6 +2,7 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createStore, Provider as JotaiProvider } from "jotai";
+import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createDeck, testId } from "../../test/test-helpers";
 import { DeckTreeList, dropMove, TOP_LEVEL_DROP } from "./deck-tree-list";
@@ -21,11 +22,11 @@ const DECKS = [
   createDeck({ id: SPANISH, title: "Spanish", parentId: ROMANCE }),
 ];
 
-function renderList(decks = DECKS) {
+function renderList(decks = DECKS, onMove?: ComponentProps<typeof DeckTreeList>["onMove"]) {
   render(
     <I18nProvider i18n={i18n}>
       <JotaiProvider store={createStore()}>
-        <DeckTreeList decks={decks} renderLink={(deck) => <a href={`#${deck.id}`}>{deck.title}</a>} />
+        <DeckTreeList decks={decks} renderLink={(deck) => <a href={`#${deck.id}`}>{deck.title}</a>} onMove={onMove} />
       </JotaiProvider>
     </I18nProvider>,
   );
@@ -79,6 +80,22 @@ describe("DeckTreeList", () => {
     renderList([createDeck({ id: MUSIC, title: "Music" })]);
 
     expect(screen.queryAllByRole("button")).toEqual([]);
+  });
+
+  it("adds no tab stop or button of its own to a draggable row", async () => {
+    renderList(DECKS, () => {});
+    // WHY: dnd-kit writes a draggable's attributes on its scheduler's next animation frame.
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    const extraTabStops = [...document.querySelectorAll<HTMLElement>("[tabindex]")].filter(
+      (element) => element.tabIndex >= 0 && !element.matches("a, button"),
+    );
+    expect(extraTabStops).toEqual([]);
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+      "deck-tree.collapse Languages",
+      "deck-tree.collapse Romance",
+    ]);
   });
 
   it("shows no top-level drop area while nothing drags", () => {
