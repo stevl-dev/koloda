@@ -502,8 +502,9 @@ Run on each platform after a change to the app.
   Once the phone is on Wi-Fi again, the video downloads.
   Choosing Always for it leaves "Download images" as it was, and both choices are still selected after a
   force-quit.
-- [ ] A desktop card with an MP3, an M4A, an Ogg, and a WAV file shows a play button for each in its view, its
-  preview, and a lesson, with the alt text and 0:00 out of the file's length; nothing plays on opening it.
+- [ ] A desktop card with an MP3, an M4A, an AAC, an Ogg, a WAV, a FLAC, and a sound-only WebM file shows a play
+  button for each in its view, its preview, and a lesson, with the alt text and 0:00 out of the file's length;
+  nothing plays on opening it.
   Play sounds the file and counts up; Pause stops it; once it ends, Play starts it over.
   Leaving the card stops the sound.
 - [ ] A desktop card with an MP4, a WebM, and a MOV video shows each as wide as the card and shaped like the video,

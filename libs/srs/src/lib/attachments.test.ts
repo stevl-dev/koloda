@@ -68,7 +68,6 @@ describe("sniffCardMediaMime", () => {
     ["mp3 with an id3 tag", [...ascii("ID3"), 4, 0, 0, 0, 0, 0, 0], "audio/mpeg"],
     ["mp3 frame", [0xff, 0xfb, 0x90, 0x64], "audio/mpeg"],
     ["mpeg layer ii frame", [0xff, 0xfd, 0x90, 0x64], undefined],
-    ["aac adts frame", [0xff, 0xf1, 0x50, 0x80], undefined],
     ["mp3 frame with a reserved bitrate", [0xff, 0xfb, 0xf0, 0x64], undefined],
     ["mp3 frame with a reserved sample rate", [0xff, 0xfb, 0x9c, 0x64], undefined],
     ["bare 0xff", [0xff], undefined],
@@ -133,6 +132,16 @@ describe("card image svg", () => {
     const observed =
       mime === "image/svg+xml" ? { accepted: true } : mime ? { mime } : { code: "validation.attachments.format" };
     expect(observed).toEqual(outcome);
+  });
+});
+
+// Twin: `test_card_media_audio_cases` in `crates/koloda/tests/domain/attachments_tests.rs`, on the same file.
+describe("card media audio", () => {
+  it.each(readRuleCases("attachments.json", "card-media-audio"))("$name", ({ input, expect: outcome }) => {
+    const hex = (Array.isArray(input) ? input.join("") : String(input)).replace(/\s/g, "");
+    const bytes = Uint8Array.from(hex.match(/../g) ?? [], (pair) => parseInt(pair, 16));
+    const mime = sniffCardMediaMime(bytes);
+    expect(mime ? { accepted: true, stored: mime } : { code: "validation.attachments.format" }).toEqual(outcome);
   });
 });
 

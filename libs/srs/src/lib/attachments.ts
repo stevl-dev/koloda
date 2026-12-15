@@ -24,7 +24,15 @@ const IMAGE_ATTACHMENT_MAX_BYTES = 104_857_600;
 const AUDIO_ATTACHMENT_MAX_BYTES = 104_857_600;
 const VIDEO_ATTACHMENT_MAX_BYTES = 524_288_000;
 
-const AUDIO_ATTACHMENT_MIMES = ["audio/mpeg", "audio/mp4", "audio/ogg", "audio/wav"] as const;
+const AUDIO_ATTACHMENT_MIMES = [
+  "audio/mpeg",
+  "audio/mp4",
+  "audio/ogg",
+  "audio/wav",
+  "audio/flac",
+  "audio/aac",
+  "audio/webm",
+] as const;
 const VIDEO_ATTACHMENT_MIMES = ["video/mp4", "video/webm", "video/quicktime"] as const;
 export const CARD_MEDIA_MIMES = [...CARD_IMAGE_MIMES, ...AUDIO_ATTACHMENT_MIMES, ...VIDEO_ATTACHMENT_MIMES] as const;
 
@@ -169,12 +177,55 @@ const M4A_BRANDS = ["M4A ", "M4B "];
 const MOV_BRANDS = ["qt  "];
 const MP4_BRANDS = ["isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "dash", "M4V "];
 
+// INVARIANT: reads only the head, so a file sniffed whole and one sniffed by its head agree.
 function sniffAudioMime(bytes: Uint8Array): CardMediaMime | undefined {
-  if (isMp3(bytes)) return "audio/mpeg";
-  if (hasMajorBrand(bytes, M4A_BRANDS)) return "audio/mp4";
-  if (isAscii(bytes, 0, "OggS")) return "audio/ogg";
-  if (isAscii(bytes, 0, "RIFF") && isAscii(bytes, 8, "WAVE")) return "audio/wav";
+  const head = bytes.subarray(0, MEDIA_SNIFF_BYTES);
+  const afterTags = skipId3Tags(head);
+  if (afterTags !== undefined) return sniffTaggedAudioMime(head.subarray(afterTags));
+  if (isAscii(head, 0, "fLaC")) return "audio/flac";
+  if (isAdts(head)) return "audio/aac";
+  if (isMp3Frame(head)) return "audio/mpeg";
+  if (hasMajorBrand(head, M4A_BRANDS)) return "audio/mp4";
+  if (isAscii(head, 0, "OggS")) return "audio/ogg";
+  if (isAscii(head, 0, "RIFF") && isAscii(head, 8, "WAVE")) return "audio/wav";
+  if (isWebm(head) && isAudioOnlyWebm(head)) return "audio/webm";
   return undefined;
+}
+
+// WHY: an ID3v2 tag says nothing of the audio after it, and FLAC and AAC files carry one too. A file with a tag is MP3
+// unless FLAC or AAC follows it within the head; a tag that runs past the head, such as one with cover art, leaves
+// it MP3, as before FLAC and AAC were accepted.
+function sniffTaggedAudioMime(afterTags: Uint8Array): CardMediaMime {
+  if (isAscii(afterTags, 0, "fLaC")) return "audio/flac";
+  if (isAdts(afterTags)) return "audio/aac";
+  return "audio/mpeg";
+}
+
+const ID3_HEADER_LENGTH = 10;
+const ID3_FOOTER_FLAG = 0x10;
+
+function skipId3Tags(bytes: Uint8Array) {
+  if (!isAscii(bytes, 0, "ID3")) return undefined;
+  let offset = 0;
+  while (isAscii(bytes, offset, "ID3")) {
+    if (offset + ID3_HEADER_LENGTH > bytes.byteLength) return bytes.byteLength;
+    // WHY: the tag size is syncsafe: four bytes of seven bits each, which leaves out the header and the footer.
+    let size = 0;
+    for (let i = 6; i < ID3_HEADER_LENGTH; i++) size = size * 128 + (bytes[offset + i] & 0x7f);
+    const footer = bytes[offset + 5] & ID3_FOOTER_FLAG ? ID3_HEADER_LENGTH : 0;
+    offset = Math.min(offset + ID3_HEADER_LENGTH + size + footer, bytes.byteLength);
+  }
+  return offset;
+}
+
+// WHY: raw AAC has no file header, only frames that each start with an ADTS header: a 12-bit sync, layer `00`, and
+// a sampling-frequency index. A reserved index, or a frame shorter than its own header, is no frame.
+function isAdts(bytes: Uint8Array) {
+  if (bytes.byteLength < 7 || bytes[0] !== 0xff || (bytes[1] & 0xf6) !== 0xf0) return false;
+  const hasCrc = (bytes[1] & 1) === 0;
+  const sampleRateIndex = (bytes[2] >> 2) & 0b1111;
+  const frameLength = ((bytes[3] & 0b11) << 11) | (bytes[4] << 3) | (bytes[5] >> 5);
+  return sampleRateIndex <= 12 && frameLength >= (hasCrc ? 9 : 7);
 }
 
 function sniffVideoMime(bytes: Uint8Array): CardMediaMime | undefined {
@@ -190,8 +241,7 @@ function hasMajorBrand(bytes: Uint8Array, brands: string[]) {
 
 // WHY: an MP3 with no ID3 tag starts at an MPEG frame header. Only Layer III counts, and a reserved version, bitrate,
 // or sample rate is no frame, so other bytes that start with 0xFF (AAC ADTS, MPEG Layer II) are not taken for one.
-function isMp3(bytes: Uint8Array) {
-  if (isAscii(bytes, 0, "ID3")) return true;
+function isMp3Frame(bytes: Uint8Array) {
   if (bytes.byteLength < 3 || bytes[0] !== 0xff || (bytes[1] & 0xe0) !== 0xe0) return false;
   const version = (bytes[1] >> 3) & 0b11;
   const layer = (bytes[1] >> 1) & 0b11;
@@ -202,6 +252,12 @@ function isMp3(bytes: Uint8Array) {
 
 const EBML_ID = 0x1a45dfa3;
 const EBML_DOC_TYPE_ID = 0x4282;
+const SEGMENT_ID = 0x18538067;
+const TRACKS_ID = 0x1654ae6b;
+const TRACK_ENTRY_ID = 0xae;
+const TRACK_TYPE_ID = 0x83;
+const CLUSTER_ID = 0x1f43b675;
+const TRACK_TYPE_AUDIO = 2;
 
 // WHY: WebM is Matroska with the DocType `webm`; a Matroska file with another DocType (`.mkv`) is not accepted.
 // The DocType is a child of the EBML header element that starts the file, and may be padded with NUL bytes.
@@ -220,6 +276,54 @@ function isWebm(bytes: Uint8Array) {
     offset = child.dataStart + child.size;
   }
   return false;
+}
+
+type EbmlElement = NonNullable<ReturnType<typeof readEbmlElement>>;
+
+// WHY: a WebM is audio only when its head holds the whole `Tracks` element and every track in it is audio. The
+// tracks come before the first `Cluster`; a WebM whose tracks lie past the head, or that holds any other track, stays
+// a video, which plays its sound too.
+function isAudioOnlyWebm(head: Uint8Array) {
+  const header = readEbmlElement(head, 0);
+  if (!header) return false;
+  const segment = readEbmlElement(head, header.dataStart + header.size);
+  if (segment?.id !== SEGMENT_ID) return false;
+  const end = Math.min(segment.dataStart + segment.size, head.byteLength);
+  let offset = segment.dataStart;
+  while (offset < end) {
+    const child = readEbmlElement(head, offset);
+    if (!child || child.id === CLUSTER_ID) return false;
+    if (child.id === TRACKS_ID)
+      return child.dataStart + child.size <= head.byteLength && hasOnlyAudioTracks(head, child);
+    offset = child.dataStart + child.size;
+  }
+  return false;
+}
+
+function hasOnlyAudioTracks(bytes: Uint8Array, tracks: EbmlElement) {
+  const entries = readEbmlChildren(bytes, tracks)?.filter((child) => child.id === TRACK_ENTRY_ID);
+  return !!entries?.length && entries.every((entry) => getTrackType(bytes, entry) === TRACK_TYPE_AUDIO);
+}
+
+function getTrackType(bytes: Uint8Array, entry: EbmlElement) {
+  const field = readEbmlChildren(bytes, entry)?.find((child) => child.id === TRACK_TYPE_ID);
+  if (!field || field.size < 1 || field.size > 8) return undefined;
+  let value = 0;
+  for (let i = 0; i < field.size; i++) value = value * 256 + bytes[field.dataStart + i];
+  return value;
+}
+
+function readEbmlChildren(bytes: Uint8Array, parent: EbmlElement) {
+  const end = parent.dataStart + parent.size;
+  const children: EbmlElement[] = [];
+  let offset = parent.dataStart;
+  while (offset < end) {
+    const child = readEbmlElement(bytes, offset);
+    if (!child || child.dataStart + child.size > end) return undefined;
+    children.push(child);
+    offset = child.dataStart + child.size;
+  }
+  return children;
 }
 
 // WHY: an EBML element is an id and a size, each a variable-length integer whose leading zero bits give its length.

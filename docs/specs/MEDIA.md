@@ -99,8 +99,11 @@ Audio, in the desktop app:
 
 - MP3
 - M4A (AAC)
+- AAC
 - Ogg (Vorbis or Opus)
 - WAV
+- FLAC
+- WebM with sound alone
 
 Video, in the desktop app:
 
@@ -110,6 +113,8 @@ Video, in the desktop app:
 
 The format is recognized from the file's contents, never from its name.
 Video formats not listed, such as MKV or AVI, are not accepted.
+A WebM is audio when it holds sound tracks alone; one with a video track, or one the app cannot tell, is a video.
+A file the app took for one kind stays that kind; inserting it again does not change it.
 An SVG is accepted only as a drawing of its own, in the SVG namespace.
 A web page that holds an SVG, an SVG without that namespace, and a compressed SVG (`.svgz`) are not accepted.
 In the web app, an SVG shows the format error.

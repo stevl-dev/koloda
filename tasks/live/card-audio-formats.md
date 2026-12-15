@@ -145,7 +145,7 @@ Out:
   Commit: Recognize FLAC, AAC, and audio-only WebM in the Rust domain and sync
   Depends on: none
 
-- [ ] 2. Insert FLAC, AAC, and audio-only WebM on desktop
+- [x] 2. Insert FLAC, AAC, and audio-only WebM on desktop
   Goal: mirror item 1 in `libs/srs/src/lib/attachments.ts`: the three mimes in `AUDIO_ATTACHMENT_MIMES`, in the
   same order, and the same sniffing in `sniffAudioMime`, read against the shared `card-media-audio` cases in
   `libs/srs/src/lib/attachments.test.ts`.
