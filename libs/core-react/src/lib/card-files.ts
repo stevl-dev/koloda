@@ -1,6 +1,6 @@
 import { AppError } from "@koloda/app";
 import type { AddAttachmentData, Attachment, CardMediaMime } from "@koloda/srs";
-import { ATTACHMENT_MIMES, getCardMediaSizeError, sniffCardMediaMime } from "@koloda/srs";
+import { CARD_IMAGE_MIMES, getCardMediaSizeError, MEDIA_SNIFF_BYTES, sniffCardMediaMime } from "@koloda/srs";
 import { atom } from "jotai";
 import { readImageFile } from "./image-files";
 
@@ -18,9 +18,6 @@ export const cardMediaUrlAtom = atom<((id: Attachment["id"]) => string) | null>(
 const UNTYPED_FILE_TYPES = ["", "application/octet-stream"];
 const CARD_FILE_TYPE_PREFIXES = ["image/", "audio/", "video/"];
 
-// WHY: the format sits in the first bytes; a large file is never read whole to tell it.
-const SNIFF_SLICE_BYTES = 4096;
-
 function isCardFileType(type: string) {
   return CARD_FILE_TYPE_PREFIXES.some((prefix) => type.startsWith(prefix));
 }
@@ -34,7 +31,8 @@ export function isDroppableFileType(type: string) {
 }
 
 async function sniffFile(file: File): Promise<CardMediaMime | undefined> {
-  return sniffCardMediaMime(new Uint8Array(await file.slice(0, SNIFF_SLICE_BYTES).arrayBuffer()));
+  // WHY: the format sits in the first bytes; a large file is never read whole to tell it.
+  return sniffCardMediaMime(new Uint8Array(await file.slice(0, MEDIA_SNIFF_BYTES).arrayBuffer()));
 }
 
 export async function shouldInsertDroppedFile(file: File) {
@@ -43,7 +41,7 @@ export async function shouldInsertDroppedFile(file: File) {
 }
 
 function isImageMime(mime: CardMediaMime) {
-  return ATTACHMENT_MIMES.some((image) => image === mime);
+  return CARD_IMAGE_MIMES.some((image) => image === mime);
 }
 
 // INVARIANT: the checks the repos run again on every add (docs/decisions/MEDIA-STORAGE.md), run here first for fast

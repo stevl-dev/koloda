@@ -66,7 +66,7 @@ pub struct Attachment {
     #[cfg_attr(
         feature = "ts",
         ts(
-            type = "\"image/png\" | \"image/jpeg\" | \"image/gif\" | \"image/webp\" | \"image/avif\" | \"audio/mpeg\" | \"audio/mp4\" | \"audio/ogg\" | \"audio/wav\" | \"video/mp4\" | \"video/webm\" | \"video/quicktime\""
+            type = "\"image/png\" | \"image/jpeg\" | \"image/gif\" | \"image/webp\" | \"image/avif\" | \"image/svg+xml\" | \"audio/mpeg\" | \"audio/mp4\" | \"audio/ogg\" | \"audio/wav\" | \"video/mp4\" | \"video/webm\" | \"video/quicktime\""
         )
     )]
     pub mime: String,

@@ -148,7 +148,7 @@ Out:
   Commit: Recognize SVG as a card image in the Rust domain and sync
   Depends on: none
 
-- [ ] 3. Insert SVG card images on desktop
+- [x] 3. Insert SVG card images on desktop
   Goal: mirror item 2 in `libs/srs/src/lib/attachments.ts`: the same SVG sniff, read against the shared
   `card-image-svg` cases, a card image list of the raster mimes plus `image/svg+xml`, and `sniffCardMediaMime`,
   `CARD_MEDIA_MIMES`, and `attachmentRowSchema` built on it.
@@ -165,8 +165,8 @@ Out:
   Constraints: `libs/srs`, `libs/core-react`, `libs/srs-react`, the generated host types, the Rust union string,
   `apps/electron` only if the embed path needs it, and `docs/specs/MEDIA.md`.
   The phone needs no code unless the size check below fails.
-  Done when: `libs/srs` runs the shared `card-image-svg` cases; `card-files` tests insert an SVG on desktop and refuse
-  it on the web; `bun run check:push` passes.
+  Done when: `libs/srs` runs the shared `card-image-svg` cases; `card-files` tests send an SVG to the desktop's media path;
+  `addAttachmentSchema`, the web's image rule, refuses it; `bun run check:push` passes.
   Manual, for the human: on desktop, paste, drop, pick, and embed an SVG; it shows in preview and a lesson, and the
   cards table shows the image icon; opening its `koloda-media://` URL in a window runs none of its script.
   On the phone, after sync, it shows in the card view and a lesson.

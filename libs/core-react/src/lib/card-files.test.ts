@@ -6,6 +6,7 @@ vi.mock("./image-files", () => ({ readImageFile: vi.fn(async () => ({ bytes: new
 const ADDED = { id: "a".repeat(64) } as never;
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const OGG = new Uint8Array([0x4f, 0x67, 0x67, 0x53, 0, 0x02, 0, 0]);
+const SVG = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>');
 
 const file = (bytes: Uint8Array<ArrayBuffer>, name: string, type = "") => new File([bytes], name, { type });
 
@@ -15,14 +16,16 @@ describe("addCardFile", () => {
     const addMediaFile = vi.fn(async () => ADDED);
     const image = file(PNG, "a.png", "image/png");
     const audio = file(OGG, "a.ogg", "audio/ogg");
+    const svg = file(SVG, "a.svg", "image/svg+xml");
 
     await addCardFile(image, addImage, addMediaFile);
     await addCardFile(audio, addImage, addMediaFile);
+    await addCardFile(svg, addImage, addMediaFile);
     await expect(
       addCardFile(file(new TextEncoder().encode("text"), "a.txt"), addImage, addMediaFile),
     ).rejects.toMatchObject({ code: "validation.attachments.format" });
 
-    expect(addMediaFile.mock.calls).toEqual([[image], [audio]]);
+    expect(addMediaFile.mock.calls).toEqual([[image], [audio], [svg]]);
     expect(addImage).not.toHaveBeenCalled();
   });
 

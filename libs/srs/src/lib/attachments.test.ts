@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readRuleCases } from "../test/rule-cases";
 import {
   addAttachmentSchema,
   addConversationAttachmentSchema,
@@ -11,6 +12,8 @@ import {
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
+
+const SVG = ascii('<svg xmlns="http://www.w3.org/2000/svg"/>');
 
 function ftyp(major: string, compatible: string[]) {
   const size = 16 + 4 * compatible.length;
@@ -39,7 +42,7 @@ describe("sniffImageMime", () => {
     ["avif brand past the ftyp box", [...ftyp("mif1", ["miaf"]), ...ascii("avif")], undefined],
     ["ftyp box longer than the file", truncatedBox, undefined],
     ["riff wave", ascii("RIFF\0\0\0\0WAVEfmt "), undefined],
-    ["svg", ascii('<svg xmlns="http://www.w3.org/2000/svg"/>'), undefined],
+    ["svg", SVG, undefined],
     ["png signature cut short", PNG_SIGNATURE.slice(0, 7), undefined],
     ["empty", [], undefined],
   ])("%s", (_, bytes, expected) => {
@@ -114,9 +117,22 @@ describe("addAttachmentSchema", () => {
     expect(result.error?.issues.map((issue) => issue.message)).toEqual(["validation.attachments.too-large"]);
   });
 
-  it("rejects an unknown format with the format code", () => {
-    const result = addAttachmentSchema.safeParse({ bytes: new Uint8Array(ascii("<svg/>")) });
+  // WHY: an SVG is a card image on the desktop and phone hosts alone; the web host's card images and the assistant's,
+  // held in a database, stay raster. Twin: `test_database_image_rule_refuses_svg` in Rust.
+  it("refuses an svg with the format code", () => {
+    const result = addAttachmentSchema.safeParse({ bytes: new Uint8Array(SVG) });
     expect(result.error?.issues.map((issue) => issue.message)).toEqual(["validation.attachments.format"]);
+  });
+});
+
+// Twin: `test_card_image_svg_cases` in `crates/koloda/tests/domain/attachments_tests.rs`, on the same file.
+describe("card image svg", () => {
+  it.each(readRuleCases("attachments.json", "card-image-svg"))("$name", ({ input, expect: outcome }) => {
+    const text = Array.isArray(input) ? input.join("") : String(input);
+    const mime = sniffCardMediaMime(new TextEncoder().encode(text));
+    const observed =
+      mime === "image/svg+xml" ? { accepted: true } : mime ? { mime } : { code: "validation.attachments.format" };
+    expect(observed).toEqual(outcome);
   });
 });
 
@@ -135,7 +151,7 @@ describe("sniffConversationAttachmentMime", () => {
     ["ascii text", ascii("word,translation\n"), "text/plain"],
     ["multibyte utf-8", [...new TextEncoder().encode("Привет, мир\n")], "text/plain"],
     ["utf-8 with a byte order mark", [0xef, 0xbb, 0xbf, ...ascii("notes")], "text/plain"],
-    ["svg is text", ascii("<svg/>"), "text/plain"],
+    ["svg is text", SVG, "text/plain"],
     ["text with a NUL byte", ascii("a\0b"), undefined],
     ["invalid utf-8", [0x61, 0xc3, 0x28], undefined],
     ["utf-8 cut mid-character", [0x61, 0xd0], undefined],

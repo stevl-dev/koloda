@@ -203,7 +203,7 @@ fn test_database_image_rule_refuses_svg() {
     assert_eq!(error.code, "validation.attachments.format");
 }
 
-// Twin: the same file in `libs/srs/src/lib/attachments.test.ts`.
+// Twin: "card image svg" in `libs/srs/src/lib/attachments.test.ts`, on the same file.
 #[test]
 fn test_card_image_svg_cases() {
     for case in rule_cases("attachments.json", "card-image-svg") {

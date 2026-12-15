@@ -93,6 +93,7 @@ Accepted formats:
 - GIF
 - WebP
 - AVIF
+- SVG, in the desktop app
 
 Audio, in the desktop app:
 
@@ -108,7 +109,10 @@ Video, in the desktop app:
 - MOV
 
 The format is recognized from the file's contents, never from its name.
-SVG images are not accepted, nor are video formats not listed, such as MKV or AVI.
+Video formats not listed, such as MKV or AVI, are not accepted.
+An SVG is accepted only as a drawing of its own, in the SVG namespace.
+A web page that holds an SVG, an SVG without that namespace, and a compressed SVG (`.svgz`) are not accepted.
+In the web app, an SVG shows the format error.
 In the desktop app, an image can be at most 100 MB, an audio file 100 MB, and a video 500 MB.
 In the web app, an image can be at most 5 MB.
 
@@ -125,6 +129,9 @@ An image reference shows its image in card preview and in lessons.
 The mobile app's card view shows it too.
 While the image loads, its place stays empty.
 If the stored image is missing or cannot be read, the alt text shows instead.
+An SVG stays sharp at any size.
+Showing it runs none of its scripts and loads nothing from another site.
+On the phone, an SVG may look different from the desktop app: some filters, styles, and fonts are not drawn there.
 On the phone, an image that has not downloaded yet shows its alt text until it arrives, and then the image replaces
 it; SYNC.md (§Platform Availability) says when images download.
 
