@@ -1,6 +1,6 @@
 # More card audio formats
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/MEDIA.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/MEDIA-STORAGE.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/RUST.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync-proto/README.md, crates/koloda-server/README.md, crates/koloda-host/README.md, docs/decisions/HOST-COMMANDS.md, apps/electron/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md
 Flow: local
 
@@ -169,3 +169,22 @@ Out:
   Depends on: 1
 
 ## Outcome
+
+FLAC (`audio/flac`), ADTS AAC (`audio/aac`), and audio-only WebM (`audio/webm`) are card audio on desktop and the phone.
+The Rust domain and `@koloda/srs` tell them within the first 4096 bytes, read against the shared `card-media-audio`
+cases in `crates/koloda/tests/cases/attachments.json`.
+An ID3 tag at the start is skipped within the head, so a tagged FLAC or AAC is no longer taken for MP3.
+A WebM is audio when its head holds its whole `Tracks` element and every track is audio; any other WebM stays a video.
+This is stricter than the approved plan's "an audio track and no video track"; the plan text was updated to match.
+The sync media routes take the three mimes, and `PROTOCOL.md` (§Media routes) states what older apps and servers do.
+
+Not done as planned: no `card-files` test sends a FLAC to the media path.
+That path does not depend on the format and is already tested with Ogg, so the test would re-check sniffing alone
+(`agents/TESTING.md` §One home per behavior).
+
+No app ran.
+Playback rests on the installed code (question 1); the desktop and phone checks are handoffs in `tasks/DEFERRED.md`.
+
+Spec: docs/specs/MEDIA.md
+Review: blocking 1 (FUNCTIONAL-SPECIFICATIONS §Concept sections: a spec line about files stored before WebM audio)
+Change rounds: 0

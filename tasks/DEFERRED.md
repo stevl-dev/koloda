@@ -14,6 +14,15 @@ Entries are grouped under one heading per package directory.
 
 ## apps/electron
 
+- Handoff: run the desktop checks for FLAC, AAC, and audio-only WebM card audio.
+  Evidence: at `bc1d46bc`, no app ran in `card-audio-formats`; the picker's accepted types come from
+  `CARD_MEDIA_MIMES` in `libs/srs/src/lib/attachments.ts`.
+  Unchecked: the file picker lists `.flac`, `.aac`, and `.weba`/`.webm` files; paste, drop, and pick insert each;
+  each shows the audio player in card preview and a lesson, and plays; a WebM with video still shows the video player.
+  Kind: handoff
+  Source: `tasks/archive/card-audio-formats.md`, question 1
+  Deferred because: the human chose to land without device checks.
+
 - Handoff: run the desktop checks for card audio and video, and send a large video from one device to another.
   Evidence: at `a0c528cd`, no app ran in `card-audio-video`.
   Unchecked: drop, paste, and pick audio and video into a markdown field; play and seek them in card preview and a
@@ -40,6 +49,15 @@ Entries are grouped under one heading per package directory.
   Deferred because: the human chose to land before running the checks.
 
 ## apps/mobile
+
+- Handoff: run the phone checks for FLAC, AAC, and audio-only WebM card audio synced from desktop.
+  Evidence: at `bc1d46bc`, no app ran in `card-audio-formats`; `expo-audio` plays through Media3 1.9.1 on Android
+  and AVFoundation on iOS, which plays no WebM.
+  Unchecked: after a sync, each shows the play button in the card view and a lesson and plays on Android;
+  on iOS, a WebM shows its alt text (`apps/mobile/README.md`, the audio check).
+  Kind: handoff
+  Source: `tasks/archive/card-audio-formats.md`, question 1
+  Deferred because: the human chose to land without device checks.
 
 - Handoff: run the phone checks for SVG card images synced from desktop.
   Evidence: at `1902bdc5`, no app ran in `card-svg-images`; `apps/mobile/src/cards/card-image.tsx` sizes an image from
