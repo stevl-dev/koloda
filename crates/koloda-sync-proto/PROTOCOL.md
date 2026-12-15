@@ -1806,11 +1806,12 @@ Clients apply it whether or not the attachment is local.
 
 ### Upload
 
-`PUT /v1/spaces/{space}/attachments/{id}` carries a whole image of at most 5 MiB: its bytes and metadata (mime, width,
-height).
+`PUT /v1/spaces/{space}/attachments/{id}` carries a whole raster image of at most 5 MiB: its bytes and metadata (mime,
+width, height).
+The raster images are `image/png`, `image/jpeg`, `image/gif`, `image/webp`, and `image/avif`.
 That is well inside the body cap, so a transfer is one ordinary CBOR request.
 A larger image, up to 100 MiB, goes over the media routes as audio and video do (§Media routes).
-The server checks that `id` is 64 lowercase hex characters, the size cap, and that `mime` is an accepted image type.
+The server checks that `id` is 64 lowercase hex characters, the size cap, and that `mime` is a raster image.
 Width and height are positive when present.
 Last, it checks that the SHA-256 of the bytes equals `id`.
 It never reads the bytes themselves, so ciphertext can replace them later.
@@ -1829,8 +1830,8 @@ cycle moves on to the next image; one blob the server fails on holds back no oth
 An upload refused with a `4xx` that is not a sync reply waits the same way, as when a proxy limits request bodies.
 A transfer that gets no reply, or a `5xx` that is not a sync reply, ends the cycle's transfers and stays queued.
 
-The device sends audio, video, and an image over 5 MiB over the media routes instead (§Media routes), from the stored
-file.
+The device sends audio, video, an SVG, and an image over 5 MiB over the media routes instead (§Media routes), from the
+stored file.
 It starts the upload with the file's metadata, then sends 8 MiB chunks from the offset the server answers.
 Each answer names the next offset; a chunk sent again after a lost reply is answered with the offset already held.
 Each chunk counts toward the tick's body budget and a metered network's allowance.
@@ -1868,12 +1869,12 @@ A stored upload releases every fetch that waits, on every device in the space (�
 Each runs at once with its backoff reset, as a first attempt, and one whose image is still missing waits again.
 
 A fetch does not know its attachment's kind until a server tells it.
-It asks the image `GET` first; a `not_found` there may be audio, video, or an image over 5 MiB, so it asks
+It asks the image `GET` first; a `not_found` there may be audio, video, an SVG, or an image over 5 MiB, so it asks
 `GET …/media/{id}` next.
 That `not_found` means the file is not uploaded yet, or the server is from before the media routes; the fetch waits
 either way.
-Once the media route names audio, video, or an image over 5 MiB, the device records its mime and size on the queued
-fetch and skips the image `GET` from then on.
+Once the media route names audio, video, an SVG, or an image over 5 MiB, the device records its mime and size on the
+queued fetch and skips the image `GET` from then on.
 It downloads the file by runs of up to 8 MiB into a download file in the media folder, and resumes from that file's
 length in a later cycle.
 Each run counts toward the tick's body budget and a metered network's allowance, and a download stops between runs as
@@ -1893,11 +1894,14 @@ A list that stops part way runs again from the start on the next cycle.
 
 Audio is at most 100 MiB and video at most 500 MiB, past the body cap, so they travel in chunks on their own routes
 under `/v1/spaces/{space}/media/{id}`.
-The image `PUT` and `GET` (§Upload, §Download) stay images of at most 5 MiB.
+The image `PUT` and `GET` (§Upload, §Download) stay raster images of at most 5 MiB.
 An app or a server from before the media routes therefore never meets a file it cannot take.
 The media routes take every card media kind, images included, each under its own cap: 100 MiB for an image.
-The accepted mimes are the images, `audio/mpeg`, `audio/mp4`, `audio/ogg`, `audio/wav`, `video/mp4`, `video/webm`,
-and `video/quicktime`.
+The accepted mimes are the raster images, `image/svg+xml`, `audio/mpeg`, `audio/mp4`, `audio/ogg`, `audio/wav`,
+`video/mp4`, `video/webm`, and `video/quicktime`.
+An SVG travels on the media routes at any size, so an app from before SVG never meets one on the image `GET`.
+A server from before SVG answers its upload with `bad_request`, which drops the upload until a later push of a card
+that links it reports it missing again.
 
 - `GET …/media/{id}` returns the file's `mime`, `size`, and optional `width` and `height`.
   It answers `not_found` until a device has uploaded the file.
@@ -1918,7 +1922,7 @@ and `video/quicktime`.
 Equal bytes have one id, so two devices that upload the same file write to one upload.
 An upload resumes across server restarts.
 One with no chunk for a day is removed with its bytes, and a later start begins again from 0.
-The image `GET` answers `not_found` for a stored audio or video file, and for an image over 5 MiB.
+The image `GET` answers `not_found` for a stored audio or video file, an SVG, and an image over 5 MiB.
 An older app that fetches one there keeps its fetch waiting until it is updated, instead of dropping a file it
 cannot validate.
 A file stored this way is an attachment like an uploaded image: it counts toward the quota, and the server collects
@@ -2092,7 +2096,7 @@ Change one only by a new decision, not by editing rules in passing.
 23. The stale-device threshold is 90 days; skew tolerance is 5 minutes.
 24. Bulk transfers above 20 MB pause on metered networks; tiny incremental sync never does.
 25. Break-glass pairing goes through the setup token.
-26. Audio and video sync in chunks on the media routes, and the image routes stay images only.
+26. Audio, video, and SVG sync in chunks on the media routes, and the image routes stay raster images only.
     An older app or server never meets a file it cannot take.
 
 ## Rejected designs
@@ -2205,8 +2209,8 @@ Every implementation of the engine and the server must pass these.
 - A media chunk sent again after a lost reply (the server answers its held offset; the file stores once).
 - A media upload whose bytes do not hash to its id (discarded; a new start begins at 0).
 - An older app's image `GET` of a stored audio file (`not_found`; its fetch waits).
-- An image over 5 MiB (it goes up in chunks; the image `GET` answers `not_found`; it comes down by runs under the
-  image policy).
+- An image over 5 MiB, and an SVG of any size (it goes up in chunks; the image `GET` answers `not_found`; it comes down
+  by runs under the image policy).
 - A learning value or default id this app's validation refuses holds `hot` as corrupt (the learning settings and
   today's totals still read).
 - An encoder that loses a field fails the local write and enqueues nothing.

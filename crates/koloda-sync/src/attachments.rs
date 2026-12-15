@@ -16,8 +16,8 @@ use koloda::repo::sync::attachments::{
 };
 use koloda::repo::sync::sync_state;
 use koloda_sync_proto::transport::{
-    AttachmentBody, Empty, ErrorCode, MediaChunk, MediaInfo, MediaUpload, MissingAttachments, MAX_ATTACHMENT_BYTES,
-    MAX_MEDIA_CHUNK_BYTES, MAX_MISSING_IDS,
+    AttachmentBody, Empty, ErrorCode, MediaChunk, MediaInfo, MediaUpload, MissingAttachments, ATTACHMENT_MIMES,
+    MAX_ATTACHMENT_BYTES, MAX_MEDIA_CHUNK_BYTES, MAX_MISSING_IDS,
 };
 
 use crate::client::local_error;
@@ -609,9 +609,10 @@ fn is_file_media(mime: &str) -> bool {
     attachment_kind(mime) != AttachmentKind::Image
 }
 
-/// Whether a file travels in chunks on the media routes: audio, video, and an image past the image route's cap.
+/// Whether a file travels in chunks on the media routes: audio, video, an image the image route does not take, and one
+/// past its cap.
 fn goes_by_runs(mime: &str, size: u64) -> bool {
-    is_file_media(mime) || size > MAX_ATTACHMENT_BYTES as u64
+    !ATTACHMENT_MIMES.contains(&mime) || size > MAX_ATTACHMENT_BYTES as u64
 }
 
 /// What is left of the cycle for a transfer: the bytes it may move, and the trigger generation it ran under.

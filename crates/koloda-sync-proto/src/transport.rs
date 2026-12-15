@@ -51,10 +51,14 @@ pub const MAX_KNOWN_IDS: usize = 1_000;
 pub const MAX_MISSING_IDS: usize = 1_000;
 pub const MAX_PAGE_ENTRIES: u64 = 5_000;
 pub const MAX_PAGE_BYTES: usize = 8 * 1024 * 1024;
-// INVARIANT: equal to `koloda`'s `ATTACHMENT_MAX_BYTES` and its accepted formats: the image routes carry an image up to
+// INVARIANT: equal to `koloda`'s `ATTACHMENT_MAX_BYTES` and its raster formats: the image routes carry an image up to
 // this size in one body. A larger one travels on the media routes, up to `MAX_IMAGE_BYTES`.
 pub const MAX_ATTACHMENT_BYTES: usize = 5 * 1024 * 1024;
 pub const ATTACHMENT_MIMES: [&str; 5] = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"];
+// INVARIANT: card images the image routes never carry, so an older app's image `GET` answers `not_found` and its fetch
+// waits instead of dropping a file it cannot validate. They travel on the media routes alone, under `MAX_IMAGE_BYTES`
+// (`PROTOCOL.md` §Media routes).
+pub const MEDIA_ROUTE_IMAGE_MIMES: [&str; 1] = ["image/svg+xml"];
 // INVARIANT: equal to `koloda`'s card media caps and formats; a device stores no larger file. Audio and video travel
 // only on the media routes; the image routes stay images only (`PROTOCOL.md` §Media routes).
 pub const MAX_IMAGE_BYTES: usize = 100 * 1024 * 1024;
@@ -67,7 +71,7 @@ pub const MAX_MEDIA_CHUNK_BYTES: usize = 8 * 1024 * 1024;
 
 /// The size cap of a card media file of this mime, or `None` for a mime no route accepts.
 pub fn media_max_bytes(mime: &str) -> Option<usize> {
-    if ATTACHMENT_MIMES.contains(&mime) {
+    if ATTACHMENT_MIMES.contains(&mime) || MEDIA_ROUTE_IMAGE_MIMES.contains(&mime) {
         Some(MAX_IMAGE_BYTES)
     } else if AUDIO_MIMES.contains(&mime) {
         Some(MAX_AUDIO_BYTES)

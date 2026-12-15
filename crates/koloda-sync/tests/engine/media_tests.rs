@@ -380,19 +380,27 @@ fn downloads(policy: ImagePolicy, media_policy: ImagePolicy, is_metered: bool) -
 // (PROTOCOL.md, Download).
 #[test]
 fn an_image_past_the_image_route_cap_goes_in_chunks_and_arrives_under_the_image_policy() {
+    image_goes_in_chunks(|a| a.add_image(15, MAX_ATTACHMENT_BYTES + 1), "image/png");
+}
+
+// WHY: the image routes never carry an SVG, so an older app's fetch waits instead of dropping it (PROTOCOL.md, Media
+// routes).
+#[test]
+fn an_svg_goes_in_chunks_and_arrives_under_the_image_policy() {
+    image_goes_in_chunks(|a| a.add_svg(16, 1_000), "image/svg+xml");
+}
+
+fn image_goes_in_chunks(add: impl Fn(&Device) -> String, mime: &str) {
     let space = Space::new();
     let a = &space.device;
     let library = a.library();
-    let image = a.add_image(15, MAX_ATTACHMENT_BYTES + 1);
+    let image = add(a);
     a.add_card(&library.deck, &library.template, &links(&[&image]));
 
     a.engine.sync_now().expect("A syncs");
 
     let (info, bytes) = stored(&space, &image).expect("the server stores the image");
-    assert_eq!(
-        (info.mime.as_str(), info.size),
-        ("image/png", MAX_ATTACHMENT_BYTES as u64 + 1)
-    );
+    assert_eq!(info.mime, mime);
     assert_eq!(bytes, file_bytes(a, &image));
     assert_eq!(a.chunk_offsets(), vec![0]);
     assert_eq!(

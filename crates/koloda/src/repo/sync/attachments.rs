@@ -6,14 +6,14 @@
 
 use std::num::NonZeroU32;
 
+use koloda_sync_proto::transport::ATTACHMENT_MIMES;
 use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 
 use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::domain::attachments::{
-    attachment_kind, card_media_size_error, sniff_card_media_mime, AddAttachmentData, Attachment, AttachmentKind,
-    ATTACHMENT_MAX_BYTES,
+    card_media_size_error, sniff_card_media_mime, AddAttachmentData, Attachment, ATTACHMENT_MAX_BYTES,
 };
 use crate::repo::attachment_bytes::{self, Staged};
 use crate::repo::attachments::{insert_attachment, select_attachment};
@@ -222,8 +222,8 @@ pub fn next_transfer_due<'a>(db: &Database, fetches: impl Into<FetchPolicies<'a>
     })
 }
 
-/// What a queued upload sends: the bytes of an image up to the image route's cap in one body, or any other file in
-/// chunks (`upload_chunk`).
+/// What a queued upload sends: the bytes of an image the image route takes, up to its cap, in one body, or any other
+/// file in chunks (`upload_chunk`).
 #[derive(Debug)]
 pub enum UploadSource {
     Image(Attachment, Vec<u8>),
@@ -236,7 +236,7 @@ pub fn upload_source(db: &Database, id: &str) -> Result<Option<UploadSource>, Ap
         db.with_transaction(|tx| {
             let source = match select_attachment(tx, id)? {
                 Some(attachment)
-                    if attachment_kind(&attachment.mime) == AttachmentKind::Image
+                    if ATTACHMENT_MIMES.contains(&attachment.mime.as_str())
                         && attachment.size <= ATTACHMENT_MAX_BYTES as i64 =>
                 {
                     let size = usize::try_from(attachment.size).map_err(protocol_error)?;

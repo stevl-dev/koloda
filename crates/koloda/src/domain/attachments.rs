@@ -19,6 +19,11 @@ pub const MIME_JPEG: &str = "image/jpeg";
 pub const MIME_GIF: &str = "image/gif";
 pub const MIME_WEBP: &str = "image/webp";
 pub const MIME_AVIF: &str = "image/avif";
+pub const MIME_SVG: &str = "image/svg+xml";
+
+// INVARIANT: the desktop and phone hosts tell a file's format from this many first bytes. An SVG's root element and its
+// namespace must sit within them on every path, so a file sniffed whole and one sniffed by its head agree.
+pub const MEDIA_SNIFF_BYTES: usize = 4096;
 
 // INVARIANT: audio and video are card media too, with caps of their own (docs/specs/MEDIA.md). `sniff_image_mime`
 // stays images only.
@@ -92,7 +97,7 @@ impl AddAttachmentData {
 
     /// A card image under the desktop and phone hosts' image cap.
     pub fn validate_card_image(&self) -> Result<&'static str, AppError> {
-        let mime = sniff_image_mime(&self.bytes)
+        let mime = sniff_card_image_mime(&self.bytes)
             .ok_or_else(|| AppError::new(error_codes::VALIDATION_ATTACHMENTS_FORMAT, None))?;
         match card_media_size_error(mime, self.bytes.len() as u64) {
             Some(code) => Err(AppError::new(code, None)),
@@ -159,9 +164,16 @@ pub fn sniff_image_mime(bytes: &[u8]) -> Option<&'static str> {
     None
 }
 
+// INVARIANT: SVG is a card image on the desktop and phone hosts alone. `sniff_image_mime` stays raster only: it is the
+// rule of images held in a database, the web host's card images and the assistant's (docs/specs/MEDIA.md).
+// Twin: `sniffCardImageMime` in `@koloda/srs`.
+pub fn sniff_card_image_mime(bytes: &[u8]) -> Option<&'static str> {
+    sniff_image_mime(bytes).or_else(|| is_svg(bytes).then_some(MIME_SVG))
+}
+
 // Twin: `sniffCardMediaMime` in `@koloda/srs`.
 pub fn sniff_card_media_mime(bytes: &[u8]) -> Option<&'static str> {
-    sniff_image_mime(bytes)
+    sniff_card_image_mime(bytes)
         .or_else(|| sniff_audio_mime(bytes))
         .or_else(|| sniff_video_mime(bytes))
 }
@@ -368,6 +380,110 @@ fn is_avif(bytes: &[u8]) -> bool {
     };
     let is_avif_brand = |brand: &[u8; 4]| brand == b"avif" || brand == b"avis";
     has_at(bytes, 8, b"avif") || has_at(bytes, 8, b"avis") || compatible.as_chunks::<4>().0.iter().any(is_avif_brand)
+}
+
+const UTF8_BOM: &[u8] = b"\xef\xbb\xbf";
+const SVG_NAMESPACE: &[u8] = b"http://www.w3.org/2000/svg";
+
+// WHY: SVG is XML text and has no magic bytes. It counts when its root element, the first one after the prolog, is
+// `svg` with the SVG namespace as its default namespace; a root without it draws nothing in `<img>`. Only UTF-8 is
+// read. A namespace given through an entity, or a prefixed root such as `<svg:svg>`, is refused.
+fn is_svg(bytes: &[u8]) -> bool {
+    let head = bytes.get(..MEDIA_SNIFF_BYTES).unwrap_or(bytes);
+    let Some(root) = skip_xml_prolog(head.strip_prefix(UTF8_BOM).unwrap_or(head)) else {
+        return false;
+    };
+    let Some(attributes) = root.strip_prefix(b"<svg") else {
+        return false;
+    };
+    let ends_name = |byte: &u8| is_xml_space(*byte) || matches!(byte, b'/' | b'>');
+    attributes.first().is_some_and(ends_name) && has_svg_namespace(attributes)
+}
+
+fn is_xml_space(byte: u8) -> bool {
+    matches!(byte, b' ' | b'\t' | b'\r' | b'\n')
+}
+
+fn trim_xml_space(mut bytes: &[u8]) -> &[u8] {
+    while let [first, rest @ ..] = bytes {
+        if !is_xml_space(*first) {
+            break;
+        }
+        bytes = rest;
+    }
+    bytes
+}
+
+fn skip_xml_prolog(mut rest: &[u8]) -> Option<&[u8]> {
+    loop {
+        rest = trim_xml_space(rest);
+        rest = if let Some(instruction) = rest.strip_prefix(b"<?") {
+            after(instruction, b"?>")?
+        } else if let Some(comment) = rest.strip_prefix(b"<!--") {
+            after(comment, b"-->")?
+        } else if let Some(doctype) = rest.strip_prefix(b"<!DOCTYPE") {
+            after_doctype(doctype)?
+        } else {
+            return Some(rest);
+        };
+    }
+}
+
+fn after<'a>(bytes: &'a [u8], end: &[u8]) -> Option<&'a [u8]> {
+    let index = bytes.windows(end.len()).position(|window| window == end)?;
+    bytes.get(index + end.len()..)
+}
+
+// WHY: a DOCTYPE may hold quoted ids and an internal subset in brackets, and both may hold `>`.
+fn after_doctype(bytes: &[u8]) -> Option<&[u8]> {
+    let mut quote = None;
+    let mut is_in_subset = false;
+    for (index, byte) in bytes.iter().enumerate() {
+        match (quote, byte) {
+            (Some(open), _) if *byte == open => quote = None,
+            (Some(_), _) => {}
+            (None, b'"' | b'\'') => quote = Some(*byte),
+            (None, b'[') => is_in_subset = true,
+            (None, b']') => is_in_subset = false,
+            (None, b'>') if !is_in_subset => return bytes.get(index + 1..),
+            _ => {}
+        }
+    }
+    None
+}
+
+fn has_svg_namespace(mut rest: &[u8]) -> bool {
+    loop {
+        let trimmed = trim_xml_space(rest);
+        let is_separated = trimmed.len() < rest.len();
+        rest = trimmed;
+        if !is_separated || matches!(rest.first(), None | Some(b'/' | b'>')) {
+            return false;
+        }
+        let name_len = rest
+            .iter()
+            .position(|byte| is_xml_space(*byte) || matches!(byte, b'=' | b'/' | b'>'))
+            .unwrap_or(rest.len());
+        let Some((name, after_name)) = rest.split_at_checked(name_len) else {
+            return false;
+        };
+        let Some(value) = trim_xml_space(after_name).strip_prefix(b"=").map(trim_xml_space) else {
+            return false;
+        };
+        let Some((&quote @ (b'"' | b'\''), value)) = value.split_first() else {
+            return false;
+        };
+        let Some(value_len) = value.iter().position(|byte| *byte == quote) else {
+            return false;
+        };
+        let Some((value, [_quote, after_value @ ..])) = value.split_at_checked(value_len) else {
+            return false;
+        };
+        if name == b"xmlns" && value == SVG_NAMESPACE {
+            return true;
+        }
+        rest = after_value;
+    }
 }
 
 fn has_at(bytes: &[u8], offset: usize, magic: &[u8]) -> bool {

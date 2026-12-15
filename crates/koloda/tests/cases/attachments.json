@@ -1,0 +1,143 @@
+[
+  {
+    "rule": "card-image-svg",
+    "cases": [
+      {
+        "name": "plain root",
+        "input": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "namespace after other attributes",
+        "input": "<svg width=\"10\" height=\"10\" viewBox=\"0 0 10 10\" xmlns=\"http://www.w3.org/2000/svg\"><rect/></svg>",
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "single-quoted namespace",
+        "input": "<svg xmlns='http://www.w3.org/2000/svg'></svg>",
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "spaces around the equals sign",
+        "input": "<svg xmlns = \"http://www.w3.org/2000/svg\">",
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "newline after the element name",
+        "input": "<svg\n  xmlns=\"http://www.w3.org/2000/svg\">",
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "a > inside an earlier attribute value",
+        "input": "<svg data-note=\"a>b\" xmlns=\"http://www.w3.org/2000/svg\">",
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "utf-8 byte order mark",
+        "input": "\uFEFF<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "xml declaration",
+        "input": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "comment and processing instruction",
+        "input": "<!-- Generator: a tool -->\n<?xml-stylesheet href=\"a.css\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "doctype with a public id",
+        "input": "<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\">\n<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "doctype with an internal subset",
+        "input": "<!DOCTYPE svg [ <!ENTITY name \"a>b\"> ]>\n<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "namespace ending on the head's last byte",
+        "input": [
+          { "repeat": " ", "times": 4057 },
+          "<svg xmlns=\"http://www.w3.org/2000/svg\">"
+        ],
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "namespace ending one byte past the head",
+        "input": [
+          { "repeat": " ", "times": 4058 },
+          "<svg xmlns=\"http://www.w3.org/2000/svg\">"
+        ],
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "root without a namespace",
+        "input": "<svg width=\"10\" height=\"10\"/>",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "another default namespace",
+        "input": "<svg xmlns=\"http://www.w3.org/1999/xhtml\"/>",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "svg namespace on a prefix only",
+        "input": "<svg xmlns:svg=\"http://www.w3.org/2000/svg\"/>",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "prefixed root",
+        "input": "<svg:svg xmlns:svg=\"http://www.w3.org/2000/svg\"/>",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "longer element name",
+        "input": "<svgx xmlns=\"http://www.w3.org/2000/svg\"/>",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "svg inside another root",
+        "input": "<g><svg xmlns=\"http://www.w3.org/2000/svg\"/></g>",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "html page holding an svg",
+        "input": "<!DOCTYPE html><html><body><svg xmlns=\"http://www.w3.org/2000/svg\"></svg></body></html>",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "namespace given through an entity",
+        "input": "<!DOCTYPE svg [ <!ENTITY ns_svg \"http://www.w3.org/2000/svg\"> ]>\n<svg xmlns=\"&ns_svg;\"/>",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "text before the root",
+        "input": "drawing <svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "comment that does not end",
+        "input": "<!-- <svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "attributes not separated by space",
+        "input": "<svg width=\"1\"xmlns=\"http://www.w3.org/2000/svg\"/>",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "namespace value that does not end",
+        "input": "<svg xmlns=\"http://www.w3.org/2000/svg",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "empty",
+        "input": "",
+        "expect": { "code": "validation.attachments.format" }
+      }
+    ]
+  }
+]

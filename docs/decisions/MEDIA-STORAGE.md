@@ -28,6 +28,9 @@
   between the two.
   A row whose file is missing is unreadable, and adding the same bytes again restores the file.
 - Both repos validate every add: the format comes from magic bytes, and the kind's size cap applies.
+  SVG has none: it is told by its root element, `svg` in the SVG namespace, within the first 4096 bytes.
+  Only the desktop and phone hosts take it; an image held in a database, the web host's or the assistant's, stays
+  raster.
   The editor runs the same checks first, only for fast feedback.
   The web editor also decodes the image and refuses one that does not decode.
   That check is the web editor's alone, so an image stored another way may not decode.

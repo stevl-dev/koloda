@@ -36,6 +36,11 @@ pub fn png(seed: u64, len: usize) -> AddAttachmentData {
     media(b"\x89PNG\r\n\x1a\n", seed, len)
 }
 
+/// An SVG root in the SVG namespace, then seeded noise.
+pub fn svg(seed: u64, len: usize) -> AddAttachmentData {
+    media(b"<svg xmlns=\"http://www.w3.org/2000/svg\">", seed, len)
+}
+
 /// An EBML header naming `webm`, then seeded noise.
 pub fn webm(seed: u64, len: usize) -> AddAttachmentData {
     let mut header = vec![0x1a, 0x45, 0xdf, 0xa3, 0x8b, 0x42, 0x86, 0x81, 0x01, 0x42, 0x82, 0x84];
@@ -211,6 +216,11 @@ impl Device {
         add_attachment(&self.db, png(seed, len))
             .expect("the image is stored")
             .id
+    }
+
+    /// Stores `len` bytes of SVG, which the media routes alone carry.
+    pub fn add_svg(&self, seed: u64, len: usize) -> String {
+        add_attachment(&self.db, svg(seed, len)).expect("the svg is stored").id
     }
 
     /// Stores `len` bytes of WebM video, which the media routes carry.

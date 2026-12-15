@@ -253,35 +253,42 @@ async fn reads_refuse_a_range_outside_the_file() {
 }
 
 // WHY: an older app fetches every attachment through the image route and drops what fails its own check, so the
-// route must keep audio and video from it (PROTOCOL.md, Media routes).
+// route must keep audio, video, and SVG from it (PROTOCOL.md, Media routes).
 #[tokio::test]
-async fn the_image_routes_stay_images_only() {
-    let harness = Harness::new();
-    let home = harness.create_space("Home").await;
-    let (id, bytes) = media(9, 4);
-    start(&harness, &home, &id, &info("audio/mp4", 4)).await.ok();
-    append(&harness, &home, &id, 0, &bytes).await.ok();
-    let attachment = format!("/v1/spaces/{}/attachments/{id}", uuid(home.space_id));
+async fn the_image_routes_stay_raster_images_only() {
+    for (seed, mime) in [(9, "audio/mp4"), (13, "image/svg+xml")] {
+        let harness = Harness::new();
+        let home = harness.create_space("Home").await;
+        let (id, bytes) = media(seed, 4);
+        start(&harness, &home, &id, &info(mime, 4)).await.ok();
+        append(&harness, &home, &id, 0, &bytes).await.ok();
+        let attachment = format!("/v1/spaces/{}/attachments/{id}", uuid(home.space_id));
 
-    let fetched = harness
-        .get(&attachment)
-        .token(&home.token)
-        .send::<AttachmentBody>()
-        .await;
-    let uploaded = harness
-        .call(Method::PUT, &attachment)
-        .token(&home.token)
-        .body(&AttachmentBody {
-            mime: "audio/mp4".to_string(),
-            width: None,
-            height: None,
-            bytes,
-        })
-        .send::<Empty>()
-        .await;
+        let fetched = harness
+            .get(&attachment)
+            .token(&home.token)
+            .send::<AttachmentBody>()
+            .await;
+        let uploaded = harness
+            .call(Method::PUT, &attachment)
+            .token(&home.token)
+            .body(&AttachmentBody {
+                mime: mime.to_string(),
+                width: None,
+                height: None,
+                bytes,
+            })
+            .send::<Empty>()
+            .await;
 
-    assert_eq!(fetched.error(), (StatusCode::NOT_FOUND, ErrorCode::NotFound));
-    assert_eq!(uploaded.error(), (StatusCode::BAD_REQUEST, ErrorCode::BadRequest));
+        assert_eq!(stored(&harness, &home, &id).await.ok().mime, mime, "{mime}");
+        assert_eq!(fetched.error(), (StatusCode::NOT_FOUND, ErrorCode::NotFound), "{mime}");
+        assert_eq!(
+            uploaded.error(),
+            (StatusCode::BAD_REQUEST, ErrorCode::BadRequest),
+            "{mime}"
+        );
+    }
 }
 
 // WHY: an older app takes an image from the image route alone and drops one past that route's cap

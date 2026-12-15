@@ -13,11 +13,11 @@ use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 
 use crate::app::error::AppError;
+use crate::domain::attachments::MEDIA_SNIFF_BYTES;
 
 // INVARIANT: a stored file is named by its hex id alone; a file being written is `.<uuid>.part` beside them, and a
 // download under way is `.<id>.part`, which no id can be.
 const PART_SUFFIX: &str = ".part";
-const HEAD_BYTES: u64 = 4096;
 
 pub(crate) fn put_conversation(conn: &Connection, id: &str, bytes: &[u8]) -> Result<(), AppError> {
     conn.execute(
@@ -55,7 +55,9 @@ impl Staged {
 /// The first bytes of a file, enough to tell its format.
 pub(crate) fn file_head(path: &Path) -> Result<Vec<u8>, AppError> {
     let mut head = Vec::new();
-    File::open(path)?.take(HEAD_BYTES).read_to_end(&mut head)?;
+    File::open(path)?
+        .take(MEDIA_SNIFF_BYTES as u64)
+        .read_to_end(&mut head)?;
     Ok(head)
 }
 
