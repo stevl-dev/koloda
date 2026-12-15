@@ -1,6 +1,6 @@
 //! Attachment transfers: uploads the server asked for in push outcomes, and fetches of attachments that remote cards
-//! link (`crates/koloda-sync-proto/PROTOCOL.md` §Attachments). Every kind is a file in the media folder; audio and
-//! video move through it by runs.
+//! link (`crates/koloda-sync-proto/PROTOCOL.md` §Attachments). Every kind is a file in the media folder; audio, video,
+//! and images past the image route's cap move through it by runs.
 //!
 //! The queue pins nothing: the startup sweep still removes an attachment no card links, and its upload then drops.
 

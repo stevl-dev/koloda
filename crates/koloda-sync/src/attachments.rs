@@ -1,5 +1,6 @@
 //! Attachment transfers after the cycle's rounds: uploads the server asked for and fetches of images remote cards link
-//! (`crates/koloda-sync-proto/PROTOCOL.md` §Attachments, §Media routes, §Cycle). Audio, video, and large images go in chunks.
+//! (`crates/koloda-sync-proto/PROTOCOL.md` §Attachments, §Media routes, §Cycle). Audio, video, and large images go in
+//! chunks.
 
 use std::num::NonZeroU32;
 use std::sync::Arc;
@@ -446,8 +447,8 @@ impl Shared {
         Ok(Image::Settled(answer.bytes))
     }
 
-    /// Downloads a file by runs into the media folder, from the bytes this device holds, until it is
-    /// stored or `left` is spent. A download that stops early stays due, and the next cycle resumes it.
+    /// Downloads a file by runs into the media folder, from the bytes this device holds, until it is stored or `left`
+    /// is spent. A download that stops early stays due, and the next cycle resumes it.
     async fn fetch_file(
         self: &Arc<Self>,
         session: &Session,

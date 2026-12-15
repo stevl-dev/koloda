@@ -1,4 +1,5 @@
-//! Audio, video, and large image transfers over the media routes (`crates/koloda-sync-proto/PROTOCOL.md` §Media routes).
+//! Audio, video, and large image transfers over the media routes
+//! (`crates/koloda-sync-proto/PROTOCOL.md` §Media routes).
 
 use std::sync::atomic::Ordering;
 use std::time::Duration;
