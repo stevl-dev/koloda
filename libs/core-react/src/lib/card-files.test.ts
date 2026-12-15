@@ -38,7 +38,7 @@ describe("addCardFile", () => {
   it("refuses audio past its cap before it is sent", async () => {
     const addMediaFile = vi.fn(async () => ADDED);
     const audio = file(OGG, "long.ogg", "audio/ogg");
-    Object.defineProperty(audio, "size", { value: 52_428_801 });
+    Object.defineProperty(audio, "size", { value: 104_857_601 });
 
     await expect(addCardFile(audio, vi.fn(), addMediaFile)).rejects.toMatchObject({
       code: "validation.attachments.audio-too-large",

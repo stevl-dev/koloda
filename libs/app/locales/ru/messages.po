@@ -531,11 +531,15 @@ msgstr "Температура должна быть от 0 до 2"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.attachments.audio-too-large"
-msgstr "Аудио не может быть больше 50 МБ"
+msgstr "Аудио не может быть больше 100 МБ"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.attachments.format"
 msgstr "Поддерживаются только изображения PNG, JPEG, GIF, WebP и AVIF"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.attachments.image-too-large"
+msgstr "Изображение не может быть больше 100 МБ"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.attachments.media-desktop-only"

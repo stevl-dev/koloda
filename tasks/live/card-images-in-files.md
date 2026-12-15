@@ -205,7 +205,7 @@ Not in the plan: the phone's card editor inserts no media, so it has no image ca
   Commit: Insert every desktop image through the media file route
   Depends on: 3
 
-- [ ] 5. Raise the card image and audio caps to 100 MiB
+- [x] 5. Raise the card image and audio caps to 100 MiB
   Goal: native card images and audio are capped at 100 MiB in `crates/koloda` and `@koloda/srs`, with a new
   `validation.attachments.image-too-large` error for an image past it.
   `ATTACHMENT_MAX_BYTES` stays 5 MiB for web card images, assistant images, and the image route (question 8).

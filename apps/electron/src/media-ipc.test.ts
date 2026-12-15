@@ -11,7 +11,13 @@ import { addMediaFile, createHopFetch, fetchImageBytes, MediaPastes } from "./me
 // Nothing registers on import; only the fetch helpers are under test.
 vi.mock("electron", () => ({ app: { isPackaged: false }, ipcMain: { handle: vi.fn() }, net: { request: vi.fn() } }));
 
-const CAP = 5_242_880;
+const MIB = 1024 * 1024;
+const CAP = 100 * MIB;
+// WHY: one 1 MiB chunk sent again and again, so a body at the cap holds no more memory than the copy it is read into.
+const capChunks = () => {
+  const chunk = new Uint8Array(MIB);
+  return Array.from({ length: CAP / MIB }, () => chunk);
+};
 
 function streamOf(chunks: Uint8Array[], onCancel: () => void) {
   let index = 0;
@@ -37,19 +43,19 @@ describe("fetchImageBytes", () => {
     expect(fetch).toHaveBeenCalledWith("https://example.test/a.png", expect.objectContaining({ credentials: "omit" }));
   });
 
-  it("aborts a body that grows past the cap with the too-large code", async () => {
+  it("aborts a body that grows past the cap with the image too-large code", async () => {
     const onCancel = vi.fn();
-    const chunks = [new Uint8Array(CAP), new Uint8Array(1), new Uint8Array(1024)];
+    const chunks = [...capChunks(), new Uint8Array(1), new Uint8Array(1024)];
     const fetch = vi.fn(async () => new Response(streamOf(chunks, onCancel)));
 
     await expect(fetchImageBytes("https://example.test/big.png", fetch, signal)).rejects.toThrow(
-      '"code":"validation.attachments.too-large"',
+      '"code":"validation.attachments.image-too-large"',
     );
     expect(onCancel).toHaveBeenCalled();
   });
 
   it("accepts a body exactly at the cap", async () => {
-    const fetch = vi.fn(async () => new Response(streamOf([new Uint8Array(CAP)], vi.fn())));
+    const fetch = vi.fn(async () => new Response(streamOf(capChunks(), vi.fn())));
 
     await expect(fetchImageBytes("https://example.test/cap.png", fetch, signal)).resolves.toHaveLength(CAP);
   });

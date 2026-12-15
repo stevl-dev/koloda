@@ -341,7 +341,7 @@ describe("CardContentTextArea audio and video", () => {
     const addMediaFile = vi.fn(async () => ({ id: ID }));
     const { textarea } = setup(undefined, undefined, addMediaFile);
     const file = song();
-    Object.defineProperty(file, "size", { value: 52_428_801 });
+    Object.defineProperty(file, "size", { value: 104_857_601 });
 
     drop(textarea, file);
 

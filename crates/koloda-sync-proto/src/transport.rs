@@ -56,7 +56,7 @@ pub const MAX_ATTACHMENT_BYTES: usize = 5 * 1024 * 1024;
 pub const ATTACHMENT_MIMES: [&str; 5] = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"];
 // INVARIANT: equal to `koloda`'s audio and video caps and formats. Audio and video travel only on the media routes;
 // the image routes stay images only (`PROTOCOL.md` §Media routes).
-pub const MAX_AUDIO_BYTES: usize = 50 * 1024 * 1024;
+pub const MAX_AUDIO_BYTES: usize = 100 * 1024 * 1024;
 pub const MAX_VIDEO_BYTES: usize = 500 * 1024 * 1024;
 pub const AUDIO_MIMES: [&str; 4] = ["audio/mpeg", "audio/mp4", "audio/ogg", "audio/wav"];
 pub const VIDEO_MIMES: [&str; 3] = ["video/mp4", "video/webm", "video/quicktime"];

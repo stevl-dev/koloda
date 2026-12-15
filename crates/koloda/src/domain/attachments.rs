@@ -9,6 +9,9 @@ use serde::{Deserialize, Serialize};
 use crate::app::error::{error_codes, AppError};
 use crate::domain::time::{deserialize_timestamp, serialize_timestamp};
 
+// INVARIANT: the cap of an image held in a database, the web host's card images and the assistant's, and of the sync
+// protocol's one-body image route. The desktop and phone hosts store card images in files, under
+// `IMAGE_ATTACHMENT_MAX_BYTES`.
 pub const ATTACHMENT_MAX_BYTES: usize = 5_242_880;
 
 pub const MIME_PNG: &str = "image/png";
@@ -19,7 +22,8 @@ pub const MIME_AVIF: &str = "image/avif";
 
 // INVARIANT: audio and video are card media too, with caps of their own (docs/specs/MEDIA.md). `sniff_image_mime`
 // stays images only.
-pub const AUDIO_ATTACHMENT_MAX_BYTES: usize = 52_428_800;
+pub const IMAGE_ATTACHMENT_MAX_BYTES: usize = 104_857_600;
+pub const AUDIO_ATTACHMENT_MAX_BYTES: usize = 104_857_600;
 pub const VIDEO_ATTACHMENT_MAX_BYTES: usize = 524_288_000;
 
 pub const MIME_MP3: &str = "audio/mpeg";
@@ -40,8 +44,8 @@ pub enum AttachmentKind {
     Video,
 }
 
-// INVARIANT: the conversation store takes images under the card rules, plus PDF and text files
-// (docs/decisions/MEDIA-STORAGE.md). Card attachments stay images only.
+// INVARIANT: the conversation store takes images under the rules of images held in a database (`validate`), plus PDF
+// and text files (docs/decisions/MEDIA-STORAGE.md). Card attachments stay images, audio, and video.
 pub const CONVERSATION_PDF_MAX_BYTES: usize = 20_971_520;
 pub const CONVERSATION_TEXT_MAX_BYTES: usize = 1_048_576;
 pub const MIME_PDF: &str = "application/pdf";
@@ -78,12 +82,22 @@ pub struct AddAttachmentData {
 }
 
 impl AddAttachmentData {
-    /// The image rules, twin of `@koloda/srs` `addAttachmentSchema`, which the web host stores alone.
+    /// The image rules of a store that holds images in its database, twin of `@koloda/srs` `addAttachmentSchema`.
     pub fn validate(&self) -> Result<&'static str, AppError> {
         if self.bytes.len() > ATTACHMENT_MAX_BYTES {
             return Err(AppError::new(error_codes::VALIDATION_ATTACHMENTS_TOO_LARGE, None));
         }
         sniff_image_mime(&self.bytes).ok_or_else(|| AppError::new(error_codes::VALIDATION_ATTACHMENTS_FORMAT, None))
+    }
+
+    /// A card image under the desktop and phone hosts' image cap.
+    pub fn validate_card_image(&self) -> Result<&'static str, AppError> {
+        let mime = sniff_image_mime(&self.bytes)
+            .ok_or_else(|| AppError::new(error_codes::VALIDATION_ATTACHMENTS_FORMAT, None))?;
+        match card_media_size_error(mime, self.bytes.len() as u64) {
+            Some(code) => Err(AppError::new(code, None)),
+            None => Ok(mime),
+        }
     }
 
     /// The card media rules of the desktop and phone hosts: an image, or audio or video under its kind's cap.
@@ -165,7 +179,10 @@ pub fn attachment_kind(mime: &str) -> AttachmentKind {
 // Twin: `getCardMediaSizeError` in `@koloda/srs`.
 pub fn card_media_size_error(mime: &str, size: u64) -> Option<&'static str> {
     let (max_bytes, too_large) = match attachment_kind(mime) {
-        AttachmentKind::Image => (ATTACHMENT_MAX_BYTES, error_codes::VALIDATION_ATTACHMENTS_TOO_LARGE),
+        AttachmentKind::Image => (
+            IMAGE_ATTACHMENT_MAX_BYTES,
+            error_codes::VALIDATION_ATTACHMENTS_IMAGE_TOO_LARGE,
+        ),
         AttachmentKind::Audio => (
             AUDIO_ATTACHMENT_MAX_BYTES,
             error_codes::VALIDATION_ATTACHMENTS_AUDIO_TOO_LARGE,

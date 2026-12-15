@@ -93,10 +93,10 @@ describe("sniffCardMediaMime", () => {
 // Twin: `test_card_media_size_caps` in Rust.
 describe("getCardMediaSizeError", () => {
   it.each([
-    ["image/png", 5_242_880, undefined],
-    ["image/png", 5_242_881, "validation.attachments.too-large"],
-    ["audio/mpeg", 52_428_800, undefined],
-    ["audio/wav", 52_428_801, "validation.attachments.audio-too-large"],
+    ["image/png", 104_857_600, undefined],
+    ["image/png", 104_857_601, "validation.attachments.image-too-large"],
+    ["audio/mpeg", 104_857_600, undefined],
+    ["audio/wav", 104_857_601, "validation.attachments.audio-too-large"],
     ["video/webm", 524_288_000, undefined],
     ["video/quicktime", 524_288_001, "validation.attachments.video-too-large"],
   ] as const)("%s of %i bytes", (mime, size, expected) => {

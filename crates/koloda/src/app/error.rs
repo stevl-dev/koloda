@@ -95,6 +95,7 @@ pub mod error_codes {
 
     pub const VALIDATION_ATTACHMENTS_FORMAT: &str = "validation.attachments.format";
     pub const VALIDATION_ATTACHMENTS_TOO_LARGE: &str = "validation.attachments.too-large";
+    pub const VALIDATION_ATTACHMENTS_IMAGE_TOO_LARGE: &str = "validation.attachments.image-too-large";
     pub const VALIDATION_ATTACHMENTS_AUDIO_TOO_LARGE: &str = "validation.attachments.audio-too-large";
     pub const VALIDATION_ATTACHMENTS_VIDEO_TOO_LARGE: &str = "validation.attachments.video-too-large";
     pub const VALIDATION_CONVERSATION_ATTACHMENTS_FORMAT: &str = "validation.conversation-attachments.format";

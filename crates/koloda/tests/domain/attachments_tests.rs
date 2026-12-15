@@ -142,10 +142,10 @@ fn test_sniff_card_media_mime_by_magic_bytes() {
 #[test]
 fn test_card_media_size_caps() {
     let cases = [
-        ("image/png", 5_242_880, None),
-        ("image/png", 5_242_881, Some("validation.attachments.too-large")),
-        ("audio/mpeg", 52_428_800, None),
-        ("audio/wav", 52_428_801, Some("validation.attachments.audio-too-large")),
+        ("image/png", 104_857_600, None),
+        ("image/png", 104_857_601, Some("validation.attachments.image-too-large")),
+        ("audio/mpeg", 104_857_600, None),
+        ("audio/wav", 104_857_601, Some("validation.attachments.audio-too-large")),
         ("video/webm", 524_288_000, None),
         (
             "video/quicktime",
@@ -171,6 +171,21 @@ fn test_add_attachment_size_cap() {
     assert_eq!(
         past_cap.expect_err("one byte past the cap must fail").code,
         "validation.attachments.too-large"
+    );
+}
+
+// WHY: the size rule is `card_media_size_error`'s; what the card image rule adds is refusing audio and video.
+#[test]
+fn test_card_image_rule_takes_images_alone() {
+    assert_eq!(
+        add_data(png_of_len(16)).validate_card_image().expect("a png passes"),
+        "image/png"
+    );
+
+    let audio = add_data(b"ID3\x04\x00\x00\x00\x00\x00\x00".to_vec()).validate_card_image();
+    assert_eq!(
+        audio.expect_err("audio must fail").code,
+        "validation.attachments.format"
     );
 }
 

@@ -1,7 +1,7 @@
 use std::num::NonZeroU32;
 
 use koloda::app::db::Database;
-use koloda::domain::attachments::{AddAttachmentData, Attachment, SweepAttachmentsData, ATTACHMENT_MAX_BYTES};
+use koloda::domain::attachments::{AddAttachmentData, Attachment, SweepAttachmentsData, IMAGE_ATTACHMENT_MAX_BYTES};
 use koloda::domain::cards::InsertCardData;
 use koloda::repo::attachments as repo;
 use koloda::repo::cards;
@@ -117,12 +117,12 @@ fn an_attachment_added_again_survives_a_sweep_past_its_first_storage_time() {
 fn add_attachment_over_the_cap_fails_and_writes_nothing() {
     let db = test_db();
 
-    let error = repo::add_attachment(&db, add_data(png_of_len(ATTACHMENT_MAX_BYTES + 1), None, None))
+    let error = repo::add_attachment(&db, add_data(png_of_len(IMAGE_ATTACHMENT_MAX_BYTES + 1), None, None))
         .expect_err("an over-cap add must fail");
 
-    assert_eq!(error.code, "validation.attachments.too-large");
+    assert_eq!(error.code, "validation.attachments.image-too-large");
     assert_eq!(count_rows(&db, "attachments"), 0);
-    assert_eq!(count_rows(&db, "attachment_bytes"), 0);
+    assert_eq!(count_files(&db), 0);
 }
 
 fn set_created_at(db: &Database, id: &str, created_at: i64) {

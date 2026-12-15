@@ -53,11 +53,10 @@ pub fn add_attachment(db: &Database, data: AddAttachmentData) -> Result<Attachme
     })
 }
 
-/// Adds an image from bytes under the image rules alone, as the host's `add_attachment` command does on every host:
-/// twin of `addAttachment` in `libs/db-sqlite/src/lib/attachments.ts`. Audio and video come in by path
-/// (`add_attachment_file`), so an image embedded from a link stays an image.
+/// Adds an image from bytes under the card image rules, as the host's `add_attachment` command does. Audio and video
+/// come in by path (`add_attachment_file`), so an image embedded from a link stays an image.
 pub fn add_image_attachment(db: &Database, data: AddAttachmentData) -> Result<Attachment, AppError> {
-    data.validate()?;
+    data.validate_card_image()?;
     add_attachment(db, data)
 }
 

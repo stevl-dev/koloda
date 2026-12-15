@@ -123,6 +123,7 @@ export const ERROR_MESSAGES = {
   "validation.cards.content.field-empty": msg`validation.cards.content.field-empty`,
   "validation.attachments.format": msg`validation.attachments.format`,
   "validation.attachments.too-large": msg`validation.attachments.too-large`,
+  "validation.attachments.image-too-large": msg`validation.attachments.image-too-large`,
   "validation.attachments.audio-too-large": msg`validation.attachments.audio-too-large`,
   "validation.attachments.video-too-large": msg`validation.attachments.video-too-large`,
   "validation.attachments.media-desktop-only": msg`validation.attachments.media-desktop-only`,

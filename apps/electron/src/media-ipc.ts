@@ -10,9 +10,9 @@ import { Readable } from "node:stream";
 import { handleIpc } from "./ipc-handlers";
 import type { KolodaDb } from "./koloda-db";
 
-// INVARIANT: twin of `ATTACHMENT_MAX_BYTES` in `@koloda/srs` and the Rust domain; the repo
+// INVARIANT: twin of `IMAGE_ATTACHMENT_MAX_BYTES` in `@koloda/srs` and the Rust domain; the repo
 // checks it again on add. The `@koloda/srs` barrel pulls Lingui macros main cannot load.
-const ATTACHMENT_MAX_BYTES = 5_242_880;
+const IMAGE_ATTACHMENT_MAX_BYTES = 104_857_600;
 // INVARIANT: twin of `VIDEO_ATTACHMENT_MAX_BYTES`, the largest card media cap; the repo checks each kind's cap again.
 const MEDIA_MAX_BYTES = 524_288_000;
 const MEDIA_RUN_MAX_BYTES = 8 * 1024 * 1024;
@@ -56,9 +56,9 @@ async function readCappedBody(response: Response) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > ATTACHMENT_MAX_BYTES) {
+    if (size > IMAGE_ATTACHMENT_MAX_BYTES) {
       await reader.cancel();
-      throw new MediaError("validation.attachments.too-large");
+      throw new MediaError("validation.attachments.image-too-large");
     }
     chunks.push(value);
   }

@@ -1887,7 +1887,7 @@ A list that stops part way runs again from the start on the next cycle.
 
 ### Media routes
 
-Audio is at most 50 MiB and video at most 500 MiB, past the body cap, so they travel in chunks on their own routes
+Audio is at most 100 MiB and video at most 500 MiB, past the body cap, so they travel in chunks on their own routes
 under `/v1/spaces/{space}/media/{id}`.
 The image `PUT` and `GET` (§Upload, §Download) stay images only.
 An app or a server from before the media routes therefore never meets a file it cannot take.

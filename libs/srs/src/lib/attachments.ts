@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+// INVARIANT: the cap of an image held in a database: the web host's card images and the assistant's. The desktop and
+// phone hosts store card images in files, under `IMAGE_ATTACHMENT_MAX_BYTES`.
 export const ATTACHMENT_MAX_BYTES = 5_242_880;
 
 export const ATTACHMENT_MIMES = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"] as const;
@@ -8,7 +10,8 @@ export type AttachmentMime = (typeof ATTACHMENT_MIMES)[number];
 
 // INVARIANT: audio and video are card media too, with caps of their own (docs/specs/MEDIA.md). `ATTACHMENT_MIMES` stays
 // images only: it is what the editor and the web repo accept.
-const AUDIO_ATTACHMENT_MAX_BYTES = 52_428_800;
+const IMAGE_ATTACHMENT_MAX_BYTES = 104_857_600;
+const AUDIO_ATTACHMENT_MAX_BYTES = 104_857_600;
 const VIDEO_ATTACHMENT_MAX_BYTES = 524_288_000;
 
 const AUDIO_ATTACHMENT_MIMES = ["audio/mpeg", "audio/mp4", "audio/ogg", "audio/wav"] as const;
@@ -55,8 +58,9 @@ export const addAttachmentSchema = addSchemaChecking(getAttachmentBytesError);
 
 export type AddAttachmentData = z.infer<typeof addAttachmentSchema>;
 
-// INVARIANT: the conversation store takes images under the card rules, plus PDF and text files
-// (docs/decisions/MEDIA-STORAGE.md). Card attachments stay images only.
+// INVARIANT: the conversation store takes images under the rules of images held in a database
+// (`getAttachmentBytesError`), plus PDF and text files (docs/decisions/MEDIA-STORAGE.md). Card attachments stay
+// images, audio, and video.
 export const CONVERSATION_PDF_MAX_BYTES = 20_971_520;
 export const CONVERSATION_TEXT_MAX_BYTES = 1_048_576;
 
@@ -136,7 +140,7 @@ export function getAttachmentKind(mime: CardMediaMime): AttachmentKind {
 export function getCardMediaSizeError(mime: CardMediaMime, size: number) {
   switch (getAttachmentKind(mime)) {
     case "image":
-      return size > ATTACHMENT_MAX_BYTES ? "validation.attachments.too-large" : undefined;
+      return size > IMAGE_ATTACHMENT_MAX_BYTES ? "validation.attachments.image-too-large" : undefined;
     case "audio":
       return size > AUDIO_ATTACHMENT_MAX_BYTES ? "validation.attachments.audio-too-large" : undefined;
     case "video":

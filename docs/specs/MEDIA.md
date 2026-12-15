@@ -109,7 +109,8 @@ Video, in the desktop app:
 
 The format is recognized from the file's contents, never from its name.
 SVG images are not accepted, nor are video formats not listed, such as MKV or AVI.
-An image can be at most 5 MB, an audio file 50 MB, and a video 500 MB.
+In the desktop app, an image can be at most 100 MB, an audio file 100 MB, and a video 500 MB.
+In the web app, an image can be at most 5 MB.
 
 A rejected file shows an error on that field and inserts nothing.
 The error says whether the format is not accepted or the file is too large.
