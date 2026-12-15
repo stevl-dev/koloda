@@ -3,7 +3,6 @@
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use koloda::repo::attachments::{attachment_file_path, get_attachment_bytes};
 use koloda_sync::images::{ImageDownloads, ImagePolicy};
 use koloda_sync::runner::Budget;
 use koloda_sync::transport::Method;
@@ -51,12 +50,6 @@ impl Device {
             .iter()
             .filter(|request| request.method == method && request.url.contains(pattern))
             .count()
-    }
-
-    fn file(&self, id: &str) -> Option<Vec<u8>> {
-        attachment_file_path(&self.db, id)
-            .expect("the file path reads")
-            .map(|path| std::fs::read(path).expect("the file reads"))
     }
 }
 
@@ -183,10 +176,7 @@ fn a_server_without_the_media_routes_keeps_the_video_queued_and_images_still_go(
     assert_eq!(a.queued(), (1, 0), "the video waits for its retry");
     let witness = space.server.join(a);
     witness.engine.sync_now().expect("the witness syncs");
-    assert!(
-        get_attachment_bytes(&witness.db, &image).expect("bytes read").is_some(),
-        "the image went up that cycle"
-    );
+    assert!(witness.file(&image).is_some(), "the image went up that cycle");
     assert_eq!(stored(&space, &video), None);
 
     a.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
@@ -312,7 +302,7 @@ fn a_server_without_the_media_routes_keeps_the_video_waiting_and_the_image_arriv
 
     b.engine.sync_now().expect("B syncs");
 
-    assert!(get_attachment_bytes(&b.db, &image).expect("bytes read").is_some());
+    assert!(b.file(&image).is_some());
     assert_eq!(b.queued(), (0, 1), "the video waits for its retry");
     assert_eq!(b.run_offsets(), Vec::<u64>::new());
     b.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
@@ -338,7 +328,7 @@ fn a_video_the_server_fails_on_waits_and_the_image_arrives_that_cycle() {
 
     b.engine.sync_now().expect("B's cycle goes on past the video");
 
-    assert!(get_attachment_bytes(&b.db, &image).expect("bytes read").is_some());
+    assert!(b.file(&image).is_some());
     assert_eq!(b.file(&video), None);
     assert_eq!(b.queued(), (0, 1));
 }
@@ -358,10 +348,7 @@ fn a_download_waits_while_the_disk_has_no_room_for_it() {
     b.engine.sync_now().expect("B syncs");
 
     assert_eq!(b.run_offsets(), Vec::<u64>::new(), "no run is asked for");
-    assert!(
-        get_attachment_bytes(&b.db, &image).expect("bytes read").is_some(),
-        "an image still arrives"
-    );
+    assert!(b.file(&image).is_some(), "an image still arrives");
     assert_eq!(b.queued(), (0, 1));
     b.disk.0.store(u64::MAX, Ordering::SeqCst);
     b.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
@@ -397,7 +384,7 @@ fn not_on_mobile_data_for_audio_and_video_holds_the_video_and_lets_the_image_arr
 
     b.engine.sync_now().expect("B syncs");
 
-    assert!(get_attachment_bytes(&b.db, &image).expect("bytes read").is_some());
+    assert!(b.file(&image).is_some());
     assert_eq!(b.file(&video), None);
     assert_eq!(b.queued(), (0, 1));
     assert_eq!(
@@ -430,13 +417,13 @@ fn a_fetch_of_unknown_kind_the_image_policy_holds_asks_only_for_its_metadata() {
 
     assert_eq!(b.requests_to(Method::Get, "/attachments/"), 0, "no image bytes come");
     assert_eq!(b.file(&video), Some(file_bytes(&space.device, &video)));
-    assert_eq!(get_attachment_bytes(&b.db, &image).expect("bytes read"), None);
+    assert_eq!(b.file(&image), None);
     assert_eq!(b.queued(), (0, 1), "the image waits under its policy");
 
     let unmetered = downloads(ImagePolicy::Unmetered, ImagePolicy::Always, false);
     b.engine.set_image_downloads(unmetered).expect("the network changes");
     b.engine.sync_now().expect("B syncs on another network");
-    assert!(get_attachment_bytes(&b.db, &image).expect("bytes read").is_some());
+    assert!(b.file(&image).is_some());
 }
 
 #[test]
@@ -453,7 +440,7 @@ fn when_shown_for_audio_and_video_fetches_a_video_once_a_shown_card_asks_for_it(
         .expect("a shown card asks for its video");
     b.engine.sync_now().expect("B syncs again");
 
-    assert!(get_attachment_bytes(&b.db, &image).expect("bytes read").is_some());
+    assert!(b.file(&image).is_some());
     assert_eq!(before_asking, None);
     assert_eq!(b.file(&video), Some(file_bytes(&space.device, &video)));
     assert_eq!(b.queued(), (0, 0));

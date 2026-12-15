@@ -110,7 +110,9 @@ export type Queries = {
   submitLessonResultMutation: () => UseMutationOptions<void, AppError, LessonResultData, unknown>;
   getReviewsQuery: (data: GetReviewsData) => AppQueryOptions<Review[]>;
   getCardReviewTotalsQuery: (params: GetCardsParams) => AppQueryOptions<CardReviewTotals[]>;
-  getAttachmentQuery: (id: Attachment["id"]) => AppQueryOptions<AttachmentContent | null>;
+  // INVARIANT: set only by a host whose renderer loads image bytes, the web demo; the desktop app serves every
+  // attachment by `cardMediaUrlAtom`.
+  getAttachmentQuery?: (id: Attachment["id"]) => AppQueryOptions<AttachmentContent | null>;
   getAttachmentsQuery: (ids: Attachment["id"][]) => AppQueryOptions<Attachment[]>;
   addAttachmentMutation: () => UseMutationOptions<Attachment, AppError, AddAttachmentData, unknown>;
   sweepAttachmentsMutation: () => UseMutationOptions<void, AppError, SweepAttachmentsData, unknown>;

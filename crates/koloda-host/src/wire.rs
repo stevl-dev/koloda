@@ -76,24 +76,6 @@ impl AddAttachmentArgs {
     }
 }
 
-/// An attachment's metadata with its bytes in base64.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct AttachmentContent {
-    #[serde(flatten)]
-    pub attachment: Attachment,
-    pub bytes: String,
-}
-
-impl AttachmentContent {
-    pub fn new(attachment: Attachment, bytes: &[u8]) -> Self {
-        Self {
-            attachment,
-            bytes: BASE64_STANDARD.encode(bytes),
-        }
-    }
-}
-
 // WHY: the conversation store shares `Attachment` with card attachments in Rust, but also takes PDF and text files
 // (docs/decisions/MEDIA-STORAGE.md); this copy gives TS the wider MIME type. Twin of `@koloda/srs`
 // `ConversationAttachment`.
@@ -138,4 +120,13 @@ pub struct ConversationAttachmentContent {
     #[serde(flatten)]
     pub attachment: ConversationAttachment,
     pub bytes: String,
+}
+
+impl ConversationAttachmentContent {
+    pub fn new(attachment: Attachment, bytes: &[u8]) -> Self {
+        Self {
+            attachment: attachment.into(),
+            bytes: BASE64_STANDARD.encode(bytes),
+        }
+    }
 }

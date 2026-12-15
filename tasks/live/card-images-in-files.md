@@ -178,7 +178,7 @@ Not in the plan: the phone's card editor inserts no media, so it has no image ca
   Commit: Show the phone's card images from the media folder
   Depends on: 1
 
-- [ ] 3. Serve desktop card images over the media scheme
+- [x] 3. Serve desktop card images over the media scheme
   Goal: on desktop, `useAttachmentImages` sets an image's `src` to `cardMediaUrlAtom`'s URL and its size from the
   attachment row, so no image bytes cross the host command.
   The blob cache stays for a host with no media URL (the web demo).

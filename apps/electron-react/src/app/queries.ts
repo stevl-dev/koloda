@@ -197,13 +197,6 @@ export const queriesFn = (): Queries => ({
     queryKey: queryKeys.reviews.deckTotals(params),
     queryFn: () => invoke("get_card_review_totals", params),
   }),
-  getAttachmentQuery: (id: Attachment["id"]) => ({
-    queryKey: queryKeys.attachments.detail(id),
-    queryFn: async () => {
-      const attachment = await invoke("get_attachment", { id });
-      return attachment && { ...attachment, bytes: base64ToBytes(attachment.bytes) };
-    },
-  }),
   getAttachmentsQuery: (ids: Attachment["id"][]) => ({
     queryKey: queryKeys.attachments.rows(ids),
     queryFn: () => invoke("get_attachments", { ids }),

@@ -5,7 +5,7 @@ use std::time::Duration;
 use koloda::app::init::seed_db;
 use koloda::domain::attachments::SweepAttachmentsData;
 use koloda::domain::cards::{CardContentField, UpdateCardData, UpdateCardValues};
-use koloda::repo::attachments::{get_attachment_bytes, sweep_attachments};
+use koloda::repo::attachments::sweep_attachments;
 use koloda::repo::cards::update_card;
 use koloda_sync::images::{ImageDownloads, ImagePolicy};
 use koloda_sync::metered::Network;
@@ -28,10 +28,6 @@ const METERED: Network = Network {
 };
 
 impl Device {
-    fn image(&self, id: &str) -> Option<Vec<u8>> {
-        get_attachment_bytes(&self.db, id).expect("attachment bytes read")
-    }
-
     /// Requests to attachment paths with `method`, faulted ones included.
     fn transfers(&self, method: Method) -> usize {
         self.transport
@@ -77,7 +73,7 @@ fn an_image_inserted_on_one_device_arrives_on_another() {
     let event = wait_for(&events, |event| matches!(event, Event::AttachmentsFetched { .. }));
 
     assert_eq!(event, Event::AttachmentsFetched { ids: images.clone() });
-    assert_eq!(b.image(&images[0]), a.image(&images[0]));
+    assert_eq!(b.file(&images[0]), a.file(&images[0]));
     assert_eq!(a.transfers(Method::Put), 1, "A uploads the image once");
     assert_eq!(a.queued(), (0, 0));
 }
@@ -126,7 +122,7 @@ fn the_host_hears_of_a_synced_card_while_its_image_downloads() {
         !after_fetch.iter().any(|event| matches!(event, Event::Changed { .. })),
         "the cycle tells the host of each kind once: {after_fetch:?}"
     );
-    assert_eq!(b.image(&images[0]), a.image(&images[0]));
+    assert_eq!(b.file(&images[0]), a.file(&images[0]));
 }
 
 #[test]
@@ -138,7 +134,7 @@ fn an_image_in_a_card_written_before_enrollment_reaches_a_joiner() {
 
     b.engine.sync_now().expect("B bootstraps");
 
-    assert_eq!(b.image(&images[0]), space.device.image(&images[0]));
+    assert_eq!(b.file(&images[0]), space.device.file(&images[0]));
 }
 
 #[test]
@@ -161,11 +157,7 @@ fn a_re_bootstrap_fetches_the_images_of_the_cards_it_brings() {
         .iter()
         .any(|request| request.url.ends_with("/bootstrap"));
     assert!(opened, "A came back through a re-bootstrap");
-    assert_eq!(
-        a.image(&images[0]),
-        b.image(&images[0]),
-        "the snapshot queued the fetch"
-    );
+    assert_eq!(a.file(&images[0]), b.file(&images[0]), "the snapshot queued the fetch");
     assert_eq!(a.queued(), (0, 0));
 }
 
@@ -188,7 +180,7 @@ fn an_image_in_a_used_file_reaches_the_space_through_add() {
     b.engine.sync_now().expect("B syncs");
     a.engine.sync_now().expect("A pulls B's rows");
 
-    assert_eq!(a.image(&images[0]), b.image(&images[0]));
+    assert_eq!(a.file(&images[0]), b.file(&images[0]));
 }
 
 #[test]
@@ -224,11 +216,11 @@ fn a_device_that_pulls_before_the_upload_fetches_after_its_backoff() {
     let b = space.server.join(a);
 
     b.engine.sync_now().expect("B syncs");
-    let waiting = (b.image(&images[0]), b.queued());
+    let waiting = (b.file(&images[0]), b.queued());
     a.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
     a.engine.sync_now().expect("A uploads");
     b.engine.sync_now().expect("B syncs before its backoff ends");
-    let before_backoff = b.image(&images[0]);
+    let before_backoff = b.file(&images[0]);
     b.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
     b.engine.sync_now().expect("B syncs after its backoff");
 
@@ -237,7 +229,7 @@ fn a_device_that_pulls_before_the_upload_fetches_after_its_backoff() {
     assert_eq!(waiting, (None, (0, 1)), "B's fetch waits");
     assert_eq!(a.queued(), (0, 0));
     assert_eq!(before_backoff, None);
-    assert_eq!(b.image(&images[0]), a.image(&images[0]));
+    assert_eq!(b.file(&images[0]), a.file(&images[0]));
     assert_eq!(b.transfers(Method::Get), 2);
 }
 
@@ -283,7 +275,7 @@ fn a_fetch_waiting_for_an_upload_wakes_the_runner_when_its_wait_ends() {
     let fetched = wait_for(&events, |event| matches!(event, Event::AttachmentsFetched { .. }));
 
     assert_eq!(fetched, Event::AttachmentsFetched { ids: images.clone() });
-    assert_eq!(b.image(&images[0]), a.image(&images[0]));
+    assert_eq!(b.file(&images[0]), a.file(&images[0]));
 }
 
 #[test]
@@ -317,7 +309,7 @@ fn a_fetch_waiting_for_an_upload_runs_once_another_device_uploads_it() {
         Event::AttachmentsFetched { ids: images.clone() },
         "the upload's nudge released the fetch, with no time passing"
     );
-    assert_eq!(b.image(&images[0]), a.image(&images[0]));
+    assert_eq!(b.file(&images[0]), a.file(&images[0]));
 }
 
 #[test]
@@ -374,7 +366,7 @@ fn an_upload_nudge_between_a_fetchs_404_and_its_wait_releases_it_once_the_cycle_
         Event::AttachmentsFetched { ids: images.clone() },
         "the nudge noted during the cycle released the fetch it deferred, with no time passing"
     );
-    assert_eq!(b.image(&images[0]), a.image(&images[0]));
+    assert_eq!(b.file(&images[0]), a.file(&images[0]));
 }
 
 /// A device that joined and bootstrapped, whose fetches of the card's images got no reply, so they are still due.
@@ -495,8 +487,8 @@ fn when_shown_fetches_only_the_images_a_shown_card_asks_for_and_uploads_still_go
 
     assert_eq!(a.transfers(Method::Put), 2, "A uploads whatever its policy");
     assert_eq!(before_asking, 0, "no image downloads until a card asks");
-    assert_eq!(b.image(&images[0]), a.image(&images[0]));
-    assert_eq!(b.image(&images[1]), None);
+    assert_eq!(b.file(&images[0]), a.file(&images[0]));
+    assert_eq!(b.file(&images[1]), None);
     assert_eq!(b.queued(), (0, 1), "the image no card asked for still waits");
 }
 
@@ -515,12 +507,12 @@ fn an_image_the_server_fails_on_waits_and_the_others_arrive_that_cycle() {
 
     b.engine.sync_now().expect("B's cycle goes on past the failed fetch");
 
-    let arrived = images.iter().filter(|id| b.image(id).is_some()).count();
+    let arrived = images.iter().filter(|id| b.file(id).is_some()).count();
     assert_eq!(arrived, 2, "the other images arrive that cycle");
     assert_eq!(b.queued(), (0, 1), "the failed fetch waits for its retry");
     b.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
     b.engine.sync_now().expect("B syncs after the backoff");
-    assert!(images.iter().all(|id| b.image(id).is_some()));
+    assert!(images.iter().all(|id| b.file(id).is_some()));
 }
 
 #[test]
@@ -543,7 +535,7 @@ fn an_upload_a_proxy_refuses_waits_and_a_proxy_that_cannot_reach_the_server_ends
         assert_eq!(a.queued(), (3 - uploaded, 0), "{name}: the refused upload stays queued");
         let witness = space.server.join(a);
         witness.engine.sync_now().expect("the witness syncs");
-        let arrived = images.iter().filter(|id| witness.image(id).is_some()).count();
+        let arrived = images.iter().filter(|id| witness.file(id).is_some()).count();
         assert_eq!(arrived, uploaded, "{name}: the other images went up that cycle");
     }
 }
@@ -669,7 +661,7 @@ fn a_tick_whose_transfers_a_trigger_cut_short_is_not_done() {
         ticking.join().expect("the tick returns")
     })
     .expect("the tick runs");
-    let held_after_first = images.iter().filter(|id| b.image(id).is_some()).count();
+    let held_after_first = images.iter().filter(|id| b.file(id).is_some()).count();
     let second = b.engine.tick(budget).expect("the tick runs");
 
     assert_eq!(
@@ -678,7 +670,7 @@ fn a_tick_whose_transfers_a_trigger_cut_short_is_not_done() {
     );
     assert!(!first.is_done, "the second image is still due");
     assert!(second.is_done);
-    assert!(images.iter().all(|id| b.image(id).is_some()));
+    assert!(images.iter().all(|id| b.file(id).is_some()));
 }
 
 #[test]
@@ -701,7 +693,7 @@ fn a_tick_stops_between_transfers_once_its_bytes_are_spent() {
             body_bytes: 6_000,
         })
         .expect("the tick runs");
-    let held_after_first = images.iter().filter(|id| b.image(id).is_some()).count();
+    let held_after_first = images.iter().filter(|id| b.file(id).is_some()).count();
     let second = b
         .engine
         .tick(Budget {
@@ -713,7 +705,7 @@ fn a_tick_stops_between_transfers_once_its_bytes_are_spent() {
     assert!(!first.is_done);
     assert_eq!(held_after_first, 1, "the second image waits for the next tick");
     assert!(second.is_done);
-    assert!(images.iter().all(|id| b.image(id).is_some()));
+    assert!(images.iter().all(|id| b.file(id).is_some()));
 }
 
 #[test]

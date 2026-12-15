@@ -1,7 +1,7 @@
 use koloda::app::db::Database;
 use koloda::domain::attachments::AddAttachmentData;
 use koloda::domain::cards::DeleteCardData;
-use koloda::repo::attachments::{add_attachment, attachment_file_path, get_attachment, get_attachment_bytes};
+use koloda::repo::attachments::{add_attachment, attachment_file_path, get_attachment};
 use koloda::repo::cards::delete_card;
 use koloda::repo::sync::attachments::{
     defer_for_room, defer_transfer, drop_fetch, due_transfers, fetch_kind, fetched_len, finish_transfer,
@@ -17,7 +17,7 @@ use uuid::Uuid;
 
 use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
 use crate::common::sync::{apply, count, enrolled_deck, hot_page, replica, sealed, stamp, starter, DeckFixture};
-use crate::common::test_db;
+use crate::common::{stored_bytes, test_db};
 
 const WALL_MS: u64 = 1_727_000_000_000;
 const CARD: &str = "01920000-0000-7000-8000-0000000000c1";
@@ -230,7 +230,7 @@ fn fetched_bytes_are_stored_only_when_they_match_their_id() {
     let is_bad_stored = store_fetched(&db, &bad_id, &png(9)).unwrap();
 
     assert!(is_good_stored);
-    assert_eq!(get_attachment_bytes(&db, &good_id).unwrap(), Some(good.bytes));
+    assert_eq!(stored_bytes(&db, &good_id), Some(good.bytes));
     assert!(!is_bad_stored, "bytes of another image are refused");
     assert_eq!(get_attachment(&db, &bad_id).unwrap(), None);
     assert_eq!(due_now(&db), Vec::new(), "both fetches are done");

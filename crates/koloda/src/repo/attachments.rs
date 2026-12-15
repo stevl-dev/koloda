@@ -225,13 +225,3 @@ pub fn attachment_file_path(db: &Database, id: &str) -> Result<Option<PathBuf>, 
         })
     })
 }
-
-/// An attachment's bytes, read whole from its file; `None` for a missing row or a missing file.
-pub fn get_attachment_bytes(db: &Database, id: &str) -> Result<Option<Vec<u8>>, AppError> {
-    throw_known_error(error_codes::DB_GET, || {
-        let Some(path) = attachment_file_path(db, id)? else {
-            return Ok(None);
-        };
-        Ok(Some(fs::read(path)?))
-    })
-}

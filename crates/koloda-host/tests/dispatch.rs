@@ -50,7 +50,7 @@ fn test_dispatch_returns_null_for_a_missing_row_and_a_unit_result() {
 }
 
 #[test]
-fn test_dispatch_round_trips_attachment_bytes_as_base64() {
+fn test_dispatch_stores_attachment_bytes_sent_as_base64() {
     let db = db();
     // A GIF header: the format sniffer reads magic bytes only.
     let gif = "R0lGODlhAQABAAAAACw=";
@@ -58,9 +58,14 @@ fn test_dispatch_round_trips_attachment_bytes_as_base64() {
     let added = dispatch(&db, "add_attachment", json!({ "bytes": gif, "width": 1, "height": 1 }))
         .expect("add_attachment should succeed");
     assert_eq!(added["mime"], json!("image/gif"));
-    let read = dispatch(&db, "get_attachment", json!({ "id": added["id"] })).expect("get_attachment should succeed");
-    assert_eq!(read["bytes"], json!(gif));
-    assert_eq!(read["id"], added["id"]);
+    let file =
+        dispatch(&db, "get_attachment_file", json!({ "id": added["id"] })).expect("get_attachment_file should succeed");
+    assert_eq!(file["mime"], json!("image/gif"));
+    let path = file["path"].as_str().expect("a path");
+    assert_eq!(
+        std::fs::read(path).expect("the file reads"),
+        b"GIF89a\x01\x00\x01\x00\x00\x00\x00,"
+    );
 }
 
 #[test]

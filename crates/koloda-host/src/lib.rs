@@ -18,8 +18,8 @@ pub use commands::{dispatch, HostCommand, HOST_COMMANDS};
 #[cfg(feature = "ts")]
 pub use commands::{host_command_list_ts, HostCommandTypes, HostCommandsTs};
 pub use wire::{
-    AddAttachmentArgs, AttachmentContent, AttachmentFile, ConversationAttachment, ConversationAttachmentContent,
-    IdArgs, IdsArgs, PathArgs, SettingsNameArgs, SettingsWriteArgs,
+    AddAttachmentArgs, AttachmentFile, ConversationAttachment, ConversationAttachmentContent, IdArgs, IdsArgs,
+    PathArgs, SettingsNameArgs, SettingsWriteArgs,
 };
 
 /// Who may call a command.

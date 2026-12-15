@@ -13,9 +13,11 @@ const RELEASED_IMAGES_LIMIT = 8;
 
 const caches = new WeakMap<QueryClient, AttachmentImageCache>();
 
+// INVARIANT: only a host with no media URL (the web demo) loads image bytes; a host that serves files has no cache.
 function useAttachmentImageCache() {
   const queryClient = useQueryClient();
   const { getAttachmentQuery } = useAtomValue(queriesAtom);
+  if (!getAttachmentQuery) return null;
   let cache = caches.get(queryClient);
   if (!cache) {
     // WHY: gcTime 0 drops the bytes from the query cache once fetched; the Blob is the only copy.
@@ -50,10 +52,21 @@ export function useAttachmentImages(containerRef: RefObject<HTMLElement | null>,
       missing.set(img, altText);
     };
 
-    const showImage = (img: HTMLImageElement) => {
-      const lease = cache.acquire(idOf(img));
-      leases.push(lease);
+    const showImage = (img: HTMLImageElement, row: Attachment) => {
       img.addEventListener("error", () => img.replaceWith(img.alt), { once: true });
+      if (mediaUrl) {
+        img.src = mediaUrl(row.id);
+        if (row.width) img.width = row.width;
+        if (row.height) img.height = row.height;
+        img.classList.remove("invisible");
+        return;
+      }
+      if (!cache) {
+        showAltText(img);
+        return;
+      }
+      const lease = cache.acquire(row.id);
+      leases.push(lease);
       void lease.image.then((image) => {
         if (!isCurrent) return;
         if (!image) {
@@ -94,8 +107,9 @@ export function useAttachmentImages(containerRef: RefObject<HTMLElement | null>,
       for (const img of imgs) {
         const row = byId.get(idOf(img));
         const kind = row && getAttachmentKind(row.mime);
-        if (kind === "image") showImage(img);
-        else if (row && kind && mediaUrl) showPlayer(img, kind, mediaUrl(row.id));
+        if (!row || !kind) showAltText(img);
+        else if (kind === "image") showImage(img, row);
+        else if (mediaUrl) showPlayer(img, kind, mediaUrl(row.id));
         else showAltText(img);
       }
     };

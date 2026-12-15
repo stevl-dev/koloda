@@ -9,7 +9,7 @@ use koloda::app::init::seed_db;
 use koloda::domain::attachments::AddAttachmentData;
 use koloda::domain::cards::{CardContentField, DeleteCardData, UpdateCardData, UpdateCardValues};
 use koloda::domain::decks::DeleteDeckData;
-use koloda::repo::attachments::{add_attachment, get_attachment_bytes};
+use koloda::repo::attachments::add_attachment;
 use koloda::repo::sync::join::JoinMode;
 use koloda::repo::{cards, decks};
 use koloda_server::restore::RestoreOptions;
@@ -288,7 +288,7 @@ fn only_a_stale_re_pusher_holding_an_images_bytes_uploads_it() {
         Fault::Reply(error_reply(404, ErrorCode::NotFound)),
     );
     pair.b.sync();
-    assert!(get_attachment_bytes(&pair.b.db, &image).expect("bytes read").is_none());
+    assert!(pair.b.file(&image).is_none());
 
     // B's re-push of the card lands first; A's comes back `stale`, still told the bytes are missing.
     pair.space.server.restore(&backup, RestoreMode::Heal);
@@ -298,7 +298,7 @@ fn only_a_stale_re_pusher_holding_an_images_bytes_uploads_it() {
     let witness = pair.witness();
     assert!(witness.has_card(&card));
     assert!(
-        get_attachment_bytes(&witness.db, &image).expect("bytes read").is_some(),
+        witness.file(&image).is_some(),
         "A uploaded the bytes, so a new device fetches them"
     );
 }
@@ -919,7 +919,7 @@ fn an_image_uploaded_after_the_backup_goes_up_again_even_when_the_first_check_fa
     let witness = pair.witness();
     assert!(witness.has_card(&card));
     assert!(
-        get_attachment_bytes(&witness.db, &image).expect("bytes read").is_some(),
+        witness.file(&image).is_some(),
         "A re-uploaded the bytes the backup lacked"
     );
     assert_eq!(a.count("SELECT is_checking_attachments FROM sync_state"), 0);

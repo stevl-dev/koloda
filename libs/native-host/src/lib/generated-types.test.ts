@@ -3,7 +3,7 @@
  * the generated results' timestamps in step with `fromWire`. Both checks run under `tsc -b`, not at test time.
  *
  * A generated type without a Zod twin here is nested in a checked one (`TemplateLayoutItem`, `LessonAlgorithm`),
- * or exists only at the host boundary (`IdArgs`, `AttachmentContent`).
+ * or exists only at the host boundary (`IdArgs`, `ConversationAttachmentContent`).
  */
 import type { TIMESTAMP_FIELD_KEYS } from "@koloda/app/db";
 import { expectTypeOf, it } from "vitest";

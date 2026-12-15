@@ -29,8 +29,8 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::wire::{
-    AddAttachmentArgs, AttachmentContent, AttachmentFile, ConversationAttachment, ConversationAttachmentContent,
-    IdArgs, IdsArgs, PathArgs, SettingsNameArgs, SettingsWriteArgs,
+    AddAttachmentArgs, AttachmentFile, ConversationAttachment, ConversationAttachmentContent, IdArgs, IdsArgs,
+    PathArgs, SettingsNameArgs, SettingsWriteArgs,
 };
 use crate::Exposure;
 
@@ -54,18 +54,7 @@ fn to_json<T: Serialize>(value: &T) -> Result<Value, AppError> {
     serde_json::to_value(value).map_err(|e| AppError::new(error_codes::UNKNOWN, Some(e.to_string())))
 }
 
-/// The bytes of a product or conversation attachment with its metadata, or `None` when either is missing.
-fn attachment_content(
-    meta: Result<Option<Attachment>, AppError>,
-    bytes: impl FnOnce() -> Result<Option<Vec<u8>>, AppError>,
-) -> Result<Option<AttachmentContent>, AppError> {
-    let Some(attachment) = meta? else {
-        return Ok(None);
-    };
-    Ok(bytes()?.map(|bytes| AttachmentContent::new(attachment, &bytes)))
-}
-
-/// Where an audio or video attachment's file is, with its mime; `None` for an image, a missing row, or no file.
+/// Where an attachment's file is, with its mime; `None` for a missing row or no file.
 fn attachment_file(db: &Database, id: &str) -> Result<Option<AttachmentFile>, AppError> {
     let Some(path) = repo::attachments::attachment_file_path(db, id)? else {
         return Ok(None);
@@ -78,15 +67,13 @@ fn attachment_file(db: &Database, id: &str) -> Result<Option<AttachmentFile>, Ap
     )
 }
 
+/// The bytes of a conversation attachment with its metadata, or `None` when either is missing.
 fn conversation_attachment_content(db: &Database, id: &str) -> Result<Option<ConversationAttachmentContent>, AppError> {
-    let content = attachment_content(
-        repo::conversation_attachments::get_conversation_attachment(db, id),
-        || repo::conversation_attachments::get_conversation_attachment_bytes(db, id),
-    )?;
-    Ok(content.map(|content| ConversationAttachmentContent {
-        attachment: content.attachment.into(),
-        bytes: content.bytes,
-    }))
+    let Some(attachment) = repo::conversation_attachments::get_conversation_attachment(db, id)? else {
+        return Ok(None);
+    };
+    let bytes = repo::conversation_attachments::get_conversation_attachment_bytes(db, id)?;
+    Ok(bytes.map(|bytes| ConversationAttachmentContent::new(attachment, &bytes)))
 }
 
 /// The TS of a command's types: `HostCommands` maps each name to one of these.
@@ -217,9 +204,6 @@ host_commands! {
     get_statistics(GetStatisticsData) -> Statistics, sync: false, Renderer,
         |db, data| repo::statistics::get_statistics(db, data);
 
-    get_attachment(IdArgs) -> Option<AttachmentContent>, sync: false, Renderer,
-        |db, p| attachment_content(repo::attachments::get_attachment(db, &p.id),
-            || repo::attachments::get_attachment_bytes(db, &p.id));
     add_attachment(AddAttachmentArgs) -> Attachment, sync: false, Renderer,
         |db, args| repo::attachments::add_image_attachment(db, args.decode()?);
     // WHY: main-only, so the renderer names no path to the repo itself; desktop main checks that a path the renderer

@@ -36,11 +36,17 @@ type FieldOptions = { isDesktop?: boolean; markdown?: string };
 
 function renderField(stored: Map<string, AttachmentContent>, { isDesktop = false, markdown }: FieldOptions = {}) {
   const store = createStore();
+  // WHY: the desktop app serves files by URL and sets no bytes query, as `apps/electron-react` does.
+  const bytesQuery = isDesktop
+    ? {}
+    : {
+        getAttachmentQuery: (id: string) => ({
+          queryKey: ["attachments", id],
+          queryFn: async () => stored.get(id) ?? null,
+        }),
+      };
   store.set(queriesAtom, {
-    getAttachmentQuery: (id: string) => ({
-      queryKey: ["attachments", id],
-      queryFn: async () => stored.get(id) ?? null,
-    }),
+    ...bytesQuery,
     getAttachmentsQuery: (ids: string[]) => ({
       queryKey: ["attachments", "rows", ...ids],
       queryFn: async () => ids.flatMap((id) => stored.get(id) ?? []),
@@ -103,6 +109,21 @@ describe("useAttachmentImages", () => {
 
     expect(container.querySelector("img")).toBeNull();
     expect(container.textContent).toBe("missing\n");
+  });
+
+  it("shows an image from the desktop's scheme at its stored size, without loading its bytes", async () => {
+    const { container } = renderField(new Map([[OTHER_ID, content(OTHER_ID)]]), {
+      isDesktop: true,
+      markdown: `![a cat](attachment:${OTHER_ID})`,
+    });
+
+    const img = await waitFor(() => {
+      const shown = container.querySelector("img");
+      expect(shown?.getAttribute("src")).toBe(`koloda-media://${OTHER_ID}`);
+      return shown as HTMLImageElement;
+    });
+    expect([img.width, img.height, img.classList.contains("invisible")]).toEqual([10, 20, false]);
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 
   it("keeps the alt text when sync downloads other images", async () => {

@@ -8,6 +8,13 @@ pub mod fixtures;
 pub mod repo_cases;
 pub mod sync;
 
+/// The bytes of an attachment's stored file, or `None` while there is none.
+pub fn stored_bytes(db: &Database, id: &str) -> Option<Vec<u8>> {
+    koloda::repo::attachments::attachment_file_path(db, id)
+        .expect("the file path reads")
+        .map(|path| std::fs::read(path).expect("the file reads"))
+}
+
 pub fn test_db() -> Database {
     Database::in_memory().expect("in-memory database should initialize")
 }

@@ -45,9 +45,9 @@ each command's sync flag and exposure, is `HOST_COMMANDS` in `libs/native-host/s
   one forwarder to the addon's `call(name, args)`.
 - The addon runs the command on its database thread and, for a product write, tells the sync engine.
 - A command with no argument takes `null`, and one with no result answers `null`.
-- Attachment bytes cross as base64 both ways: `get_attachment` and `get_conversation_attachment` return the
-  metadata with `bytes`, or `null`; `add_attachment` and `add_conversation_attachment` take `{ bytes, width?,
-  height? }`.
+- Attachment bytes cross as base64 both ways: `get_conversation_attachment` returns the metadata with `bytes`, or
+  `null`; `add_attachment` and `add_conversation_attachment` take `{ bytes, width?, height? }`.
+  Card attachments go out by the media scheme alone (§Media Scheme).
 
 `get_ai_profile_secrets` is `main-only`: it has no channel, and only `ai-ipc.ts` calls it.
 `add_attachment_file` is `main-only` too: only `media-ipc.ts` calls it, for a path it checked.
@@ -101,17 +101,18 @@ and reads the bytes only when it calls the provider.
 
 ## Media Scheme (`src/media-protocol.ts`)
 
-Not a channel: the renderer plays a card's stored audio and video from `koloda-media://<id>`.
+Not a channel: the renderer shows a card's stored images and plays its audio and video from `koloda-media://<id>`.
 
 - Main registers the scheme as privileged before the app is ready: standard, secure, and stream.
 - Its handler asks the main-only `get_attachment_file` for the file, so the page names only an id and never a path.
 - `GET` and `HEAD` only; any other method is `405`.
 - An id that is not 64 lowercase hex characters, or a path under it, is `400`.
-- An id with no stored audio or video file, an image's included, is `404`.
+- An id with no stored file is `404`.
 - One `Range` of bytes is `206` with `Content-Range`; a range past the end is `416`.
   No range, or a form it does not take, is the whole file with `200`.
 - Every answer carries the stored mime and `Accept-Ranges: bytes`.
-- The renderer's CSP allows `media-src koloda-media:` and nothing else for media (`apps/electron-react/index.html`).
+- The renderer's CSP allows `koloda-media:` in `img-src` beside its own images, and nothing else in `media-src`
+  (`apps/electron-react/index.html`).
 - `get_attachments` `{ ids }` is a plain data command: the renderer reads the rows' kinds with it first, to pick an
   image or a player.
 

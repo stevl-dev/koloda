@@ -12,7 +12,7 @@ use koloda::domain::reviews::InsertReviewData;
 use koloda::domain::templates::{
     InsertTemplateData, TemplateContent, TemplateField, TemplateLayoutItem, UpdateTemplateData, UpdateTemplateValues,
 };
-use koloda::repo::attachments::add_attachment;
+use koloda::repo::attachments::{add_attachment, attachment_file_path};
 use koloda::repo::sync::repair::Starter;
 use koloda::repo::{algorithms, cards, decks, lessons, templates};
 use koloda_sync_proto::payload::{Payload, Review};
@@ -200,6 +200,13 @@ fn template_content() -> TemplateContent {
 }
 
 impl Device {
+    /// The bytes of the attachment's stored file, or `None` while the device holds none.
+    pub fn file(&self, id: &str) -> Option<Vec<u8>> {
+        attachment_file_path(&self.db, id)
+            .expect("the file path reads")
+            .map(|path| std::fs::read(path).expect("the file reads"))
+    }
+
     pub fn add_image(&self, seed: u64, len: usize) -> String {
         add_attachment(&self.db, png(seed, len))
             .expect("the image is stored")

@@ -7,7 +7,7 @@ use koloda::repo::attachments as repo;
 use koloda::repo::cards;
 
 use crate::common::fixtures::{add_algorithm, add_deck, add_template};
-use crate::common::{card_content, test_db};
+use crate::common::{card_content, stored_bytes, test_db};
 
 // WHY: the web twin pins the same literal, so both hosts mint the same id for the same bytes.
 const PNG_16_ID: &str = "d9c9bcbbba3f78d5acb0e0223861c44f79e918c161d4ea7b571f5cc6df50797f";
@@ -52,10 +52,7 @@ fn add_attachment_round_trips_every_field() {
     assert_eq!(stored.height, Some(480));
     assert!(stored.created_at > 0, "created_at is stamped at insert");
     assert_eq!(stored, added);
-    assert_eq!(
-        repo::get_attachment_bytes(&db, PNG_16_ID).expect("query should succeed"),
-        Some(png_of_len(16))
-    );
+    assert_eq!(stored_bytes(&db, PNG_16_ID), Some(png_of_len(16)));
 }
 
 // Twin: "keeps the first row and moves its storage time forward, never back, on a re-add" in
@@ -200,7 +197,7 @@ fn sweep_removes_only_old_unreferenced_attachments() {
         "an attachment created exactly at the cutoff survives"
     );
     assert_eq!(
-        repo::get_attachment_bytes(&db, &old.id).expect("query should succeed"),
+        stored_bytes(&db, &old.id),
         None,
         "the removed attachment's bytes go with it"
     );
