@@ -1,5 +1,6 @@
 //! Attachment transfers: uploads the server asked for in push outcomes, and fetches of attachments that remote cards
-//! link (`crates/koloda-sync-proto/PROTOCOL.md` §Attachments). Audio and video move through files in the media folder.
+//! link (`crates/koloda-sync-proto/PROTOCOL.md` §Attachments). Every kind is a file in the media folder; audio and
+//! video move through it by runs.
 //!
 //! The queue pins nothing: the startup sweep still removes an attachment no card links, and its upload then drops.
 
@@ -14,7 +15,7 @@ use crate::domain::attachments::{
     attachment_kind, card_media_size_error, sniff_card_media_mime, AddAttachmentData, Attachment, AttachmentKind,
 };
 use crate::repo::attachment_bytes::{self, Staged};
-use crate::repo::attachments::{insert_attachment, select_attachment, AttachmentBytes};
+use crate::repo::attachments::{insert_attachment, select_attachment};
 
 use super::protocol_error;
 
@@ -234,7 +235,9 @@ pub fn upload_source(db: &Database, id: &str) -> Result<Option<UploadSource>, Ap
         db.with_transaction(|tx| {
             let source = match select_attachment(tx, id)? {
                 Some(attachment) if attachment_kind(&attachment.mime) == AttachmentKind::Image => {
-                    attachment_bytes::get(tx, id)?.map(|bytes| UploadSource::Image(attachment, bytes))
+                    let size = usize::try_from(attachment.size).map_err(protocol_error)?;
+                    attachment_bytes::read_range(db.media_dir(), id, 0, size)?
+                        .map(|bytes| UploadSource::Image(attachment, bytes))
                 }
                 Some(attachment) => {
                     attachment_bytes::file_path(db.media_dir(), id).map(|_| UploadSource::Media(attachment))
@@ -276,10 +279,13 @@ pub fn store_fetched(db: &Database, id: &str, data: &AddAttachmentData) -> Resul
             Ok(mime) if format!("{:x}", Sha256::digest(&data.bytes)) == id => Some(mime),
             _ => None,
         };
+        // WHY: the bytes are written to disk before the transaction, as a local add writes them.
+        let staged = mime
+            .map(|_| attachment_bytes::stage_bytes(db.media_dir(), &data.bytes))
+            .transpose()?;
         db.with_transaction(|tx| {
-            if let Some(mime) = mime {
-                let bytes = AttachmentBytes::Inline(&data.bytes);
-                insert_attachment(tx, db.media_dir(), id, mime, bytes, data.width, data.height)?;
+            if let (Some(mime), Some(staged)) = (mime, &staged) {
+                insert_attachment(tx, db.media_dir(), mime, staged, data.width, data.height)?;
             }
             finish(tx, id, Direction::Fetch)?;
             Ok(mime.is_some())
@@ -359,15 +365,7 @@ pub fn store_fetched_file(
         };
         db.with_transaction(|tx| {
             if let (Some(staged), Some(mime)) = (&staged, mime) {
-                insert_attachment(
-                    tx,
-                    db.media_dir(),
-                    id,
-                    mime,
-                    AttachmentBytes::Staged(staged),
-                    width,
-                    height,
-                )?;
+                insert_attachment(tx, db.media_dir(), mime, staged, width, height)?;
             }
             finish(tx, id, Direction::Fetch)?;
             Ok(mime.is_some())

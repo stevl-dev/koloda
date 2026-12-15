@@ -14,14 +14,14 @@
 - Metadata (mime, size, width, height, creation time) lives in `attachments`.
   Width and height are optional: they are set when the editor decoded the image, and null otherwise.
   An image embedded from a link has none.
-- The kind picks the store; metadata and refs never move.
-  An image's bytes live in `attachment_bytes`, keyed by the same id.
-  Audio and video live in files, one per attachment named by its id, in a folder beside the database file named
-  `<database file name>.media`.
+- The host picks the store; metadata and refs never move.
+  On the web host, an image's bytes live in `attachment_bytes`, keyed by the same id.
+  On the desktop and phone hosts, every kind lives in files, one per attachment named by its id, in a folder beside
+  the database file named `<database file name>.media`; their `attachment_bytes` table is unused.
   An in-memory database gets a temporary folder that goes with it.
 - One byte-store module per host is the only code that reads or writes attachment bytes:
   `libs/db-sqlite/src/lib/attachment-bytes.ts` and `crates/koloda/src/repo/attachment_bytes.rs`.
-  Deleting an attachment row removes an image's bytes through the foreign-key cascade.
+  On the web host, deleting an attachment row removes its bytes through the foreign-key cascade.
   A file is written whole under a temporary name, synced, and renamed to its id before its row is inserted.
   The sweep removes a file after the transaction that deletes its row commits.
   It also removes files and staged files that no row names and are older than its cutoff, which covers a crash
@@ -51,12 +51,12 @@ Remote URLs break offline review, leave caching to the network, and leak each re
 A content hash gives deduplication and stable cache keys without bookkeeping, and refs survive any move of the bytes.
 Conversation files get their own store because cards sync and conversations do not.
 In the card store, a conversation ref would have to keep a global row alive, and a sync path could carry it away.
-Keeping image bytes in the database keeps them atomic with card writes and inside one backup.
-Audio and video go to files because a row of hundreds of megabytes is read whole and holds the database lock while it
-is written, and players want a file or a stream.
-The folder gives up what one database file has: a copy of the database alone loses its audio and video, and a file
-and its row are not written in one transaction, so the sweep collects what a crash leaves.
-Splitting metadata from bytes let the kind pick the store without a content migration.
+Card media goes to files on desktop and the phone because a row of up to hundreds of megabytes is read whole and holds
+the database lock while it is written, and players and image views want a file or a stream.
+The folder gives up what one database file has: a copy of the database alone loses its media, and a file and its row
+are not written in one transaction, so the sweep collects what a crash leaves.
+The web host keeps images in its database: it has no folder of its own, and its images stay small.
+Splitting metadata from bytes let the host pick the store without a content migration.
 
 ## Applies when
 

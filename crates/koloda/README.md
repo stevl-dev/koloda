@@ -23,8 +23,9 @@ Rust is the source of truth for the AI provider enum and secrets redaction; `@ko
   `ai`, attachments (format sniffing, size caps per kind), timestamp serde (`time`).
 - Repos: `repo/` — SQLite repos parallel to `@koloda/db-sqlite` (plus AI secrets redaction/reconstruction).
   Owns `rusqlite` adapters (e.g. `FromSql` for `SettingsName`).
-  `repo/attachment_bytes.rs` is the only reader and writer of `attachment_bytes`, `conversation_attachment_bytes`,
-  and the `<database file name>.media` folder of card audio and video (`docs/decisions/MEDIA-STORAGE.md`).
+  `repo/attachment_bytes.rs` is the only reader and writer of `conversation_attachment_bytes` and the
+  `<database file name>.media` folder of card media (`docs/decisions/MEDIA-STORAGE.md`).
+  The `attachment_bytes` table holds the web host's card images; this crate leaves it unused.
   `repo/conversation_attachments.rs` is the device-local store of images attached in the assistant.
   `repo/sync/` owns the `sync_*` tables.
   Its module map is the `repo/sync/mod.rs` rustdoc; how each sync path works is in `src/repo/sync/README.md`.

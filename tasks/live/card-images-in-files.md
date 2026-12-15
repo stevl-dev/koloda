@@ -149,7 +149,7 @@ The brief's area left out `libs/srs` (the TS caps), `apps/electron` (`media-ipc.
 
 Not in the plan: the phone's card editor inserts no media, so it has no image cap to raise.
 
-- [ ] 1. Store every card image in the media folder on desktop and the phone
+- [x] 1. Store every card image in the media folder on desktop and the phone
   Goal: in `crates/koloda`, every card attachment's bytes live in the media folder, as audio and video do.
   `add_attachment` stages every kind to a file before its transaction, and `add_attachment_file` copies an image
   without reading it whole; `AttachmentBytes::Inline` and `attachment_bytes::put`/`get` go, and `insert_attachment`

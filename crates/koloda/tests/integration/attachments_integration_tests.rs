@@ -31,6 +31,10 @@ fn count_rows(db: &Database, table: &str) -> i64 {
         .expect("count query should succeed")
 }
 
+fn count_files(db: &Database) -> usize {
+    std::fs::read_dir(db.media_dir()).map_or(0, Iterator::count)
+}
+
 #[test]
 fn add_attachment_round_trips_every_field() {
     let db = test_db();
@@ -86,7 +90,7 @@ fn re_adding_the_same_bytes_keeps_the_row_and_moves_its_storage_time_forward() {
     );
     assert!(second.created_at > 1_000, "a re-add moves the storage time forward");
     assert_eq!(count_rows(&db, "attachments"), 1);
-    assert_eq!(count_rows(&db, "attachment_bytes"), 1);
+    assert_eq!(count_files(&db), 1);
 
     let later = second.created_at + 86_400_000;
     set_created_at(&db, &first.id, later);
@@ -200,5 +204,5 @@ fn sweep_removes_only_old_unreferenced_attachments() {
         None,
         "the removed attachment's bytes go with it"
     );
-    assert_eq!(count_rows(&db, "attachment_bytes"), 3);
+    assert_eq!(count_files(&db), 3);
 }

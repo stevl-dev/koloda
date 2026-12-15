@@ -106,11 +106,6 @@ fn a_video_goes_up_in_chunks_from_its_file() {
     assert_eq!(bytes, file_bytes(a, &video));
     assert_eq!(a.chunk_offsets(), vec![0, MAX_MEDIA_CHUNK_BYTES as u64]);
     assert_eq!(a.queued(), (0, 0));
-    assert_eq!(
-        get_attachment_bytes(&a.db, &video).expect("bytes read"),
-        None,
-        "video has no bytes row"
-    );
 }
 
 #[test]
@@ -234,7 +229,6 @@ fn a_video_arrives_in_runs_on_another_device() {
     assert_eq!(b.file(&video), Some(file_bytes(a, &video)));
     assert_eq!(b.run_offsets(), vec![0, MAX_MEDIA_CHUNK_BYTES as u64]);
     assert_eq!(b.queued(), (0, 0));
-    assert_eq!(get_attachment_bytes(&b.db, &video).expect("bytes read"), None);
 }
 
 #[test]

@@ -1,6 +1,7 @@
-//! Attachment SQL — mirrors `@koloda/db-sqlite` `lib/attachments.ts`, which stores images only.
+//! Attachment SQL — mirrors `@koloda/db-sqlite` `lib/attachments.ts`, which stores images only, in its database.
 //!
-//! Validation lives in `domain/attachments`. Bytes go through `repo::attachment_bytes` only.
+//! Validation lives in `domain/attachments`. Bytes go through `repo::attachment_bytes` only: every kind is a file in
+//! the media folder here.
 
 use std::collections::HashSet;
 use std::fs;
@@ -8,14 +9,13 @@ use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 
 use rusqlite::{params, Connection, OptionalExtension, Row};
-use sha2::{Digest, Sha256};
 
 use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::get_current_timestamp;
 use crate::domain::attachments::{
-    attachment_kind, card_media_size_error, sniff_card_media_mime, AddAttachmentData, Attachment, AttachmentKind,
-    SweepAttachmentsData, VIDEO_ATTACHMENT_MAX_BYTES,
+    card_media_size_error, sniff_card_media_mime, AddAttachmentData, Attachment, SweepAttachmentsData,
+    VIDEO_ATTACHMENT_MAX_BYTES,
 };
 use crate::repo::attachment_bytes::{self, Staged};
 
@@ -46,22 +46,10 @@ pub(crate) fn select_attachment(conn: &Connection, id: &str) -> Result<Option<At
 pub fn add_attachment(db: &Database, data: AddAttachmentData) -> Result<Attachment, AppError> {
     throw_known_error(error_codes::DB_ADD, || {
         let mime = data.validate_card_media()?;
-        if attachment_kind(mime) == AttachmentKind::Image {
-            // INVARIANT: the id is the lowercase hex SHA-256 of the bytes, so equal bytes share one row.
-            let id = format!("{:x}", Sha256::digest(&data.bytes));
-            let bytes = AttachmentBytes::Inline(&data.bytes);
-            return insert_and_select(db, &id, mime, bytes, (data.width, data.height));
-        }
-        // WHY: audio and video are written to disk before the transaction, so a large file does not hold the
-        // database lock while it is written.
+        // WHY: the bytes are written to disk before the transaction, so a large file does not hold the database lock
+        // while it is written.
         let staged = attachment_bytes::stage_bytes(db.media_dir(), &data.bytes)?;
-        insert_and_select(
-            db,
-            &staged.id.clone(),
-            mime,
-            AttachmentBytes::Staged(&staged),
-            (data.width, data.height),
-        )
+        insert_and_select(db, mime, &staged, (data.width, data.height))
     })
 }
 
@@ -73,23 +61,12 @@ pub fn add_image_attachment(db: &Database, data: AddAttachmentData) -> Result<At
     add_attachment(db, data)
 }
 
-/// Adds a card media file from disk. Audio and video are copied without reading them into memory, and the cap is
-/// checked against the file's size before any copy.
+/// Adds a card media file from disk. It is copied without reading it into memory, and the cap is checked against the
+/// file's size before any copy.
 pub fn add_attachment_file(db: &Database, path: &Path) -> Result<Attachment, AppError> {
     throw_known_error(error_codes::DB_ADD, || {
         let mime = sniff_card_media_mime(&attachment_bytes::file_head(path)?).ok_or_else(format_error)?;
         check_size(mime, fs::metadata(path)?.len())?;
-        if attachment_kind(mime) == AttachmentKind::Image {
-            let bytes = fs::read(path)?;
-            return add_attachment(
-                db,
-                AddAttachmentData {
-                    bytes,
-                    width: None,
-                    height: None,
-                },
-            );
-        }
         // WHY: the file may change after the check, so the copy is checked again: it reads no more than the largest
         // cap and one byte, and its format and size are checked from the copy itself.
         let staged = attachment_bytes::stage_file(db.media_dir(), path, VIDEO_ATTACHMENT_MAX_BYTES as u64)?;
@@ -97,13 +74,7 @@ pub fn add_attachment_file(db: &Database, path: &Path) -> Result<Attachment, App
             return Err(format_error());
         }
         check_size(mime, staged.size)?;
-        insert_and_select(
-            db,
-            &staged.id.clone(),
-            mime,
-            AttachmentBytes::Staged(&staged),
-            (None, None),
-        )
+        insert_and_select(db, mime, &staged, (None, None))
     })
 }
 
@@ -120,40 +91,30 @@ fn check_size(mime: &str, size: u64) -> Result<(), AppError> {
 
 fn insert_and_select(
     db: &Database,
-    id: &str,
     mime: &str,
-    bytes: AttachmentBytes<'_>,
+    staged: &Staged,
     (width, height): (Option<NonZeroU32>, Option<NonZeroU32>),
 ) -> Result<Attachment, AppError> {
     db.with_transaction(|tx| {
-        insert_attachment(tx, db.media_dir(), id, mime, bytes, width, height)?;
-        select_attachment(tx, id)?
+        insert_attachment(tx, db.media_dir(), mime, staged, width, height)?;
+        select_attachment(tx, &staged.id)?
             .ok_or_else(|| AppError::new(error_codes::UNKNOWN, Some("no row returned".to_string())))
     })
 }
 
-/// Where an attachment's bytes come from: in memory for an image, or staged on disk for audio and video.
-pub(crate) enum AttachmentBytes<'a> {
-    Inline(&'a [u8]),
-    Staged(&'a Staged),
-}
-
-/// Inserts validated bytes under `id`, which the caller has checked is their SHA-256. Sync stores fetched bytes
+/// Inserts validated staged bytes under their id, the SHA-256 the staging computed. Sync stores fetched bytes
 /// through it too, so every attachment row is written one way.
 pub(crate) fn insert_attachment(
     conn: &Connection,
     media_dir: &Path,
-    id: &str,
     mime: &str,
-    bytes: AttachmentBytes<'_>,
+    staged: &Staged,
     width: Option<NonZeroU32>,
     height: Option<NonZeroU32>,
 ) -> Result<(), AppError> {
     let now = get_current_timestamp()?;
-    let size = match bytes {
-        AttachmentBytes::Inline(bytes) => bytes.len() as u64,
-        AttachmentBytes::Staged(staged) => staged.size,
-    };
+    let id = &staged.id;
+    let size = staged.size;
     let inserted = conn.execute(
         r#"
         INSERT INTO attachments (id, mime, size, width, height, created_at)
@@ -171,17 +132,10 @@ pub(crate) fn insert_attachment(
     )?;
     // WHY: a staged file is placed even on a re-add: the bytes are the same, and it restores a file that went
     // missing, as when the database was copied without its media folder.
-    if let AttachmentBytes::Staged(staged) = bytes {
-        attachment_bytes::place(media_dir, staged)?;
-    }
-    // WHY: a re-add of the same bytes keeps the first row's metadata and bytes. Its storage time moves forward,
-    // never back, so the sweep's grace counts from this insertion. Twin: `addAttachment` in
-    // `libs/db-sqlite/src/lib/attachments.ts`.
-    if inserted > 0 {
-        if let AttachmentBytes::Inline(bytes) = bytes {
-            attachment_bytes::put(conn, id, bytes)?;
-        }
-    } else {
+    attachment_bytes::place(media_dir, staged)?;
+    // WHY: a re-add of the same bytes keeps the first row's metadata. Its storage time moves forward, never back, so
+    // the sweep's grace counts from this insertion. Twin: `addAttachment` in `libs/db-sqlite/src/lib/attachments.ts`.
+    if inserted == 0 {
         conn.execute(
             "UPDATE attachments SET created_at = MAX(created_at, ?1) WHERE id = ?2",
             params![now, id],
@@ -254,7 +208,7 @@ fn delete_unreferenced(tx: &Connection, created_before: i64) -> Result<HashSet<S
         }
     }
 
-    // WHY: image bytes go through the foreign-key cascade; the caller removes audio and video files.
+    // INVARIANT: the caller removes the files once this transaction commits.
     let mut stmt = tx.prepare("DELETE FROM attachments WHERE id = ?1")?;
     for id in &unreferenced {
         stmt.execute(params![id])?;
@@ -262,21 +216,22 @@ fn delete_unreferenced(tx: &Connection, created_before: i64) -> Result<HashSet<S
     Ok(unreferenced)
 }
 
-/// The stored file of an audio or video attachment, or `None` for an image, a missing row, or a missing file.
+/// The stored file of an attachment, or `None` for a missing row or a missing file.
 pub fn attachment_file_path(db: &Database, id: &str) -> Result<Option<PathBuf>, AppError> {
     throw_known_error(error_codes::DB_GET, || {
         db.with_conn(|conn| {
             let attachment = select_attachment(conn, id)?;
-            Ok(attachment
-                .filter(|attachment| attachment_kind(&attachment.mime) != AttachmentKind::Image)
-                .and_then(|_| attachment_bytes::file_path(db.media_dir(), id)))
+            Ok(attachment.and_then(|_| attachment_bytes::file_path(db.media_dir(), id)))
         })
     })
 }
 
-/// An image's bytes; `None` for audio and video, which live in files (`attachment_file_path`).
+/// An attachment's bytes, read whole from its file; `None` for a missing row or a missing file.
 pub fn get_attachment_bytes(db: &Database, id: &str) -> Result<Option<Vec<u8>>, AppError> {
     throw_known_error(error_codes::DB_GET, || {
-        db.with_conn(|conn| attachment_bytes::get(conn, id))
+        let Some(path) = attachment_file_path(db, id)? else {
+            return Ok(None);
+        };
+        Ok(Some(fs::read(path)?))
     })
 }

@@ -1,8 +1,8 @@
-//! The only reader and writer of attachment bytes: the `attachment_bytes` and `conversation_attachment_bytes` tables
-//! — mirrors `@koloda/db-sqlite` `lib/attachment-bytes.ts` — and the media folder that holds card audio and video,
-//! which the web host does not store.
+//! The only reader and writer of attachment bytes: the media folder that holds every card attachment, and the
+//! `conversation_attachment_bytes` table. `@koloda/db-sqlite` `lib/attachment-bytes.ts` keeps the web host's card
+//! images in the `attachment_bytes` table instead, which this host leaves unused.
 //!
-//! The kind picks the store; attachment metadata and refs never move. See `docs/decisions/MEDIA-STORAGE.md`.
+//! See `docs/decisions/MEDIA-STORAGE.md`.
 
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -18,22 +18,6 @@ use crate::app::error::AppError;
 // download under way is `.<id>.part`, which no id can be.
 const PART_SUFFIX: &str = ".part";
 const HEAD_BYTES: u64 = 4096;
-
-pub(crate) fn put(conn: &Connection, id: &str, bytes: &[u8]) -> Result<(), AppError> {
-    conn.execute(
-        "INSERT INTO attachment_bytes (id, bytes) VALUES (?1, ?2)",
-        params![id, bytes],
-    )?;
-    Ok(())
-}
-
-pub(crate) fn get(conn: &Connection, id: &str) -> Result<Option<Vec<u8>>, AppError> {
-    conn.query_row("SELECT bytes FROM attachment_bytes WHERE id = ?1", params![id], |row| {
-        row.get(0)
-    })
-    .optional()
-    .map_err(AppError::from)
-}
 
 pub(crate) fn put_conversation(conn: &Connection, id: &str, bytes: &[u8]) -> Result<(), AppError> {
     conn.execute(
@@ -53,7 +37,7 @@ pub(crate) fn get_conversation(conn: &Connection, id: &str) -> Result<Option<Vec
     .map_err(AppError::from)
 }
 
-/// Audio or video bytes synced to disk beside the media folder's files, until `place` names them by their id. One that
+/// Card media bytes synced to disk beside the media folder's files, until `place` names them by their id. One that
 /// is never placed removes itself.
 pub(crate) struct Staged {
     path: PathBuf,
@@ -181,12 +165,12 @@ pub(crate) fn place(dir: &Path, staged: &Staged) -> Result<(), AppError> {
     Ok(())
 }
 
-/// The stored file of an audio or video attachment, or `None` when it is not there.
+/// The stored file of an attachment, or `None` when it is not there.
 pub(crate) fn file_path(dir: &Path, id: &str) -> Option<PathBuf> {
     Some(dir.join(id)).filter(|path| path.is_file())
 }
 
-/// Up to `length` bytes of a stored audio or video file from `offset`, fewer at its end; `None` when the file is not
+/// Up to `length` bytes of a stored file from `offset`, fewer at its end; `None` when the file is not
 /// there.
 pub(crate) fn read_range(dir: &Path, id: &str, offset: u64, length: usize) -> Result<Option<Vec<u8>>, AppError> {
     let mut file = match File::open(dir.join(id)) {

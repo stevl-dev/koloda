@@ -1,4 +1,4 @@
-//! Card audio and video kept in files beside the database (`docs/decisions/MEDIA-STORAGE.md`).
+//! Card media kept in files beside the database (`docs/decisions/MEDIA-STORAGE.md`).
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -32,6 +32,12 @@ fn webm(len: usize) -> Vec<u8> {
     bytes.extend_from_slice(b"webm");
     bytes.extend_from_slice(&[0x18, 0x53, 0x80, 0x67]);
     bytes.resize(len, 5);
+    bytes
+}
+
+fn png(len: usize) -> Vec<u8> {
+    let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
+    bytes.resize(len, 0);
     bytes
 }
 
@@ -101,28 +107,24 @@ fn age(path: &Path, by: Duration) {
 }
 
 #[test]
-fn audio_and_video_bytes_go_to_files_beside_the_database() {
-    let scratch = Scratch::new();
-    let db = Database::init(scratch.0.join("koloda.db")).expect("the database opens");
-    let bytes = mp3(64);
+fn card_media_bytes_go_to_files_beside_the_database() {
+    for (kind, bytes, mime) in [("image", png(48), "image/png"), ("audio", mp3(64), "audio/mpeg")] {
+        let scratch = Scratch::new();
+        let db = Database::init(scratch.0.join("koloda.db")).expect("the database opens");
 
-    let added = repo::add_attachment(&db, data(bytes.clone())).expect("audio is added");
+        let added = repo::add_attachment(&db, data(bytes.clone())).expect("the attachment is added");
 
-    assert_eq!(db.media_dir(), scratch.0.join("koloda.db.media"));
-    assert_eq!(added.id, hex(&bytes));
-    assert_eq!((added.mime.as_str(), added.size), ("audio/mpeg", 64));
-    let path = repo::attachment_file_path(&db, &added.id)
-        .expect("query")
-        .expect("the file is there");
-    assert_eq!(path, db.media_dir().join(&added.id));
-    assert_eq!(fs::read(&path).expect("the file reads"), bytes);
-    assert_eq!(
-        repo::get_attachment_bytes(&db, &added.id).expect("query"),
-        None,
-        "audio has no bytes row"
-    );
-    assert_eq!(count_bytes_rows(&db), 0);
-    assert_eq!(names(db.media_dir()), vec![added.id]);
+        assert_eq!(db.media_dir(), scratch.0.join("koloda.db.media"), "{kind}");
+        assert_eq!(added.id, hex(&bytes), "{kind}");
+        assert_eq!((added.mime.as_str(), added.size), (mime, bytes.len() as i64), "{kind}");
+        let path = repo::attachment_file_path(&db, &added.id)
+            .expect("query")
+            .expect("the file is there");
+        assert_eq!(path, db.media_dir().join(&added.id), "{kind}");
+        assert_eq!(fs::read(&path).expect("the file reads"), bytes, "{kind}");
+        assert_eq!(count_bytes_rows(&db), 0, "{kind} has no bytes row");
+        assert_eq!(names(db.media_dir()), vec![added.id], "{kind}");
+    }
 }
 
 #[test]
@@ -147,17 +149,19 @@ fn a_file_on_disk_is_added_by_copy() {
 }
 
 #[test]
-fn an_image_file_on_disk_goes_to_the_bytes_table() {
+fn an_image_file_on_disk_is_added_by_copy() {
     let scratch = Scratch::new();
     let db = test_db();
-    let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
-    png.resize(16, 0);
+    let bytes = png(16);
 
-    let added = repo::add_attachment_file(&db, &scratch.file("a.png", &png)).expect("an image is added");
+    let added = repo::add_attachment_file(&db, &scratch.file("a.png", &bytes)).expect("an image is added");
 
-    assert_eq!(repo::get_attachment_bytes(&db, &added.id).expect("query"), Some(png));
-    assert_eq!(repo::attachment_file_path(&db, &added.id).expect("query"), None);
-    assert_eq!(names(db.media_dir()), Vec::<String>::new());
+    let path = repo::attachment_file_path(&db, &added.id)
+        .expect("query")
+        .expect("the file is there");
+    assert_eq!(fs::read(path).expect("the file reads"), bytes);
+    assert_eq!(count_bytes_rows(&db), 0);
+    assert_eq!(names(db.media_dir()), vec![added.id]);
 }
 
 #[test]
