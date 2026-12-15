@@ -1,6 +1,6 @@
 # Images in files, and larger media caps
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/MEDIA.md, docs/decisions/MEDIA-STORAGE.md, agents/DECISIONS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/RUST.md, agents/DB.md, crates/koloda/src/repo/sync/README.md, crates/koloda-sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync-proto/README.md, crates/koloda-server/README.md, crates/koloda-host/README.md, docs/decisions/HOST-COMMANDS.md, apps/electron/README.md, apps/electron/IPC.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/I18N.md
 Flow: local
 
@@ -92,39 +92,146 @@ The brief's area left out `libs/srs` (the TS caps), `apps/electron` (`media-ipc.
 
 ## Open questions
 
-- [ ] 1. `docs/decisions/MEDIA-STORAGE.md` loses "keeping image bytes in the database keeps them atomic with card
+- [x] 1. `docs/decisions/MEDIA-STORAGE.md` loses "keeping image bytes in the database keeps them atomic with card
   writes and inside one backup".
-  How do its Ruling and Why read after the change? — open
-- [ ] 2. How does the sync server check size per route and mime (`media_max_bytes` in
+  How do its Ruling and Why read after the change?
+  — The Ruling stores card media as files on desktop and the phone and keeps web images in its database.
+  The Why drops the atomic-with-card-writes and one-backup argument.
+- [x] 2. How does the sync server check size per route and mime (`media_max_bytes` in
   `crates/koloda-sync-proto/src/transport.rs`)?
-  Is the image route held at 5 MiB and the media routes at the kind's cap? — open
-- [ ] 3. The phone caps decodes at Android's bitmap limit since `6febf929`.
+  Is the image route held at 5 MiB and the media routes at the kind's cap?
+  — The image `PUT` and `GET` stay at 5 MiB; the media routes take each kind under its own cap, images at 100 MiB.
+  The image `GET` answers `not_found` for a stored image over 5 MiB, as for audio and video.
+- [x] 3. The phone caps decodes at Android's bitmap limit since `6febf929`.
   Memory for several large images in one lesson is untested.
-  What check, or what limit, does this task add? — open
-- [ ] 4. Desktop: what does this task do about decoding a 100 MiB image in the renderer,
-  and about the cards table's thumbnails? — open
-- [ ] 5. Desktop shows an image by sending its bytes base64 over the host command and making a blob URL.
-  Do images move to `koloda-media://<id>`, as audio and video are served, and the blob cache go? — open
-- [ ] 6. Desktop inserts an image by sending its bytes over `add_attachment`.
+  What check, or what limit, does this task add?
+  — No new limit; a device check of a lesson with several large images is listed for the human.
+- [x] 4. Desktop: what does this task do about decoding a 100 MiB image in the renderer,
+  and about the cards table's thumbnails?
+  — Rely on Chromium's decoder; the cards table shows kind icons, not thumbnails, so it needs nothing.
+  A desktop check with a 100 MiB image is listed for the human.
+- [x] 5. Desktop shows an image by sending its bytes base64 over the host command and making a blob URL.
+  Do images move to `koloda-media://<id>`, as audio and video are served, and the blob cache go?
+  — Yes: desktop serves images over `koloda-media://<id>`, and its `get_attachment` bytes go.
+  The blob cache stays for the web demo, which has no media URL.
+- [x] 6. Desktop inserts an image by sending its bytes over `add_attachment`.
   Does a large image go through the path or the chunked paste of `media-ipc.ts`, as audio and video do?
-  Above what size? — open
-- [ ] 7. The phone copies each image into a cache folder to give it a path.
-  Does it return the media-folder path directly, as for audio and video, and the cache go? — open
-- [ ] 8. The assistant's image cap is the card image cap today.
-  Does it stay at 5 MiB, under its own constant? — open
-- [ ] 9. `@koloda/srs` exports one `ATTACHMENT_MAX_BYTES` that the web demo and the native editors share.
-  How does the editor learn its host's image cap: a per-host constant, or a value the host gives? — open
-- [ ] 10. Link embeds on desktop (`media-ipc.ts`) fetch an image up to the image cap.
-  Do they take the new cap? — open
-- [ ] 11. With no migration, an install's `attachment_bytes` rows go, and their images become rows with no file.
+  — Yes: a large image goes through the path or the chunked paste, as audio and video do.
+  The size above which it does is question 14.
+- [x] 7. The phone copies each image into a cache folder to give it a path.
+  Does it return the media-folder path directly, as for audio and video, and the cache go?
+  — Yes: the façade returns the stored file's path for every kind, and the image cache folder goes.
+- [x] 8. The assistant's image cap is the card image cap today.
+  Does it stay at 5 MiB, under its own constant? — Yes: it stays at 5 MiB.
+  `ATTACHMENT_MAX_BYTES` keeps 5 MiB and names the cap of images held in a database (web cards, the assistant)
+  and of the image route; the native card image cap is a new constant.
+- [x] 9. `@koloda/srs` exports one `ATTACHMENT_MAX_BYTES` that the web demo and the native editors share.
+  How does the editor learn its host's image cap: a per-host constant, or a value the host gives?
+  — Per host, by the insert path: web reads images into memory under the 5 MiB `ATTACHMENT_MAX_BYTES`;
+  desktop sends every file to main and checks the kind's native cap.
+- [x] 10. Link embeds on desktop (`media-ipc.ts`) fetch an image up to the image cap.
+  Do they take the new cap?
+  — Yes: link embeds take the 100 MiB image cap.
+- [x] 11. With no migration, an install's `attachment_bytes` rows go, and their images become rows with no file.
   Sync does not fetch them again, since the row exists.
-  Is that acceptable, or does the sweep or a restore path need to treat a missing image file as missing? — open
-- [ ] 12. A device on an older build refuses a fetched image over 5 MiB and drops the fetch.
-  Does the change need a protocol version bump or a schema gate? — open
-- [ ] 13. Flow: `local` (the default) or `remote`? — open
+  Is that acceptable, or does the sweep or a restore path need to treat a missing image file as missing?
+  — Acceptable: existing images are lost, and nothing treats a missing image file specially.
+- [x] 12. A device on an older build refuses a fetched image over 5 MiB and drops the fetch.
+  Does the change need a protocol version bump or a schema gate?
+  — No bump: pre-release, and an older device keeps a fetch of an image over 5 MiB waiting.
+- [x] 13. Flow: `local` (the default) or `remote`?
+  — `local`.
+- [x] 14. Above what size does a desktop image go through the path or the chunked paste instead of `add_attachment`:
+  every image, or only one over 5 MiB, the line the sync routes split on?
+  — Every image, so desktop has one insert route.
 
 ## Plan
 
-To be written once the open questions that change the split are answered (`agents/IMPLEMENTATION-PLAN.md`).
+Not in the plan: the phone's card editor inserts no media, so it has no image cap to raise.
+
+- [ ] 1. Store every card image in the media folder on desktop and the phone
+  Goal: in `crates/koloda`, every card attachment's bytes live in the media folder, as audio and video do.
+  `add_attachment` stages every kind to a file before its transaction, and `add_attachment_file` copies an image
+  without reading it whole; `AttachmentBytes::Inline` and `attachment_bytes::put`/`get` go, and `insert_attachment`
+  takes staged bytes only.
+  The sweep removes image files after commit as it does audio and video.
+  `attachment_file_path` returns the file of any kind; `get_attachment_bytes` reads the image's file.
+  Sync's `upload_source` reads an image's file for the one-body route, and `store_fetched` stages fetched image bytes.
+  The `attachment_bytes` table stays in the migration series, since the web demo stores images in it;
+  no migration moves desktop rows (question 11).
+  Update `docs/decisions/MEDIA-STORAGE.md` (question 1), `crates/koloda/README.md`, the module docs of
+  `repo/attachment_bytes.rs` and `repo/attachments.rs`, and `crates/koloda/src/repo/sync/README.md` where they
+  say images live in the database.
+  Constraints: `crates/koloda` and the docs named; no cap changes; no change to host commands or the web demo.
+  Done when: `cargo test -p koloda` and `cargo test -p koloda-sync` pass, with a repo test that an added image is a
+  file in the media folder, has no `attachment_bytes` row, and goes with the sweep.
+  Commit: Store card images in the media folder on desktop and the phone
+  Depends on: none
+
+- [ ] 2. Show the phone's card images from the media folder
+  Goal: the mobile façade's `attachment_file` returns the stored file's path for every kind and takes no cache
+  folder; `image_extension`, the copy into the cache, and `imageCacheDir` go.
+  Regenerate the bindings (`nx run @koloda/mobile-native:bindings`) and drop the cache argument from
+  `createMobileQueries` and its tests.
+  Constraints: `apps/mobile`, `apps/mobile/src-rust`, `apps/mobile/native`.
+  Done when: `nx run @koloda/mobile:test-rust` and `nx run @koloda/mobile:test` pass.
+  Commit: Show the phone's card images from the media folder
+  Depends on: 1
+
+- [ ] 3. Serve desktop card images over the media scheme
+  Goal: on desktop, `useAttachmentImages` sets an image's `src` to `cardMediaUrlAtom`'s URL and its size from the
+  attachment row, so no image bytes cross the host command.
+  The blob cache stays for a host with no media URL (the web demo).
+  `Queries.getAttachmentQuery` becomes optional, set only by web; the electron renderer drops it.
+  The `get_attachment` host command, its `AttachmentContent` type, and `get_attachment_bytes` go;
+  tests that read an image's bytes read its file instead.
+  Regenerate the host types (`bun run gen:host-types`).
+  Constraints: `libs/srs-react`, `libs/core-react`, `apps/electron-react`, `crates/koloda-host`, `crates/koloda`,
+  `crates/koloda-sync` tests, `libs/native-host`.
+  Done when: the `srs-react` tests cover an image shown by URL with its row's size, and an image shown from bytes
+  when there is no media URL; `cargo test -p koloda -p koloda-sync -p koloda-host` and the touched lib tests pass.
+  Commit: Serve desktop card images over the media scheme
+  Depends on: 1
+
+- [ ] 4. Insert every desktop image through the media file route
+  Goal: with `addMediaFileAtom` set, `addCardFile` sends every accepted file, images included, to main by path or
+  by chunked paste, after checking its kind's cap; images no longer pass through the renderer whole.
+  `Queries.addAttachmentMutation` becomes optional, set only by web; the electron renderer drops it.
+  Update `docs/specs/MEDIA.md` and `docs/decisions/MEDIA-STORAGE.md` where they say the editor decodes an image:
+  on desktop it does not, and an image that does not decode shows its alt text.
+  Constraints: `libs/core-react`, `libs/srs-react`, `apps/electron-react`, and the docs named.
+  Done when: `core-react` and `srs-react` tests cover an image going to `addMediaFile` when it is set and to the
+  image add when it is not; the touched lib tests pass.
+  Commit: Insert every desktop image through the media file route
+  Depends on: 3
+
+- [ ] 5. Raise the card image and audio caps to 100 MiB
+  Goal: native card images and audio are capped at 100 MiB in `crates/koloda` and `@koloda/srs`, with a new
+  `validation.attachments.image-too-large` error for an image past it.
+  `ATTACHMENT_MAX_BYTES` stays 5 MiB for web card images, assistant images, and the image route (question 8).
+  `add_image_attachment` (the `add_attachment` host command) takes an image up to the native cap, and desktop
+  main fetches a link embed up to it (question 10).
+  The sync protocol's `MAX_AUDIO_BYTES` follows; the server takes audio up to 100 MiB on the media routes.
+  Update `docs/specs/MEDIA.md` (§Formats and Size), `PROTOCOL.md` (§Media routes), the i18n catalogs, and the
+  generated help corpus.
+  Constraints: `crates/koloda`, `libs/srs`, `libs/app`, `apps/electron`, `crates/koloda-sync-proto`,
+  `crates/koloda-server`, the docs named.
+  Done when: the Rust and TS cap tests check each cap at the limit and one past it, the error parity test passes,
+  and `bun run check:i18n` and `cargo test` for the touched crates pass.
+  Commit: Raise the card image and audio caps to 100 MiB
+  Depends on: 4
+
+- [ ] 6. Sync images over 5 MiB over the media routes
+  Goal: an image over 5 MiB uploads and downloads in chunks over the media routes, under the image download
+  policy; one up to 5 MiB keeps the image `PUT` and `GET`.
+  The protocol's media routes take images up to 100 MiB, and the server's image `GET` answers `not_found` for a
+  stored image over 5 MiB (question 2).
+  `store_fetched_file` accepts an image.
+  Update `PROTOCOL.md` (§Upload, §Download, §Media routes).
+  Constraints: `crates/koloda-sync-proto`, `crates/koloda-server`, `crates/koloda-sync`, `crates/koloda` sync repo.
+  Done when: a server test pins the image `GET` refusing an image over 5 MiB and the media start taking one, and an
+  engine test syncs an image over 5 MiB between two devices; `bun run test:rust` passes.
+  Commit: Sync images over 5 MiB over the media routes
+  Depends on: 5
 
 ## Outcome
