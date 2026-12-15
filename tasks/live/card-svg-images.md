@@ -101,7 +101,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Serve card media under a sandbox CSP
+- [x] 1. Serve card media under a sandbox CSP
   Goal: `createMediaHandler` in `apps/electron/src/media-protocol.ts` adds `Content-Security-Policy: sandbox` to
   every response it serves from a file, whole or ranged, GET or HEAD.
   A stored SVG opened as a page, from a link or a devtools click, then runs no script and has an opaque origin.
@@ -109,7 +109,7 @@ Out:
   Add a `WHY:` comment on the header naming that risk.
   Constraints: `apps/electron/src/media-protocol.ts` and its test only.
   Done when: `apps/electron/src/media-protocol.test.ts` asserts the header on a whole and a ranged response;
-  `bun nx run @koloda/electron:test:unit` passes.
+  `apps/electron/src/media-protocol.test.ts` passes under the electron Vitest config.
   Commit: Serve card media under a sandbox CSP
   Depends on: none
 

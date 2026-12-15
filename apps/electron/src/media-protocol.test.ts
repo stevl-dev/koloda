@@ -56,6 +56,20 @@ describe("createMediaHandler", () => {
     expect(response.headers.get("content-range")).toBeNull();
   });
 
+  it("sandboxes every file it serves, whole, ranged, or headers only", async () => {
+    const responses = [
+      await get(URL_OF_ID),
+      await get(URL_OF_ID, { Range: "bytes=2-5" }),
+      await handler()(new Request(URL_OF_ID, { method: "HEAD" })),
+    ];
+
+    expect(responses.map((response) => response.headers.get("content-security-policy"))).toEqual([
+      "sandbox",
+      "sandbox",
+      "sandbox",
+    ]);
+  });
+
   it("answers a range past the end with 416 and the file's size", async () => {
     const response = await get(URL_OF_ID, { Range: "bytes=10-" });
 

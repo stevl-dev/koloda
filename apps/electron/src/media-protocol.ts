@@ -52,6 +52,9 @@ export function createMediaHandler(getFile: GetFile) {
       "Accept-Ranges": "bytes",
       "Content-Length": String(length),
       "Content-Type": file.mime,
+      // WHY: an SVG opened as a page, from a link or a devtools click, would run its scripts in the app's origin.
+      // `sandbox` blocks them and gives the page an opaque origin; `<img>`, `<audio>`, and `<video>` ignore it.
+      "Content-Security-Policy": "sandbox",
     };
     if (range) headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
     const body =
