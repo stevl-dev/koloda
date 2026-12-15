@@ -45,11 +45,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Why: Math-heavy decks are unreadable without it, and Anki decks use MathJax.
   Brief: `tasks/backlog/card-math.md`
 
-- `card-audio-formats`: Accept FLAC, raw AAC, and audio-only WebM as card audio.
-  Area: `crates/koloda`, `crates/koloda-sync-proto`, `libs/srs`, `apps/mobile`
-  Why: Anki decks carry these formats, and both platforms can play them without conversion.
-  Brief: `tasks/backlog/card-audio-formats.md`
-
 - `mobile-inline-tags`: Render `ruby`, `sub`, `sup`, and `u` in card markdown on the phone.
   Area: `apps/mobile`
   Why: Desktop renders them and the phone strips them, so furigana and chemical formulas read wrong on the phone.
