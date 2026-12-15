@@ -1,6 +1,6 @@
 # SVG card images
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/MEDIA.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/MEDIA-STORAGE.md, agents/DECISIONS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/RUST.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync-proto/README.md, crates/koloda-server/README.md, crates/koloda-host/README.md, docs/decisions/HOST-COMMANDS.md, apps/electron/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md
 Flow: local
 
@@ -82,24 +82,89 @@ Out:
 
 ## Open questions
 
-- [ ] 1. Web demo: does the web app accept SVG? — open
-  Recommended: no; it shows the format error.
+- [x] 1. Web demo: does the web app accept SVG? — no; it shows the format error.
   Its `blob:` URLs carry the app's origin and take no CSP header, so an SVG opened from one runs its scripts there.
   Its editor's `createImageBitmap` check also rejects SVG.
   `docs/decisions/APP-ROLES.md` lets the demo leave a feature out.
-- [ ] 2. Detection: what bytes count as SVG? — open
-  Recommended: within the first 4096 bytes, after an optional UTF-8 BOM, whitespace, an XML declaration, comments,
+- [x] 2. Detection: what bytes count as SVG? — the root element is `svg` in the SVG namespace.
+  Within the first 4096 bytes, after an optional UTF-8 BOM, whitespace, an XML declaration, comments,
   processing instructions, and a DOCTYPE, the first element is `<svg` with `xmlns="http://www.w3.org/2000/svg"`.
   A root without the SVG namespace draws nothing in `<img>`, so refusing it at insert beats a broken image.
-- [ ] 3. Size: what width and height the attachment row stores. — open
-  Recommended: none, as for every image the desktop editor inserts; each platform sizes it from the file.
+- [x] 3. Size: what width and height the attachment row stores. — none, as for every image the desktop editor inserts.
+  Each platform sizes it from the file.
   Still to check: what desktop and the phone show for an SVG with neither a viewBox nor a width and height.
-- [ ] 4. Phone fidelity: AndroidSVG lacks some filters, CSS inside SVG, and fonts that are not installed. — open
-  Recommended: accept it, and say in `MEDIA.md` that an SVG may draw differently on the phone.
-- [ ] 5. Response header on `koloda-media`. — open
-  Recommended: `Content-Security-Policy: sandbox` on SVG responses: no script runs and the page gets an opaque origin.
-  An `<img>` ignores it.
+- [x] 4. Phone fidelity: AndroidSVG lacks some filters, CSS inside SVG, and fonts that are not installed. — accepted.
+  `MEDIA.md` says an SVG may draw differently on the phone.
+- [x] 5. Response header on `koloda-media`. — `Content-Security-Policy: sandbox` on every response.
+  No script runs and the page gets an opaque origin.
+  An `<img>`, `<audio>`, or `<video>` ignores it, so no mime check is needed.
 
 ## Plan
+
+- [ ] 1. Serve card media under a sandbox CSP
+  Goal: `createMediaHandler` in `apps/electron/src/media-protocol.ts` adds `Content-Security-Policy: sandbox` to
+  every response it serves from a file, whole or ranged, GET or HEAD.
+  A stored SVG opened as a page, from a link or a devtools click, then runs no script and has an opaque origin.
+  An `<img>`, `<audio>`, or `<video>` ignores the header, so it applies to every mime.
+  Add a `WHY:` comment on the header naming that risk.
+  Constraints: `apps/electron/src/media-protocol.ts` and its test only.
+  Done when: `apps/electron/src/media-protocol.test.ts` asserts the header on a whole and a ranged response;
+  `bun nx run @koloda/electron:test:unit` passes.
+  Commit: Serve card media under a sandbox CSP
+  Depends on: none
+
+- [ ] 2. Recognize SVG as a card image in the Rust domain and sync
+  Goal: in `crates/koloda/src/domain/attachments.rs`, add `MIME_SVG` (`image/svg+xml`) and an SVG sniff:
+  within the bytes given (the 4096-byte head on desktop and the phone), after an optional UTF-8 BOM, whitespace,
+  an XML declaration, comments, processing instructions, and a DOCTYPE, the first element is `<svg` followed by
+  whitespace, `/`, or `>`, and its start tag carries `xmlns="http://www.w3.org/2000/svg"` (either quote).
+  Add `sniff_card_image_mime`, the raster sniff or SVG.
+  `sniff_card_media_mime` and `validate_card_image` use it.
+  `sniff_image_mime` and `validate` stay raster only: they are the rule of images held in a database, the web
+  host's card images and every assistant image.
+  `sniff_conversation_attachment_mime` keeps treating SVG as `text/plain`.
+  In `crates/koloda-sync-proto/src/transport.rs`, add `image/svg+xml` to `ATTACHMENT_MIMES`, so the one-body image
+  route and the media routes take it at the image cap; update the INVARIANT comment.
+  The equality test in `crates/koloda/tests/domain/attachments_tests.rs` compares it with the domain's card image
+  formats.
+  `PROTOCOL.md` (§Upload, §Media routes) names SVG among the accepted images.
+  It also says an older server refuses it with a `4xx`, so the upload waits with backoff until the server is upgraded,
+  and an older device finishes the fetch without storing it and shows the alt text.
+  `docs/decisions/MEDIA-STORAGE.md` says the format comes from magic bytes, or for SVG from its root element.
+  Leave the `Attachment` `ts(type = …)` union alone; item 3 changes it with the TS twin.
+  Constraints: `crates/koloda`, `crates/koloda-sync-proto`, `crates/koloda-server` tests, and the two docs.
+  No TS.
+  Done when: sniff tests cover a plain root, BOM, XML declaration, comment, DOCTYPE, processing instruction,
+  a root without the namespace (refused), `<svgx` (refused), an HTML page holding an `<svg>` (refused), and a root
+  past the head (refused); `validate` and `validate_for_conversation` refuse SVG as an image;
+  `crates/koloda-server/tests/server/media_tests.rs` and the attachment route tests accept `image/svg+xml`;
+  `bun nx run koloda:test`, `koloda-sync-proto:test`, and `koloda-server:test` pass.
+  Commit: Recognize SVG as a card image in the Rust domain and sync
+  Depends on: none
+
+- [ ] 3. Insert SVG card images on desktop
+  Goal: mirror item 2 in `libs/srs/src/lib/attachments.ts`: the same SVG sniff, a card image list of the raster
+  mimes plus `image/svg+xml`, and `sniffCardMediaMime`, `CARD_MEDIA_MIMES`, and `attachmentRowSchema` built on it.
+  `ATTACHMENT_MIMES`, `sniffImageMime`, `addAttachmentSchema`, and the conversation schemas stay raster only.
+  Add `image/svg+xml` to the `Attachment` `ts(type = …)` union in the Rust domain and regenerate
+  `libs/native-host/src/generated/`.
+  `libs/core-react/src/lib/card-files.ts` tells an image by the card image list.
+  The desktop picker in `libs/srs-react/src/lib/cards/card-content-text-area.tsx` offers SVG through
+  `CARD_MEDIA_MIMES`; the web picker keeps `ATTACHMENT_MIMES`.
+  Check the link-embed path in `apps/electron/src/media-ipc.ts` takes an SVG link like any image.
+  `docs/specs/MEDIA.md` (§Formats and Size): SVG is accepted in the desktop and mobile apps; in the web app it shows
+  the format error.
+  §Where Media Shows: an SVG may draw differently on the phone, which lacks some filters, CSS, and fonts.
+  Constraints: `libs/srs`, `libs/core-react`, `libs/srs-react`, the generated host types, the Rust union string,
+  `apps/electron` only if the embed path needs it, and `docs/specs/MEDIA.md`.
+  The phone needs no code unless the size check below fails.
+  Done when: the TS sniff tests run the same cases as item 2; `card-files` tests insert an SVG on desktop and refuse
+  it on the web; `bun run check:push` passes.
+  Manual, for the human: on desktop, paste, drop, pick, and embed an SVG; it shows in preview and a lesson, and the
+  cards table shows the image icon; opening its `koloda-media://` URL in a window runs none of its script.
+  On the phone, after sync, it shows in the card view and a lesson.
+  On both, an SVG with neither a viewBox nor a width and height (open question 3).
+  Commit: Insert SVG card images on desktop
+  Depends on: 2
 
 ## Outcome
