@@ -45,11 +45,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Why: Math-heavy decks are unreadable without it, and Anki decks use MathJax.
   Brief: `tasks/backlog/card-math.md`
 
-- `card-svg-images`: Accept SVG as a card image format.
-  Area: `crates/koloda`, `crates/koloda-sync-proto`, `crates/koloda-server`, `libs/srs`, `apps/electron`, `apps/mobile`
-  Why: Chemistry and diagram decks use SVG, and both platforms already draw it safely as an image.
-  Brief: `tasks/backlog/card-svg-images.md`
-
 - `card-audio-formats`: Accept FLAC, raw AAC, and audio-only WebM as card audio.
   Area: `crates/koloda`, `crates/koloda-sync-proto`, `libs/srs`, `apps/mobile`
   Why: Anki decks carry these formats, and both platforms can play them without conversion.
