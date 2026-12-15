@@ -22,6 +22,14 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/card-audio-video.md`
   Deferred because: the human chose to run the checks after landing.
+- Handoff: run the desktop checks for card images stored as files, and sync an image over 5 MiB to another device.
+  Evidence: at `388b3fbd`, no app ran in `card-images-in-files`.
+  Unchecked: paste, drop, and pick a 50–100 MB image, and see it in card preview, a lesson, and the cards table; a
+  101 MB image refused with the image cap message; an image embedded from a link; the web demo still refusing an
+  image over 5 MB; and an image over 5 MiB going up in chunks and down on another device through a real sync server.
+  Kind: handoff
+  Source: `tasks/archive/card-images-in-files.md`
+  Deferred because: the human chose to land before running the checks.
 
 ## apps/mobile
 
@@ -157,6 +165,13 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
   (`tasks/archive/mobile-lesson-parity.md`, question 4).
+- Handoff: run the phone checks for card images read from the media folder, after a fresh native build.
+  Evidence: at `388b3fbd`, no device ran in `card-images-in-files`; the UniFFI façade's `attachment_file` changed.
+  Unchecked: a lesson stepping through several cards with large images, without memory trouble (open question 3);
+  images synced from the desktop, small and over 5 MiB, arriving under the image download setting and showing.
+  Kind: handoff
+  Source: `tasks/archive/card-images-in-files.md`
+  Deferred because: the human chose to land before running the checks.
 
 ## crates/koloda-server
 

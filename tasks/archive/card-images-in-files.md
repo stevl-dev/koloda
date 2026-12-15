@@ -1,6 +1,6 @@
 # Images in files, and larger media caps
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/MEDIA.md, docs/decisions/MEDIA-STORAGE.md, agents/DECISIONS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/RUST.md, agents/DB.md, crates/koloda/src/repo/sync/README.md, crates/koloda-sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync-proto/README.md, crates/koloda-server/README.md, crates/koloda-host/README.md, docs/decisions/HOST-COMMANDS.md, apps/electron/README.md, apps/electron/IPC.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/I18N.md
 Flow: local
 
@@ -235,3 +235,17 @@ Not in the plan: the phone's card editor inserts no media, so it has no image ca
   Depends on: 5
 
 ## Outcome
+
+Every card image on desktop and the phone is a file in the media folder; the Rust repo writes nothing to
+`attachment_bytes`, and the web demo still stores images there at 5 MiB.
+The desktop serves images over `koloda-media://` and sends every card file to main by path; the `get_attachment`
+command is gone and `add_attachment` is main-only, for link embeds.
+The phone shows images from their stored file, with no cache copy.
+Images and audio take up to 100 MiB, link embeds included; video stays at 500 MiB.
+Sync sends images up to 5 MiB on the image route and larger ones in chunks on the media routes, under the image
+download policy; the image `GET` answers `not_found` past 5 MiB.
+No app, e2e suite, or device ran; the desktop and phone checks are a handoff in `tasks/DEFERRED.md`.
+
+Spec: docs/specs/MEDIA.md
+Review: none
+Change rounds: 0
