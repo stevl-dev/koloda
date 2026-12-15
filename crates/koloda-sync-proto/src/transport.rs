@@ -51,11 +51,13 @@ pub const MAX_KNOWN_IDS: usize = 1_000;
 pub const MAX_MISSING_IDS: usize = 1_000;
 pub const MAX_PAGE_ENTRIES: u64 = 5_000;
 pub const MAX_PAGE_BYTES: usize = 8 * 1024 * 1024;
-// INVARIANT: equal to `koloda`'s `ATTACHMENT_MAX_BYTES` and its accepted formats; a device stores no larger image.
+// INVARIANT: equal to `koloda`'s `ATTACHMENT_MAX_BYTES` and its accepted formats: the image routes carry an image up to
+// this size in one body. A larger one travels on the media routes, up to `MAX_IMAGE_BYTES`.
 pub const MAX_ATTACHMENT_BYTES: usize = 5 * 1024 * 1024;
 pub const ATTACHMENT_MIMES: [&str; 5] = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"];
-// INVARIANT: equal to `koloda`'s audio and video caps and formats. Audio and video travel only on the media routes;
-// the image routes stay images only (`PROTOCOL.md` §Media routes).
+// INVARIANT: equal to `koloda`'s card media caps and formats; a device stores no larger file. Audio and video travel
+// only on the media routes; the image routes stay images only (`PROTOCOL.md` §Media routes).
+pub const MAX_IMAGE_BYTES: usize = 100 * 1024 * 1024;
 pub const MAX_AUDIO_BYTES: usize = 100 * 1024 * 1024;
 pub const MAX_VIDEO_BYTES: usize = 500 * 1024 * 1024;
 pub const AUDIO_MIMES: [&str; 4] = ["audio/mpeg", "audio/mp4", "audio/ogg", "audio/wav"];
@@ -66,7 +68,7 @@ pub const MAX_MEDIA_CHUNK_BYTES: usize = 8 * 1024 * 1024;
 /// The size cap of a card media file of this mime, or `None` for a mime no route accepts.
 pub fn media_max_bytes(mime: &str) -> Option<usize> {
     if ATTACHMENT_MIMES.contains(&mime) {
-        Some(MAX_ATTACHMENT_BYTES)
+        Some(MAX_IMAGE_BYTES)
     } else if AUDIO_MIMES.contains(&mime) {
         Some(MAX_AUDIO_BYTES)
     } else if VIDEO_MIMES.contains(&mime) {

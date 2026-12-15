@@ -1,4 +1,4 @@
-//! Audio and video transfers over the media routes (`crates/koloda-sync-proto/PROTOCOL.md` §Media routes).
+//! Audio, video, and large image transfers over the media routes (`crates/koloda-sync-proto/PROTOCOL.md` §Media routes).
 
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -6,7 +6,7 @@ use std::time::Duration;
 use koloda_sync::images::{ImageDownloads, ImagePolicy};
 use koloda_sync::runner::Budget;
 use koloda_sync::transport::Method;
-use koloda_sync_proto::transport::{ErrorCode, MediaInfo, MAX_MEDIA_CHUNK_BYTES};
+use koloda_sync_proto::transport::{ErrorCode, MediaInfo, MAX_ATTACHMENT_BYTES, MAX_MEDIA_CHUNK_BYTES};
 use uuid::Uuid;
 
 use crate::common::{error_reply, Device, Fault, Space};
@@ -373,6 +373,41 @@ fn downloads(policy: ImagePolicy, media_policy: ImagePolicy, is_metered: bool) -
         media_policy,
         is_metered,
     }
+}
+
+// WHY: past the image route's cap an image travels as a video does, yet the image policy still decides its download
+// (PROTOCOL.md, Download).
+#[test]
+fn an_image_past_the_image_route_cap_goes_in_chunks_and_arrives_under_the_image_policy() {
+    let space = Space::new();
+    let a = &space.device;
+    let library = a.library();
+    let image = a.add_image(15, MAX_ATTACHMENT_BYTES + 1);
+    a.add_card(&library.deck, &library.template, &links(&[&image]));
+
+    a.engine.sync_now().expect("A syncs");
+
+    let (info, bytes) = stored(&space, &image).expect("the server stores the image");
+    assert_eq!(
+        (info.mime.as_str(), info.size),
+        ("image/png", MAX_ATTACHMENT_BYTES as u64 + 1)
+    );
+    assert_eq!(bytes, file_bytes(a, &image));
+    assert_eq!(a.chunk_offsets(), vec![0]);
+    assert_eq!(
+        a.requests_to(Method::Put, "/attachments/"),
+        0,
+        "the image route is not asked"
+    );
+
+    let b = space.server.join(a);
+    let images_only = downloads(ImagePolicy::Always, ImagePolicy::WhenShown, false);
+    b.engine.set_image_downloads(images_only).expect("the policies are set");
+    b.engine.sync_now().expect("B syncs");
+
+    assert_eq!(b.file(&image), Some(bytes));
+    assert_eq!(b.run_offsets(), vec![0]);
+    assert_eq!(b.queued(), (0, 0));
 }
 
 #[test]

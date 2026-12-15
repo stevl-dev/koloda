@@ -13,6 +13,7 @@ use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::domain::attachments::{
     attachment_kind, card_media_size_error, sniff_card_media_mime, AddAttachmentData, Attachment, AttachmentKind,
+    ATTACHMENT_MAX_BYTES,
 };
 use crate::repo::attachment_bytes::{self, Staged};
 use crate::repo::attachments::{insert_attachment, select_attachment};
@@ -221,8 +222,8 @@ pub fn next_transfer_due<'a>(db: &Database, fetches: impl Into<FetchPolicies<'a>
     })
 }
 
-/// What a queued upload sends: an image's bytes in one body, or the file of audio or video in chunks
-/// (`upload_chunk`).
+/// What a queued upload sends: the bytes of an image up to the image route's cap in one body, or any other file in
+/// chunks (`upload_chunk`).
 #[derive(Debug)]
 pub enum UploadSource {
     Image(Attachment, Vec<u8>),
@@ -234,7 +235,10 @@ pub fn upload_source(db: &Database, id: &str) -> Result<Option<UploadSource>, Ap
     throw_known_error(error_codes::DB_GET, || {
         db.with_transaction(|tx| {
             let source = match select_attachment(tx, id)? {
-                Some(attachment) if attachment_kind(&attachment.mime) == AttachmentKind::Image => {
+                Some(attachment)
+                    if attachment_kind(&attachment.mime) == AttachmentKind::Image
+                        && attachment.size <= ATTACHMENT_MAX_BYTES as i64 =>
+                {
                     let size = usize::try_from(attachment.size).map_err(protocol_error)?;
                     attachment_bytes::read_range(db.media_dir(), id, 0, size)?
                         .map(|bytes| UploadSource::Image(attachment, bytes))
@@ -252,7 +256,7 @@ pub fn upload_source(db: &Database, id: &str) -> Result<Option<UploadSource>, Ap
     })
 }
 
-/// Up to `length` bytes from `offset` of a queued upload's audio or video file, fewer at its end; `None` once the
+/// Up to `length` bytes from `offset` of a queued upload's file, fewer at its end; `None` once the
 /// file is gone, which drops the upload.
 pub fn upload_chunk(db: &Database, id: &str, offset: u64, length: usize) -> Result<Option<Vec<u8>>, AppError> {
     throw_known_error(error_codes::DB_GET, || {
@@ -335,21 +339,21 @@ pub fn record_fetch_kind(db: &Database, id: &str, kind: &FetchKind) -> Result<()
     })
 }
 
-/// How many bytes of an audio or video download this device holds, from the start.
+/// How many bytes of a download by runs this device holds, from the start.
 pub fn fetched_len(db: &Database, id: &str) -> Result<u64, AppError> {
     throw_known_error(error_codes::DB_GET, || {
         attachment_bytes::download_len(db.media_dir(), id)
     })
 }
 
-/// Writes a run of an audio or video download at `offset`.
+/// Writes a run of a download at `offset`.
 pub fn store_fetched_run(db: &Database, id: &str, offset: u64, bytes: &[u8]) -> Result<(), AppError> {
     throw_known_error(error_codes::DB_ADD, || {
         attachment_bytes::write_download(db.media_dir(), id, offset, bytes)
     })
 }
 
-/// Stores a finished audio or video download and drops the fetch. A file that does not hash to `id`, or that a local
+/// Stores a finished download by runs and drops the fetch. A file that does not hash to `id`, or that a local
 /// add would refuse, is removed and not stored; the fetch drops all the same and the call returns `false`.
 pub fn store_fetched_file(
     db: &Database,
@@ -373,12 +377,10 @@ pub fn store_fetched_file(
     })
 }
 
-/// The mime of staged audio or video that passes a local add's checks.
+/// The mime of a staged download that passes a local add's checks.
 fn validate_staged(staged: &Staged) -> Result<Option<&'static str>, AppError> {
     let mime = sniff_card_media_mime(&staged.head()?);
-    Ok(mime.filter(|mime| {
-        attachment_kind(mime) != AttachmentKind::Image && card_media_size_error(mime, staged.size).is_none()
-    }))
+    Ok(mime.filter(|mime| card_media_size_error(mime, staged.size).is_none()))
 }
 
 /// Drops a queued fetch and the download it started.

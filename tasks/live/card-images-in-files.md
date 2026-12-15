@@ -221,7 +221,7 @@ Not in the plan: the phone's card editor inserts no media, so it has no image ca
   Commit: Raise the card image and audio caps to 100 MiB
   Depends on: 4
 
-- [ ] 6. Sync images over 5 MiB over the media routes
+- [x] 6. Sync images over 5 MiB over the media routes
   Goal: an image over 5 MiB uploads and downloads in chunks over the media routes, under the image download
   policy; one up to 5 MiB keeps the image `PUT` and `GET`.
   The protocol's media routes take images up to 100 MiB, and the server's image `GET` answers `not_found` for a

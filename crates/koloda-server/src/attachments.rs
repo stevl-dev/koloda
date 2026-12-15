@@ -241,20 +241,24 @@ fn load(server: &Server, space_id: Uuid, id: &str) -> Result<Option<AttachmentBo
     let space = server.space(space_id)?.ok_or_else(ApiError::unknown_space)?;
     let row = lock(&space.reader)?
         .query_row(
-            "SELECT mime, width, height FROM attachments WHERE id = ?1",
+            "SELECT mime, width, height, size FROM attachments WHERE id = ?1",
             params![id],
             |row| {
                 Ok((
                     row.get::<_, String>(0)?,
                     row.get::<_, Option<u32>>(1)?,
                     row.get::<_, Option<u32>>(2)?,
+                    row.get::<_, u64>(3)?,
                 ))
             },
         )
         .optional()?;
-    // WHY: the image route stays images only (`PROTOCOL.md` §Media routes). An older app that fetches an audio or
-    // video file here would fail its own check and drop the fetch; `not_found` keeps it queued until it updates.
-    let Some((mime, width, height)) = row.filter(|(mime, _, _)| ATTACHMENT_MIMES.contains(&mime.as_str())) else {
+    // WHY: the image route carries images up to its cap alone (`PROTOCOL.md` §Media routes). An older app that fetches
+    // an audio or video file, or a larger image, here would fail its own check and drop the fetch; `not_found` keeps it
+    // queued until it updates.
+    let Some((mime, width, height, _)) = row
+        .filter(|(mime, _, _, size)| ATTACHMENT_MIMES.contains(&mime.as_str()) && *size <= MAX_ATTACHMENT_BYTES as u64)
+    else {
         return Ok(None);
     };
     match fs::read(server.attachments_dir(space_id).join(id)) {

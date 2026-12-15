@@ -1,5 +1,5 @@
 //! Attachment transfers after the cycle's rounds: uploads the server asked for and fetches of images remote cards link
-//! (`crates/koloda-sync-proto/PROTOCOL.md` §Attachments, §Media routes, §Cycle). Audio and video go up in chunks.
+//! (`crates/koloda-sync-proto/PROTOCOL.md` §Attachments, §Media routes, §Cycle). Audio, video, and large images go in chunks.
 
 use std::num::NonZeroU32;
 use std::sync::Arc;
@@ -15,8 +15,8 @@ use koloda::repo::sync::attachments::{
 };
 use koloda::repo::sync::sync_state;
 use koloda_sync_proto::transport::{
-    AttachmentBody, Empty, ErrorCode, MediaChunk, MediaInfo, MediaUpload, MissingAttachments, MAX_MEDIA_CHUNK_BYTES,
-    MAX_MISSING_IDS,
+    AttachmentBody, Empty, ErrorCode, MediaChunk, MediaInfo, MediaUpload, MissingAttachments, MAX_ATTACHMENT_BYTES,
+    MAX_MEDIA_CHUNK_BYTES, MAX_MISSING_IDS,
 };
 
 use crate::client::local_error;
@@ -157,7 +157,7 @@ impl Shared {
         }
     }
 
-    /// Sends one queued attachment, or as much of an audio or video file as `left` allows, and returns the bytes it
+    /// Sends one queued attachment, or as much of a file sent in chunks as `left` allows, and returns the bytes it
     /// moved.
     async fn upload(self: &Arc<Self>, session: &Session, transfer: Transfer, left: Left) -> Result<usize, SyncError> {
         let id = transfer.id.clone();
@@ -330,7 +330,7 @@ impl Shared {
         self.spend_bulk(u64::try_from(bytes).map_err(local_error)?)
     }
 
-    /// Fetches one attachment, or as much of an audio or video file as `left` allows, and returns the bytes it moved.
+    /// Fetches one attachment, or as much of a file fetched by runs as `left` allows, and returns the bytes it moved.
     /// Until a device uploads it, the fetch waits and tries again.
     async fn fetch(
         self: &Arc<Self>,
@@ -346,15 +346,15 @@ impl Shared {
         // INVARIANT: a fetch of unknown kind runs under either policy, but only the image policy lets it ask the
         // image `GET`, which brings the bytes; under the other it asks the media route, which brings metadata alone
         // (PROTOCOL.md, Download).
-        let is_known_media = known.as_ref().is_some_and(|kind| is_file_media(&kind.mime));
-        if !is_known_media && allowed.is_image_allowed(&transfer.id) {
+        let is_known_by_runs = known.as_ref().is_some_and(|kind| goes_by_runs(&kind.mime, kind.size));
+        if !is_known_by_runs && allowed.is_image_allowed(&transfer.id) {
             match self.fetch_image(session, &transfer, fetched).await? {
                 Image::Settled(bytes) => return Ok(bytes),
                 Image::NotFound(bytes) => moved = bytes,
             }
         }
-        // WHY: the image `GET` answers `not_found` for audio and video, and so does a server from before the media
-        // routes for every media route, so its `not_found` here means the fetch waits either way.
+        // WHY: the image `GET` answers `not_found` for audio, video, and an image past its cap, and so does a server
+        // from before the media routes for every media route, so its `not_found` here means the fetch waits either way.
         let answer = self
             .cycle_client(session)
             .call::<(), MediaInfo>(
@@ -382,7 +382,7 @@ impl Shared {
         let id = transfer.id.clone();
         self.blocking(move |shared| record_fetch_kind(&shared.db, &id, &kind))
             .await?;
-        if !is_file_media(&info.mime) {
+        if !goes_by_runs(&info.mime, info.size) {
             // WHY: an image the image `GET` just missed was uploaded since, and its upload releases this fetch. One the
             // image policy holds waits for it, now that its kind is known.
             if allowed.is_image_allowed(&transfer.id) {
@@ -390,7 +390,14 @@ impl Shared {
             }
             return Ok(moved);
         }
-        if !allowed.is_media_allowed(&transfer.id) {
+        // INVARIANT: an image past the image route's cap comes by runs, but under the image policy (PROTOCOL.md,
+        // Download).
+        let is_allowed = if is_file_media(&info.mime) {
+            allowed.is_media_allowed(&transfer.id)
+        } else {
+            allowed.is_image_allowed(&transfer.id)
+        };
+        if !is_allowed {
             return Ok(moved);
         }
         Ok(moved + self.fetch_file(session, transfer, &info, fetched, left).await?)
@@ -439,7 +446,7 @@ impl Shared {
         Ok(Image::Settled(answer.bytes))
     }
 
-    /// Downloads an audio or video file by runs into the media folder, from the bytes this device holds, until it is
+    /// Downloads a file by runs into the media folder, from the bytes this device holds, until it is
     /// stored or `left` is spent. A download that stops early stays due, and the next cycle resumes it.
     async fn fetch_file(
         self: &Arc<Self>,
@@ -596,9 +603,14 @@ enum Image {
     NotFound(usize),
 }
 
-/// Whether a mime is audio or video, which travel in chunks and live in files.
+/// Whether a mime is audio or video, which the audio and video download policy covers.
 fn is_file_media(mime: &str) -> bool {
     attachment_kind(mime) != AttachmentKind::Image
+}
+
+/// Whether a file travels in chunks on the media routes: audio, video, and an image past the image route's cap.
+fn goes_by_runs(mime: &str, size: u64) -> bool {
+    is_file_media(mime) || size > MAX_ATTACHMENT_BYTES as u64
 }
 
 /// What is left of the cycle for a transfer: the bytes it may move, and the trigger generation it ran under.

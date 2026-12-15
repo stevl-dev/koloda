@@ -5,8 +5,8 @@ use std::path::PathBuf;
 
 use axum::http::{Method, StatusCode};
 use koloda_sync_proto::transport::{
-    AttachmentBody, Empty, ErrorCode, MediaChunk, MediaInfo, MediaUpload, MAX_AUDIO_BYTES, MAX_MEDIA_CHUNK_BYTES,
-    MAX_VIDEO_BYTES,
+    AttachmentBody, Empty, ErrorCode, MediaChunk, MediaInfo, MediaUpload, MAX_ATTACHMENT_BYTES, MAX_AUDIO_BYTES,
+    MAX_IMAGE_BYTES, MAX_MEDIA_CHUNK_BYTES, MAX_VIDEO_BYTES,
 };
 use sha2::{Digest, Sha256};
 
@@ -166,6 +166,11 @@ async fn an_upload_outside_the_media_rules_is_refused() {
     let cases = [
         ("a matroska file", info("video/x-matroska", 4), bad_request),
         ("an empty file", info("audio/ogg", 0), bad_request),
+        (
+            "an image past its cap",
+            info("image/png", MAX_IMAGE_BYTES + 1),
+            too_large,
+        ),
         ("audio past its cap", info("audio/wav", MAX_AUDIO_BYTES + 1), too_large),
         (
             "video past its cap",
@@ -277,6 +282,41 @@ async fn the_image_routes_stay_images_only() {
 
     assert_eq!(fetched.error(), (StatusCode::NOT_FOUND, ErrorCode::NotFound));
     assert_eq!(uploaded.error(), (StatusCode::BAD_REQUEST, ErrorCode::BadRequest));
+}
+
+// WHY: an older app takes an image from the image route alone and drops one past that route's cap
+// (PROTOCOL.md, Media routes).
+#[tokio::test]
+async fn the_image_get_serves_an_image_up_to_its_cap_alone() {
+    let harness = Harness::new();
+    let home = harness.create_space("Home").await;
+    let (at_cap, at_cap_bytes) = media(10, MAX_ATTACHMENT_BYTES);
+    let (past_cap, past_cap_bytes) = media(11, MAX_ATTACHMENT_BYTES + 1);
+    for (id, bytes) in [(&at_cap, &at_cap_bytes), (&past_cap, &past_cap_bytes)] {
+        start(&harness, &home, id, &info("image/png", bytes.len())).await.ok();
+        append(&harness, &home, id, 0, bytes).await.ok();
+    }
+    let fetch = |id: &str| {
+        harness
+            .get(format!("/v1/spaces/{}/attachments/{id}", uuid(home.space_id)))
+            .token(&home.token)
+            .send::<AttachmentBody>()
+    };
+
+    assert_eq!(fetch(&at_cap).await.ok().bytes, at_cap_bytes);
+    assert_eq!(
+        fetch(&past_cap).await.error(),
+        (StatusCode::NOT_FOUND, ErrorCode::NotFound)
+    );
+    assert_eq!(
+        stored(&harness, &home, &past_cap).await.ok().size,
+        past_cap_bytes.len() as u64
+    );
+    assert_eq!(
+        offset(start(&harness, &home, &media(12, 4).0, &info("image/avif", MAX_IMAGE_BYTES)).await),
+        0,
+        "the media routes take an image up to the image cap"
+    );
 }
 
 #[tokio::test]
