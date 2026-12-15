@@ -19,7 +19,7 @@ async function renderJoin(overrides: FakeFacadeOverrides) {
   await render(
     <I18nProvider i18n={i18n}>
       <QueryClientProvider client={client}>
-        <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade(overrides), "/cache")}>
+        <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade(overrides))}>
           <JoinSpace />
         </MobileQueriesContext.Provider>
       </QueryClientProvider>

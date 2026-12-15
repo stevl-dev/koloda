@@ -41,7 +41,7 @@ async function renderDevices(overrides: FakeFacadeOverrides) {
     <I18nProvider i18n={i18n}>
       <JotaiProvider store={store}>
         <QueryClientProvider client={client}>
-          <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade(overrides), "/cache")}>
+          <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade(overrides))}>
             <SyncDevices />
           </MobileQueriesContext.Provider>
         </QueryClientProvider>

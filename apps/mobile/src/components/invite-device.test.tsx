@@ -24,7 +24,7 @@ async function renderInvite(overrides: FakeFacadeOverrides) {
   await render(
     <I18nProvider i18n={i18n}>
       <QueryClientProvider client={client}>
-        <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade(overrides), "/cache")}>
+        <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade(overrides))}>
           <InviteDevice />
         </MobileQueriesContext.Provider>
       </QueryClientProvider>

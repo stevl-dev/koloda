@@ -262,7 +262,7 @@ const SAMPLE_PNG: [u8; 136] = [
 ];
 
 #[tokio::test]
-async fn a_card_image_is_written_to_the_cache_once_and_keeps_its_path() {
+async fn a_card_image_is_read_from_its_stored_file() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
@@ -277,43 +277,25 @@ async fn a_card_image_is_written_to_the_cache_once_and_keeps_its_path() {
         },
     )
     .expect("add");
-    let id = attachment.id.to_string();
-    let cache = dir.path().join("cache").to_string_lossy().into_owned();
 
-    let first = mobile
-        .attachment_file(id.clone(), cache.clone())
+    let file = mobile
+        .attachment_file(attachment.id.clone())
         .await
-        .expect("first")
+        .expect("file")
         .expect("a file");
-    assert_eq!(std::fs::read(&first).expect("cache file"), bytes);
-    assert!(first.ends_with(".png"));
-
-    // WHY: other bytes under the cached path show whether the second call writes the file again.
-    std::fs::write(&first, b"already cached").expect("overwrite");
-    let second = mobile
-        .attachment_file(id, cache.clone())
-        .await
-        .expect("second")
-        .expect("a file");
-    assert_eq!(second, first);
     assert_eq!(
-        std::fs::read(&second).expect("cache file"),
-        b"already cached",
-        "a cached file is not written again"
+        file,
+        dir.path()
+            .join("koloda.db.media")
+            .join(&attachment.id)
+            .to_string_lossy()
     );
+    assert_eq!(std::fs::read(&file).expect("stored file"), bytes);
 
-    let missing = mobile
-        .attachment_file("0".repeat(64), cache.clone())
-        .await
-        .expect("missing");
-    assert_eq!(missing, None, "an attachment the database lacks has no file");
-
-    let err = mobile
-        .attachment_file("../../etc".to_string(), cache)
-        .await
-        .expect_err("not an id");
-    let MobileError::App { code, .. } = err;
-    assert_eq!(code, "unknown");
+    for id in ["0".repeat(64), "../../etc".to_string()] {
+        let missing = mobile.attachment_file(id.clone()).await.expect("missing");
+        assert_eq!(missing, None, "{id} names no attachment the database holds");
+    }
 }
 
 // A deck of the starter template with one card per word, written as a sync would; returns the deck's id.

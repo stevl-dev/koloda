@@ -14,7 +14,7 @@ import { Boot } from "../components/boot";
 import { stackScreenOptions } from "../components/stack-screen-options";
 import { useApplyColorScheme, useNavigationTheme } from "../colors";
 import { activateLanguage, deviceLanguage, useCatalogFollowsLanguage } from "../i18n";
-import { imageCacheDir, openFacade } from "../host/open-facade";
+import { openFacade } from "../host/open-facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 
@@ -65,7 +65,7 @@ export default function RootLayout() {
   useCatalogFollowsLanguage();
   const [queryClient] = useState(() => new QueryClient());
   const [facade] = useState(openFacade);
-  const [queries] = useState(() => createMobileQueries(facade, imageCacheDir()));
+  const [queries] = useState(() => createMobileQueries(facade));
 
   return (
     <GestureHandlerRootView style={styles.root}>

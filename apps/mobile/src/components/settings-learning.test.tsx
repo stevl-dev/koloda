@@ -56,7 +56,7 @@ async function renderForm(setSettings: NonNullable<FakeFacadeOverrides["setSetti
         { id: OTHER_TEMPLATE, title: "Cloze" },
       ]),
     );
-  const queries = createMobileQueries(fakeFacade({ setSettings, getAlgorithms, getTemplates }), "/cache");
+  const queries = createMobileQueries(fakeFacade({ setSettings, getAlgorithms, getTemplates }));
   const client = new QueryClient({
     defaultOptions: { queries: { gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } },
   });

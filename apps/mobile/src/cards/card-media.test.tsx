@@ -68,7 +68,7 @@ async function renderCard(
     <I18nProvider i18n={i18n}>
       <QueryClientProvider client={client}>
         <MobileQueriesContext.Provider
-          value={createMobileQueries(fakeFacade({ attachmentFile, getAttachments, ...overrides }), "/cache")}
+          value={createMobileQueries(fakeFacade({ attachmentFile, getAttachments, ...overrides }))}
         >
           <CardMarkdown text={text} />
         </MobileQueriesContext.Provider>

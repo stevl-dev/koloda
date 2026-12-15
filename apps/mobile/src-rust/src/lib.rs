@@ -7,7 +7,6 @@
 use koloda::app::db::Database;
 use koloda::app::error::{error_codes, AppError};
 use koloda::app::secrets::SecretStore;
-use koloda::domain::attachments::{attachment_kind, AttachmentKind};
 use koloda::repo;
 use koloda_host::optimizer::OptimizerHost;
 use koloda_host::sync::{
@@ -18,7 +17,6 @@ use koloda_sync::error::SyncError;
 use koloda_sync::runner::EventSink;
 use std::collections::HashMap;
 use std::panic::{self, AssertUnwindSafe};
-use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, OnceLock};
 use sync::{EventQueue, BACKGROUND_BUDGET};
@@ -69,43 +67,10 @@ fn to_wire<T: serde::Serialize>(value: &T) -> Result<String, MobileError> {
     serde_json::to_string(value).map_err(|e| unknown(e.to_string()))
 }
 
-fn image_extension(mime: &str) -> &'static str {
-    match mime {
-        "image/png" => "png",
-        "image/jpeg" => "jpg",
-        "image/gif" => "gif",
-        "image/webp" => "webp",
-        "image/avif" => "avif",
-        _ => "img",
-    }
-}
-
-// INVARIANT: the id is the SHA-256 of the bytes, so a cache file that exists already holds them.
-// The check also keeps an id from naming a path outside the cache directory.
-/// A file the renderer can load: the stored file of audio or video, or an image copied into the cache.
-fn attachment_file(db: &Database, id: &str, cache_dir: &str) -> Result<Option<String>, MobileError> {
-    if id.len() != 64 || !id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
-        return Err(unknown(format!("Not an attachment id: {id}")));
-    }
-    let Some(attachment) = repo::attachments::get_attachment(db, id)? else {
-        return Ok(None);
-    };
-    if attachment_kind(&attachment.mime) != AttachmentKind::Image {
-        let path = repo::attachments::attachment_file_path(db, id)?;
-        return Ok(path.map(|path| path.to_string_lossy().into_owned()));
-    }
-    let path = PathBuf::from(cache_dir).join(format!("{id}.{}", image_extension(&attachment.mime)));
-    if !path.exists() {
-        let Some(bytes) = repo::attachments::get_attachment_bytes(db, id)? else {
-            return Ok(None);
-        };
-        std::fs::create_dir_all(cache_dir).map_err(|e| unknown(e.to_string()))?;
-        // WHY: write then rename, so an interrupted write never leaves a partial file under the final name.
-        let partial = path.with_extension("partial");
-        std::fs::write(&partial, bytes).map_err(|e| unknown(e.to_string()))?;
-        std::fs::rename(&partial, &path).map_err(|e| unknown(e.to_string()))?;
-    }
-    Ok(Some(path.to_string_lossy().into_owned()))
+/// The stored file of an attachment of any kind, which the app loads by its path.
+fn attachment_file(db: &Database, id: &str) -> Result<Option<String>, MobileError> {
+    let path = repo::attachments::attachment_file_path(db, id)?;
+    Ok(path.map(|path| path.to_string_lossy().into_owned()))
 }
 
 fn spawn_worker<C: Send + 'static>(name: &str, context: C) -> Result<Sender<Job<C>>, MobileError> {
@@ -371,7 +336,7 @@ impl KolodaMobile {
         .await
     }
 
-    pub async fn attachment_file(&self, id: String, cache_dir: String) -> Result<Option<String>, MobileError> {
-        self.run(move |db| attachment_file(db, &id, &cache_dir)).await
+    pub async fn attachment_file(&self, id: String) -> Result<Option<String>, MobileError> {
+        self.run(move |db| attachment_file(db, &id)).await
     }
 }

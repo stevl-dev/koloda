@@ -33,9 +33,7 @@ async function renderCard(
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   await render(
     <QueryClientProvider client={client}>
-      <MobileQueriesContext.Provider
-        value={createMobileQueries(fakeFacade({ attachmentFile, ...overrides }), "/cache")}
-      >
+      <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade({ attachmentFile, ...overrides }))}>
         <CardMarkdown text={text} resolveAppLink={resolveAppLink} />
       </MobileQueriesContext.Provider>
     </QueryClientProvider>,
@@ -119,18 +117,18 @@ describe("CardMarkdown", () => {
     expect(screen.getByText(/and Hotkeys/)).toBeTruthy();
   });
 
-  it("shows a card image from its cache file", async () => {
-    const attachmentFile = jest.fn((_id: string, _cacheDir: string) => Promise.resolve(`/cache/${IMAGE_ID}.png`));
+  it("shows a card image from its stored file", async () => {
+    const attachmentFile = jest.fn((_id: string) => Promise.resolve(`/media/${IMAGE_ID}`));
     await renderCard(`Before\n\n![a cat](attachment:${IMAGE_ID})`, attachmentFile);
 
     expect(await screen.findByTestId("card-image")).toBeTruthy();
-    expect(useImage).toHaveBeenCalledWith(`file:///cache/${IMAGE_ID}.png`, expect.anything());
-    expect(attachmentFile).toHaveBeenCalledWith(IMAGE_ID, "/cache");
+    expect(useImage).toHaveBeenCalledWith(`file:///media/${IMAGE_ID}`, expect.anything());
+    expect(attachmentFile).toHaveBeenCalledWith(IMAGE_ID);
   });
 
   it("sizes a card image to its decoded size, no wider than the card", async () => {
     mockDecoded = { width: 800, height: 200 };
-    await renderCard(`![a banner](attachment:${IMAGE_ID})`, () => Promise.resolve(`/cache/${IMAGE_ID}.png`));
+    await renderCard(`![a banner](attachment:${IMAGE_ID})`, () => Promise.resolve(`/media/${IMAGE_ID}`));
 
     const image = await screen.findByTestId("card-image");
     expect(StyleSheet.flatten(image.props.style)).toMatchObject({ width: 800, maxWidth: "100%", aspectRatio: 4 });
@@ -138,7 +136,7 @@ describe("CardMarkdown", () => {
 
   it("keeps a card image's place empty until it decodes", async () => {
     mockDecoded = null;
-    await renderCard(`![a cat](attachment:${IMAGE_ID})`, () => Promise.resolve(`/cache/${IMAGE_ID}.png`));
+    await renderCard(`![a cat](attachment:${IMAGE_ID})`, () => Promise.resolve(`/media/${IMAGE_ID}`));
 
     expect(await screen.findByTestId("card-image-pending")).toBeTruthy();
     expect(screen.queryByTestId("card-image")).toBeNull();
@@ -147,7 +145,7 @@ describe("CardMarkdown", () => {
 
   it("shows the alt text of a card image that fails to decode", async () => {
     mockDecoded = null;
-    await renderCard(`![a broken cat](attachment:${IMAGE_ID})`, () => Promise.resolve(`/cache/${IMAGE_ID}.png`));
+    await renderCard(`![a broken cat](attachment:${IMAGE_ID})`, () => Promise.resolve(`/media/${IMAGE_ID}`));
     // WHY: the empty place also shows while the file path loads, before any decode; the options are the decode's.
     await waitFor(() => expect(useImage).toHaveBeenCalled());
 
@@ -159,7 +157,7 @@ describe("CardMarkdown", () => {
   });
 
   it("shows a card image nested in emphasis, a link, or a table cell", async () => {
-    const attachmentFile = jest.fn((_id: string, _cacheDir: string) => Promise.resolve(`/cache/${IMAGE_ID}.png`));
+    const attachmentFile = jest.fn((_id: string) => Promise.resolve(`/media/${IMAGE_ID}`));
     const image = `![a cat](attachment:${IMAGE_ID})`;
     await renderCard(
       [
@@ -195,7 +193,7 @@ describe("CardMarkdown", () => {
 
   it("asks the engine for a missing image's bytes, and shows the image once they arrive", async () => {
     let path: string | undefined;
-    const attachmentFile = jest.fn((_id: string, _cacheDir: string) => Promise.resolve(path));
+    const attachmentFile = jest.fn((_id: string) => Promise.resolve(path));
     const syncRequestImages = jest.fn();
     const client = await renderCard(`![a cat](attachment:${IMAGE_ID})`, attachmentFile, undefined, {
       syncRequestImages,
@@ -204,16 +202,16 @@ describe("CardMarkdown", () => {
     expect(await screen.findByText("a cat")).toBeTruthy();
     expect(syncRequestImages).toHaveBeenCalledWith([IMAGE_ID]);
 
-    path = `/cache/${IMAGE_ID}.png`;
+    path = `/media/${IMAGE_ID}`;
     await act(() => client.invalidateQueries({ queryKey: ["attachment_file", IMAGE_ID] }));
 
     expect(await screen.findByTestId("card-image")).toBeTruthy();
     expect(screen.queryByText("a cat")).toBeNull();
   });
 
-  it("asks for no bytes of an image its cache file holds", async () => {
+  it("asks for no bytes of an image its stored file holds", async () => {
     const syncRequestImages = jest.fn();
-    await renderCard(`![a cat](attachment:${IMAGE_ID})`, () => Promise.resolve(`/cache/${IMAGE_ID}.png`), undefined, {
+    await renderCard(`![a cat](attachment:${IMAGE_ID})`, () => Promise.resolve(`/media/${IMAGE_ID}`), undefined, {
       syncRequestImages,
     });
 

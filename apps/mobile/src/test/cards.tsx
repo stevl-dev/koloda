@@ -91,7 +91,7 @@ export function queryProviders(overrides: FakeFacadeOverrides) {
   // INVARIANT: the same runtime over the same façade that boot sets, so a screen's model list reads the stubbed calls.
   store.set(aiRuntimeAtom, createMobileAIRuntime(facade));
   store.set(optimizerQueriesAtom, createOptimizerQueries(facade));
-  const queries = createMobileQueries(facade, "/cache");
+  const queries = createMobileQueries(facade);
   provideSharedQueries(store, queries);
   function Providers({ children }: ProvidersProps) {
     return (

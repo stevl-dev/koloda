@@ -91,7 +91,7 @@ type ProvidersProps = {
 
 function providers(overrides: FakeFacadeOverrides = {}) {
   activateLanguage("en");
-  const queries = createMobileQueries(fakeFacade({ ...responses, ...overrides }), "/cache");
+  const queries = createMobileQueries(fakeFacade({ ...responses, ...overrides }));
   const store = createStore();
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } },

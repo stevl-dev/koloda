@@ -18,7 +18,7 @@ async function renderSetting(
   kind: DownloadKind = "images",
 ) {
   activateLanguage("en");
-  const queries = createMobileQueries(fakeFacade({ syncSetImageDownloads }), "/cache", () => preferences);
+  const queries = createMobileQueries(fakeFacade({ syncSetImageDownloads }), () => preferences);
   await render(
     <I18nProvider i18n={i18n}>
       <MobileQueriesContext.Provider value={queries}>

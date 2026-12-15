@@ -47,7 +47,6 @@ async function renderSettings(status: SyncStatus) {
     fakeFacade({
       syncStatus: () => Promise.resolve(JSON.stringify(status)),
     }),
-    "/cache",
   );
   function Providers({ children }: ProvidersProps) {
     return (

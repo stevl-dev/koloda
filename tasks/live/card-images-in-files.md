@@ -168,7 +168,7 @@ Not in the plan: the phone's card editor inserts no media, so it has no image ca
   Commit: Store card images in the media folder on desktop and the phone
   Depends on: none
 
-- [ ] 2. Show the phone's card images from the media folder
+- [x] 2. Show the phone's card images from the media folder
   Goal: the mobile façade's `attachment_file` returns the stored file's path for every kind and takes no cache
   folder; `image_extension`, the copy into the cache, and `imageCacheDir` go.
   Regenerate the bindings (`nx run @koloda/mobile-native:bindings`) and drop the cache argument from

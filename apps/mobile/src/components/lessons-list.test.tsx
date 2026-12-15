@@ -31,7 +31,7 @@ async function renderList(result: unknown) {
   activateLanguage("en");
   const getLessons = jest.fn((_params: string) => Promise.resolve(JSON.stringify(result)));
   const getTodaysReviewTotals = () => Promise.resolve(JSON.stringify(totals));
-  const queries = createMobileQueries(fakeFacade({ getLessons, getTodaysReviewTotals }), "/cache");
+  const queries = createMobileQueries(fakeFacade({ getLessons, getTodaysReviewTotals }));
   const onStart = jest.fn();
 
   await render(

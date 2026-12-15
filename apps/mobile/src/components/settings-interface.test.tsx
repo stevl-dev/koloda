@@ -26,7 +26,7 @@ async function renderSettings(patchSettings: NonNullable<FakeFacadeOverrides["pa
   store.set(schemeAtom, "light");
   store.set(lightThemeAtom, "github-light");
   store.set(darkThemeAtom, "github-dark");
-  const queries = createMobileQueries(fakeFacade({ patchSettings }), "/cache");
+  const queries = createMobileQueries(fakeFacade({ patchSettings }));
   const client = new QueryClient({
     defaultOptions: { queries: { gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } },
   });

@@ -184,7 +184,6 @@ interface NativeModuleInterface {
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_attachment_file(
     uniffiSelf: bigint,
     id: Uint8Array,
-    cacheDir: Uint8Array,
   ): bigint;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_cancel_algorithm_optimization(
     uniffiSelf: bigint,

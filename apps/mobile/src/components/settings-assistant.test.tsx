@@ -28,7 +28,7 @@ function setup(facade: FakeFacadeOverrides) {
   activateLanguage("en");
   const store = createStore();
   store.set(langAtom, "en");
-  const queries = createMobileQueries(fakeFacade(facade), "/cache");
+  const queries = createMobileQueries(fakeFacade(facade));
   const client = new QueryClient({
     defaultOptions: { queries: { gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } },
   });

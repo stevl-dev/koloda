@@ -13,7 +13,7 @@ describe("useConversationFileSweep", () => {
   it("sweeps once per app session, once the database is ready, keeping a day of files", async () => {
     jest.spyOn(Date, "now").mockReturnValue(NOW);
     const sweepConversationAttachments = jest.fn((_args: string) => Promise.resolve("null"));
-    const queries = createMobileQueries(fakeFacade({ sweepConversationAttachments }), "/cache");
+    const queries = createMobileQueries(fakeFacade({ sweepConversationAttachments }));
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={new QueryClient()}>
         <MobileQueriesContext.Provider value={queries}>{children}</MobileQueriesContext.Provider>

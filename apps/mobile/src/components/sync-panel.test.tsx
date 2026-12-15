@@ -38,7 +38,7 @@ async function renderPanel(status: SyncStatus, overrides: FakeFacadeOverrides = 
   client.setQueryData(queryKeys.sync.status(), status);
   client.setQueryData(SYNC_START_KEY, status);
   const syncStatus = () => Promise.resolve(JSON.stringify(status));
-  const queries = createMobileQueries(fakeFacade({ syncStatus, ...overrides }), "/cache");
+  const queries = createMobileQueries(fakeFacade({ syncStatus, ...overrides }));
 
   // WHY: a store per test, so the count a join leaves for the choice does not reach the next test.
   return render(

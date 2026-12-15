@@ -115,7 +115,6 @@ export type MobileQueries = Pick<
 // WHY: `preferences` is a getter, so a test that never reads a download policy opens no preferences file.
 export function createMobileQueries(
   facade: KolodaFacade,
-  cacheDir: string,
   preferences: () => PreferencesStorage = appPreferences,
 ): MobileQueries {
   return {
@@ -296,7 +295,7 @@ export function createMobileQueries(
     }),
     getAttachmentFileQuery: (id: Attachment["id"]) => ({
       queryKey: ["attachment_file", id],
-      queryFn: async () => (await call(() => facade.attachmentFile(id, cacheDir))) ?? null,
+      queryFn: async () => (await call(() => facade.attachmentFile(id))) ?? null,
       staleTime: Infinity,
     }),
     requestImage: (id: Attachment["id"]) => {

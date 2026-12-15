@@ -214,7 +214,6 @@ export interface KolodaMobileLike {
   algorithmOptimizationProgress(requestId: string): string | undefined;
   attachmentFile(
     id: string,
-    cacheDir: string,
     asyncOpts_?: { signal: AbortSignal },
   ) /*throws*/ : Promise<string | undefined>;
   cancelAlgorithmOptimization(requestId: string): void;
@@ -327,7 +326,6 @@ export class KolodaMobile
 
   async attachmentFile(
     id: string,
-    cacheDir: string,
     asyncOpts_?: { signal: AbortSignal },
   ): Promise<string | undefined> /*throws*/ {
     const __stack = uniffiIsDebug ? new Error().stack : undefined;
@@ -338,7 +336,6 @@ export class KolodaMobile
           return nativeModule().ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_attachment_file(
             uniffiTypeKolodaMobileObjectFactory.clonePointer(this),
             FfiConverterString.lower(id, nativeModule().rustbuffer_alloc),
-            FfiConverterString.lower(cacheDir, nativeModule().rustbuffer_alloc),
           );
         },
         /*pollFunc:*/ nativeModule()
@@ -1264,7 +1261,7 @@ function uniffiEnsureInitialized() {
   }
   if (
     nativeModule().ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_attachment_file() !==
-    54987
+    37923
   ) {
     throw new UniffiInternalError.ApiChecksumMismatch(
       "uniffi_koloda_mobile_checksum_method_kolodamobile_attachment_file",
