@@ -50,11 +50,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Why: Chemistry and diagram decks use SVG, and both platforms already draw it safely as an image.
   Brief: `tasks/backlog/card-svg-images.md`
 
-- `card-images-in-files`: Store every card image in the media folder, and raise the image and audio caps to 100 MiB.
-  Area: `crates/koloda`, `crates/koloda-sync`, `crates/koloda-sync-proto`, `crates/koloda-server`, `libs/srs-react`, `apps/mobile`
-  Why: Anki syncs media up to 100 MiB, and a 5 MiB image cap would drop images from imported decks.
-  Brief: `tasks/backlog/card-images-in-files.md`
-
 - `card-audio-formats`: Accept FLAC, raw AAC, and audio-only WebM as card audio.
   Area: `crates/koloda`, `crates/koloda-sync-proto`, `libs/srs`, `apps/mobile`
   Why: Anki decks carry these formats, and both platforms can play them without conversion.
