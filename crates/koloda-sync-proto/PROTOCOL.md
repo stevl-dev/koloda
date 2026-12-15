@@ -1900,6 +1900,9 @@ The media routes take every card media kind, images included, each under its own
 The accepted mimes are the raster images, `image/svg+xml`, `audio/mpeg`, `audio/mp4`, `audio/ogg`, `audio/wav`,
 `video/mp4`, `video/webm`, and `video/quicktime`.
 An SVG travels on the media routes at any size, so an app from before SVG never meets one on the image `GET`.
+When that app's media `GET` names an SVG of at most 5 MiB, it takes it for an image the image `GET` just missed, and its
+fetch waits until the app is updated.
+One over 5 MiB it downloads by runs, fails to validate, and drops.
 A server from before SVG answers its upload with `bad_request`, which drops the upload until a later push of a card
 that links it reports it missing again.
 
