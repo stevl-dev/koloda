@@ -138,6 +138,28 @@ async fn a_chunk_at_another_offset_writes_nothing_and_answers_the_held_one() {
 }
 
 #[tokio::test]
+async fn flac_aac_and_audio_webm_upload_as_audio() {
+    for (seed, mime) in [(20, "audio/flac"), (21, "audio/aac"), (22, "audio/webm")] {
+        let harness = Harness::new();
+        let home = harness.create_space("Home").await;
+        let (id, bytes) = media(seed, 4);
+
+        start(&harness, &home, &id, &info(mime, 4)).await.ok();
+        append(&harness, &home, &id, 0, &bytes).await.ok();
+
+        assert_eq!(stored(&harness, &home, &id).await.ok(), info(mime, 4), "{mime}");
+        let (past_cap, _) = media(seed + 10, 4);
+        assert_eq!(
+            start(&harness, &home, &past_cap, &info(mime, MAX_AUDIO_BYTES + 1))
+                .await
+                .error(),
+            (StatusCode::PAYLOAD_TOO_LARGE, ErrorCode::TooLarge),
+            "{mime} is held to the audio cap"
+        );
+    }
+}
+
+#[tokio::test]
 async fn an_upload_that_does_not_hash_to_its_id_is_discarded() {
     let harness = Harness::new();
     let home = harness.create_space("Home").await;

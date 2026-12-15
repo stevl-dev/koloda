@@ -91,7 +91,7 @@ Out:
 - [x] 3. Mime names: `audio/flac`, `audio/aac`, and `audio/webm`? — Yes.
 - [x] 4. A WebM whose `Tracks` element lies past the 4096-byte head cannot be checked for a video track.
   Does it stay `video/webm`, as today, so the head and the whole file agree? — Yes.
-  A WebM is `audio/webm` only when its head holds the whole `Tracks` element, with an audio track and no video track.
+  A WebM is `audio/webm` only when its head holds the whole `Tracks` element, and every track in it is audio.
 - [x] 5. An audio-only WebM stored before this task stays `video/webm`, and its bytes keep their id.
   Is leaving it as video acceptable? — Yes; no migration and no re-sniffing.
 - [x] 6. A FLAC or an AAC file can start with an ID3 tag, which sniffs as MP3 today.
@@ -108,7 +108,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Recognize FLAC, AAC, and audio-only WebM in the Rust domain and sync
+- [x] 1. Recognize FLAC, AAC, and audio-only WebM in the Rust domain and sync
   Goal: in `crates/koloda/src/domain/attachments.rs`, add `MIME_FLAC` (`audio/flac`), `MIME_AAC` (`audio/aac`), and
   `MIME_WEBM_AUDIO` (`audio/webm`), appended to `AUDIO_MIMES` in that order.
   `sniff_audio_mime` reads only the first `MEDIA_SNIFF_BYTES`, so the head and the whole file agree:
@@ -120,7 +120,7 @@ Out:
     `fLaC` or an ADTS header right after them is FLAC or AAC.
     Anything else after them, or a tag that runs past the head, is MP3, as today.
   - A WebM (`is_webm`) is `audio/webm` when its `Segment` holds a whole `Tracks` element within the head,
-    with at least one `TrackEntry` whose `TrackType` is 2 (audio) and none whose `TrackType` is 1 (video).
+    with at least one `TrackEntry`, and every `TrackEntry` has `TrackType` 2 (audio).
     Walk the `Segment`'s children, sized or unknown, and stop at the first `Cluster`.
     Any other WebM falls through to `sniff_video_mime` and stays `video/webm`.
   Add a `WHY:` comment for the head-only track check and for the ID3 skip.

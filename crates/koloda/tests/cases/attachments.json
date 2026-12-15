@@ -139,5 +139,157 @@
         "expect": { "code": "validation.attachments.format" }
       }
     ]
+  },
+  {
+    "rule": "card-media-audio",
+    "cases": [
+      {
+        "name": "flac",
+        "input": "664c6143 00000022",
+        "expect": { "accepted": true, "stored": "audio/flac" }
+      },
+      {
+        "name": "aac adts frame",
+        "input": "fff15080021ffc",
+        "expect": { "accepted": true, "stored": "audio/aac" }
+      },
+      {
+        "name": "aac adts frame with a crc",
+        "input": "fff05080021ffc0000",
+        "expect": { "accepted": true, "stored": "audio/aac" }
+      },
+      {
+        "name": "mpeg-2 aac adts frame",
+        "input": "fff95080021ffc",
+        "expect": { "accepted": true, "stored": "audio/aac" }
+      },
+      {
+        "name": "adts frame with a reserved sampling index",
+        "input": "fff17c80021ffc",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "adts frame shorter than its header",
+        "input": "fff15080001ffc",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "adts header cut short",
+        "input": "fff15080",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "mp3 frame",
+        "input": "fffb9064",
+        "expect": { "accepted": true, "stored": "audio/mpeg" }
+      },
+      {
+        "name": "id3 tag then flac",
+        "input": "49443304000000000000 664c6143",
+        "expect": { "accepted": true, "stored": "audio/flac" }
+      },
+      {
+        "name": "id3 tag with a body then flac",
+        "input": "49443304000000000005 0000000000 664c6143",
+        "expect": { "accepted": true, "stored": "audio/flac" }
+      },
+      {
+        "name": "id3 tag with a footer then flac",
+        "input": "49443304001000000000 33444904001000000000 664c6143",
+        "expect": { "accepted": true, "stored": "audio/flac" }
+      },
+      {
+        "name": "two id3 tags then flac",
+        "input": "49443304000000000000 49443303000000000000 664c6143",
+        "expect": { "accepted": true, "stored": "audio/flac" }
+      },
+      {
+        "name": "id3 tag then aac",
+        "input": "49443304000000000000 fff15080021ffc",
+        "expect": { "accepted": true, "stored": "audio/aac" }
+      },
+      {
+        "name": "id3 tag then an mp3 frame",
+        "input": "49443304000000000000 fffb9064",
+        "expect": { "accepted": true, "stored": "audio/mpeg" }
+      },
+      {
+        "name": "id3 tag alone",
+        "input": "49443304000000000000",
+        "expect": { "accepted": true, "stored": "audio/mpeg" }
+      },
+      {
+        "name": "id3 header cut short",
+        "input": "494433040000",
+        "expect": { "accepted": true, "stored": "audio/mpeg" }
+      },
+      {
+        "name": "webm with one audio track",
+        "input": "1a45dfa3 8b 42868101 4282847765626d 18538067 ff 1654ae6b 90 ae8e d78101 838102 8686415f4f505553 1f43b675 ff e78100",
+        "expect": { "accepted": true, "stored": "audio/webm" }
+      },
+      {
+        "name": "webm with two audio tracks",
+        "input": "1a45dfa3 8b 42868101 4282847765626d 18538067 ff 1654ae6b a0 ae8e d78101 838102 8686415f4f505553 ae8e d78101 838102 8686415f4f505553 1f43b675 ff e78100",
+        "expect": { "accepted": true, "stored": "audio/webm" }
+      },
+      {
+        "name": "webm with a video track",
+        "input": "1a45dfa3 8b 42868101 4282847765626d 18538067 ff 1654ae6b 8f ae8d d78101 838101 8685565f565038 1f43b675 ff e78100",
+        "expect": { "accepted": true, "stored": "video/webm" }
+      },
+      {
+        "name": "webm with an audio and a video track",
+        "input": "1a45dfa3 8b 42868101 4282847765626d 18538067 ff 1654ae6b 9f ae8e d78101 838102 8686415f4f505553 ae8d d78101 838101 8685565f565038 1f43b675 ff e78100",
+        "expect": { "accepted": true, "stored": "video/webm" }
+      },
+      {
+        "name": "webm with a track of no type",
+        "input": "1a45dfa3 8b 42868101 4282847765626d 18538067 ff 1654ae6b 8d ae8b d78101 8686415f4f505553 1f43b675 ff e78100",
+        "expect": { "accepted": true, "stored": "video/webm" }
+      },
+      {
+        "name": "webm with no tracks before a cluster",
+        "input": "1a45dfa3 8b 42868101 4282847765626d 18538067 ff 1f43b675 ff e78100 1654ae6b 90 ae8e d78101 838102 8686415f4f505553",
+        "expect": { "accepted": true, "stored": "video/webm" }
+      },
+      {
+        "name": "webm with an empty tracks element",
+        "input": "1a45dfa3 8b 42868101 4282847765626d 18538067 ff 1654ae6b 80 1f43b675 ff e78100",
+        "expect": { "accepted": true, "stored": "video/webm" }
+      },
+      {
+        "name": "matroska with one audio track",
+        "input": "1a45dfa3 8f 42868101 428288 6d6174726f736b61 18538067 ff 1654ae6b 90 ae8e d78101 838102 8686415f4f505553",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "id3 tag running past the head then flac",
+        "input": [
+          "49443304000000002004",
+          { "repeat": "00", "times": 4100 },
+          "664c6143"
+        ],
+        "expect": { "accepted": true, "stored": "audio/mpeg" }
+      },
+      {
+        "name": "webm whose tracks end past the head",
+        "input": [
+          "1a45dfa3 8b 42868101 4282847765626d 18538067 ff ec4fe0",
+          { "repeat": "00", "times": 4064 },
+          "1654ae6b 90 ae8e d78101 838102 8686415f4f505553"
+        ],
+        "expect": { "accepted": true, "stored": "video/webm" }
+      },
+      {
+        "name": "webm whose tracks start past the head",
+        "input": [
+          "1a45dfa3 8b 42868101 4282847765626d 18538067 ff ec5000",
+          { "repeat": "00", "times": 4096 },
+          "1654ae6b 90 ae8e d78101 838102 8686415f4f505553"
+        ],
+        "expect": { "accepted": true, "stored": "video/webm" }
+      }
+    ]
   }
 ]

@@ -35,11 +35,22 @@ pub const MIME_MP3: &str = "audio/mpeg";
 pub const MIME_M4A: &str = "audio/mp4";
 pub const MIME_OGG: &str = "audio/ogg";
 pub const MIME_WAV: &str = "audio/wav";
+pub const MIME_FLAC: &str = "audio/flac";
+pub const MIME_AAC: &str = "audio/aac";
+pub const MIME_WEBM_AUDIO: &str = "audio/webm";
 pub const MIME_MP4: &str = "video/mp4";
 pub const MIME_WEBM: &str = "video/webm";
 pub const MIME_MOV: &str = "video/quicktime";
 
-const AUDIO_MIMES: [&str; 4] = [MIME_MP3, MIME_M4A, MIME_OGG, MIME_WAV];
+const AUDIO_MIMES: [&str; 7] = [
+    MIME_MP3,
+    MIME_M4A,
+    MIME_OGG,
+    MIME_WAV,
+    MIME_FLAC,
+    MIME_AAC,
+    MIME_WEBM_AUDIO,
+];
 const VIDEO_MIMES: [&str; 3] = [MIME_MP4, MIME_WEBM, MIME_MOV];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -215,20 +226,84 @@ const MP4_BRANDS: [&[u8; 4]; 10] = [
     b"isom", b"iso2", b"iso4", b"iso5", b"iso6", b"mp41", b"mp42", b"avc1", b"dash", b"M4V ",
 ];
 
+// INVARIANT: reads only the head, so a file sniffed whole and one sniffed by its head agree.
 fn sniff_audio_mime(bytes: &[u8]) -> Option<&'static str> {
-    if is_mp3(bytes) {
+    let head = bytes.get(..MEDIA_SNIFF_BYTES).unwrap_or(bytes);
+    if let Some(after_tags) = skip_id3_tags(head) {
+        return Some(sniff_tagged_audio_mime(after_tags));
+    }
+    if head.starts_with(b"fLaC") {
+        return Some(MIME_FLAC);
+    }
+    if is_adts(head) {
+        return Some(MIME_AAC);
+    }
+    if is_mp3_frame(head) {
         return Some(MIME_MP3);
     }
-    if has_major_brand(bytes, &M4A_BRANDS) {
+    if has_major_brand(head, &M4A_BRANDS) {
         return Some(MIME_M4A);
     }
-    if bytes.starts_with(b"OggS") {
+    if head.starts_with(b"OggS") {
         return Some(MIME_OGG);
     }
-    if has_at(bytes, 0, b"RIFF") && has_at(bytes, 8, b"WAVE") {
+    if has_at(head, 0, b"RIFF") && has_at(head, 8, b"WAVE") {
         return Some(MIME_WAV);
     }
+    if is_webm(head) && is_audio_only_webm(head) {
+        return Some(MIME_WEBM_AUDIO);
+    }
     None
+}
+
+// WHY: an ID3v2 tag says nothing of the audio after it, and FLAC and AAC files carry one too. A file with a tag is MP3
+// unless FLAC or AAC follows it within the head; a tag that runs past the head, such as one with cover art, leaves
+// it MP3, as before FLAC and AAC were accepted.
+fn sniff_tagged_audio_mime(after_tags: &[u8]) -> &'static str {
+    if after_tags.starts_with(b"fLaC") {
+        MIME_FLAC
+    } else if is_adts(after_tags) {
+        MIME_AAC
+    } else {
+        MIME_MP3
+    }
+}
+
+const ID3_HEADER_LEN: usize = 10;
+const ID3_FOOTER_FLAG: u8 = 0x10;
+
+fn skip_id3_tags(bytes: &[u8]) -> Option<&[u8]> {
+    if !bytes.starts_with(b"ID3") {
+        return None;
+    }
+    let mut rest = bytes;
+    while rest.starts_with(b"ID3") {
+        let Some([_, _, _, _, _, flags, size @ ..]) = rest.get(..ID3_HEADER_LEN) else {
+            return Some(&[]);
+        };
+        // WHY: the tag size is syncsafe: four bytes of seven bits each, which leaves out the header and the footer.
+        let size = size.iter().fold(0, |size, byte| (size << 7) | usize::from(byte & 0x7f));
+        let footer = if *flags & ID3_FOOTER_FLAG != 0 {
+            ID3_HEADER_LEN
+        } else {
+            0
+        };
+        rest = rest.get(ID3_HEADER_LEN + size + footer..).unwrap_or_default();
+    }
+    Some(rest)
+}
+
+// WHY: raw AAC has no file header, only frames that each start with an ADTS header: a 12-bit sync, layer `00`, and
+// a sampling-frequency index. A reserved index, or a frame shorter than its own header, is no frame.
+fn is_adts(bytes: &[u8]) -> bool {
+    let [0xff, second, third, fourth, fifth, sixth, _, ..] = *bytes else {
+        return false;
+    };
+    let has_crc = second & 1 == 0;
+    let sample_rate_index = (third >> 2) & 0b1111;
+    let frame_len = (usize::from(fourth & 0b11) << 11) | (usize::from(fifth) << 3) | usize::from(sixth >> 5);
+    let header_len = if has_crc { 9 } else { 7 };
+    second & 0xf6 == 0xf0 && sample_rate_index <= 12 && frame_len >= header_len
 }
 
 fn sniff_video_mime(bytes: &[u8]) -> Option<&'static str> {
@@ -250,10 +325,7 @@ fn has_major_brand(bytes: &[u8], brands: &[&[u8; 4]]) -> bool {
 
 // WHY: an MP3 with no ID3 tag starts at an MPEG frame header. Only Layer III counts, and a reserved version, bitrate,
 // or sample rate is no frame, so other bytes that start with 0xFF (AAC ADTS, MPEG Layer II) are not taken for one.
-fn is_mp3(bytes: &[u8]) -> bool {
-    if bytes.starts_with(b"ID3") {
-        return true;
-    }
+fn is_mp3_frame(bytes: &[u8]) -> bool {
     let [0xff, second, third, ..] = *bytes else {
         return false;
     };
@@ -266,6 +338,12 @@ fn is_mp3(bytes: &[u8]) -> bool {
 
 const EBML_ID: u64 = 0x1a45_dfa3;
 const EBML_DOC_TYPE_ID: u64 = 0x4282;
+const SEGMENT_ID: u64 = 0x1853_8067;
+const TRACKS_ID: u64 = 0x1654_ae6b;
+const TRACK_ENTRY_ID: u64 = 0xae;
+const TRACK_TYPE_ID: u64 = 0x83;
+const CLUSTER_ID: u64 = 0x1f43_b675;
+const TRACK_TYPE_AUDIO: u64 = 2;
 
 // WHY: WebM is Matroska with the DocType `webm`; a Matroska file with another DocType (`.mkv`) is not accepted.
 // The DocType is a child of the EBML header element that starts the file, and may be padded with NUL bytes.
@@ -290,6 +368,60 @@ fn is_webm(bytes: &[u8]) -> bool {
         offset = child.data_end();
     }
     false
+}
+
+// WHY: a WebM is audio only when its head holds the whole `Tracks` element and every track in it is audio. The
+// tracks come before the first `Cluster`; a WebM whose tracks lie past the head, or that holds any other track, stays
+// a video, which plays its sound too.
+fn is_audio_only_webm(head: &[u8]) -> bool {
+    let Some(header) = read_ebml_element(head, 0) else {
+        return false;
+    };
+    let Some(segment) = read_ebml_element(head, header.data_end()).filter(|segment| segment.id == SEGMENT_ID) else {
+        return false;
+    };
+    let mut offset = segment.data_start;
+    while offset < segment.data_end().min(head.len()) {
+        let Some(child) = read_ebml_element(head, offset) else {
+            return false;
+        };
+        match child.id {
+            CLUSTER_ID => return false,
+            TRACKS_ID => return child.data_end() <= head.len() && has_only_audio_tracks(head, &child),
+            _ => offset = child.data_end(),
+        }
+    }
+    false
+}
+
+fn has_only_audio_tracks(bytes: &[u8], tracks: &EbmlElement) -> bool {
+    let Some(children) = ebml_children(bytes, tracks) else {
+        return false;
+    };
+    let mut entries = children.iter().filter(|child| child.id == TRACK_ENTRY_ID).peekable();
+    entries.peek().is_some() && entries.all(|entry| track_type(bytes, entry) == Some(TRACK_TYPE_AUDIO))
+}
+
+fn track_type(bytes: &[u8], entry: &EbmlElement) -> Option<u64> {
+    let field = ebml_children(bytes, entry)?
+        .into_iter()
+        .find(|field| field.id == TRACK_TYPE_ID)?;
+    let data = bytes.get(field.data_start..field.data_end())?;
+    (1..=8)
+        .contains(&data.len())
+        .then(|| data.iter().fold(0, |value, byte| (value << 8) | u64::from(*byte)))
+}
+
+fn ebml_children(bytes: &[u8], parent: &EbmlElement) -> Option<Vec<EbmlElement>> {
+    let end = parent.data_end();
+    let mut children = Vec::new();
+    let mut offset = parent.data_start;
+    while offset < end {
+        let child = read_ebml_element(bytes, offset).filter(|child| child.data_end() <= end)?;
+        offset = child.data_end();
+        children.push(child);
+    }
+    Some(children)
 }
 
 struct EbmlElement {

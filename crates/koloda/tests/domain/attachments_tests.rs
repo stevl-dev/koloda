@@ -1,8 +1,8 @@
 use koloda::domain::attachments::{
     card_media_size_error, sniff_card_media_mime, sniff_conversation_attachment_mime, sniff_image_mime,
-    AddAttachmentData, ATTACHMENT_MAX_BYTES, AUDIO_ATTACHMENT_MAX_BYTES, IMAGE_ATTACHMENT_MAX_BYTES, MIME_AVIF,
-    MIME_GIF, MIME_JPEG, MIME_M4A, MIME_MOV, MIME_MP3, MIME_MP4, MIME_OGG, MIME_PNG, MIME_SVG, MIME_WAV, MIME_WEBM,
-    MIME_WEBP, VIDEO_ATTACHMENT_MAX_BYTES,
+    AddAttachmentData, ATTACHMENT_MAX_BYTES, AUDIO_ATTACHMENT_MAX_BYTES, IMAGE_ATTACHMENT_MAX_BYTES, MIME_AAC,
+    MIME_AVIF, MIME_FLAC, MIME_GIF, MIME_JPEG, MIME_M4A, MIME_MOV, MIME_MP3, MIME_MP4, MIME_OGG, MIME_PNG, MIME_SVG,
+    MIME_WAV, MIME_WEBM, MIME_WEBM_AUDIO, MIME_WEBP, VIDEO_ATTACHMENT_MAX_BYTES,
 };
 use koloda_sync_proto::transport::{
     media_max_bytes, ATTACHMENT_MIMES, AUDIO_MIMES, MAX_ATTACHMENT_BYTES, MAX_AUDIO_BYTES, MAX_IMAGE_BYTES,
@@ -105,7 +105,6 @@ fn test_sniff_card_media_mime_by_magic_bytes() {
         ),
         ("mp3 frame", vec![0xff, 0xfb, 0x90, 0x64], Some("audio/mpeg")),
         ("mpeg layer ii frame", vec![0xff, 0xfd, 0x90, 0x64], None),
-        ("aac adts frame", vec![0xff, 0xf1, 0x50, 0x80], None),
         ("mp3 frame with a reserved bitrate", vec![0xff, 0xfb, 0xf0, 0x64], None),
         (
             "mp3 frame with a reserved sample rate",
@@ -221,6 +220,34 @@ fn test_card_image_svg_cases() {
     }
 }
 
+// Twin: "card media audio" in `libs/srs/src/lib/attachments.test.ts`, on the same file.
+#[test]
+fn test_card_media_audio_cases() {
+    for case in rule_cases("attachments.json", "card-media-audio") {
+        let hex = match case.input.expect("every audio case has an input") {
+            Value::String(hex) => hex,
+            Value::Array(parts) => parts.iter().filter_map(Value::as_str).collect(),
+            other => panic!("{}: input is hex or a list of hex, not {other}", case.name),
+        };
+        let result = add_data(hex_bytes(&hex)).validate_card_media();
+        match case.expect {
+            Outcome::Accepted {
+                stored: Some(Value::String(mime)),
+            } => assert_eq!(result.ok(), Some(mime.as_str()), "{}", case.name),
+            Outcome::Rejected { code } => assert_eq!(result.err().map(|error| error.code), Some(code), "{}", case.name),
+            other => panic!("{}: an audio case stores a mime or is a code, not {other:?}", case.name),
+        }
+    }
+}
+
+fn hex_bytes(hex: &str) -> Vec<u8> {
+    let digits: Vec<u8> = hex.bytes().filter(|byte| !byte.is_ascii_whitespace()).collect();
+    digits
+        .chunks(2)
+        .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).expect("hex is ascii"), 16).expect("hex digits"))
+        .collect()
+}
+
 // WHY: the sync server links only the protocol crate, so it holds its own copy of these limits; a device must never
 // store an image the server would refuse.
 #[test]
@@ -232,7 +259,18 @@ fn test_sync_server_accepts_every_attachment_a_device_stores() {
     assert_eq!(media_max_bytes(MIME_SVG), Some(IMAGE_ATTACHMENT_MAX_BYTES));
     assert_eq!(MAX_AUDIO_BYTES, AUDIO_ATTACHMENT_MAX_BYTES);
     assert_eq!(MAX_VIDEO_BYTES, VIDEO_ATTACHMENT_MAX_BYTES);
-    assert_eq!(AUDIO_MIMES, [MIME_MP3, MIME_M4A, MIME_OGG, MIME_WAV]);
+    assert_eq!(
+        AUDIO_MIMES,
+        [
+            MIME_MP3,
+            MIME_M4A,
+            MIME_OGG,
+            MIME_WAV,
+            MIME_FLAC,
+            MIME_AAC,
+            MIME_WEBM_AUDIO
+        ]
+    );
     assert_eq!(VIDEO_MIMES, [MIME_MP4, MIME_WEBM, MIME_MOV]);
 }
 

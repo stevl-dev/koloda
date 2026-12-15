@@ -1898,13 +1898,20 @@ The image `PUT` and `GET` (§Upload, §Download) stay raster images of at most 5
 An app or a server from before the media routes therefore never meets a file it cannot take.
 The media routes take every card media kind, images included, each under its own cap: 100 MiB for an image.
 The accepted mimes are the raster images, `image/svg+xml`, `audio/mpeg`, `audio/mp4`, `audio/ogg`, `audio/wav`,
-`video/mp4`, `video/webm`, and `video/quicktime`.
+`audio/flac`, `audio/aac`, `audio/webm`, `video/mp4`, `video/webm`, and `video/quicktime`.
 An SVG travels on the media routes at any size, so an app from before SVG never meets one on the image `GET`.
 When that app's media `GET` names an SVG of at most 5 MiB, it takes it for an image the image `GET` just missed, and its
 fetch waits until the app is updated.
 One over 5 MiB it downloads by runs, fails to validate, and drops.
 A server from before SVG answers its upload with `bad_request`, which drops the upload until a later push of a card
 that links it reports it missing again.
+
+An app from before `audio/flac`, `audio/aac`, and `audio/webm` takes a file of one of them for an image.
+An app that knows SVG downloads it by runs under the image policy, then checks it with its own sniff.
+It drops a FLAC or an AAC file, and stores an audio-only WebM as `video/webm`, which it plays as a video.
+An app from before SVG treats it as it treats an SVG.
+Each device stores the mime its own sniff finds, so two devices may hold one file under different mimes.
+A server from before them answers their upload with `bad_request`, as it does an SVG's.
 
 - `GET …/media/{id}` returns the file's `mime`, `size`, and optional `width` and `height`.
   It answers `not_found` until a device has uploaded the file.

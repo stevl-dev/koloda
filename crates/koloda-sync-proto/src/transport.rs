@@ -64,7 +64,15 @@ pub const MEDIA_ROUTE_IMAGE_MIMES: [&str; 1] = ["image/svg+xml"];
 pub const MAX_IMAGE_BYTES: usize = 100 * 1024 * 1024;
 pub const MAX_AUDIO_BYTES: usize = 100 * 1024 * 1024;
 pub const MAX_VIDEO_BYTES: usize = 500 * 1024 * 1024;
-pub const AUDIO_MIMES: [&str; 4] = ["audio/mpeg", "audio/mp4", "audio/ogg", "audio/wav"];
+pub const AUDIO_MIMES: [&str; 7] = [
+    "audio/mpeg",
+    "audio/mp4",
+    "audio/ogg",
+    "audio/wav",
+    "audio/flac",
+    "audio/aac",
+    "audio/webm",
+];
 pub const VIDEO_MIMES: [&str; 3] = ["video/mp4", "video/webm", "video/quicktime"];
 /// The most bytes one media chunk carries, either way; well inside the body cap.
 pub const MAX_MEDIA_CHUNK_BYTES: usize = 8 * 1024 * 1024;
