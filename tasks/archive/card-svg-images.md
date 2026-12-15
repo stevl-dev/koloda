@@ -1,6 +1,6 @@
 # SVG card images
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/MEDIA.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/MEDIA-STORAGE.md, agents/DECISIONS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/RUST.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync-proto/README.md, crates/koloda-server/README.md, crates/koloda-host/README.md, docs/decisions/HOST-COMMANDS.md, apps/electron/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md
 Flow: local
 
@@ -175,3 +175,22 @@ Out:
   Depends on: 2
 
 ## Outcome
+
+SVG is a card image on desktop and the phone.
+The Rust domain and `@koloda/srs` tell it by its root element in the SVG namespace within the first 4096 bytes, read
+against shared cases in `crates/koloda/tests/cases/attachments.json`.
+The desktop editor inserts it by paste, drop, pick, and link embed; the web demo and assistant attachments refuse it.
+Sync carries it on the media routes alone (question 6), so the image routes stay raster.
+The desktop media protocol serves every file with `Content-Security-Policy: sandbox`.
+
+Known limits, stated in `PROTOCOL.md` (§Media routes) and `MEDIA.md` (§Formats and Size):
+
+- An SVG whose namespace is given through an entity, as some older Illustrator exports do, is refused.
+- A server from before SVG refuses its upload, which drops until a later push of its card reports it missing.
+- An app from before SVG waits on one of at most 5 MiB, and downloads and drops a larger one.
+
+No app ran; the manual checks are a handoff in `tasks/DEFERRED.md`, including open question 3's size check.
+
+Spec: docs/specs/MEDIA.md
+Review: blocking 1 (crates/koloda-sync-proto/PROTOCOL.md §Media routes: what an app from before SVG does with one)
+Change rounds: 0

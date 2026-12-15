@@ -30,8 +30,25 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/card-images-in-files.md`
   Deferred because: the human chose to land before running the checks.
+- Handoff: run the desktop checks for SVG card images.
+  Evidence: at `1902bdc5`, no app ran in `card-svg-images`.
+  Unchecked: paste, drop, pick, and embed an SVG, and see it sharp in card preview, a lesson, and the cards table;
+  an SVG without the SVG namespace refused with the format error; a stored SVG with a script opened at its
+  `koloda-media://` URL running nothing; and an SVG with no viewBox and no width or height.
+  Kind: handoff
+  Source: `tasks/archive/card-svg-images.md`, question 3
+  Deferred because: the human chose to land before running the checks.
 
 ## apps/mobile
+
+- Handoff: run the phone checks for SVG card images synced from desktop.
+  Evidence: at `1902bdc5`, no app ran in `card-svg-images`; `apps/mobile/src/cards/card-image.tsx` sizes an image from
+  the decoded `image.width` and `image.height`.
+  Unchecked: after a fresh native build and a sync, an SVG shows in the card view and a lesson; one with no viewBox and
+  no width or height shows at a usable size.
+  Kind: handoff
+  Source: `tasks/archive/card-svg-images.md`, question 3
+  Deferred because: the human chose to land before running the checks.
 
 - Handoff: give the phone the deck tree, moving a deck, and the Cards tab's choice of this deck or its subdecks.
   Evidence: at `24941ef7`, `docs/specs/DECKS.md` (§Mobile App) and `docs/specs/LESSONS.md` (§Mobile App) say the
