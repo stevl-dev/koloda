@@ -49,7 +49,7 @@ export const HOST_COMMANDS = [
   { name: "get_card_review_totals", notifiesSync: false, exposure: "renderer" },
   { name: "get_todays_review_totals", notifiesSync: false, exposure: "renderer" },
   { name: "get_statistics", notifiesSync: false, exposure: "renderer" },
-  { name: "add_attachment", notifiesSync: false, exposure: "renderer" },
+  { name: "add_attachment", notifiesSync: false, exposure: "main-only" },
   { name: "add_attachment_file", notifiesSync: false, exposure: "main-only" },
   { name: "get_attachments", notifiesSync: false, exposure: "renderer" },
   { name: "get_attachment_file", notifiesSync: false, exposure: "main-only" },

@@ -61,6 +61,7 @@ In the desktop app, pasting, dropping, and picking insert audio and video files 
 There the button is named insert file, and its picker offers images, audio, and video.
 An audio or video reference is written like an image's, and gets its alt text the same way.
 The app copies the file without loading it whole, so a large video does not slow the editor.
+In the desktop app an image is copied the same way, so a large image does not slow the editor either.
 
 In the web app, an audio or video file shows an error that says audio and video need the desktop app, and inserts
 nothing; its picker offers images only.

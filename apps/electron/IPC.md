@@ -47,10 +47,11 @@ each command's sync flag and exposure, is `HOST_COMMANDS` in `libs/native-host/s
 - A command with no argument takes `null`, and one with no result answers `null`.
 - Attachment bytes cross as base64 both ways: `get_conversation_attachment` returns the metadata with `bytes`, or
   `null`; `add_attachment` and `add_conversation_attachment` take `{ bytes, width?, height? }`.
-  Card attachments go out by the media scheme alone (§Media Scheme).
+  Card attachments go out by the media scheme alone (§Media Scheme), and come in from the renderer by path.
 
 `get_ai_profile_secrets` is `main-only`: it has no channel, and only `ai-ipc.ts` calls it.
 `add_attachment_file` is `main-only` too: only `media-ipc.ts` calls it, for a path it checked.
+So is `add_attachment`: only `media-ipc.ts` calls it, with the bytes of a link embed it fetched.
 So is `get_attachment_file`: only the media scheme calls it (§Media Scheme).
 Secrets load main-side only; see the AI streaming section.
 

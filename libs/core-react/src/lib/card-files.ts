@@ -4,7 +4,7 @@ import { ATTACHMENT_MIMES, getCardMediaSizeError, sniffCardMediaMime } from "@ko
 import { atom } from "jotai";
 import { readImageFile } from "./image-files";
 
-// INVARIANT: set only by the desktop app, whose main process reads an audio or video file by its path and stores it
+// INVARIANT: set only by the desktop app, whose main process reads a card file of any kind by its path and stores it
 // in the media folder; its bytes never pass through the renderer whole. The web demo stores images alone
 // (docs/decisions/MEDIA-STORAGE.md) and leaves it null. Not a `Queries` method on purpose.
 export const addMediaFileAtom = atom<((file: File) => Promise<Attachment>) | null>(null);
@@ -47,15 +47,17 @@ function isImageMime(mime: CardMediaMime) {
 }
 
 // INVARIANT: the checks the repos run again on every add (docs/decisions/MEDIA-STORAGE.md), run here first for fast
-// feedback. An audio or video file is told by its first bytes and checked against its kind's cap; anything else takes
-// the image path, whose own checks refuse what is not an image.
+// feedback. A file is told by its first bytes and checked against its kind's cap. Where the host stores files by path,
+// every kind goes there; elsewhere anything but audio and video takes the image path, whose own checks refuse what is
+// not an image.
 export async function addCardFile(
   file: File,
   addImage: (data: AddAttachmentData) => Promise<Attachment>,
   addMediaFile: ((file: File) => Promise<Attachment>) | null,
 ): Promise<Attachment> {
   const mime = await sniffFile(file);
-  if (!mime || isImageMime(mime)) return addImage(await readImageFile(file));
+  if (!addMediaFile && (!mime || isImageMime(mime))) return addImage(await readImageFile(file));
+  if (!mime) throw new AppError("validation.attachments.format");
   const sizeError = getCardMediaSizeError(mime, file.size);
   if (sizeError) throw new AppError(sizeError);
   if (!addMediaFile) throw new AppError("validation.attachments.media-desktop-only");

@@ -84,8 +84,13 @@ fn test_dispatch_rejects_a_malformed_argument_as_unknown() {
 }
 
 #[test]
-fn test_ai_profile_secrets_and_file_paths_are_main_only_and_do_not_notify_sync() {
-    for name in ["get_ai_profile_secrets", "add_attachment_file", "get_attachment_file"] {
+fn test_ai_profile_secrets_and_card_files_are_main_only_and_do_not_notify_sync() {
+    for name in [
+        "get_ai_profile_secrets",
+        "add_attachment",
+        "add_attachment_file",
+        "get_attachment_file",
+    ] {
         let listed = command(name).expect("the command is listed");
 
         assert_eq!(listed.exposure, Exposure::MainOnly, "{name}");
@@ -99,7 +104,12 @@ fn test_ai_profile_secrets_and_file_paths_are_main_only_and_do_not_notify_sync()
     main_only.sort_unstable();
     assert_eq!(
         main_only,
-        ["add_attachment_file", "get_ai_profile_secrets", "get_attachment_file"]
+        [
+            "add_attachment",
+            "add_attachment_file",
+            "get_ai_profile_secrets",
+            "get_attachment_file"
+        ]
     );
 }
 

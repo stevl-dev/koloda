@@ -42,7 +42,9 @@ function CardMarkdownTextArea({ ref, ...props }: TextFieldTextAreaProps) {
   const { _ } = useLingui();
   const field = useFieldContext<string>();
   const { addAttachmentMutation } = useAtomValue(queriesAtom);
-  const { mutateAsync } = useMutation(addAttachmentMutation());
+  // WHY: a host that stores files by path (`addMediaFileAtom`) sets no image mutation; `addCardFile` then never calls
+  // it, so empty options are safe.
+  const { mutateAsync } = useMutation(addAttachmentMutation?.() ?? {});
   const addAttachmentFromUrl = useAtomValue(addAttachmentFromUrlAtom);
   const addMediaFile = useAtomValue(addMediaFileAtom);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);

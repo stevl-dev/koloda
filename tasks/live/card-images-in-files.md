@@ -193,7 +193,7 @@ Not in the plan: the phone's card editor inserts no media, so it has no image ca
   Commit: Serve desktop card images over the media scheme
   Depends on: 1
 
-- [ ] 4. Insert every desktop image through the media file route
+- [x] 4. Insert every desktop image through the media file route
   Goal: with `addMediaFileAtom` set, `addCardFile` sends every accepted file, images included, to main by path or
   by chunked paste, after checking its kind's cap; images no longer pass through the renderer whole.
   `Queries.addAttachmentMutation` becomes optional, set only by web; the electron renderer drops it.

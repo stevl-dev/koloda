@@ -6,8 +6,8 @@
 // Every method that waits returns a Promise: the addon runs SQLite on its own thread, in call order.
 //
 // INVARIANT: a `main-only` command has no renderer channel (`data-ipc.ts` registers `renderer` commands only). Only
-// `ai-ipc.ts` calls `get_ai_profile_secrets`, `media-ipc.ts` `add_attachment_file`, and `media-protocol.ts`
-// `get_attachment_file`.
+// `ai-ipc.ts` calls `get_ai_profile_secrets`, `media-ipc.ts` `add_attachment` and `add_attachment_file`, and
+// `media-protocol.ts` `get_attachment_file`.
 import type {
   CreateSpaceData,
   ImportMode,

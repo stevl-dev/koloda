@@ -204,7 +204,9 @@ host_commands! {
     get_statistics(GetStatisticsData) -> Statistics, sync: false, Renderer,
         |db, data| repo::statistics::get_statistics(db, data);
 
-    add_attachment(AddAttachmentArgs) -> Attachment, sync: false, Renderer,
+    // WHY: main-only, as the renderer sends every card file to main by path (`add_attachment_file`); desktop main
+    // stores a link embed's fetched bytes through it (`apps/electron/src/media-ipc.ts`).
+    add_attachment(AddAttachmentArgs) -> Attachment, sync: false, MainOnly,
         |db, args| repo::attachments::add_image_attachment(db, args.decode()?);
     // WHY: main-only, so the renderer names no path to the repo itself; desktop main checks that a path the renderer
     // sends is a regular file first (`apps/electron/src/media-ipc.ts`).

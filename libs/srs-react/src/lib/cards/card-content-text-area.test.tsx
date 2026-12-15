@@ -46,7 +46,9 @@ function setup(
   addMediaFile?: (file: File) => Promise<unknown>,
 ) {
   const store = createStore();
-  store.set(queriesAtom, { addAttachmentMutation: () => ({ mutationFn: addAttachment }) } as unknown as Queries);
+  // WHY: the desktop app, which stores files by path, sets no image mutation, as `apps/electron-react` does.
+  const queries = addMediaFile ? {} : { addAttachmentMutation: () => ({ mutationFn: addAttachment }) };
+  store.set(queriesAtom, queries as unknown as Queries);
   if (fromUrl) store.set(addAttachmentFromUrlAtom, () => fromUrl as never);
   if (addMediaFile) store.set(addMediaFileAtom, () => addMediaFile as never);
   const api = { form: null as unknown as FormApi, hide: () => {} };
@@ -312,29 +314,27 @@ describe("CardContentTextArea audio and video", () => {
   const clip = () => new File([WEBM], "clip.webm", { type: "video/webm" });
   const fileInput = (container: HTMLElement) => container.querySelector('input[type="file"]') as HTMLInputElement;
 
-  it("sends a dropped audio file down the desktop's media path, not the image path", async () => {
-    const add = vi.fn(async () => ({ id: ID }));
+  it("sends a dropped audio file down the desktop's media path", async () => {
     const addMediaFile = vi.fn(async () => ({ id: ID }));
-    const { textarea } = setup(add, undefined, addMediaFile);
+    const { textarea } = setup(undefined, undefined, addMediaFile);
     const file = song();
 
     drop(textarea, file);
 
     await waitFor(() => expect(textarea.value).toBe(`![song](attachment:${ID})`));
     expect(addMediaFile).toHaveBeenCalledWith(file);
-    expect(add).not.toHaveBeenCalled();
   });
 
-  it("inserts a pasted video with an empty alt, and an image beside it takes the image path", async () => {
-    const add = vi.fn(async () => ({ id: "b".repeat(64) }));
-    const addMediaFile = vi.fn(async () => ({ id: ID }));
-    const { textarea } = setup(add, undefined, addMediaFile);
+  it("inserts a pasted video and an image beside it, both down the desktop's media path, with empty alts", async () => {
+    const image = cat();
+    const addMediaFile = vi.fn(async (file: File) => ({ id: file === image ? "b".repeat(64) : ID }));
+    const { textarea } = setup(undefined, undefined, addMediaFile);
 
-    fireEvent.paste(textarea, { clipboardData: { files: [clip(), cat()], getData: () => "" } });
+    fireEvent.paste(textarea, { clipboardData: { files: [clip(), image], getData: () => "" } });
 
     await waitFor(() => expect(textarea.value).toBe(`![](attachment:${ID})\n![](attachment:${"b".repeat(64)})`));
-    expect(addMediaFile).toHaveBeenCalledTimes(1);
-    expect(add).toHaveBeenCalledTimes(1);
+    expect(addMediaFile).toHaveBeenCalledTimes(2);
+    expect(addMediaFile).toHaveBeenLastCalledWith(image);
   });
 
   it("refuses an audio file past its cap before sending it", async () => {

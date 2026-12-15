@@ -114,7 +114,9 @@ export type Queries = {
   // attachment by `cardMediaUrlAtom`.
   getAttachmentQuery?: (id: Attachment["id"]) => AppQueryOptions<AttachmentContent | null>;
   getAttachmentsQuery: (ids: Attachment["id"][]) => AppQueryOptions<Attachment[]>;
-  addAttachmentMutation: () => UseMutationOptions<Attachment, AppError, AddAttachmentData, unknown>;
+  // INVARIANT: set only by a host whose renderer stores images from their bytes, the web demo; the desktop app
+  // sends every card file to main (`addMediaFileAtom`).
+  addAttachmentMutation?: () => UseMutationOptions<Attachment, AppError, AddAttachmentData, unknown>;
   sweepAttachmentsMutation: () => UseMutationOptions<void, AppError, SweepAttachmentsData, unknown>;
   getConversationAttachmentQuery: (
     id: ConversationAttachment["id"],

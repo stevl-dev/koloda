@@ -10,16 +10,28 @@ const OGG = new Uint8Array([0x4f, 0x67, 0x67, 0x53, 0, 0x02, 0, 0]);
 const file = (bytes: Uint8Array<ArrayBuffer>, name: string, type = "") => new File([bytes], name, { type });
 
 describe("addCardFile", () => {
-  it("sends audio and video to the host's media path and anything else to the image path", async () => {
+  it("sends every card file to the media path of a host that stores files by path", async () => {
     const addImage = vi.fn(async () => ADDED);
     const addMediaFile = vi.fn(async () => ADDED);
+    const image = file(PNG, "a.png", "image/png");
     const audio = file(OGG, "a.ogg", "audio/ogg");
 
-    await addCardFile(file(PNG, "a.png", "image/png"), addImage, addMediaFile);
+    await addCardFile(image, addImage, addMediaFile);
     await addCardFile(audio, addImage, addMediaFile);
-    await addCardFile(file(new TextEncoder().encode("text"), "a.txt"), addImage, addMediaFile);
+    await expect(
+      addCardFile(file(new TextEncoder().encode("text"), "a.txt"), addImage, addMediaFile),
+    ).rejects.toMatchObject({ code: "validation.attachments.format" });
 
-    expect(addMediaFile.mock.calls).toEqual([[audio]]);
+    expect(addMediaFile.mock.calls).toEqual([[image], [audio]]);
+    expect(addImage).not.toHaveBeenCalled();
+  });
+
+  it("sends anything but audio and video to the image path of a host that stores images alone", async () => {
+    const addImage = vi.fn(async () => ADDED);
+
+    await addCardFile(file(PNG, "a.png", "image/png"), addImage, null);
+    await addCardFile(file(new TextEncoder().encode("text"), "a.txt"), addImage, null);
+
     expect(addImage).toHaveBeenCalledTimes(2);
   });
 

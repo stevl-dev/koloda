@@ -201,9 +201,6 @@ export const queriesFn = (): Queries => ({
     queryKey: queryKeys.attachments.rows(ids),
     queryFn: () => invoke("get_attachments", { ids }),
   }),
-  addAttachmentMutation: () => ({
-    mutationFn: (data: AddAttachmentData) => invoke("add_attachment", { ...data, bytes: bytesToBase64(data.bytes) }),
-  }),
   sweepAttachmentsMutation: () => ({
     mutationFn: (data: SweepAttachmentsData) => invoke("sweep_attachments", data),
   }),

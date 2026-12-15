@@ -12,8 +12,8 @@
   Card content stays a plain markdown string per field.
   Nothing outside the text marks a card as having media.
 - Metadata (mime, size, width, height, creation time) lives in `attachments`.
-  Width and height are optional: they are set when the editor decoded the image, and null otherwise.
-  An image embedded from a link has none.
+  Width and height are optional: they are set when the web editor decoded the image, and null otherwise.
+  An image the desktop editor inserted, or one embedded from a link, has none.
 - The host picks the store; metadata and refs never move.
   On the web host, an image's bytes live in `attachment_bytes`, keyed by the same id.
   On the desktop and phone hosts, every kind lives in files, one per attachment named by its id, in a folder beside
@@ -29,8 +29,9 @@
   A row whose file is missing is unreadable, and adding the same bytes again restores the file.
 - Both repos validate every add: the format comes from magic bytes, and the kind's size cap applies.
   The editor runs the same checks first, only for fast feedback.
-  The editor also decodes the image and refuses one that does not decode.
-  That check is the editor's alone, so an image stored another way, such as from a link, may not decode.
+  The web editor also decodes the image and refuses one that does not decode.
+  That check is the web editor's alone, so an image stored another way may not decode.
+  The desktop editor sends every file to the main process by path or in chunks and never reads an image whole.
 - Card content is the only thing that keeps an attachment alive.
   Nothing else, such as conversation state, holds an attachment.
 - Files attached in the assistant are a second store of the same shape: `conversation_attachments` and
