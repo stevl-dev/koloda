@@ -8,8 +8,8 @@
  * If main moves while checks run, it rebases and checks again. It never force-pushes main.
  *
  * On main or a detached HEAD, the commits are pushed to `land/<short-sha>` for checking.
- * A failed check stops the run; fix, commit, and run it again.
- * On a flake, rerun the failed job (`gh run rerun <id> --failed`), then run it again.
+ * A failed check reruns the failed jobs once (`gh run rerun <id> --failed`), in case it was a flake.
+ * A second failure stops the run; fix, commit, and run it again.
  *
  * A task's commits must pass the task gate before they are pushed (see `taskGateProblems`).
  * The human's ask to land is not checked here.
@@ -34,6 +34,7 @@ export type CheckRun = {
 };
 
 export type WorkflowRun = {
+  id: number;
   name: string;
   html_url: string;
 };
@@ -44,7 +45,11 @@ type CheckState =
   | { kind: "success"; url: string }
   | { kind: "failure"; url: string; conclusion: string };
 
-type WaitStep = { kind: "wait" } | { kind: "done" } | { kind: "fail"; message: string };
+type WaitStep =
+  | { kind: "wait" }
+  | { kind: "done" }
+  | { kind: "rerun"; url: string }
+  | { kind: "fail"; message: string };
 
 // changes: one `git show --name-status` line per file, as "A tasks/live/x.md".
 export type TaskCommit = {
@@ -72,15 +77,24 @@ export function checkState(runs: readonly CheckRun[]): CheckState {
 
 // WHY: the start timeout waits for the workflow run, not for `checks`: that job starts only after `rust` and `ts` end,
 // minutes into the run.
-export function workflowRunUrl(runs: readonly WorkflowRun[]): string | null {
-  return runs.find((item) => item.name === WORKFLOW)?.html_url ?? null;
+export function workflowRun(runs: readonly WorkflowRun[]): WorkflowRun | null {
+  return runs.find((item) => item.name === WORKFLOW) ?? null;
 }
 
 // WHY: a null state is a failed poll. It is unknown, not missing: once a run was seen, an API error must not end the
 // wait as "no run appeared".
-export function waitStep(state: CheckState | null, hasSeenRun: boolean, waited: number, sha: string): WaitStep {
+// WHY: `rerunFrom` is the url of the `checks` run that failed before the rerun. Until the rerun's own `checks`
+// appears, GitHub still reports that one as the latest, and it must not count as the second failure.
+export function waitStep(
+  state: CheckState | null,
+  hasSeenRun: boolean,
+  waited: number,
+  sha: string,
+  rerunFrom: string | null,
+): WaitStep {
   if (state?.kind === "success") return { kind: "done" };
-  if (state?.kind === "failure") {
+  if (state?.kind === "failure" && state.url !== rerunFrom) {
+    if (rerunFrom == null) return { kind: "rerun", url: state.url };
     return { kind: "fail", message: `\`${CHECK}\` ${state.conclusion} on ${short(sha)}: ${state.url}` };
   }
   if (!hasSeenRun && waited > START_TIMEOUT_MS) {
@@ -245,14 +259,23 @@ function checkTaskGate(current: string | null): void {
   }
 }
 
+function rerunFailedJobs(sha: string): void {
+  const workflowRuns = fetchWorkflowRuns(sha);
+  const failed = workflowRuns == null ? null : workflowRun(workflowRuns);
+  if (failed == null) fail(`could not find the ${WORKFLOW} run of ${short(sha)} to rerun.`);
+  const result = run("gh", ["run", "rerun", String(failed.id), "--failed"]);
+  if (result.code !== 0) fail(`gh run rerun ${failed.id} --failed failed:\n${result.stderr}`);
+}
+
 async function waitForChecks(sha: string): Promise<void> {
-  const started = Date.now();
+  let started = Date.now();
   let hasSeenRun = false;
   let shown = false;
+  let rerunFrom: string | null = null;
   for (;;) {
     if (!hasSeenRun) {
       const workflowRuns = fetchWorkflowRuns(sha);
-      const url = workflowRuns == null ? null : workflowRunUrl(workflowRuns);
+      const url = workflowRuns == null ? null : workflowRun(workflowRuns)?.html_url;
       if (url != null) {
         console.log(`land: ${WORKFLOW} is running on ${short(sha)}: ${url}`);
         hasSeenRun = true;
@@ -265,9 +288,15 @@ async function waitForChecks(sha: string): Promise<void> {
       shown = true;
       hasSeenRun = true;
     }
-    const step = waitStep(state, hasSeenRun, Date.now() - started, sha);
+    const step = waitStep(state, hasSeenRun, Date.now() - started, sha, rerunFrom);
     if (step.kind === "done") return;
     if (step.kind === "fail") fail(step.message);
+    if (step.kind === "rerun") {
+      console.log(`land: \`${CHECK}\` failed on ${short(sha)}; rerunning the failed jobs once: ${step.url}`);
+      rerunFailedJobs(sha);
+      rerunFrom = step.url;
+      started = Date.now();
+    }
     await sleep(POLL_MS);
   }
 }

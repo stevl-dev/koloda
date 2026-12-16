@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkState, landingBranch, taskGateProblems, taskSlug, waitStep, workflowRunUrl } from "./land.ts";
+import { checkState, landingBranch, taskGateProblems, taskSlug, waitStep, workflowRun } from "./land.ts";
 import type { CheckRun, TaskCommit } from "./land.ts";
 
 const sha = "0123456789abcdef0123456789abcdef01234567";
@@ -212,13 +212,13 @@ describe("checkState", () => {
   });
 });
 
-describe("workflowRunUrl", () => {
+describe("workflowRun", () => {
   it("finds the CI run and ignores other workflows", () => {
-    const ci = { name: "CI", html_url: "https://github.com/o/r/actions/runs/2" };
-    const docker = { name: "Docker", html_url: "https://github.com/o/r/actions/runs/3" };
-    expect(workflowRunUrl([docker, ci])).toBe(ci.html_url);
-    expect(workflowRunUrl([docker])).toBeNull();
-    expect(workflowRunUrl([])).toBeNull();
+    const ci = { id: 2, name: "CI", html_url: "https://github.com/o/r/actions/runs/2" };
+    const docker = { id: 3, name: "Docker", html_url: "https://github.com/o/r/actions/runs/3" };
+    expect(workflowRun([docker, ci])).toBe(ci);
+    expect(workflowRun([docker])).toBeNull();
+    expect(workflowRun([])).toBeNull();
   });
 });
 
@@ -227,14 +227,14 @@ describe("waitStep", () => {
   const pending = { kind: "pending", url: "https://github.com/o/r/runs/1" } as const;
 
   it("keeps waiting through a failed poll after the run appeared", () => {
-    expect(waitStep(null, true, 4 * minute, sha)).toEqual({ kind: "wait" });
-    expect(waitStep({ kind: "missing" }, true, 4 * minute, sha)).toEqual({ kind: "wait" });
+    expect(waitStep(null, true, 4 * minute, sha, null)).toEqual({ kind: "wait" });
+    expect(waitStep({ kind: "missing" }, true, 4 * minute, sha, null)).toEqual({ kind: "wait" });
   });
 
   it("fails when no CI run appeared within three minutes, failed polls included", () => {
-    expect(waitStep(null, false, 3 * minute, sha)).toEqual({ kind: "wait" });
+    expect(waitStep(null, false, 3 * minute, sha, null)).toEqual({ kind: "wait" });
     for (const state of [null, { kind: "missing" } as const]) {
-      expect(waitStep(state, false, 3 * minute + 1, sha)).toEqual({
+      expect(waitStep(state, false, 3 * minute + 1, sha, null)).toEqual({
         kind: "fail",
         message: expect.stringContaining("no CI run appeared for 01234567"),
       });
@@ -242,18 +242,37 @@ describe("waitStep", () => {
   });
 
   it("fails a run still going after thirty minutes", () => {
-    expect(waitStep(pending, true, 30 * minute, sha)).toEqual({ kind: "wait" });
-    expect(waitStep(pending, true, 30 * minute + 1, sha)).toEqual({
+    expect(waitStep(pending, true, 30 * minute, sha, null)).toEqual({ kind: "wait" });
+    expect(waitStep(pending, true, 30 * minute + 1, sha, null)).toEqual({
       kind: "fail",
       message: expect.stringContaining("still running on 01234567"),
     });
   });
 
-  it("ends on the run's conclusion", () => {
-    expect(waitStep({ kind: "success", url: pending.url }, true, 0, sha)).toEqual({ kind: "done" });
-    expect(waitStep({ kind: "failure", url: pending.url, conclusion: "cancelled" }, true, 0, sha)).toEqual({
+  it("ends on success", () => {
+    expect(waitStep({ kind: "success", url: pending.url }, true, 0, sha, null)).toEqual({ kind: "done" });
+  });
+
+  it("reruns the first failure instead of failing", () => {
+    const failed = { kind: "failure", url: pending.url, conclusion: "cancelled" } as const;
+    expect(waitStep(failed, true, 0, sha, null)).toEqual({ kind: "rerun", url: pending.url });
+  });
+
+  it("keeps waiting while GitHub still reports the failure that was rerun", () => {
+    const failed = { kind: "failure", url: pending.url, conclusion: "failure" } as const;
+    expect(waitStep(failed, true, 0, sha, pending.url)).toEqual({ kind: "wait" });
+  });
+
+  it("fails on the rerun's own failure", () => {
+    const rerunUrl = "https://github.com/o/r/runs/2";
+    expect(waitStep({ kind: "failure", url: rerunUrl, conclusion: "failure" }, true, 0, sha, pending.url)).toEqual({
       kind: "fail",
-      message: `\`checks\` cancelled on 01234567: ${pending.url}`,
+      message: `\`checks\` failure on 01234567: ${rerunUrl}`,
     });
+  });
+
+  it("passes when the rerun succeeds", () => {
+    const rerunUrl = "https://github.com/o/r/runs/2";
+    expect(waitStep({ kind: "success", url: rerunUrl }, true, 0, sha, pending.url)).toEqual({ kind: "done" });
   });
 });

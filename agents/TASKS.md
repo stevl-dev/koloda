@@ -174,7 +174,8 @@ On the task branch, once self-review has passed and the tip is green:
    - For `local`, this is the branch's first push.
    - Then it fast-forwards `main` to the tip and deletes the remote branch.
    - If `main` moved meanwhile, it rebases and checks again.
-   - If `checks` fails, it stops; report it and wait for the human before fixing as in §Fix after Archive.
+   - If `checks` fails, it reruns the failed jobs once, in case it was a flake.
+   - If the rerun fails too, it stops; report it and wait for the human before fixing as in §Fix after Archive.
 
 After landing, the archive file is on `main` and the live path is gone.
 Commits on `main` may interleave across tasks.
