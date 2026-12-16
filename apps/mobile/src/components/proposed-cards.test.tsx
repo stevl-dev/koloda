@@ -23,8 +23,8 @@ const proposing: Chat = streaming([
   { kind: "text", text: "Here are two cards." },
 ]);
 
-function sentCards(addCards: jest.Mock): Array<{ content: Record<string, { text: string }> }> {
-  return JSON.parse(addCards.mock.calls.at(-1)?.[0] as string);
+function sentCards(addEntries: jest.Mock): Array<{ content: Record<string, { text: string }> }> {
+  return JSON.parse(addEntries.mock.calls.at(-1)?.[0] as string);
 }
 
 const deckExists = { getDeck: jest.fn(async () => JSON.stringify({ id: DECK_ID, title: "Spanish" })) };
@@ -32,10 +32,10 @@ const templateExists = { getTemplate: jest.fn(async () => JSON.stringify({ id: T
 
 describe("ProposedCards", () => {
   it("shows every proposed card selected with its fields, and adds the selected ones", async () => {
-    const addCards = jest.fn(async () => JSON.stringify([{}, {}]));
+    const addEntries = jest.fn(async () => JSON.stringify([{}, {}]));
     await renderAssistant({
       chats: [proposing],
-      facade: { ...deckExists, ...templateExists, addCards },
+      facade: { ...deckExists, ...templateExists, addEntries },
       initialUrl: "/conversation/new",
     });
 
@@ -51,7 +51,7 @@ describe("ProposedCards", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Add cards" }));
 
     expect(await screen.findByText("Added")).toBeTruthy();
-    expect(sentCards(addCards)).toEqual([
+    expect(sentCards(addEntries)).toEqual([
       { deckId: DECK_ID, templateId: TEMPLATE_ID, content: { f1: { text: "dos" }, f2: { text: "two" } } },
     ]);
     expect(screen.getByRole("checkbox", { name: "Card 1" })).not.toBeChecked();
@@ -59,10 +59,10 @@ describe("ProposedCards", () => {
   });
 
   it("marks each card by the deck's own answer, and a card it refused cannot be added again", async () => {
-    const addCards = jest.fn(async () => JSON.stringify([{}, { error: { code: "validation.common.required" } }]));
+    const addEntries = jest.fn(async () => JSON.stringify([{}, { error: { code: "validation.common.required" } }]));
     await renderAssistant({
       chats: [proposing],
-      facade: { ...deckExists, ...templateExists, addCards },
+      facade: { ...deckExists, ...templateExists, addEntries },
       initialUrl: "/conversation/new",
     });
 
@@ -76,13 +76,13 @@ describe("ProposedCards", () => {
   });
 
   it("returns the cards to selected when the add never reached the deck", async () => {
-    const addCards = jest
+    const addEntries = jest
       .fn<Promise<string>, [string]>()
       .mockRejectedValueOnce(new Error("disk is busy"))
       .mockResolvedValueOnce(JSON.stringify([{}, {}]));
     await renderAssistant({
       chats: [proposing],
-      facade: { ...deckExists, ...templateExists, addCards },
+      facade: { ...deckExists, ...templateExists, addEntries },
       initialUrl: "/conversation/new",
     });
 

@@ -1,6 +1,7 @@
 import type { AppError, TypedAnswerSettings } from "@koloda/app";
 import { describe, expect, it } from "vitest";
-import { diffTypedAnswer, parseLessonResult, validateLessonAmounts } from "./lessons";
+import { diffTypedAnswer, getLessonLayoutItems, parseLessonResult, validateLessonAmounts } from "./lessons";
+import type { LessonTemplate } from "./lessons";
 
 // Twin of `crates/koloda/tests/domain/lessons_amounts_tests.rs`.
 describe("validateLessonAmounts", () => {
@@ -269,5 +270,37 @@ describe("parseLessonResult", () => {
     ).toThrow(
       expect.objectContaining({ issues: [expect.objectContaining({ message: "validation.cards-progress.reps" })] }),
     );
+  });
+});
+
+describe("getLessonLayoutItems", () => {
+  const FRONT = { id: "front", title: "Front", type: "text", isRequired: true } as const;
+  const BACK = { id: "back", title: "Back", type: "text", isRequired: false } as const;
+  const template: LessonTemplate = {
+    id: "template",
+    layouts: [
+      {
+        id: "forward",
+        items: [
+          { field: FRONT, operation: "display" },
+          { field: BACK, operation: "reveal" },
+        ],
+      },
+      {
+        id: "backward",
+        items: [
+          { field: BACK, operation: "display" },
+          { field: FRONT, operation: "type" },
+        ],
+      },
+    ],
+  };
+
+  it("gives a card its own layout's items", () => {
+    expect(getLessonLayoutItems(template, { layoutId: "backward" })).toEqual(template.layouts[1]!.items);
+  });
+
+  it("gives a card whose layout the template lacks the first layout's items", () => {
+    expect(getLessonLayoutItems(template, { layoutId: "gone" })).toEqual(template.layouts[0]!.items);
   });
 });

@@ -37,7 +37,7 @@ async function renderDeckCard() {
   let stored = CARD;
   const updateCard = vi.fn(async ({ values }: { values: Pick<Card, "content"> }) => {
     stored = { ...stored, content: values.content, updatedAt: LATER };
-    return stored;
+    return { ...stored, id: stored.entryId };
   });
   const queries = {
     getCardsQuery: (params: { deckId: string }) => ({
@@ -46,9 +46,9 @@ async function renderDeckCard() {
     }),
     getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => TEMPLATE }),
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
-    updateCardMutation: () => ({ mutationFn: updateCard }),
+    updateEntryMutation: () => ({ mutationFn: updateCard }),
     resetCardProgressMutation: () => ({ mutationFn: async () => undefined }),
-    deleteCardMutation: () => ({ mutationFn: async () => undefined }),
+    deleteEntriesMutation: () => ({ mutationFn: async () => undefined }),
     addAttachmentMutation: () => ({ mutationFn: async () => null }),
   } as unknown as Queries;
   const store = createStore();
@@ -127,7 +127,7 @@ describe("CardDetails form", () => {
 
     type("Front", "");
     save();
-    expect((await screen.findAllByText("validation.cards.content.field-empty")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("validation.entries.content.field-empty")).length).toBeGreaterThan(0);
 
     expect(updateCard).toHaveBeenCalledTimes(1);
   });
@@ -143,9 +143,9 @@ function renderGradedCard(resetCardProgress: () => Promise<unknown>) {
       queryKey: queryKeys.reviews.card(data),
       queryFn: async () => [],
     }),
-    updateCardMutation: () => ({ mutationFn: async () => undefined }),
+    updateEntryMutation: () => ({ mutationFn: async () => undefined }),
     resetCardProgressMutation: () => ({ mutationFn: resetCardProgress }),
-    deleteCardMutation: () => ({ mutationFn: async () => undefined }),
+    deleteEntriesMutation: () => ({ mutationFn: async () => undefined }),
     addAttachmentMutation: () => ({ mutationFn: async () => null }),
   } as unknown as Queries;
   const store = createStore();
@@ -205,13 +205,13 @@ describe("CardDetails progress reset", () => {
         queryKey: queryKeys.reviews.card(data),
         queryFn: async () => [],
       }),
-      updateCardMutation: () => ({ mutationFn: async () => undefined }),
+      updateEntryMutation: () => ({ mutationFn: async () => undefined }),
       resetCardProgressMutation: () => ({
         mutationFn: async () => {
           stored = { ...stored, state: 0, dueAt: null };
         },
       }),
-      deleteCardMutation: () => ({ mutationFn: async () => undefined }),
+      deleteEntriesMutation: () => ({ mutationFn: async () => undefined }),
       addAttachmentMutation: () => ({ mutationFn: async () => null }),
     } as unknown as Queries;
     const store = createStore();

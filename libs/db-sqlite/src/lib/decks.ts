@@ -206,13 +206,14 @@ export async function updateDeck(db: DB, { id, values }: UpdateDeckData) {
   });
 }
 
-/** Deletes the deck and every deck below it, with their cards and reviews. Twin of Rust `delete_deck`. */
+/** Deletes the deck and every deck below it, with their entries, cards, and reviews. Twin of Rust `delete_deck`. */
 export async function deleteDeck(db: DB, { id }: DeleteDeckData) {
   return throwKnownError("db.delete", async () => {
     await db.transaction(async (tx) => {
       for (const deckId of await subtreeIds(tx, id)) {
         await tx.run(`DELETE FROM reviews WHERE card_id IN (SELECT id FROM cards WHERE deck_id = ?)`, [deckId]);
         await tx.run(`DELETE FROM cards WHERE deck_id = ?`, [deckId]);
+        await tx.run(`DELETE FROM entries WHERE deck_id = ?`, [deckId]);
         await tx.run(`DELETE FROM decks WHERE id = ?`, [deckId]);
       }
     });

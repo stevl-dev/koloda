@@ -28,7 +28,7 @@ export function CardsTableCell({ cell }: CardsTableCellProps) {
   if (id === "select") return <CardsTableCellSelect row={cell.row} />;
   if (id === "preview") return <CardsTableCellPreviewCard card={card} />;
   if (id === "edit") return <CardsTableCellEditCard card={card} />;
-  if (id === "delete") return <CardsTableCellDeleteCard id={card.id} />;
+  if (id === "delete") return <CardsTableCellDeleteCard entryId={card.entryId} />;
   if (id.startsWith("content.field.")) return <CardsTableCellContent value={value} />;
 
   const schedulingColumnId = SCHEDULING_COLUMN_IDS.find((columnId) => columnId === id);

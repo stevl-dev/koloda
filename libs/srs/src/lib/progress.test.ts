@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardRowSchema, cardValidation, insertCardSchema, updateCardProgressSchema } from "./cards";
+import { cardRowSchema, cardValidation, updateCardProgressSchema } from "./cards";
 import { insertReviewSchema, reviewRowSchema } from "./reviews";
 import { observeRuleOutcome, readRuleCases } from "../test/rule-cases";
 
@@ -8,6 +8,8 @@ const DEFAULT_DATE = new Date("2024-01-01T00:00:00.000Z");
 function validCardProgress(overrides: Record<string, unknown> = {}) {
   return {
     id: "01900000-0000-7000-8000-000000000001",
+    entryId: "01900000-0000-7000-8000-000000000001",
+    layoutId: "01900000-0000-7000-8000-0000000000a1",
     deckId: "01900000-0000-7000-8000-000000000001",
     templateId: "01900000-0000-7000-8000-000000000001",
     content: { "1": { text: "Question" } },
@@ -23,11 +25,6 @@ function validCardProgress(overrides: Record<string, unknown> = {}) {
     lastReviewedAt: null,
     ...overrides,
   };
-}
-
-function validInsertCard(overrides: Record<string, unknown> = {}) {
-  const { id: _id, ...rest } = validCardProgress(overrides);
-  return rest;
 }
 
 function validUpdateCardProgress(overrides: Record<string, unknown> = {}) {
@@ -90,10 +87,6 @@ describe.each([
     parse: (input: Record<string, unknown>) => cardValidation.safeParse(validCardProgress(input)),
   },
   {
-    name: "insertCardSchema",
-    parse: (input: Record<string, unknown>) => insertCardSchema.safeParse(validInsertCard(input)),
-  },
-  {
     name: "updateCardProgressSchema",
     parse: (input: Record<string, unknown>) => updateCardProgressSchema.safeParse(validUpdateCardProgress(input)),
   },
@@ -107,11 +100,6 @@ describe.each([
 
 describe("card progress validation", () => {
   it("defaults omitted stability and difficulty to 0", () => {
-    const { stability: _s, difficulty: _d, ...insertWithout } = validInsertCard();
-    const inserted = insertCardSchema.parse(insertWithout);
-    expect(inserted.stability).toBe(0);
-    expect(inserted.difficulty).toBe(0);
-
     const { stability: _rowS, difficulty: _rowD, ...rowWithout } = validCardProgress();
     const row = cardRowSchema.parse({ ...rowWithout, createdAt: DEFAULT_DATE, updatedAt: null });
     expect(row.stability).toBe(0);

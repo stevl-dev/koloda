@@ -105,7 +105,7 @@ Cards are included in this order:
 2. "Learn" cards that are due, soonest due first
 3. "Review" cards that are due, soonest due first
 
-Each card is shown using a layout of its own template; see TEMPLATES.md (§Layout) and CARDS.md (§Relationships).
+Each card is shown using its own layout; see TEMPLATES.md (§Layout) and ENTRIES.md (§Cards of an Entry).
 The layout is an ordered list of fields.
 Each field has an operation that controls how it appears during study.
 
@@ -148,7 +148,7 @@ They participate in reveal visibility through the layout, but they do not presen
 A markdown field set to type behaves like reveal: it is hidden until the card is submitted.
 
 A layout item whose field is empty on the card, or holds only whitespace, is not shown, before or after submit.
-This lets a template use optional fields without leaving gaps (CARDS.md (§Card Content)).
+This lets a template use optional fields without leaving gaps (ENTRIES.md (§Content)).
 A text field set to type is the exception: it is always shown.
 Typing nothing is then the right answer: a blank answer matches, and no correct value is shown below it.
 

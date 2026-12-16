@@ -32,6 +32,8 @@ export const SAMPLE_NEW_DECK: Deck = {
 function untouchedCard(index: number, front: string, back: string, createdAt: string): Card {
   return {
     id: `0199a1e0-0000-7000-8000-${String(index).padStart(12, "0")}`,
+    entryId: `0199a1e1-0000-7000-8000-${String(index).padStart(12, "0")}`,
+    layoutId: SAMPLE_TEMPLATE.content.layouts[0]!.id,
     deckId: SAMPLE_DECK.id,
     templateId: SAMPLE_TEMPLATE.id,
     content: { [FRONT_FIELD.id]: { text: front }, [BACK_FIELD.id]: { text: back } },

@@ -14,19 +14,10 @@ export {
   getConversationAttachmentBytes,
   sweepConversationAttachments,
 } from "./lib/conversation-attachments";
-export {
-  addCard,
-  addCards,
-  deleteCard,
-  deleteCards,
-  getCardCounts,
-  getCards,
-  resetCardProgress,
-  resetCardsProgress,
-  updateCard,
-} from "./lib/cards";
+export { getCardCounts, getCards, resetCardProgress, resetCardsProgress } from "./lib/cards";
 export { deleteConversation, getConversation, getConversations, setConversation } from "./lib/conversations";
 export type { DB } from "./lib/db";
+export { addEntries, addEntry, deleteEntries, getEntry, updateEntry } from "./lib/entries";
 export { clearDb, openDb } from "./lib/db";
 export { addDeck, deleteDeck, getDeck, getDeckSubtreeTotals, getDecks, updateDeck } from "./lib/decks";
 export { getLessonData, getLessons, submitLessonResult } from "./lib/lessons";

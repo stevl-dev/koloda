@@ -1,4 +1,3 @@
-import type { UpdateData } from "@koloda/app";
 import { timestampsValidation } from "@koloda/app";
 import { Rating, State } from "ts-fsrs";
 import { z } from "zod";
@@ -6,16 +5,20 @@ import type { Algorithm, LessonAlgorithm } from "./algorithms";
 import { createFSRSScheduler } from "./algorithms-fsrs";
 import type { FSRSCard, FSRSRevlog, FSRSScheduler } from "./algorithms-fsrs";
 import { deckValidation } from "./decks";
-import type { Template, TemplateFields } from "./templates";
+import { entryContentSchema } from "./entries";
 import type { ProgressFieldValues } from "./progress";
 import { CARDS_PROGRESS_FIELD_CODES, validateProgressFields } from "./progress";
 import { templateValidation } from "./templates";
 
+// WHY: a card stores its entry, its layout, its deck (a fixed copy of the entry's), and its scheduling; the
+// template and content are its entry's, joined on every read (docs/decisions/FIXED-CARD-PARENTS.md).
 const cardFieldsSchema = z.object({
   id: z.uuid(),
+  entryId: z.uuid(),
+  layoutId: z.string(),
   deckId: deckValidation.shape.id,
   templateId: templateValidation.shape.id,
-  content: z.record(z.string(), z.object({ text: z.string() })),
+  content: entryContentSchema,
   state: z.int().default(0),
   dueAt: z.nullable(z.date()).default(null),
   // INVARIANT: desktop Card is `f64`; untouched is 0. Do not make these nullable.
@@ -38,77 +41,12 @@ export const cardValidation = cardFieldsSchema.superRefine(refineCardProgress);
 
 export const cardRowSchema = cardFieldsSchema.safeExtend(timestampsValidation.shape).superRefine(refineCardProgress);
 
-// WHY: row type is the schema output, so defaulted FSRS fields are required numbers and
-// insert/update callers omit defaults through `InsertCardData` (`z.input`) instead.
+// WHY: row type is the schema output, so defaulted FSRS fields are required numbers.
+// `updatedAt` is the entry's last content change.
 export type Card = z.infer<typeof cardRowSchema>;
 
 /** `withSubdecks` also reads the cards of every deck below `deckId`. */
 export type GetCardsParams = { deckId: Card["deckId"]; withSubdecks?: boolean };
-
-export function getCardContentValidation(fields: TemplateFields) {
-  const validation = fields.reduce(
-    (acc, x) => ({
-      ...acc,
-      [`${x.id}`]: z.object({
-        text: x.isRequired ? z.string().min(1, "validation.cards.content.field-empty") : z.string(),
-      }),
-    }),
-    {},
-  );
-
-  return {
-    content: z
-      .object(validation)
-      .partial()
-      .superRefine((content, ctx) => {
-        // WHY: A missing field key must fail with the same code as an empty
-        // required field — Rust `validate_content` reuses field-empty for
-        // absent keys (crates/koloda/src/domain/cards.rs) and the UI catalog
-        // translates only that code; a bare zod invalid_type would surface
-        // untranslated. CARDS.md §Card Content: every template field is present.
-        for (const field of fields) {
-          if (content[field.id] === undefined) {
-            ctx.addIssue({
-              code: "custom",
-              message: "validation.cards.content.field-empty",
-              path: [field.id],
-            });
-          }
-        }
-      }),
-  };
-}
-
-export function getInsertCardSchema(template: Template) {
-  const contentValidation = getCardContentValidation(template.content.fields);
-  // WHY: spreading `.shape` drops `insertCardSchema`'s refinement, so the progress check is re-applied.
-  // Rust `InsertCardData::validate` checks the same fields on every insert.
-  return z.object({ ...insertCardSchema.shape, ...contentValidation }).superRefine(refineCardProgress);
-}
-
-export const insertCardSchema = cardFieldsSchema.omit({ id: true }).superRefine(refineCardProgress);
-
-export type InsertCardData = z.input<typeof insertCardSchema>;
-
-// Mirrors koloda `AddCardsItemResult`: success items omit `error`, failures
-// carry the structured `{ code, details? }` using AppError-catalog codes.
-export type InsertCardsItemError = {
-  code: string;
-  details?: string;
-};
-
-export type InsertCardsResponse = Array<{ error?: InsertCardsItemError }>;
-
-export function getUpdateCardSchema(template: Template) {
-  const contentValidation = getCardContentValidation(template.content.fields);
-  return z.object(contentValidation);
-}
-
-export const updateCardSchema = cardValidation.pick({ content: true });
-
-export type UpdateCardValues = z.input<typeof updateCardSchema>;
-
-export type UpdateCardData = UpdateData<Card, "id", UpdateCardValues>;
 
 // Mirrors koloda `UpdateCardProgress` + its `validate`: exactly the progress columns the
 // lesson submit updates. INVARIANT: fields are required (no zod defaults) — a missing
@@ -131,10 +69,6 @@ export const updateCardProgressSchema = z
   .superRefine(refineCardProgress);
 
 export type UpdateCardProgress = z.infer<typeof updateCardProgressSchema>;
-
-export type DeleteCardData = Pick<Card, "id">;
-
-export type DeleteCardsData = { ids: Card["id"][] };
 
 export type CardGrade = {
   card: FSRSCard;

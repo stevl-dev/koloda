@@ -47,13 +47,13 @@ describe("CardPreview", () => {
   ])("compares a typed answer as a lesson does and writes nothing: $typed, $typedAnswer", async (row) => {
     const { typed, typedAnswer, isCorrect } = row;
     const submitLessonResult = jest.fn();
-    const updateCard = jest.fn();
+    const updateEntry = jest.fn();
     await renderWithQueries(<CardPreview deckId={DECK_ID} cardId="c1" />, {
       getCards: returning([card("c1", "**Paris**", "France")]),
       getTemplate: returning(typedTemplate()),
       getSettings: returning({ name: "learning", content: { typedAnswer } }),
       submitLessonResult,
-      updateCard,
+      updateEntry,
     });
 
     await fireEvent.changeText(await screen.findByLabelText("Back"), typed);
@@ -64,7 +64,7 @@ describe("CardPreview", () => {
     expect(screen.queryAllByText("France").length > 0).toBe(!isCorrect);
     expect(screen.queryByLabelText("Back")).toBeNull();
     expect(submitLessonResult).not.toHaveBeenCalled();
-    expect(updateCard).not.toHaveBeenCalled();
+    expect(updateEntry).not.toHaveBeenCalled();
   });
 
   it("says so when the card is gone from its deck", async () => {

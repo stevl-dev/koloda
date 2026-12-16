@@ -5,7 +5,7 @@
 Covers media in card content, images, audio, and video: inserting files, embedding links, accepted files, where media
 shows, and cleanup.
 What rendered markdown may contain in general is in CARDS.md (§Rendered Markdown).
-Card content, adding, and editing cards are in CARDS.md.
+Card content, adding, and editing are in ENTRIES.md.
 How media reaches the user's other devices, including when a missing file shows up, is in SYNC.md.
 
 ## What it is
@@ -172,12 +172,12 @@ Other images follow CARDS.md (§Rendered Markdown).
 
 ## Cleanup
 
-Only card text keeps a stored image.
-Once per app session, shortly after the app opens, the app removes stored images that no card references.
+Only entry text keeps a stored image.
+Once per app session, shortly after the app opens, the app removes stored images that no entry references.
 
 - Only images inserted more than 24 hours earlier are removed; inserting a stored image again restarts its day.
   An image inserted into a card not saved yet, in this window or another tab, is kept for at least a day.
-- Removing a reference, or deleting its card, does not remove the image right away.
+- Removing a reference, or deleting its entry, does not remove the image right away.
 - Assistant conversations do not keep a card image.
   Files attached in the assistant are stored apart; see ASSISTANT-CONVERSATIONS.md (§What Doesn't Get Saved).
 - A reference to a removed image shows its alt text.

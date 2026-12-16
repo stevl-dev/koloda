@@ -61,6 +61,9 @@ export function template(overrides: Partial<Template> = {}) {
 export function card(id: string, front: string, back: string, overrides: Partial<Record<keyof Card, unknown>> = {}) {
   return {
     id,
+    // WHY: each card is its own entry unless the test says otherwise; the entry id reuses the card id.
+    entryId: id,
+    layoutId: "01900000-0000-7000-8000-0000000000a1",
     deckId: DECK_ID,
     templateId: TEMPLATE_ID,
     content: { [FRONT]: { text: front }, [BACK]: { text: back } },

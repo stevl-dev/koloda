@@ -8,20 +8,21 @@ import { useAtomValue } from "jotai";
 import { AnimatePresence } from "motion/react";
 
 type DeleteCardProps = {
-  id: Card["id"];
+  entryId: Card["entryId"];
 };
 
-export function DeleteCard({ id }: DeleteCardProps) {
+/** Deletes the card's entry, with every card of it (ENTRIES.md §Deleting Entries). */
+export function DeleteCard({ entryId }: DeleteCardProps) {
   const { _ } = useLingui();
-  const { deleteCardMutation } = useAtomValue(queriesAtom);
-  const { mutate, error, reset } = useWriteMutation(deleteCardMutation(), ["cards", "reviews"]);
+  const { deleteEntriesMutation } = useAtomValue(queriesAtom);
+  const { mutate, error, reset } = useWriteMutation(deleteEntriesMutation(), ["cards", "reviews"]);
 
   const handleOpenChange = (isOpen: boolean) => {
     if (isOpen) reset();
   };
 
   const handleConfirm = () => {
-    mutate({ id });
+    mutate({ ids: [entryId] });
   };
 
   return (

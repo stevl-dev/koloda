@@ -22,18 +22,18 @@ import type {
   DeckSubtreeTotals,
   DeckWithOnlyTitle,
   DeleteAlgorithmData,
-  DeleteCardData,
-  DeleteCardsData,
   DeleteDeckData,
+  DeleteEntriesData,
   DeleteTemplateData,
   GetCardsParams,
   GetLessonDataParams,
   GetReviewsData,
   GetStatisticsData,
   InsertAlgorithmData,
-  InsertCardData,
-  InsertCardsResponse,
   InsertDeckData,
+  InsertEntriesResponse,
+  InsertEntryData,
+  Entry,
   InsertTemplateData,
   LessonsResult,
   LessonData,
@@ -47,8 +47,8 @@ import type {
   Template,
   TodaysReviewTotals,
   UpdateAlgorithmData,
-  UpdateCardData,
   UpdateDeckData,
+  UpdateEntryData,
   UpdateTemplateData,
 } from "@koloda/srs";
 import type { UseMutationOptions } from "@tanstack/react-query";
@@ -96,11 +96,10 @@ export type Queries = {
   deleteTemplateMutation: () => UseMutationOptions<unknown, AppError, DeleteTemplateData, unknown>;
   getTemplateDecksQuery: (id: Template["id"]) => AppQueryOptions<DeckWithOnlyTitle[]>;
   getCardsQuery: (params: GetCardsParams) => AppQueryOptions<Card[]>;
-  addCardMutation: () => UseMutationOptions<Card, AppError, InsertCardData, unknown>;
-  addCardsMutation: () => UseMutationOptions<InsertCardsResponse, AppError, InsertCardData[], unknown>;
-  updateCardMutation: () => UseMutationOptions<Card, AppError, UpdateCardData, unknown>;
-  deleteCardMutation: () => UseMutationOptions<unknown, AppError, DeleteCardData, unknown>;
-  deleteCardsMutation: () => UseMutationOptions<unknown, AppError, DeleteCardsData, unknown>;
+  addEntryMutation: () => UseMutationOptions<Entry, AppError, InsertEntryData, unknown>;
+  addEntriesMutation: () => UseMutationOptions<InsertEntriesResponse, AppError, InsertEntryData[], unknown>;
+  updateEntryMutation: () => UseMutationOptions<Entry, AppError, UpdateEntryData, unknown>;
+  deleteEntriesMutation: () => UseMutationOptions<unknown, AppError, DeleteEntriesData, unknown>;
   resetCardProgressMutation: () => UseMutationOptions<unknown, AppError, ResetCardProgressData, unknown>;
   resetCardsProgressMutation: () => UseMutationOptions<unknown, AppError, ResetCardsProgressData, unknown>;
   getLessonsQuery: (filters?: LessonFilters) => AppQueryOptions<LessonsResult>;

@@ -7,8 +7,8 @@ import {
   useTimestampFormatter,
   useWriteMutation,
 } from "@koloda/core-react";
-import type { Card, UpdateCardValues } from "@koloda/srs";
-import { getUpdateCardSchema, updateCardSchema as schema } from "@koloda/srs";
+import type { Card, Entry, UpdateEntryValues } from "@koloda/srs";
+import { getEntryFieldsSchema, updateEntrySchema as schema } from "@koloda/srs";
 import {
   Button,
   Dialog,
@@ -27,7 +27,7 @@ import { useAtomValue } from "jotai";
 import { useEffect, useRef, useState } from "react";
 import { CardContentTextArea } from "./card-content-text-area";
 import { CardPreview } from "./card-preview";
-import { CARD_SYNC_GROUPS } from "./card-rules";
+import { ENTRY_SYNC_GROUPS } from "./card-rules";
 import { CardReviews } from "./card-reviews";
 import { CardState } from "./card-state";
 import { DeleteCard } from "./delete-card";
@@ -40,10 +40,10 @@ export function CardDetails({ card }: CardDetailsProps) {
   const { _ } = useLingui();
   const formatTimestamp = useTimestampFormatter();
   const formatNumber = useNumberFormatter();
-  const { getTemplateQuery, updateCardMutation } = useAtomValue(queriesAtom);
+  const { getTemplateQuery, updateEntryMutation } = useAtomValue(queriesAtom);
   const query = useQuery(getTemplateQuery(card.templateId));
   const template = query.data;
-  const { mutateAsync } = useWriteMutation(updateCardMutation(), ["cards"]);
+  const { mutateAsync } = useWriteMutation(updateEntryMutation(), ["cards"]);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const previewTriggerRef = useRef<HTMLButtonElement>(null);
   const wasGradedRef = useRef(!!card.state);
@@ -58,29 +58,35 @@ export function CardDetails({ card }: CardDetailsProps) {
     wasGradedRef.current = !!card.state;
   }, [card.state]);
   const form = useAppForm({
-    defaultValues: card as UpdateCardValues,
-    validators: { onSubmit: template ? getUpdateCardSchema(template) : schema },
+    defaultValues: card as UpdateEntryValues,
+    validators: { onSubmit: template ? getEntryFieldsSchema(template.content.fields) : schema },
     onSubmit: async ({ formApi, value }) => {
       // WHY: await the save so the form stays submitting until it settles; canSubmit stays
       // false meanwhile, so a second press cannot save twice.
-      let returning: Card;
+      let returning: Entry;
       try {
-        returning = await mutateAsync({ id: card.id, values: value });
+        returning = await mutateAsync({ id: card.entryId, values: { content: value.content } });
       } catch (error) {
         formApi.setErrorMap({ onSubmit: toFormErrors(error) });
         return;
       }
       // WHY: the editor reads its card from a deck's list, its own deck's or a parent's with subdecks; a card has no
-      // detail entry. The saved row goes into every list before the reset, or the form takes the list's old row as
-      // its defaults until the refetch lands.
+      // detail entry. The saved entry goes into every card of it in every list before the reset, or the form takes
+      // the list's old row as its defaults until the refetch lands.
       queryClient.setQueriesData<Card[]>({ queryKey: queryKeys.cards.all() }, (cards) =>
-        Array.isArray(cards) ? cards.map((item) => (item.id === returning.id ? returning : item)) : cards,
+        Array.isArray(cards)
+          ? cards.map((item) =>
+              item.entryId === returning.id
+                ? { ...item, content: returning.content, updatedAt: returning.updatedAt }
+                : item,
+            )
+          : cards,
       );
       // WHY: reset must receive the saved values; a bare reset() restores the values from before the save.
-      formApi.reset(returning as UpdateCardValues);
+      formApi.reset({ content: returning.content });
     },
   });
-  useRefreshPristineFields(form, card, CARD_SYNC_GROUPS);
+  useRefreshPristineFields(form, card, ENTRY_SYNC_GROUPS);
 
   return (
     <QueryState query={query}>
@@ -173,7 +179,7 @@ export function CardDetails({ card }: CardDetailsProps) {
                   />
                 </Dialog.Root>
                 {!!card.state && <ResetCardProgress id={card.id} />}
-                <DeleteCard id={card.id} />
+                <DeleteCard entryId={card.entryId} />
               </div>
             </FormLayout.Section.Content>
           </FormLayout.Section>

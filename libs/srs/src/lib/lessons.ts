@@ -230,8 +230,13 @@ export function convertTemplateToLessonTemplate(template: Pick<Template, "id" | 
   return { id: template.id, layouts };
 }
 
-/** The layout items a card is studied with. */
-export function getLessonLayoutItems(template: LessonTemplate): LessonTemplateLayoutItem[] {
-  // WHY: cards do not name a layout yet, so every card is studied with its template's first one.
-  return template.layouts[0]?.items ?? [];
+/** The layout items a card is studied with: its own layout's (ENTRIES.md §Cards of an Entry). */
+export function getLessonLayoutItems(
+  template: LessonTemplate,
+  card: Pick<Card, "layoutId">,
+): LessonTemplateLayoutItem[] {
+  // WHY: a template keeps the layouts its cards use (TEMPLATES.md §Locking), so the fallback to the first layout
+  // only shows a card that a sync delivered before its template's edit, rather than an empty card.
+  const layout = template.layouts.find(({ id }) => id === card.layoutId) ?? template.layouts[0];
+  return layout?.items ?? [];
 }

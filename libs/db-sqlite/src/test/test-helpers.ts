@@ -1,14 +1,23 @@
 import { DEFAULT_LEARNING_SETTINGS, mintedUuidv7 } from "@koloda/app";
 import type { LearningSettings } from "@koloda/app";
-import { DEFAULT_FSRS_ALGORITHM, DEFAULT_TEMPLATE, reviewRowSchema } from "@koloda/srs";
-import type { InsertAlgorithmData, InsertDeckData, InsertTemplateData, Review, Template } from "@koloda/srs";
+import { cardRowSchema, DEFAULT_FSRS_ALGORITHM, DEFAULT_TEMPLATE, reviewRowSchema } from "@koloda/srs";
+import type {
+  Card,
+  InsertAlgorithmData,
+  InsertDeckData,
+  InsertEntryData,
+  InsertTemplateData,
+  Review,
+  Template,
+} from "@koloda/srs";
 import { addAlgorithm } from "../lib/algorithms";
 import type { DB } from "../lib/db";
 import { openDb } from "../lib/db";
 import { addDeck } from "../lib/decks";
+import { addEntry } from "../lib/entries";
 import { applyPendingMigrations } from "../lib/migrate";
 import { parseRow } from "../lib/parse-rows";
-import { REVIEW_SELECT } from "../lib/columns";
+import { CARD_SELECT, CARDS_WITH_ENTRIES, REVIEW_SELECT } from "../lib/columns";
 import { setSettings } from "../lib/settings";
 import { addTemplate } from "../lib/templates";
 
@@ -124,6 +133,43 @@ export function createCardContent(template: Pick<Template, "content">, overrides
       { text: overrides[field.id.toString()] ?? `${field.title} value` },
     ]),
   );
+}
+
+/** The progress columns a test card may start with, by `Card` field. */
+const CARD_PROGRESS_COLUMNS = {
+  state: "state",
+  dueAt: "due_at",
+  stability: "stability",
+  stabilityFast: "stability_fast",
+  difficulty: "difficulty",
+  scheduledDays: "scheduled_days",
+  learningSteps: "learning_steps",
+  reps: "reps",
+  lapses: "lapses",
+  lastReviewedAt: "last_reviewed_at",
+} as const;
+
+type CardProgressFields = Partial<Pick<Card, keyof typeof CARD_PROGRESS_COLUMNS>>;
+
+export async function getTestCard(db: DB, id: Card["id"]) {
+  return parseRow(cardRowSchema, await db.get(`SELECT ${CARD_SELECT} FROM ${CARDS_WITH_ENTRIES} WHERE c.id = ?`, [id]));
+}
+
+/**
+ * Adds an entry and returns its first card, with the given progress written onto it. No write takes a card's
+ * progress, so the progress is set with plain SQL.
+ */
+export async function addCard(db: DB, data: InsertEntryData & CardProgressFields): Promise<Card> {
+  const { deckId, templateId, content, sourceId, ...progress } = data;
+  const entry = await addEntry(db, { deckId, templateId, content, sourceId });
+  const row = await db.get("SELECT id FROM cards WHERE entry_id = ? ORDER BY created_at, id LIMIT 1", [entry.id]);
+  const id = String(row?.id);
+  for (const [field, column] of Object.entries(CARD_PROGRESS_COLUMNS)) {
+    const value = progress[field as keyof CardProgressFields];
+    if (value === undefined) continue;
+    await db.run(`UPDATE cards SET ${column} = ? WHERE id = ?`, [value instanceof Date ? value.getTime() : value, id]);
+  }
+  return getTestCard(db, id);
 }
 
 // Learning rows the delete guards must fail closed on: one that does not parse, one that parses but fails a rule.

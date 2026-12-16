@@ -35,7 +35,7 @@ export function CardFields({ content, onSubmit, onChange }: CardFieldsProps) {
       onPress={hasTypedAnswer ? Keyboard.dismiss : onSubmit}
       accessibilityLabel={hasTypedAnswer ? undefined : _(msg`mobile.lesson.card`)}
     >
-      {getLessonLayoutItems(template).map((item) => {
+      {getLessonLayoutItems(template, card).map((item) => {
         const { field, operation } = item;
         if (!field || !isLessonLayoutItemShown(item, card)) return null;
         const text = card.content[field.id]?.text ?? "";

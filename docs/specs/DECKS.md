@@ -27,8 +27,8 @@ Each subdeck keeps its own algorithm and template; it does not take its parent's
 
 ### Relationships
 
-- See CARDS.md (§Relationships) for deck membership and a card's own template.
-- Cards added manually or generated into the deck use its current template.
+- See ENTRIES.md (§Relationships) for deck membership and an entry's own template.
+- Entries added manually or generated into the deck use its current template.
 - Cards do not store an algorithm of their own; they use the deck's algorithm at grade time.
 - See LESSONS.md (§Lessons Overview) for lessons per deck and across all decks.
 
@@ -91,7 +91,7 @@ See ASSISTANT-DATA-ACCESS.md (§Resources) for how the assistant reads notes.
 
 A changed algorithm or template applies as §Relationships describes.
 See ALGORITHMS.md (§What it is) for when existing scheduling numbers change.
-See CARDS.md (§Relationships) for cards that already exist.
+See ENTRIES.md (§Relationships) for entries that already exist.
 
 Invalid values are rejected on save.
 The previous saved deck remains unchanged.
@@ -109,7 +109,7 @@ For a deck without subdecks or cards, it asks only about the deck.
 On success:
 
 - the deck and every deck below it are deleted
-- every card in those decks is deleted
+- every entry in those decks is deleted, with its cards
 - every review belonging to those cards is deleted
 - the user is returned to the decks list
 

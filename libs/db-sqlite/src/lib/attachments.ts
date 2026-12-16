@@ -70,7 +70,7 @@ export async function sweepAttachments(db: DB, { createdBefore }: SweepAttachmen
       // WHY: one pass over the cards, not a scan per attachment, which grew as cards × attachments
       // on the launch path. A hex id cannot be hidden by JSON escaping, so a match on the stored
       // content finds every ref without parsing it.
-      for (const { content } of await tx.all(`SELECT content FROM cards`)) {
+      for (const { content } of await tx.all(`SELECT content FROM entries`)) {
         for (const [, id] of String(content).matchAll(ATTACHMENT_REF_IN_TEXT)) unreferenced.delete(id);
         if (unreferenced.size === 0) return;
       }

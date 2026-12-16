@@ -12,17 +12,16 @@ import type {
   ConversationAttachment,
   Deck,
   DeleteAlgorithmData,
-  DeleteCardData,
-  DeleteCardsData,
   DeleteDeckData,
+  DeleteEntriesData,
   DeleteTemplateData,
   GetCardsParams,
   GetLessonDataParams,
   GetReviewsData,
   GetStatisticsData,
   InsertAlgorithmData,
-  InsertCardData,
   InsertDeckData,
+  InsertEntryData,
   InsertTemplateData,
   LessonFilters,
   LessonResultData,
@@ -31,8 +30,8 @@ import type {
   SweepAttachmentsData,
   Template,
   UpdateAlgorithmData,
-  UpdateCardData,
   UpdateDeckData,
+  UpdateEntryData,
   UpdateTemplateData,
 } from "@koloda/srs";
 import { base64ToBytes, bytesToBase64 } from "@koloda/native-host";
@@ -149,20 +148,17 @@ export const queriesFn = (): Queries => ({
     queryKey: queryKeys.cards.deck(params),
     queryFn: () => invoke("get_cards", params),
   }),
-  addCardMutation: () => ({
-    mutationFn: (data: InsertCardData) => invoke("add_card", data),
+  addEntryMutation: () => ({
+    mutationFn: (data: InsertEntryData) => invoke("add_entry", data),
   }),
-  addCardsMutation: () => ({
-    mutationFn: (data: InsertCardData[]) => invoke("add_cards", data),
+  addEntriesMutation: () => ({
+    mutationFn: (data: InsertEntryData[]) => invoke("add_entries", data),
   }),
-  updateCardMutation: () => ({
-    mutationFn: (data: UpdateCardData) => invoke("update_card", data),
+  updateEntryMutation: () => ({
+    mutationFn: (data: UpdateEntryData) => invoke("update_entry", data),
   }),
-  deleteCardMutation: () => ({
-    mutationFn: (data: DeleteCardData) => invoke("delete_card", data),
-  }),
-  deleteCardsMutation: () => ({
-    mutationFn: (data: DeleteCardsData) => invoke("delete_cards", data),
+  deleteEntriesMutation: () => ({
+    mutationFn: (data: DeleteEntriesData) => invoke("delete_entries", data),
   }),
   resetCardProgressMutation: () => ({
     mutationFn: (data: ResetCardProgressData) => invoke("reset_card_progress", data),

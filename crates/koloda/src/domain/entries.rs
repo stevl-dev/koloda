@@ -152,7 +152,7 @@ fn validate_fields(content: &CardContent, template_fields: &[TemplateField]) -> 
 }
 
 /// The layouts that make a card for `content`, in template order: those with a display item whose field has text
-/// other than whitespace (ENTRIES.md §Cards of an entry).
+/// other than whitespace (ENTRIES.md §Cards of an Entry).
 pub fn card_layouts<'t>(layouts: &'t [TemplateLayout], content: &CardContent) -> Vec<&'t TemplateLayout> {
     layouts
         .iter()

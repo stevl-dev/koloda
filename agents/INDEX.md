@@ -51,8 +51,9 @@ read those, and stay out of the rest.
 | Add a native host data command | `agents/ADD-HOST-COMMAND.md`, `docs/decisions/HOST-COMMANDS.md`, `crates/koloda-host/README.md`, `agents/RUST.md` |
 | Assistant conversation list (create, name, unread, clone, delete) | `docs/specs/ASSISTANT-CONVERSATION-LIST.md`, `agents/ASSISTANT-MAP.md` |
 | Assistant chat (anything else) | `agents/ASSISTANT-MAP.md` (it routes to one spec and the files) |
-| Cards (content, state, add/edit/delete, views) | `docs/specs/CARDS.md` |
-| Move a card or entry between decks, change an entry's template, or move a card to another entry or layout | `docs/specs/CARDS.md`, `docs/decisions/FIXED-CARD-PARENTS.md` |
+| Entries (content, which cards an entry has, add/edit/delete) | `docs/specs/ENTRIES.md` |
+| Cards (state, scheduling, reset, preview, views) | `docs/specs/CARDS.md` |
+| Move a card or entry between decks, change an entry's template, or move a card to another entry or layout | `docs/specs/ENTRIES.md`, `docs/decisions/FIXED-CARD-PARENTS.md` |
 | Card images (insert, formats, where they show) | `docs/specs/MEDIA.md` |
 | Decks (create, edit algorithm/template, delete) | `docs/specs/DECKS.md` |
 | Lessons overview, today's progress, starting a lesson, lesson hotkeys | `docs/specs/LESSONS.md` |

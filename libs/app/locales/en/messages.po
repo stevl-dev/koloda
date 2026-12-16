@@ -186,24 +186,8 @@ msgid "not-found.algorithms.update.algorithm"
 msgstr "Preset not found"
 
 #: ../../libs/app/src/lib/error.ts
-msgid "not-found.cards.add.deck"
-msgstr "Deck not found"
-
-#: ../../libs/app/src/lib/error.ts
-msgid "not-found.cards.add.template"
-msgstr "Template not found"
-
-#: ../../libs/app/src/lib/error.ts
 msgid "not-found.cards.reset.card"
 msgstr "Card not found"
-
-#: ../../libs/app/src/lib/error.ts
-msgid "not-found.cards.update.card"
-msgstr "Card not found"
-
-#: ../../libs/app/src/lib/error.ts
-msgid "not-found.cards.update.template"
-msgstr "Template not found"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "not-found.decks.add.algorithm"
@@ -231,6 +215,22 @@ msgstr "Parent deck not found"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "not-found.decks.update.template"
+msgstr "Template not found"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "not-found.entries.add.deck"
+msgstr "Deck not found"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "not-found.entries.add.template"
+msgstr "Template not found"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "not-found.entries.update.entry"
+msgstr "Entry not found"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "not-found.entries.update.template"
 msgstr "Template not found"
 
 #: ../../libs/app/src/lib/error.ts
@@ -586,10 +586,6 @@ msgid "validation.cards-progress.state"
 msgstr "Invalid card state"
 
 #: ../../libs/app/src/lib/error.ts
-msgid "validation.cards.content.field-empty"
-msgstr "This field can't be empty"
-
-#: ../../libs/app/src/lib/error.ts
 msgid "validation.common.notes.too-long-plain"
 msgstr "Note is too long"
 
@@ -624,6 +620,14 @@ msgstr "A deck can't go inside itself or one of its subdecks"
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.decks.template"
 msgstr "Invalid template"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.entries.content.field-empty"
+msgstr "This field can't be empty"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.entries.content.no-cards"
+msgstr "Fill in a field that a card shows"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.lessons.amounts.negative"

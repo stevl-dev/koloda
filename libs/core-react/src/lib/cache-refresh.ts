@@ -10,6 +10,7 @@ import { queryKeys } from "./query-keys";
  * Ruling: `docs/decisions/CACHE-REFRESH.md`.
  */
 export type DataKind =
+  | "entries"
   | "cards"
   | "reviews"
   | "decks"
@@ -28,9 +29,19 @@ const STATISTICS = queryKeys.statistics.all();
 
 // INVARIANT: every kind a write or the sync engine can change has an entry; those rows change nowhere else.
 // Each entry lists the query prefixes whose screens read that kind's rows.
+const CARDS: readonly QueryKey[] = [
+  queryKeys.cards.all(),
+  queryKeys.templates.all(),
+  queryKeys.decks.subtreeTotalsAll(),
+  ...LESSONS,
+  STATISTICS,
+];
+
 export const DATA_KIND_QUERY_KEYS: Record<DataKind, readonly QueryKey[]> = {
-  // WHY: a template is locked while a card uses it, so a card change can change `templates`.
-  cards: [queryKeys.cards.all(), queryKeys.templates.all(), queryKeys.decks.subtreeTotalsAll(), ...LESSONS, STATISTICS],
+  // WHY: a card shows its entry's content, and a template is locked while an entry uses it; an entry's add or delete
+  // adds or deletes its cards.
+  entries: CARDS,
+  cards: CARDS,
   reviews: [queryKeys.reviews.all(), ...LESSONS, STATISTICS],
   // WHY: deck usage counts feed the delete guards on presets and templates, and lesson rows carry the deck title.
   // A move changes which cards a deck's subtree holds.

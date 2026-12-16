@@ -12,16 +12,15 @@ import type {
   ConversationAttachment,
   Deck,
   DeleteAlgorithmData,
-  DeleteCardData,
-  DeleteCardsData,
   DeleteDeckData,
+  DeleteEntriesData,
   DeleteTemplateData,
   GetCardsParams,
   GetLessonDataParams,
   GetReviewsData,
   InsertAlgorithmData,
-  InsertCardData,
   InsertDeckData,
+  InsertEntryData,
   InsertTemplateData,
   LessonFilters,
   LessonResultData,
@@ -30,8 +29,8 @@ import type {
   SweepAttachmentsData,
   Template,
   UpdateAlgorithmData,
-  UpdateCardData,
   UpdateDeckData,
+  UpdateEntryData,
   UpdateTemplateData,
 } from "@koloda/srs";
 import { base64ToBytes, bytesToBase64 } from "@koloda/native-host";
@@ -70,11 +69,10 @@ export type MobileQueries = Pick<
   | "deleteTemplateMutation"
   | "getTemplateDecksQuery"
   | "getReviewsQuery"
-  | "addCardMutation"
-  | "addCardsMutation"
-  | "updateCardMutation"
-  | "deleteCardMutation"
-  | "deleteCardsMutation"
+  | "addEntryMutation"
+  | "addEntriesMutation"
+  | "updateEntryMutation"
+  | "deleteEntriesMutation"
   | "resetCardProgressMutation"
   | "resetCardsProgressMutation"
   | "getLessonsQuery"
@@ -191,20 +189,17 @@ export function createMobileQueries(
       queryKey: queryKeys.templates.decks(id),
       queryFn: () => command(facade, "get_template_decks", { id }),
     }),
-    addCardMutation: () => ({
-      mutationFn: (data: InsertCardData) => command(facade, "add_card", data),
+    addEntryMutation: () => ({
+      mutationFn: (data: InsertEntryData) => command(facade, "add_entry", data),
     }),
-    addCardsMutation: () => ({
-      mutationFn: (data: InsertCardData[]) => command(facade, "add_cards", data),
+    addEntriesMutation: () => ({
+      mutationFn: (data: InsertEntryData[]) => command(facade, "add_entries", data),
     }),
-    updateCardMutation: () => ({
-      mutationFn: (data: UpdateCardData) => command(facade, "update_card", data),
+    updateEntryMutation: () => ({
+      mutationFn: (data: UpdateEntryData) => command(facade, "update_entry", data),
     }),
-    deleteCardMutation: () => ({
-      mutationFn: (data: DeleteCardData) => command(facade, "delete_card", data),
-    }),
-    deleteCardsMutation: () => ({
-      mutationFn: (data: DeleteCardsData) => command(facade, "delete_cards", data),
+    deleteEntriesMutation: () => ({
+      mutationFn: (data: DeleteEntriesData) => command(facade, "delete_entries", data),
     }),
     resetCardProgressMutation: () => ({
       mutationFn: (data: ResetCardProgressData) => command(facade, "reset_card_progress", data),

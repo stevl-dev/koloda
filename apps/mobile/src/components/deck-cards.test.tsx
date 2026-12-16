@@ -135,8 +135,8 @@ describe("DeckCards", () => {
     });
 
     it("counts and deletes only the selected cards the search shows, keeping the hidden ones selected", async () => {
-      const deleteCards = jest.fn((_data: string) => Promise.resolve());
-      const { alert } = await renderSelectable({ deleteCards });
+      const deleteEntries = jest.fn((_data: string) => Promise.resolve());
+      const { alert } = await renderSelectable({ deleteEntries });
 
       await fireEvent(screen.getByText("Paris"), "longPress");
       await fireEvent.press(screen.getByText("Berlin"));
@@ -151,11 +151,11 @@ describe("DeckCards", () => {
       expect(screen.getByText("Selected: 2")).toBeTruthy();
       await fireEvent.changeText(screen.getByLabelText("Search cards"), "berlin");
       await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
-      expect(deleteCards).not.toHaveBeenCalled();
+      expect(deleteEntries).not.toHaveBeenCalled();
       await confirm(alert);
 
-      await waitFor(() => expect(deleteCards).toHaveBeenCalled());
-      expect(JSON.parse(deleteCards.mock.calls[0][0])).toEqual({ ids: ["c2"] });
+      await waitFor(() => expect(deleteEntries).toHaveBeenCalled());
+      expect(JSON.parse(deleteEntries.mock.calls[0][0])).toEqual({ ids: ["c2"] });
       await waitFor(() => expect(screen.queryByText(/^Selected/)).toBeNull());
     });
 

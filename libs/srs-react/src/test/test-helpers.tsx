@@ -1,4 +1,9 @@
-import { deepMerge, SEED_TEMPLATE_TYPE_BACK_FIELD_ID, SEED_TEMPLATE_TYPE_FRONT_FIELD_ID } from "@koloda/app";
+import {
+  deepMerge,
+  SEED_TEMPLATE_TYPE_BACK_FIELD_ID,
+  SEED_TEMPLATE_TYPE_FRONT_FIELD_ID,
+  SEED_TEMPLATE_TYPE_LAYOUT_ID,
+} from "@koloda/app";
 import { DEFAULT_LEARNING_SETTINGS } from "@koloda/app";
 import type { DeepPartial } from "@koloda/app";
 import { convertTemplateToLessonTemplate, DEFAULT_FSRS_ALGORITHM, DEFAULT_TEMPLATE } from "@koloda/srs";
@@ -72,6 +77,8 @@ export function createDeck(overrides: DeepPartial<Deck> = {}): Deck {
 export function createCard(overrides: DeepPartial<Card> = {}): Card {
   const base: Card = {
     id: testId(1),
+    entryId: testId(1),
+    layoutId: SEED_TEMPLATE_TYPE_LAYOUT_ID,
     deckId: testId(1),
     templateId: testId(1),
     content: {
@@ -92,7 +99,8 @@ export function createCard(overrides: DeepPartial<Card> = {}): Card {
     updatedAt: null,
   };
 
-  return deepMerge(base, overrides) as Card;
+  // WHY: each card is its own entry unless the test says otherwise, so cards made with distinct ids stay apart.
+  return deepMerge({ ...base, entryId: overrides.id ?? base.entryId }, overrides) as Card;
 }
 
 export function createLessonsResult(overrides: DeepPartial<LessonsResult> = {}): LessonsResult {

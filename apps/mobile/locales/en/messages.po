@@ -330,7 +330,7 @@ msgstr "Delete card"
 
 #: src/components/card-view.tsx
 msgid "mobile.card.delete.message"
-msgstr "The card and its reviews are deleted on every device. This cannot be undone."
+msgstr "The entry of this card, with all its cards and their reviews, is deleted on every device. This cannot be undone."
 
 #: src/components/card-view.tsx
 msgid "mobile.card.delete.title"
@@ -467,7 +467,7 @@ msgstr "Delete cards"
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.delete.message"
-msgstr "The cards and their reviews are deleted on every device. This cannot be undone."
+msgstr "The entries of these cards, with all their cards and reviews, are deleted on every device. This cannot be undone."
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.delete.title {selectedCount}"

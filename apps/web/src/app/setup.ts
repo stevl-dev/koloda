@@ -4,7 +4,7 @@ import { DEFAULT_HOTKEYS_SETTINGS, hotkeysSettingsValidation } from "@koloda/app
 import { DEFAULT_LEARNING_SETTINGS, learningSettingsValidation } from "@koloda/app";
 import {
   addAlgorithm,
-  addCards,
+  addEntries,
   addDeck,
   addTemplate,
   applyPendingMigrations,
@@ -83,7 +83,7 @@ export async function setupFromScratch(settings: SetupFromScratchData) {
 
       const deck = await addDeck(tx, { title: sample.title, algorithmId, templateId });
 
-      const results = await addCards(
+      const results = await addEntries(
         tx,
         sample.cards.map((card) => ({
           deckId: deck.id,

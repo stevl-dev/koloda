@@ -1,9 +1,8 @@
 import { ATTACHMENT_MAX_BYTES } from "@koloda/srs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { TestDb } from "../test/test-helpers";
-import { createCardContent, createTestDb, seedDeckContext } from "../test/test-helpers";
+import { addCard, createCardContent, createTestDb, seedDeckContext } from "../test/test-helpers";
 import { addAttachment, getAttachment, getAttachmentBytes, getAttachments, sweepAttachments } from "./attachments";
-import { addCard } from "./cards";
 import type { DB } from "./db";
 
 // WHY: the desktop twin pins the same literal, so both hosts mint the same id for the same bytes.

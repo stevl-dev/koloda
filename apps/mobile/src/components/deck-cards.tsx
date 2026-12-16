@@ -27,8 +27,8 @@ export type DeckCardsProps = {
 export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, onSelectionChange }: DeckCardsProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
-  const { getCardsQuery, getTemplateQuery, deleteCardsMutation, resetCardsProgressMutation } = useMobileQueries();
-  const deletion = useWriteMutation(deleteCardsMutation(), ["cards", "reviews"]);
+  const { getCardsQuery, getTemplateQuery, deleteEntriesMutation, resetCardsProgressMutation } = useMobileQueries();
+  const deletion = useWriteMutation(deleteEntriesMutation(), ["cards", "reviews"]);
   const reset = useWriteMutation(resetCardsProgressMutation(), ["cards", "reviews"]);
   const cards = useQuery(getCardsQuery({ deckId: deck.id }));
   const deckTemplate = useQuery(getTemplateQuery(deck.templateId));
@@ -56,8 +56,9 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
   // INVARIANT: the count, the delete, and the reset cover only the selected cards that match the search and filter
   // (CARDS.md §Table View); the hidden ones stay selected. The reset takes only the graded ones among them.
   const selectedCards = shown.filter((card) => selection?.includes(card.id));
-  const selectedShown = selectedCards.map((card) => card.id);
-  const selectedCount = selectedShown.length;
+  // INVARIANT: deleting a card deletes its entry, with every card of it (ENTRIES.md §Deleting Entries).
+  const selectedEntries = [...new Set(selectedCards.map((card) => card.entryId))];
+  const selectedCount = selectedCards.length;
   const gradedShown = selectedCards.filter((card) => card.state > 0).map((card) => card.id);
   const gradedCount = gradedShown.length;
   const toggle = (id: Card["id"]) =>
@@ -73,7 +74,7 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
         {
           text: _(msg`mobile.cards.delete.confirm`),
           style: "destructive",
-          onPress: () => deletion.mutate({ ids: selectedShown }, { onSuccess: () => onSelectionChange(null) }),
+          onPress: () => deletion.mutate({ ids: selectedEntries }, { onSuccess: () => onSelectionChange(null) }),
         },
       ],
       { cancelable: true },

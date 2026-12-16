@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Template, TemplateField } from "@koloda/srs";
-import { addCard, deleteCard } from "./cards";
+import { addEntry, deleteEntries } from "./entries";
 import { cloneTemplate, deleteTemplate, getTemplate, updateTemplate } from "./templates";
 import type { TestDb } from "../test/test-helpers";
 import {
@@ -42,19 +42,19 @@ describe("templates repository integration", () => {
     await testDb.close();
   });
 
-  // Twin of `deleting_the_last_card_unlocks_the_template`
+  // Twin of `deleting_the_last_entry_unlocks_the_template`
   // in `crates/koloda/tests/integration/templates_integration_tests.rs`.
-  it("unlocks a template when its last card is deleted", async () => {
+  it("unlocks a template when its last entry is deleted", async () => {
     const { db } = testDb;
     const { deck, template } = await seedDeckContext(db);
-    const card = { deckId: deck.id, templateId: template.id, content: createCardContent(template) };
-    const first = await addCard(db, card);
-    const second = await addCard(db, card);
+    const entry = { deckId: deck.id, templateId: template.id, content: createCardContent(template) };
+    const first = await addEntry(db, entry);
+    const second = await addEntry(db, entry);
 
-    await deleteCard(db, { id: first.id });
+    await deleteEntries(db, { ids: [first.id] });
     expect((await getTemplate(db, template.id))?.isLocked).toBe(true);
 
-    await deleteCard(db, { id: second.id });
+    await deleteEntries(db, { ids: [second.id] });
     expect((await getTemplate(db, template.id))?.isLocked).toBe(false);
   });
 
@@ -100,7 +100,7 @@ describe("templates repository integration", () => {
       id: template.id,
       values: { title: template.title, notes: "Source notes", content },
     });
-    await addCard(db, { deckId: deck.id, templateId: source.id, content: createCardContent(source) });
+    await addEntry(db, { deckId: deck.id, templateId: source.id, content: createCardContent(source) });
 
     const clone = await cloneTemplate(db, { title: "Clone", sourceId: source.id });
 
@@ -114,7 +114,7 @@ describe("templates repository integration", () => {
     const { db } = testDb;
     const { deck, template } = await seedDeckContext(db);
 
-    await addCard(db, {
+    await addEntry(db, {
       deckId: deck.id,
       templateId: template.id,
       content: createCardContent(template),
@@ -144,7 +144,7 @@ describe("templates repository integration", () => {
   ])("rejects $change on a locked template and keeps the stored fields", async ({ edit }) => {
     const { db } = testDb;
     const { deck, template } = await seedDeckContext(db);
-    await addCard(db, { deckId: deck.id, templateId: template.id, content: createCardContent(template) });
+    await addEntry(db, { deckId: deck.id, templateId: template.id, content: createCardContent(template) });
 
     const fields = edit(template.content.fields);
     const layouts = template.content.layouts.map((layout) => ({
@@ -174,7 +174,7 @@ describe("templates repository integration", () => {
     const { db } = testDb;
     const { deck, template } = await seedDeckContext(db);
 
-    await addCard(db, {
+    await addEntry(db, {
       deckId: deck.id,
       templateId: template.id,
       content: createCardContent(template),
@@ -233,7 +233,7 @@ describe("templates repository integration", () => {
     };
     const twoLayouts = { ...template.content, layouts: [...template.content.layouts, secondLayout] };
     await updateTemplate(db, { id: template.id, values: { title: template.title, content: twoLayouts } });
-    await addCard(db, { deckId: deck.id, templateId: template.id, content: createCardContent(template) });
+    await addEntry(db, { deckId: deck.id, templateId: template.id, content: createCardContent(template) });
 
     await expect(
       updateTemplate(db, { id: template.id, values: { title: template.title, content: template.content } }),

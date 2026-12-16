@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ALGORITHM_SYNC_GROUPS } from "../algorithms/algorithm-rules";
-import { CARD_SYNC_GROUPS } from "../cards/card-rules";
+import { ENTRY_SYNC_GROUPS } from "../cards/card-rules";
 import { DECK_SYNC_GROUPS } from "../decks/deck-rules";
 import { TEMPLATE_SYNC_GROUPS } from "../templates/template-rules";
 
@@ -25,7 +25,7 @@ function editedPaths(kind: string): string[] {
 
 describe("editor sync group lists", () => {
   it.each([
-    ["cards", CARD_SYNC_GROUPS],
+    ["entries", ENTRY_SYNC_GROUPS],
     ["decks", DECK_SYNC_GROUPS],
     ["templates", TEMPLATE_SYNC_GROUPS],
     ["algorithms", ALGORITHM_SYNC_GROUPS],

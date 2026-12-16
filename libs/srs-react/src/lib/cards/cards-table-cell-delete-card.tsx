@@ -9,13 +9,14 @@ import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 
 type CardsTableCellDeleteCardProps = {
-  id: Card["id"];
+  entryId: Card["entryId"];
 };
 
-export function CardsTableCellDeleteCard({ id }: CardsTableCellDeleteCardProps) {
+/** Deletes the card's entry, with every card of it (ENTRIES.md §Deleting Entries). */
+export function CardsTableCellDeleteCard({ entryId }: CardsTableCellDeleteCardProps) {
   const { _ } = useLingui();
-  const { deleteCardMutation } = useAtomValue(queriesAtom);
-  const { mutate, error, reset } = useWriteMutation(deleteCardMutation(), ["cards", "reviews"]);
+  const { deleteEntriesMutation } = useAtomValue(queriesAtom);
+  const { mutate, error, reset } = useWriteMutation(deleteEntriesMutation(), ["cards", "reviews"]);
   const [isOpen, setIsOpen] = useState(false);
 
   const handleOpenChange = (value: boolean) => {
@@ -25,7 +26,7 @@ export function CardsTableCellDeleteCard({ id }: CardsTableCellDeleteCardProps) 
 
   const handleClick = () => {
     mutate(
-      { id },
+      { ids: [entryId] },
       {
         onSuccess: () => {
           setIsOpen(false);

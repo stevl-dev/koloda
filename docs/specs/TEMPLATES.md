@@ -3,25 +3,26 @@
 ## Scope
 
 Covers template structure, fields, layout, locking, adding, cloning, editing, and deleting.
-Does not cover how cards store content, how lessons render fields during study, or learning settings defaults UI.
-Those are covered by CARDS.md, LESSON-SESSION.md, and LEARNING-SETTINGS.md.
+Does not cover how entries store content and which cards they make, how lessons render fields during study, or
+learning settings defaults UI.
+Those are covered by ENTRIES.md, LESSON-SESSION.md, and LEARNING-SETTINGS.md.
 
 ## What it is
 
 A template defines the shape of card content and how that content appears during study.
 It has a title, optional notes, a list of fields, and a list of layouts.
 Each layout maps fields to study operations, so one template can be studied in more than one way.
-Decks and cards reference templates.
-See CARDS.md (§Relationships) for how a card keeps its template.
+Decks and entries reference templates.
+See ENTRIES.md (§Relationships) for how an entry keeps its template, and each of its cards its layout.
 
 ## Core model
 
-- **Template** — named content shape used by cards
+- **Template** — named content shape used by entries
 - **Notes** — optional text the user writes about the template
 - **Field** — one content slot: title, type, and whether it is required
 - **Layout** — one way to study the template's fields: a title and an ordered list of layout items
 - **Layout item** — one study presentation of a field: which field, and which operation
-- **Lock** — whether any card currently uses the template
+- **Lock** — whether any entry currently uses the template
 
 ### Relationships
 
@@ -31,8 +32,8 @@ See CARDS.md (§Relationships) for how a card keeps its template.
 - No field has more than one layout item in the same layout.
   A layout may leave a field out.
 - Each layout keeps its identity when it is renamed or reordered.
-- See CARDS.md (§Relationships) for a card's own template.
-- Lock is derived from the cards that use the template; see §Locking.
+- See ENTRIES.md (§Relationships) for an entry's own template and a card's own layout.
+- Lock is derived from the entries that use the template; see §Locking.
 
 ## Fields
 
@@ -52,7 +53,7 @@ Each layout has a title, required and at most 255 characters long.
 Leading and trailing whitespace is stripped before a layout title is saved.
 A new template's layout is titled "Card 1", in the interface language.
 
-A card is studied with its template's first layout.
+A card is studied with its own layout; which layouts make a card of an entry is in ENTRIES.md (§Cards of an Entry).
 The editor shows and edits the first layout.
 
 A layout is an ordered list of items.
@@ -73,8 +74,8 @@ How operations behave during study is covered by LESSON-SESSION.md.
 
 ## Locking
 
-A template is locked when at least one card uses it.
-It is unlocked when no cards use it.
+A template is locked when at least one entry uses it.
+It is unlocked when no entries use it.
 The editor shows the current lock status.
 
 While locked:
@@ -110,9 +111,9 @@ Changing the title again clears that success state so another add can be submitt
 
 The user can clone any template, including a locked one.
 Clone asks for a new title and copies the source fields and layouts into an independent template.
-It does not copy cards, decks, lock status, or notes from the source.
+It does not copy entries, cards, decks, lock status, or notes from the source.
 
-The clone starts unlocked if it has no cards of its own.
+The clone starts unlocked if it has no entries of its own.
 After success, the dialog offers a link to open the clone.
 
 ## Editing Templates
@@ -150,13 +151,13 @@ On success the user is returned to the templates list.
 
 Delete is unavailable when any of these is true:
 
-- the template is locked (cards still use it)
+- the template is locked (entries still use it)
 - the template is the learning settings default template; see LEARNING-SETTINGS.md (§Defaults)
 - any deck currently uses the template
 
 Each blocked reason is explained to the user.
 
-Deleting a template does not delete decks or cards;
+Deleting a template does not delete decks or entries;
 those references must be cleared first by changing or removing them elsewhere.
 
 ## Mobile App

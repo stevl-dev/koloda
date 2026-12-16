@@ -7,7 +7,7 @@ import { EditCard } from "./edit-card";
 const CARD = card("c1", "Paris", "France");
 
 async function renderEdit(
-  updateCard = returning({ ...CARD, content: { [FRONT]: { text: "Lyon" }, [BACK]: { text: "France" } } }),
+  updateEntry = returning({ ...CARD, content: { [FRONT]: { text: "Lyon" }, [BACK]: { text: "France" } } }),
 ) {
   // WHY: the list is read when the form returns; the refetch after the write may land later, from the stub.
   const listAtSave: { current?: { content: Record<string, { text: string }> }[] } = {};
@@ -17,21 +17,21 @@ async function renderEdit(
   const { client } = await renderWithQueries(<EditCard deckId={DECK_ID} cardId="c1" onSaved={onSaved} />, {
     getCards: returning([CARD]),
     getTemplate: returning(template()),
-    updateCard,
+    updateEntry,
   });
   await screen.findByDisplayValue("Paris");
-  return { client, onSaved, updateCard, listAtSave };
+  return { client, onSaved, updateEntry, listAtSave };
 }
 
 describe("EditCard", () => {
   it("saves the edited content, puts the saved card in its deck's list, and returns", async () => {
-    const { onSaved, updateCard, listAtSave } = await renderEdit();
+    const { onSaved, updateEntry, listAtSave } = await renderEdit();
 
     await fireEvent.changeText(screen.getByLabelText("Front"), "Lyon");
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(JSON.parse(updateCard.mock.calls[0][0] as string)).toEqual({
+    expect(JSON.parse(updateEntry.mock.calls[0][0] as string)).toEqual({
       id: "c1",
       values: { content: { [FRONT]: { text: "Lyon" }, [BACK]: { text: "France" } } },
     });
@@ -39,19 +39,19 @@ describe("EditCard", () => {
   });
 
   it("refuses a blank required field and shows why under it, without saving", async () => {
-    const { onSaved, updateCard } = await renderEdit();
+    const { onSaved, updateEntry } = await renderEdit();
 
     await fireEvent.changeText(screen.getByLabelText("Front"), "");
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("This field can't be empty")).toBeTruthy();
-    expect(updateCard).not.toHaveBeenCalled();
+    expect(updateEntry).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
   });
 
   it("shows a rejected save's error and stays on the form", async () => {
-    const updateCard = jest.fn(() => Promise.reject({ tag: "App", inner: { code: "db.update" } }));
-    const { onSaved } = await renderEdit(updateCard);
+    const updateEntry = jest.fn(() => Promise.reject({ tag: "App", inner: { code: "db.update" } }));
+    const { onSaved } = await renderEdit(updateEntry);
 
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
 

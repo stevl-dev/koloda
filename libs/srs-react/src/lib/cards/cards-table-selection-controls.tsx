@@ -16,8 +16,8 @@ type CardsTableSelectionControlsProps = {
 
 export function CardsTableSelectionControls({ selectedCards, onClearSelection }: CardsTableSelectionControlsProps) {
   const { _ } = useLingui();
-  const { deleteCardsMutation, resetCardsProgressMutation } = useAtomValue(queriesAtom);
-  const deletion = useWriteMutation(deleteCardsMutation(), ["cards", "reviews"]);
+  const { deleteEntriesMutation, resetCardsProgressMutation } = useAtomValue(queriesAtom);
+  const deletion = useWriteMutation(deleteEntriesMutation(), ["cards", "reviews"]);
   const reset = useWriteMutation(resetCardsProgressMutation(), ["cards", "reviews"]);
   const [openAction, setOpenAction] = useState<"delete" | "reset" | null>(null);
 
@@ -74,7 +74,10 @@ export function CardsTableSelectionControls({ selectedCards, onClearSelection }:
           message={_(msg`cards.table.selection.delete-confirm`)}
           confirmLabel={_(msg`cards-table.selection.delete.confirm`)}
           cancelLabel={_(msg`cards-table.selection.delete.cancel`)}
-          onConfirm={() => deletion.mutate({ ids: selectedCards.map((card) => card.id) }, { onSuccess })}
+          // INVARIANT: deleting a card deletes its entry, with every card of it (ENTRIES.md §Deleting Entries).
+          onConfirm={() =>
+            deletion.mutate({ ids: [...new Set(selectedCards.map((card) => card.entryId))] }, { onSuccess })
+          }
         />
         <Button
           variants={{ style: "ghost", size: "icon" }}

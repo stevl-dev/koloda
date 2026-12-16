@@ -63,15 +63,17 @@ export function CardPreview({ isOpen, onOpenChange, card, templateId }: PreviewC
             </LessonHeaderLayout>
             <div className={lessonContent} key={card.id}>
               <div className={lessonStudying}>
-                {(state.content ? getLessonLayoutItems(state.content.template) : []).map((item, i) => (
-                  <LessonCardField
-                    params={item}
-                    content={state.content!}
-                    onFormChange={(key, value) => dispatch(["cardFormUpdated", { key, value }])}
-                    onSubmit={() => dispatch(["cardSubmitted"])}
-                    key={i}
-                  />
-                ))}
+                {(state.content ? getLessonLayoutItems(state.content.template, state.content.card) : []).map(
+                  (item, i) => (
+                    <LessonCardField
+                      params={item}
+                      content={state.content!}
+                      onFormChange={(key, value) => dispatch(["cardFormUpdated", { key, value }])}
+                      onSubmit={() => dispatch(["cardSubmitted"])}
+                      key={i}
+                    />
+                  ),
+                )}
               </div>
             </div>
             <LessonFooterLayout>

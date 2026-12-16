@@ -1,27 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { InsertCardData, UpdateCardData } from "@koloda/srs";
-import {
-  addCard,
-  addCards,
-  deleteCards,
-  getCardCounts,
-  getCards,
-  resetCardProgress,
-  resetCardsProgress,
-  updateCard,
-} from "./cards";
+import type { Card } from "@koloda/srs";
+import { getCardCounts, getCards, resetCardProgress, resetCardsProgress } from "./cards";
 import { getReviews } from "./reviews";
-import type { DB } from "./db";
 import type { TestDb } from "../test/test-helpers";
 import {
+  addCard,
   createCardContent,
   createTestDb,
   insertReviewFor,
   MISSING_ID,
-  seedAlgorithm,
-  seedDeck,
   seedDeckContext,
-  seedTemplate,
 } from "../test/test-helpers";
 
 const SCHEDULED_CARD = {
@@ -35,18 +23,7 @@ const SCHEDULED_CARD = {
   reps: 11,
   lapses: 5,
   lastReviewedAt: new Date("2027-01-15T08:00:00.000Z"),
-} satisfies Partial<InsertCardData>;
-
-async function addScheduledCard(db: DB) {
-  const { deck, template } = await seedDeckContext(db);
-  const card = await addCard(db, {
-    ...SCHEDULED_CARD,
-    deckId: deck.id,
-    templateId: template.id,
-    content: createCardContent(template),
-  });
-  return { deck, template, card };
-}
+} satisfies Partial<Card>;
 
 describe("cards repository integration", () => {
   let testDb: TestDb;
@@ -87,39 +64,29 @@ describe("cards repository integration", () => {
     expect(counts[MISSING_ID]).toBeUndefined();
   });
 
-  it("round-trips every insert field", async () => {
+  // Twin of `get_card_reads_its_entry_deck_template_and_content`
+  // in `crates/koloda/tests/integration/cards_integration_tests.rs`.
+  it("reads its entry's deck, template, and content beside its own scheduling", async () => {
     const { db } = testDb;
     const { deck, template } = await seedDeckContext(db);
     const content = createCardContent(template);
 
-    // WHY: no two columns share a value, so a swap in the INSERT or the row mapper fails the comparison.
+    // WHY: no two columns share a value, so a swap in the select or the row mapper fails the comparison.
     const added = await addCard(db, { ...SCHEDULED_CARD, deckId: deck.id, templateId: template.id, content });
     const [stored] = await getCards(db, { deckId: deck.id });
 
     expect(stored).toEqual({
       ...SCHEDULED_CARD,
       id: added.id,
+      entryId: added.entryId,
+      layoutId: template.content.layouts[0]!.id,
       deckId: deck.id,
       templateId: template.id,
       content,
       createdAt: expect.any(Date),
       updatedAt: null,
     });
-  });
-
-  it("persists omitted stability and difficulty as 0", async () => {
-    const { db } = testDb;
-    const { deck, template } = await seedDeckContext(db);
-
-    const card = await addCard(db, {
-      deckId: deck.id,
-      templateId: template.id,
-      content: createCardContent(template),
-    });
-    // WHY: read the raw columns — the row mapper turns NULL into 0, so a parsed read cannot tell them apart.
-    const raw = await db.get("SELECT stability, difficulty FROM cards WHERE id = ?", [card.id]);
-
-    expect(raw).toEqual({ stability: 0, difficulty: 0 });
+    expect(added.entryId).not.toBe(added.id);
   });
 
   it("reads a legacy NULL stability and difficulty as 0", async () => {
@@ -135,160 +102,6 @@ describe("cards repository integration", () => {
     const [stored] = await getCards(db, { deckId: deck.id });
 
     expect(stored).toMatchObject({ stability: 0, difficulty: 0 });
-  });
-
-  // WHY: the web insert used to store the row before validating it.
-  // The Rust twin of the rule is `test_insert_card_progress_rules`.
-  it("addCard rejects invalid progress fields and stores no row", async () => {
-    const { db } = testDb;
-    const { deck, template } = await seedDeckContext(db);
-
-    await expect(
-      addCard(db, { deckId: deck.id, templateId: template.id, content: createCardContent(template), state: 999 }),
-    ).rejects.toMatchObject({
-      issues: expect.arrayContaining([expect.objectContaining({ message: "validation.cards-progress.state" })]),
-    });
-    expect(await getCards(db, { deckId: deck.id })).toEqual([]);
-  });
-
-  it("addCards reports invalid progress fields per item and stores no row", async () => {
-    const { db } = testDb;
-    const { deck, template } = await seedDeckContext(db);
-
-    const result = await addCards(db, [
-      { deckId: deck.id, templateId: template.id, content: createCardContent(template), reps: -1 },
-    ]);
-
-    expect(result).toEqual([{ error: { code: "validation.cards-progress.reps" } }]);
-    expect(await getCards(db, { deckId: deck.id })).toEqual([]);
-  });
-
-  // WHY: twin of Rust `card_writes_store_only_the_template_fields`.
-  it.each<{ name: string; write: (db: DB, data: InsertCardData) => Promise<unknown> }>([
-    { name: "addCard", write: (db, data) => addCard(db, data) },
-    { name: "addCards", write: (db, data) => addCards(db, [data]) },
-    {
-      name: "updateCard",
-      write: async (db, data) => {
-        const card = await addCard(db, data);
-        return updateCard(db, { id: card.id, values: { content: data.content } });
-      },
-    },
-  ])("$name does not store a content key outside the template", async ({ write }) => {
-    const { db } = testDb;
-    const { deck, template } = await seedDeckContext(db);
-    const content = createCardContent(template);
-
-    await write(db, {
-      deckId: deck.id,
-      templateId: template.id,
-      content: { ...content, [MISSING_ID]: { text: "stray" } },
-    });
-    const [stored] = await getCards(db, { deckId: deck.id });
-
-    expect(stored?.content).toEqual(content);
-  });
-
-  it("addCard rejects a missing deck", async () => {
-    const { db } = testDb;
-    const { template } = await seedDeckContext(db);
-
-    await expect(
-      addCard(db, {
-        deckId: MISSING_ID,
-        templateId: template.id,
-        content: createCardContent(template),
-      }),
-    ).rejects.toMatchObject({ code: "not-found.cards.add.deck" });
-  });
-
-  it("addCards rejects a missing deck per item", async () => {
-    const { db } = testDb;
-    const { deck, template } = await seedDeckContext(db);
-
-    const result = await addCards(db, [
-      {
-        deckId: MISSING_ID,
-        templateId: template.id,
-        content: createCardContent(template),
-      },
-      {
-        deckId: MISSING_ID,
-        templateId: MISSING_ID,
-        content: createCardContent(template),
-      },
-    ]);
-
-    expect(result[0]?.error).toEqual({ code: "not-found.cards.add.deck" });
-    expect(result[1]?.error).toEqual({ code: "not-found.cards.add.deck" });
-    expect(await getCards(db, { deckId: deck.id })).toEqual([]);
-  });
-
-  it("returns per-card results for partial batch insert success", async () => {
-    const { db } = testDb;
-    const { deck, template } = await seedDeckContext(db);
-    const validCard = {
-      deckId: deck.id,
-      templateId: template.id,
-      content: createCardContent(template),
-    };
-    const frontId = template.content.fields[0]!.id;
-    const invalidCard = {
-      deckId: deck.id,
-      templateId: template.id,
-      content: {
-        ...createCardContent(template),
-        [frontId]: { text: "" },
-      },
-    };
-
-    const result = await addCards(db, [validCard, invalidCard, { ...validCard, templateId: MISSING_ID }]);
-    const storedCards = await getCards(db, { deckId: deck.id });
-
-    expect(result).toHaveLength(3);
-    expect(result[0]).toEqual({});
-    expect(result[1]?.error).toEqual({ code: "validation.cards.content.field-empty" });
-    expect(result[2]?.error).toEqual({ code: "not-found.cards.add.template" });
-    expect(storedCards).toHaveLength(1);
-    expect(storedCards[0]?.content[frontId]?.text).toBe("Front value");
-  });
-
-  it("supports mixed templates in one batch, each validated against its own template", async () => {
-    const { db } = testDb;
-    const algorithm = await seedAlgorithm(db);
-    const templateA = await seedTemplate(db);
-    // WHY: B shares no field with A, so each card is valid only against its own template.
-    const clozeFieldId = "019a0000-0000-7000-8000-00000000000b";
-    const templateB = await seedTemplate(db, {
-      title: "Cloze",
-      content: {
-        fields: [{ id: clozeFieldId, title: "Cloze", type: "text", isRequired: true }],
-        layouts: [
-          {
-            id: "01900000-0000-7000-8000-0000000000a1",
-            title: "Card 1",
-            items: [{ field: clozeFieldId, operation: "display" }],
-          },
-        ],
-      },
-    });
-    const deckA = await seedDeck(db, { algorithmId: algorithm.id, templateId: templateA.id });
-    const deckB = await seedDeck(db, { algorithmId: algorithm.id, templateId: templateB.id });
-
-    const result = await addCards(db, [
-      { deckId: deckA.id, templateId: templateA.id, content: createCardContent(templateA) },
-      { deckId: deckB.id, templateId: templateB.id, content: createCardContent(templateB) },
-    ]);
-    const cardsA = await getCards(db, { deckId: deckA.id });
-    const cardsB = await getCards(db, { deckId: deckB.id });
-
-    expect(result).toHaveLength(2);
-    expect(result[0]).toEqual({});
-    expect(result[1]).toEqual({});
-    expect(cardsA).toHaveLength(1);
-    expect(cardsB).toHaveLength(1);
-    expect(cardsA[0]?.templateId).toBe(templateA.id);
-    expect(cardsB[0]?.templateId).toBe(templateB.id);
   });
 
   it("clears reviews and resets scheduling fields when card progress is reset", async () => {
@@ -361,97 +174,5 @@ describe("cards repository integration", () => {
     expect(await getReviews(db, { cardId: untouched.id })).toHaveLength(1);
     expect(byId.get(unselected.id)).toEqual(unselected);
     expect(await getReviews(db, { cardId: unselected.id })).toHaveLength(1);
-  });
-
-  it("updates only the content and moves the update time", async () => {
-    const { db } = testDb;
-    const { template, card } = await addScheduledCard(db);
-    const content = createCardContent(template, { [template.content.fields[0]!.id]: "Edited front" });
-
-    const updated = await updateCard(db, { id: card.id, values: { content } });
-
-    expect(updated).toEqual({ ...card, content, updatedAt: expect.any(Date) });
-  });
-
-  // Twin of `update_card_with_unchanged_content_keeps_the_update_time`
-  // in `crates/koloda/tests/integration/cards_integration_tests.rs`.
-  it("keeps the update time when a save changes nothing", async () => {
-    const { db } = testDb;
-    const { card } = await addScheduledCard(db);
-
-    const updated = await updateCard(db, { id: card.id, values: { content: card.content } });
-
-    expect(updated).toEqual(card);
-  });
-
-  it.each<{ name: string; arrange: (db: DB) => Promise<UpdateCardData>; error: object }>([
-    {
-      name: "a missing card",
-      arrange: async (db) => {
-        const { template } = await addScheduledCard(db);
-        return { id: MISSING_ID, values: { content: createCardContent(template) } };
-      },
-      error: { code: "not-found.cards.update.card" },
-    },
-    {
-      name: "a card whose template is gone",
-      arrange: async (db) => {
-        const { template, card } = await addScheduledCard(db);
-        // WHY: the template foreign key blocks this delete; only a corrupt or synced row reaches it.
-        await db.exec("PRAGMA foreign_keys = OFF");
-        await db.run("DELETE FROM templates WHERE id = ?", [template.id]);
-        await db.exec("PRAGMA foreign_keys = ON");
-        return { id: card.id, values: { content: createCardContent(template) } };
-      },
-      error: { code: "not-found.cards.update.template" },
-    },
-    {
-      name: "an empty required field",
-      arrange: async (db) => {
-        const { template, card } = await addScheduledCard(db);
-        const content = createCardContent(template, { [template.content.fields[0]!.id]: "" });
-        return { id: card.id, values: { content } };
-      },
-      error: {
-        issues: expect.arrayContaining([expect.objectContaining({ message: "validation.cards.content.field-empty" })]),
-      },
-    },
-  ])("updateCard rejects $name", async ({ arrange, error }) => {
-    const { db } = testDb;
-    const data = await arrange(db);
-
-    await expect(updateCard(db, data)).rejects.toMatchObject(error);
-  });
-
-  it("bulk delete removes only the selected cards and their reviews", async () => {
-    const { db } = testDb;
-    const { deck, template } = await seedDeckContext(db);
-    const cards = [];
-    for (const front of ["first", "second", "third"]) {
-      const card = await addCard(db, {
-        deckId: deck.id,
-        templateId: template.id,
-        content: createCardContent(template, { [template.content.fields[0]!.id]: front }),
-      });
-      await insertReviewFor(db, card.id);
-      cards.push(card);
-    }
-    const [first, second, third] = cards;
-
-    await deleteCards(db, { ids: [first.id, third.id] });
-
-    expect((await getCards(db, { deckId: deck.id })).map((card) => card.id)).toEqual([second.id]);
-    expect(await getReviews(db, { cardId: first.id })).toEqual([]);
-    expect(await getReviews(db, { cardId: third.id })).toEqual([]);
-    expect(await getReviews(db, { cardId: second.id })).toHaveLength(1);
-  });
-
-  it("bulk delete with no ids keeps every card", async () => {
-    const { db } = testDb;
-    const { deck, card } = await addScheduledCard(db);
-
-    await deleteCards(db, { ids: [] });
-
-    expect(await getCards(db, { deckId: deck.id })).toEqual([card]);
   });
 });

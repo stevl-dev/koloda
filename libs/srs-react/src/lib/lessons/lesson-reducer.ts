@@ -266,7 +266,7 @@ export function isLessonLayoutItemShown({ field, operation }: LessonTemplateLayo
 // INVARIANT: the one home for a shown card's starting form; card preview builds its form here too.
 export function createLessonCardForm(template: LessonTemplate, card: Card): LessonContent["form"] {
   // WHY: a card whose shown items are all display has nothing to submit — show grades immediately.
-  const items = getLessonLayoutItems(template);
+  const items = getLessonLayoutItems(template, card);
   const canSubmit = items.some((x) => x.operation !== "display" && isLessonLayoutItemShown(x, card));
 
   return {

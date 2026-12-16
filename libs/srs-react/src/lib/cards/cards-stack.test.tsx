@@ -35,9 +35,9 @@ function setup(initialCards: Card[]) {
     }),
     getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => template }),
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
-    updateCardMutation: () => ({ mutationFn: async () => undefined }),
+    updateEntryMutation: () => ({ mutationFn: async () => undefined }),
     resetCardProgressMutation: () => ({ mutationFn: async () => undefined }),
-    deleteCardMutation: () => ({ mutationFn: async () => undefined }),
+    deleteEntriesMutation: () => ({ mutationFn: async () => undefined }),
     addAttachmentMutation: () => ({ mutationFn: async () => null }),
   } as unknown as Queries;
   const store = createStore();

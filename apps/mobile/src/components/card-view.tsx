@@ -24,8 +24,8 @@ export type CardViewProps = {
 export function CardView({ deckId, cardId, onPreview, onEdit, onDeleted }: CardViewProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
-  const { getCardsQuery, deleteCardMutation, resetCardProgressMutation } = useMobileQueries();
-  const deletion = useWriteMutation(deleteCardMutation(), ["cards", "reviews"]);
+  const { getCardsQuery, deleteEntriesMutation, resetCardProgressMutation } = useMobileQueries();
+  const deletion = useWriteMutation(deleteEntriesMutation(), ["cards", "reviews"]);
   const reset = useWriteMutation(resetCardProgressMutation(), ["cards", "reviews"]);
   // WHY: a card has no detail entry; the view reads it from its deck's list, which every card write refreshes.
   const cards = useQuery(getCardsQuery({ deckId }));
@@ -47,7 +47,8 @@ export function CardView({ deckId, cardId, onPreview, onEdit, onDeleted }: CardV
         {
           text: _(msg`mobile.card.delete.confirm`),
           style: "destructive",
-          onPress: () => deletion.mutate({ id: card.id }, { onSuccess: onDeleted }),
+          // INVARIANT: deleting a card deletes its entry, with every card of it (ENTRIES.md §Deleting Entries).
+          onPress: () => deletion.mutate({ ids: [card.entryId] }, { onSuccess: onDeleted }),
         },
       ],
       { cancelable: true },

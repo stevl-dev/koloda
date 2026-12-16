@@ -18,11 +18,11 @@ export function EditCard({ deckId, cardId, onSaved }: EditCardProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const queryClient = useQueryClient();
-  const { getCardsQuery, getTemplateQuery, updateCardMutation } = useMobileQueries();
+  const { getCardsQuery, getTemplateQuery, updateEntryMutation } = useMobileQueries();
   const cards = useQuery(getCardsQuery({ deckId }));
   const card = cards.data?.find((candidate) => candidate.id === cardId);
   const template = useQuery({ ...getTemplateQuery(card?.templateId ?? ""), enabled: !!card });
-  const { mutateAsync } = useWriteMutation(updateCardMutation(), ["cards"]);
+  const { mutateAsync } = useWriteMutation(updateEntryMutation(), ["cards"]);
   const message = (text: string, color: string) => <Text style={[styles.message, { color }]}>{text}</Text>;
 
   if (cards.error) return message(_(msg`mobile.cards.error`), colors.danger);
@@ -37,11 +37,13 @@ export function EditCard({ deckId, cardId, onSaved }: EditCardProps) {
       content={card.content}
       submitLabel={_(msg`mobile.card.save`)}
       onSubmit={async (content) => {
-        const saved = await mutateAsync({ id: card.id, values: { content } });
-        // WHY: the view reads its card from the deck's list; a card has no detail entry. The saved row goes there
-        // at once, so the view shows it before the refetch lands.
+        const saved = await mutateAsync({ id: card.entryId, values: { content } });
+        // WHY: the view reads its card from the deck's list; a card has no detail entry. The saved entry goes into
+        // every card of it there at once, so the view shows it before the refetch lands.
         queryClient.setQueryData<Card[]>(queryKeys.cards.deck({ deckId }), (list) =>
-          list?.map((item) => (item.id === saved.id ? saved : item)),
+          list?.map((item) =>
+            item.entryId === saved.id ? { ...item, content: saved.content, updatedAt: saved.updatedAt } : item,
+          ),
         );
         onSaved();
         return saved.content;

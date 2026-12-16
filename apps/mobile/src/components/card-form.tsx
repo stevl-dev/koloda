@@ -1,8 +1,8 @@
 import { AppError, formatAppError } from "@koloda/app";
 import type { ErrorCode } from "@koloda/app";
-import { getUpdateCardSchema } from "@koloda/srs";
+import { getUpdateEntrySchema } from "@koloda/srs";
 import type { Card, Template } from "@koloda/srs";
-import { CARD_SYNC_GROUPS } from "@koloda/srs-react/cards";
+import { ENTRY_SYNC_GROUPS } from "@koloda/srs-react/cards";
 import { useRefreshPristineFields } from "@koloda/ui/form-state";
 import { useLingui } from "@lingui/react";
 import { useForm } from "@tanstack/react-form";
@@ -34,7 +34,7 @@ export function CardForm({ template, content, submitLabel, onSubmit }: CardFormP
   const form = useForm({
     defaultValues: { content },
     onSubmit: async ({ formApi, value }) => {
-      const parsed = getUpdateCardSchema(template).safeParse(value);
+      const parsed = getUpdateEntrySchema(template).safeParse(value);
       if (!parsed.success) {
         const next: ErrorsByField = {};
         for (const issue of parsed.error.issues) {
@@ -57,7 +57,7 @@ export function CardForm({ template, content, submitLabel, onSubmit }: CardFormP
     },
   });
   const latest = useMemo(() => ({ content }), [content]);
-  useRefreshPristineFields(form, latest, CARD_SYNC_GROUPS);
+  useRefreshPristineFields(form, latest, ENTRY_SYNC_GROUPS);
 
   const errorText = (key: string) =>
     errors[key]?.map((message) => (

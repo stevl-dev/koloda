@@ -28,8 +28,8 @@ import type {
   ConversationAttachment as ZConversationAttachment,
   Deck as ZDeck,
   DeleteAlgorithmData as ZDeleteAlgorithmData,
-  DeleteCardData as ZDeleteCardData,
-  DeleteCardsData as ZDeleteCardsData,
+  DeleteEntriesData as ZDeleteEntriesData,
+  Entry as ZEntry,
   DeleteDeckData as ZDeleteDeckData,
   DeleteTemplateData as ZDeleteTemplateData,
   GetCardsParams as ZGetCardsParams,
@@ -37,7 +37,7 @@ import type {
   GetReviewsData as ZGetReviewsData,
   GetStatisticsData as ZGetStatisticsData,
   InsertAlgorithmData as ZInsertAlgorithmData,
-  InsertCardData as ZInsertCardData,
+  InsertEntryData as ZInsertEntryData,
   InsertDeckData as ZInsertDeckData,
   InsertReviewData as ZInsertReviewData,
   InsertTemplateData as ZInsertTemplateData,
@@ -65,9 +65,9 @@ import type {
   TodaysReviewTotals as ZTodaysReviewTotals,
   UpdateAlgorithmData as ZUpdateAlgorithmData,
   UpdateAlgorithmValues as ZUpdateAlgorithmValues,
-  UpdateCardData as ZUpdateCardData,
   UpdateCardProgress as ZUpdateCardProgress,
-  UpdateCardValues as ZUpdateCardValues,
+  UpdateEntryData as ZUpdateEntryData,
+  UpdateEntryValues as ZUpdateEntryValues,
   UpdateDeckData as ZUpdateDeckData,
   UpdateDeckValues as ZUpdateDeckValues,
   UpdateTemplateData as ZUpdateTemplateData,
@@ -86,15 +86,15 @@ import type { CloneTemplateData as GCloneTemplateData } from "../generated/Clone
 import type { Conversation as GConversation } from "../generated/Conversation";
 import type { Deck as GDeck } from "../generated/Deck";
 import type { DeleteAlgorithmData as GDeleteAlgorithmData } from "../generated/DeleteAlgorithmData";
-import type { DeleteCardData as GDeleteCardData } from "../generated/DeleteCardData";
-import type { DeleteCardsData as GDeleteCardsData } from "../generated/DeleteCardsData";
+import type { DeleteEntriesData as GDeleteEntriesData } from "../generated/DeleteEntriesData";
+import type { Entry as GEntry } from "../generated/Entry";
 import type { DeleteDeckData as GDeleteDeckData } from "../generated/DeleteDeckData";
 import type { DeleteTemplateData as GDeleteTemplateData } from "../generated/DeleteTemplateData";
 import type { GetLessonDataParams as GGetLessonDataParams } from "../generated/GetLessonDataParams";
 import type { GetReviewsData as GGetReviewsData } from "../generated/GetReviewsData";
 import type { GetStatisticsData as GGetStatisticsData } from "../generated/GetStatisticsData";
 import type { InsertAlgorithmData as GInsertAlgorithmData } from "../generated/InsertAlgorithmData";
-import type { InsertCardData as GInsertCardData } from "../generated/InsertCardData";
+import type { InsertEntryData as GInsertEntryData } from "../generated/InsertEntryData";
 import type { InsertDeckData as GInsertDeckData } from "../generated/InsertDeckData";
 import type { InsertReviewData as GInsertReviewData } from "../generated/InsertReviewData";
 import type { InsertTemplateData as GInsertTemplateData } from "../generated/InsertTemplateData";
@@ -123,9 +123,9 @@ import type { TemplateField as GTemplateField } from "../generated/TemplateField
 import type { TodaysReviewTotals as GTodaysReviewTotals } from "../generated/TodaysReviewTotals";
 import type { UpdateAlgorithmData as GUpdateAlgorithmData } from "../generated/UpdateAlgorithmData";
 import type { UpdateAlgorithmValues as GUpdateAlgorithmValues } from "../generated/UpdateAlgorithmValues";
-import type { UpdateCardData as GUpdateCardData } from "../generated/UpdateCardData";
 import type { UpdateCardProgress as GUpdateCardProgress } from "../generated/UpdateCardProgress";
-import type { UpdateCardValues as GUpdateCardValues } from "../generated/UpdateCardValues";
+import type { UpdateEntryData as GUpdateEntryData } from "../generated/UpdateEntryData";
+import type { UpdateEntryValues as GUpdateEntryValues } from "../generated/UpdateEntryValues";
 import type { UpdateDeckData as GUpdateDeckData } from "../generated/UpdateDeckData";
 import type { UpdateDeckValues as GUpdateDeckValues } from "../generated/UpdateDeckValues";
 import type { UpdateTemplateData as GUpdateTemplateData } from "../generated/UpdateTemplateData";
@@ -212,10 +212,10 @@ assignable<Json<GDeck>, Json<ZDeck>>();
 assignable<Json<ZDeck>, Json<GDeck>>();
 assignable<Json<GDeleteAlgorithmData>, Json<ZDeleteAlgorithmData>>();
 assignable<Json<ZDeleteAlgorithmData>, Json<GDeleteAlgorithmData>>();
-assignable<Json<GDeleteCardData>, Json<ZDeleteCardData>>();
-assignable<Json<ZDeleteCardData>, Json<GDeleteCardData>>();
-assignable<Json<GDeleteCardsData>, Json<ZDeleteCardsData>>();
-assignable<Json<ZDeleteCardsData>, Json<GDeleteCardsData>>();
+assignable<Json<GDeleteEntriesData>, Json<ZDeleteEntriesData>>();
+assignable<Json<ZDeleteEntriesData>, Json<GDeleteEntriesData>>();
+assignable<Json<GEntry>, Json<ZEntry>>();
+assignable<Json<ZEntry>, Json<GEntry>>();
 assignable<Json<GDeleteDeckData>, Json<ZDeleteDeckData>>();
 assignable<Json<ZDeleteDeckData>, Json<GDeleteDeckData>>();
 assignable<Json<GDeleteTemplateData>, Json<ZDeleteTemplateData>>();
@@ -228,8 +228,8 @@ assignable<Json<GGetStatisticsData>, Json<ZGetStatisticsData>>();
 assignable<Json<ZGetStatisticsData>, Json<GGetStatisticsData>>();
 assignable<Json<GInsertAlgorithmData>, Json<ZInsertAlgorithmData>>();
 assignable<Json<ZInsertAlgorithmData>, Json<GInsertAlgorithmData>>();
-assignable<Json<GInsertCardData>, Json<ZInsertCardData>>();
-assignable<Json<ZInsertCardData>, Json<GInsertCardData>>();
+assignable<Json<GInsertEntryData>, Json<ZInsertEntryData>>();
+assignable<Json<ZInsertEntryData>, Json<GInsertEntryData>>();
 assignable<Json<GInsertDeckData>, Json<ZInsertDeckData>>();
 assignable<Json<ZInsertDeckData>, Json<GInsertDeckData>>();
 assignable<Json<GInsertReviewData>, Json<ZInsertReviewData>>();
@@ -286,12 +286,12 @@ assignable<Json<GUpdateAlgorithmData>, Json<ZUpdateAlgorithmData>>();
 assignable<Json<ZUpdateAlgorithmData>, Json<GUpdateAlgorithmData>>();
 assignable<Json<GUpdateAlgorithmValues>, Json<ZUpdateAlgorithmValues>>();
 assignable<Json<ZUpdateAlgorithmValues>, Json<GUpdateAlgorithmValues>>();
-assignable<Json<GUpdateCardData>, Json<ZUpdateCardData>>();
-assignable<Json<ZUpdateCardData>, Json<GUpdateCardData>>();
 assignable<Json<GUpdateCardProgress>, Json<ZUpdateCardProgress>>();
 assignable<Json<ZUpdateCardProgress>, Json<GUpdateCardProgress>>();
-assignable<Json<GUpdateCardValues>, Json<ZUpdateCardValues>>();
-assignable<Json<ZUpdateCardValues>, Json<GUpdateCardValues>>();
+assignable<Json<GUpdateEntryData>, Json<ZUpdateEntryData>>();
+assignable<Json<ZUpdateEntryData>, Json<GUpdateEntryData>>();
+assignable<Json<GUpdateEntryValues>, Json<ZUpdateEntryValues>>();
+assignable<Json<ZUpdateEntryValues>, Json<GUpdateEntryValues>>();
 assignable<Json<GUpdateDeckData>, Json<ZUpdateDeckData>>();
 assignable<Json<ZUpdateDeckData>, Json<GUpdateDeckData>>();
 assignable<Json<GUpdateDeckValues>, Json<ZUpdateDeckValues>>();

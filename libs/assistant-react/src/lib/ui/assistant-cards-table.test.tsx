@@ -1,7 +1,7 @@
 import { queriesAtom, queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import type { GeneratedCard } from "@koloda/ai";
-import type { InsertCardsResponse, TemplateFields } from "@koloda/srs";
+import type { InsertEntriesResponse, TemplateFields } from "@koloda/srs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useAtomValue, createStore, Provider as JotaiProvider } from "jotai";
@@ -26,13 +26,13 @@ function makeCard(text: string): GeneratedCard {
   return { content: { [testId(1)]: { text } } };
 }
 
-type AddCards = (cards: unknown[]) => Promise<InsertCardsResponse>;
+type AddCards = (cards: unknown[]) => Promise<InsertEntriesResponse>;
 
 const addAll: AddCards = async (cards) => cards.map(() => ({}));
 
 function buildQueries(): Queries {
   return {
-    addCardsMutation: () => ({ mutationFn: addAll }),
+    addEntriesMutation: () => ({ mutationFn: addAll }),
   } as unknown as Queries;
 }
 
@@ -269,20 +269,20 @@ describe("AssistantCardsTable selection", () => {
 });
 
 function gatedAdd() {
-  let resolve!: (value: InsertCardsResponse) => void;
+  let resolve!: (value: InsertEntriesResponse) => void;
   const mutate = vi.fn<AddCards>(
     () =>
-      new Promise<InsertCardsResponse>((settle) => {
+      new Promise<InsertEntriesResponse>((settle) => {
         resolve = settle;
       }),
   );
-  return { mutate, resolve: (value: InsertCardsResponse) => resolve(value) };
+  return { mutate, resolve: (value: InsertEntriesResponse) => resolve(value) };
 }
 
 function conversationsStore(mutate: AddCards, conversations: Record<string, ConversationReducerState>) {
   const store = createStore();
   store.set(queriesAtom, {
-    addCardsMutation: () => ({ mutationFn: mutate }),
+    addEntriesMutation: () => ({ mutationFn: mutate }),
   } as unknown as Queries);
   store.set(currentConversationIdAtom, Object.keys(conversations)[0] ?? null);
   store.set(conversationsAtom, conversations);

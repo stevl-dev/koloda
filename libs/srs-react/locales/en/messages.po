@@ -410,7 +410,7 @@ msgstr "Updated"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
 msgid "cards.table.selection.delete-confirm"
-msgstr "Are you sure you want to delete selected cards?"
+msgstr "Delete the entries of the selected cards, with all their cards and reviews?"
 
 #: ../../libs/srs-react/src/lib/cards/cards-view-toggle.tsx
 #: ../../libs/srs-react/src/lib/cards/cards-view-toggle.tsx
@@ -535,7 +535,7 @@ msgstr "Delete"
 #: ../../libs/srs-react/src/lib/cards/cards-table-cell-delete-card.tsx
 #: ../../libs/srs-react/src/lib/cards/delete-card.tsx
 msgid "delete-card.message"
-msgstr "Delete this card with all its reviews?"
+msgstr "Delete this card's entry, with all its cards and their reviews?"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table-cell-delete-card.tsx
 #: ../../libs/srs-react/src/lib/cards/delete-card.tsx

@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TestDb } from "../test/test-helpers";
 import {
+  addCard,
   createCardContent,
   createTestDb,
   insertReview,
   seedDeckContext,
   seedLearningSettings,
 } from "../test/test-helpers";
-import { addCard } from "./cards";
 import { getTodaysReviewTotals } from "./reviews";
 import { getStatistics } from "./statistics";
 

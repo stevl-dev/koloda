@@ -330,7 +330,7 @@ msgstr "Удалить карточку"
 
 #: src/components/card-view.tsx
 msgid "mobile.card.delete.message"
-msgstr "Карточка и её повторения удалятся на всех устройствах. Это нельзя отменить."
+msgstr "Запись этой карточки со всеми её карточками и повторениями удалится на всех устройствах. Это нельзя отменить."
 
 #: src/components/card-view.tsx
 msgid "mobile.card.delete.title"
@@ -467,7 +467,7 @@ msgstr "Удалить карточки"
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.delete.message"
-msgstr "Карточки и их повторения удалятся на всех устройствах. Это нельзя отменить."
+msgstr "Записи этих карточек со всеми их карточками и повторениями удалятся на всех устройствах. Это нельзя отменить."
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.delete.title {selectedCount}"

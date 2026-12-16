@@ -186,24 +186,8 @@ msgid "not-found.algorithms.update.algorithm"
 msgstr "Алгоритм не найден"
 
 #: ../../libs/app/src/lib/error.ts
-msgid "not-found.cards.add.deck"
-msgstr "Колода не найдена"
-
-#: ../../libs/app/src/lib/error.ts
-msgid "not-found.cards.add.template"
-msgstr "Шаблон не найден"
-
-#: ../../libs/app/src/lib/error.ts
 msgid "not-found.cards.reset.card"
 msgstr "Карточка не найдена"
-
-#: ../../libs/app/src/lib/error.ts
-msgid "not-found.cards.update.card"
-msgstr "Карточка не найдена"
-
-#: ../../libs/app/src/lib/error.ts
-msgid "not-found.cards.update.template"
-msgstr "Шаблон не найден"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "not-found.decks.add.algorithm"
@@ -231,6 +215,22 @@ msgstr "Родительская колода не найдена"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "not-found.decks.update.template"
+msgstr "Шаблон не найден"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "not-found.entries.add.deck"
+msgstr "Колода не найдена"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "not-found.entries.add.template"
+msgstr "Шаблон не найден"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "not-found.entries.update.entry"
+msgstr "Запись не найдена"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "not-found.entries.update.template"
 msgstr "Шаблон не найден"
 
 #: ../../libs/app/src/lib/error.ts
@@ -586,10 +586,6 @@ msgid "validation.cards-progress.state"
 msgstr "Недопустимое состояние карточки"
 
 #: ../../libs/app/src/lib/error.ts
-msgid "validation.cards.content.field-empty"
-msgstr "Это поле не может быть пустым"
-
-#: ../../libs/app/src/lib/error.ts
 msgid "validation.common.notes.too-long-plain"
 msgstr "Заметка слишком длинная"
 
@@ -624,6 +620,14 @@ msgstr "Колоду нельзя вложить в неё саму или в е
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.decks.template"
 msgstr "Недопустимый шаблон"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.entries.content.field-empty"
+msgstr "Это поле не может быть пустым"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.entries.content.no-cards"
+msgstr "Заполните поле, которое показывает карточка"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.lessons.amounts.negative"

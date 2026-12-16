@@ -48,7 +48,7 @@ export function LessonStudying() {
   return (
     <AnimatePresence mode="wait">
       <Fade className={lessonStudying} key={content.index}>
-        {getLessonLayoutItems(content.template).map((item, i) => (
+        {getLessonLayoutItems(content.template, content.card).map((item, i) => (
           <LessonCardField
             params={item}
             content={content}

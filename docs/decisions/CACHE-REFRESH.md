@@ -4,7 +4,7 @@
 
 - `libs/core-react` holds one table from a changed kind of row to the query prefixes that read it
   (`DATA_KIND_QUERY_KEYS` in `libs/core-react/src/lib/cache-refresh.ts`).
-  The kinds are cards, reviews, decks, templates, algorithms, algorithm revisions, and the learning settings.
+  The kinds are entries, cards, reviews, decks, templates, algorithms, algorithm revisions, and the learning settings.
 - A local write names the kinds it changes and refreshes through that table.
   A write made with a mutation uses `useWriteMutation`, which refreshes when the write succeeds,
   whether or not its component is still mounted.

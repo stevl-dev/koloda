@@ -74,7 +74,7 @@ describe("throwKnownError", () => {
   });
 
   it("rethrows an existing AppError unchanged", async () => {
-    const original = new AppError("not-found.cards.add.template", "Template id: 1");
+    const original = new AppError("not-found.entries.add.template", "Template id: 1");
     await expect(
       throwKnownError("db.get", async () => {
         throw original;

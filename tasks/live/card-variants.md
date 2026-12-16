@@ -256,7 +256,7 @@ host types change shape together, and keeping each step green would merge them i
   Commit: Move card content onto entries in the Rust core
   Depends on: 3
 
-- [ ] 5. Add entries to the TS domain, web store, and apps
+- [x] 5. Add entries to the TS domain, web store, and apps
   Goal: web, desktop, and the phone run on entries (questions 1, 5).
   - `libs/srs`: entry schemas twinned with Rust, the shared which-layouts-show-something function, and `Card` with
     `entryId` and `layoutId`.

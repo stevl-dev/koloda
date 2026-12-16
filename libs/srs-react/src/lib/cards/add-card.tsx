@@ -3,8 +3,8 @@ import { toFormErrors } from "@koloda/app";
 import { useAppHotkey } from "@koloda/core-react";
 import { useHotkeysSettings } from "@koloda/core-react";
 import { queriesAtom, useWriteMutation } from "@koloda/core-react";
-import type { Deck, InsertCardData, Template } from "@koloda/srs";
-import { getInsertCardSchema, insertCardSchema as schema } from "@koloda/srs";
+import type { Deck, InsertEntryData, Template } from "@koloda/srs";
+import { getEntryFieldsSchema, insertEntrySchema as schema } from "@koloda/srs";
 import { AddIcon, Button, Dialog, Label, QueryState, TextField, Tooltip, useAppForm } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -21,10 +21,10 @@ type AddCardProps = {
 export function AddCard({ deckId, templateId }: AddCardProps) {
   const { _ } = useLingui();
   const { ui } = useHotkeysSettings();
-  const { getTemplateQuery, addCardMutation } = useAtomValue(queriesAtom);
+  const { getTemplateQuery, addEntryMutation } = useAtomValue(queriesAtom);
   const query = useQuery(getTemplateQuery(templateId));
   const template = query.data;
-  const { mutateAsync, error, reset } = useWriteMutation(addCardMutation(), ["cards"]);
+  const { mutateAsync, error, reset } = useWriteMutation(addEntryMutation(), ["cards"]);
   const content = useMemo(
     () => (template ? template.content.fields.reduce((acc, x) => ({ ...acc, [`${x.id}`]: { text: "" } }), {}) : {}),
     [template],
@@ -41,8 +41,8 @@ export function AddCard({ deckId, templateId }: AddCardProps) {
   }, [isOpen]);
 
   const form = useAppForm({
-    defaultValues: { content, deckId, templateId } as InsertCardData,
-    validators: { onSubmit: template ? getInsertCardSchema(template) : schema },
+    defaultValues: { content, deckId, templateId } as InsertEntryData,
+    validators: { onSubmit: template ? schema.extend(getEntryFieldsSchema(template.content.fields).shape) : schema },
     onSubmit: async ({ formApi, value }) => {
       // WHY: await the add, not per-call `mutate` callbacks. Closing the dialog calls `reset()`,
       // which detaches the mutation observer, and TanStack then drops those callbacks.

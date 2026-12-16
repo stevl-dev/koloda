@@ -32,7 +32,7 @@ type UpdateMutation =
   | "updateDeckMutation"
   | "updateAlgorithmMutation"
   | "updateTemplateMutation"
-  | "updateCardMutation";
+  | "updateEntryMutation";
 
 type EditorCase = {
   name: string;
@@ -44,7 +44,7 @@ const EDITORS: EditorCase[] = [
   { name: "DeckDetails", mutation: "updateDeckMutation", editor: <DeckDetails id={DECK.id} /> },
   { name: "Algorithm", mutation: "updateAlgorithmMutation", editor: <Algorithm id={ALGORITHM.id} /> },
   { name: "Template", mutation: "updateTemplateMutation", editor: <Template id={TEMPLATE.id} /> },
-  { name: "CardDetails", mutation: "updateCardMutation", editor: <CardDetails card={CARD} /> },
+  { name: "CardDetails", mutation: "updateEntryMutation", editor: <CardDetails card={CARD} /> },
 ];
 
 function buildQueries(mutation: UpdateMutation, write: () => Promise<never>): Queries {
@@ -74,11 +74,11 @@ function buildQueries(mutation: UpdateMutation, write: () => Promise<never>): Qu
     updateDeckMutation: idle,
     updateAlgorithmMutation: idle,
     updateTemplateMutation: idle,
-    updateCardMutation: idle,
+    updateEntryMutation: idle,
     deleteDeckMutation: idle,
     deleteAlgorithmMutation: idle,
     deleteTemplateMutation: idle,
-    deleteCardMutation: idle,
+    deleteEntriesMutation: idle,
     cloneAlgorithmMutation: idle,
     cloneTemplateMutation: idle,
     resetCardProgressMutation: idle,

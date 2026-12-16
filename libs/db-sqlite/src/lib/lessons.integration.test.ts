@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { addCard, getCards } from "./cards";
+import { getCards } from "./cards";
 import { updateDeck } from "./decks";
 import { getLessonData, submitLessonResult } from "./lessons";
 import { getReviews } from "./reviews";
 import type { TestDb } from "../test/test-helpers";
-import { createCardContent, createTestDb, seedDeckContext, seedTemplate } from "../test/test-helpers";
+import { addCard, createCardContent, createTestDb, seedDeckContext, seedTemplate } from "../test/test-helpers";
 
 describe("lessons repository integration", () => {
   let testDb: TestDb;

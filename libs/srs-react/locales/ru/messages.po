@@ -410,7 +410,7 @@ msgstr "Обновлена"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
 msgid "cards.table.selection.delete-confirm"
-msgstr "Вы уверены, что хотите удалить выбранные карточки?"
+msgstr "Удалить записи выбранных карточек со всеми их карточками и повторениями?"
 
 #: ../../libs/srs-react/src/lib/cards/cards-view-toggle.tsx
 #: ../../libs/srs-react/src/lib/cards/cards-view-toggle.tsx
@@ -535,7 +535,7 @@ msgstr "Удалить"
 #: ../../libs/srs-react/src/lib/cards/cards-table-cell-delete-card.tsx
 #: ../../libs/srs-react/src/lib/cards/delete-card.tsx
 msgid "delete-card.message"
-msgstr "Подтвердите удаление карточки"
+msgstr "Удалить запись этой карточки со всеми её карточками и повторениями?"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table-cell-delete-card.tsx
 #: ../../libs/srs-react/src/lib/cards/delete-card.tsx

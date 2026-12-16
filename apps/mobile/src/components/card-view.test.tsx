@@ -103,31 +103,31 @@ describe("CardView", () => {
     afterEach(() => jest.restoreAllMocks());
 
     it("deletes the card once the dialog confirms, then leaves the view", async () => {
-      const deleteCard = jest.fn((_data: string) => Promise.resolve());
-      const { alert, onDeleted } = await renderActions(GRADED, { deleteCard });
+      const deleteEntries = jest.fn((_data: string) => Promise.resolve());
+      const { alert, onDeleted } = await renderActions(GRADED, { deleteEntries });
 
       await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
-      expect(deleteCard).not.toHaveBeenCalled();
+      expect(deleteEntries).not.toHaveBeenCalled();
       await answer(alert, "Delete card");
 
       await waitFor(() => expect(onDeleted).toHaveBeenCalled());
-      expect(JSON.parse(deleteCard.mock.calls[0][0])).toEqual({ id: "c2" });
+      expect(JSON.parse(deleteEntries.mock.calls[0][0])).toEqual({ ids: ["c2"] });
     });
 
     it("keeps the card when the dialog is cancelled", async () => {
-      const deleteCard = jest.fn((_data: string) => Promise.resolve());
-      const { alert, onDeleted } = await renderActions(GRADED, { deleteCard });
+      const deleteEntries = jest.fn((_data: string) => Promise.resolve());
+      const { alert, onDeleted } = await renderActions(GRADED, { deleteEntries });
 
       await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
       await answer(alert, "Cancel");
 
-      expect(deleteCard).not.toHaveBeenCalled();
+      expect(deleteEntries).not.toHaveBeenCalled();
       expect(onDeleted).not.toHaveBeenCalled();
     });
 
     it("shows a failed delete's error on the view", async () => {
-      const deleteCard = jest.fn(() => Promise.reject({ tag: "App", inner: { code: "db.delete" } }));
-      const { alert, onDeleted } = await renderActions(GRADED, { deleteCard });
+      const deleteEntries = jest.fn(() => Promise.reject({ tag: "App", inner: { code: "db.delete" } }));
+      const { alert, onDeleted } = await renderActions(GRADED, { deleteEntries });
 
       await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
       await answer(alert, "Delete card");

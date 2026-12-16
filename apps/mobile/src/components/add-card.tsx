@@ -34,8 +34,8 @@ type AddCardFormProps = {
 function AddCardForm({ deck, template }: AddCardFormProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
-  const { addCardMutation } = useMobileQueries();
-  const { mutateAsync } = useWriteMutation(addCardMutation(), ["cards"]);
+  const { addEntryMutation } = useMobileQueries();
+  const { mutateAsync } = useWriteMutation(addEntryMutation(), ["cards"]);
   const [addedCount, setAddedCount] = useState(0);
   const empty = useMemo<Card["content"]>(
     () => Object.fromEntries(template.content.fields.map(({ id }) => [id, { text: "" }])),
@@ -56,7 +56,7 @@ function AddCardForm({ deck, template }: AddCardFormProps) {
         onSubmit={async (content) => {
           await mutateAsync({ deckId: deck.id, templateId: template.id, content });
           setAddedCount((count) => count + 1);
-          // INVARIANT: the form clears and stays open for the next card (CARDS.md §Adding Cards).
+          // INVARIANT: the form clears and stays open for the next card (ENTRIES.md §Adding Entries).
           return empty;
         }}
       />

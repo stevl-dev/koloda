@@ -39,7 +39,7 @@ function setup(
   }: SetupOptions = {},
 ) {
   let cards = initialCards;
-  const deleteCards = vi.fn(async (_data: { ids: Card["id"][] }) => undefined);
+  const deleteCards = vi.fn(async (_data: { ids: Card["entryId"][] }) => undefined);
   const resetCards = vi.fn(async (_data: { ids: Card["id"][] }) => undefined);
   const readAttachments = vi.fn(async (ids: Attachment["id"][]) => attachments.filter((row) => ids.includes(row.id)));
   const deck = createDeck({ templateId: deckTemplateId ?? templates[0].id });
@@ -61,8 +61,7 @@ function setup(
       queryFn: async () => structuredClone(templates.find((template) => template.id === id) ?? null),
     }),
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
-    deleteCardMutation: () => ({ mutationFn: async () => undefined }),
-    deleteCardsMutation: () => ({ mutationFn: deleteCards }),
+    deleteEntriesMutation: () => ({ mutationFn: deleteCards }),
     resetCardsProgressMutation: () => ({ mutationFn: resetCards }),
     getAttachmentsQuery: (ids: Attachment["id"][]) => ({
       queryKey: queryKeys.attachments.rows(ids),
@@ -208,7 +207,7 @@ describe("CardsTable selection", () => {
     await bulkDelete();
 
     await waitFor(() => expect(deleteCards).toHaveBeenCalledTimes(1));
-    expect(deleteCards.mock.calls[0][0]).toEqual({ ids: [cards[0].id] });
+    expect(deleteCards.mock.calls[0][0]).toEqual({ ids: [cards[0].entryId] });
   });
 
   it("keeps cards hidden by the template filter selected but out of the bulk delete", async () => {
@@ -237,7 +236,20 @@ describe("CardsTable selection", () => {
     await bulkDelete();
 
     await waitFor(() => expect(deleteCards).toHaveBeenCalledTimes(1));
-    expect(deleteCards.mock.calls[0][0]).toEqual({ ids: [first.id, second.id] });
+    expect(deleteCards.mock.calls[0][0]).toEqual({ ids: [first.entryId, second.entryId] });
+  });
+});
+
+describe("CardsTable selection of one entry's cards", () => {
+  it("deletes the entry once when several of its cards are selected", async () => {
+    const [first, second] = createCards(2).map((card) => ({ ...card, entryId: testId(300) }));
+    const { deleteCards } = setup([first, second]);
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+    selectAll();
+    await bulkDelete();
+
+    await waitFor(() => expect(deleteCards).toHaveBeenCalledTimes(1));
+    expect(deleteCards.mock.calls[0][0]).toEqual({ ids: [testId(300)] });
   });
 });
 

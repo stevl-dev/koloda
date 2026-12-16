@@ -6,17 +6,17 @@ import type { SetConversationData } from "@koloda/app";
 import type { SetSettingsData } from "@koloda/settings";
 import type {
   InsertAlgorithmData,
-  InsertCardData,
   InsertDeckData,
+  InsertEntryData,
   InsertReviewData,
   InsertTemplateData,
   UpdateCardProgress,
 } from "@koloda/srs";
 import { addAlgorithm } from "../lib/algorithms";
-import { addCard } from "../lib/cards";
 import { setConversation } from "../lib/conversations";
 import type { DB } from "../lib/db";
 import { addDeck } from "../lib/decks";
+import { addEntry } from "../lib/entries";
 import { submitLessonResult } from "../lib/lessons";
 import { setSettings } from "../lib/settings";
 import { addTemplate } from "../lib/templates";
@@ -136,7 +136,7 @@ const SEEDERS: Record<string, { table: string; add: (db: DB, data: never) => Pro
   algorithm: { table: "algorithms", add: (db, data: InsertAlgorithmData) => addAlgorithm(db, data) },
   template: { table: "templates", add: (db, data: InsertTemplateData) => addTemplate(db, data) },
   deck: { table: "decks", add: (db, data: InsertDeckData) => addDeck(db, data) },
-  card: { table: "cards", add: (db, data: InsertCardData) => addCard(db, data) },
+  card: { table: "cards", add: addCard },
   conversation: { table: "conversations", add: (db, data: SetConversationData) => setConversation(db, data) },
   settings: {
     table: "settings",
@@ -144,6 +144,35 @@ const SEEDERS: Record<string, { table: string; add: (db: DB, data: never) => Pro
   },
   review: { table: "reviews", add: addReview },
 };
+
+/** The card step's progress fields and the columns they set. */
+const CARD_PROGRESS = {
+  state: "state",
+  dueAt: "due_at",
+  stability: "stability",
+  stabilityFast: "stability_fast",
+  difficulty: "difficulty",
+  scheduledDays: "scheduled_days",
+  learningSteps: "learning_steps",
+  reps: "reps",
+  lapses: "lapses",
+  lastReviewedAt: "last_reviewed_at",
+} as const;
+
+// WHY: a card step adds an entry on a one-layout template and names its one card. No write takes progress, so the
+// step's progress fields are written onto the card with plain SQL.
+async function addCard(db: DB, data: InsertEntryData & Partial<Record<keyof typeof CARD_PROGRESS, unknown>>) {
+  const entry = await addEntry(db, data);
+  const row = await db.get("SELECT id FROM cards WHERE entry_id = ?", [entry.id]);
+  const id = String(row?.id);
+  for (const [field, column] of Object.entries(CARD_PROGRESS)) {
+    const value = data[field as keyof typeof CARD_PROGRESS];
+    if (value !== undefined) {
+      await db.run(`UPDATE cards SET ${column} = ? WHERE id = ?`, [sqlValue(timestampsAsMs(value)), id]);
+    }
+  }
+  return { id };
+}
 
 // WHY: a review is written only with its card's new scheduling, so the step's `card` is that scheduling,
 // and the submit stamps no id back; the newest row for the card is the one just added.
@@ -165,8 +194,15 @@ export async function seed(db: DB, repoCase: RepoCase): Promise<Names> {
 
     const data = timestampsAsDates({ ...structuredClone(base), ...(names.resolve(fields) as JsonObject) }) as never;
     const { id } = await seeder.add(db, data);
-    // WHY: rows added in the same millisecond would tie on `created_at`, and lists order by it.
+    // WHY: rows added in the same millisecond would tie on `created_at`, and lists order by it. A card's entry
+    // takes the step's time too, since card lists order by the entry first.
     await db.run(`UPDATE ${seeder.table} SET created_at = ? WHERE id = ?`, [createdAt, id]);
+    if (seeder.table === "cards") {
+      await db.run("UPDATE entries SET created_at = ? WHERE id = (SELECT entry_id FROM cards WHERE id = ?)", [
+        createdAt,
+        id,
+      ]);
+    }
     storedRows.push({ table: seeder.table, id, stored: stored as JsonObject });
     if (typeof name === "string") names.add(name, id);
   }

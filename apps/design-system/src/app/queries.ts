@@ -96,7 +96,7 @@ const stubs: Pick<
   | "getDeckQuery"
   | "updateDeckMutation"
   | "getCardsQuery"
-  | "updateCardMutation"
+  | "updateEntryMutation"
   | "getReviewsQuery"
 > = {
   // WHY: rows are kept per name, so each stub asserts the requested `T`, as the desktop adapter does.
@@ -195,12 +195,21 @@ const stubs: Pick<
     queryKey: queryKeys.cards.deck(params),
     queryFn: () => sampleCards.filter((card) => card.deckId === params.deckId),
   }),
-  updateCardMutation: () => ({
+  updateEntryMutation: () => ({
     mutationFn: async ({ id, values }) => {
-      sampleCards = sampleCards.map((card) => (card.id === id ? { ...card, ...values, updatedAt: new Date() } : card));
-      const card = sampleCards.find((card) => card.id === id);
-      if (!card) throw new Error(`The design system app has no card ${id}`);
-      return card;
+      const updatedAt = new Date();
+      sampleCards = sampleCards.map((card) => (card.entryId === id ? { ...card, ...values, updatedAt } : card));
+      const card = sampleCards.find((card) => card.entryId === id);
+      if (!card) throw new Error(`The design system app has no entry ${id}`);
+      return {
+        id,
+        deckId: card.deckId,
+        templateId: card.templateId,
+        sourceId: null,
+        content: card.content,
+        createdAt: card.createdAt,
+        updatedAt,
+      };
     },
   }),
   getReviewsQuery: (data) => ({

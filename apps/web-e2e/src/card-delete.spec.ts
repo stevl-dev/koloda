@@ -67,7 +67,7 @@ test("bulk deletes multiple selected cards", async ({ page }) => {
   // Confirm deletion in the popover
   const deleteDialog = page.getByRole("dialog");
   await expect(deleteDialog).toBeVisible();
-  await expect(deleteDialog.getByText(/delete selected cards/i)).toBeVisible();
+  await expect(deleteDialog.getByText(/delete the entries of the selected cards/i)).toBeVisible();
   await deleteDialog.getByRole("button", { name: "Delete", exact: true }).click();
 
   // Verify all cards are removed

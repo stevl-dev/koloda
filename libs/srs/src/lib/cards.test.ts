@@ -4,17 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_FSRS_ALGORITHM } from "./algorithms-fsrs";
 import type { FSRSCard } from "./algorithms-fsrs";
 import type { Algorithm } from "./algorithms";
-import {
-  createCardFromCardFSRS,
-  createUpdateCardProgress,
-  getCardContentValidation,
-  getCardGrades,
-  getInsertCardSchema,
-} from "./cards";
+import { createCardFromCardFSRS, createUpdateCardProgress, getCardGrades } from "./cards";
 import type { Card } from "./cards";
-import { DEFAULT_TEMPLATE } from "./templates";
-import type { Template, TemplateFields } from "./templates";
-import { observeRuleOutcome, readRuleCases } from "../test/rule-cases";
 
 const DEFAULT_DATE = new Date("2024-01-01T00:00:00.000Z");
 
@@ -23,6 +14,8 @@ const ID = "01900000-0000-7000-8000-000000000001";
 function createCard(overrides: Partial<Card> = {}): Card {
   return {
     id: ID,
+    entryId: ID,
+    layoutId: ID,
     deckId: ID,
     templateId: ID,
     content: {
@@ -50,18 +43,6 @@ function createAlgorithm(overrides: Partial<Algorithm> = {}): Algorithm {
     id: ID,
     title: "FSRS",
     content: structuredClone(DEFAULT_FSRS_ALGORITHM),
-    createdAt: DEFAULT_DATE,
-    updatedAt: null,
-    ...overrides,
-  };
-}
-
-function createTemplate(overrides: Partial<Template> = {}): Template {
-  return {
-    id: ID,
-    title: "Default",
-    content: structuredClone(DEFAULT_TEMPLATE.content),
-    isLocked: false,
     createdAt: DEFAULT_DATE,
     updatedAt: null,
     ...overrides,
@@ -202,39 +183,5 @@ describe("createUpdateCardProgress", () => {
       lapses: 0,
       lastReviewedAt: new Date("2024-01-01T00:00:00.000Z"),
     });
-  });
-});
-
-// WHY: CARDS.md (§Card Content) requires every template field to be present; a missing key reports field-empty
-// because the UI catalog translates only that code.
-describe("getCardContentValidation", () => {
-  const contentCases = readRuleCases("cards.json", "content");
-
-  it.each(contentCases)("$name", (ruleCase) => {
-    const { template, content } = ruleCase.input as { template: TemplateFields; content: unknown };
-    const result = getCardContentValidation(template).content.safeParse(content);
-    expect(observeRuleOutcome(ruleCase, result, () => undefined)).toEqual(ruleCase.expect);
-  });
-
-  it("reports a missing key at that field's path", () => {
-    const ruleCase = contentCases.find((candidate) => candidate.name === "required field key missing");
-    const { template, content } = ruleCase!.input as { template: TemplateFields; content: unknown };
-    const result = getCardContentValidation(template).content.safeParse(content);
-    expect(result.error?.issues[0]?.path).toEqual([template[0]?.id]);
-  });
-});
-
-describe("getInsertCardSchema", () => {
-  it("keeps the card progress check after adding the template's content", () => {
-    const result = getInsertCardSchema(createTemplate()).safeParse({
-      deckId: ID,
-      templateId: ID,
-      content: {
-        [SEED_TEMPLATE_TYPE_FRONT_FIELD_ID]: { text: "Front text" },
-        [SEED_TEMPLATE_TYPE_BACK_FIELD_ID]: { text: "Back text" },
-      },
-      reps: -1,
-    });
-    expect(result.error?.issues.map((issue) => issue.message)).toEqual(["validation.cards-progress.reps"]);
   });
 });

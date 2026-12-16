@@ -2,51 +2,36 @@
 
 ## Scope
 
-Covers card content, scheduling state, adding, editing, deleting, resetting progress, preview, and card views.
+Covers cards: scheduling state, review history, resetting progress, preview, and card views.
 It is also the home for what rendered markdown may contain, wherever the app renders it.
+Content, adding, editing, and deleting are covered by ENTRIES.md, since a card's content is its entry's.
 Does not cover deck management (DECKS.md), template management (TEMPLATES.md), lesson flow (LESSON-SESSION.md),
 the FSRS algorithm itself (ALGORITHMS.md), or AI card generation (ASSISTANT-CARD-GENERATION.md).
 Images, audio, and video in card content (inserting, formats, where they show) are covered by MEDIA.md.
-Accepting generated cards into a deck is covered; how those cards are generated is not.
 
 ## What it is
 
 A card is a unit of study inside a deck.
-It carries user-visible content shaped by a template, plus scheduling state that determines when it comes up for review.
-A card uses exactly one template.
+It is an entry studied with one layout of the entry's template; see ENTRIES.md.
+It shows its entry's content, and carries its own scheduling state that determines when it comes up for review.
 
 ## Core model
 
-- **Card** — the unit of study; has content, a deck, a template, and scheduling state
+- **Card** — the unit of study; an entry and a layout, with scheduling state
 - **Card state** — where the card sits in the spaced-repetition flow (see §Card State)
-- **Card content** — values for each field of the card's template, stored as text
+- **Card content** — its entry's content; see ENTRIES.md (§Content)
 - **Scheduling data** — numbers that drive when the card comes up next, populated by the algorithm
 
 ### Relationships
 
-- A card belongs to exactly one deck and cannot be moved to another.
-- A card stores its own template.
-  Changing the deck's current template does not rewrite existing cards.
+- A card's entry, layout, deck, and template are fixed; see ENTRIES.md (§Relationships).
+  A card does not store a template of its own: its template is its entry's.
   Table, edit, preview, and lessons resolve the template per card.
-- A card's template defines the fields its content must have.
 - A card's deck's algorithm defines the scheduling data.
   Cards do not store an algorithm of their own; see DECKS.md (§Relationships).
 - Grading a card updates its state, scheduling data, and due time, and creates a review record.
-- Manual add uses the deck's current template.
+  It does not change the entry's other cards.
 - Lock and delete rules for a template in use are in TEMPLATES.md (§Locking).
-
-## Card Content
-
-A card's content is a set of text values, one per field on its template.
-
-Required fields must have a non-empty value.
-Optional fields accept an empty value.
-Every field of the template must be present in the content.
-Content for fields that are not on the card's template is not stored.
-
-In the management UI, every field is edited as plain text, including markdown fields.
-Rendered markdown appears only in preview and lessons.
-The table view shows a markdown field without its formatting; see §Table View.
 
 ## Rendered Markdown
 
@@ -100,31 +85,7 @@ The remaining scheduling fields are not shown in the management UI.
 The user does not edit these numbers directly, except through resetting progress.
 Applying optimized weights recomputes stability and difficulty; see ALGORITHMS.md (§Optimization).
 
-## Adding Cards
-
-The user adds a card to a deck through a dialog that shows a text area for each field of the deck's current template.
-The user cannot pick a different template when adding manually.
-Two cards with identical content are still two distinct cards.
-
-- Each required field must be filled before the card can be saved.
-- Empty optional fields are allowed.
-- Without a template, the card cannot be added.
-- After a successful add, the form is cleared and stays open so the user can add another card.
-- Closing the dialog discards the draft.
-
-### Batch Add
-
-Cards can also be added in a batch, typically from generated content.
-A batch may contain cards that use different templates.
-
-Each card in the batch is validated against its own template.
-A single invalid card does not abort the batch — other cards are still saved.
-The result reports per-card success or error.
-
-If a card's template no longer exists, that card fails to add.
-Other cards in the batch with valid templates still succeed.
-
-## Editing Cards
+## Card Details
 
 The card details view shows the card's editable content and its state.
 If the card has been graded, it also shows the due time,
@@ -132,15 +93,8 @@ the visible scheduling numbers, review history, and a reset action.
 It always shows the creation time and a delete action.
 The update time shows once the content has been edited.
 
-Editing only changes the content.
-The card's deck, template, state, and scheduling data are not modified.
-
-Submitting a blank required field is rejected.
-Submitting a valid change updates the card and refreshes the card views.
-The card's update timestamp changes only when content is edited.
-Grading and resetting progress leave it unchanged.
-
-Without the card's template, the content cannot be edited.
+Editing the content edits the card's entry; see ENTRIES.md (§Editing Entries).
+The delete action deletes the card's entry; see ENTRIES.md (§Deleting Entries).
 
 ## Review History
 
@@ -150,17 +104,7 @@ Entries are listed oldest first, by when each review was made,
 including reviews made on another device and synced later.
 Untouched cards have no review history section.
 
-Resetting progress or deleting the card removes the history.
-
-## Deleting Cards
-
-The user can delete a single card or a selected group of cards.
-Delete asks for confirmation.
-Deleting is irreversible from the user perspective.
-What happens to the card's reviews is in §Review History.
-
-If the user selects zero cards, the bulk delete is not available.
-The deck itself is not deleted by removing its cards.
+Resetting progress or deleting the card's entry removes the history.
 
 ## Resetting Progress
 
@@ -241,7 +185,7 @@ Each cell resolves the value through that card's own template.
 The table supports:
 
 - selecting individual cards, or all cards on the current page at once
-- bulk delete and bulk reset on the selected cards (§Deleting Cards, §Resetting Progress)
+- bulk delete and bulk reset on the selected cards (ENTRIES.md (§Deleting Entries), §Resetting Progress)
   - Selection survives search and filters.
     The selection count, bulk delete, and bulk reset cover only the selected cards that match them.
 - filtering by state, by due status (overdue or not yet due), and by template when more than one template is in use
@@ -288,14 +232,15 @@ The mobile app browses and changes the cards of the decks it already has.
 - Preview on the card view previews the card as §Card Preview says, and back returns to the card view.
   The list offers no preview.
 - Edit on the card view opens a form with a text field for each field of the card's template.
-  It saves as §Editing Cards says, and then returns to the card view.
+  It saves as ENTRIES.md (§Editing Entries) says, and then returns to the card view.
   A rejected field shows its error under that field; going back discards the draft without asking.
 - A change synced from another device shows in a form the user has not touched yet.
-- "Add a card" on a deck's cards opens a form for the deck's current template, as §Adding Cards says.
+- "Add a card" on a deck's cards opens a form for the deck's current template, as ENTRIES.md (§Adding Entries) says.
   After each add, the form clears, stays open, and says how many cards it has added.
   Going back discards the draft without asking.
 - A deck whose template is missing offers no add, and says why.
-- The card view deletes the card as §Deleting Cards says, asking first, and then returns to the deck's cards.
+- The card view deletes the card's entry as ENTRIES.md (§Deleting Entries) says, asking first, and then returns to
+  the deck's cards.
 - On a graded card, the card view resets progress as §Resetting Progress says, asking first.
 - A failed delete or reset shows its error on the card view.
 - A long press on a card in the list starts selecting it.

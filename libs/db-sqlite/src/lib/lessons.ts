@@ -17,7 +17,7 @@ import {
   parseLessonResult,
   validateLessonAmounts,
 } from "@koloda/srs";
-import { CARD_SELECT } from "./columns";
+import { CARD_SELECT, CARDS_WITH_ENTRIES } from "./columns";
 import type { DB } from "./db";
 import { DECK_CLOSURE_CTE, DECK_TREE_CTES, getDecks } from "./decks";
 import { parseRows } from "./parse-rows";
@@ -103,9 +103,9 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
     // failing.
     validateLessonAmounts(amounts);
 
-    const untouchedFilter = subtreeFilter("deck_id", filters.deckIds, "AND");
-    const learnFilter = subtreeFilter("deck_id", filters.deckIds, "AND");
-    const reviewFilter = subtreeFilter("deck_id", filters.deckIds, "AND");
+    const untouchedFilter = subtreeFilter("c.deck_id", filters.deckIds, "AND");
+    const learnFilter = subtreeFilter("c.deck_id", filters.deckIds, "AND");
+    const reviewFilter = subtreeFilter("c.deck_id", filters.deckIds, "AND");
 
     const params: unknown[] = [
       ...untouchedFilter.params,
@@ -122,9 +122,9 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
       `${LESSON_CTES}
        SELECT * FROM (
          SELECT ${CARD_SELECT}
-         FROM cards
-         WHERE state = ${FSRS_NEW}${untouchedFilter.sql}
-         ORDER BY created_at
+         FROM ${CARDS_WITH_ENTRIES}
+         WHERE c.state = ${FSRS_NEW}${untouchedFilter.sql}
+         ORDER BY c.created_at, c.id
          LIMIT ?
        )
 
@@ -132,9 +132,9 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
 
        SELECT * FROM (
          SELECT ${CARD_SELECT}
-         FROM cards
-         WHERE state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}) AND due_at < ?${learnFilter.sql}
-         ORDER BY due_at
+         FROM ${CARDS_WITH_ENTRIES}
+         WHERE c.state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}) AND c.due_at < ?${learnFilter.sql}
+         ORDER BY c.due_at
          LIMIT ?
        )
 
@@ -142,9 +142,9 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
 
        SELECT * FROM (
          SELECT ${CARD_SELECT}
-         FROM cards
-         WHERE state = ${FSRS_REVIEW} AND due_at < ?${reviewFilter.sql}
-         ORDER BY due_at
+         FROM ${CARDS_WITH_ENTRIES}
+         WHERE c.state = ${FSRS_REVIEW} AND c.due_at < ?${reviewFilter.sql}
+         ORDER BY c.due_at
          LIMIT ?
        )`,
       params,

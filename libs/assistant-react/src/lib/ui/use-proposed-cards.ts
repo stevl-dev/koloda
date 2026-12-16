@@ -1,6 +1,6 @@
 import type { GeneratedCard } from "@koloda/ai";
 import { queriesAtom, useWriteMutation } from "@koloda/core-react";
-import type { Deck, InsertCardsResponse, Template } from "@koloda/srs";
+import type { Deck, InsertEntriesResponse, Template } from "@koloda/srs";
 import { useQuery } from "@tanstack/react-query";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useCallback } from "react";
@@ -18,8 +18,8 @@ type UseAddProposedCardsOptions = {
 };
 
 export function useAddProposedCards({ runId, cards, deckId, templateId }: UseAddProposedCardsOptions) {
-  const { addCardsMutation } = useAtomValue(queriesAtom);
-  const mutation = useWriteMutation(addCardsMutation(), ["cards"]);
+  const { addEntriesMutation } = useAtomValue(queriesAtom);
+  const mutation = useWriteMutation(addEntriesMutation(), ["cards"]);
   const setCardStatus = useSetAtom(setAssistantCardStatusAtom);
   const conversationId = useAtomValue(currentConversationIdAtom);
   const store = useStore();
@@ -50,7 +50,7 @@ export function useAddProposedCards({ runId, cards, deckId, templateId }: UseAdd
       // WHY: settle from the promise, not per-call `mutate` callbacks. TanStack
       // drops those once the caller unmounts (conversation switch, route change),
       // which left rows pending.
-      let response: InsertCardsResponse;
+      let response: InsertEntriesResponse;
       try {
         response = await mutation.mutateAsync(sent.map(({ card }) => ({ deckId, templateId, content: card.content })));
       } catch {

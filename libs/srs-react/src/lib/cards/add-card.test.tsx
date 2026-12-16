@@ -1,6 +1,6 @@
 import { queriesAtom, queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
-import type { InsertCardData } from "@koloda/srs";
+import type { InsertEntryData } from "@koloda/srs";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -28,7 +28,7 @@ function setup() {
   const deck = createDeck({ templateId: template.id });
   let resolveAdd: () => void = () => {};
   const addCard = vi.fn(
-    (_data: InsertCardData) =>
+    (_data: InsertEntryData) =>
       new Promise<void>((resolve) => {
         resolveAdd = resolve;
       }),
@@ -43,7 +43,7 @@ function setup() {
   const queries = {
     getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => template }),
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
-    addCardMutation: () => ({ mutationFn: addCard }),
+    addEntryMutation: () => ({ mutationFn: addCard }),
     addAttachmentMutation: () => ({ mutationFn: addAttachment }),
   } as unknown as Queries;
   const store = createStore();

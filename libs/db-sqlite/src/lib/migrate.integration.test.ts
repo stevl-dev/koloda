@@ -97,6 +97,62 @@ describe("getStatus", () => {
     });
   });
 
+  // Twin of `entries_migration_puts_each_card_on_an_entry_holding_its_content` and
+  // `entries_migration_keeps_every_review_and_its_foreign_key` in `migrations_integration_tests.rs`.
+  it("puts each card of a V25 database on an entry holding its content, with its reviews", async () => {
+    const series = await readSeries();
+    const upToV25 = series.slice(
+      0,
+      series.findIndex(({ name }) => name.startsWith("V26__")),
+    );
+    const template = "01900000-0000-7000-8000-000000000011";
+    const deck = "01900000-0000-7000-8000-0000000000d1";
+    const card = "01900000-0000-7000-8000-0000000000c1";
+    const cardContent = JSON.stringify({ front: { text: "hola" } });
+    const templateContent = JSON.stringify({
+      fields: [{ id: "front", title: "Front", type: "text", isRequired: true }],
+      layouts: [{ id: "layout-1", title: "Card 1", items: [{ field: "front", operation: "display" }] }],
+    });
+
+    await withDb(async (db) => {
+      await db.exec(
+        "CREATE TABLE _migrations (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, checksum TEXT NOT NULL, created_at INTEGER NOT NULL)",
+      );
+      for (const { name, sql } of upToV25) {
+        await db.exec(sql);
+        await db.run("INSERT INTO _migrations (name, checksum, created_at) VALUES (?, ?, 0)", [name, sha256(sql)]);
+      }
+      await db.run("INSERT INTO algorithms (id, title, content, created_at) VALUES ('a', 'FSRS', '{}', 1)");
+      await db.run("INSERT INTO templates (id, title, content, created_at) VALUES (?, 'Basic', ?, 1)", [
+        template,
+        templateContent,
+      ]);
+      await db.run(
+        "INSERT INTO decks (id, title, algorithm_id, template_id, created_at) VALUES (?, 'Deck', 'a', ?, 1)",
+        [deck, template],
+      );
+      await db.run(
+        `INSERT INTO cards (id, deck_id, template_id, content, state, reps, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 2, 3, 1700, 1750)`,
+        [card, deck, template, cardContent],
+      );
+      await db.run("INSERT INTO reviews (id, card_id, due_at, reviewed_at, created_at) VALUES ('r', ?, 1, 1, 1)", [
+        card,
+      ]);
+
+      expect(await getStatus(db)).toBe("ok");
+
+      expect(await db.all("SELECT id, deck_id, template_id, content, created_at, updated_at FROM entries")).toEqual([
+        { id: card, deck_id: deck, template_id: template, content: cardContent, created_at: 1700, updated_at: 1750 },
+      ]);
+      expect(await db.all("SELECT id, entry_id, deck_id, layout_id, state, reps, created_at FROM cards")).toEqual([
+        { id: card, entry_id: card, deck_id: deck, layout_id: "layout-1", state: 2, reps: 3, created_at: 1700 },
+      ]);
+      expect(await db.all("SELECT id, card_id FROM reviews")).toEqual([{ id: "r", card_id: card }]);
+      expect(await db.all("PRAGMA foreign_key_check")).toEqual([]);
+    });
+  });
+
   it("stays blank when the setup transaction fails after applying the series", async () => {
     await withDb(async (db) => {
       // The shape of apps/web `setupFromScratch`: migrations and seeding share one outer transaction.
