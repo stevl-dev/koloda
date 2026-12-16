@@ -87,12 +87,13 @@ function makeDataSource(overrides: Partial<Parameters<typeof createAssistantTool
     getCards: async () => [
       {
         id: "01900000-0000-7000-8000-000000000009",
+        entryId: "01900000-0000-7000-8000-000000000019",
         deckId: DECK_ID,
         templateId: TEMPLATE_ID,
         content: { [FRONT_ID]: { text: "hola" } },
       },
     ],
-    getCardCounts: async () => ({ [DECK_ID]: 3 }),
+    getCardCounts: async () => ({ [DECK_ID]: { cards: 3, entries: 2 } }),
     createDeck: async () => {
       throw new Error("createDeck should not be called");
     },
@@ -130,7 +131,7 @@ describe("createAssistantToolExecutor", () => {
   it("list_decks shapes deck rows with counts from the data source", async () => {
     const executor = createAssistantToolExecutor(makeDataSource());
     const output = (await executor("list_decks", {})) as { decks: Array<{ deckId: string; cardCount: number }> };
-    expect(output.decks[0]).toMatchObject({ deckId: DECK_ID, cardCount: 3 });
+    expect(output.decks[0]).toMatchObject({ deckId: DECK_ID, cardCount: 3, entryCount: 2 });
   });
 
   it("list_decks reports zero for a deck without cards", async () => {
@@ -148,6 +149,7 @@ describe("createAssistantToolExecutor", () => {
       title: "Spanish",
       path: "Spanish",
       cardCount: 3,
+      entryCount: 2,
       templateTitle: "Basic",
       fieldTitles: ["Front", "Back"],
     });

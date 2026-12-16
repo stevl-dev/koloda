@@ -112,7 +112,10 @@ pub struct Card {
 #[serde(rename_all = "camelCase")]
 pub struct CardCount {
     pub deck_id: String,
+    /// The deck's cards.
     pub count: i64,
+    /// The deck's entries; one entry makes a card per layout that shows something of it.
+    pub entry_count: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

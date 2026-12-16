@@ -61,8 +61,11 @@ The assistant may list templates and fetch one template by id.
 Deck tools may still surface template title and field titles;
 that is not a substitute for full field metadata (types, required, field ids) when the model needs it.
 
-- It can list every deck: its id, name, path, card count, template title, and field titles.
-- It can fetch one deck's structural summary: its id, name, path, card count, template title, and field titles.
+- It can list every deck: its id, name, path, card count, entry count, template title, and field titles.
+- It can fetch one deck's structural summary: its id, name, path, card count, entry count, template title, and field
+  titles.
+- An entry makes a card for each layout that shows something of it (ENTRIES.md §Cards of an Entry),
+  so a deck can hold more cards than entries.
 - A deck's path names it from its top-level deck down, such as `Japanese › Vocab` (DECKS.md §Core model).
   A nested deck also names the deck it sits under.
 - It can list every template: its id, title, and field titles.
@@ -129,12 +132,12 @@ Those still need a named product spec with undo and validation.
 The model sees the conversation and fourteen tools.
 It may call them to read data, read the app's help, create an empty deck, change settings, or propose cards.
 
-- `list_decks` — every deck's id, name, path, card count, template title, and field titles,
+- `list_decks` — every deck's id, name, path, card count, entry count, template title, and field titles,
   plus a preview of each deck's notes.
 - `list_templates` — every template's id, title, and field titles, plus a preview of each template's notes.
 - `list_algorithms` — every preset's id, title, and FSRS settings, plus the preset's notes when present.
   Users call algorithms presets.
-- `get_deck` — one deck's id, name, path, card count, template title,
+- `get_deck` — one deck's id, name, path, card count, entry count, template title,
   and field titles, identified by the id from `list_decks`.
   It also returns the deck's full notes.
   It does not return card bodies.
@@ -143,6 +146,8 @@ It may call them to read data, read the app's help, create an empty deck, change
   It also returns the template's full notes.
   It does not return decks or card bodies.
 - `get_deck_cards` — the existing cards of one deck, identified by the id from the list.
+  It lists each entry once, as field title to text, since an entry's cards share its text;
+  it reports how many entries and how many cards the deck holds.
 - `add_deck` — an empty deck for one template, at the top level or under a deck from `list_decks`.
   The template id comes from `list_templates`.
   The algorithm id is optional and comes from `list_algorithms`.
@@ -153,6 +158,7 @@ It may call them to read data, read the app's help, create an empty deck, change
   It does not create cards, move decks, edit templates, or edit algorithms.
   Inventing cards still requires `propose_cards`.
 - `propose_cards` — new flashcards for a deck.
+  Each proposed item is one entry, which makes a card for each layout that shows something of it.
   It is the only way to create cards, and it cannot pick an existing card.
   Cards whose fields cannot be matched to the deck's field titles are dropped.
   See ASSISTANT-CARD-GENERATION.md (§How Cards Are Proposed).
@@ -219,11 +225,11 @@ Notes in `list_decks` and `list_templates` rows are capped at 150 characters.
 When a note was cut, the result says so; truncation is never silent.
 The other reads return notes whole (they hold at most 1,024 characters, the same limit the user's edit form enforces).
 
-Card lists returned by `get_deck_cards` are capped at 200 cards per deck.
-They are also budgeted at 8,000 characters of serialized card content.
-A card too long for what is left of the budget is skipped; later cards that fit are still returned.
-The true deck size is still reported.
-When fewer cards are returned than the deck holds, the result says so.
+Entry lists returned by `get_deck_cards` are capped at 200 entries per deck.
+They are also budgeted at 8,000 characters of serialized content.
+An entry too long for what is left of the budget is skipped; later entries that fit are still returned.
+The true numbers of entries and cards are still reported.
+When fewer entries are returned than the deck holds, the result says so.
 An oversized deck degrades to the capped list.
 It is never silently dropped.
 

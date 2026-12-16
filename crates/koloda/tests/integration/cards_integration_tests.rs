@@ -24,10 +24,16 @@ fn get_card_counts_groups_by_deck() {
 
     let counts = cards::get_card_counts(&db).unwrap();
 
-    let count_a = counts.iter().find(|c| c.deck_id == deck_a).map(|c| c.count);
-    let count_b = counts.iter().find(|c| c.deck_id == deck_b).map(|c| c.count);
-    assert_eq!(count_a, Some(2));
-    assert_eq!(count_b, Some(1));
+    let count_a = counts
+        .iter()
+        .find(|c| c.deck_id == deck_a)
+        .map(|c| (c.count, c.entry_count));
+    let count_b = counts
+        .iter()
+        .find(|c| c.deck_id == deck_b)
+        .map(|c| (c.count, c.entry_count));
+    assert_eq!(count_a, Some((2, 2)));
+    assert_eq!(count_b, Some((1, 1)));
     // Decks without cards simply have no entry.
     assert!(counts
         .iter()

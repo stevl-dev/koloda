@@ -58,8 +58,8 @@ describe("cards repository integration", () => {
 
     const counts = await getCardCounts(db);
 
-    expect(counts[first.deck.id]).toBe(2);
-    expect(counts[second.deck.id]).toBe(1);
+    expect(counts[first.deck.id]).toEqual({ cards: 2, entries: 2 });
+    expect(counts[second.deck.id]).toEqual({ cards: 1, entries: 1 });
     // Decks without cards simply have no entry.
     expect(counts[MISSING_ID]).toBeUndefined();
   });

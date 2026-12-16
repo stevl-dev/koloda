@@ -555,8 +555,10 @@ describe("tool output shaping", () => {
   const deck = { id: "01900000-0000-7000-8000-000000000005", title: "Spanish verbs", template: templates[0] };
 
   /** Card content is keyed by field id as a string, mirroring the persisted shape. */
-  function card(texts: Record<string, string>): AssistantToolCard {
+  let nextEntry = 0;
+  function card(texts: Record<string, string>, entryId = `entry-${nextEntry++}`): AssistantToolCard {
     return {
+      entryId,
       content: Object.fromEntries(Object.entries(texts).map(([id, text]) => [id, { text }])),
     };
   }
@@ -617,12 +619,14 @@ describe("tool output shaping", () => {
           title: "Spanish verbs",
           templateId: "01900000-0000-7000-8000-000000000001",
           cardCount: 12,
+          entryCount: 12,
         },
         {
           id: "01900000-0000-7000-8000-000000000006",
           title: "Orphan",
           templateId: "01900000-0000-7000-8000-000000000063",
           cardCount: 0,
+          entryCount: 0,
         },
       ],
       templates,
@@ -635,6 +639,7 @@ describe("tool output shaping", () => {
           title: "Spanish verbs",
           path: "Spanish verbs",
           cardCount: 12,
+          entryCount: 12,
           templateTitle: "Basic",
           fieldTitles: ["Front", "Back"],
         },
@@ -643,6 +648,7 @@ describe("tool output shaping", () => {
           title: "Orphan",
           path: "Orphan",
           cardCount: 0,
+          entryCount: 0,
           templateTitle: null,
           fieldTitles: [],
         },
@@ -689,8 +695,22 @@ describe("tool output shaping", () => {
     expect(shapeGetDeckCardsOutput(deck, cards)).toEqual({
       deckTitle: "Spanish verbs",
       totalCards: 2,
+      totalEntries: 2,
       isCapped: false,
       cards: [{ fields: { Front: "hola", Back: "hello" } }, { fields: { Front: "gato", Back: "cat" } }],
+    });
+  });
+
+  it("lists an entry with two cards once, counting its entries and its cards", () => {
+    const fields = { "01900000-0000-7000-8000-00000000000a": "hola", "01900000-0000-7000-8000-00000000000b": "hello" };
+    const cards = [card(fields, "two-layouts"), card(fields, "two-layouts")];
+
+    expect(shapeGetDeckCardsOutput(deck, cards)).toEqual({
+      deckTitle: "Spanish verbs",
+      totalCards: 2,
+      totalEntries: 1,
+      isCapped: false,
+      cards: [{ fields: { Front: "hola", Back: "hello" } }],
     });
   });
 
@@ -698,6 +718,7 @@ describe("tool output shaping", () => {
     expect(shapeGetDeckCardsOutput(deck, [card({ "01900000-0000-7000-8000-00000000000a": "hola" })])).toEqual({
       deckTitle: "Spanish verbs",
       totalCards: 1,
+      totalEntries: 1,
       isCapped: false,
       cards: [{ fields: { Front: "hola", Back: "" } }],
     });
@@ -707,6 +728,7 @@ describe("tool output shaping", () => {
     expect(shapeGetDeckCardsOutput(deck, [])).toEqual({
       deckTitle: "Spanish verbs",
       totalCards: 0,
+      totalEntries: 0,
       isCapped: false,
       cards: [],
     });
@@ -1137,6 +1159,7 @@ describe("entity notes in tool output", () => {
         title: "Spanish verbs",
         templateId: template.id,
         cardCount: 12,
+        entryCount: 12,
         notes: "a".repeat(400),
       },
       [template],
@@ -1153,6 +1176,7 @@ describe("entity notes in tool output", () => {
           title: "Spanish verbs",
           templateId: template.id,
           cardCount: 12,
+          entryCount: 12,
           notes: "a".repeat(400),
         },
         {
@@ -1160,6 +1184,7 @@ describe("entity notes in tool output", () => {
           title: "Short note",
           templateId: template.id,
           cardCount: 1,
+          entryCount: 1,
           notes: "For vocabulary, not cramming",
         },
         {
@@ -1167,6 +1192,7 @@ describe("entity notes in tool output", () => {
           title: "No note",
           templateId: template.id,
           cardCount: 0,
+          entryCount: 0,
         },
       ],
       [template],

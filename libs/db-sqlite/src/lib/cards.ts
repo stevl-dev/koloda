@@ -26,12 +26,15 @@ export async function getCards(db: DB, { deckId, withSubdecks }: GetCardsParams)
   });
 }
 
-export async function getCardCounts(db: DB): Promise<Record<string, number>> {
+/** Each deck's cards and entries; a deck with no cards is absent. Twin of Rust `get_card_counts`. */
+export async function getCardCounts(db: DB): Promise<Record<string, { cards: number; entries: number }>> {
   return throwKnownError("db.get", async () => {
-    const rows = await db.all(`SELECT deck_id AS deckId, COUNT(*) AS count FROM cards GROUP BY deck_id`);
+    const rows = await db.all(
+      `SELECT deck_id AS deckId, COUNT(*) AS count, COUNT(DISTINCT entry_id) AS entryCount FROM cards GROUP BY deck_id`,
+    );
 
-    const counts: Record<string, number> = {};
-    for (const row of rows) counts[String(row.deckId)] = Number(row.count);
+    const counts: Record<string, { cards: number; entries: number }> = {};
+    for (const row of rows) counts[String(row.deckId)] = { cards: Number(row.count), entries: Number(row.entryCount) };
     return counts;
   });
 }

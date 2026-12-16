@@ -78,13 +78,15 @@ pub fn get_cards(db: &Database, deck_id: &str, with_subdecks: bool) -> Result<Ve
 pub fn get_card_counts(db: &Database) -> Result<Vec<CardCount>, AppError> {
     throw_known_error(error_codes::DB_GET, || {
         db.with_conn(|conn| {
-            let mut stmt = conn.prepare("SELECT deck_id, COUNT(*) FROM cards GROUP BY deck_id")?;
+            let mut stmt =
+                conn.prepare("SELECT deck_id, COUNT(*), COUNT(DISTINCT entry_id) FROM cards GROUP BY deck_id")?;
 
             let counts = stmt
                 .query_map([], |row| {
                     Ok(CardCount {
                         deck_id: row.get(0)?,
                         count: row.get(1)?,
+                        entry_count: row.get(2)?,
                     })
                 })?
                 .collect::<Result<Vec<_>, _>>()?;

@@ -101,7 +101,12 @@ function createChatToolExecutor(db: AiIpcDb, sender: WebContents) {
     getAlgorithms: () => db.call("get_algorithms", null),
     getCards: ({ deckId }) => db.call("get_cards", { deckId }),
     getCardCounts: async () =>
-      Object.fromEntries((await db.call("get_card_counts", null)).map((row) => [row.deckId, row.count])),
+      Object.fromEntries(
+        (await db.call("get_card_counts", null)).map((row) => [
+          row.deckId,
+          { cards: row.count, entries: row.entryCount },
+        ]),
+      ),
     getSettings: async (name) => (await db.call("get_settings", { name }))?.content ?? null,
     getAIProfiles: () => db.call("get_ai_profiles", null),
     getLessons: (filters) => db.call("get_lessons", { filters }),

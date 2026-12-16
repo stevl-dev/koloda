@@ -60,6 +60,9 @@ See ASSISTANT-DATA-ACCESS.md (§Tool Guidance).
 If the model answers in text or asks the user instead, no cards are created.
 
 Each proposed card is a map of exact template field title to invented text.
+It is added as one entry, so it makes a card for each layout of the template that shows something of it
+(ENTRIES.md §Cards of an Entry).
+The tool description tells the model so, and asks it not to propose the same content again in reverse.
 The write target is the deck id and template id on that tool call.
 
 An empty proposal does not create a review table.
@@ -141,7 +144,8 @@ Initially, all generated cards are selected.
 ## Adding Cards to Deck
 
 When the user presses the add button,
-the selected cards are sent to the write-target deck with the write-target template.
+the selected cards are sent to the write-target deck with the write-target template, each as one entry.
+An entry makes one card per layout that shows something of it, so one row may add several cards.
 
 That deck and template are the ones from the proposal.
 If either write target is missing, add is disabled.

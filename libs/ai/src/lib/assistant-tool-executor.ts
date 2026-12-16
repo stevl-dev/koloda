@@ -50,7 +50,8 @@ type AssistantToolDataSource = {
   getTemplates: () => Promise<AssistantToolTemplate[]>;
   getAlgorithms: () => Promise<AssistantToolAlgorithm[]>;
   getCards: (params: { deckId: string }) => Promise<AssistantToolCard[]>;
-  getCardCounts: () => Promise<Record<string, number>>;
+  /** Each deck's cards and entries; a deck with no cards may be absent. */
+  getCardCounts: () => Promise<Record<string, { cards: number; entries: number }>>;
   /**
    * One settings row's content as the host's own read validates it, or null when no row is stored.
    * A present row that fails validation rejects.
@@ -129,7 +130,8 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
           path: paths.get(deck.id),
           parentId: deck.parentId,
           templateId: deck.templateId,
-          cardCount: counts[deck.id] ?? 0,
+          cardCount: counts[deck.id]?.cards ?? 0,
+          entryCount: counts[deck.id]?.entries ?? 0,
           notes: deck.notes,
         })),
         templates,
@@ -159,7 +161,8 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
           path: assistantDeckPaths(decks).get(deck.id),
           parentId: deck.parentId,
           templateId: deck.templateId,
-          cardCount: counts[deck.id] ?? 0,
+          cardCount: counts[deck.id]?.cards ?? 0,
+          entryCount: counts[deck.id]?.entries ?? 0,
           notes: deck.notes,
         },
         templates,

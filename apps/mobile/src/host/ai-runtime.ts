@@ -51,7 +51,7 @@ function createMobileToolExecutor(facade: KolodaFacade, onSettingsSaved: (change
     getCards: ({ deckId }) => command(facade, "get_cards", { deckId }),
     getCardCounts: async () => {
       const rows = await command(facade, "get_card_counts", null);
-      return Object.fromEntries(rows.map((row) => [row.deckId, row.count]));
+      return Object.fromEntries(rows.map((row) => [row.deckId, { cards: row.count, entries: row.entryCount }]));
     },
     getSettings: async (name) => (await command(facade, "get_settings", { name }))?.content ?? null,
     getAIProfiles: () => command(facade, "get_ai_profiles", null),

@@ -314,7 +314,7 @@ host types change shape together, and keeping each step green would merge them i
   Commit: Take one new card per entry per day in lessons
   Depends on: 5
 
-- [ ] 9. Let the assistant read entries and count their cards
+- [x] 9. Let the assistant read entries and count their cards
   Goal: the assistant works on entries (question 6).
   - Reading a deck's cards returns each entry once, as field title to text.
   - Deck lists and summaries give entry and card counts.
