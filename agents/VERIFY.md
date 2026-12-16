@@ -7,6 +7,7 @@ The human verifies the rest from a short brief the agent writes.
 
 Playwright suites (`apps/web-e2e`, `apps/electron-e2e`) launch apps, so they need approval (§Launches need approval).
 The web suite also runs on the GitHub Pages deploy, before the build is published.
+It also runs every night on `main` (`.github/workflows/nightly.yml`), which reports a red run the next morning.
 
 Neither suite runs in the CI `checks` job that gates `main`.
 That is intentional.

@@ -8,7 +8,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-// WHY: matches the version `.github/workflows/ci.yml` installs.
+// WHY: matches the version `.github/workflows/ci.yml` and `nightly.yml` install.
 const MACHETE_VERSION = "0.9.2";
 
 // WHY: the workspace members, not the repo root; a recursive scan would also reach crates under the gitignored `tmp/`.

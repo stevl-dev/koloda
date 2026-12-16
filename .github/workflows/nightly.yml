@@ -1,0 +1,196 @@
+name: Nightly
+
+# The full `bun run check:push` on main, once a night, with the Nx cache skipped.
+# The `checks` job in ci.yml still gates main; this run does not gate anything.
+# It is where the whole suite runs from scratch: cache-key gaps, slow drift, and
+# tests outside a change's packages show up here, not in an agent's loop.
+# The web e2e suite runs here too, so a red suite shows up the next morning
+# instead of at the next deploy (agents/VERIFY.md §Suite runs).
+#
+# 00:00 UTC is 03:00 in Istanbul, outside the hours commits land.
+# A morning Claude routine reads the latest run of this workflow and reports a
+# red one: job conclusions say broken, `Flaky …` warning annotations say flaky,
+# and each job's summary lists its result.
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+# WHY: each track runs up to three times. The first attempt skips the Nx cache, so
+# everything runs. A retry reuses what passed and reruns only what failed, so a
+# track that fails then passes is flaky, and one that fails all three is broken.
+# The rerun loop is the same in both jobs; only the command differs.
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # WHY: same as ci.yml's rust job.
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Set up Rust
+        run: rustup toolchain install && rustc --version
+
+      # A prebuilt binary; the version matches MACHETE_VERSION in tools/check-rust-deps.ts.
+      - name: Install cargo-machete
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-machete@0.9.2
+
+      # Dependencies only, read from main's cache; this run never saves, so it
+      # does not replace the cache that branch runs restore.
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> dist/target/koloda"
+          save-if: false
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Check rust
+        env:
+          NX_SKIP_NX_CACHE: "true"
+        run: |
+          for attempt in 1 2 3; do
+            if bun run check:rust-push; then
+              if (( attempt > 1 )); then
+                echo "::warning title=Flaky rust track::check:rust-push failed, then passed on attempt $attempt."
+                echo "rust: flaky, passed on attempt $attempt" >> "$GITHUB_STEP_SUMMARY"
+              else
+                echo "rust: passed" >> "$GITHUB_STEP_SUMMARY"
+              fi
+              exit 0
+            fi
+            echo "check:rust-push failed on attempt $attempt"
+            export NX_SKIP_NX_CACHE=false
+          done
+          echo "::error title=Broken rust track::check:rust-push failed on all 3 attempts."
+          echo "rust: broken, failed all 3 attempts" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+  ts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # WHY: same as ci.yml's ts job.
+    env:
+      NX_PARALLEL: 2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      # dprint runs rustfmt on every .rs file.
+      - name: Set up Rust
+        run: rustup toolchain install && rustc --version
+
+      - name: Restore dprint cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/dprint
+          key: dprint-${{ runner.os }}-${{ hashFiles('dprint.json') }}
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      # Formatting does not flake, so it runs once.
+      - name: Check format
+        run: bun run check:format
+
+      - name: Check ts
+        if: success() || failure()
+        env:
+          NX_SKIP_NX_CACHE: "true"
+        run: |
+          for attempt in 1 2 3; do
+            if bun run check:ts; then
+              if (( attempt > 1 )); then
+                echo "::warning title=Flaky ts track::check:ts failed, then passed on attempt $attempt."
+                echo "ts: flaky, passed on attempt $attempt" >> "$GITHUB_STEP_SUMMARY"
+              else
+                echo "ts: passed" >> "$GITHUB_STEP_SUMMARY"
+              fi
+              exit 0
+            fi
+            echo "check:ts failed on attempt $attempt"
+            export NX_SKIP_NX_CACHE=false
+          done
+          echo "::error title=Broken ts track::check:ts failed on all 3 attempts."
+          echo "ts: broken, failed all 3 attempts" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+  web-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Cache Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+
+      # System libraries are not in the browser cache, so install them on every run.
+      - name: Install Playwright
+        run: bunx playwright install --with-deps chromium
+
+      # WHY: the same three attempts as the other jobs; a retry reruns only the specs that failed.
+      - name: Check web e2e
+        run: |
+          for attempt in 1 2 3; do
+            if (( attempt == 1 )); then
+              bunx nx run web-e2e:e2e && passed=true || passed=false
+            else
+              bunx playwright test --config apps/web-e2e/playwright.config.ts --last-failed && passed=true || passed=false
+            fi
+            if [[ "$passed" == true ]]; then
+              if (( attempt > 1 )); then
+                echo "::warning title=Flaky web e2e::the web e2e suite failed, then passed on attempt $attempt."
+                echo "web e2e: flaky, passed on attempt $attempt" >> "$GITHUB_STEP_SUMMARY"
+              else
+                echo "web e2e: passed" >> "$GITHUB_STEP_SUMMARY"
+              fi
+              exit 0
+            fi
+            echo "the web e2e suite failed on attempt $attempt"
+          done
+          echo "::error title=Broken web e2e::the web e2e suite failed on all 3 attempts."
+          echo "web e2e: broken, failed all 3 attempts" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+      - name: Upload e2e results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-e2e-results
+          path: dist/apps/web-e2e/test-results
+          retention-days: 7
