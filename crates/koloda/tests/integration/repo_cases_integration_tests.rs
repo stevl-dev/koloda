@@ -150,6 +150,7 @@ fn seed(db: &Database, case: &RepoCase, defaults: &Map<String, Value>) -> Names 
                 at.as_i64().expect("`createdAt` should be epoch ms")
             });
         let stored = fields.remove("stored").unwrap_or_else(|| Value::Object(Map::new()));
+        let card_names = fields.remove("cards");
 
         let base = defaults.get(kind).and_then(Value::as_object);
         let mut data = require(base, || format!("{}: no seed kind `{kind}`", case.name)).clone();
@@ -182,6 +183,33 @@ fn seed(db: &Database, case: &RepoCase, defaults: &Map<String, Value>) -> Names 
                 Ok(())
             })
             .expect("the card's entry should take its time");
+        }
+        if table == "entries" {
+            let card_ids = db
+                .with_conn(|conn| {
+                    conn.execute(
+                        "UPDATE cards SET created_at = ?1 WHERE entry_id = ?2",
+                        rusqlite::params![created_at, id],
+                    )?;
+                    let mut stmt = conn.prepare("SELECT id FROM cards WHERE entry_id = ?1 ORDER BY id")?;
+                    let ids = stmt
+                        .query_map([&id], |row| row.get::<_, String>(0))?
+                        .collect::<Result<Vec<_>, _>>()?;
+                    Ok(ids)
+                })
+                .expect("the entry's cards should take its time");
+            let card_names = card_names.map_or_else(Vec::new, |value| {
+                serde_json::from_value::<Vec<String>>(value).expect("`cards` should list names")
+            });
+            assert_eq!(
+                card_names.len(),
+                card_ids.len(),
+                "{}: an entry step names each card the entry made",
+                case.name
+            );
+            for (card_name, card_id) in card_names.into_iter().zip(card_ids) {
+                names.insert(&card_name, card_id);
+            }
         }
         stored_rows.push((table, id.clone(), stored));
         if let Some(name) = name {
@@ -219,6 +247,11 @@ fn add(db: &Database, kind: &str, data: Value) -> Option<(&'static str, Result<S
             parse(data).and_then(|data| decks::add_deck(db, data).map(|row| row.id).map_err(code)),
         )),
         "card" => Some(("cards", add_card(db, data))),
+        "entry" => Some((
+            "entries",
+            parse::<InsertEntryData>(data)
+                .and_then(|data| entries::add_entry(db, data).map(|row| row.id).map_err(code)),
+        )),
         "conversation" => Some((
             "conversations",
             parse(data).and_then(|data| {

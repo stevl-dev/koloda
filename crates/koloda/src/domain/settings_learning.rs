@@ -227,8 +227,11 @@ fn default_review_limit() -> CountedDailyLimit {
     }
 }
 
+/// The learning day's start when the learning settings name none.
+pub const DEFAULT_DAY_STARTS_AT: &str = "05:00";
+
 fn default_day_starts_at() -> String {
-    "05:00".to_owned()
+    DEFAULT_DAY_STARTS_AT.to_owned()
 }
 
 fn default_learn_ahead_limit() -> LearnAheadLimit {

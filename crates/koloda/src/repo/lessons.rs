@@ -2,6 +2,7 @@
 //!
 //! SQL, plus each write's sync capture of the field groups it changed. Validation lives in `domain/lessons`.
 
+use chrono::{Local, TimeZone};
 use koloda_sync_proto::payload::Payload;
 use rusqlite::Row;
 
@@ -10,14 +11,18 @@ use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::get_current_timestamp;
 use crate::domain::algorithms_fsrs::AlgorithmFSRS;
 use crate::domain::cards::Card;
+use crate::domain::learning_day::learning_day_range_at;
 use crate::domain::lessons::{
     GetLessonDataParams, GetLessonsParams, LessonAlgorithm, LessonAmounts, LessonData, LessonDeck, LessonResultData,
     LessonTemplate, LessonTemplateLayout, LessonTemplateLayoutItem, LessonsResult,
 };
+use crate::domain::settings::SettingsName;
+use crate::domain::settings_learning::{LearningSettings, DEFAULT_DAY_STARTS_AT};
 use crate::repo::cards::{get_card_row, scheduling_payload, select_card, CARDS_WITH_ENTRIES, CARD_COLUMNS};
 use crate::repo::decks::{DECK_CLOSURE_CTE, DECK_TREE_CTES};
 use crate::repo::fsrs_sql;
 use crate::repo::reviews;
+use crate::repo::settings as settings_repo;
 use crate::repo::sync::capture::Capture;
 
 fn get_lesson_deck_row(row: &Row) -> Result<LessonDeck, rusqlite::Error> {
@@ -34,6 +39,7 @@ fn get_lesson_deck_row(row: &Row) -> Result<LessonDeck, rusqlite::Error> {
 
 pub fn get_lessons(db: &Database, params: GetLessonsParams) -> Result<LessonsResult, AppError> {
     throw_known_error(error_codes::DB_GET, || {
+        let day_start = rusqlite::types::Value::Integer(learning_day_start(db, params.due_at)?);
         db.with_conn(|conn| {
             let deck_ids = params
                 .filters
@@ -44,9 +50,9 @@ pub fn get_lessons(db: &Database, params: GetLessonsParams) -> Result<LessonsRes
 
             // WHY: a deck's row sums its whole subtree, so the total counts cards, not rows: a card in a subdeck is in
             // its parent's row too.
-            let mut next_param = 2;
+            let mut next_param = 3;
             let (filters, mut query_params) = lesson_deck_filter_sql("d.id", deck_ids, &mut next_param, "WHERE");
-            query_params.insert(0, due_at.clone());
+            query_params.splice(0..0, [due_at.clone(), day_start.clone()]);
             let query = format!(
                 r#"
             WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}, {own}
@@ -60,17 +66,17 @@ pub fn get_lessons(db: &Database, params: GetLessonsParams) -> Result<LessonsRes
             GROUP BY d.id, d.title, t.parent_id
             ORDER BY d.title COLLATE NOCASE, d.id
             "#,
-                own = own_amounts_cte("?1"),
+                own = own_amounts_cte("?1", "?2"),
             );
             let decks = query_rows(conn, &query, &query_params, get_lesson_deck_row)?;
 
-            let mut next_param = 2;
+            let mut next_param = 3;
             let (card_filters, mut total_params) = subtree_filter_sql("o.id", deck_ids, &mut next_param, "WHERE");
-            total_params.insert(0, due_at.clone());
+            total_params.splice(0..0, [due_at.clone(), day_start]);
             let total_query = format!(
                 "WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}, {own}
                 SELECT SUM(o.untouched), SUM(o.learn), SUM(o.review) FROM own_amounts o{card_filters}",
-                own = own_amounts_cte("?1"),
+                own = own_amounts_cte("?1", "?2"),
             );
             let total = query_row(conn, &total_query, &total_params, |row| {
                 let untouched = row.get::<_, Option<i64>>(0)?.unwrap_or(0);
@@ -104,20 +110,60 @@ pub fn get_lessons(db: &Database, params: GetLessonsParams) -> Result<LessonsRes
     })
 }
 
-/// `own_amounts(id, untouched, learn, review)`: each deck's own cards, not its subdecks', by lesson type; `due_at`
-/// is the cutoff's placeholder.
-fn own_amounts_cte(due_at: &str) -> String {
+/// The start of the learning day that `at` falls in, by the learning settings' `dayStartsAt`.
+fn learning_day_start(db: &Database, at: i64) -> Result<i64, AppError> {
+    // WHY: lessons work before the learning settings are first saved, on the default day start.
+    let day_starts_at = match settings_repo::get_settings(db, SettingsName::Learning)? {
+        Some(settings) => {
+            serde_json::from_value::<LearningSettings>(settings.content)
+                .map_err(|error| AppError::new(error_codes::UNKNOWN, Some(error.to_string())))?
+                .day_starts_at
+        }
+        None => DEFAULT_DAY_STARTS_AT.to_owned(),
+    };
+    let at = Local
+        .timestamp_millis_opt(at)
+        .single()
+        .ok_or_else(|| AppError::new(error_codes::UNKNOWN, Some(format!("no local time at {at}"))))?;
+    Ok(learning_day_range_at(at, &day_starts_at)?.0)
+}
+
+/// `lesson_new_cards(id)`: the untouched cards a lesson may take, one per entry, the entry's first by creation;
+/// none from an entry with a card reviewed since `day_start`, the learning day's start placeholder
+/// (LESSONS.md §New Cards of an Entry).
+fn lesson_new_cards_cte(day_start: &str) -> String {
     format!(
-        "own_amounts(id, untouched, learn, review) AS (
+        "lesson_new_cards(id) AS (
+            SELECT id FROM (
+                SELECT c.id, ROW_NUMBER() OVER (PARTITION BY c.entry_id ORDER BY c.created_at, c.id) AS position
+                FROM cards c
+                WHERE {untouched}
+                  AND c.entry_id NOT IN (
+                      SELECT s.entry_id FROM reviews r JOIN cards s ON s.id = r.card_id
+                      WHERE r.created_at >= {day_start}
+                  )
+            )
+            WHERE position = 1
+        )",
+        untouched = fsrs_sql::eq_new("c.state"),
+    )
+}
+
+/// `lesson_new_cards`, then `own_amounts(id, untouched, learn, review)`: each deck's own cards, not its subdecks', by
+/// lesson type; `due_at` is the cutoff's placeholder and `day_start` the learning day's start's.
+fn own_amounts_cte(due_at: &str, day_start: &str) -> String {
+    format!(
+        "{new_cards},
+        own_amounts(id, untouched, learn, review) AS (
             SELECT d.id,
-                   COALESCE(SUM(CASE WHEN {untouched} THEN 1 END), 0),
+                   COALESCE(SUM(CASE WHEN c.id IN (SELECT id FROM lesson_new_cards) THEN 1 END), 0),
                    COALESCE(SUM(CASE WHEN {learn} AND c.due_at < {due_at} THEN 1 END), 0),
                    COALESCE(SUM(CASE WHEN {review} AND c.due_at < {due_at} THEN 1 END), 0)
             FROM decks d
             LEFT JOIN cards c ON c.deck_id = d.id
             GROUP BY d.id
         )",
-        untouched = fsrs_sql::eq_new("c.state"),
+        new_cards = lesson_new_cards_cte(day_start),
         learn = fsrs_sql::in_learn("c.state"),
         review = fsrs_sql::eq_review("c.state"),
     )
@@ -146,11 +192,12 @@ fn query_row<T>(
 pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<Vec<Card>, AppError> {
     throw_known_error(error_codes::DB_GET, || {
         params.validate()?;
+        let day_start = learning_day_start(db, params.due_at)?;
 
         db.with_conn(|conn| {
             let deck_ids = params.filters.deck_ids.as_deref().filter(|ids| !ids.is_empty());
-            let mut next_param = 1;
-            let mut query_params: Vec<rusqlite::types::Value> = Vec::new();
+            let mut next_param = 2;
+            let mut query_params = vec![rusqlite::types::Value::Integer(day_start)];
 
             let (filters_untouched, untouched_deck_params) =
                 subtree_filter_sql("c.deck_id", deck_ids, &mut next_param, "AND");
@@ -186,11 +233,11 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
 
             let query = format!(
                 r#"
-            WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}
+            WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}, {new_cards}
             SELECT * FROM (
                 SELECT {CARD_COLUMNS}
                 FROM {CARDS_WITH_ENTRIES}
-                WHERE {untouched}{filters_untouched}
+                WHERE c.id IN (SELECT id FROM lesson_new_cards){filters_untouched}
                 ORDER BY c.created_at, c.id
                 LIMIT {limit_untouched_param}
             )
@@ -215,7 +262,7 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
                 LIMIT {limit_review_param}
             )
             "#,
-                untouched = fsrs_sql::eq_new("c.state"),
+                new_cards = lesson_new_cards_cte("?1"),
                 learn_due = format_args!("{} AND c.due_at < {}", fsrs_sql::in_learn("c.state"), due_at_param),
                 review_due = format_args!("{} AND c.due_at < {}", fsrs_sql::eq_review("c.state"), due_at_param),
             );

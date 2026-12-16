@@ -36,8 +36,22 @@ Closing the dialog clears the session.
 ### Relationships
 
 - Available counts come from the user's decks and due times.
+- An entry offers at most one new card at a time; see §New Cards of an Entry.
 - Today's review totals and daily limits appear on the Dashboard and at init; see §Today's Progress.
 - A badge starts a lesson session for its deck and type; see §Lessons Overview.
+
+## New Cards of an Entry
+
+An entry's cards show the same content in different layouts (ENTRIES.md §Cards of an Entry).
+Studying two of them on the same day would let the first give away the second, so a lesson keeps them apart:
+
+- A lesson takes at most one new card of an entry: the first the entry made.
+- It takes no new card of an entry whose cards were reviewed since the current learning day started
+  (LEARNING-SETTINGS.md §Learning Day).
+  The entry's next new card is offered from the next learning day.
+
+The available "New" counts count the same cards, so they match what a lesson takes.
+Learn and review cards are not held back; each is taken when it is due.
 
 ## Lessons Overview
 
@@ -45,6 +59,7 @@ The Dashboard lists every deck with available counts for "New", "Learn", "Review
 A first row aggregates the same counts across all decks.
 
 A deck's counts include its subdecks' cards (DECKS.md §Core model); the all-decks row counts each card once.
+The "New" count counts only the new cards a lesson would take (§New Cards of an Entry).
 The decks show as the deck list's tree and share its collapsed decks (DECKS.md §Listing and Navigation).
 Sorting by a column lists the decks flat until the sort is cleared.
 

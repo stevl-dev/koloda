@@ -53,6 +53,7 @@ A value of only spaces counts as blank.
 - Content that no layout shows something of is rejected: it would make no card.
 - Each card is studied with its own layout; see TEMPLATES.md (§Layout).
 - Each card has its own state, scheduling, and review history.
+- Lessons take an entry's new cards one learning day at a time; see LESSONS.md (§New Cards of an Entry).
 
 ## Adding Entries
 

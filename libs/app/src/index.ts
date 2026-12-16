@@ -66,6 +66,7 @@ export {
   DEFAULT_LEARNING_SETTINGS,
   isBucketOverDailyLimit,
   isFiniteDailyLimitOver,
+  DEFAULT_DAY_STARTS_AT,
   learningSettingsValidation,
   parseDayStartsAt,
   resolvedLearningSettingsValidation,

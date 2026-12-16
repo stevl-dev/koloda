@@ -149,10 +149,13 @@ const resolvedTypedAnswerValidation = z.object({
   matchInnerWhitespace: z.boolean(),
 });
 
+/** The learning day's start when the learning settings name none. */
+export const DEFAULT_DAY_STARTS_AT = "05:00";
+
 export const learningSettingsValidation = z.object({
   defaults: learningDefaultsValidation,
   dailyLimits: dailyLimitsValidation,
-  dayStartsAt: dayStartsAtValidation.default("05:00"),
+  dayStartsAt: dayStartsAtValidation.default(DEFAULT_DAY_STARTS_AT),
   learnAheadLimit: learnAheadLimitValidation.default([0, 30]),
   typedAnswer: typedAnswerValidation.prefault({}),
 });

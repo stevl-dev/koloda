@@ -142,6 +142,7 @@ export {
   cardReviewTotalsSchema,
   createReviewFromReviewFSRS,
   getCurrentLearningDayRange,
+  getLearningDayRangeAt,
   insertReviewSchema,
   reviewRowSchema,
   reviewTotalsSchema,

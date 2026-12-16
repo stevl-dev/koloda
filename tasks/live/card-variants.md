@@ -303,7 +303,7 @@ host types change shape together, and keeping each step green would merge them i
   Commit: Show card layouts in the card views
   Depends on: 6
 
-- [ ] 8. Take one new card per entry per day in lessons
+- [x] 8. Take one new card per entry per day in lessons
   Goal: an entry's new cards do not follow each other in one day (question 4).
   - Lesson selection, in both stores, takes at most one untouched card per entry, and none from an entry with a card
     reviewed since the current learning day started (`dayStartsAt`).

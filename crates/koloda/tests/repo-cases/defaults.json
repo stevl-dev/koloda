@@ -38,6 +38,12 @@
     "hasTurns": false,
     "isUnread": false
   },
+  "entry": {
+    "content": {
+      "01900000-0000-7000-8000-000000000001": { "text": "question" },
+      "01900000-0000-7000-8000-000000000002": { "text": "answer" }
+    }
+  },
   "card": {
     "content": {
       "01900000-0000-7000-8000-000000000001": { "text": "question" },

@@ -27,11 +27,14 @@ A case is `{ "name", "seed", "input", "expect" }`, and runs on a fresh, migrated
 
 A step is `{ "add": "<kind>", "as": "<name>", ... }`.
 
-- The kinds are `algorithm`, `template`, `deck`, `card`, `conversation`, `settings`, and `review`.
+- The kinds are `algorithm`, `template`, `deck`, `entry`, `card`, `conversation`, `settings`, and `review`.
   A conversation step gives its own `id`, as the save call does; the others' ids are generated.
 - A `card` step adds an entry through the entry add call, on a template with one layout, and names its one card.
   No write takes a card's progress, so the step's progress fields (`state`, `dueAt`, and the other scheduling
   fields) are written onto the card with plain SQL, and its `createdAt` stamps the entry as well as the card.
+- An `entry` step adds an entry through the entry add call, with a card for each layout that shows something of it.
+  Its `cards` lists a name for each card, in the order the add made them; its `createdAt` stamps the cards too.
+  The cards are untouched; a `review` step gives one progress.
 - A `settings` step goes through the settings write; its `name` picks the row.
 - A `review` step goes through the lesson result submit, the one review write.
   Its `card` field is the scheduling that submit gives the card; the default leaves the card in review, due far ahead.
@@ -56,6 +59,9 @@ A step is `{ "add": "<kind>", "as": "<name>", ... }`.
 - Ids grow in seed order on both hosts (UUIDv7, monotonic within a process),
   so a list that orders by id lists rows in the order the steps added them.
 - A field whose key ends in `At` holds a timestamp as epoch ms, in seeds, in `input`, and in `returns`.
+- A case about the learning day puts its cutoff off every quarter hour, as `1700003250000` (23:07:30 UTC) is.
+  Time zone offsets are whole quarter hours, so a minute before it falls in the same learning day in any zone,
+  and two days before it in an earlier one.
 - An object in `returns` lists only the fields the case checks; the others are ignored.
   An array matches item by item, in order, and must have the same length.
 - A listed `null` also matches a field the host leaves out: web repos omit an absent optional field.

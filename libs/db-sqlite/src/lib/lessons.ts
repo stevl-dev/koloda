@@ -1,4 +1,4 @@
-import { mintedUuidv7, throwKnownError } from "@koloda/app";
+import { DEFAULT_DAY_STARTS_AT, learningSettingsValidation, mintedUuidv7, throwKnownError } from "@koloda/app";
 import type {
   Deck,
   LessonAmounts,
@@ -11,6 +11,7 @@ import type {
 import {
   cardRowSchema,
   convertTemplateToLessonTemplate,
+  getLearningDayRangeAt,
   lessonAlgorithmRowSchema,
   lessonDeckSchema,
   lessonTemplateRowSchema,
@@ -21,6 +22,7 @@ import { CARD_SELECT, CARDS_WITH_ENTRIES } from "./columns";
 import type { DB } from "./db";
 import { DECK_CLOSURE_CTE, DECK_TREE_CTES, getDecks } from "./decks";
 import { parseRows } from "./parse-rows";
+import { getSettings } from "./settings";
 import { FSRS_LEARNING, FSRS_NEW, FSRS_RELEARNING, FSRS_REVIEW, nowMs, placeholders } from "./sql";
 
 function lessonDeckFilter(column: string, deckIds: Deck["id"][] | undefined, prefix: "WHERE" | "AND") {
@@ -37,11 +39,41 @@ function subtreeFilter(column: string, deckIds: Deck["id"][] | undefined, prefix
 
 const LESSON_CTES = `WITH RECURSIVE ${DECK_TREE_CTES}, ${DECK_CLOSURE_CTE}`;
 
-// WHY: each deck's own cards, not its subdecks', by lesson type; the one parameter is the due cutoff.
-const OWN_AMOUNTS_CTE = `
+/** The start of the learning day that `at` falls in, by the learning settings' `dayStartsAt`. Twin of Rust's. */
+async function getLearningDayStart(db: DB, at: Date) {
+  const settings = await getSettings(db, "learning");
+  // WHY: lessons work before the learning settings are first saved, on the default day start.
+  const dayStartsAt = settings ? learningSettingsValidation.parse(settings.content).dayStartsAt : DEFAULT_DAY_STARTS_AT;
+  return Date.parse(getLearningDayRangeAt(at, dayStartsAt).from);
+}
+
+/**
+ * `lesson_new_cards(id)`: the untouched cards a lesson may take, one per entry, the entry's first by creation; none
+ * from an entry with a card reviewed since `dayStart`, the learning day's start placeholder (LESSONS.md §New Cards of
+ * an Entry). Twin of Rust `lesson_new_cards_cte`.
+ */
+function lessonNewCardsCte(dayStart: string) {
+  return `
+  lesson_new_cards(id) AS (
+    SELECT id FROM (
+      SELECT c.id, ROW_NUMBER() OVER (PARTITION BY c.entry_id ORDER BY c.created_at, c.id) AS position
+      FROM cards c
+      WHERE c.state = ${FSRS_NEW}
+        AND c.entry_id NOT IN (
+          SELECT s.entry_id FROM reviews r JOIN cards s ON s.id = r.card_id
+          WHERE r.created_at >= ${dayStart}
+        )
+    )
+    WHERE position = 1
+  )`;
+}
+
+// WHY: each deck's own cards, not its subdecks', by lesson type; the parameters are the due cutoff and the learning
+// day's start.
+const OWN_AMOUNTS_CTE = `${lessonNewCardsCte("?2")},
   own_amounts(id, untouched, learn, review) AS (
     SELECT d.id,
-           COALESCE(SUM(CASE WHEN c.state = ${FSRS_NEW} THEN 1 END), 0),
+           COALESCE(SUM(CASE WHEN c.id IN (SELECT id FROM lesson_new_cards) THEN 1 END), 0),
            COALESCE(SUM(CASE WHEN c.state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}) AND c.due_at < ?1 THEN 1 END), 0),
            COALESCE(SUM(CASE WHEN c.state = ${FSRS_REVIEW} AND c.due_at < ?1 THEN 1 END), 0)
     FROM decks d
@@ -55,6 +87,7 @@ export async function getLessons(db: DB, dueAt: Date, filters: LessonFilters = {
     // WHY: a deck's row sums its whole subtree, so the total counts cards, not rows: a card in a subdeck is in its
     // parent's row too.
     const deckFilter = lessonDeckFilter("d.id", filters.deckIds, "WHERE");
+    const dayStart = await getLearningDayStart(db, dueAt);
     const result = await db.all(
       `${LESSON_CTES}, ${OWN_AMOUNTS_CTE}
       SELECT d.id, d.title, t.parent_id AS parentId,
@@ -67,7 +100,7 @@ export async function getLessons(db: DB, dueAt: Date, filters: LessonFilters = {
       ${deckFilter.sql}
       GROUP BY d.id, d.title, t.parent_id
       ORDER BY d.title COLLATE NOCASE, d.id`,
-      [dueAt.getTime(), ...deckFilter.params],
+      [dueAt.getTime(), dayStart, ...deckFilter.params],
     );
     const lessonDecks = parseRows(lessonDeckSchema, result);
 
@@ -76,7 +109,7 @@ export async function getLessons(db: DB, dueAt: Date, filters: LessonFilters = {
       `${LESSON_CTES}, ${OWN_AMOUNTS_CTE}
       SELECT SUM(o.untouched) AS untouched, SUM(o.learn) AS learn, SUM(o.review) AS review
       FROM own_amounts o${totalFilter.sql}`,
-      [dueAt.getTime(), ...totalFilter.params],
+      [dueAt.getTime(), dayStart, ...totalFilter.params],
     );
     const untouched = Number(totals?.["untouched"] ?? 0);
     const learn = Number(totals?.["learn"] ?? 0);
@@ -108,6 +141,7 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
     const reviewFilter = subtreeFilter("c.deck_id", filters.deckIds, "AND");
 
     const params: unknown[] = [
+      await getLearningDayStart(db, dueAt),
       ...untouchedFilter.params,
       amounts.untouched,
       dueAt.getTime(),
@@ -119,11 +153,11 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
     ];
 
     const rows = await db.all(
-      `${LESSON_CTES}
+      `${LESSON_CTES}, ${lessonNewCardsCte("?")}
        SELECT * FROM (
          SELECT ${CARD_SELECT}
          FROM ${CARDS_WITH_ENTRIES}
-         WHERE c.state = ${FSRS_NEW}${untouchedFilter.sql}
+         WHERE c.id IN (SELECT id FROM lesson_new_cards)${untouchedFilter.sql}
          ORDER BY c.created_at, c.id
          LIMIT ?
        )

@@ -101,7 +101,7 @@ the lesson skips studying and shows the completion screen immediately.
 
 Cards are included in this order:
 
-1. "New" cards, oldest first
+1. "New" cards, oldest first, at most one per entry (LESSONS.md §New Cards of an Entry)
 2. "Learn" cards that are due, soonest due first
 3. "Review" cards that are due, soonest due first
 

@@ -1136,7 +1136,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Cards of an Entry",
         "depth": 2,
-        "markdown": "## Cards of an Entry\n\nA layout shows something of an entry when it displays a field whose value is not blank.\nA value of only spaces counts as blank.\n\n- Adding an entry creates one card for each layout that shows something of it.\n- Content that no layout shows something of is rejected: it would make no card.\n- Each card is studied with its own layout; see TEMPLATES.md (§Layout).\n- Each card has its own state, scheduling, and review history.\n\n"
+        "markdown": "## Cards of an Entry\n\nA layout shows something of an entry when it displays a field whose value is not blank.\nA value of only spaces counts as blank.\n\n- Adding an entry creates one card for each layout that shows something of it.\n- Content that no layout shows something of is rejected: it would make no card.\n- Each card is studied with its own layout; see TEMPLATES.md (§Layout).\n- Each card has its own state, scheduling, and review history.\n- Lessons take an entry's new cards one learning day at a time; see LESSONS.md (§New Cards of an Entry).\n\n"
       },
       {
         "heading": "Adding Entries",
@@ -1473,7 +1473,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Studying",
         "depth": 2,
-        "markdown": "## Studying\n\nWhen the user starts the lesson, cards are loaded for the chosen amounts and filters.\nIf the load succeeds but matches no cards — for example because cards were removed after init —\nthe lesson skips studying and shows the completion screen immediately.\n\nCards are included in this order:\n\n1. \"New\" cards, oldest first\n2. \"Learn\" cards that are due, soonest due first\n3. \"Review\" cards that are due, soonest due first\n\nEach card is shown using its own layout; see TEMPLATES.md (§Layout) and ENTRIES.md (§Cards of an Entry).\nThe layout is an ordered list of fields.\nEach field has an operation that controls how it appears during study.\n\nWhile a card is active, the header shows progress amounts and progress dots.\nThe footer shows either the \"Continue\" button or the grade buttons,\ndepending on whether the card has been submitted yet.\n\n"
+        "markdown": "## Studying\n\nWhen the user starts the lesson, cards are loaded for the chosen amounts and filters.\nIf the load succeeds but matches no cards — for example because cards were removed after init —\nthe lesson skips studying and shows the completion screen immediately.\n\nCards are included in this order:\n\n1. \"New\" cards, oldest first, at most one per entry (LESSONS.md §New Cards of an Entry)\n2. \"Learn\" cards that are due, soonest due first\n3. \"Review\" cards that are due, soonest due first\n\nEach card is shown using its own layout; see TEMPLATES.md (§Layout) and ENTRIES.md (§Cards of an Entry).\nThe layout is an ordered list of fields.\nEach field has an operation that controls how it appears during study.\n\nWhile a card is active, the header shows progress amounts and progress dots.\nThe footer shows either the \"Continue\" button or the grade buttons,\ndepending on whether the card has been submitted yet.\n\n"
       },
       {
         "heading": "Field Operations",
@@ -1541,12 +1541,17 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Relationships",
         "depth": 3,
-        "markdown": "### Relationships\n\n- Available counts come from the user's decks and due times.\n- Today's review totals and daily limits appear on the Dashboard and at init; see §Today's Progress.\n- A badge starts a lesson session for its deck and type; see §Lessons Overview.\n\n"
+        "markdown": "### Relationships\n\n- Available counts come from the user's decks and due times.\n- An entry offers at most one new card at a time; see §New Cards of an Entry.\n- Today's review totals and daily limits appear on the Dashboard and at init; see §Today's Progress.\n- A badge starts a lesson session for its deck and type; see §Lessons Overview.\n\n"
+      },
+      {
+        "heading": "New Cards of an Entry",
+        "depth": 2,
+        "markdown": "## New Cards of an Entry\n\nAn entry's cards show the same content in different layouts (ENTRIES.md §Cards of an Entry).\nStudying two of them on the same day would let the first give away the second, so a lesson keeps them apart:\n\n- A lesson takes at most one new card of an entry: the first the entry made.\n- It takes no new card of an entry whose cards were reviewed since the current learning day started\n  (LEARNING-SETTINGS.md §Learning Day).\n  The entry's next new card is offered from the next learning day.\n\nThe available \"New\" counts count the same cards, so they match what a lesson takes.\nLearn and review cards are not held back; each is taken when it is due.\n\n"
       },
       {
         "heading": "Lessons Overview",
         "depth": 2,
-        "markdown": "## Lessons Overview\n\nThe Dashboard lists every deck with available counts for \"New\", \"Learn\", \"Review\", and \"Total\".\nA first row aggregates the same counts across all decks.\n\nA deck's counts include its subdecks' cards (DECKS.md §Core model); the all-decks row counts each card once.\nThe decks show as the deck list's tree and share its collapsed decks (DECKS.md §Listing and Navigation).\nSorting by a column lists the decks flat until the sort is cleared.\n\nEach count is a badge.\nA badge with a non-zero count starts a lesson of that type for that deck (or for all decks on the aggregate row).\nA badge with zero is disabled and shows \"0\".\n\nThe counts refresh every minute while the Dashboard is open, so a card shows soon after it comes due.\n\nWhen every count is zero, the Dashboard says when the next card comes due, such as \"Next card in 14 hours\".\nThat is the soonest learn or review card not yet due, in any deck.\nNew cards do not count, since they are never due.\nWith no such card, the Dashboard shows only the zeros.\n\n"
+        "markdown": "## Lessons Overview\n\nThe Dashboard lists every deck with available counts for \"New\", \"Learn\", \"Review\", and \"Total\".\nA first row aggregates the same counts across all decks.\n\nA deck's counts include its subdecks' cards (DECKS.md §Core model); the all-decks row counts each card once.\nThe \"New\" count counts only the new cards a lesson would take (§New Cards of an Entry).\nThe decks show as the deck list's tree and share its collapsed decks (DECKS.md §Listing and Navigation).\nSorting by a column lists the decks flat until the sort is cleared.\n\nEach count is a badge.\nA badge with a non-zero count starts a lesson of that type for that deck (or for all decks on the aggregate row).\nA badge with zero is disabled and shows \"0\".\n\nThe counts refresh every minute while the Dashboard is open, so a card shows soon after it comes due.\n\nWhen every count is zero, the Dashboard says when the next card comes due, such as \"Next card in 14 hours\".\nThat is the soonest learn or review card not yet due, in any deck.\nNew cards do not count, since they are never due.\nWith no such card, the Dashboard shows only the zeros.\n\n"
       },
       {
         "heading": "Today's Progress",

@@ -137,6 +137,7 @@ const SEEDERS: Record<string, { table: string; add: (db: DB, data: never) => Pro
   template: { table: "templates", add: (db, data: InsertTemplateData) => addTemplate(db, data) },
   deck: { table: "decks", add: (db, data: InsertDeckData) => addDeck(db, data) },
   card: { table: "cards", add: addCard },
+  entry: { table: "entries", add: (db, data: InsertEntryData) => addEntry(db, data) },
   conversation: { table: "conversations", add: (db, data: SetConversationData) => setConversation(db, data) },
   settings: {
     table: "settings",
@@ -187,7 +188,7 @@ export async function seed(db: DB, repoCase: RepoCase): Promise<Names> {
   const names = new Names();
   const storedRows: { table: string; id: string; stored: JsonObject }[] = [];
   for (const [index, step] of repoCase.seed.entries()) {
-    const { add: kind, as: name, createdAt = SEED_TIME + 1000 * index, stored = {}, ...fields } = step;
+    const { add: kind, as: name, createdAt = SEED_TIME + 1000 * index, stored = {}, cards, ...fields } = step;
     const seeder = typeof kind === "string" ? SEEDERS[kind] : undefined;
     const base = typeof kind === "string" ? defaults[kind] : undefined;
     if (!seeder || !base) throw new Error(`${repoCase.name}: no seed kind \`${String(kind)}\``);
@@ -202,6 +203,15 @@ export async function seed(db: DB, repoCase: RepoCase): Promise<Names> {
         createdAt,
         id,
       ]);
+    }
+    if (seeder.table === "entries") {
+      await db.run("UPDATE cards SET created_at = ? WHERE entry_id = ?", [createdAt, id]);
+      const rows = await db.all("SELECT id FROM cards WHERE entry_id = ? ORDER BY id", [id]);
+      const cardNames = (cards ?? []) as string[];
+      if (cardNames.length !== rows.length) {
+        throw new Error(`${repoCase.name}: an entry step names each card the entry made`);
+      }
+      cardNames.forEach((cardName, cardIndex) => names.add(cardName, String(rows[cardIndex]?.["id"])));
     }
     storedRows.push({ table: seeder.table, id, stored: stored as JsonObject });
     if (typeof name === "string") names.add(name, id);

@@ -304,6 +304,140 @@
         ],
         "input": { "dueAt": 1000, "filters": { "deckIds": ["@spanish"] } },
         "expect": { "returns": { "nextDueAt": 1400 } }
+      },
+      {
+        "name": "an entry's untouched cards count as one",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          {
+            "add": "template",
+            "as": "twoWay",
+            "content": {
+              "fields": [
+                { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+                { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "text", "isRequired": false }
+              ],
+              "layouts": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a1",
+                  "title": "Forward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+                  ]
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a2",
+                  "title": "Backward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "reveal" }
+                  ]
+                }
+              ]
+            }
+          },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@twoWay" },
+          {
+            "add": "entry",
+            "as": "words",
+            "deckId": "@deck",
+            "templateId": "@twoWay",
+            "cards": ["forward", "backward"]
+          }
+        ],
+        "input": { "dueAt": 1700003250000 },
+        "expect": { "returns": { "total": { "untouched": 1 }, "decks": [{ "id": "@deck", "untouched": 1 }] } }
+      },
+      {
+        "name": "an entry with a card reviewed this learning day counts no untouched card",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          {
+            "add": "template",
+            "as": "twoWay",
+            "content": {
+              "fields": [
+                { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+                { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "text", "isRequired": false }
+              ],
+              "layouts": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a1",
+                  "title": "Forward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+                  ]
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a2",
+                  "title": "Backward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "reveal" }
+                  ]
+                }
+              ]
+            }
+          },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@twoWay" },
+          {
+            "add": "entry",
+            "as": "words",
+            "deckId": "@deck",
+            "templateId": "@twoWay",
+            "cards": ["forward", "backward"]
+          },
+          { "add": "review", "cardId": "@forward", "createdAt": 1700003190000 }
+        ],
+        "input": { "dueAt": 1700003250000 },
+        "expect": { "returns": { "total": { "untouched": 0 }, "decks": [{ "id": "@deck", "untouched": 0 }] } }
+      },
+      {
+        "name": "a card reviewed before this learning day leaves its entry's next untouched card counted",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          {
+            "add": "template",
+            "as": "twoWay",
+            "content": {
+              "fields": [
+                { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+                { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "text", "isRequired": false }
+              ],
+              "layouts": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a1",
+                  "title": "Forward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+                  ]
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a2",
+                  "title": "Backward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "reveal" }
+                  ]
+                }
+              ]
+            }
+          },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@twoWay" },
+          {
+            "add": "entry",
+            "as": "words",
+            "deckId": "@deck",
+            "templateId": "@twoWay",
+            "cards": ["forward", "backward"]
+          },
+          { "add": "review", "cardId": "@forward", "createdAt": 1699830450000 }
+        ],
+        "input": { "dueAt": 1700003250000 },
+        "expect": { "returns": { "total": { "untouched": 1 }, "decks": [{ "id": "@deck", "untouched": 1 }] } }
       }
     ]
   },
@@ -462,6 +596,166 @@
             { "id": "@spanishDue", "deckId": "@spanish", "state": 2 }
           ]
         }
+      },
+      {
+        "name": "draws one untouched card per entry, the first the entry made",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          {
+            "add": "template",
+            "as": "twoWay",
+            "content": {
+              "fields": [
+                { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+                { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "text", "isRequired": false }
+              ],
+              "layouts": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a1",
+                  "title": "Forward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+                  ]
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a2",
+                  "title": "Backward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "reveal" }
+                  ]
+                }
+              ]
+            }
+          },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@twoWay" },
+          {
+            "add": "entry",
+            "as": "words",
+            "deckId": "@deck",
+            "templateId": "@twoWay",
+            "cards": ["forward", "backward"]
+          },
+          {
+            "add": "entry",
+            "as": "more",
+            "deckId": "@deck",
+            "templateId": "@twoWay",
+            "cards": ["moreForward", "moreBackward"]
+          }
+        ],
+        "input": {
+          "dueAt": 1700003250000,
+          "filters": {},
+          "amounts": { "untouched": 10, "learn": 10, "review": 10, "total": 30 }
+        },
+        "expect": { "returns": [{ "id": "@forward", "state": 0 }, { "id": "@moreForward", "state": 0 }] }
+      },
+      {
+        "name": "draws no untouched card of an entry with a card reviewed this learning day",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          {
+            "add": "template",
+            "as": "twoWay",
+            "content": {
+              "fields": [
+                { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+                { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "text", "isRequired": false }
+              ],
+              "layouts": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a1",
+                  "title": "Forward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+                  ]
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a2",
+                  "title": "Backward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "reveal" }
+                  ]
+                }
+              ]
+            }
+          },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@twoWay" },
+          {
+            "add": "entry",
+            "as": "words",
+            "deckId": "@deck",
+            "templateId": "@twoWay",
+            "cards": ["forward", "backward"]
+          },
+          {
+            "add": "entry",
+            "as": "more",
+            "deckId": "@deck",
+            "templateId": "@twoWay",
+            "cards": ["moreForward", "moreBackward"]
+          },
+          { "add": "review", "cardId": "@forward", "createdAt": 1700003190000 }
+        ],
+        "input": {
+          "dueAt": 1700003250000,
+          "filters": {},
+          "amounts": { "untouched": 10, "learn": 10, "review": 10, "total": 30 }
+        },
+        "expect": { "returns": [{ "id": "@moreForward", "state": 0 }] }
+      },
+      {
+        "name": "draws the next untouched card of an entry last reviewed before this learning day",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          {
+            "add": "template",
+            "as": "twoWay",
+            "content": {
+              "fields": [
+                { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+                { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "text", "isRequired": false }
+              ],
+              "layouts": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a1",
+                  "title": "Forward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+                  ]
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a2",
+                  "title": "Backward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "reveal" }
+                  ]
+                }
+              ]
+            }
+          },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@twoWay" },
+          {
+            "add": "entry",
+            "as": "words",
+            "deckId": "@deck",
+            "templateId": "@twoWay",
+            "cards": ["forward", "backward"]
+          },
+          { "add": "review", "cardId": "@forward", "createdAt": 1699830450000 }
+        ],
+        "input": {
+          "dueAt": 1700003250000,
+          "filters": {},
+          "amounts": { "untouched": 10, "learn": 10, "review": 10, "total": 30 }
+        },
+        "expect": { "returns": [{ "id": "@backward", "state": 0 }] }
       }
     ]
   }
