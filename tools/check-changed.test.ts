@@ -39,29 +39,29 @@ describe("touchedProjects", () => {
 });
 
 describe("testCommands", () => {
-  it("runs libs and crates through one run-many", () => {
-    expect(testCommands([app, koloda])).toEqual([
-      ["x", "nx", "run-many", "--targets=test", "--projects=@koloda/app,koloda"],
+  it("runs a track's libs or crates through one run-many", () => {
+    expect(testCommands([app, koloda], "ts")).toEqual([
+      ["x", "nx", "run-many", "--targets=test", "--projects=@koloda/app"],
+    ]);
+    expect(testCommands([app, koloda], "rust")).toEqual([
+      ["x", "nx", "run-many", "--targets=test", "--projects=koloda"],
     ]);
   });
 
   it("runs an app's unit targets, never its plain test target", () => {
-    const commands = testCommands([web, webE2e, mobile]);
-    expect(commands).toEqual([
+    expect(testCommands([web, webE2e, mobile], "ts")).toEqual([
       ["x", "nx", "run", "@koloda/web:test-unit"],
       ["x", "nx", "run", "@koloda/mobile:test"],
-      ["x", "nx", "run", "@koloda/mobile:test-rust"],
     ]);
+    expect(testCommands([web, webE2e, mobile], "rust")).toEqual([["x", "nx", "run", "@koloda/mobile:test-rust"]]);
   });
 
   it("runs the desktop unit target once for both desktop projects", () => {
-    expect(testCommands([electron, electronReact])).toEqual([
-      ["x", "nx", "run", "@koloda/electron:test:unit"],
-      ["x", "nx", "run", "@koloda/electron:test-rust"],
-    ]);
+    expect(testCommands([electron, electronReact], "ts")).toEqual([["x", "nx", "run", "@koloda/electron:test:unit"]]);
+    expect(testCommands([electron, electronReact], "rust")).toEqual([["x", "nx", "run", "@koloda/electron:test-rust"]]);
   });
 
   it("skips a lib without a test target", () => {
-    expect(testCommands([settings])).toEqual([]);
+    expect(testCommands([settings], "ts")).toEqual([]);
   });
 });

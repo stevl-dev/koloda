@@ -11,6 +11,11 @@ name: CI
 # On one 4-core runner they contended for CPU: an uncached run took 6m22s as one
 # job, against 3m51s for rust and about 4m05s for ts on their own runners.
 # `checks` only gathers their results.
+#
+# A branch runs each track's whole-workspace checks, but tests only the projects
+# its change affects (`bun run check:affected`). Main's own run, and a change to
+# root config or to the check itself, run the full tracks.
+# The nightly run (nightly.yml) runs everything, uncached, every night.
 on:
   push:
     branches: ["**"]
@@ -39,20 +44,30 @@ jobs:
 
       # Main only moves to checked commits, so a branch whose diff against main
       # is all markdown has checked code. Then this job runs nothing.
-      # An empty diff, or a failed fetch, runs the full check.
+      # Otherwise `base` is main's tip, and the job tests only what the change
+      # affects. An empty `base` runs the full track: on main, after a failed
+      # fetch, for an empty diff, or when the diff touches a file in FULL.
       - name: Classify changes
         id: scope
         shell: bash
+        env:
+          FULL: '^(\.github/workflows/ci\.yml|tools/check-(affected|changed)\.ts|package\.json|bun\.lock|nx\.json|tsconfig\.base\.json|Cargo\.(toml|lock)|rust-toolchain\.toml)$'
         run: |
           docs_only=false
+          base=""
           if git fetch --no-tags --depth=1 origin main; then
             files=$(git diff --name-only --no-renames FETCH_HEAD HEAD || true)
             if [[ -n "$files" ]] && ! grep -qvE '\.md$' <<< "$files"; then
               docs_only=true
             fi
+            if [[ "$GITHUB_REF" != refs/heads/main && -n "$files" ]] && ! grep -qE "$FULL" <<< "$files"; then
+              base=$(git rev-parse FETCH_HEAD)
+            fi
           fi
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "Markdown-only: $docs_only"
+          echo "Affected base: ${base:-none, full track}"
 
       - name: Set up Bun
         if: steps.scope.outputs.docs_only != 'true'
@@ -115,7 +130,14 @@ jobs:
 
       - name: Check rust
         if: steps.scope.outputs.docs_only != 'true'
-        run: bun run check:rust-push
+        env:
+          BASE: ${{ steps.scope.outputs.base }}
+        run: |
+          if [[ -n "$BASE" ]]; then
+            bun run check:affected rust "$BASE"
+          else
+            bun run check:rust-push
+          fi
 
       - name: Save Nx cache
         if: github.ref == 'refs/heads/main' && steps.scope.outputs.docs_only != 'true'
@@ -134,21 +156,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Same rule as the rust job. A markdown-only diff runs only the format
+      # Same rules as the rust job. A markdown-only diff runs only the format
       # check and the docs tests (check:docs).
       - name: Classify changes
         id: scope
         shell: bash
+        env:
+          FULL: '^(\.github/workflows/ci\.yml|tools/check-(affected|changed)\.ts|package\.json|bun\.lock|nx\.json|tsconfig\.base\.json|Cargo\.(toml|lock)|rust-toolchain\.toml)$'
         run: |
           docs_only=false
+          base=""
           if git fetch --no-tags --depth=1 origin main; then
             files=$(git diff --name-only --no-renames FETCH_HEAD HEAD || true)
             if [[ -n "$files" ]] && ! grep -qvE '\.md$' <<< "$files"; then
               docs_only=true
             fi
+            if [[ "$GITHUB_REF" != refs/heads/main && -n "$files" ]] && ! grep -qE "$FULL" <<< "$files"; then
+              base=$(git rev-parse FETCH_HEAD)
+            fi
           fi
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "Markdown-only: $docs_only"
+          echo "Affected base: ${base:-none, full track}"
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -195,11 +225,14 @@ jobs:
       - name: Check ts and format
         env:
           DOCS_ONLY: ${{ steps.scope.outputs.docs_only }}
+          BASE: ${{ steps.scope.outputs.base }}
         run: |
           bun run check:format & format=$!
           ts=0
           if [[ "$DOCS_ONLY" == "true" ]]; then
             bun run check:docs || ts=$?
+          elif [[ -n "$BASE" ]]; then
+            bun run check:affected ts "$BASE" || ts=$?
           else
             bun run check:ts || ts=$?
           fi

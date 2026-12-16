@@ -157,6 +157,7 @@ Gate: the branch lands only if all of these hold.
 - Every commit carries `Task: <slug>`.
 - The tip is green: its CI job `checks` passed.
   It gathers the `rust` and `ts` jobs, which run the tracks of `bun run check:push`.
+  On a branch they test only the projects the change affects (`bun run check:affected`).
   No e2e suite run is required (`agents/VERIFY.md` §Suite runs).
 
 Check the order with `git log origin/main..HEAD --oneline` before landing.
