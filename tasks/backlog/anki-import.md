@@ -101,7 +101,7 @@ Anki's Rust serializers and upgrade helpers hold them.
 | `{{tts …}}`, `{{Tags}}`, `{{Deck}}`, `{{Card}}`, labels, HTML around fields, CSS | dropped |
 
 - A field no template shows stays in the content; the editor and the table show it.
-- Import creates exactly the cards Anki has (`tasks/backlog/card-variants.md`).
+- Import creates exactly the cards Anki has (task `card-variants`).
 
 ## Content
 

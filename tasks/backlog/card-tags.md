@@ -6,7 +6,7 @@ Import keeps Anki's tags and uses tags for what Koloda has no other place for (`
 
 ## Shape
 
-- Tags on notes (`tasks/backlog/card-variants.md`), so a note's cards share them.
+- Tags on notes (task `card-variants`), so a note's cards share them.
 - Add and remove tags in the editor and on a selection in the table.
 - Filter the table by tag, and start a lesson on a tag.
 - Hierarchy by name with `::`, as in Anki.

@@ -15,11 +15,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
 
 ## Items
 
-- `card-variants`: Let one note make several cards, one per template layout, starting with reverse cards.
-  Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
-  Why: Reverse cards and cloze need one record to make several studied items, and Anki import maps notes onto it.
-  Brief: `tasks/backlog/card-variants.md`
-
 - `cloze-cards`: Add cloze deletions as a variant kind, one card per cloze number.
   Area: `libs/srs`, `libs/srs-react`, `crates/koloda`, `apps/mobile`
   Why: Cloze is the most common note type in large shared Anki decks.

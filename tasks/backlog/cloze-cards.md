@@ -2,7 +2,7 @@
 
 Cloze hides parts of a text, `{{c1::Paris}} is the capital of {{c2::France}}`, and makes one card per cloze number.
 It is the most common note type in large shared Anki decks, such as medical ones.
-It needs card variants first (`tasks/backlog/card-variants.md`).
+It needs card variants first (task `card-variants`).
 
 ## Shape
 
