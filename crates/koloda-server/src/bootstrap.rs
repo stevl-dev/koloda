@@ -28,11 +28,11 @@ pub(crate) const LEASE_TTL_MS: u64 = 5 * 60 * 1000;
 pub(crate) const LEASE_LIFETIME_MS: u64 = 24 * 60 * 60 * 1000;
 pub(crate) const MAX_LEASES: u64 = 4;
 
-// INVARIANT: referents stream before what names them, so a page applies without buffering: a deck create finds
-// every live algorithm and template already local (`PROTOCOL.md` §Bootstrap).
+// INVARIANT: referents and parents stream before what names them, so a page applies without buffering: a deck create
+// finds every live algorithm and template already local, and a card its entry (`PROTOCOL.md` §Bootstrap).
 pub(crate) const HOT_ORDER: &str = "CASE v.kind
     WHEN 'algorithms' THEN 0 WHEN 'algorithm_revisions' THEN 1 WHEN 'templates' THEN 2
-    WHEN 'decks' THEN 3 WHEN 'cards' THEN 4 ELSE 5 END, v.seq";
+    WHEN 'decks' THEN 3 WHEN 'entries' THEN 4 WHEN 'cards' THEN 5 ELSE 6 END, v.seq";
 pub(crate) const COLD_ORDER: &str = "v.hlc DESC, v.stamp_device DESC, v.seq DESC";
 
 #[derive(Deserialize)]

@@ -346,7 +346,7 @@ pub struct PushReply {
     pub outcomes: Vec<PushOutcome>,
 }
 
-/// `missing_attachments` names, for a card `create` or `content` envelope, the linked ids the server holds no bytes
+/// `missing_attachments` names, for an entry `create` or `content` envelope, the linked ids the server holds no bytes
 /// for. It is computed when the reply is built and never stored in the receipt, so a replay reports what is missing
 /// now.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -432,7 +432,7 @@ pub enum HeldReason {
     Quota,
 }
 
-/// Attachment ids that live cards link and the space holds no bytes for, in id order (`PROTOCOL.md` §Attachments).
+/// Attachment ids that live entries link and the space holds no bytes for, in id order (`PROTOCOL.md` §Attachments).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MissingAttachments {

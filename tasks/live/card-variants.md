@@ -195,7 +195,7 @@ host types change shape together, and keeping each step green would merge them i
   Commit: Give templates a list of layouts
   Depends on: none
 
-- [ ] 3. Add entries to the sync protocol and server
+- [x] 3. Add entries to the sync protocol and server
   Goal: the wire and the server know entries, and cards hang under them (question 2).
   - `crates/koloda-sync-proto`: a new kind `entries` at schema 1, in registry order before `cards`, lane hot, with
     groups `create` (whole row: `id`, `deck_id`, `template_id`, `source_id`, `content`, `created_at`, `updated_at`)

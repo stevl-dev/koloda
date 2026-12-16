@@ -542,7 +542,8 @@ fn bodies_keep_their_wire_keys() {
 fn schemas_travel_as_kind_schema_pairs_in_registry_order() {
     let encoded = encode_schemas(|kind| if kind == Kind::Decks { 2 } else { 1 });
     assert_eq!(
-        encoded, "cards=1,reviews=1,decks=2,templates=1,algorithms=1,algorithm_revisions=1,settings.learning=1",
+        encoded,
+        "entries=1,cards=1,reviews=1,decks=2,templates=1,algorithms=1,algorithm_revisions=1,settings.learning=1",
         "every registry kind, in registry order"
     );
     let decoded = decode_schemas(&encoded).expect("an encoded value decodes");

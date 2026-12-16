@@ -8,10 +8,11 @@ use koloda_sync_proto::transport::{ErrorCode, LogEntry, Outcome, Snapshot, Snaps
 use rusqlite::Connection;
 use uuid::Uuid;
 
-use crate::common::{card_create, child, outcomes, stamp, tombstone, uuid, write, Enrolled, Harness};
+use crate::common::{card_create, child, entry_create, outcomes, stamp, tombstone, uuid, write, Enrolled, Harness};
 
 const DECK: &str = "01920000-0000-7000-8000-0000000000d1";
 const TEMPLATE: &str = "01920000-0000-7000-8000-0000000000e1";
+const ENTRY: &str = "01920000-0000-7000-8000-0000000000b1";
 const FIRST: &str = "01920000-0000-7000-8000-0000000000c1";
 const SECOND: &str = "01920000-0000-7000-8000-0000000000c2";
 const ATTACHMENT_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -55,7 +56,8 @@ fn drop_version(harness: &Harness, device: &Enrolled, (lane, seq): (Lane, u64)) 
         .expect("the version is dropped");
 }
 
-/// A deck with two cards on a template, three reviews of the first card, and a deck rename, all from `writer`.
+/// A deck with an entry on a template, two cards of it, three reviews of the first card, and a deck rename, all from
+/// `writer`.
 async fn library(harness: &Harness, writer: &Enrolled) {
     let reply = harness
         .push(
@@ -63,12 +65,13 @@ async fn library(harness: &Harness, writer: &Enrolled) {
             vec![
                 (1, write(Kind::Templates, TEMPLATE, Group::Create, stamp(0, 0, 1))),
                 (2, write(Kind::Decks, DECK, Group::Create, stamp(0, 1, 1))),
-                (3, card_create(FIRST, DECK, TEMPLATE, stamp(0, 2, 1))),
-                (4, card_create(SECOND, DECK, TEMPLATE, stamp(0, 3, 1))),
-                (5, child(Kind::Reviews, "r1", FIRST, Group::Row, stamp(1, 0, 1))),
-                (6, child(Kind::Reviews, "r2", FIRST, Group::Row, stamp(1, 1, 1))),
-                (7, child(Kind::Reviews, "r3", FIRST, Group::Row, stamp(1, 2, 1))),
-                (8, write(Kind::Decks, DECK, Group::Title, stamp(2, 0, 1))),
+                (3, entry_create(ENTRY, DECK, TEMPLATE, stamp(0, 2, 1))),
+                (4, card_create(FIRST, ENTRY, stamp(0, 3, 1))),
+                (5, card_create(SECOND, ENTRY, stamp(0, 4, 1))),
+                (6, child(Kind::Reviews, "r1", FIRST, Group::Row, stamp(1, 0, 1))),
+                (7, child(Kind::Reviews, "r2", FIRST, Group::Row, stamp(1, 1, 1))),
+                (8, child(Kind::Reviews, "r3", FIRST, Group::Row, stamp(1, 2, 1))),
+                (9, write(Kind::Decks, DECK, Group::Title, stamp(2, 0, 1))),
             ],
         )
         .await
@@ -117,13 +120,13 @@ async fn a_dropped_update_leaves_the_log_and_the_entity_stays() {
     let reply = harness
         .push(
             &writer,
-            vec![(9, write(Kind::Decks, DECK, Group::Title, stamp(0, 9, 1)))],
+            vec![(10, write(Kind::Decks, DECK, Group::Title, stamp(0, 9, 1)))],
         )
         .await
         .ok();
     assert_eq!(
         outcomes(reply),
-        vec![(9, Outcome::Applied, false)],
+        vec![(10, Outcome::Applied, false)],
         "the group has no head, so even an older title applies"
     );
 }
@@ -159,7 +162,7 @@ async fn a_dropped_create_becomes_a_server_tombstone_that_cascades() {
         .server
         .describe_drop(space(&writer), create.0, create.1)
         .expect("the create is described");
-    assert_eq!((dropping.cards, dropping.reviews), (2, 3));
+    assert_eq!((dropping.entries, dropping.cards, dropping.reviews), (1, 2, 3));
     harness
         .server
         .drop_envelope(space(&writer), &dropping)
@@ -177,8 +180,9 @@ async fn a_dropped_create_becomes_a_server_tombstone_that_cascades() {
     assert!(tombstone.stamp.hlc > stamp(2, 0, 1).hlc);
     assert!(tombstone.stamp.hlc.wall_ms() >= harness.clock.now_ms());
     assert!(
-        hot.iter().all(|entry| header(entry).kind != Kind::Cards),
-        "the deck's cards went with it"
+        hot.iter()
+            .all(|entry| !matches!(header(entry).kind, Kind::Entries | Kind::Cards)),
+        "the deck's entry and cards went with it"
     );
     assert!(
         pulled(&harness, &reader, Lane::Cold).await.is_empty(),
@@ -188,15 +192,20 @@ async fn a_dropped_create_becomes_a_server_tombstone_that_cascades() {
         .push(
             &writer,
             vec![
-                (9, write(Kind::Decks, DECK, Group::Notes, stamp(3, 0, 1))),
-                (10, child(Kind::Cards, FIRST, DECK, Group::Content, stamp(3, 1, 1))),
+                (10, write(Kind::Decks, DECK, Group::Notes, stamp(3, 0, 1))),
+                (11, child(Kind::Entries, ENTRY, DECK, Group::Content, stamp(3, 1, 1))),
+                (12, child(Kind::Cards, FIRST, ENTRY, Group::Scheduling, stamp(3, 2, 1))),
             ],
         )
         .await
         .ok();
     assert_eq!(
         outcomes(reply),
-        vec![(9, Outcome::Fenced, false), (10, Outcome::Fenced, false)]
+        vec![
+            (10, Outcome::Fenced, false),
+            (11, Outcome::Fenced, false),
+            (12, Outcome::Fenced, false)
+        ]
     );
 }
 
@@ -207,7 +216,7 @@ async fn a_dropped_tombstone_is_written_again_by_the_server() {
     let reader = harness.pair(&writer, "Phone").await;
     library(&harness, &writer).await;
     harness
-        .push(&writer, vec![(9, tombstone(Kind::Decks, DECK, None, stamp(3, 0, 1)))])
+        .push(&writer, vec![(10, tombstone(Kind::Decks, DECK, None, stamp(3, 0, 1)))])
         .await
         .ok();
     let deleted = version(&harness, &writer, Kind::Decks, DECK, "");
@@ -226,11 +235,11 @@ async fn a_dropped_tombstone_is_written_again_by_the_server() {
     let reply = harness
         .push(
             &writer,
-            vec![(10, write(Kind::Decks, DECK, Group::Notes, stamp(4, 0, 1)))],
+            vec![(11, write(Kind::Decks, DECK, Group::Notes, stamp(4, 0, 1)))],
         )
         .await
         .ok();
-    assert_eq!(outcomes(reply), vec![(10, Outcome::Fenced, false)], "the fence stays");
+    assert_eq!(outcomes(reply), vec![(11, Outcome::Fenced, false)], "the fence stays");
 }
 
 #[tokio::test]
@@ -264,20 +273,20 @@ async fn a_dropped_version_leaves_a_lease_that_pinned_it() {
     assert!(!page.entries.is_empty(), "the rest of the snapshot still streams");
 }
 
-/// A card content version that links `attachment`.
+/// An entry content version that links `attachment`.
 fn content(attachment: &str, counter: u16) -> Header {
     Header {
         refs: Refs {
             attachment_ids: vec![attachment.to_string()],
             ..Refs::default()
         },
-        ..child(Kind::Cards, FIRST, DECK, Group::Content, stamp(1, counter, 1))
+        ..child(Kind::Entries, ENTRY, DECK, Group::Content, stamp(1, counter, 1))
     }
 }
 
-/// The first card, created linking attachment A, with a content version that links B.
-async fn linked_card(harness: &Harness, writer: &Enrolled) {
-    let mut create = card_create(FIRST, DECK, TEMPLATE, stamp(0, 2, 1));
+/// The entry, created linking attachment A, with a content version that links B.
+async fn linked_entry(harness: &Harness, writer: &Enrolled) {
+    let mut create = entry_create(ENTRY, DECK, TEMPLATE, stamp(0, 2, 1));
     create.refs.attachment_ids = vec![ATTACHMENT_A.to_string()];
     harness
         .push(
@@ -296,10 +305,10 @@ async fn linked_card(harness: &Harness, writer: &Enrolled) {
 fn links(harness: &Harness, device: &Enrolled) -> Vec<String> {
     let conn = space_db(harness, device);
     let mut statement = conn
-        .prepare("SELECT attachment FROM attachment_refs WHERE card = ?1")
+        .prepare("SELECT attachment FROM attachment_refs WHERE entry = ?1")
         .expect("refs query prepares");
     statement
-        .query_map([FIRST], |row| row.get(0))
+        .query_map([ENTRY], |row| row.get(0))
         .expect("refs read")
         .collect::<Result<_, _>>()
         .expect("refs read")
@@ -309,13 +318,13 @@ fn links(harness: &Harness, device: &Enrolled) -> Vec<String> {
 async fn a_dropped_content_head_links_the_create_attachments_again() {
     let harness = Harness::new();
     let writer = harness.create_space("Study").await;
-    linked_card(&harness, &writer).await;
+    linked_entry(&harness, &writer).await;
     assert_eq!(links(&harness, &writer), vec![ATTACHMENT_B]);
 
     drop_version(
         &harness,
         &writer,
-        version(&harness, &writer, Kind::Cards, FIRST, "content"),
+        version(&harness, &writer, Kind::Entries, ENTRY, "content"),
     );
 
     assert_eq!(links(&harness, &writer), vec![ATTACHMENT_A]);
@@ -326,8 +335,8 @@ async fn a_dropped_superseded_content_version_leaves_the_heads_attachments_linke
     let harness = Harness::new();
     let writer = harness.create_space("Study").await;
     let reader = harness.pair(&writer, "Phone").await;
-    linked_card(&harness, &writer).await;
-    let superseded = version(&harness, &writer, Kind::Cards, FIRST, "content");
+    linked_entry(&harness, &writer).await;
+    let superseded = version(&harness, &writer, Kind::Entries, ENTRY, "content");
     harness
         .post(format!("/v1/spaces/{}/bootstrap", uuid(reader.space_id)))
         .token(&reader.token)
@@ -368,7 +377,7 @@ async fn a_drop_refuses_a_seq_with_no_version_and_one_that_changed() {
     harness
         .push(
             &writer,
-            vec![(9, write(Kind::Decks, DECK, Group::Title, stamp(5, 0, 1)))],
+            vec![(10, write(Kind::Decks, DECK, Group::Title, stamp(5, 0, 1)))],
         )
         .await
         .ok();

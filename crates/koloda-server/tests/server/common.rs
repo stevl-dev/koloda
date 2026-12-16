@@ -451,14 +451,18 @@ pub fn child(kind: Kind, id: &str, parent: &str, group: Group, stamp: Stamp) -> 
     }
 }
 
-pub fn card_create(id: &str, deck: &str, template: &str, stamp: Stamp) -> Header {
+pub fn entry_create(id: &str, deck: &str, template: &str, stamp: Stamp) -> Header {
     Header {
         refs: Refs {
             template_id: Some(template.to_string()),
             ..Refs::default()
         },
-        ..child(Kind::Cards, id, deck, Group::Create, stamp)
+        ..child(Kind::Entries, id, deck, Group::Create, stamp)
     }
+}
+
+pub fn card_create(id: &str, entry: &str, stamp: Stamp) -> Header {
+    child(Kind::Cards, id, entry, Group::Create, stamp)
 }
 
 /// The server never decodes a payload, so test envelopes carry bytes that are not CBOR at all.

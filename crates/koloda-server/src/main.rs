@@ -308,8 +308,8 @@ fn drop_envelope(data_dir: &Path, space: Uuid, lane: Lane, seq: u64, is_confirme
     );
     if dropping.group == "create" {
         println!(
-            "Every device deletes it, with {} card(s) and {} review(s).",
-            dropping.cards, dropping.reviews
+            "Every device deletes it, with {} entry(ies), {} card(s), and {} review(s).",
+            dropping.entries, dropping.cards, dropping.reviews
         );
     } else if dropping.group.is_empty() {
         println!("The server writes the delete again in its place.");

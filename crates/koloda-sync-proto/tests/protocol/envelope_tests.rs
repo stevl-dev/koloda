@@ -27,10 +27,10 @@ fn header(kind: Kind, id: &str, parent: Option<&str>, group: Option<Group>, op: 
 const ATTACHMENT_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const ATTACHMENT_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
-fn card_content() -> Header {
+fn entry_content() -> Header {
     header(
-        Kind::Cards,
-        "card-1",
+        Kind::Entries,
+        "entry-1",
         Some("deck-1"),
         Some(Group::Content),
         Op::Write,
@@ -41,8 +41,8 @@ fn card_content() -> Header {
     )
 }
 
-fn raw_card_content_header(edit: impl FnOnce(&mut Vec<(Value, Value)>)) -> Vec<u8> {
-    raw_header(&card_content(), edit)
+fn raw_entry_content_header(edit: impl FnOnce(&mut Vec<(Value, Value)>)) -> Vec<u8> {
+    raw_header(&entry_content(), edit)
 }
 
 /// Re-encodes `base` after editing its CBOR header map, to reach states `Header` cannot build.
@@ -80,7 +80,7 @@ fn spliced(bytes: &[u8], from: &[u8], to: &[u8]) -> Vec<u8> {
 fn round_trip_is_lossless_and_byte_stable() {
     let envelopes = [
         Envelope {
-            header: card_content(),
+            header: entry_content(),
             payload: vec![1, 2, 3],
         },
         Envelope {
@@ -136,13 +136,13 @@ fn digest_is_sha256_of_the_encoded_bytes() {
 fn decode_enforces_size_limits_at_the_limit_and_one_past() {
     // Wire contract pin: a header is at most 16 KiB and a payload at most 512 KiB.
     let at_limit = Envelope {
-        header: card_content(),
+        header: entry_content(),
         payload: vec![0; 524_288],
     };
     assert_eq!(Envelope::decode(&at_limit.encode().unwrap()), Ok(at_limit));
 
     let past_limit = Envelope {
-        header: card_content(),
+        header: entry_content(),
         payload: vec![0; 524_289],
     };
     assert_eq!(
@@ -207,7 +207,7 @@ fn decode_enforces_size_limits_at_the_limit_and_one_past() {
 fn header_with_id_len(len: usize) -> Header {
     Header {
         id: "x".repeat(len),
-        ..card_content()
+        ..entry_content()
     }
 }
 
@@ -216,8 +216,15 @@ fn header_validation_follows_the_registry() {
     let no_refs = Refs::default;
     let cases = [
         (
-            header(Kind::Cards, "card-1", None, Some(Group::Content), Op::Write, no_refs()),
-            EnvelopeError::MissingParent { kind: Kind::Cards },
+            header(
+                Kind::Entries,
+                "entry-1",
+                None,
+                Some(Group::Content),
+                Op::Write,
+                no_refs(),
+            ),
+            EnvelopeError::MissingParent { kind: Kind::Entries },
         ),
         (
             header(
@@ -246,8 +253,8 @@ fn header_validation_follows_the_registry() {
         ),
         (
             header(
-                Kind::Cards,
-                "card-1",
+                Kind::Entries,
+                "entry-1",
                 Some("deck-1"),
                 Some(Group::Content),
                 Op::Write,
@@ -257,7 +264,7 @@ fn header_validation_follows_the_registry() {
                 },
             ),
             EnvelopeError::RefNotAllowed {
-                kind: Kind::Cards,
+                kind: Kind::Entries,
                 name: RefName::TemplateId,
             },
         ),
@@ -280,8 +287,8 @@ fn header_validation_follows_the_registry() {
         ),
         (
             header(
-                Kind::Cards,
-                "card-1",
+                Kind::Entries,
+                "entry-1",
                 Some("deck-1"),
                 Some(Group::Content),
                 Op::Write,
@@ -296,8 +303,8 @@ fn header_validation_follows_the_registry() {
         ),
         (
             header(
-                Kind::Cards,
-                "card-1",
+                Kind::Entries,
+                "entry-1",
                 Some("deck-1"),
                 Some(Group::Content),
                 Op::Write,
@@ -312,8 +319,8 @@ fn header_validation_follows_the_registry() {
         ),
         (
             header(
-                Kind::Cards,
-                "card-1",
+                Kind::Entries,
+                "entry-1",
                 Some("deck-1"),
                 Some(Group::Content),
                 Op::Write,
@@ -346,7 +353,7 @@ fn decode_rejects_headers_that_do_not_parse_or_validate() {
             Value::Text("template-1".to_string()),
         )])
     };
-    let newer = Kind::Cards.spec().schema + 1;
+    let newer = Kind::Entries.spec().schema + 1;
     let newer_schema = || Value::Integer(newer.into());
     let deck_algorithm = header(
         Kind::Decks,
@@ -362,61 +369,61 @@ fn decode_rejects_headers_that_do_not_parse_or_validate() {
     let not_canonical = EnvelopeError::NonCanonical {
         reason: "the header is not in its one encoding",
     };
-    let canonical = card_content().encode().expect("header encodes");
+    let canonical = entry_content().encode().expect("header encodes");
     let cases = [
         (
-            raw_card_content_header(|entries| set(entries, "kind", Value::Text("conversations".to_string()))),
+            raw_entry_content_header(|entries| set(entries, "kind", Value::Text("conversations".to_string()))),
             EnvelopeError::Registry(RegistryError::UnknownKind("conversations".to_string())),
         ),
         (
-            raw_card_content_header(|entries| set(entries, "op", Value::Text("delete".to_string()))),
+            raw_entry_content_header(|entries| set(entries, "op", Value::Text("delete".to_string()))),
             EnvelopeError::Registry(RegistryError::DeleteWithGroup {
-                kind: Kind::Cards,
+                kind: Kind::Entries,
                 group: Group::Content,
             }),
         ),
         (
-            raw_card_content_header(|entries| set(entries, "stamp_device", Value::Bytes(vec![7; 15]))),
+            raw_entry_content_header(|entries| set(entries, "stamp_device", Value::Bytes(vec![7; 15]))),
             EnvelopeError::BadLength {
                 field: "stamp_device",
                 len: 15,
             },
         ),
         (
-            raw_card_content_header(|entries| set(entries, "refs", Value::Map(Vec::new()))),
+            raw_entry_content_header(|entries| set(entries, "refs", Value::Map(Vec::new()))),
             EnvelopeError::NonCanonical {
                 reason: "an empty refs map is encoded by omitting it",
             },
         ),
         (
-            raw_card_content_header(|entries| set(entries, "refs", template_ref())),
+            raw_entry_content_header(|entries| set(entries, "refs", template_ref())),
             EnvelopeError::RefNotAllowed {
-                kind: Kind::Cards,
+                kind: Kind::Entries,
                 name: RefName::TemplateId,
             },
         ),
         (
-            raw_card_content_header(|entries| {
+            raw_entry_content_header(|entries| {
                 set(entries, "refs", template_ref());
                 set(entries, "schema", newer_schema());
             }),
             EnvelopeError::NewerSchema {
-                kind: Kind::Cards,
+                kind: Kind::Entries,
                 schema: newer,
             },
         ),
         (
-            raw_card_content_header(|entries| {
+            raw_entry_content_header(|entries| {
                 entries.retain(|(key, _)| key.as_text() != Some("parent"));
                 set(entries, "schema", newer_schema());
             }),
             EnvelopeError::NewerSchema {
-                kind: Kind::Cards,
+                kind: Kind::Entries,
                 schema: newer,
             },
         ),
         (
-            raw_card_content_header(|entries| entries.reverse()),
+            raw_entry_content_header(|entries| entries.reverse()),
             not_canonical.clone(),
         ),
         ([canonical.clone(), vec![0, 0, 0]].concat(), not_canonical.clone()),
@@ -425,7 +432,7 @@ fn decode_rejects_headers_that_do_not_parse_or_validate() {
             not_canonical.clone(),
         ),
         (
-            raw_card_content_header(|entries| {
+            raw_entry_content_header(|entries| {
                 let refs = Value::Map(vec![
                     (Value::Text("algorithm_id".to_string()), Value::Null),
                     (
@@ -483,7 +490,7 @@ fn decode_rejects_headers_that_do_not_parse_or_validate() {
 #[test]
 fn decode_rejects_a_frame_in_a_second_encoding() {
     let canonical = Envelope {
-        header: card_content(),
+        header: entry_content(),
         payload: vec![1, 2, 3],
     }
     .encode()
@@ -519,11 +526,11 @@ fn a_key_this_app_does_not_know_is_named_as_a_newer_writers() {
     };
     let header_cases = [
         (
-            raw_card_content_header(|entries| set(entries, "key_id", Value::Bytes(vec![1; 16]))),
+            raw_entry_content_header(|entries| set(entries, "key_id", Value::Bytes(vec![1; 16]))),
             "key_id",
         ),
         (
-            raw_card_content_header(|entries| set(entries, "refs", refs_with("deck_id"))),
+            raw_entry_content_header(|entries| set(entries, "refs", refs_with("deck_id"))),
             "deck_id",
         ),
     ];
@@ -538,7 +545,7 @@ fn a_key_this_app_does_not_know_is_named_as_a_newer_writers() {
         );
     }
 
-    let header = card_content().encode().expect("header encodes");
+    let header = entry_content().encode().expect("header encodes");
     let frame = Value::Map(vec![
         (Value::Text("header".to_string()), Value::Bytes(header)),
         (Value::Text("payload".to_string()), Value::Bytes(vec![1])),
@@ -559,7 +566,7 @@ fn a_key_this_app_does_not_know_is_named_as_a_newer_writers() {
 fn a_known_key_with_a_wrong_type_stays_malformed() {
     // WHY: every frame, header, and `refs` key is present, so a name missing from the codec's lists would be reported
     // as unknown here.
-    let header = card_content().encode().expect("header encodes");
+    let header = entry_content().encode().expect("header encodes");
     let frame = Value::Map(vec![
         (Value::Text("header".to_string()), Value::Bytes(header)),
         (Value::Text("payload".to_string()), Value::Text("not bytes".to_string())),
@@ -592,7 +599,7 @@ fn a_known_key_with_a_wrong_type_stays_malformed() {
             Value::Array(vec![Value::Text(ATTACHMENT_A.to_string())]),
         ),
     ]);
-    let bytes = raw_card_content_header(|entries| {
+    let bytes = raw_entry_content_header(|entries| {
         set(entries, "refs", every_ref);
         set(entries, "hlc", Value::Text("soon".to_string()));
     });

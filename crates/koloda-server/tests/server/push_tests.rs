@@ -7,9 +7,10 @@ use koloda_sync_proto::transport::{
     Receipts, MAX_PUSH_ITEMS, MAX_RECEIPT_RANGE,
 };
 
-use crate::common::{batch, card_create, child, encode, outcomes, stamp, uuid, write, Harness};
+use crate::common::{batch, card_create, child, encode, entry_create, outcomes, stamp, uuid, write, Harness};
 
 const DECK: &str = "deck-a";
+const ENTRY: &str = "entry-a";
 const CARD: &str = "card-a";
 const TEMPLATE: &str = "template-a";
 
@@ -28,9 +29,10 @@ async fn applied_envelopes_take_the_next_seq_of_their_own_lane() {
             vec![
                 (1, write(Kind::Templates, TEMPLATE, Group::Create, stamp(0, 0, 1))),
                 (2, write(Kind::Decks, DECK, Group::Create, stamp(0, 0, 1))),
-                (3, card_create(CARD, DECK, TEMPLATE, stamp(0, 0, 1))),
-                (4, child(Kind::Reviews, "review-a", CARD, Group::Row, stamp(1, 0, 1))),
-                (5, child(Kind::Cards, CARD, DECK, Group::Scheduling, stamp(1, 0, 1))),
+                (3, entry_create(ENTRY, DECK, TEMPLATE, stamp(0, 0, 1))),
+                (4, card_create(CARD, ENTRY, stamp(0, 0, 1))),
+                (5, child(Kind::Reviews, "review-a", CARD, Group::Row, stamp(1, 0, 1))),
+                (6, child(Kind::Cards, CARD, ENTRY, Group::Scheduling, stamp(1, 0, 1))),
             ],
         )
         .await;
@@ -38,15 +40,15 @@ async fn applied_envelopes_take_the_next_seq_of_their_own_lane() {
     let meta = reply.reply.meta.device.clone().expect("device meta");
     assert_eq!(
         outcomes(reply.ok()),
-        (1..=5).map(|seq| (seq, Outcome::Applied, false)).collect::<Vec<_>>(),
+        (1..=6).map(|seq| (seq, Outcome::Applied, false)).collect::<Vec<_>>(),
         "the server accepts payloads it cannot decode"
     );
     assert_eq!(
         (meta.head_hot, meta.head_cold),
-        (4, 1),
+        (5, 1),
         "reviews travel in `cold`, the rest in `hot`"
     );
-    assert_eq!(meta.last_sender_seq, 5);
+    assert_eq!(meta.last_sender_seq, 6);
 }
 
 #[tokio::test]
@@ -59,7 +61,8 @@ async fn an_update_applies_only_when_its_stamp_beats_the_head() {
             vec![
                 (1, write(Kind::Templates, TEMPLATE, Group::Create, stamp(0, 0, 1))),
                 (2, write(Kind::Decks, DECK, Group::Create, stamp(0, 0, 1))),
-                (3, card_create(CARD, DECK, TEMPLATE, stamp(0, 0, 1))),
+                (3, entry_create(ENTRY, DECK, TEMPLATE, stamp(0, 0, 1))),
+                (4, card_create(CARD, ENTRY, stamp(0, 0, 1))),
             ],
         )
         .await
@@ -91,7 +94,7 @@ async fn an_update_applies_only_when_its_stamp_beats_the_head() {
             Outcome::Stale,
         ),
     ];
-    for (seq, (name, header, expected)) in (4..).zip(cases) {
+    for (seq, (name, header, expected)) in (5..).zip(cases) {
         let reply = harness.push(&home, vec![(seq, header)]).await;
 
         assert_eq!(outcomes(reply.ok()), vec![(seq, expected, false)], "{name}");

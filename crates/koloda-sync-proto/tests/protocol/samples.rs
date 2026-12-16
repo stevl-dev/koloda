@@ -3,9 +3,9 @@
 
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use koloda_sync_proto::payload::{
-    AlgorithmRevision, CardContent, CardCreate, CardReset, CardScheduling, DeckAlgorithm, DeckCreate, DeckParent,
-    DeckTemplate, DefaultAlgorithm, DefaultTemplate, Delete, DocumentCreate, InitialProductTs, JsonContent, Notes,
-    Payload, Review, Seal, SettingValue, Title,
+    AlgorithmRevision, CardCreate, CardReset, CardScheduling, DeckAlgorithm, DeckCreate, DeckParent, DeckTemplate,
+    DefaultAlgorithm, DefaultTemplate, Delete, DocumentCreate, EntryContent, EntryCreate, InitialProductTs,
+    JsonContent, Notes, Payload, Review, Seal, SettingValue, Title,
 };
 use koloda_sync_proto::registry::{Kind, FIRST_SCHEMA};
 
@@ -13,6 +13,9 @@ pub const DECK_ID: &str = "01920000-0000-7000-8000-000000000001";
 pub const CARD_ID: &str = "01920000-0000-7000-8000-000000000002";
 pub const TEMPLATE_ID: &str = "01920000-0000-7000-8000-000000000003";
 pub const ALGORITHM_ID: &str = "01920000-0000-7000-8000-000000000004";
+pub const ENTRY_ID: &str = "01920000-0000-7000-8000-000000000006";
+pub const LAYOUT_ID: &str = "01920000-0000-7000-8000-000000000007";
+pub const SOURCE_ID: &str = "anki:1234567890";
 pub const ATTACHMENT_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 pub const ATTACHMENT_B: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
@@ -54,7 +57,7 @@ pub fn scheduling() -> CardScheduling {
     }
 }
 
-pub fn card_content_text() -> String {
+pub fn entry_content_text() -> String {
     format!(r#"{{"front":{{"text":"![cat](attachment:{ATTACHMENT_B}) and ![dog](attachment:{ATTACHMENT_A})"}}}}"#)
 }
 
@@ -114,43 +117,57 @@ pub fn samples() -> Vec<Sample> {
     };
     vec![
         sample(
-            "cards.create",
-            CARD_ID,
+            "entries.create",
+            ENTRY_ID,
             None,
-            Payload::CardCreate(CardCreate {
+            Payload::EntryCreate(EntryCreate {
                 deck_id: DECK_ID.to_string(),
                 template_id: TEMPLATE_ID.to_string(),
-                content: card_content_text(),
-                scheduling: scheduling(),
+                source_id: Some(SOURCE_ID.to_string()),
+                content: entry_content_text(),
                 created_at: 1_726_000_000_000,
                 initial_product_ts: InitialProductTs::from([("content".to_string(), 1_726_500_000_000)]),
                 legacy_product_ts_floor: Some(1_726_400_000_000),
             }),
         ),
         sample(
-            "cards.content",
-            CARD_ID,
+            "entries.content",
+            ENTRY_ID,
             Some(DECK_ID),
-            Payload::CardContent(CardContent {
-                content: card_content_text(),
+            Payload::EntryContent(EntryContent {
+                content: entry_content_text(),
                 updated_at: Some(1_727_000_000_000),
+            }),
+        ),
+        sample("entries.delete", ENTRY_ID, Some(DECK_ID), delete(Kind::Entries, None)),
+        sample(
+            "cards.create",
+            CARD_ID,
+            None,
+            Payload::CardCreate(CardCreate {
+                entry_id: ENTRY_ID.to_string(),
+                layout_id: LAYOUT_ID.to_string(),
+                scheduling: scheduling(),
+                created_at: 1_726_000_000_000,
+                initial_product_ts: InitialProductTs::new(),
+                legacy_product_ts_floor: Some(1_726_400_000_000),
             }),
         ),
         sample(
             "cards.scheduling",
             CARD_ID,
-            Some(DECK_ID),
+            Some(ENTRY_ID),
             Payload::CardScheduling(scheduling()),
         ),
         sample(
             "cards.reset",
             CARD_ID,
-            Some(DECK_ID),
+            Some(ENTRY_ID),
             Payload::CardReset(CardReset {
                 wall_ms: 1_727_000_000_000,
             }),
         ),
-        sample("cards.delete", CARD_ID, Some(DECK_ID), delete(Kind::Cards, None)),
+        sample("cards.delete", CARD_ID, Some(ENTRY_ID), delete(Kind::Cards, None)),
         sample(
             "reviews.row",
             "01920000-0000-7000-8000-000000000005",

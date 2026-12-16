@@ -17,6 +17,8 @@ fn check_header(kind: &str, group: Option<&str>, op: &str) -> Result<(), Registr
 #[test]
 fn header_allowlist_accepts_registry_groups_and_rejects_the_rest() {
     let cases: Vec<HeaderCase> = vec![
+        ("entries", Some("create"), "write", Ok(())),
+        ("entries", Some("content"), "write", Ok(())),
         ("cards", Some("create"), "write", Ok(())),
         ("cards", Some("reset"), "write", Ok(())),
         ("reviews", Some("row"), "write", Ok(())),
@@ -25,6 +27,7 @@ fn header_allowlist_accepts_registry_groups_and_rejects_the_rest() {
         ("algorithm_revisions", Some("row"), "write", Ok(())),
         ("settings.learning", Some("defaults.template"), "write", Ok(())),
         ("settings.learning", Some("learnAheadLimit"), "write", Ok(())),
+        ("entries", None, "delete", Ok(())),
         ("cards", None, "delete", Ok(())),
         ("decks", None, "delete", Ok(())),
         ("templates", None, "delete", Ok(())),
@@ -42,18 +45,18 @@ fn header_allowlist_accepts_registry_groups_and_rejects_the_rest() {
             Err(RegistryError::UnknownGroup("flags".to_string())),
         ),
         (
-            "cards",
+            "entries",
             Some("content"),
             "upsert",
             Err(RegistryError::UnknownOp("upsert".to_string())),
         ),
         (
             "cards",
-            Some("title"),
+            Some("content"),
             "write",
             Err(RegistryError::GroupNotInKind {
                 kind: Kind::Cards,
-                group: Group::Title,
+                group: Group::Content,
             }),
         ),
         (
@@ -72,11 +75,11 @@ fn header_allowlist_accepts_registry_groups_and_rejects_the_rest() {
             Err(RegistryError::WriteWithoutGroup { kind: Kind::Cards }),
         ),
         (
-            "cards",
+            "entries",
             Some("content"),
             "delete",
             Err(RegistryError::DeleteWithGroup {
-                kind: Kind::Cards,
+                kind: Kind::Entries,
                 group: Group::Content,
             }),
         ),
@@ -130,8 +133,9 @@ fn only_reviews_travel_in_the_cold_lane() {
 fn each_group_keeps_its_class_and_updated_at_contribution() {
     // Wire contract pin: §Groups (Class column) and §`updated_at` (contributing groups), in registry order.
     let expected = [
+        ("entries", "create", Class::Create, false),
+        ("entries", "content", Class::Update, true),
         ("cards", "create", Class::Create, false),
-        ("cards", "content", Class::Update, true),
         ("cards", "scheduling", Class::Update, false),
         ("cards", "reset", Class::Update, false),
         ("reviews", "row", Class::Immutable, false),
@@ -185,6 +189,7 @@ fn each_kind_keeps_its_schema_and_each_group_its_first_schema() {
     assert_eq!(
         schemas,
         [
+            ("entries", 1),
             ("cards", 1),
             ("reviews", 1),
             ("decks", 2),

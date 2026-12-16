@@ -1,7 +1,7 @@
 //! Payloads for every registry group, at every schema this app reads, and sealing: building a header from a payload,
 //! encoding, and round-tripping before the bytes leave the caller (`PROTOCOL.md` §Payloads).
 //!
-//! JSON columns (card content, template structure, algorithm parameters, revision actor, settings values)
+//! JSON columns (entry content, template structure, algorithm parameters, revision actor, settings values)
 //! travel as the JSON text the row stores. This crate never parses them, except to find attachment links.
 
 use std::collections::BTreeMap;
@@ -21,11 +21,11 @@ pub type InitialProductTs = BTreeMap<String, i64>;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct CardCreate {
+pub struct EntryCreate {
     pub deck_id: String,
     pub template_id: String,
+    pub source_id: Option<String>,
     pub content: String,
-    pub scheduling: CardScheduling,
     pub created_at: i64,
     pub initial_product_ts: InitialProductTs,
     pub legacy_product_ts_floor: Option<i64>,
@@ -33,9 +33,20 @@ pub struct CardCreate {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct CardContent {
+pub struct EntryContent {
     pub content: String,
     pub updated_at: Option<i64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CardCreate {
+    pub entry_id: String,
+    pub layout_id: String,
+    pub scheduling: CardScheduling,
+    pub created_at: i64,
+    pub initial_product_ts: InitialProductTs,
+    pub legacy_product_ts_floor: Option<i64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -180,8 +191,9 @@ pub struct Delete {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Payload {
+    EntryCreate(EntryCreate),
+    EntryContent(EntryContent),
     CardCreate(CardCreate),
-    CardContent(CardContent),
     CardScheduling(CardScheduling),
     CardReset(CardReset),
     Review(Review),
@@ -209,8 +221,8 @@ pub enum Payload {
     Delete { kind: Kind, delete: Delete },
 }
 
-/// Header fields the payload cannot supply. `parent` is required for card updates and deletes, whose
-/// payloads do not carry the deck; for card creates and reviews it must be absent or equal the payload's.
+/// Header fields the payload cannot supply. `parent` is required for entry and card updates and deletes, whose
+/// payloads do not carry it; for entry and card creates and reviews it must be absent or equal the payload's.
 /// `schema` is the one the space writes the kind at, no higher than the kind's in this app.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Seal {
@@ -251,8 +263,9 @@ impl Payload {
     pub fn target(&self) -> (Kind, Option<Group>, Op) {
         let write = |kind, group| (kind, Some(group), Op::Write);
         match self {
+            Payload::EntryCreate(_) => write(Kind::Entries, Group::Create),
+            Payload::EntryContent(_) => write(Kind::Entries, Group::Content),
             Payload::CardCreate(_) => write(Kind::Cards, Group::Create),
-            Payload::CardContent(_) => write(Kind::Cards, Group::Content),
             Payload::CardScheduling(_) => write(Kind::Cards, Group::Scheduling),
             Payload::CardReset(_) => write(Kind::Cards, Group::Reset),
             Payload::Review(_) => write(Kind::Reviews, Group::Row),
@@ -283,7 +296,8 @@ impl Payload {
 
     pub fn parent(&self) -> Option<&str> {
         match self {
-            Payload::CardCreate(create) => Some(&create.deck_id),
+            Payload::EntryCreate(create) => Some(&create.deck_id),
+            Payload::CardCreate(create) => Some(&create.entry_id),
             Payload::Review(review) => Some(&review.card_id),
             _ => None,
         }
@@ -292,7 +306,7 @@ impl Payload {
     /// The group's product timestamp (`updated_at`), stored on the register as `product_ts`.
     pub fn product_ts(&self) -> Option<i64> {
         match self {
-            Payload::CardContent(value) => value.updated_at,
+            Payload::EntryContent(value) => value.updated_at,
             Payload::DeckTitle(value) | Payload::TemplateTitle(value) | Payload::AlgorithmTitle(value) => {
                 value.updated_at
             }
@@ -309,6 +323,7 @@ impl Payload {
 
     pub fn initial_product_ts(&self) -> Option<&InitialProductTs> {
         match self {
+            Payload::EntryCreate(value) => Some(&value.initial_product_ts),
             Payload::CardCreate(value) => Some(&value.initial_product_ts),
             Payload::DeckCreate(value) => Some(&value.initial_product_ts),
             Payload::TemplateCreate(value) | Payload::AlgorithmCreate(value) => Some(&value.initial_product_ts),
@@ -318,6 +333,7 @@ impl Payload {
 
     pub fn legacy_product_ts_floor(&self) -> Option<i64> {
         match self {
+            Payload::EntryCreate(value) => value.legacy_product_ts_floor,
             Payload::CardCreate(value) => value.legacy_product_ts_floor,
             Payload::DeckCreate(value) => value.legacy_product_ts_floor,
             Payload::TemplateCreate(value) | Payload::AlgorithmCreate(value) => value.legacy_product_ts_floor,
@@ -328,11 +344,11 @@ impl Payload {
     pub fn refs(&self) -> Refs {
         let mut refs = Refs::default();
         match self {
-            Payload::CardCreate(create) => {
+            Payload::EntryCreate(create) => {
                 refs.template_id = Some(create.template_id.clone());
                 refs.attachment_ids = attachment_ids_in(&create.content);
             }
-            Payload::CardContent(content) => refs.attachment_ids = attachment_ids_in(&content.content),
+            Payload::EntryContent(content) => refs.attachment_ids = attachment_ids_in(&content.content),
             Payload::DeckAlgorithm(pointer) => refs.algorithm_id = Some(pointer.algorithm_id.clone()),
             Payload::DeckTemplate(pointer) => refs.template_id = Some(pointer.template_id.clone()),
             Payload::LearningDefaultAlgorithm(pointer) => refs.algorithm_id = Some(pointer.algorithm_id.clone()),
@@ -345,8 +361,9 @@ impl Payload {
     pub fn encode(&self) -> Result<Vec<u8>, PayloadError> {
         let part = Part::Payload;
         match self {
+            Payload::EntryCreate(value) => encode_cbor(value, part),
+            Payload::EntryContent(value) => encode_cbor(value, part),
             Payload::CardCreate(value) => encode_cbor(value, part),
-            Payload::CardContent(value) => encode_cbor(value, part),
             Payload::CardScheduling(value) => encode_cbor(value, part),
             Payload::CardReset(value) => encode_cbor(value, part),
             Payload::Review(value) => encode_cbor(value, part),
@@ -389,8 +406,9 @@ impl Payload {
                 kind,
                 delete: decode_cbor(bytes, part)?,
             },
+            (Kind::Entries, Some(Group::Create)) => Payload::EntryCreate(decode_cbor(bytes, part)?),
+            (Kind::Entries, Some(Group::Content)) => Payload::EntryContent(decode_cbor(bytes, part)?),
             (Kind::Cards, Some(Group::Create)) => Payload::CardCreate(decode_cbor(bytes, part)?),
-            (Kind::Cards, Some(Group::Content)) => Payload::CardContent(decode_cbor(bytes, part)?),
             (Kind::Cards, Some(Group::Scheduling)) => Payload::CardScheduling(decode_cbor(bytes, part)?),
             (Kind::Cards, Some(Group::Reset)) => Payload::CardReset(decode_cbor(bytes, part)?),
             (Kind::Reviews, Some(Group::Row)) => Payload::Review(decode_cbor(bytes, part)?),

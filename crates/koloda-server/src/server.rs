@@ -178,7 +178,7 @@ impl Server {
         attachments::remove_staged(&self.generation.join(ATTACHMENTS))
     }
 
-    /// Runs one collection pass over every space: tombstones every active device has passed, attachments no card has
+    /// Runs one collection pass over every space: tombstones every active device has passed, attachments no entry has
     /// linked for 90 days, and media uploads with no chunk for a day (`PROTOCOL.md` §Pull cursor, §Attachments);
     /// `serve` runs one every hour.
     pub fn collect_garbage(&self) -> Result<(), ApiError> {

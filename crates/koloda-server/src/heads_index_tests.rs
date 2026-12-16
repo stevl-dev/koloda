@@ -36,15 +36,17 @@ fn heads_reads_search_an_index() {
         ("versions of the cascade", log::cascade_versions()),
         ("heads of the cascade", log::CASCADE_HEADS.to_string()),
         ("cascade review count", log::LIVE_REVIEW_COUNT.to_string()),
-        ("live cards of a deck", log::LIVE_DECK_CARDS.to_string()),
-        ("live cards of a template", log::LIVE_TEMPLATE_CARDS.to_string()),
+        ("live entries of a deck", log::LIVE_DECK_ENTRIES.to_string()),
+        ("live entries of a template", log::LIVE_TEMPLATE_ENTRIES.to_string()),
+        ("live cards of an entry", log::LIVE_ENTRY_CARDS.to_string()),
+        ("cards of the cascaded entries", log::CASCADE_CARDS.to_string()),
         ("highest collected tombstone", log::HIGHEST_COLLECTED.to_string()),
         ("collected tombstones", log::COLLECTED.to_string()),
         ("collected heads", log::COLLECT_HEADS.to_string()),
         ("hot lease items", bootstrap::lease_items(bootstrap::HOT_ORDER)),
         ("cold lease items", bootstrap::lease_items(bootstrap::COLD_ORDER)),
         ("dropped head", drop_envelope::DROP_HEAD.to_string()),
-        ("card create to relink", drop_envelope::CARD_CREATE.to_string()),
+        ("entry create to relink", drop_envelope::ENTRY_CREATE.to_string()),
     ];
     for (name, statement) in statements {
         let steps = heads_steps(&conn, &statement);

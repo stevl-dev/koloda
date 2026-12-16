@@ -7,7 +7,9 @@ use koloda_sync_proto::transport::{
 
 use koloda_server::clock::Clock;
 
-use crate::common::{card_create, child, encode, stamp, tombstone, uuid, write, Answer, Enrolled, Harness, START_MS};
+use crate::common::{
+    card_create, child, encode, entry_create, stamp, tombstone, uuid, write, Answer, Enrolled, Harness, START_MS,
+};
 
 const LEASE_TTL_MS: u64 = 5 * 60 * 1000;
 const LEASE_LIFETIME_MS: u64 = 24 * 60 * 60 * 1000;
@@ -104,21 +106,22 @@ async fn hot_streams_referents_first_and_cold_newest_first() {
             vec![
                 (1, write(Kind::Templates, "template", Group::Create, stamp(0, 0, 1))),
                 (2, write(Kind::Decks, "deck", Group::Create, stamp(0, 0, 1))),
-                (3, card_create("card", "deck", "template", at)),
-                (4, write(Kind::Algorithms, "algorithm", Group::Create, at)),
-                (5, write(Kind::AlgorithmRevisions, "revision", Group::Row, at)),
-                (6, write(Kind::SettingsLearning, "learning", Group::DailyLimits, at)),
-                (7, pointer),
+                (3, entry_create("entry", "deck", "template", at)),
+                (4, card_create("card", "entry", at)),
+                (5, write(Kind::Algorithms, "algorithm", Group::Create, at)),
+                (6, write(Kind::AlgorithmRevisions, "revision", Group::Row, at)),
+                (7, write(Kind::SettingsLearning, "learning", Group::DailyLimits, at)),
+                (8, pointer),
                 (
-                    8,
+                    9,
                     child(Kind::Reviews, "review-old", "card", Group::Row, stamp(10, 0, 1)),
                 ),
                 (
-                    9,
+                    10,
                     child(Kind::Reviews, "review-new", "card", Group::Row, stamp(30, 0, 1)),
                 ),
                 (
-                    10,
+                    11,
                     child(Kind::Reviews, "review-mid", "card", Group::Row, stamp(20, 0, 1)),
                 ),
             ],
@@ -138,6 +141,7 @@ async fn hot_streams_referents_first_and_cold_newest_first() {
             (Kind::Templates, "template".to_string(), Some(Group::Create)),
             (Kind::Decks, "deck".to_string(), Some(Group::Create)),
             (Kind::Decks, "deck".to_string(), Some(Group::Algorithm)),
+            (Kind::Entries, "entry".to_string(), Some(Group::Create)),
             (Kind::Cards, "card".to_string(), Some(Group::Create)),
             (Kind::SettingsLearning, "learning".to_string(), Some(Group::DailyLimits)),
         ],
@@ -149,7 +153,7 @@ async fn hot_streams_referents_first_and_cold_newest_first() {
         hot.iter().chain(&cold).all(|entry| entry.sender == home.device_id),
         "a bootstrap includes the caller's own entries"
     );
-    assert_eq!((snapshot.head_hot, snapshot.head_cold), (7, 3));
+    assert_eq!((snapshot.head_hot, snapshot.head_cold), (8, 3));
     assert_eq!(snapshot.counts.get("reviews"), Some(&3));
     assert_eq!(
         (snapshot.ttl_ms, snapshot.expires_at, snapshot.absolute_expiry),
@@ -170,7 +174,8 @@ async fn a_lease_keeps_serving_what_it_pinned() {
                 (1, write(Kind::Templates, "template", Group::Create, stamp(0, 0, 1))),
                 (2, write(Kind::Decks, "deck", Group::Create, stamp(0, 0, 1))),
                 (3, first_title.clone()),
-                (4, card_create("card", "deck", "template", stamp(1, 0, 1))),
+                (4, entry_create("entry", "deck", "template", stamp(1, 0, 1))),
+                (5, card_create("card", "entry", stamp(1, 0, 1))),
             ],
         )
         .await
@@ -178,11 +183,11 @@ async fn a_lease_keeps_serving_what_it_pinned() {
     let snapshot = open(&harness, &phone).await.ok();
 
     let second_title = deck_title(2);
-    harness.push(&home, vec![(5, second_title.clone())]).await.ok();
+    harness.push(&home, vec![(6, second_title.clone())]).await.ok();
     let after_update = stream(&harness, &phone, &snapshot, "hot").await;
     let pulled = harness.pull(&phone, "lane=hot&after=0").await.ok();
     harness
-        .push(&home, vec![(6, tombstone(Kind::Decks, "deck", None, stamp(3, 0, 1)))])
+        .push(&home, vec![(7, tombstone(Kind::Decks, "deck", None, stamp(3, 0, 1)))])
         .await
         .ok();
     let after_delete = stream(&harness, &phone, &snapshot, "hot").await;
@@ -200,7 +205,7 @@ async fn a_lease_keeps_serving_what_it_pinned() {
     assert_eq!(
         envelopes(&after_delete),
         envelopes(&after_update),
-        "a deck deleted after the lease opened still streams with its card"
+        "a deck deleted after the lease opened still streams with its entry and card"
     );
 }
 

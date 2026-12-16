@@ -6,7 +6,7 @@ use koloda_sync_proto::transport::{
     PreviewPairing, MAX_KNOWN_IDS,
 };
 
-use crate::common::{card_create, child, outcomes, stamp, tombstone, uuid, write, Enrolled, Harness};
+use crate::common::{card_create, child, entry_create, outcomes, stamp, tombstone, uuid, write, Enrolled, Harness};
 
 const DROP: Outcome = Outcome::DependencyFenced {
     action: DependencyAction::DropEntity,
@@ -82,7 +82,7 @@ async fn counts(harness: &Harness, device: &Enrolled) -> Vec<(String, u64)> {
 }
 
 #[tokio::test]
-async fn a_deck_delete_removes_and_fences_its_cards_and_reviews() {
+async fn a_deck_delete_removes_and_fences_its_entries_cards_and_reviews() {
     let harness = Harness::new();
     let home = harness.create_space("Home").await;
     let at = stamp(1, 0, 1);
@@ -92,13 +92,17 @@ async fn a_deck_delete_removes_and_fences_its_cards_and_reviews() {
             vec![
                 (1, create(Kind::Templates, "template")),
                 (2, create(Kind::Decks, "deck")),
-                (3, card_create("card-a", "deck", "template", at)),
-                (4, card_create("card-b", "deck", "template", at)),
-                (5, child(Kind::Reviews, "review-a", "card-a", Group::Row, at)),
-                (6, child(Kind::Cards, "card-a", "deck", Group::Scheduling, at)),
-                (7, create(Kind::Decks, "other-deck")),
-                (8, card_create("other-card", "other-deck", "template", at)),
-                (9, child(Kind::Reviews, "other-review", "other-card", Group::Row, at)),
+                (3, entry_create("entry-a", "deck", "template", at)),
+                (4, card_create("card-a1", "entry-a", at)),
+                (5, card_create("card-a2", "entry-a", at)),
+                (6, entry_create("entry-b", "deck", "template", at)),
+                (7, card_create("card-b", "entry-b", at)),
+                (8, child(Kind::Reviews, "review-a", "card-a1", Group::Row, at)),
+                (9, child(Kind::Cards, "card-a1", "entry-a", Group::Scheduling, at)),
+                (10, create(Kind::Decks, "other-deck")),
+                (11, entry_create("other-entry", "other-deck", "template", at)),
+                (12, card_create("other-card", "other-entry", at)),
+                (13, child(Kind::Reviews, "other-review", "other-card", Group::Row, at)),
             ],
         )
         .await
@@ -107,20 +111,23 @@ async fn a_deck_delete_removes_and_fences_its_cards_and_reviews() {
     let deleted = push_each(
         &harness,
         &home,
-        10,
+        14,
         vec![tombstone(Kind::Decks, "deck", None, stamp(2, 0, 1))],
     )
     .await;
     let after = push_each(
         &harness,
         &home,
-        11,
+        15,
         vec![
-            child(Kind::Cards, "card-a", "deck", Group::Content, stamp(3, 0, 1)),
-            child(Kind::Reviews, "review-b", "card-a", Group::Row, stamp(3, 0, 1)),
-            card_create("card-c", "deck", "template", stamp(3, 0, 1)),
+            child(Kind::Entries, "entry-a", "deck", Group::Content, stamp(3, 0, 1)),
+            child(Kind::Cards, "card-a1", "entry-a", Group::Scheduling, stamp(3, 0, 1)),
+            child(Kind::Reviews, "review-b", "card-a1", Group::Row, stamp(3, 0, 1)),
+            card_create("card-c", "entry-a", stamp(3, 0, 1)),
+            entry_create("entry-c", "deck", "template", stamp(3, 0, 1)),
             write(Kind::Decks, "deck", Group::Title, stamp(3, 0, 1)),
-            tombstone(Kind::Cards, "card-b", Some("deck"), stamp(3, 0, 1)),
+            tombstone(Kind::Entries, "entry-b", Some("deck"), stamp(3, 0, 1)),
+            tombstone(Kind::Cards, "card-b", Some("entry-b"), stamp(3, 0, 1)),
             tombstone(Kind::Decks, "deck", None, stamp(3, 0, 1)),
         ],
     )
@@ -131,28 +138,33 @@ async fn a_deck_delete_removes_and_fences_its_cards_and_reviews() {
         after,
         vec![
             Outcome::Fenced,
+            Outcome::Fenced,
+            DROP,
             DROP,
             DROP,
             Outcome::Fenced,
             Outcome::Stale,
+            Outcome::Stale,
             Outcome::Stale
         ],
-        "a card update, a review, a card create, a deck update, a card delete, and a second deck delete"
+        "an entry update, a card update, a review, a card create, an entry create, a deck update, an entry delete, a \
+         card delete, and a second deck delete"
     );
     assert_eq!(
         counts(&harness, &home).await,
         vec![
             ("cards".to_string(), 1),
             ("decks".to_string(), 1),
+            ("entries".to_string(), 1),
             ("reviews".to_string(), 1),
             ("templates".to_string(), 1)
         ],
-        "no head of the deck, its cards, or their reviews is left, and another deck keeps its own"
+        "no head of the deck, its entries, their cards, or their reviews is left, and another deck keeps its own"
     );
 }
 
 #[tokio::test]
-async fn a_template_delete_drops_the_cards_that_use_it() {
+async fn a_template_delete_drops_the_entries_that_use_it_with_their_cards_and_reviews() {
     let harness = Harness::new();
     let home = harness.create_space("Home").await;
     let at = stamp(1, 0, 1);
@@ -163,9 +175,13 @@ async fn a_template_delete_drops_the_cards_that_use_it() {
                 (1, create(Kind::Templates, "template-a")),
                 (2, create(Kind::Templates, "template-b")),
                 (3, create(Kind::Decks, "deck")),
-                (4, card_create("card-a", "deck", "template-a", at)),
-                (5, card_create("card-b", "deck", "template-b", at)),
-                (6, tombstone(Kind::Templates, "template-a", None, stamp(2, 0, 1))),
+                (4, entry_create("entry-a", "deck", "template-a", at)),
+                (5, card_create("card-a", "entry-a", at)),
+                (6, child(Kind::Reviews, "review-a", "card-a", Group::Row, at)),
+                (7, entry_create("entry-b", "deck", "template-b", at)),
+                (8, card_create("card-b", "entry-b", at)),
+                (9, child(Kind::Reviews, "review-b", "card-b", Group::Row, at)),
+                (10, tombstone(Kind::Templates, "template-a", None, stamp(2, 0, 1))),
             ],
         )
         .await
@@ -174,11 +190,13 @@ async fn a_template_delete_drops_the_cards_that_use_it() {
     let after = push_each(
         &harness,
         &home,
-        7,
+        11,
         vec![
-            child(Kind::Cards, "card-a", "deck", Group::Content, stamp(3, 0, 1)),
-            child(Kind::Cards, "card-b", "deck", Group::Content, stamp(3, 0, 1)),
-            card_create("card-c", "deck", "template-a", stamp(3, 0, 1)),
+            child(Kind::Entries, "entry-a", "deck", Group::Content, stamp(3, 0, 1)),
+            child(Kind::Cards, "card-a", "entry-a", Group::Scheduling, stamp(3, 0, 1)),
+            child(Kind::Reviews, "review-c", "card-a", Group::Row, stamp(3, 0, 1)),
+            child(Kind::Entries, "entry-b", "deck", Group::Content, stamp(3, 0, 1)),
+            entry_create("entry-c", "deck", "template-a", stamp(3, 0, 1)),
             pointer(Kind::Decks, "deck", Group::Template, None, Some("template-a")),
         ],
     )
@@ -186,8 +204,68 @@ async fn a_template_delete_drops_the_cards_that_use_it() {
 
     assert_eq!(
         after,
-        vec![Outcome::Fenced, Outcome::Applied, DROP, REPAIR],
-        "its card is fenced, another template's card lives, a new card on it drops, a pointer to it repairs"
+        vec![Outcome::Fenced, Outcome::Fenced, DROP, Outcome::Applied, DROP, REPAIR],
+        "its entry and that entry's card are fenced, a review of the card drops, another template's entry lives, a \
+         new entry on it drops, a pointer to it repairs"
+    );
+    assert_eq!(
+        counts(&harness, &home).await,
+        vec![
+            ("cards".to_string(), 1),
+            ("decks".to_string(), 1),
+            ("entries".to_string(), 1),
+            ("reviews".to_string(), 1),
+            ("templates".to_string(), 1)
+        ],
+        "the dead template's entry, card, and review are gone in the push that deleted it"
+    );
+}
+
+#[tokio::test]
+async fn an_entry_delete_removes_and_fences_its_cards_and_reviews() {
+    let harness = Harness::new();
+    let home = harness.create_space("Home").await;
+    let at = stamp(1, 0, 1);
+    harness
+        .push(
+            &home,
+            vec![
+                (1, create(Kind::Templates, "template")),
+                (2, create(Kind::Decks, "deck")),
+                (3, entry_create("entry-a", "deck", "template", at)),
+                (4, card_create("card-a1", "entry-a", at)),
+                (5, card_create("card-a2", "entry-a", at)),
+                (6, child(Kind::Reviews, "review-a", "card-a1", Group::Row, at)),
+                (7, entry_create("entry-b", "deck", "template", at)),
+                (8, card_create("card-b", "entry-b", at)),
+                (9, tombstone(Kind::Entries, "entry-a", Some("deck"), stamp(2, 0, 1))),
+            ],
+        )
+        .await
+        .ok();
+
+    let after = push_each(
+        &harness,
+        &home,
+        10,
+        vec![
+            child(Kind::Cards, "card-a2", "entry-a", Group::Scheduling, stamp(3, 0, 1)),
+            card_create("card-c", "entry-a", stamp(3, 0, 1)),
+            tombstone(Kind::Entries, "entry-a", Some("deck"), stamp(3, 0, 1)),
+        ],
+    )
+    .await;
+
+    assert_eq!(after, vec![Outcome::Fenced, DROP, Outcome::Stale]);
+    assert_eq!(
+        counts(&harness, &home).await,
+        vec![
+            ("cards".to_string(), 1),
+            ("decks".to_string(), 1),
+            ("entries".to_string(), 1),
+            ("templates".to_string(), 1)
+        ],
+        "the entry's cards and their review went with it; its deck and the other entry stay"
     );
 }
 
@@ -293,8 +371,9 @@ async fn the_probe_answers_live_and_fenced_ids_the_space_holds() {
                 (1, create(Kind::Templates, "template")),
                 (2, create(Kind::Decks, "deck-live")),
                 (3, create(Kind::Decks, "deck-dead")),
-                (4, card_create("card-under-dead", "deck-dead", "template", at)),
-                (5, tombstone(Kind::Decks, "deck-dead", None, stamp(2, 0, 1))),
+                (4, entry_create("entry-under-dead", "deck-dead", "template", at)),
+                (5, card_create("card-under-dead", "entry-under-dead", at)),
+                (6, tombstone(Kind::Decks, "deck-dead", None, stamp(2, 0, 1))),
             ],
         )
         .await
@@ -306,6 +385,7 @@ async fn the_probe_answers_live_and_fenced_ids_the_space_holds() {
         &[
             (Kind::Decks, "deck-unknown"),
             (Kind::Decks, "deck-dead"),
+            (Kind::Entries, "entry-under-dead"),
             (Kind::Cards, "card-under-dead"),
             (Kind::Decks, "deck-live"),
             (Kind::Templates, "template"),
@@ -342,6 +422,7 @@ async fn the_probe_answers_live_and_fenced_ids_the_space_holds() {
         known,
         vec![
             ("deck-dead".to_string(), KnownState::Fenced),
+            ("entry-under-dead".to_string(), KnownState::Fenced),
             ("card-under-dead".to_string(), KnownState::Fenced),
             ("deck-live".to_string(), KnownState::Live),
             ("template".to_string(), KnownState::Live),

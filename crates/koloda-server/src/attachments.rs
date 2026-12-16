@@ -88,8 +88,8 @@ pub(crate) struct MissingQuery {
     limit: Option<usize>,
 }
 
-/// Ids that live cards link and no device has uploaded: after a restore, the bytes a backup lacks for cards it holds,
-/// which no push reports because no device re-pushes those cards (`PROTOCOL.md` §Server restore).
+/// Ids that live entries link and no device has uploaded: after a restore, the bytes a backup lacks for entries it
+/// holds, which no push reports because no device re-pushes those entries (`PROTOCOL.md` §Server restore).
 pub(crate) async fn list_missing(
     State(server): State<Arc<Server>>,
     UrlPath(space): UrlPath<String>,
@@ -219,7 +219,7 @@ pub(crate) struct Stored<'a> {
     pub(crate) height: Option<NonZeroU32>,
 }
 
-/// Records an attachment whose file is in place, unlinked from now if no live card links it.
+/// Records an attachment whose file is in place, unlinked from now if no live entry links it.
 pub(crate) fn record(tx: &Connection, id: &str, stored: &Stored<'_>, now_ms: u64) -> Result<(), ApiError> {
     tx.execute(
         "INSERT INTO attachments (id, mime, size, width, height, stored_at, unlinked_since)
@@ -274,33 +274,33 @@ fn load(server: &Server, space_id: Uuid, id: &str) -> Result<Option<AttachmentBo
     }
 }
 
-/// Removes the refs of every card `cards` selects, and starts `unlinked_since` for each attachment that loses its
-/// last ref, as `link` with no ids does for one card.
-pub(crate) fn unlink_cards(tx: &Connection, cards: &str, now_ms: u64) -> Result<(), ApiError> {
+/// Removes the refs of every entry `entries` selects, and starts `unlinked_since` for each attachment that loses its
+/// last ref, as `link` with no ids does for one entry.
+pub(crate) fn unlink_entries(tx: &Connection, entries: &str, now_ms: u64) -> Result<(), ApiError> {
     tx.execute(
         &format!(
             "UPDATE attachments SET unlinked_since = coalesce(unlinked_since, ?1)
-             WHERE id IN (SELECT attachment FROM attachment_refs WHERE card IN ({cards}))
-             AND NOT EXISTS (SELECT 1 FROM attachment_refs r WHERE r.attachment = attachments.id AND r.card NOT IN ({cards}))"
+             WHERE id IN (SELECT attachment FROM attachment_refs WHERE entry IN ({entries}))
+             AND NOT EXISTS (SELECT 1 FROM attachment_refs r WHERE r.attachment = attachments.id AND r.entry NOT IN ({entries}))"
         ),
         params![now_ms],
     )?;
-    tx.execute(&format!("DELETE FROM attachment_refs WHERE card IN ({cards})"), [])?;
+    tx.execute(&format!("DELETE FROM attachment_refs WHERE entry IN ({entries})"), [])?;
     Ok(())
 }
 
-/// Replaces the attachments `card` links with `ids`, and moves `unlinked_since` for every attachment that gained or
+/// Replaces the attachments `entry` links with `ids`, and moves `unlinked_since` for every attachment that gained or
 /// lost its last ref.
-pub(crate) fn link(tx: &Connection, card: &str, ids: &[String], now_ms: u64) -> Result<(), ApiError> {
-    let mut statement = tx.prepare("SELECT attachment FROM attachment_refs WHERE card = ?1")?;
+pub(crate) fn link(tx: &Connection, entry: &str, ids: &[String], now_ms: u64) -> Result<(), ApiError> {
+    let mut statement = tx.prepare("SELECT attachment FROM attachment_refs WHERE entry = ?1")?;
     let previous = statement
-        .query_map(params![card], |row| row.get::<_, String>(0))?
+        .query_map(params![entry], |row| row.get::<_, String>(0))?
         .collect::<Result<Vec<_>, _>>()?;
-    tx.execute("DELETE FROM attachment_refs WHERE card = ?1", params![card])?;
+    tx.execute("DELETE FROM attachment_refs WHERE entry = ?1", params![entry])?;
     for id in ids {
         tx.execute(
-            "INSERT OR IGNORE INTO attachment_refs (card, attachment) VALUES (?1, ?2)",
-            params![card, id],
+            "INSERT OR IGNORE INTO attachment_refs (entry, attachment) VALUES (?1, ?2)",
+            params![entry, id],
         )?;
     }
     for id in previous.iter().chain(ids) {
@@ -315,10 +315,10 @@ pub(crate) fn link(tx: &Connection, card: &str, ids: &[String], now_ms: u64) -> 
     Ok(())
 }
 
-/// The ids a card `create` or `content` header links that the server holds no bytes for (`PROTOCOL.md` §Push
+/// The ids an entry `create` or `content` header links that the server holds no bytes for (`PROTOCOL.md` §Push
 /// outcomes).
 pub(crate) fn missing(conn: &Connection, header: &Header) -> Result<Vec<String>, ApiError> {
-    if header.kind != Kind::Cards || !matches!(header.group, Some(Group::Create | Group::Content)) {
+    if header.kind != Kind::Entries || !matches!(header.group, Some(Group::Create | Group::Content)) {
         return Ok(Vec::new());
     }
     let mut missing = Vec::new();
@@ -330,7 +330,7 @@ pub(crate) fn missing(conn: &Connection, header: &Header) -> Result<Vec<String>,
     Ok(missing)
 }
 
-/// Removes every attachment of the space that no card has linked for more than 90 days, under the space writer lock,
+/// Removes every attachment of the space that no entry has linked for more than 90 days, under the space writer lock,
 /// so a concurrent upload of the same id never loses its file.
 ///
 /// INVARIANT: rows go before files. A file left behind by a failure is harmless; a row without its file would tell

@@ -6,6 +6,7 @@ use std::fmt;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Kind {
+    Entries,
     Cards,
     Reviews,
     Decks,
@@ -119,8 +120,8 @@ const fn since(spec: GroupSpec, schema: u32) -> GroupSpec {
     GroupSpec { since: schema, ..spec }
 }
 
-const CARDS: KindSpec = KindSpec {
-    kind: Kind::Cards,
+const ENTRIES: KindSpec = KindSpec {
+    kind: Kind::Entries,
     schema: FIRST_SCHEMA,
     lane: Lane::Hot,
     parent: Some(Kind::Decks),
@@ -133,6 +134,19 @@ const CARDS: KindSpec = KindSpec {
             false,
         ),
         group(Group::Content, Class::Update, &[RefName::AttachmentIds], true),
+    ],
+};
+
+// INVARIANT: a card names no template and carries no content; both are its entry's, and its layout is a payload
+// value the server never checks (`docs/decisions/FIXED-CARD-PARENTS.md`).
+const CARDS: KindSpec = KindSpec {
+    kind: Kind::Cards,
+    schema: FIRST_SCHEMA,
+    lane: Lane::Hot,
+    parent: Some(Kind::Entries),
+    has_tombstones: true,
+    groups: &[
+        group(Group::Create, Class::Create, &[], false),
         group(Group::Scheduling, Class::Update, &[], false),
         group(Group::Reset, Class::Update, &[], false),
     ],
@@ -222,7 +236,8 @@ const SETTINGS_LEARNING: KindSpec = KindSpec {
 };
 
 impl Kind {
-    pub const ALL: [Kind; 7] = [
+    pub const ALL: [Kind; 8] = [
+        Kind::Entries,
         Kind::Cards,
         Kind::Reviews,
         Kind::Decks,
@@ -234,6 +249,7 @@ impl Kind {
 
     pub fn as_wire(self) -> &'static str {
         match self {
+            Kind::Entries => "entries",
             Kind::Cards => "cards",
             Kind::Reviews => "reviews",
             Kind::Decks => "decks",
@@ -253,6 +269,7 @@ impl Kind {
 
     pub fn spec(self) -> &'static KindSpec {
         match self {
+            Kind::Entries => &ENTRIES,
             Kind::Cards => &CARDS,
             Kind::Reviews => &REVIEWS,
             Kind::Decks => &DECKS,

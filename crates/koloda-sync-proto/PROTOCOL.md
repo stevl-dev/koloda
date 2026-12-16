@@ -26,7 +26,7 @@ An envelope is one write to one **field group** of one entity, stamped with a hy
 The server reads the envelope header and never the payload.
 Merge is per field group, last-writer-wins (LWW) by HLC, with delete-wins tombstones and a repair pass for pointers
 whose referent dies.
-Card content, card scheduling, and card reset are separate groups.
+An entry's content, a card's scheduling, and a card's reset are separate groups.
 An edit, a grade, and a reset therefore never share a register.
 Every referenced kind opens with an immutable `create` envelope.
 Attachments travel outside the log, by content address.
@@ -91,7 +91,7 @@ What the server stores per space, in one database per space:
   Below a collected floor, the server could no longer tell a same-digest retry from a reused seq.
 - `sender_holds`: the creates each sender had held, which hold its later writes that name them (§Push outcomes).
 - `write_schema` per kind, and the accumulated restore points.
-- `attachments` and `attachment_refs`: the stored attachments, and which ids each live card links (§Attachments).
+- `attachments` and `attachment_refs`: the stored attachments, and which ids each live entry links (§Attachments).
 - `live_entities`: live entities per kind, for the pairing preview (§Pairing).
 
 For a newly consumed `(sender, sender_seq)`, one transaction in the space database commits its digest and outcome,
@@ -105,8 +105,8 @@ What the server never reads: `payload`.
 
 That boundary makes E2EE a later change to the payload codec and key distribution, not to the protocol.
 The header stays plaintext, so the server always sees the graph.
-It sees how many entities of each kind exist, which card sits in which deck, and which template and attachments a
-card uses.
+It sees how many entities of each kind exist, which entry sits in which deck, which card belongs to which entry, and
+which template and attachments an entry uses.
 It sees when each was written or deleted.
 It never sees titles, fields, content, notes, or parameters.
 When payloads become ciphertext, the header bytes are AEAD associated data.
@@ -169,13 +169,14 @@ algorithm's.
 That covers a missing key, an explicit `null` successor, reordered keys, a longer integer or length form, and
 trailing bytes.
 A device treats it as any payload that does not decode (§Corrupt envelopes); the server never decodes a payload.
-JSON columns travel as the JSON text the row stores: card content, template structure, algorithm parameters,
+JSON columns travel as the JSON text the row stores: entry content, template structure, algorithm parameters,
 a revision's actor, and each learning-settings value.
 
 | Kind / group | Payload keys |
 | --- | --- |
-| `cards` / `create` | `deck_id`, `template_id`, `content`, `scheduling` (the scheduling map below), `created_at`, `initial_product_ts`, `legacy_product_ts_floor` |
-| `cards` / `content` | `content`, `updated_at` |
+| `entries` / `create` | `deck_id`, `template_id`, `source_id`, `content`, `created_at`, `initial_product_ts`, `legacy_product_ts_floor` |
+| `entries` / `content` | `content`, `updated_at` |
+| `cards` / `create` | `entry_id`, `layout_id`, `scheduling` (the scheduling map below), `created_at`, `initial_product_ts`, `legacy_product_ts_floor` |
 | `cards` / `scheduling` | `state`, `due_at`, `stability`, `stability_fast`, `difficulty`, `scheduled_days`, `learning_steps`, `reps`, `lapses`, `last_reviewed_at` |
 | `cards` / `reset` | `wall_ms` |
 | `reviews` / `row` | `card_id`, `rating`, `state`, `due_at`, `last_reviewed_at`, `reviewed_at`, `stability`, `stability_fast`, `difficulty`, `scheduled_days`, `learning_steps`, `time`, `is_ignored`, `created_at` |
@@ -202,11 +203,12 @@ A group absent from the map starts with a null `product_ts`.
 The writer seals a payload into an envelope:
 
 1. Kind, group, and op come from the payload's type.
-2. `parent` comes from the payload when it carries its parent: `deck_id` on a card create, `card_id` on a review.
-   Card updates and card deletes carry no deck, so the writer passes the deck from the row.
+2. `parent` comes from the payload when it carries its parent: `deck_id` on an entry create, `entry_id` on a card
+   create, `card_id` on a review.
+   Entry and card updates and deletes carry no parent, so the writer passes it from the row.
    A given parent that disagrees with the payload's is an error.
-3. `refs` come from the payload: algorithm and template pointers, and the card's template on create.
-   Attachment ids are every `attachment:<64 lowercase hex>` link in the card's content text, sorted and unique.
+3. `refs` come from the payload: algorithm and template pointers, and the entry's template on create.
+   Attachment ids are every `attachment:<64 lowercase hex>` link in the entry's content text, sorted and unique.
    A hex id cannot be hidden by JSON escaping, so the text scan finds every link without parsing.
 4. The header and payload are encoded, decoded back, and compared with the input.
    A mismatch fails the write before anything is queued.
@@ -220,14 +222,14 @@ A receiver that meets a schema it does not know decodes nothing and holds (§Sch
 
 | Table | Key | Notes |
 | --- | --- | --- |
-| `algorithms`, `templates`, `decks`, `cards`, `reviews`, `algorithm_revisions` | UUIDv7 string | Client-minted |
+| `algorithms`, `templates`, `decks`, `entries`, `cards`, `reviews`, `algorithm_revisions` | UUIDv7 string | Client-minted |
 | `attachments` | Lowercase hex SHA-256 of the bytes | Equal bytes are the same attachment everywhere |
 | `settings` | Name | Sync id for the learning document is `learning` |
 | `conversations` | UUID | Device-local; not synced |
 
 UUIDv7 exposes creation time inside the id; that is accepted for a personal study store.
 The wire `id` is a string, so settings documents and attachment hashes fit the same header.
-Template field ids are client-minted UUID strings.
+Template field and layout ids are client-minted UUID strings.
 Learning defaults store algorithm and template ids as strings.
 
 ### Seed identity
@@ -266,13 +268,14 @@ A commit is what one local transaction captures, unless that would pass one push
 The header `op` is `write` or `delete`.
 A write names one group of its kind; the group's class decides whether it creates, updates, or inserts.
 A delete names no group and tombstones the whole entity.
-Only cards, decks, templates, and algorithms have deletes.
+Only entries, cards, decks, templates, and algorithms have deletes.
 Kinds, groups, ops, and lanes travel as the strings in the tables below.
 
 | Kind | Group | Class | Columns | Lane |
 | --- | --- | --- | --- | --- |
-| `cards` | `create` | create | Whole row as inserted, including `deck_id` and `template_id` | hot |
-| `cards` | `content` | update | `content`, `updated_at` | hot |
+| `entries` | `create` | create | Whole row as inserted, including `deck_id` and `template_id` | hot |
+| `entries` | `content` | update | `content`, `updated_at` | hot |
+| `cards` | `create` | create | Whole row as inserted, including `entry_id` and `layout_id` | hot |
 | `cards` | `scheduling` | update | `state`, `due_at`, `stability`, `stability_fast`, `difficulty`, `scheduled_days`, `learning_steps`, `reps`, `lapses`, `last_reviewed_at` | hot |
 | `cards` | `reset` | update | `wall_ms` (display time of the reset) | hot |
 | `reviews` | `row` | immutable | Every column | cold |
@@ -285,7 +288,7 @@ Kinds, groups, ops, and lanes travel as the strings in the tables below.
 | `templates` | `create` | create | Whole row as inserted | hot |
 | `templates` | `title` | update | `title`, `updated_at` | hot |
 | `templates` | `notes` | update | `notes`, `updated_at` | hot |
-| `templates` | `structure` | update | `content` (fields, layout), `updated_at` | hot |
+| `templates` | `structure` | update | `content` (fields, layouts), `updated_at` | hot |
 | `algorithms` | `create` | create | Whole row as inserted | hot |
 | `algorithms` | `title` | update | `title`, `updated_at` | hot |
 | `algorithms` | `notes` | update | `notes`, `updated_at` | hot |
@@ -297,7 +300,8 @@ Kinds, groups, ops, and lanes travel as the strings in the tables below.
 
 Who writes what:
 
-- A card edit writes `cards.content`.
+- Adding an entry writes `entries.create` and a `cards.create` for each card it makes, in one commit.
+- An entry edit writes `entries.content`, and a `cards.create` for each card the edit makes.
 - A grade writes `cards.scheduling` and a `reviews` row in one commit.
 - A reset writes `cards.reset` and blank `cards.scheduling` in one commit (§Deletes).
 - A deck create writes `decks.create`, `decks.algorithm`, and `decks.template` in one commit, and `decks.parent` when
@@ -334,7 +338,7 @@ Every device seeds the document locally at stamp zero, so its groups are only ev
 
 ### Existence and order
 
-Cards, decks, templates, and algorithms each have an immutable `create`.
+Entries, cards, decks, templates, and algorithms each have an immutable `create`.
 It is written once, never superseded, and never compacted away.
 It is therefore always the entity's lowest `seq` and arrives before any update to that entity.
 
@@ -396,7 +400,7 @@ A losing replica therefore does not keep a higher timestamp from a losing write.
 
 Contributing groups:
 
-- `cards.content`;
+- `entries.content`;
 - every deck group except `create`, `parent` included, so a move reads as an edit of the deck it moves;
 - `title`, `notes`, and `structure` or `content` for templates and algorithms.
 
@@ -437,7 +441,7 @@ For every incoming envelope, in order:
    An in-flight row stays until its outcome arrives; the server returns it as `stale`.
    A winning `cards.reset` also blanks `cards.scheduling` at its stamp unless scheduling already beats it.
    It deletes the reviews that do not strictly beat it, with their origins and pending local rows.
-   A winning `cards.content` enqueues fetches for attachments it links that are not local (§Attachments).
+   A winning `entries.content` enqueues fetches for attachments it links that are not local (§Attachments).
 
 Step 9 discards a pending local write because pushing it would republish remote content under a losing stamp.
 If the local stamp wins in step 8, the pending row stays and pushes as normal.
@@ -449,12 +453,12 @@ The client runs it because it must be correct against any server, and it alone s
 
 | Collision | Outcome |
 | --- | --- |
-| Edit card text on A while B grades it | Both survive; different groups |
+| Edit an entry on A while B grades one of its cards | Both survive; different kinds |
 | Two devices grade the same card offline | Both reviews are kept; scheduling is the later grade's, computed from its own base |
 | Reset on A, grade on B before the reset | Reset writes blank scheduling and `cards.reset` at stamp R; R beats G, so scheduling is blank and B's review dies |
 | Reset on A, grade on B after the reset | B's grade wins scheduling by stamp; its review beats the reset stamp and survives |
 | Tied HLC reset vs grade | One total order on `(hlc, stamp_device)` across all four envelopes; never mixed |
-| Delete deck on A, add or edit a card in it on B | Delete wins; the card is dropped and fenced everywhere |
+| Delete deck on A, add or edit an entry in it on B | Delete wins; the entry is dropped and fenced everywhere, with its cards |
 | Rename a deck on A, edit its notes on B | Both survive; different groups |
 | Move a deck under X on A and under Y on B | Later stamp wins `decks.parent` |
 | Move X under Y on A and Y under X on B | Both apply; reads resolve the cycle, so the one with the lower id is a root |
@@ -464,7 +468,7 @@ The client runs it because it must be correct against any server, and it alone s
 | Apply optimized weights on A, grade one of its cards offline on B | As with two offline grades: `cards.scheduling` is the later stamp's, the recompute's from A's base or the grade's from B's; B's review is kept |
 | Delete an algorithm on A, change its parameters on B | Delete wins; both devices' revisions survive |
 | Algorithm successor on A vs deck still pointing at the old algorithm on B | Only `decks.algorithm` is repaired or LWW'd |
-| Two devices edit template structure concurrently | Last writer wins on `structure`; orphan keys in card content are ignored by the renderer |
+| Two devices edit template structure concurrently | Last writer wins on `structure`; orphan keys in entry content are ignored by the renderer |
 | Two devices add the same image | Same attachment id; one upload is enough |
 | Two devices each delete a different algorithm while others remain | Both deletes win; pointers repair to the `successor`, else the lowest live id |
 | Two devices each delete one of the last two algorithms | Both deletes win; every device creates a default algorithm when its last one dies; decks and learning defaults converge by LWW, and unused defaults stay as ordinary rows |
@@ -480,7 +484,7 @@ A union-by-field-id merge for `templates.structure` is a candidate for that hook
 
 The product schema keeps no soft-delete column.
 Deletion records a local fence and a `sync_tombstones` row, then publishes `op = Delete`.
-The cascade deletes reviews, cards, then the root in the same transaction.
+The cascade deletes reviews, cards, entries, then the root in the same transaction.
 That holds for a local delete and for an applied remote tombstone.
 A tombstone is terminal: no later create or update of that entity applies, regardless of stamp.
 
@@ -490,16 +494,17 @@ while its rows remain, to save a wait that only that space's writes see (§Casca
 
 ### Cascades by ancestry and header refs
 
-Every envelope of a card carries `parent = deck`; every review carries `parent = card`.
+Every envelope of an entry carries `parent = deck`, every envelope of a card carries `parent = entry`, and every
+review carries `parent = card`.
 The parent is the one written at `create` and never changes.
 
 | Kind / group | `parent` | `refs` |
 | --- | --- | --- |
 | `decks` / `algorithm` | none | `algorithm_id` |
 | `decks` / `template` | none | `template_id` |
-| `cards` / `create` | deck | `template_id`, `attachment_ids` |
-| `cards` / `content` | deck | `attachment_ids` |
-| `cards` / other groups | deck | none |
+| `entries` / `create` | deck | `template_id`, `attachment_ids` |
+| `entries` / `content` | deck | `attachment_ids` |
+| `cards` / every group | entry | none |
 | `reviews` / `row` | card | none |
 | `settings.learning` / `defaults.algorithm` | none | `algorithm_id` |
 | `settings.learning` / `defaults.template` | none | `template_id` |
@@ -527,24 +532,27 @@ The server checks hard refs and parents on push:
   The sender must already have pushed the referent; this is a client bug, not a repair case.
 - Before installing a winning head, the server revalidates parent and refs under the space writer lock.
   A dead parent is `dependency_fenced { action: drop_entity }`.
-  A card create naming a dead template is `dependency_fenced { action: drop_entity }` too, because a card cannot
-  leave its template.
+  An entry create naming a dead template is `dependency_fenced { action: drop_entity }` too, because an entry
+  cannot leave its template.
   A dead pointer in an update group is `dependency_fenced { action: repair_pointer }`.
   No head is installed.
 
 Deleting a deck publishes **one** tombstone.
-The server fences the deck and removes the heads of its cards and their reviews, in the push that applies the tombstone.
-It fences those cards in the same transaction.
-Deleting a card does the same for its reviews.
-Deleting a template also drops and fences cards whose `refs.template_id` names it.
+The server fences the deck and removes the heads of its entries, their cards, and their reviews, in the push that
+applies the tombstone.
+It fences those entries and cards in the same transaction.
+Deleting an entry does the same for its cards and their reviews, and deleting a card for its reviews.
+Deleting a template also drops and fences the entries whose `refs.template_id` names it, with their cards and
+reviews, in the same way.
 Reviews never get tombstones of their own.
-Card ids are fenced; reviews need no fence, because their card's fence already refuses them.
+Entry and card ids are fenced; reviews need no fence, because their card's fence already refuses them.
 A tombstone for an id already fenced, by its own tombstone or a cascade, is `stale`.
 A 50k-card deck delete is a single envelope, and the server and a device each remove it in one transaction.
 The server takes it under the space's writer lock, so that space's other writes wait for it; pulls and other spaces
 do not.
 
-A card's `deck_id` and `template_id` are fixed at creation and never appear in an update group.
+An entry's `deck_id` and `template_id`, and a card's `entry_id` and `layout_id`, are fixed at creation and never
+appear in an update group.
 That is what makes the cascade by ancestry a single envelope (`docs/decisions/FIXED-CARD-PARENTS.md`).
 
 ### Reset progress
@@ -573,7 +581,7 @@ Templates and algorithms are referenced, not owned.
 Applying a template or algorithm tombstone sweeps **tombstoned** pointers, never missing ones:
 
 - decks and learning defaults pointing at a dead algorithm or template are repaired to that kind's repair target;
-- cards pointing at a dead template are dropped with their reviews (the server has already fenced them);
+- entries pointing at a dead template are dropped with their cards and reviews (the server has already fenced them);
 - only then is the referent row deleted.
 
 A kind's **repair target** is the first of:
@@ -609,12 +617,12 @@ and in a cycle the deck with the lowest id reads as a root.
 
 | Situation | Resolution |
 | --- | --- |
-| Card or review arrives, parent tombstoned or fenced | Dropped; delete wins |
-| Card or review arrives, parent absent | Dropped; the server already refused it |
+| Entry, card, or review arrives, parent tombstoned or fenced | Dropped; delete wins |
+| Entry, card, or review arrives, parent absent | Dropped; the server already refused it |
 | Update arrives, row absent | Dropped; updates never insert |
-| Pointer or card create names a tombstoned algorithm or template | Repair the pointer, or drop the card |
-| Pointer or card create names a missing algorithm or template | `existence` on the server; the sender drops or recaptures locally |
-| Card content names an attachment this device lacks | Applied; the attachment is fetched |
+| Pointer or entry create names a tombstoned algorithm or template | Repair the pointer, or drop the entry |
+| Pointer or entry create names a missing algorithm or template | `existence` on the server; the sender drops or recaptures locally |
+| Entry content names an attachment this device lacks | Applied; the attachment is fetched |
 | Revision names a deleted or absent algorithm | Inserted; soft reference |
 | `decks.parent` names a deleted or absent deck, or closes a cycle | Applied; soft reference, which reads resolve |
 
@@ -674,8 +682,8 @@ No cohort holds more than one push carries: 5000 envelopes in a 16 MiB body (§B
 Capture refuses a write past either, and its local transaction fails.
 The next push would pick a refused cohort first again, so one past a cap would stop the push for good.
 A local transaction that may pass them records several commits instead.
-A bulk card delete records one per 1,000 cards: the delete is whole on the device, and another device may show part
-of it until its next pull.
+A bulk entry delete records one per 1,000 entries: the delete is whole on the device, and another device may show
+part of it until its next pull.
 A bulk progress reset does the same, so its cohort holds 2,000 envelopes; a card's reset and blank scheduling share
 one cohort (§Reset progress).
 
@@ -933,7 +941,7 @@ Unknown `kind`, `group`, or `op`, and lane mismatches, are rejected at a header 
 | `POST /v1/spaces/{space}/devices/fork` | Current token authenticates; body has nonce and the new token; new device id out (§Devices) |
 | `POST /v1/spaces/{space}/ids/known` | Id chunk in, the ones live or fenced in the space out, each marked which (§Joining) |
 | `PUT/GET /v1/spaces/{space}/attachments/{id}` | Attachment bytes and metadata (§Attachments) |
-| `GET /v1/spaces/{space}/attachments/missing?after&limit` | Ids that live cards link and the space holds no bytes for (§Attachments) |
+| `GET /v1/spaces/{space}/attachments/missing?after&limit` | Ids that live entries link and the space holds no bytes for (§Attachments) |
 | `GET /v1/spaces/{space}/media/{id}[/bytes]` | A card media file's metadata, or a run of its bytes (§Media routes) |
 | `POST/PUT /v1/spaces/{space}/media/{id}/upload` | Start a chunked upload, or send its next chunk (§Media routes) |
 
@@ -1146,7 +1154,7 @@ A held update whose register has moved to another stamp since is dropped instead
 Rows still pending move behind the released ones, so a write that names a held create follows it rather than coming
 back `held { dependency }` after the create's release.
 
-Every outcome for a `cards.create` or `cards.content` envelope, `stale` included, carries `missing_attachments`.
+Every outcome for an `entries.create` or `entries.content` envelope, `stale` included, carries `missing_attachments`.
 Those are the ids the envelope links that the server holds no bytes for.
 The field sits next to the outcome, not in it, and is omitted when empty.
 The server computes it when it builds the reply and never stores it in the receipt.
@@ -1217,15 +1225,15 @@ It is also a learning value or default id that this app's validation of the lear
 value that is not JSON or daily limits past their total; applied, it would break every read of the document.
 It is also a value this app's readers refuse, so that, applied, it would break every read of its kind:
 
-- card, template, or algorithm content that does not parse as that document;
+- entry, template, or algorithm content that does not parse as that document;
 - a card scheduling number past the 32-bit integer the app reads it as;
 - a stability, fast stability, difficulty, or scheduled-days number that is not finite;
 - a timestamp outside the range the app can show, whether a creation time, a due or review time, or an update time.
 
 It is also a payload that disagrees with its header, which no writer seals:
 
-- a parent or refs other than the ones sealing derives from the payload (§Sealing), such as a card create whose deck
-  is not the header's parent; apply checks the header but writes the payload's ids, so applied, it would fail on
+- a parent or refs other than the ones sealing derives from the payload (§Sealing), such as an entry create whose
+  deck is not the header's parent; apply checks the header but writes the payload's ids, so applied, it would fail on
   every pull with no hold to drop;
 - a `settings.learning` envelope whose id is not `learning`; applied, it would write into another settings
   document.
@@ -1257,9 +1265,9 @@ The server sender takes seqs of its own, recorded like a device's, so a restore'
 its backup holds; heal re-pushes the others like any write a device holds (§Server restore).
 Dropping an update or review leaves devices with what they had.
 A fresh bootstrap then sees that group as of the entity's create until the group is written again.
-A dropped `cards.content` head links the card's attachments through its create again.
+A dropped `entries.content` head links the entry's attachments through its create again.
 A dropped superseded version, which only a lease kept, changes no link.
-The command prints what it drops, with the cards and reviews a dropped create removes, and asks first.
+The command prints what it drops, with the entries, cards, and reviews a dropped create removes, and asks first.
 Storage damage on the server is better answered by restore (§Recovery).
 
 An unknown `schema` or `kind` holds the same way and reports `update_required` (§Schema versions).
@@ -1347,7 +1355,7 @@ Those pending members are dropped in the same transaction.
 ### Backfill
 
 Enabling sync with existing data does not materialize the whole database into the outbox.
-A resumable scan walks algorithms, algorithm revisions, templates, decks, and cards by id.
+A resumable scan walks algorithms, algorithm revisions, templates, decks, entries, and cards by id.
 On the device that creates the space it then covers the `learning` document.
 Reviews and scheduling snapshots follow (§Existing rows at enable time).
 It tops the outbox up in bounded batches and advances its watermark in the same transaction.
@@ -1405,8 +1413,8 @@ A re-bootstrap needs the same, less the file's current size, since it mostly rew
 Short of that, it gives the lease back, applies nothing, and reports both numbers; the next trigger checks again.
 A database in memory, or a platform that cannot tell, skips the check.
 
-`hot` streams referents first: algorithms, algorithm revisions, templates, decks, cards, then the `learning`
-document, each kind in `seq` order.
+`hot` streams referents and parents first: algorithms, algorithm revisions, templates, decks, entries, cards, then
+the `learning` document, each kind in `seq` order.
 Every page therefore applies without buffering.
 A deck create also finds every live algorithm and template already local for its placeholders (§Field groups and
 merge).
@@ -1494,7 +1502,8 @@ A cycle that finds the barrier open resumes it before anything else, as a joiner
 3. Catch up incrementally to a head observed after the lease, marking the same way.
    `cold` resumes from the lease's cold head, as in a join bootstrap.
 4. Heartbeat the lease, so the cleanup has a whole TTL before the release, then clean up absence in one transaction.
-   An algorithm, template, deck, or card whose create origin has no mark of this generation is absent on the server.
+   An algorithm, template, deck, entry, or card whose create origin has no mark of this generation is absent on the
+   server.
    The exception is a create still in the outbox, in flight or not, or held: the server never took it.
    - Absent rows are deleted with their descendants, registers, origins, and pending writes, as an applied
      tombstone deletes them, edits made after the barrier opened included.
@@ -1566,8 +1575,8 @@ A client on the old epoch gets `epoch_changed` with the combined restore, then:
    That includes other devices' writes, re-encoded from the row with their stored stamp (§Field groups and merge).
    A create carries the row's current values, its registers' current product timestamps, and its stored legacy
    floor; a reset carries its stamp's wall time, since no column keeps the reset's own.
-   The scan walks in backfill order: algorithms, revisions, templates, decks, cards, `learning`, reviews; creates
-   before update groups; tombstones last.
+   The scan walks in backfill order: algorithms, revisions, templates, decks, entries, cards, `learning`, reviews;
+   creates before update groups; tombstones last.
    A device that holds an entity therefore re-pushes its ancestors and referents first.
    It never gets `existence` for its own re-push.
    - A write of this device still waiting in the outbox is not encoded again.
@@ -1629,7 +1638,7 @@ A file is blank until its first-run seed writes settings.
 A blank file that joins seeds only its settings.
 Its `learning` defaults name the seed ids until the space's `learning` document overlays them.
 A file holds only the untouched first-run seed when its rows are the seed algorithm with its one revision and the seed
-template, both unmodified, and it has no deck or card; `learning` does not count.
+template, both unmodified, and it has no deck or entry; `learning` does not count.
 A seed row is unmodified while its `updated_at` is NULL.
 Every save sets it, even one that changes nothing.
 A file was in this space when its sync state is active there; a file still in `import_pending` is judged by its rows.
@@ -1665,7 +1674,8 @@ The choice survives a relaunch, because the file stays `import_pending` until it
 
 1. Remint each known entity other than a seed row, and its dependents, rewriting every pointer, learning default,
    and revision `algorithm_id` that names it:
-   - a deck with its cards and their reviews;
+   - a deck with its entries, their cards, and their reviews;
+   - an entry with its cards and their reviews;
    - a card with its reviews;
    - an algorithm with its revisions;
    - a template alone;
@@ -1677,12 +1687,12 @@ The choice survives a relaunch, because the file stays `import_pending` until it
 2. Seed rows the space holds live:
    - the seed algorithm keeps its id if unmodified; its local revisions are deleted and the space's history
      arrives;
-   - the seed template keeps its id if unmodified **and** no local card uses it;
-   - an edited seed, or a seed template with local cards, is reminted like any other row.
+   - the seed template keeps its id if unmodified **and** no local entry uses it;
+   - an edited seed, or a seed template with local entries, is reminted like any other row.
      The space can then hold two starter templates.
 
    Seed rows the space does not hold live, because it deleted them or never had them:
-   - an unmodified seed row that no local deck or card uses is deleted;
+   - an unmodified seed row that no local deck or entry uses is deleted;
    - any other is reminted like any other row.
      A joiner never pushes a seed id the space does not hold, so two joiners cannot collide on it.
 3. Keep `settings.learning` at stamp zero, so the space's learning settings win.
@@ -1702,7 +1712,7 @@ It first reads this device's record, since a waiting file calls the server for n
 A device revoked while the choice waited then detaches with its rows instead of deleting them.
 It keeps the settings rows, conversations, and attachments.
 `learning` stays at stamp zero, so the space's document overlays it.
-Cards that arrive from the space reuse local attachment bytes; the startup sweep removes images no card references.
+Entries that arrive from the space reuse local attachment bytes; the startup sweep removes images no entry references.
 
 ### Re-attach
 
@@ -1797,8 +1807,8 @@ They need no merge, no stamps, and no tombstones, so they are not an envelope ki
 
 ### References
 
-Card content links an image, an audio file, or a video file as `attachment:<id>`.
-Capture of `cards.create` and `cards.content` computes the linked ids and puts them in header
+Entry content links an image, an audio file, or a video file as `attachment:<id>`.
+Capture of `entries.create` and `entries.content` computes the linked ids and puts them in header
 `refs.attachment_ids`.
 These refs are soft.
 The server accepts the envelope whether or not it holds the bytes.
@@ -1818,7 +1828,7 @@ It never reads the bytes themselves, so ciphertext can replace them later.
 Upload is idempotent: a second `PUT` of a stored id answers `ok` and keeps the first upload's metadata.
 The device's upload queue holds every `missing_attachments` id a push outcome reported, queued in the transaction
 that settles the outcome.
-Capture adds nothing: every card envelope it records is pushed, and its outcome names exactly what the server lacks.
+Capture adds nothing: every entry envelope it records is pushed, and its outcome names exactly what the server lacks.
 That covers backfill, Add, and a heal re-push the same way.
 Row sync never waits on an upload; the bytes go up after the push that reported them.
 A device that lacks the bytes for a reported id does not queue it, and an upload whose attachment was swept drops.
@@ -1847,7 +1857,7 @@ An upload whose file is gone or shorter than its row drops too, since the server
 
 ### Download
 
-Applying a card `create` or a winning `content` that links an id with no local attachment row enqueues a fetch.
+Applying an entry `create` or a winning `content` that links an id with no local attachment row enqueues a fetch.
 Snapshot apply does the same.
 The device's download policies decide when it runs, one for images of any size and one for audio and video: always,
 only on a network the host does not report as metered, or only once a shown card asks for the attachment.
@@ -1857,8 +1867,8 @@ Once its kind is known, a fetch runs under that kind's policy.
 A host that sets no policy runs every queued fetch, and an upload runs whatever the policy.
 A fetch the policy holds keeps its place and backoff, the status still counts it, and the runner does not wake for it.
 A fetch whose attachment arrived meanwhile drops before it runs.
-So does a retry after `404` that no local card links any more.
-A first attempt skips that check, because it scans every card; one whose card went first costs a download that the
+So does a retry after `404` that no local entry links any more.
+A first attempt skips that check, because it scans every entry; one whose entry went first costs a download that the
 startup sweep later removes.
 `GET` returns the bytes and the metadata.
 The client verifies the hash and validates the bytes as a local add would, before inserting the row and bytes.
@@ -1884,9 +1894,9 @@ At the end the device checks the hash and validates the file as a local add woul
 removed, and the fetch drops.
 A `5xx`, or a `4xx` that is not a sync reply, makes the fetch wait out its backoff, so one video holds back no image.
 
-After a server restore, the backup may hold a card whose image was uploaded after the backup was taken.
-No device re-pushes that card, so no push reports the bytes missing.
-A device that applied a restore therefore lists, once, the ids that live cards link and the space holds no bytes for,
+After a server restore, the backup may hold an entry whose image was uploaded after the backup was taken.
+No device re-pushes that entry, so no push reports the bytes missing.
+A device that applied a restore therefore lists, once, the ids that live entries link and the space holds no bytes for,
 and queues an upload of each one it holds.
 A list that stops part way runs again from the start on the next cycle.
 
@@ -1940,20 +1950,20 @@ it by reference (§Lifetime).
 
 ### Lifetime
 
-Locally, the attachment sweep is unchanged: it removes attachments that no local card links and that are older than
+Locally, the attachment sweep is unchanged: it removes attachments that no local entry links and that are older than
 its grace cutoff.
-Card content stays the only thing that keeps an attachment alive (`docs/decisions/MEDIA-STORAGE.md`).
+Entry content stays the only thing that keeps an attachment alive (`docs/decisions/MEDIA-STORAGE.md`).
 The upload queue does not pin anything.
-An upload whose attachment was swept is dropped, because no local card links it any more.
-A swept attachment that a later card links again is fetched again.
+An upload whose attachment was swept is dropped, because no local entry links it any more.
+A swept attachment that a later entry links again is fetched again.
 
-On the server, `attachment_refs` tracks which ids each live card links through its **current** content.
-That is the `cards.content` head, or the `create` if the card has none.
-It is updated whenever a card's content head moves or a delete removes the card.
+On the server, `attachment_refs` tracks which ids each live entry links through its **current** content.
+That is the `entries.content` head, or the `create` if the entry has none.
+It is updated whenever an entry's content head moves or a delete removes the entry.
 An image dropped by an edit therefore stops counting.
 Each stored attachment records when its last ref went, or when it was stored if nothing linked it then.
 A ref that returns clears that time.
-An attachment no card links becomes collectable after the stale-device window (90 days).
+An attachment no entry links becomes collectable after the stale-device window (90 days).
 An offline device's pending edit that re-links it still finds it.
 A collection pass removes every attachment unlinked for more than 90 days, with its bytes; `serve` runs one every
 hour.
@@ -1968,12 +1978,12 @@ A plaintext SHA-256 on the wire reveals whether a space holds a known file.
 Under E2EE the wire uses a different name for the same attachment: `wire_id = HMAC-SHA256(space_key, id)`.
 Header `refs.attachment_ids`, upload and download paths, the media routes, and the server's `attachment_refs` all
 use `wire_id`.
-Local ids, attachment rows, and `attachment:<id>` links in card content keep the plain SHA-256.
-Card content is ciphertext anyway.
+Local ids, attachment rows, and `attachment:<id>` links in entry content keep the plain SHA-256.
+Entry content is ciphertext anyway.
 Every device in the space derives the same `wire_id`, so dedupe still works inside the space and nowhere else.
 Bytes are encrypted before upload.
 The server can no longer check the hash, so the client verifies it after decrypting.
-Adopting E2EE therefore rewrites no card and re-mints no attachment.
+Adopting E2EE therefore rewrites no entry and re-mints no attachment.
 The server's attachment store is re-uploaded under the new names.
 
 ## Schema versions
@@ -1993,7 +2003,7 @@ Older writes come back `held { schema }`; newer ones are `schema_read_only`.
 
 Every device-token call advertises what the app can write in the header `koloda-schemas` (§Endpoints):
 the highest schema per kind, as `kind=schema` pairs joined by `,`, in registry order.
-For example: `cards=1,reviews=1,decks=1,templates=1,algorithms=1,algorithm_revisions=1,settings.learning=1`.
+For example: `entries=1,cards=1,reviews=1,decks=1,templates=1,algorithms=1,algorithm_revisions=1,settings.learning=1`.
 A value that is empty, repeats a kind, or has a pair that is not `kind=schema` with a decimal schema is `bad_request`.
 A kind the server does not know is kept, so an older server accepts a newer app.
 The server stores the value on the device record when it differs from the stored one.
@@ -2052,7 +2062,7 @@ Only native hosts write them; they are device-local runtime state, never synced.
 | `sync_origins` | `(kind, id, group)` | Stamp and sender of immutable rows; legacy timestamp floor for creates; the re-bootstrap generation that last delivered a create |
 | `sync_outbox` | `sender_seq` | Encoded envelope, digest, `commit_id`, in-flight flag |
 | `sync_cohorts` | `commit_id` | Members, `local` / `uncertain` / `fixed`, original stamp, whether a member was consumed |
-| `sync_tombstones` | `(kind, id)` | Stamp, sender, hints, parent (a card's deck) |
+| `sync_tombstones` | `(kind, id)` | Stamp, sender, hints, parent (an entry's deck, a card's entry) |
 | `sync_held` | `sender_seq` | Consumed `held` envelopes and their reason; writes waiting for their group's schema (`space_schema`) |
 | `sync_attachment_queue` | `(id, direction)` | Pending uploads and fetches |
 | `sync_heal_cutoffs` | `sender` | Each sender's cutoff while a heal runs (§Server restore) |
@@ -2070,8 +2080,9 @@ Change one only by a new decision, not by editing rules in passing.
 2. Product timestamps (`created_at`, `updated_at`, `last_reviewed_at`, reset time, UUIDv7 time) are never merge keys
    or distributed order.
 3. Every referenced kind publishes an immutable `create`; there is no upsert class.
-4. Envelope `parent`, `cards.deck_id`, and `cards.template_id` are immutable (`docs/decisions/FIXED-CARD-PARENTS.md`).
-5. A card whose deck or template is tombstoned is dropped rather than rescued.
+4. Envelope `parent`, an entry's `deck_id` and `template_id`, and a card's `entry_id` and `layout_id` are immutable
+   (`docs/decisions/FIXED-CARD-PARENTS.md`).
+5. An entry whose deck or template is tombstoned is dropped rather than rescued, with its cards.
 6. Reviews have no tombstones; they die with their card or under `cards.reset`.
 7. Seed rows follow ordinary deletion rules.
    A dead pointer repairs to the `successor`, else the lowest live id, else a new default row.
@@ -2132,9 +2143,11 @@ Propose one again only with a new decision (§Rulings).
 - No soft-delete column in the product schema (§Deletes).
 - No stamp columns on entity tables.
   Stamps live in the sync tables (§Client state).
-- No deck or template id in any card update group, per ruling 4 (§Cascades by ancestry and header refs).
-- No per-card tombstones on deck delete.
-  Deletes cascade by the deck and template recorded at each card's create (`docs/decisions/FIXED-CARD-PARENTS.md`).
+- No deck or template id in any entry update group, and no entry or layout id in any card update group, per ruling
+  4 (§Cascades by ancestry and header refs).
+- No per-entry or per-card tombstones on deck delete.
+  Deletes cascade by the deck and template recorded at each entry's create, and by the entry recorded at each card's
+  create (`docs/decisions/FIXED-CARD-PARENTS.md`).
 - No payload merge on the server, and no server-assigned entity ids.
   The server reads the header and never the payload.
   Entity ids are client-minted (§Primary keys).
@@ -2171,7 +2184,8 @@ Every implementation of the engine and the server must pass these.
 - Reset applied after its reviews; reset against lower and higher scheduling heads; blank scheduling travels with
   reset.
 - Re-stamp of a paused device with a remote reset between one grade's two envelopes.
-- Compacted bootstrap of edited-then-graded and graded-then-edited cards while another writer compacts.
+- Compacted bootstrap of an entry edited then its card graded, and graded then edited, while another writer
+  compacts.
 - Algorithm edited after a dependent deck create; deck created on algorithm A, switched to B, A deleted, then fresh
   bootstrap.
 - Rename on one device, notes or parameters on another; a no-op save emits nothing.
@@ -2190,6 +2204,10 @@ Every implementation of the engine and the server must pass these.
 - Add of an unrelated database remints nothing; Add of a copy remints exactly the known entities and dependents.
 - Replace leaves no local product rows.
 - Start-fresh-then-Join does not push a second initial seed revision.
+- A deck delete and a template delete each drop an entry, its cards, and their reviews in the push that applies them;
+  an entry delete drops its cards and their reviews.
+- An entry edit that makes a card for a layout that showed nothing before (one `cards.create` beside the
+  `entries.content`).
 - Tombstone GC followed by a stale device's push (`cursor_too_old`, no resurrection).
 - Server restore with a post-backup write whose HLC is below an unrelated restored head.
 - Server restore when the original writer is gone (another device re-pushes its write).
@@ -2197,7 +2215,7 @@ Every implementation of the engine and the server must pass these.
 - Restore of the same backup twice (new epoch both times; devices recover without re-pairing).
 - Heal where one device re-pushes only a tombstone and another the create of the same post-backup entity, in both
   orders (stays deleted).
-- Heal re-push by a device that holds a card whose deck create is also post-backup (no `existence`).
+- Heal re-push by a device that holds an entry whose deck create is also post-backup (no `existence`).
 - Clock-skew pause during a heal re-push (re-pushed stamps unchanged).
 - Device offline across an authoritative then a heal restore (converges on the authoritative backup).
 - Authoritative restore never reuses a consumed sender sequence.
@@ -2229,20 +2247,20 @@ Every implementation of the engine and the server must pass these.
 - A learning value or default id this app's validation refuses holds `hot` as corrupt (the learning settings and
   today's totals still read).
 - An encoder that loses a field fails the local write and enqueues nothing.
-- A bulk delete of more than 1,000 cards (one cohort per 1,000 cards, each accepted); a commit past one push's item
+- A bulk delete of more than 1,000 entries (one cohort per 1,000 entries, each accepted); a commit past one push's item
   or body cap (fails and writes nothing).
 - Partial push and lost acknowledgement for every consuming outcome.
-- Card create before referent backfill; concurrent delete of two algorithms while others remain.
+- Entry create before referent backfill; concurrent delete of two algorithms while others remain.
 - Concurrent delete of the last two algorithms, and of the last two templates (each device creates a default;
   pointers converge).
 - Fresh bootstrap of a space whose oldest deck predates every live algorithm (algorithms stream first; no default is
   created).
-- Algorithm repair racing a template edit on the same deck; template tombstone racing a card created under it.
+- Algorithm repair racing a template edit on the same deck; template tombstone racing an entry created on it.
 - Review pushed during the `hot` pull; snapshot opened mid-delete.
 - Client and server running out of disk during a 20M-review deck delete.
 - Pre-sync card and review with equal timestamps; a pre-sync reset card whose surviving reviews predate its scheduling.
-- Card linking an attachment the server lacks (`missing_attachments`, upload, another device fetches).
+- Entry linking an attachment the server lacks (`missing_attachments`, upload, another device fetches).
 - Attachment unlinked on A while B offline re-links it; attachment GC then re-link.
-- Image removed from a card by an edit becomes collectable.
+- Image removed from an entry by an edit becomes collectable.
 - Fetch of an attachment not uploaded yet (`404`, retried).
 - Two devices adding the same image (one stored copy).

@@ -19,7 +19,8 @@ use uuid::Uuid;
 use koloda_server::quota::{FreeSpace, Storage};
 
 use crate::common::{
-    batch, card_create, child, outcomes, stamp, tombstone, uuid, write, Answer, Enrolled, Harness, TestDisk,
+    batch, card_create, child, entry_create, outcomes, stamp, tombstone, uuid, write, Answer, Enrolled, Harness,
+    TestDisk,
 };
 
 const QUOTA: Outcome = Outcome::Held {
@@ -28,7 +29,7 @@ const QUOTA: Outcome = Outcome::Held {
 const DECK: &str = "01920000-0000-7000-8000-0000000000d1";
 const OTHER_DECK: &str = "01920000-0000-7000-8000-0000000000d2";
 const TEMPLATE: &str = "01920000-0000-7000-8000-0000000000e1";
-const CARD: &str = "01920000-0000-7000-8000-0000000000c1";
+const ENTRY: &str = "01920000-0000-7000-8000-0000000000b1";
 
 fn space(device: &Enrolled) -> Uuid {
     Uuid::from_bytes(device.space_id)
@@ -107,7 +108,7 @@ async fn a_delete_of_a_create_held_over_quota_fences_it_and_releases_its_hold() 
         &harness,
         &device,
         vec![
-            (4, card_create(CARD, DECK, TEMPLATE, stamp(1, 0, 1))),
+            (4, entry_create(ENTRY, DECK, TEMPLATE, stamp(1, 0, 1))),
             (5, write(Kind::Decks, held_deck, Group::Create, stamp(1, 1, 1))),
         ],
     )
@@ -118,10 +119,10 @@ async fn a_delete_of_a_create_held_over_quota_fences_it_and_releases_its_hold() 
         &harness,
         &device,
         vec![
-            (6, tombstone(Kind::Cards, CARD, Some(DECK), stamp(1, 2, 1))),
+            (6, tombstone(Kind::Entries, ENTRY, Some(DECK), stamp(1, 2, 1))),
             (
                 7,
-                tombstone(Kind::Cards, "card-of-held-deck", Some(held_deck), stamp(1, 3, 1)),
+                tombstone(Kind::Entries, "entry-of-held-deck", Some(held_deck), stamp(1, 3, 1)),
             ),
         ],
     )
@@ -133,7 +134,7 @@ async fn a_delete_of_a_create_held_over_quota_fences_it_and_releases_its_hold() 
     let after = push_outcomes(
         &harness,
         &device,
-        vec![(8, child(Kind::Cards, CARD, DECK, Group::Content, stamp(1, 4, 1)))],
+        vec![(8, child(Kind::Entries, ENTRY, DECK, Group::Content, stamp(1, 4, 1)))],
     )
     .await;
 
@@ -174,7 +175,7 @@ async fn over_its_quota_a_space_holds_growing_writes_and_applies_deletes() {
         &harness,
         &device,
         vec![
-            (4, card_create(CARD, DECK, TEMPLATE, stamp(1, 0, 1))),
+            (4, entry_create(ENTRY, DECK, TEMPLATE, stamp(1, 0, 1))),
             (5, write(Kind::Decks, DECK, Group::Title, stamp(1, 1, 1))),
             (6, tombstone(Kind::Decks, OTHER_DECK, None, stamp(1, 2, 1))),
         ],
@@ -191,7 +192,7 @@ async fn over_its_quota_a_space_holds_growing_writes_and_applies_deletes() {
     let applied = push_outcomes(
         &harness,
         &device,
-        vec![(7, card_create(CARD, DECK, TEMPLATE, stamp(1, 0, 1)))],
+        vec![(7, entry_create(ENTRY, DECK, TEMPLATE, stamp(1, 0, 1)))],
     )
     .await;
     assert_eq!(
@@ -207,12 +208,12 @@ async fn a_freeing_delete_brings_the_space_back_under_its_quota() {
     let device = harness.create_space("Study").await;
     decks(&harness, &device).await;
     // WHY: large payloads, so the delete frees whole pages; the quota counts pages in use.
-    let cards = Push {
+    let entries = Push {
         items: (0..40u16)
             .map(|index| PushItem {
                 sender_seq: 4 + u64::from(index),
                 envelope: Envelope {
-                    header: card_create(
+                    header: entry_create(
                         &format!("01920000-0000-7000-8000-{:012x}", 0xc100 + u64::from(index)),
                         OTHER_DECK,
                         TEMPLATE,
@@ -221,11 +222,11 @@ async fn a_freeing_delete_brings_the_space_back_under_its_quota() {
                     payload: vec![0xab; 8 * 1024],
                 }
                 .encode()
-                .expect("a card envelope encodes"),
+                .expect("an entry envelope encodes"),
             })
             .collect(),
     };
-    harness.push_body(&device, &cards).await.ok();
+    harness.push_body(&device, &entries).await.ok();
     harness
         .server
         .set_quota(space(&device), Some(usage(&harness, &device)))
@@ -244,7 +245,7 @@ async fn a_freeing_delete_brings_the_space_back_under_its_quota() {
     let applied = push_outcomes(
         &harness,
         &device,
-        vec![(45, card_create(CARD, DECK, TEMPLATE, stamp(2, 1, 1)))],
+        vec![(45, entry_create(ENTRY, DECK, TEMPLATE, stamp(2, 1, 1)))],
     )
     .await;
     assert_eq!(applied, vec![Outcome::Applied]);
@@ -272,7 +273,7 @@ async fn the_disk_watermarks_hold_writes_then_refuse_every_push() {
         &harness,
         &device,
         vec![
-            (4, card_create(CARD, DECK, TEMPLATE, stamp(1, 0, 1))),
+            (4, entry_create(ENTRY, DECK, TEMPLATE, stamp(1, 0, 1))),
             (5, tombstone(Kind::Decks, OTHER_DECK, None, stamp(1, 1, 1))),
         ],
     )
@@ -283,7 +284,7 @@ async fn the_disk_watermarks_hold_writes_then_refuse_every_push() {
     let at_reserve = push_outcomes(
         &harness,
         &device,
-        vec![(6, card_create(CARD, DECK, TEMPLATE, stamp(2, 0, 1)))],
+        vec![(6, entry_create(ENTRY, DECK, TEMPLATE, stamp(2, 0, 1)))],
     )
     .await;
     assert_eq!(at_reserve, vec![QUOTA], "at the reserve a push is held, not refused");
@@ -384,7 +385,7 @@ async fn an_upload_counts_toward_the_quota_once_until_it_is_collected() {
     let is_over_above = is_over_quota(&harness, &device).await;
     set_quota(with_image);
     let is_over_at = is_over_quota(&harness, &device).await;
-    // An image no card links is collected after 90 days.
+    // An image no entry links is collected after 90 days.
     harness.clock.advance(91 * 24 * 60 * 60 * 1000);
     harness.server.collect_garbage().expect("collection runs");
     let is_over_after_collection = is_over_quota(&harness, &device).await;
@@ -418,12 +419,14 @@ async fn a_push_that_runs_out_of_disk_consumes_nothing_and_applies_once_there_is
     decks(&harness, &device).await;
     let mut items = Vec::new();
     for card in 0..200_u64 {
+        let entry_id = format!("01920000-0000-7000-a000-{card:012x}");
         let card_id = format!("01920000-0000-7000-8000-{card:012x}");
-        let seq = 4 + card * 2;
-        items.push((seq, card_create(&card_id, DECK, TEMPLATE, stamp(1, 0, 1))));
+        let seq = 4 + card * 3;
+        items.push((seq, entry_create(&entry_id, DECK, TEMPLATE, stamp(1, 0, 1))));
+        items.push((seq + 1, card_create(&card_id, &entry_id, stamp(1, 0, 1))));
         let review_id = format!("01920000-0000-7000-9000-{card:012x}");
         items.push((
-            seq + 1,
+            seq + 2,
             child(Kind::Reviews, &review_id, &card_id, Group::Row, stamp(1, 0, 1)),
         ));
     }
@@ -446,7 +449,7 @@ async fn a_push_that_runs_out_of_disk_consumes_nothing_and_applies_once_there_is
     assert_eq!(after_refusal, before, "the push consumed nothing");
     assert_eq!(
         applied,
-        vec![Outcome::Applied; 400],
+        vec![Outcome::Applied; 600],
         "the same push applies once there is room"
     );
 }

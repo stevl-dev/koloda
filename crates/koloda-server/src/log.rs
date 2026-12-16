@@ -25,12 +25,17 @@ pub(crate) const LIVE_REVIEW_COUNT: &str =
     "SELECT count(*) FROM versions v JOIN heads h ON h.lane = v.lane AND h.seq = v.seq
      WHERE v.kind = 'reviews' AND v.grp = 'row' AND v.parent = ?1";
 
-pub(crate) const LIVE_DECK_CARDS: &str = "SELECT v.id FROM versions v JOIN heads h ON h.lane = v.lane AND h.seq = v.seq
-     WHERE v.kind = 'cards' AND v.grp = 'create' AND v.parent = ?1";
-
-pub(crate) const LIVE_TEMPLATE_CARDS: &str =
+pub(crate) const LIVE_DECK_ENTRIES: &str =
     "SELECT v.id FROM versions v JOIN heads h ON h.lane = v.lane AND h.seq = v.seq
-     WHERE v.kind = 'cards' AND v.grp = 'create' AND v.template_ref = ?1";
+     WHERE v.kind = 'entries' AND v.grp = 'create' AND v.parent = ?1";
+
+pub(crate) const LIVE_TEMPLATE_ENTRIES: &str =
+    "SELECT v.id FROM versions v JOIN heads h ON h.lane = v.lane AND h.seq = v.seq
+     WHERE v.kind = 'entries' AND v.grp = 'create' AND v.template_ref = ?1";
+
+pub(crate) const LIVE_ENTRY_CARDS: &str =
+    "SELECT v.id FROM versions v JOIN heads h ON h.lane = v.lane AND h.seq = v.seq
+     WHERE v.kind = 'cards' AND v.grp = 'create' AND v.parent = ?1";
 
 pub(crate) const HIGHEST_COLLECTED: &str = "SELECT max(seq) FROM heads WHERE lane = 'hot' AND grp = ?1 AND seq <= ?2";
 
@@ -118,17 +123,40 @@ pub(crate) fn append_tombstone(tx: &Connection, entry: &Entry<'_>) -> Result<(),
     install(tx, entry, None)
 }
 
-/// How many live cards, and reviews of them, a tombstone of `(kind, id)` would remove with it.
-pub(crate) fn cascade_counts(conn: &Connection, kind: Kind, id: &str) -> Result<(u64, u64), ApiError> {
-    let cards = cascaded_cards(conn, kind, id)?;
+/// How many live entries, cards, and reviews a tombstone of `(kind, id)` would remove with it.
+pub(crate) fn cascade_counts(conn: &Connection, kind: Kind, id: &str) -> Result<CascadeCounts, ApiError> {
+    let entries = match kind {
+        Kind::Decks => live_children(conn, LIVE_DECK_ENTRIES, id)?,
+        Kind::Templates => live_children(conn, LIVE_TEMPLATE_ENTRIES, id)?,
+        Kind::Entries => vec![id.to_string()],
+        Kind::Cards | Kind::Algorithms | Kind::Reviews | Kind::AlgorithmRevisions | Kind::SettingsLearning => {
+            Vec::new()
+        }
+    };
+    let mut cards = Vec::new();
+    for entry in &entries {
+        cards.extend(live_children(conn, LIVE_ENTRY_CARDS, entry)?);
+    }
+    if kind == Kind::Cards {
+        cards.push(id.to_string());
+    }
     let mut reviews = 0;
     for card in &cards {
         reviews += conn.query_row(LIVE_REVIEW_COUNT, params![card], |row| row.get::<_, u64>(0))?;
     }
-    Ok((
-        u64::try_from(cards.len()).map_err(|error| ApiError::internal(error.to_string()))?,
+    let count = |len: usize| u64::try_from(len).map_err(|error| ApiError::internal(error.to_string()));
+    Ok(CascadeCounts {
+        entries: count(entries.len())?,
+        cards: count(cards.len())?,
         reviews,
-    ))
+    })
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct CascadeCounts {
+    pub(crate) entries: u64,
+    pub(crate) cards: u64,
+    pub(crate) reviews: u64,
 }
 
 /// Whether this sender had a create held for an entity the envelope names as its id, parent, or hard ref.
@@ -361,7 +389,7 @@ fn refusal(tx: &Connection, header: &Header, class: Class) -> Result<Option<Outc
     }
     for (kind, id) in hard_refs(header) {
         if is_fenced(tx, kind, id)? {
-            // WHY: a card is born on its template and cannot move off it; a pointer group can be repaired.
+            // WHY: an entry is born on its template and cannot move off it; a pointer group can be repaired.
             let action = if class == Class::Create {
                 DependencyAction::DropEntity
             } else {
@@ -395,10 +423,14 @@ fn fence(tx: &Connection, kind: Kind, id: &str) -> Result<(), ApiError> {
     Ok(())
 }
 
-// WHY: the cascade's cards and reviews are listed before any head goes, since the lists are read through the heads
+// WHY: the cascade's entries, cards, and reviews are listed before any head goes, since the lists are read through the heads
 // the cascade removes. A temp table keeps them on this connection only, and the transaction rolls it back with the push.
 pub(crate) const CASCADE_TABLE: &str = "CREATE TEMP TABLE IF NOT EXISTS cascade (kind text NOT NULL, id text NOT NULL,
      PRIMARY KEY (kind, id))";
+
+pub(crate) const CASCADE_CARDS: &str = "INSERT OR IGNORE INTO temp.cascade (kind, id)
+     SELECT 'cards', v.id FROM versions v JOIN heads h ON h.lane = v.lane AND h.seq = v.seq
+     WHERE v.kind = 'cards' AND v.grp = 'create' AND v.parent IN (SELECT id FROM temp.cascade WHERE kind = 'entries')";
 
 pub(crate) const CASCADE_REVIEWS: &str = "INSERT OR IGNORE INTO temp.cascade (kind, id)
      SELECT 'reviews', v.id FROM versions v JOIN heads h ON h.lane = v.lane AND h.seq = v.seq
@@ -414,60 +446,56 @@ pub(crate) fn cascade_versions() -> String {
     )
 }
 
-/// Removes the live cards a tombstone of `(kind, id)` takes with it and their reviews, and fences the cards.
+/// Removes the live entries and cards a tombstone of `(kind, id)` takes with it and their reviews, and fences the
+/// entries and cards.
 ///
 /// WHY: a set of statements over the whole cascade, not a few per row: a deck of a million reviews took about 50
 /// seconds under the space writer lock one review at a time.
 fn remove_descendants(tx: &Connection, kind: Kind, id: &str, now_ms: u64) -> Result<(), ApiError> {
-    let cards = match kind {
-        Kind::Decks => LIVE_DECK_CARDS,
-        Kind::Templates => LIVE_TEMPLATE_CARDS,
-        Kind::Cards => "SELECT ?1 AS id",
+    // WHY: an entry's own delete lists the entry, so its cards are found as a deck's are; `remove` then finds nothing
+    // left of it.
+    let (cascaded_kind, rows) = match kind {
+        Kind::Decks => ("entries", LIVE_DECK_ENTRIES),
+        Kind::Templates => ("entries", LIVE_TEMPLATE_ENTRIES),
+        Kind::Entries => ("entries", "SELECT ?1 AS id"),
+        Kind::Cards => ("cards", "SELECT ?1 AS id"),
         Kind::Algorithms | Kind::Reviews | Kind::AlgorithmRevisions | Kind::SettingsLearning => return Ok(()),
     };
     tx.execute(CASCADE_TABLE, [])?;
     tx.execute("DELETE FROM temp.cascade", [])?;
     tx.execute(
-        &format!("INSERT OR IGNORE INTO temp.cascade (kind, id) SELECT 'cards', id FROM ({cards})"),
+        &format!("INSERT OR IGNORE INTO temp.cascade (kind, id) SELECT '{cascaded_kind}', id FROM ({rows})"),
         params![id],
     )?;
+    tx.execute(CASCADE_CARDS, [])?;
     tx.execute(CASCADE_REVIEWS, [])?;
-    attachments::unlink_cards(tx, "SELECT id FROM temp.cascade WHERE kind = 'cards'", now_ms)?;
+    attachments::unlink_entries(tx, "SELECT id FROM temp.cascade WHERE kind = 'entries'", now_ms)?;
     tx.execute(&cascade_versions(), [])?;
     tx.execute(CASCADE_HEADS, [])?;
-    // WHY: cards get fences because their own updates and deletes name them; reviews need none, since a review of a
-    // fenced card is already refused by its parent.
+    // WHY: entries and cards get fences because their own updates and deletes name them; reviews need none, since a
+    // review of a fenced card is already refused by its parent.
     tx.execute(
-        "INSERT OR IGNORE INTO deleted_ids (kind, id) SELECT kind, id FROM temp.cascade WHERE kind = 'cards'",
+        "INSERT OR IGNORE INTO deleted_ids (kind, id)
+         SELECT kind, id FROM temp.cascade WHERE kind IN ('entries', 'cards')",
         [],
     )?;
     tx.execute("DELETE FROM temp.cascade", [])?;
     Ok(())
 }
 
-/// The live cards a tombstone of `(kind, id)` removes with it.
-fn cascaded_cards(conn: &Connection, kind: Kind, id: &str) -> Result<Vec<String>, ApiError> {
-    Ok(match kind {
-        Kind::Decks => live_children(conn, LIVE_DECK_CARDS, id)?,
-        Kind::Templates => live_children(conn, LIVE_TEMPLATE_CARDS, id)?,
-        Kind::Cards => vec![id.to_string()],
-        Kind::Algorithms | Kind::Reviews | Kind::AlgorithmRevisions | Kind::SettingsLearning => Vec::new(),
-    })
-}
-
-/// Live cards whose create names `id` as their deck or template, as `query` asks.
+/// Live entries or cards whose create names `id` as their parent or template, as `query` asks.
 fn live_children(conn: &Connection, query: &str, id: &str) -> Result<Vec<String>, ApiError> {
     let mut statement = conn.prepare(query)?;
-    let cards = statement
+    let rows = statement
         .query_map(params![id], |row| row.get::<_, String>(0))?
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(cards)
+    Ok(rows)
 }
 
-/// Removes every head of the entity and the versions they reference, except versions a lease pins, and a card's
+/// Removes every head of the entity and the versions they reference, except versions a lease pins, and an entry's
 /// attachment refs.
 fn remove(tx: &Connection, kind: Kind, id: &str, now_ms: u64) -> Result<(), ApiError> {
-    if kind == Kind::Cards {
+    if kind == Kind::Entries {
         attachments::link(tx, id, &[], now_ms)?;
     }
     tx.prepare_cached(&format!(
@@ -579,9 +607,9 @@ fn install(tx: &Connection, entry: &Entry<'_>, replaced: Option<Head>) -> Result
          ON CONFLICT (kind, id, grp) DO UPDATE SET lane = excluded.lane, seq = excluded.seq",
         params![header.kind.as_wire(), header.id, entry.grp(), lane, seq],
     )?;
-    // INVARIANT: a card's create installs before any content head, so the create's refs count only until the first
+    // INVARIANT: an entry's create installs before any content head, so the create's refs count only until the first
     // content head replaces them (`PROTOCOL.md` §Attachments).
-    if header.kind == Kind::Cards && matches!(entry.group, Some(Group::Create | Group::Content)) {
+    if header.kind == Kind::Entries && matches!(entry.group, Some(Group::Create | Group::Content)) {
         attachments::link(tx, &header.id, &header.refs.attachment_ids, entry.now_ms)?;
     }
     if let Some(replaced) = replaced {

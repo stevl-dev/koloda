@@ -50,7 +50,7 @@ Behind a proxy every client has the proxy's address, so all clients share one li
 Below `--min-free-disk` free bytes (1 GiB by default) it holds growing writes as if every space were over its quota,
 and below `--reserve-disk` (64 MiB) it refuses every push; on a platform without `statvfs` both are off.
 A request that runs out of disk anyway is refused with `507` and consumes nothing.
-It runs a garbage collection pass every hour, over tombstones every active device has passed, attachments no card
+It runs a garbage collection pass every hour, over tombstones every active device has passed, attachments no entry
 has linked for 90 days, and media uploads with no chunk for a day; `Server::collect_garbage` runs one on demand.
 A request's headers must arrive within 30 seconds and its body within 5 minutes, and at most 512 connections are open
 at once; past that, new connections wait in the listen queue until one closes.
@@ -185,7 +185,7 @@ Triggers keep its live entities per kind and the bytes of its versions, which th
 - `src/devices.rs` — device records, revocation and detach, fork of a client-minted token, and which devices are
   active. Server stores only token hashes.
 - `src/attachments.rs` — attachment bytes by content address: upload checked against the id, download, the ids
-  cards link that no device uploaded, card refs,
+  entries link that no device uploaded, entry refs,
   and collection of attachments unlinked for 90 days.
 - `src/media.rs` — chunked media transfer: metadata and ranged reads of stored files, uploads under way and their
   completion into attachments, and collection of uploads with no chunk for a day.

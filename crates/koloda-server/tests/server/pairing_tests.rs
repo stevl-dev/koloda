@@ -10,8 +10,8 @@ use rusqlite::Connection;
 use uuid::Uuid;
 
 use crate::common::{
-    card_create, child, claim_request, nonce, outcomes, stamp, token, tombstone, uuid, write, Enrolled, Harness,
-    START_MS,
+    card_create, child, claim_request, entry_create, nonce, outcomes, stamp, token, tombstone, uuid, write, Enrolled,
+    Harness, START_MS,
 };
 
 const CODE_TTL_MS: u64 = 10 * 60 * 1000;
@@ -394,6 +394,7 @@ async fn the_preview_counts_what_the_log_holds_after_every_kind_of_write() {
     const DECK: &str = "01920000-0000-7000-8000-0000000000d1";
     const OTHER_DECK: &str = "01920000-0000-7000-8000-0000000000d2";
     const TEMPLATE: &str = "01920000-0000-7000-8000-0000000000e1";
+    const ENTRY: &str = "01920000-0000-7000-8000-0000000000b1";
     const FIRST: &str = "01920000-0000-7000-8000-0000000000c1";
     const SECOND: &str = "01920000-0000-7000-8000-0000000000c2";
     let harness = Harness::new();
@@ -407,12 +408,13 @@ async fn the_preview_counts_what_the_log_holds_after_every_kind_of_write() {
                 (1, write(Kind::Templates, TEMPLATE, Group::Create, stamp(0, 0, 1))),
                 (2, write(Kind::Decks, DECK, Group::Create, stamp(0, 1, 1))),
                 (3, write(Kind::Decks, OTHER_DECK, Group::Create, stamp(0, 2, 1))),
-                (4, card_create(FIRST, DECK, TEMPLATE, stamp(0, 3, 1))),
-                (5, card_create(SECOND, DECK, TEMPLATE, stamp(0, 4, 1))),
-                (6, child(Kind::Reviews, "r1", FIRST, Group::Row, stamp(1, 0, 1))),
-                (7, child(Kind::Reviews, "r2", SECOND, Group::Row, stamp(1, 1, 1))),
-                (8, write(Kind::Decks, DECK, Group::Title, stamp(2, 0, 1))),
-                (9, write(Kind::Decks, DECK, Group::Title, stamp(2, 1, 1))),
+                (4, entry_create(ENTRY, DECK, TEMPLATE, stamp(0, 3, 1))),
+                (5, card_create(FIRST, ENTRY, stamp(0, 4, 1))),
+                (6, card_create(SECOND, ENTRY, stamp(0, 5, 1))),
+                (7, child(Kind::Reviews, "r1", FIRST, Group::Row, stamp(1, 0, 1))),
+                (8, child(Kind::Reviews, "r2", SECOND, Group::Row, stamp(1, 1, 1))),
+                (9, write(Kind::Decks, DECK, Group::Title, stamp(2, 0, 1))),
+                (10, write(Kind::Decks, DECK, Group::Title, stamp(2, 1, 1))),
             ],
         )
         .await
@@ -442,10 +444,16 @@ async fn the_preview_counts_what_the_log_holds_after_every_kind_of_write() {
     assert_preview_matches_the_log(&harness, &home, &code, "a dropped create and its server tombstone").await;
 
     harness
-        .push(&home, vec![(10, tombstone(Kind::Decks, DECK, None, stamp(3, 0, 1)))])
+        .push(&home, vec![(11, tombstone(Kind::Decks, DECK, None, stamp(3, 0, 1)))])
         .await
         .ok();
-    assert_preview_matches_the_log(&harness, &home, &code, "a delete that cascades to cards and reviews").await;
+    assert_preview_matches_the_log(
+        &harness,
+        &home,
+        &code,
+        "a delete that cascades to entries, cards, and reviews",
+    )
+    .await;
 
     let head = harness.pull(&home, "lane=hot&after=0").await.ok().scanned_through;
     harness.pull(&home, &format!("lane=hot&after={head}")).await.ok();

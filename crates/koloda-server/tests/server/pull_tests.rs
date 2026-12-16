@@ -3,7 +3,7 @@ use koloda_sync_proto::envelope::{Envelope, Header};
 use koloda_sync_proto::registry::{Group, Kind, Op};
 use koloda_sync_proto::transport::{DeviceInfo, ErrorCode, PullPage, Push, PushItem};
 
-use crate::common::{card_create, child, encode, seqs, stamp, tombstone, uuid, write, Enrolled, Harness};
+use crate::common::{card_create, child, encode, entry_create, seqs, stamp, tombstone, uuid, write, Enrolled, Harness};
 
 fn deck_title(offset_ms: u64) -> Header {
     write(Kind::Decks, "deck", Group::Title, stamp(offset_ms, 0, 1))
@@ -151,10 +151,11 @@ async fn max_seq_bounds_a_page_and_limit_cuts_it() {
             vec![
                 (1, write(Kind::Templates, "template", Group::Create, stamp(0, 0, 1))),
                 (2, write(Kind::Decks, "deck", Group::Create, stamp(0, 0, 1))),
-                (3, card_create("card", "deck", "template", at)),
-                (4, child(Kind::Reviews, "review-1", "card", Group::Row, at)),
-                (5, child(Kind::Reviews, "review-2", "card", Group::Row, at)),
-                (6, child(Kind::Reviews, "review-3", "card", Group::Row, at)),
+                (3, entry_create("entry", "deck", "template", at)),
+                (4, card_create("card", "entry", at)),
+                (5, child(Kind::Reviews, "review-1", "card", Group::Row, at)),
+                (6, child(Kind::Reviews, "review-2", "card", Group::Row, at)),
+                (7, child(Kind::Reviews, "review-3", "card", Group::Row, at)),
             ],
         )
         .await
@@ -197,9 +198,10 @@ async fn a_tombstone_reaches_a_pull_and_its_removed_descendants_do_not() {
             vec![
                 (1, write(Kind::Templates, "template", Group::Create, stamp(0, 0, 1))),
                 (2, write(Kind::Decks, "deck", Group::Create, stamp(0, 0, 1))),
-                (3, card_create("card", "deck", "template", at)),
-                (4, child(Kind::Reviews, "review", "card", Group::Row, at)),
-                (5, tombstone(Kind::Decks, "deck", None, stamp(2, 0, 1))),
+                (3, entry_create("entry", "deck", "template", at)),
+                (4, card_create("card", "entry", at)),
+                (5, child(Kind::Reviews, "review", "card", Group::Row, at)),
+                (6, tombstone(Kind::Decks, "deck", None, stamp(2, 0, 1))),
             ],
         )
         .await
@@ -241,12 +243,13 @@ async fn devices_exchange_a_grade_across_both_lanes() {
             vec![
                 (1, write(Kind::Templates, "template", Group::Create, stamp(0, 0, 1))),
                 (2, write(Kind::Decks, "deck", Group::Create, stamp(0, 0, 1))),
-                (3, card_create("card", "deck", "template", at)),
+                (3, entry_create("entry", "deck", "template", at)),
+                (4, card_create("card", "entry", at)),
             ],
         )
         .await
         .ok();
-    let scheduling = child(Kind::Cards, "card", "deck", Group::Scheduling, stamp(2, 0, 2));
+    let scheduling = child(Kind::Cards, "card", "entry", Group::Scheduling, stamp(2, 0, 2));
     let review = child(Kind::Reviews, "review", "card", Group::Row, stamp(2, 0, 2));
     harness
         .push(&phone, vec![(1, scheduling.clone()), (2, review.clone())])
@@ -254,7 +257,7 @@ async fn devices_exchange_a_grade_across_both_lanes() {
         .ok();
 
     let head_cold = harness.device_meta(&home).await.head_cold;
-    let hot = harness.pull(&home, "lane=hot&after=3").await.ok();
+    let hot = harness.pull(&home, "lane=hot&after=4").await.ok();
     let cold = harness
         .pull(&home, &format!("lane=cold&after=0&max_seq={head_cold}"))
         .await
@@ -284,7 +287,7 @@ async fn devices_exchange_a_grade_across_both_lanes() {
     );
     assert_eq!(
         (record.cursor_hot, record.cursor_cold),
-        (3, 0),
+        (4, 0),
         "the server records the cursor each pull starts from"
     );
 }

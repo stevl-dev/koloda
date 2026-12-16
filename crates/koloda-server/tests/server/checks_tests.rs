@@ -4,12 +4,13 @@ use koloda_sync_proto::registry::{Group, Kind};
 use koloda_sync_proto::transport::{ErrorCode, HeldReason, Outcome};
 use uuid::Uuid;
 
-use crate::common::{card_create, child, outcomes, stamp, write, Harness};
+use crate::common::{card_create, child, entry_create, outcomes, stamp, write, Harness};
 
 const ALGORITHM: &str = "algorithm-a";
 const TEMPLATE: &str = "template-a";
 const DECK: &str = "deck-a";
 const OTHER_DECK: &str = "deck-b";
+const ENTRY: &str = "entry-a";
 const CARD: &str = "card-a";
 const ATTACHMENT: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
@@ -51,18 +52,23 @@ async fn an_envelope_must_name_entities_the_space_holds() {
                 (2, create(Kind::Templates, TEMPLATE)),
                 (3, create(Kind::Decks, DECK)),
                 (4, create(Kind::Decks, OTHER_DECK)),
-                (5, card_create(CARD, DECK, TEMPLATE, stamp(0, 0, 1))),
+                (5, entry_create(ENTRY, DECK, TEMPLATE, stamp(0, 0, 1))),
             ],
         )
         .await
         .ok();
     let later = stamp(1, 0, 1);
-    let mut attachment_card = card_create("card-image", DECK, TEMPLATE, later);
-    attachment_card.refs.attachment_ids = vec![ATTACHMENT.to_string()];
+    let mut attachment_entry = entry_create("entry-image", DECK, TEMPLATE, later);
+    attachment_entry.refs.attachment_ids = vec![ATTACHMENT.to_string()];
     let cases = [
         (
-            "a card under a deck with no create",
-            card_create("card-x", "deck-missing", TEMPLATE, later),
+            "an entry under a deck with no create",
+            entry_create("entry-x", "deck-missing", TEMPLATE, later),
+            Outcome::Existence,
+        ),
+        (
+            "a card under an entry with no create",
+            card_create("card-x", "entry-missing", later),
             Outcome::Existence,
         ),
         (
@@ -76,18 +82,18 @@ async fn an_envelope_must_name_entities_the_space_holds() {
             Outcome::Existence,
         ),
         (
-            "a card update naming another deck than its create",
-            child(Kind::Cards, CARD, OTHER_DECK, Group::Content, later),
+            "an entry update naming another deck than its create",
+            child(Kind::Entries, ENTRY, OTHER_DECK, Group::Content, later),
             Outcome::Existence,
         ),
         (
-            "a second card create under another deck",
-            card_create(CARD, OTHER_DECK, TEMPLATE, later),
+            "a second entry create under another deck",
+            entry_create(ENTRY, OTHER_DECK, TEMPLATE, later),
             Outcome::Existence,
         ),
         (
-            "a card naming a template with no create",
-            card_create("card-y", DECK, "template-missing", later),
+            "an entry naming a template with no create",
+            entry_create("entry-y", DECK, "template-missing", later),
             Outcome::Existence,
         ),
         (
@@ -114,8 +120,8 @@ async fn an_envelope_must_name_entities_the_space_holds() {
             Outcome::Applied,
         ),
         (
-            "a card linking an attachment the server never saw",
-            attachment_card,
+            "an entry linking an attachment the server never saw",
+            attachment_entry,
             Outcome::Applied,
         ),
         (
@@ -124,9 +130,19 @@ async fn an_envelope_must_name_entities_the_space_holds() {
             Outcome::Applied,
         ),
         (
-            "a card update under its own deck",
-            child(Kind::Cards, CARD, DECK, Group::Content, later),
+            "an entry update under its own deck",
+            child(Kind::Entries, ENTRY, DECK, Group::Content, later),
             Outcome::Applied,
+        ),
+        (
+            "a card under a live entry",
+            card_create(CARD, ENTRY, later),
+            Outcome::Applied,
+        ),
+        (
+            "a card update naming another entry than its create",
+            child(Kind::Cards, CARD, "entry-image", Group::Scheduling, later),
+            Outcome::Existence,
         ),
     ];
     for (seq, (name, header, expected)) in (6..).zip(cases) {
@@ -147,15 +163,16 @@ async fn a_parent_created_earlier_in_the_same_batch_counts() {
             vec![
                 (1, create(Kind::Templates, TEMPLATE)),
                 (2, create(Kind::Decks, DECK)),
-                (3, card_create(CARD, DECK, TEMPLATE, stamp(0, 0, 1))),
-                (4, child(Kind::Reviews, "review-a", CARD, Group::Row, stamp(1, 0, 1))),
+                (3, entry_create(ENTRY, DECK, TEMPLATE, stamp(0, 0, 1))),
+                (4, card_create(CARD, ENTRY, stamp(0, 0, 1))),
+                (5, child(Kind::Reviews, "review-a", CARD, Group::Row, stamp(1, 0, 1))),
             ],
         )
         .await;
 
     assert_eq!(
         outcomes(reply.ok()),
-        (1..=4).map(|seq| (seq, Outcome::Applied, false)).collect::<Vec<_>>()
+        (1..=5).map(|seq| (seq, Outcome::Applied, false)).collect::<Vec<_>>()
     );
 }
 
@@ -218,8 +235,8 @@ async fn a_held_create_holds_what_its_sender_builds_on_it_until_it_lands() {
             &home,
             vec![
                 (2, create(Kind::Decks, DECK)),
-                (3, card_create(CARD, DECK, TEMPLATE, later)),
-                (4, child(Kind::Cards, CARD, DECK, Group::Content, later)),
+                (3, entry_create(ENTRY, DECK, TEMPLATE, later)),
+                (4, child(Kind::Entries, ENTRY, DECK, Group::Content, later)),
                 (5, create(Kind::Algorithms, ALGORITHM)),
                 (
                     6,
@@ -233,7 +250,7 @@ async fn a_held_create_holds_what_its_sender_builds_on_it_until_it_lands() {
         )
         .await;
     let other_sender = harness
-        .push(&phone, vec![(1, card_create("card-phone", DECK, TEMPLATE, later))])
+        .push(&phone, vec![(1, entry_create("entry-phone", DECK, TEMPLATE, later))])
         .await;
     // The schema clears; the device regenerates its held writes at the tail.
     let regenerated = harness
@@ -241,8 +258,8 @@ async fn a_held_create_holds_what_its_sender_builds_on_it_until_it_lands() {
             &home,
             vec![
                 (7, at_schema(create(Kind::Decks, DECK), 2)),
-                (8, card_create(CARD, DECK, TEMPLATE, later)),
-                (9, child(Kind::Cards, CARD, DECK, Group::Content, later)),
+                (8, entry_create(ENTRY, DECK, TEMPLATE, later)),
+                (9, child(Kind::Entries, ENTRY, DECK, Group::Content, later)),
             ],
         )
         .await;

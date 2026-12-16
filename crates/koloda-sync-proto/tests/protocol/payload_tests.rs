@@ -1,12 +1,13 @@
 use ciborium::Value;
 use koloda_sync_proto::envelope::{EnvelopeError, Header, Refs};
 use koloda_sync_proto::payload::{
-    attachment_ids_in, reseal, seal, CardContent, CardScheduling, Delete, Payload, PayloadError,
+    attachment_ids_in, reseal, seal, CardScheduling, Delete, EntryContent, Payload, PayloadError,
 };
 use koloda_sync_proto::registry::{Group, Kind, RegistryError, FIRST_SCHEMA};
 
 use crate::samples::{
-    card_content_text, samples, scheduling, seal_for, ATTACHMENT_A, ATTACHMENT_B, CARD_ID, DECK_ID, TEMPLATE_ID,
+    entry_content_text, samples, scheduling, seal_for, ATTACHMENT_A, ATTACHMENT_B, CARD_ID, DECK_ID, ENTRY_ID,
+    TEMPLATE_ID,
 };
 
 #[test]
@@ -42,7 +43,7 @@ fn a_payload_that_does_not_survive_the_round_trip_fails_the_seal() {
         ..scheduling()
     });
     assert!(matches!(
-        seal(seal_for(CARD_ID, Some(DECK_ID)), &lossy),
+        seal(seal_for(CARD_ID, Some(ENTRY_ID)), &lossy),
         Err(PayloadError::RoundTripMismatch { .. })
     ));
 }
@@ -51,7 +52,7 @@ fn a_payload_that_does_not_survive_the_round_trip_fails_the_seal() {
 fn header_parent_and_refs_come_from_the_payload() {
     let create = samples()
         .into_iter()
-        .find(|sample| sample.name == "cards.create")
+        .find(|sample| sample.name == "entries.create")
         .unwrap();
     let header = seal(create.seal, &create.payload).unwrap().envelope.header;
     assert_eq!(header.parent.as_deref(), Some(DECK_ID));
@@ -65,24 +66,36 @@ fn header_parent_and_refs_come_from_the_payload() {
         "the header carries the content's attachment links, sorted"
     );
 
-    let content = Payload::CardContent(CardContent {
-        content: card_content_text(),
+    let content = Payload::EntryContent(EntryContent {
+        content: entry_content_text(),
         updated_at: None,
     });
-    let header = seal(seal_for(CARD_ID, Some(DECK_ID)), &content)
+    let header = seal(seal_for(ENTRY_ID, Some(DECK_ID)), &content)
         .unwrap()
         .envelope
         .header;
     assert_eq!(
         header.parent.as_deref(),
         Some(DECK_ID),
-        "card updates take the deck from the caller"
+        "entry updates take the deck from the caller"
     );
     assert_eq!(
-        seal(seal_for(CARD_ID, None), &content),
+        seal(seal_for(ENTRY_ID, None), &content),
         Err(PayloadError::Envelope(EnvelopeError::MissingParent {
-            kind: Kind::Cards
+            kind: Kind::Entries
         }))
+    );
+
+    let card = samples()
+        .into_iter()
+        .find(|sample| sample.name == "cards.create")
+        .unwrap();
+    let header = seal(card.seal, &card.payload).unwrap().envelope.header;
+    assert_eq!(header.parent.as_deref(), Some(ENTRY_ID), "a card hangs under its entry");
+    assert_eq!(
+        header.refs,
+        Refs::default(),
+        "a card names no template and links no attachment"
     );
 }
 
@@ -149,17 +162,17 @@ fn a_payload_sealing_never_writes_does_not_decode() {
     let cases = [
         (
             "an optional key left out",
-            "cards.content",
+            "entries.content",
             cbor(vec![("content", content())]),
             non_canonical.clone(),
         ),
         (
             "keys out of order",
-            "cards.content",
+            "entries.content",
             cbor(vec![("updated_at", updated_at()), ("content", content())]),
             non_canonical.clone(),
         ),
-        ("a trailing byte", "cards.content", trailing, non_canonical.clone()),
+        ("a trailing byte", "entries.content", trailing, non_canonical.clone()),
         (
             "an explicit null successor",
             "algorithms.delete",
@@ -179,7 +192,7 @@ fn a_payload_sealing_never_writes_does_not_decode() {
 
     let canonical = cbor(vec![("content", content()), ("updated_at", updated_at())]);
     assert!(
-        Payload::decode(&sealed_header("cards.content"), &canonical).is_ok(),
+        Payload::decode(&sealed_header("entries.content"), &canonical).is_ok(),
         "the same payload in its one encoding decodes"
     );
 }

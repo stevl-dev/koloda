@@ -12,7 +12,7 @@ use koloda_sync_proto::transport::{
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use sha2::{Digest, Sha256};
 
-use crate::common::{card_create, child, stamp, tombstone, uuid, write, Answer, Enrolled, Harness, START_MS};
+use crate::common::{child, entry_create, stamp, tombstone, uuid, write, Answer, Enrolled, Harness, START_MS};
 
 /// Bytes the server stores as they are: it checks the hash, never the format.
 fn image(seed: u8, len: usize) -> (String, AttachmentBody) {
@@ -238,15 +238,15 @@ fn linking(header: Header, ids: &[&str]) -> Header {
     }
 }
 
-fn card(ids: &[&str]) -> Header {
-    linking(card_create("card", "deck", "template", stamp(1, 0, 1)), ids)
+fn entry(ids: &[&str]) -> Header {
+    linking(entry_create("entry", "deck", "template", stamp(1, 0, 1)), ids)
 }
 
 fn content(stamp: Stamp, ids: &[&str]) -> Header {
-    linking(child(Kind::Cards, "card", "deck", Group::Content, stamp), ids)
+    linking(child(Kind::Entries, "entry", "deck", Group::Content, stamp), ids)
 }
 
-/// Pushes the deck and template the test card needs, as seqs 1 and 2.
+/// Pushes the deck and template the test entry needs, as seqs 1 and 2.
 async fn push_parents(harness: &Harness, device: &Enrolled) {
     harness
         .push(
@@ -283,7 +283,7 @@ fn unlinked_since(harness: &Harness, device: &Enrolled, id: &str) -> Option<Opti
 }
 
 #[tokio::test]
-async fn a_card_push_names_the_linked_attachments_the_server_lacks() {
+async fn an_entry_push_names_the_linked_attachments_the_server_lacks() {
     let harness = Harness::new();
     let home = harness.create_space("Home").await;
     let (stored, stored_body) = image(10, 10);
@@ -291,9 +291,9 @@ async fn a_card_push_names_the_linked_attachments_the_server_lacks() {
     put(&harness, &home, &stored, &stored_body).await.ok();
     push_parents(&harness, &home).await;
 
-    let created = push_one(&harness, &home, 3, card(&[&stored, &absent])).await;
+    let created = push_one(&harness, &home, 3, entry(&[&stored, &absent])).await;
     put(&harness, &home, &absent, &absent_body).await.ok();
-    let replayed = push_one(&harness, &home, 3, card(&[&stored, &absent])).await;
+    let replayed = push_one(&harness, &home, 3, entry(&[&stored, &absent])).await;
 
     assert_eq!(created.outcome, Outcome::Applied);
     assert_eq!(created.missing_attachments, vec![absent]);
@@ -312,7 +312,7 @@ async fn a_stale_content_envelope_still_names_what_is_missing() {
     let phone = harness.pair(&home, "Phone").await;
     let (absent, _) = image(12, 10);
     push_parents(&harness, &home).await;
-    push_one(&harness, &home, 3, card(&[])).await;
+    push_one(&harness, &home, 3, entry(&[])).await;
     push_one(&harness, &home, 4, content(stamp(5, 0, 1), &[])).await;
 
     let stale = push_one(&harness, &phone, 1, content(stamp(4, 0, 2), &[&absent])).await;
@@ -322,14 +322,14 @@ async fn a_stale_content_envelope_still_names_what_is_missing() {
 }
 
 #[tokio::test]
-async fn an_attachment_records_when_its_last_card_stopped_linking_it() {
+async fn an_attachment_records_when_its_last_entry_stopped_linking_it() {
     let harness = Harness::new();
     let home = harness.create_space("Home").await;
     let (id, body) = image(13, 10);
     let (unlinked, unlinked_body) = image(14, 10);
     put(&harness, &home, &unlinked, &unlinked_body).await.ok();
     push_parents(&harness, &home).await;
-    push_one(&harness, &home, 3, card(&[&id])).await;
+    push_one(&harness, &home, 3, entry(&[&id])).await;
     harness.clock.advance(1_000);
     put(&harness, &home, &id, &body).await.ok();
     let linked_at_upload = unlinked_since(&harness, &home, &id);
@@ -360,7 +360,7 @@ async fn an_attachment_records_when_its_last_card_stopped_linking_it() {
 }
 
 #[tokio::test]
-async fn deleting_a_deck_unlinks_the_attachments_of_its_cards() {
+async fn deleting_a_deck_unlinks_the_attachments_of_its_entries() {
     let harness = Harness::new();
     let home = harness.create_space("Home").await;
     let (id, body) = image(15, 10);
@@ -368,7 +368,7 @@ async fn deleting_a_deck_unlinks_the_attachments_of_its_cards() {
     put(&harness, &home, &id, &body).await.ok();
     put(&harness, &home, &shared, &shared_body).await.ok();
     push_parents(&harness, &home).await;
-    push_one(&harness, &home, 3, card(&[&id, &shared])).await;
+    push_one(&harness, &home, 3, entry(&[&id, &shared])).await;
     push_one(
         &harness,
         &home,
@@ -376,8 +376,8 @@ async fn deleting_a_deck_unlinks_the_attachments_of_its_cards() {
         write(Kind::Decks, "other-deck", Group::Create, stamp(1, 1, 1)),
     )
     .await;
-    let other_card = card_create("other-card", "other-deck", "template", stamp(1, 2, 1));
-    push_one(&harness, &home, 5, linking(other_card, &[&shared])).await;
+    let other_entry = entry_create("other-entry", "other-deck", "template", stamp(1, 2, 1));
+    push_one(&harness, &home, 5, linking(other_entry, &[&shared])).await;
     let linked = unlinked_since(&harness, &home, &id);
     harness.clock.advance(1_000);
 
@@ -388,7 +388,7 @@ async fn deleting_a_deck_unlinks_the_attachments_of_its_cards() {
     assert_eq!(
         unlinked_since(&harness, &home, &shared),
         Some(None),
-        "a card of another deck still links it"
+        "an entry of another deck still links it"
     );
 }
 
@@ -430,7 +430,7 @@ async fn a_linked_attachment_is_kept_at_any_age() {
     let home = harness.create_space("Home").await;
     let (id, body) = image(22, 10);
     push_parents(&harness, &home).await;
-    push_one(&harness, &home, 3, card(&[&id])).await;
+    push_one(&harness, &home, 3, entry(&[&id])).await;
     put(&harness, &home, &id, &body).await.ok();
 
     harness.clock.advance(400 * DAY_MS);
@@ -447,7 +447,7 @@ async fn the_90_days_start_from_the_last_unlink() {
     put(&harness, &home, &id, &body).await.ok();
     push_parents(&harness, &home).await;
     harness.clock.advance(60 * DAY_MS);
-    push_one(&harness, &home, 3, card(&[&id])).await;
+    push_one(&harness, &home, 3, entry(&[&id])).await;
     harness.clock.advance(60 * DAY_MS);
     push_one(&harness, &home, 4, content(stamp(5, 0, 1), &[])).await;
 
@@ -477,7 +477,7 @@ async fn a_collected_attachment_linked_again_is_reported_and_stored_again() {
     collect(&harness);
     push_parents(&harness, &home).await;
 
-    let linked = push_one(&harness, &home, 3, card(&[&id])).await;
+    let linked = push_one(&harness, &home, 3, entry(&[&id])).await;
     put(&harness, &home, &id, &body).await.ok();
 
     assert_eq!(linked.missing_attachments, vec![id.clone()]);
@@ -509,7 +509,7 @@ async fn the_missing_list_names_linked_ids_without_bytes_in_id_order() {
     put(&harness, &home, &stored, &stored_body).await.ok();
     put(&harness, &home, &unlinked, &unlinked_body).await.ok();
     push_parents(&harness, &home).await;
-    push_one(&harness, &home, 3, card(&[&stored, &absent[0], &absent[1]])).await;
+    push_one(&harness, &home, 3, entry(&[&stored, &absent[0], &absent[1]])).await;
 
     assert_eq!(
         missing(&harness, &home, "").await,
@@ -576,7 +576,7 @@ async fn serve_removes_staged_uploads_before_it_listens() {
     // WHY: `serve` collects as it starts, on the system clock, and the harness uploads in 2024.
     // Unlinked, the stored file is past 90 days and may be collected before the directory is read.
     push_parents(&harness, &home).await;
-    push_one(&harness, &home, 3, card(&[&stored])).await;
+    push_one(&harness, &home, 3, entry(&[&stored])).await;
     put(&harness, &home, &stored, &stored_body).await.ok();
     // A kill mid-upload leaves the staged bytes beside the stored ones.
     let dir = harness.generation_dir().join("attachments").join(uuid(home.space_id));
