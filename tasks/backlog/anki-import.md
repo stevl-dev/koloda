@@ -9,7 +9,7 @@ Import ships last, once the features it maps onto exist.
 
 Import does not start until these exist; each is its own backlog entry with a brief.
 
-- `card-variants`, then `cloze-cards`: one note makes several cards.
+- `card-variants`, then `cloze-cards`: one entry makes several cards.
 - `nested-decks`: Anki decks keep their place in the tree.
 - `deck-description`: the Anki deck's description has its own field.
 - `card-suspend`: suspended Anki cards stay suspended.
@@ -112,7 +112,7 @@ Anki's Rust serializers and upgrade helpers hold them.
 - Furigana in bracket form (`漢字[かんじ]`) becomes `ruby` only in fields a template shows through
   `furigana:`, `kana:`, or `kanji:`; elsewhere brackets are text.
 - The original HTML is not kept.
-  The package is the source: a later import of the same file with a better converter updates notes not edited since.
+  The package is the source: a later import of the same file with a better converter updates entries not edited since.
 
 ## Decks, tags, presets
 
@@ -122,7 +122,7 @@ Anki's Rust serializers and upgrade helpers hold them.
 - The Anki deck's description goes to `deck-description`'s field, as markdown.
 - Tags come over as tags; flags and "marked" become tags (`flag:red`, `marked`).
 - Deck options are not imported yet: every deck of one import shares one new preset.
-- Source ids are kept on notes (Anki note GUID), templates (note type id), and decks (deck id).
+- Source ids are kept on entries (Anki note GUID), templates (note type id), and decks (deck id).
 
 ## Scheduling
 
@@ -175,7 +175,7 @@ For scale: 50k cards, 1M reviews, 5 GB of media.
 - The collection is decompressed to a temporary file; media is streamed one entry at a time and hashed as written.
 - Sync capture packs cohorts by envelopes and bytes, not cards: under 5,000 envelopes and 16 MiB each
   (`crates/koloda-sync-proto/PROTOCOL.md`).
-  Presets, templates, and decks first; then each note with its cards and reviews, so no review arrives before its card.
+  Presets, templates, and decks first; then each entry with its cards and reviews, so no review arrives before its card.
 - The server's per-space quota and disk watermarks hold growing writes; that is expected.
 - Progress by stage: reading, media, cards, reviews, optimizing, writing.
 
@@ -190,12 +190,12 @@ For scale: 50k cards, 1M reviews, 5 GB of media.
 
 - No options.
   A note whose GUID was already imported is skipped and counted.
-- Per-note problems become tags, such as `import::missing-media` and `import::dropped-audio`.
+- Per-entry problems become tags, such as `import::missing-media` and `import::dropped-audio`.
 - No undo action: deleting the imported decks removes them.
 
 ## Later
 
-- Re-import that updates notes matched by GUID, skipping notes edited since import.
+- Re-import that updates entries matched by GUID, skipping entries edited since import.
 - Deck options: Anki presets as Koloda presets (retention, maximum interval, steps; the deck's own retention).
 - Image occlusion.
 - Converting unsupported audio and video with the user's own ffmpeg on desktop, if reports show they are common.
@@ -208,7 +208,7 @@ For scale: 50k cards, 1M reviews, 5 GB of media.
   and the phone would need a WebView renderer.
 - FSRS-6 presets to keep Anki's weights: two algorithms kept forever, while optimizing on the same history
   gives FSRS-7 weights fitted to the same data.
-- A flat import before variants: it makes data that cannot become notes later.
+- A flat import before variants: it makes data that cannot become entries later.
 - Bundling ffmpeg: tens of MB on every install for rare files.
 
 ## To check before building

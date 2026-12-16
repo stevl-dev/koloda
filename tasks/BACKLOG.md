@@ -30,7 +30,7 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Why: Deleting or resetting is the only way to drop a card from reviews, and Anki decks arrive with suspended cards.
   Brief: `tasks/backlog/card-suspend.md`
 
-- `card-tags`: Add tags to notes, with table filters and tag-scoped lessons.
+- `card-tags`: Add tags to entries, with table filters and tag-scoped lessons.
   Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
   Why: Anki users organize and study by tag, and import needs a place for tags, flags, and its own problem markers.
   Brief: `tasks/backlog/card-tags.md`

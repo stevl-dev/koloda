@@ -6,7 +6,7 @@ It needs card variants first (task `card-variants`).
 
 ## Shape
 
-- A cloze layout makes its cards from the note's content, not from the template:
+- A cloze layout makes its cards from the entry's content, not from the template:
   one card per cloze number found in the cloze field.
 - The front shows the text with that number's deletions hidden, and an optional hint (`{{c1::Paris::city}}`).
   The back shows them revealed.
