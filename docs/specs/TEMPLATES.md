@@ -54,7 +54,13 @@ Leading and trailing whitespace is stripped before a layout title is saved.
 A new template's layout is titled "Card 1", in the interface language.
 
 A card is studied with its own layout; which layouts make a card of an entry is in ENTRIES.md (§Cards of an Entry).
-The editor shows and edits the first layout.
+
+The editor lists every layout, in order, and edits each one.
+
+- Adding a layout gives it every field, the first displayed and the rest revealed.
+  It is titled "Card N", where N is its place in the list, in the interface language.
+- A layout can be renamed, moved up or down, and removed.
+  The last layout cannot be removed.
 
 A layout is an ordered list of items.
 Each item shows its field with an operation:
@@ -68,7 +74,10 @@ Reordering fields does not reorder layout items, and the reverse is also true.
 
 Layout items can be reordered.
 Their operations can be changed at any time, including when the template is locked.
-An item cannot move to another field; it comes and goes with its own field.
+An item can be removed from one layout, and a field the layout leaves out can be added back, as a displayed item at
+the end.
+A layout's last item cannot be removed.
+An item cannot move to another field.
 
 How operations behave during study is covered by LESSON-SESSION.md.
 
@@ -83,16 +92,26 @@ While locked:
 - Existing fields cannot be removed.
 - Existing fields cannot change type or required.
 - Existing layouts cannot be removed, since their cards hold review history.
+  A layout added since the last save can still be removed.
 - Field titles can still be changed.
 - The template title can still be changed.
 - Notes can still be changed.
-- Fields and layout may still be reordered.
-- Layout operations may still be changed.
+- Fields and layouts may still be reordered.
+- Layouts may still be added and renamed, and their items added, removed, reordered, and given other operations.
 - The template cannot be deleted.
 
-While unlocked, fields and layout can be edited freely, subject to §Relationships.
+While unlocked, fields and layouts can be edited freely, subject to §Relationships.
 
 Saving a locked template rejects removing existing fields or layouts, or changing a field's type or required flag.
+
+Saving a locked template creates the cards its layouts now make: a layout's card for each entry it shows something of
+and that has no card of it yet (ENTRIES.md (§Cards of an Entry)).
+A new layout gets its cards this way, and so does a layout that a change of items lets show something more.
+No card is removed: a layout that no longer shows anything of an entry keeps its card.
+The new cards are New, and come before the save is done; on another device they arrive with the template's change.
+An entry another device adds before it has the template's change gets no card of a new layout from that change;
+the next save of the template that changes its fields or layouts creates it.
+Before the save, the editor says how many cards it will create, when that is any.
 
 ## Adding Templates
 
@@ -118,8 +137,8 @@ After success, the dialog offers a link to open the clone.
 
 ## Editing Templates
 
-The template editor shows timestamps, title, notes, lock status, fields, layout, and actions.
-Saving persists title, notes, fields, and layout together.
+The template editor shows timestamps, title, notes, lock status, fields, layouts, and actions.
+Saving persists title, notes, fields, and layouts together.
 Discard restores the last saved values.
 
 The template title is required and at most 255 characters long.
@@ -133,12 +152,12 @@ Leading and trailing whitespace is stripped before notes are saved.
 Notes that are empty or contain only whitespace are not kept.
 Notes are limited to 1,024 characters.
 Some characters, such as emoji, count as two toward this limit.
-Changing notes does not change fields or layout.
+Changing notes does not change fields or layouts.
 It does not change lock status.
 See ASSISTANT-DATA-ACCESS.md (§Resources) for how the assistant reads notes.
 
 When the template is locked, the editor disables changing field type and required,
-and hides add-field and remove-field controls.
+hides add-field and remove-field controls, and offers no removal of a stored layout.
 Everything else stays editable, as §Locking lists.
 Remove-field is also hidden while only one field is left.
 The learning settings default template can be edited while it remains the default.
@@ -167,11 +186,16 @@ The mobile app lists its templates on a Templates screen, opened from the More t
 - Tapping a template opens its editor, titled with the template.
   Pulling the list down refreshes it.
 - The editor edits the template as §Editing Templates says, with Save and Discard below the form.
-  It shows the timestamps, the title, the notes, the lock status, the fields, and the layout.
+  It shows the timestamps, the title, the notes, the lock status, the fields, and the layouts.
 - Each field row edits its title, its type, and its required flag, and the field can be removed.
   "Add a field" adds a field as §Fields says.
-- Each layout row shows its field's title and chooses its operation.
+- Each layout has its title, moves up and down, and can be removed, as §Layout and §Locking say.
+  "Add a layout" adds one as §Layout says.
+- Each layout row shows its field's title, chooses its operation, and can be removed while the layout has another.
+  Each field the layout leaves out has a row that adds it back.
+- On a locked template, the editor says how many cards the save will create, as §Locking says.
 - Fields and layout rows reorder as §Fields and §Layout say, locked or not.
+  A layout row moves only within its own layout.
   A long press on a row's handle lifts the row, and a drag moves it within its own list; the other rows make room.
   A drag that starts before the row lifts scrolls the screen instead.
   A screen reader moves a row up or down from its handle instead of dragging.
@@ -181,7 +205,7 @@ The mobile app lists its templates on a Templates screen, opened from the More t
   A save the app refuses, such as removing a field from a template that has since become locked, shows its error
   above Save, and the template stays as it was.
 - A change synced from another device shows in a part the user has not touched yet.
-  The title, the notes, and the fields and layout together are each one part.
+  The title, the notes, and the fields and layouts together are each one part.
 - A template deleted on another device while its editor is open says it no longer exists.
 - "New template" on the Templates screen adds a template as §Adding Templates says.
   After the add, the new template's editor opens in place of the form, instead of a link to it.

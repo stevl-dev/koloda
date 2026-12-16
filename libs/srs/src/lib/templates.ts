@@ -183,6 +183,18 @@ export function translateLayoutTitle(translate: (message: MessageDescriptor) => 
   return translate(msg`templates.layouts.default-title ${number}`);
 }
 
+/**
+ * A layout added in the editor: every field, the first displayed and the rest revealed (TEMPLATES.md §Layout), titled
+ * as `translateLayoutTitle` gives the next one.
+ */
+export function createTemplateLayout(id: string, title: string, fields: TemplateField[]): TemplateLayout {
+  return {
+    id,
+    title,
+    items: fields.map((field, index) => ({ field: field.id, operation: index === 0 ? "display" : "reveal" })),
+  };
+}
+
 export const DEFAULT_TEMPLATE_FIELD: Omit<TemplateField, "id"> = {
   title: "",
   type: "text",
@@ -225,3 +237,6 @@ export const cloneTemplateSchema = insertTemplateSchema.pick({ title: true }).ex
 export type CloneTemplateData = z.infer<typeof cloneTemplateSchema>;
 
 export type DeleteTemplateData = Pick<Template, "id">;
+
+/** A template's id and the layouts a save would give it, to count the cards that save would create. */
+export type CountNewCardsData = { id: Template["id"]; layouts: TemplateLayout[] };

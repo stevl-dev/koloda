@@ -2,15 +2,17 @@ import { AppError, formatAppError } from "@koloda/app";
 import type { ErrorCode } from "@koloda/app";
 import { useTimestampFormatter, useWriteMutation } from "@koloda/core-react";
 import {
+  createTemplateLayout,
   DEFAULT_TEMPLATE_FIELD,
   TEMPLATE_FIELD_TYPES_MESSAGES,
   TEMPLATE_OPERATIONS_MESSAGES,
+  translateLayoutTitle,
   updateTemplateSchema,
 } from "@koloda/srs";
-import type { Template, TemplateFieldType, TemplateOperation, UpdateTemplateValues } from "@koloda/srs";
+import type { Template, TemplateFieldType, TemplateLayout, TemplateOperation, UpdateTemplateValues } from "@koloda/srs";
 import { TEMPLATE_SYNC_GROUPS } from "@koloda/srs-react/templates";
 import { useRefreshPristineFields } from "@koloda/ui/form-state";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useForm } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
@@ -78,6 +80,7 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
     [template],
   );
   const isLocked = template.isLocked;
+  const storedLayoutIds = template.content.layouts.map((layout) => layout.id);
 
   const form = useForm({
     defaultValues: values,
@@ -277,57 +280,177 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
             </Text>
           </View>
         </View>
-        <View style={styles.block}>
-          <Text style={[styles.blockTitle, { color: colors.muted }]}>{_(msg`mobile.templates.layout`)}</Text>
-          <View style={[styles.group, { backgroundColor: colors.surface }]}>
-            <form.Subscribe selector={(state) => state.values.content.fields}>
-              {(fields) => (
-                <form.Field name="content.layouts[0].items" mode="array">
-                  {(layoutField) => (
-                    <SortableList
-                      items={layoutField.state.value}
-                      keyOf={(item) => item.field}
-                      gap={0}
-                      handleLabel={(_item, i) => {
-                        const rowNumber = i + 1;
-                        return _(msg`mobile.templates.reorder-layout-row ${rowNumber}`);
-                      }}
-                      onMove={(from, to) => layoutField.moveValue(from, to)}
-                      renderItem={(item, i, handle) => {
-                        const rowNumber = i + 1;
-                        const fieldTitle =
-                          fields.find((field) => field.id === item.field)?.title ||
-                          _(msg`mobile.templates.untitled-field`);
+        <form.Field name="content.layouts" mode="array">
+          {(layoutsField) => (
+            <>
+              {layoutsField.state.value.map((layout, layoutIndex) => {
+                const layoutNumber = layoutIndex + 1;
+                const count = layoutsField.state.value.length;
+                // INVARIANT: a template keeps at least one layout, and a locked one keeps every stored layout, since
+                // their cards hold review history (TEMPLATES.md §Locking). A layout not saved yet can always go.
+                const isRemovable = count > 1 && !(isLocked && storedLayoutIds.includes(layout.id));
+                const moveLabel = (direction: "up" | "down") =>
+                  direction === "up"
+                    ? _(msg`mobile.templates.move-layout-up ${layoutNumber}`)
+                    : _(msg`mobile.templates.move-layout-down ${layoutNumber}`);
+                return (
+                  // WHY: keyed by position, as each field's card above.
+                  <View style={styles.block} key={layoutIndex}>
+                    <View style={[styles.layoutHeader]}>
+                      <form.Field name={`content.layouts[${layoutIndex}].title`}>
+                        {(field) => (
+                          <TextInput
+                            accessibilityLabel={_(msg`mobile.templates.layout-title ${layoutNumber}`)}
+                            value={field.state.value}
+                            onChangeText={field.handleChange}
+                            style={[styles.layoutTitle, { color: colors.muted }]}
+                          />
+                        )}
+                      </form.Field>
+                      {(["up", "down"] as const).map((direction) => {
+                        const target = direction === "up" ? layoutIndex - 1 : layoutIndex + 1;
+                        const isDisabled = target < 0 || target >= count;
                         return (
-                          // WHY: keyed by position, as each field's card above. The separator moves with its row.
-                          <View key={i} style={{ backgroundColor: colors.surface }}>
-                            {i > 0 && <SettingsSeparator />}
-                            <SettingsRow label={fieldTitle}>
-                              <View style={styles.trailing}>
-                                <form.Field name={`content.layouts[0].items[${i}].operation`}>
-                                  {(field) => (
-                                    <MenuPicker
-                                      label={_(msg`mobile.templates.layout-row ${rowNumber} ${fieldTitle}`)}
-                                      choices={operations}
-                                      value={field.state.value}
-                                      onChange={(operation) => field.handleChange(operation as TemplateOperation)}
-                                    />
-                                  )}
-                                </form.Field>
-                                {handle}
-                              </View>
-                            </SettingsRow>
-                          </View>
+                          <Pressable
+                            key={direction}
+                            accessibilityRole="button"
+                            accessibilityLabel={moveLabel(direction)}
+                            accessibilityState={{ disabled: isDisabled }}
+                            disabled={isDisabled}
+                            hitSlop={8}
+                            onPress={() => layoutsField.moveValue(layoutIndex, target)}
+                          >
+                            <Text style={[styles.label, { color: isDisabled ? colors.muted : colors.link }]}>
+                              {direction === "up" ? "↑" : "↓"}
+                            </Text>
+                          </Pressable>
                         );
-                      }}
-                    />
-                  )}
-                </form.Field>
-              )}
-            </form.Subscribe>
-          </View>
-          {errors.layouts && <View style={styles.blockFooter}>{errorText("layouts")}</View>}
-        </View>
+                      })}
+                      {isRemovable && (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={_(msg`mobile.templates.remove-layout ${layoutNumber}`)}
+                          hitSlop={8}
+                          onPress={() => layoutsField.removeValue(layoutIndex)}
+                        >
+                          <Text style={[styles.label, { color: colors.danger }]}>−</Text>
+                        </Pressable>
+                      )}
+                    </View>
+                    <View style={[styles.group, { backgroundColor: colors.surface }]}>
+                      <form.Subscribe selector={(state) => state.values.content.fields}>
+                        {(fields) => (
+                          <form.Field name={`content.layouts[${layoutIndex}].items`} mode="array">
+                            {(layoutField) => (
+                              <>
+                                <SortableList
+                                  items={layoutField.state.value}
+                                  keyOf={(item) => item.field}
+                                  gap={0}
+                                  handleLabel={(_item, i) => {
+                                    const rowNumber = i + 1;
+                                    return _(msg`mobile.templates.reorder-layout-row ${layoutNumber} ${rowNumber}`);
+                                  }}
+                                  onMove={(from, to) => layoutField.moveValue(from, to)}
+                                  renderItem={(item, i, handle) => {
+                                    const rowNumber = i + 1;
+                                    const fieldTitle =
+                                      fields.find((field) => field.id === item.field)?.title ||
+                                      _(msg`mobile.templates.untitled-field`);
+                                    return (
+                                      // WHY: keyed by position, as each field's card above. The separator moves with
+                                      // its row.
+                                      <View key={i} style={{ backgroundColor: colors.surface }}>
+                                        {i > 0 && <SettingsSeparator />}
+                                        <SettingsRow label={fieldTitle}>
+                                          <View style={styles.trailing}>
+                                            <form.Field name={`content.layouts[${layoutIndex}].items[${i}].operation`}>
+                                              {(field) => (
+                                                <MenuPicker
+                                                  label={_(
+                                                    msg`mobile.templates.layout-row ${layoutNumber} ${rowNumber} ${fieldTitle}`,
+                                                  )}
+                                                  choices={operations}
+                                                  value={field.state.value}
+                                                  onChange={(operation) =>
+                                                    field.handleChange(operation as TemplateOperation)
+                                                  }
+                                                />
+                                              )}
+                                            </form.Field>
+                                            {/* INVARIANT: every layout keeps at least one item (TEMPLATES.md
+                                            §Relationships). */}
+                                            {layoutField.state.value.length > 1 && (
+                                              <Pressable
+                                                accessibilityRole="button"
+                                                accessibilityLabel={_(
+                                                  msg`mobile.templates.remove-layout-row ${layoutNumber} ${rowNumber}`,
+                                                )}
+                                                hitSlop={8}
+                                                onPress={() => layoutField.removeValue(i)}
+                                              >
+                                                <Text style={[styles.label, { color: colors.danger }]}>−</Text>
+                                              </Pressable>
+                                            )}
+                                            {handle}
+                                          </View>
+                                        </SettingsRow>
+                                      </View>
+                                    );
+                                  }}
+                                />
+                                {fields
+                                  .filter((field) => !layoutField.state.value.some((item) => item.field === field.id))
+                                  .map((field) => {
+                                    const fieldTitle = field.title || _(msg`mobile.templates.untitled-field`);
+                                    return (
+                                      <View key={field.id}>
+                                        <SettingsSeparator />
+                                        <SettingsLinkRow
+                                          label={_(msg`mobile.templates.add-layout-row ${fieldTitle}`)}
+                                          isAction
+                                          onPress={() =>
+                                            layoutField.pushValue({ field: field.id, operation: "display" })
+                                          }
+                                        />
+                                      </View>
+                                    );
+                                  })}
+                              </>
+                            )}
+                          </form.Field>
+                        )}
+                      </form.Subscribe>
+                    </View>
+                  </View>
+                );
+              })}
+              <View style={styles.block}>
+                <SettingsSection>
+                  <SettingsLinkRow
+                    label={_(msg`mobile.templates.add-layout`)}
+                    isAction
+                    onPress={() =>
+                      layoutsField.pushValue(
+                        createTemplateLayout(
+                          newId(),
+                          translateLayoutTitle(_, layoutsField.state.value.length),
+                          form.state.values.content.fields,
+                        ),
+                      )
+                    }
+                  />
+                </SettingsSection>
+                {errors.layouts && <View style={styles.blockFooter}>{errorText("layouts")}</View>}
+                {isLocked && (
+                  <form.Subscribe selector={(state) => state.values.content.layouts}>
+                    {(layouts) => <NewCardsNotice templateId={template.id} layouts={layouts} />}
+                  </form.Subscribe>
+                )}
+              </View>
+            </>
+          )}
+        </form.Field>
         {/* WHY: the dates only inform, so they read as footnote text, not as rows in a group that look tappable. */}
         <View style={styles.dates}>
           <Text style={[styles.dateText, { color: colors.muted }]}>
@@ -377,6 +500,34 @@ const styles = StyleSheet.create({
   titleLine: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
   fieldTitle: { flex: 1, minHeight: 32, fontSize: 17 },
   trailing: { flexDirection: "row", alignItems: "center", gap: 8 },
+  layoutHeader: { flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: 16 },
+  layoutTitle: { flex: 1, fontSize: 13, minHeight: 24 },
   dates: { paddingHorizontal: 16, gap: 4 },
   dateText: { fontSize: 15 },
 });
+
+type NewCardsNoticeProps = {
+  templateId: Template["id"];
+  layouts: TemplateLayout[];
+};
+
+/** Says how many cards saving the locked template's layouts would create (TEMPLATES.md §Locking). */
+function NewCardsNotice({ templateId, layouts }: NewCardsNoticeProps) {
+  const { _ } = useLingui();
+  const colors = useAppColors();
+  const { countNewCardsQuery } = useMobileQueries();
+  // WHY: titles do not change which cards a save creates, so renaming a layout does not count again.
+  const key = JSON.stringify(layouts.map(({ id, items }) => ({ id, items })));
+  const counted = useMemo(
+    () => (JSON.parse(key) as Omit<TemplateLayout, "title">[]).map((layout) => ({ ...layout, title: "" })),
+    [key],
+  );
+  const { data: count } = useQuery(countNewCardsQuery({ id: templateId, layouts: counted }));
+
+  if (!count) return null;
+  return (
+    <Text style={[styles.footer, styles.blockFooter, { color: colors.muted }]}>
+      {_(msg`${plural(count, { other: "mobile.templates.new-cards" })}`)}
+    </Text>
+  );
+}

@@ -9,6 +9,7 @@ import type {
   Attachment,
   CloneAlgorithmData,
   CloneTemplateData,
+  CountNewCardsData,
   ConversationAttachment,
   Deck,
   DeleteAlgorithmData,
@@ -143,6 +144,10 @@ export const queriesFn = (): Queries => ({
   getTemplateDecksQuery: (id: Template["id"]) => ({
     queryKey: queryKeys.templates.decks(id),
     queryFn: () => invoke("get_template_decks", { id }),
+  }),
+  countNewCardsQuery: (data: CountNewCardsData) => ({
+    queryKey: queryKeys.templates.newCards(data),
+    queryFn: () => invoke("count_new_cards", data),
   }),
   getCardsQuery: (params: GetCardsParams) => ({
     queryKey: queryKeys.cards.deck(params),

@@ -25,6 +25,7 @@ import type {
   CardReviewTotals as ZCardReviewTotals,
   CloneAlgorithmData as ZCloneAlgorithmData,
   CloneTemplateData as ZCloneTemplateData,
+  CountNewCardsData as ZCountNewCardsData,
   ConversationAttachment as ZConversationAttachment,
   Deck as ZDeck,
   DeleteAlgorithmData as ZDeleteAlgorithmData,
@@ -83,6 +84,7 @@ import type { Card as GCard } from "../generated/Card";
 import type { CardReviewTotals as GCardReviewTotals } from "../generated/CardReviewTotals";
 import type { CloneAlgorithmData as GCloneAlgorithmData } from "../generated/CloneAlgorithmData";
 import type { CloneTemplateData as GCloneTemplateData } from "../generated/CloneTemplateData";
+import type { CountNewCardsData as GCountNewCardsData } from "../generated/CountNewCardsData";
 import type { Conversation as GConversation } from "../generated/Conversation";
 import type { Deck as GDeck } from "../generated/Deck";
 import type { DeleteAlgorithmData as GDeleteAlgorithmData } from "../generated/DeleteAlgorithmData";
@@ -206,6 +208,8 @@ assignable<Json<GCloneAlgorithmData>, Json<ZCloneAlgorithmData>>();
 assignable<Json<ZCloneAlgorithmData>, Json<GCloneAlgorithmData>>();
 assignable<Json<GCloneTemplateData>, Json<ZCloneTemplateData>>();
 assignable<Json<ZCloneTemplateData>, Json<GCloneTemplateData>>();
+assignable<Json<GCountNewCardsData>, Json<ZCountNewCardsData>>();
+assignable<Json<ZCountNewCardsData>, Json<GCountNewCardsData>>();
 assignable<Json<GConversation>, Json<ZConversation>>();
 assignable<Json<ZConversation>, Json<GConversation>>();
 assignable<Json<GDeck>, Json<ZDeck>>();

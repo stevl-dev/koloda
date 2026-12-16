@@ -33,6 +33,7 @@ export const HOST_COMMANDS = [
   { name: "add_template", notifiesSync: true, exposure: "renderer" },
   { name: "clone_template", notifiesSync: true, exposure: "renderer" },
   { name: "update_template", notifiesSync: true, exposure: "renderer" },
+  { name: "count_new_cards", notifiesSync: false, exposure: "renderer" },
   { name: "delete_template", notifiesSync: true, exposure: "renderer" },
   { name: "get_settings", notifiesSync: false, exposure: "renderer" },
   { name: "set_settings", notifiesSync: true, exposure: "renderer" },

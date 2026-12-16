@@ -108,6 +108,15 @@ pub struct UpdateTemplateData {
     pub values: UpdateTemplateValues,
 }
 
+/// A template's id and the layouts a save would give it, to count the cards that save would create.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct CountNewCardsData {
+    pub id: String,
+    pub layouts: Vec<TemplateLayout>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

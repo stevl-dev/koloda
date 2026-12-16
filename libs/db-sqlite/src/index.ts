@@ -28,6 +28,7 @@ export { getStatistics } from "./lib/statistics";
 export {
   addTemplate,
   cloneTemplate,
+  countNewCards,
   deleteTemplate,
   getTemplate,
   getTemplateDecks,

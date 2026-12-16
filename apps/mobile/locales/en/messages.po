@@ -13,6 +13,10 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/components/template-editor.tsx
+msgid "{count, plural, other {mobile.templates.new-cards}}"
+msgstr "{count, plural, one {Saving creates # card for the entries this template already has.} other {Saving creates # cards for the entries this template already has.}}"
+
 #: src/components/optimize-preset.tsx
 msgid "{reviewCount, plural, other {mobile.presets.optimize.review-count}}"
 msgstr "Based on {reviewCount, plural, one {# review} other {# reviews}}."
@@ -1703,6 +1707,14 @@ msgstr "Settings"
 msgid "mobile.templates.add-field"
 msgstr "Add a field"
 
+#: src/components/template-editor.tsx
+msgid "mobile.templates.add-layout"
+msgstr "Add a layout"
+
+#: src/components/template-editor.tsx
+msgid "mobile.templates.add-layout-row {fieldTitle}"
+msgstr "Add {fieldTitle}"
+
 #: src/app/template/[id]/clone.tsx
 #: src/components/template-editor.tsx
 msgid "mobile.templates.clone"
@@ -1766,12 +1778,12 @@ msgid "mobile.templates.fields"
 msgstr "Fields"
 
 #: src/components/template-editor.tsx
-msgid "mobile.templates.layout"
-msgstr "Layout"
+msgid "mobile.templates.layout-row {layoutNumber} {rowNumber} {fieldTitle}"
+msgstr "Layout {layoutNumber}, row {rowNumber}: {fieldTitle}"
 
 #: src/components/template-editor.tsx
-msgid "mobile.templates.layout-row {rowNumber} {fieldTitle}"
-msgstr "{rowNumber}. {fieldTitle}"
+msgid "mobile.templates.layout-title {layoutNumber}"
+msgstr "Title of layout {layoutNumber}"
 
 #: src/components/template-editor.tsx
 msgid "mobile.templates.locked"
@@ -1780,6 +1792,14 @@ msgstr "Locked: cards use this template, so its fields cannot be removed or chan
 #: src/components/template-editor.tsx
 msgid "mobile.templates.missing"
 msgstr "This template no longer exists."
+
+#: src/components/template-editor.tsx
+msgid "mobile.templates.move-layout-down {layoutNumber}"
+msgstr "Move layout {layoutNumber} down"
+
+#: src/components/template-editor.tsx
+msgid "mobile.templates.move-layout-up {layoutNumber}"
+msgstr "Move layout {layoutNumber} up"
 
 #: src/app/template/new.tsx
 #: src/components/templates-list.tsx
@@ -1796,12 +1816,20 @@ msgid "mobile.templates.remove-field {fieldNumber}"
 msgstr "Remove field {fieldNumber}"
 
 #: src/components/template-editor.tsx
+msgid "mobile.templates.remove-layout {layoutNumber}"
+msgstr "Remove layout {layoutNumber}"
+
+#: src/components/template-editor.tsx
+msgid "mobile.templates.remove-layout-row {layoutNumber} {rowNumber}"
+msgstr "Remove row {rowNumber} of layout {layoutNumber}"
+
+#: src/components/template-editor.tsx
 msgid "mobile.templates.reorder-field {fieldNumber}"
 msgstr "Reorder field {fieldNumber}"
 
 #: src/components/template-editor.tsx
-msgid "mobile.templates.reorder-layout-row {rowNumber}"
-msgstr "Reorder layout row {rowNumber}"
+msgid "mobile.templates.reorder-layout-row {layoutNumber} {rowNumber}"
+msgstr "Reorder row {rowNumber} of layout {layoutNumber}"
 
 #: src/components/template-editor.tsx
 msgid "mobile.templates.required"
@@ -1829,6 +1857,7 @@ msgstr "Type"
 msgid "mobile.templates.unlocked"
 msgstr "Unlocked: no cards use this template yet."
 
+#: src/components/template-editor.tsx
 #: src/components/template-editor.tsx
 #: src/components/template-editor.tsx
 msgid "mobile.templates.untitled-field"

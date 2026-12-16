@@ -2,6 +2,7 @@ import type { SettingsName } from "@koloda/settings";
 import type {
   Algorithm,
   Attachment,
+  CountNewCardsData,
   Deck,
   GetCardsParams,
   GetLessonDataParams,
@@ -99,5 +100,7 @@ export const queryKeys = {
     // WHY: deck mutations change which decks reference any template; invalidate
     // every per-template deck list via this prefix.
     decksAll: () => ["template_decks"] as const,
+    // WHY: under the templates prefix, so a card or template change refreshes the count (`cache-refresh.ts`).
+    newCards: ({ id, layouts }: CountNewCardsData) => ["templates", String(id), "new_cards", layouts] as const,
   },
 } as const;

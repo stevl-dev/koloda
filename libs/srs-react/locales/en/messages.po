@@ -21,6 +21,10 @@ msgstr "{cardCount, plural, =0 {Are you sure you want to delete this deck?} one 
 msgid "{count, plural, other {statistics.activity.days}}"
 msgstr "{count, plural, one {day} other {days}}"
 
+#: ../../libs/srs-react/src/lib/templates/template-new-cards.tsx
+msgid "{count, plural, other {template.layout.new-cards}}"
+msgstr "{count, plural, one {Saving creates # card for the entries this template already has.} other {Saving creates # cards for the entries this template already has.}}"
+
 #: ../../libs/srs-react/src/lib/algorithms/delete-algorithm.tsx
 msgid "{deckCount, plural, other {delete-algorithm.used-by-decks}}"
 msgstr "This preset is used by {deckCount, plural, one {# deck} other {# decks}}."
@@ -1127,16 +1131,48 @@ msgid "template.inputs.title.label"
 msgstr "Title"
 
 #: ../../libs/srs-react/src/lib/templates/template-layout.tsx
-msgid "template.layout.inputs.field.label.{rowNumber}"
-msgstr "Layout item {rowNumber} field"
+msgid "template.layout.add"
+msgstr "Add layout"
 
 #: ../../libs/srs-react/src/lib/templates/template-layout.tsx
-msgid "template.layout.inputs.operation.label.{rowNumber}"
-msgstr "Layout item {rowNumber} operation"
+msgid "template.layout.add-item {fieldTitle}"
+msgstr "Add {fieldTitle}"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.delete-item.label.{layoutNumber}.{rowNumber}"
+msgstr "Remove row {rowNumber} of layout {layoutNumber}"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.delete.label.{layoutNumber}"
+msgstr "Delete layout {layoutNumber}"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.group.label.{layoutNumber}"
+msgstr "Layout {layoutNumber}"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.inputs.field.label.{layoutNumber}.{rowNumber}"
+msgstr "Field of row {rowNumber} of layout {layoutNumber}"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.inputs.operation.label.{layoutNumber}.{rowNumber}"
+msgstr "Action of row {rowNumber} of layout {layoutNumber}"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.inputs.title.label.{layoutNumber}"
+msgstr "Title of layout {layoutNumber}"
 
 #: ../../libs/srs-react/src/lib/templates/template.tsx
 msgid "template.layout.label"
-msgstr "Layout"
+msgstr "Layouts"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.move-down.label.{layoutNumber}"
+msgstr "Move layout {layoutNumber} down"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.move-up.label.{layoutNumber}"
+msgstr "Move layout {layoutNumber} up"
 
 #: ../../libs/srs-react/src/lib/templates/template.tsx
 msgid "template.status.locked"

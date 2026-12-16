@@ -19,7 +19,8 @@ use koloda::domain::reviews::{CardReviewTotals, GetReviewsData, Review, TodaysRe
 use koloda::domain::settings::Settings;
 use koloda::domain::statistics::{GetStatisticsData, Statistics};
 use koloda::domain::templates::{
-    CloneTemplateData, DeleteTemplateData, InsertTemplateData, Template, TemplateDeck, UpdateTemplateData,
+    CloneTemplateData, CountNewCardsData, DeleteTemplateData, InsertTemplateData, Template, TemplateDeck,
+    UpdateTemplateData,
 };
 use koloda::repo;
 use serde::de::DeserializeOwned;
@@ -169,6 +170,8 @@ host_commands! {
         |db, data| repo::templates::clone_template(db, data);
     update_template(UpdateTemplateData) -> Template, sync: true, Renderer,
         |db, data| repo::templates::update_template(db, data);
+    count_new_cards(CountNewCardsData) -> usize, sync: false, Renderer,
+        |db, data| repo::templates::count_new_cards(db, data);
     delete_template(DeleteTemplateData) -> (), sync: true, Renderer,
         |db, data| repo::templates::delete_template(db, data);
 

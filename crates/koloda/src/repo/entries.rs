@@ -207,6 +207,78 @@ pub(crate) fn create_cards(
     Ok(created)
 }
 
+/// An entry of a template, with the layouts that show something of it and have no card of it yet.
+pub(crate) struct MissingCards<'t> {
+    pub entry_id: String,
+    pub deck_id: String,
+    pub layouts: Vec<&'t TemplateLayout>,
+}
+
+/// The cards the template's entries lack: one for each layout that shows something of an entry and has no card of
+/// it (ENTRIES.md §Cards of an Entry). Entries come oldest first, so cards created from the list keep that order.
+pub(crate) fn missing_template_cards<'t>(
+    conn: &Connection,
+    template_id: &str,
+    layouts: &'t [TemplateLayout],
+) -> Result<Vec<MissingCards<'t>>, AppError> {
+    let mut entries =
+        conn.prepare("SELECT id, deck_id, content FROM entries WHERE template_id = ?1 ORDER BY created_at, id")?;
+    let mut card_layouts_of = conn.prepare("SELECT layout_id FROM cards WHERE entry_id = ?1")?;
+    let rows = entries.query_map(params![template_id], |row| {
+        let content_str: String = row.get(2)?;
+        let content: CardContent = parse_json_column(2, &content_str)?;
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, content))
+    })?;
+    let mut missing = Vec::new();
+    for row in rows {
+        let (entry_id, deck_id, content) = row?;
+        let existing = card_layouts_of
+            .query_map(params![entry_id], |row| row.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        let layouts: Vec<&TemplateLayout> = card_layouts(layouts, &content)
+            .into_iter()
+            .filter(|layout| !existing.contains(&layout.id))
+            .collect();
+        if !layouts.is_empty() {
+            missing.push(MissingCards {
+                entry_id,
+                deck_id,
+                layouts,
+            });
+        }
+    }
+    Ok(missing)
+}
+
+// WHY: a push never splits a cohort, and the server takes at most `MAX_PUSH_ITEMS` envelopes in one push; a thousand
+// cards also fit the engine's 2,000-envelope batch, as a delete's cohort does (`DELETE_COHORT_ENTRIES`).
+const CREATE_COHORT_CARDS: usize = 1_000;
+
+/// Creates the cards the template's entries lack, inside the caller's transaction, one cohort per thousand cards.
+/// Returns how many it created.
+pub(crate) fn create_template_cards(
+    tx: &Connection,
+    template_id: &str,
+    layouts: &[TemplateLayout],
+    now: i64,
+) -> Result<usize, AppError> {
+    let missing = missing_template_cards(tx, template_id, layouts)?;
+    let mut created = 0;
+    let mut in_cohort = 0;
+    let mut capture = Capture::begin(tx)?;
+    for entry in &missing {
+        // INVARIANT: an entry's cards share a cohort, so no cohort passes the cap by more than one entry's layouts.
+        if in_cohort > 0 && in_cohort + entry.layouts.len() > CREATE_COHORT_CARDS {
+            capture = Capture::begin(tx)?;
+            in_cohort = 0;
+        }
+        let count = create_cards(&mut capture, tx, &entry.entry_id, &entry.deck_id, &entry.layouts, now)?;
+        created += count;
+        in_cohort += count;
+    }
+    Ok(created)
+}
+
 pub fn update_entry(db: &Database, data: UpdateEntryData) -> Result<Entry, AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
         let original = get_entry(db, &data.id)?.ok_or_else(|| {

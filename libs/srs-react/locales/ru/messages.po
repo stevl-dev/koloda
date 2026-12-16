@@ -21,6 +21,10 @@ msgstr "{cardCount, plural, =0 {Вы уверены, что хотите уда�
 msgid "{count, plural, other {statistics.activity.days}}"
 msgstr "{count, plural, one {день} few {дня} many {дней} other {дня}}"
 
+#: ../../libs/srs-react/src/lib/templates/template-new-cards.tsx
+msgid "{count, plural, other {template.layout.new-cards}}"
+msgstr "{count, plural, one {Сохранение создаст # карточку для записей, которые уже есть у шаблона.} few {Сохранение создаст # карточки для записей, которые уже есть у шаблона.} other {Сохранение создаст # карточек для записей, которые уже есть у шаблона.}}"
+
 #: ../../libs/srs-react/src/lib/algorithms/delete-algorithm.tsx
 msgid "{deckCount, plural, other {delete-algorithm.used-by-decks}}"
 msgstr "{deckCount, plural, one {# колода использует} few {# колоды используют} many {# колод используют} other {# колоды используют} } этот алгоритм"
@@ -1127,16 +1131,48 @@ msgid "template.inputs.title.label"
 msgstr "Название"
 
 #: ../../libs/srs-react/src/lib/templates/template-layout.tsx
-msgid "template.layout.inputs.field.label.{rowNumber}"
-msgstr "Поле элемента раскладки {rowNumber}"
+msgid "template.layout.add"
+msgstr "Добавить раскладку"
 
 #: ../../libs/srs-react/src/lib/templates/template-layout.tsx
-msgid "template.layout.inputs.operation.label.{rowNumber}"
-msgstr "Действие элемента раскладки {rowNumber}"
+msgid "template.layout.add-item {fieldTitle}"
+msgstr "Добавить {fieldTitle}"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.delete-item.label.{layoutNumber}.{rowNumber}"
+msgstr "Удалить строку {rowNumber} раскладки {layoutNumber}"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.delete.label.{layoutNumber}"
+msgstr "Удалить раскладку {layoutNumber}"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.group.label.{layoutNumber}"
+msgstr "Раскладка {layoutNumber}"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.inputs.field.label.{layoutNumber}.{rowNumber}"
+msgstr "Поле строки {rowNumber} раскладки {layoutNumber}"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.inputs.operation.label.{layoutNumber}.{rowNumber}"
+msgstr "Действие строки {rowNumber} раскладки {layoutNumber}"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.inputs.title.label.{layoutNumber}"
+msgstr "Название раскладки {layoutNumber}"
 
 #: ../../libs/srs-react/src/lib/templates/template.tsx
 msgid "template.layout.label"
-msgstr "Раскладка"
+msgstr "Раскладки"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.move-down.label.{layoutNumber}"
+msgstr "Переместить раскладку {layoutNumber} вниз"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.move-up.label.{layoutNumber}"
+msgstr "Переместить раскладку {layoutNumber} вверх"
 
 #: ../../libs/srs-react/src/lib/templates/template.tsx
 msgid "template.status.locked"

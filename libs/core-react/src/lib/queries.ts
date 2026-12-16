@@ -17,6 +17,7 @@ import type {
   CloneAlgorithmData,
   CloneTemplateData,
   ConversationAttachment,
+  CountNewCardsData,
   ConversationAttachmentContent,
   Deck,
   DeckSubtreeTotals,
@@ -95,6 +96,7 @@ export type Queries = {
   updateTemplateMutation: () => UseMutationOptions<Template, AppError, UpdateTemplateData, unknown>;
   deleteTemplateMutation: () => UseMutationOptions<unknown, AppError, DeleteTemplateData, unknown>;
   getTemplateDecksQuery: (id: Template["id"]) => AppQueryOptions<DeckWithOnlyTitle[]>;
+  countNewCardsQuery: (data: CountNewCardsData) => AppQueryOptions<number>;
   getCardsQuery: (params: GetCardsParams) => AppQueryOptions<Card[]>;
   addEntryMutation: () => UseMutationOptions<Entry, AppError, InsertEntryData, unknown>;
   addEntriesMutation: () => UseMutationOptions<InsertEntriesResponse, AppError, InsertEntryData[], unknown>;

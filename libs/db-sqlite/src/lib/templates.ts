@@ -1,6 +1,7 @@
 import { AppError, mintedUuidv7, throwKnownError } from "@koloda/app";
 import type {
   CloneTemplateData,
+  CountNewCardsData,
   DeleteTemplateData,
   InsertTemplateData,
   Template,
@@ -16,6 +17,7 @@ import {
 } from "@koloda/srs";
 import { TEMPLATE_LOCKED_SELECT, TEMPLATE_SELECT } from "./columns";
 import type { DB } from "./db";
+import { createTemplateCards, getMissingTemplateCards } from "./entry-cards";
 import { parseRowOrNull, parseRows } from "./parse-rows";
 import { getSettings } from "./settings";
 import { nowMs, placeholders } from "./sql";
@@ -104,18 +106,32 @@ export async function updateTemplate(db: DB, { id, values }: UpdateTemplateData)
         content === JSON.stringify(template.content);
       if (isUnchanged) return template;
 
+      const now = nowMs();
       await tx.run(`UPDATE templates SET title = ?, content = ?, notes = ?, updated_at = ? WHERE id = ?`, [
         payload.title,
         content,
         payload.notes ?? null,
-        nowMs(),
+        now,
         id,
       ]);
+      // INVARIANT: after a save, every layout that shows something of an entry has its card (TEMPLATES.md §Locking).
+      // Twin of Rust `update_template`.
+      if (template.isLocked && content !== JSON.stringify(template.content)) {
+        await createTemplateCards(tx, id, payload.content.layouts, now);
+      }
 
       const returning = await getTemplate(tx, id);
       if (!returning) throw new AppError("not-found.templates.update.template", `Template id: ${id}`);
       return returning;
     });
+  });
+}
+
+/** How many cards saving the template with these layouts would create (TEMPLATES.md §Locking). */
+export async function countNewCards(db: DB, { id, layouts }: CountNewCardsData) {
+  return throwKnownError("db.get", async () => {
+    const missing = await getMissingTemplateCards(db, id, layouts);
+    return missing.reduce((sum, entry) => sum + entry.layouts.length, 0);
   });
 }
 

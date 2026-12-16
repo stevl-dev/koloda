@@ -20,7 +20,8 @@ import { useAtomValue } from "jotai";
 import { CloneTemplate } from "./clone-template";
 import { DeleteTemplate } from "./delete-template";
 import { TemplateFields } from "./template-fields";
-import { TemplateLayout } from "./template-layout";
+import { TemplateLayouts } from "./template-layout";
+import { TemplateNewCards } from "./template-new-cards";
 import { TEMPLATE_SYNC_GROUPS } from "./template-rules";
 
 type TemplateProps = { id: TemplateType["id"] };
@@ -107,7 +108,11 @@ export function Template({ id }: TemplateProps) {
       <FormLayout.Section>
         <FormLayout.Section.Term>{_(msg`template.layout.label`)}</FormLayout.Section.Term>
         <FormLayout.Section.Content variants={{ class: "w-full" }}>
-          <TemplateLayout form={form} />
+          <TemplateLayouts
+            form={form}
+            isLocked={data.isLocked}
+            storedLayoutIds={data.content.layouts.map((layout) => layout.id)}
+          />
         </FormLayout.Section.Content>
       </FormLayout.Section>
       <FormLayout.Section term={_(msg`template.actions.label`)}>
@@ -116,6 +121,7 @@ export function Template({ id }: TemplateProps) {
           <DeleteTemplate id={id} isLocked={data.isLocked} />
         </div>
       </FormLayout.Section>
+      {data.isLocked && <TemplateNewCards form={form} id={id} />}
       <form.AppForm>
         <form.Controls />
       </form.AppForm>

@@ -1,6 +1,7 @@
 import { queryKeys } from "@koloda/core-react";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { BACK, FRONT, renderWithQueries, returning, template, TEMPLATE_ID } from "../test/cards";
+import type { Template } from "@koloda/srs";
 import { TemplateEditor } from "./template-editor";
 
 // WHY: the drag runs on Reanimated's UI runtime, which Jest lacks; these tests reorder through the handles'
@@ -18,9 +19,10 @@ const ADDED = "01900000-0000-7000-8000-000000000213";
 type RenderOptions = {
   saved?: ReturnType<typeof template> | null;
   rejection?: unknown;
+  newCards?: number;
 };
 
-async function renderEditor({ saved = template({ isLocked: false }), rejection }: RenderOptions = {}) {
+async function renderEditor({ saved = template({ isLocked: false }), rejection, newCards = 0 }: RenderOptions = {}) {
   // WHY: the template refetch after a save reads what the save wrote, as the database would.
   let stored = saved;
   const updateTemplate = jest.fn((data: string) => {
@@ -37,6 +39,7 @@ async function renderEditor({ saved = template({ isLocked: false }), rejection }
       newId: () => ADDED,
       getTemplateDecks: returning([]),
       getSettings: returning(null),
+      countNewCards: returning(newCards),
     },
   );
   return { client, updateTemplate };
@@ -62,7 +65,7 @@ describe("TemplateEditor", () => {
     await fireEvent.changeText(screen.getByLabelText("Field 2 title"), "Answer");
     await fireEvent.press(choice("Field 2 type", "Markdown"));
     await fireEvent(screen.getByLabelText("Field 2 required"), "valueChange", true);
-    await fireEvent.press(choice("2. Answer", "Type"));
+    await fireEvent.press(choice("Layout 1, row 2: Answer", "Type"));
 
     expect(await save(updateTemplate)).toEqual({
       id: TEMPLATE_ID,
@@ -98,8 +101,8 @@ describe("TemplateEditor", () => {
     await fireEvent.changeText(screen.getByLabelText("Field 3 title"), "Example");
     await fireEvent.press(screen.getByRole("button", { name: "Remove field 1" }));
 
-    expect(screen.queryByLabelText("1. Front")).toBeNull();
-    expect(screen.getByLabelText("2. Example")).toBeTruthy();
+    expect(screen.queryByLabelText("Layout 1, row 1: Front")).toBeNull();
+    expect(screen.getByLabelText("Layout 1, row 2: Example")).toBeTruthy();
     const { values } = await save(updateTemplate);
     expect(values.content).toEqual({
       fields: [
@@ -128,7 +131,7 @@ describe("TemplateEditor", () => {
     expect(screen.queryByRole("button", { name: "Add a field" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Remove field/ })).toBeNull();
     expect(screen.getByLabelText("Field 1 title")).toBeEnabled();
-    expect(choice("1. Front", "Reveal")).toBeEnabled();
+    expect(choice("Layout 1, row 1: Front", "Reveal")).toBeEnabled();
   });
 
   it("hides removing the last field", async () => {
@@ -217,8 +220,8 @@ describe("TemplateEditor", () => {
       await screen.findByLabelText("Reorder field 1");
       await move("Reorder field 1", "moveDown");
       expect(screen.getByLabelText("Field 1 title").props.value).toBe("Back");
-      expect(screen.getByLabelText("1. Front")).toBeTruthy();
-      await move("Reorder layout row 2", "moveUp");
+      expect(screen.getByLabelText("Layout 1, row 1: Front")).toBeTruthy();
+      await move("Reorder row 2 of layout 1", "moveUp");
 
       const { values } = await save(updateTemplate);
       expect(values.content.fields.map(({ id }: { id: string }) => id)).toEqual([BACK, FRONT]);
@@ -228,8 +231,8 @@ describe("TemplateEditor", () => {
     it("moves a layout row without reordering the fields", async () => {
       const { updateTemplate } = await renderEditor();
 
-      await screen.findByLabelText("Reorder layout row 1");
-      await move("Reorder layout row 1", "moveDown");
+      await screen.findByLabelText("Reorder row 1 of layout 1");
+      await move("Reorder row 1 of layout 1", "moveDown");
 
       const { values } = await save(updateTemplate);
       expect(values.content.fields.map(({ id }: { id: string }) => id)).toEqual([FRONT, BACK]);
@@ -241,15 +244,15 @@ describe("TemplateEditor", () => {
 
       await screen.findByLabelText("Reorder field 1");
       await move("Reorder field 1", "moveDown");
-      await move("Reorder layout row 1", "moveDown");
+      await move("Reorder row 1 of layout 1", "moveDown");
       await save(updateTemplate);
       await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDisabled());
 
       expect(screen.getByLabelText("Field 1 title").props.value).toBe("Back");
       expect(choice("Field 1 type", "Text")).toBeSelected();
       expect(choice("Field 2 type", "Markdown")).toBeSelected();
-      expect(choice("1. Back", "Reveal")).toBeSelected();
-      expect(choice("2. Front", "Display")).toBeSelected();
+      expect(choice("Layout 1, row 1: Back", "Reveal")).toBeSelected();
+      expect(choice("Layout 1, row 2: Front", "Display")).toBeSelected();
     });
 
     it("offers no move up on the first row and no move down on the last", async () => {
@@ -260,6 +263,84 @@ describe("TemplateEditor", () => {
       await screen.findByLabelText("Reorder field 1");
       expect(names("Reorder field 1")).toEqual(["moveDown"]);
       expect(names("Reorder field 2")).toEqual(["moveUp"]);
+    });
+  });
+
+  describe("layouts", () => {
+    const SECOND = "01900000-0000-7000-8000-0000000000a2";
+    function twoLayouts(isLocked: boolean) {
+      const saved = template({ isLocked });
+      const first = saved.content.layouts[0]!;
+      return template({
+        isLocked,
+        content: {
+          ...saved.content,
+          layouts: [first, { ...first, id: SECOND, title: "Card 2" }],
+        } as Template["content"],
+      });
+    }
+
+    it("adds a layout with every field, the first displayed and the rest revealed", async () => {
+      const { updateTemplate } = await renderEditor();
+
+      await fireEvent.press(await screen.findByRole("button", { name: "Add a layout" }));
+
+      expect(screen.getByLabelText("Title of layout 2").props.value).toBe("Card 2");
+      const { values } = await save(updateTemplate);
+      expect(values.content.layouts[1]).toEqual({
+        id: ADDED,
+        title: "Card 2",
+        items: [
+          { field: FRONT, operation: "display" },
+          { field: BACK, operation: "reveal" },
+        ],
+      });
+    });
+
+    it("renames, reorders, and removes layouts while unlocked", async () => {
+      const { updateTemplate } = await renderEditor({ saved: twoLayouts(false) });
+
+      await fireEvent.changeText(await screen.findByLabelText("Title of layout 2"), "Backward");
+      await fireEvent.press(screen.getByRole("button", { name: "Move layout 2 up" }));
+      expect(screen.getByRole("button", { name: "Move layout 1 up" })).toBeDisabled();
+      await fireEvent.press(screen.getByRole("button", { name: "Remove layout 2" }));
+
+      expect(screen.queryByRole("button", { name: /^Remove layout/ })).toBeNull();
+      const { values } = await save(updateTemplate);
+      expect(values.content.layouts.map(({ id, title }: { id: string; title: string }) => [id, title])).toEqual([
+        [SECOND, "Backward"],
+      ]);
+    });
+
+    it("on a locked template, keeps the stored layouts and removes one added since", async () => {
+      await renderEditor({ saved: twoLayouts(true) });
+
+      await fireEvent.press(await screen.findByRole("button", { name: "Add a layout" }));
+
+      expect(screen.queryByRole("button", { name: "Remove layout 1" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Remove layout 2" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Remove layout 3" })).toBeTruthy();
+    });
+
+    it("removes a field's row from one layout and adds it back at the end", async () => {
+      const { updateTemplate } = await renderEditor({ saved: twoLayouts(false) });
+
+      await fireEvent.press(await screen.findByRole("button", { name: "Remove row 1 of layout 2" }));
+      expect(screen.queryByRole("button", { name: "Remove row 1 of layout 2" })).toBeNull();
+      await fireEvent.press(screen.getByRole("button", { name: "Add Front" }));
+
+      const { values } = await save(updateTemplate);
+      expect(values.content.layouts[0].items.map(({ field }: { field: string }) => field)).toEqual([FRONT, BACK]);
+      expect(values.content.layouts[1].items).toEqual([
+        { field: BACK, operation: "reveal" },
+        { field: FRONT, operation: "display" },
+      ]);
+    });
+
+    it("on a locked template, says how many cards the save creates", async () => {
+      await renderEditor({ saved: template({ isLocked: true }), newCards: 2 });
+
+      expect(await screen.findByText("Saving creates 2 cards for the entries this template already has.")).toBeTruthy();
     });
   });
 

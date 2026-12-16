@@ -218,12 +218,14 @@ export {
   templateRowSchema,
   translateDefaultTemplateContent,
   translateLayoutTitle,
+  createTemplateLayout,
   updateTemplateSchema,
   validateLockedTemplateFields,
   validateLockedTemplateLayouts,
 } from "./lib/templates";
 export type {
   CloneTemplateData,
+  CountNewCardsData,
   DeleteTemplateData,
   InsertTemplateData,
   Template,

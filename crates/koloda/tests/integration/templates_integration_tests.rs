@@ -1,15 +1,17 @@
 use koloda::app::db::Database;
 use koloda::app::error::error_codes;
-use koloda::domain::entries::DeleteEntriesData;
+use koloda::domain::entries::{DeleteEntriesData, InsertEntryData};
 use koloda::domain::settings::SettingsName;
 use koloda::domain::templates::{
-    CloneTemplateData, DeleteTemplateData, InsertTemplateData, Template, TemplateContent, TemplateField,
-    TemplateLayout, TemplateLayoutItem, UpdateTemplateData, UpdateTemplateValues,
+    CloneTemplateData, CountNewCardsData, DeleteTemplateData, InsertTemplateData, Template, TemplateContent,
+    TemplateField, TemplateLayout, TemplateLayoutItem, UpdateTemplateData, UpdateTemplateValues,
 };
-use koloda::repo::{entries, templates};
+use koloda::repo::{cards, entries, templates};
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_entry, add_template};
-use crate::common::{invalid_learning_rows, learning_settings, simple_template_content, store_learning_row, test_db};
+use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_entry, add_template, entry_card_ids};
+use crate::common::{
+    card_content, invalid_learning_rows, learning_settings, simple_template_content, store_learning_row, test_db,
+};
 
 // Twin of the web `round-trips every template field through an update` case.
 #[test]
@@ -524,4 +526,117 @@ fn add_template_stores_layout_titles_trimmed() {
     .expect("template should be added");
 
     assert_eq!(template.content.layouts[0].title, "Forward");
+}
+
+// Twin of the web `creates a new layout's card for each entry it shows something of` case.
+#[test]
+fn saving_a_locked_template_with_a_new_layout_creates_its_card_for_each_entry_it_shows_something_of() {
+    let db = test_db();
+    let algorithm_id = add_algorithm(&db, "FSRS");
+    let template_id = add_template(&db, "Basic");
+    let deck_id = add_deck(&db, &algorithm_id, &template_id, "Deck");
+    let with_back = add_entry(&db, &deck_id, &template_id, "question");
+    let without_back = entries::add_entry(
+        &db,
+        InsertEntryData {
+            deck_id: deck_id.clone(),
+            template_id: template_id.clone(),
+            content: card_content("bare", ""),
+            source_id: None,
+        },
+    )
+    .expect("entry should be added")
+    .id;
+    let original = templates::get_template(&db, &template_id)
+        .expect("template query should succeed")
+        .expect("template should exist");
+    let mut content = original.content.clone();
+    let backward = TemplateLayout {
+        id: "01900000-0000-7000-8000-0000000000a2".to_string(),
+        title: "Card 2".to_string(),
+        items: vec![
+            TemplateLayoutItem {
+                field: content.fields[1].id.clone(),
+                operation: "display".to_string(),
+            },
+            TemplateLayoutItem {
+                field: content.fields[0].id.clone(),
+                operation: "type".to_string(),
+            },
+        ],
+    };
+    content.layouts.push(backward.clone());
+    let count = |layouts: Vec<TemplateLayout>| {
+        templates::count_new_cards(
+            &db,
+            CountNewCardsData {
+                id: template_id.clone(),
+                layouts,
+            },
+        )
+        .expect("count should succeed")
+    };
+    assert_eq!(count(content.layouts.clone()), 1);
+
+    templates::update_template(
+        &db,
+        UpdateTemplateData {
+            id: template_id.clone(),
+            values: UpdateTemplateValues {
+                title: "Basic".to_string(),
+                notes: None,
+                content: content.clone(),
+            },
+        },
+    )
+    .expect("a locked template takes a new layout");
+
+    let layouts_of = |entry_id: &str| -> Vec<String> {
+        entry_card_ids(&db, entry_id)
+            .iter()
+            .map(|id| {
+                cards::get_card(&db, id)
+                    .expect("card query should succeed")
+                    .expect("card should exist")
+                    .layout_id
+            })
+            .collect()
+    };
+    assert_eq!(
+        layouts_of(&with_back),
+        vec![original.content.layouts[0].id.clone(), backward.id]
+    );
+    assert_eq!(layouts_of(&without_back), vec![original.content.layouts[0].id.clone()]);
+    assert_eq!(count(content.layouts), 0);
+}
+
+// Twin of the web `creates no card when an unlocked template takes a new layout` case.
+#[test]
+fn saving_an_unlocked_template_with_a_new_layout_creates_no_card() {
+    let db = test_db();
+    let template_id = add_template(&db, "Basic");
+    let mut content = simple_template_content();
+    content.layouts.push(TemplateLayout {
+        id: "01900000-0000-7000-8000-0000000000a2".to_string(),
+        title: "Card 2".to_string(),
+        items: content.layouts[0].items.clone(),
+    });
+
+    templates::update_template(
+        &db,
+        UpdateTemplateData {
+            id: template_id.clone(),
+            values: UpdateTemplateValues {
+                title: "Basic".to_string(),
+                notes: None,
+                content,
+            },
+        },
+    )
+    .expect("an unlocked template takes a new layout");
+
+    let template = templates::get_template(&db, &template_id)
+        .expect("template query should succeed")
+        .expect("template should exist");
+    assert!(!template.is_locked);
 }

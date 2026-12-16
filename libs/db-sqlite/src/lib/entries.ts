@@ -8,11 +8,11 @@ import type {
   InsertEntriesResponse,
   InsertEntryData,
   Template,
-  TemplateLayout,
   UpdateEntryData,
 } from "@koloda/srs";
 import { ZodError } from "zod";
 import { ENTRY_SELECT } from "./columns";
+import { createCards } from "./entry-cards";
 import { getDeck, getDecks } from "./decks";
 import type { DB } from "./db";
 import { parseRow, parseRowOrUndefined } from "./parse-rows";
@@ -27,26 +27,6 @@ export async function getEntry(db: DB, id: Entry["id"]) {
     const result = await db.get(`SELECT ${ENTRY_SELECT} FROM entries WHERE id = ? LIMIT 1`, [id]);
     return parseRowOrUndefined(entryRowSchema, result);
   });
-}
-
-/** Creates a New card for each of `layouts` that the entry has no card of yet; returns how many it created. */
-async function createCards(tx: DB, entryId: string, deckId: string, layouts: TemplateLayout[], now: number) {
-  let created = 0;
-  for (const layout of layouts) {
-    const existing = await tx.get(`SELECT 1 AS found FROM cards WHERE entry_id = ? AND layout_id = ?`, [
-      entryId,
-      layout.id,
-    ]);
-    if (existing) continue;
-    await tx.run(
-      `INSERT INTO cards (id, entry_id, deck_id, layout_id, state, due_at, stability, stability_fast, difficulty,
-                          scheduled_days, learning_steps, reps, lapses, last_reviewed_at, created_at)
-       VALUES (?, ?, ?, ?, 0, NULL, 0, 0, 0, 0, 0, 0, 0, NULL, ?)`,
-      [mintedUuidv7(), entryId, deckId, layout.id, now],
-    );
-    created += 1;
-  }
-  return created;
 }
 
 async function insertEntry(db: DB, data: InsertEntryData, template: Template) {

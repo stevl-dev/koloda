@@ -1,15 +1,16 @@
 use koloda::domain::cards::{ResetCardProgressData, ResetCardsProgressData};
 use koloda::domain::decks::DeleteDeckData;
 use koloda::domain::entries::{DeleteEntriesData, InsertEntryData, UpdateEntryData, UpdateEntryValues};
+use koloda::domain::templates::{TemplateLayout, TemplateLayoutItem, UpdateTemplateData, UpdateTemplateValues};
 use koloda::repo::sync::capture::Capture;
-use koloda::repo::{cards, decks, entries};
+use koloda::repo::{cards, decks, entries, templates};
 use koloda_sync_proto::envelope::Refs;
 use koloda_sync_proto::payload::{CardScheduling, Delete, Payload, Review};
 use koloda_sync_proto::registry::Kind;
 
 use crate::common::fixtures::{
-    add_algorithm, add_card, add_deck, add_reverse_template, card_entry_id, entry_card_ids, insert_card_row,
-    insert_review_row, set_card_scheduling,
+    add_algorithm, add_card, add_deck, add_reverse_template, add_template, card_entry_id, entry_card_ids,
+    insert_card_row, insert_review_row, set_card_scheduling,
 };
 use crate::common::sync::{count, enroll, enrolled_deck, outbox, replica, FakeSpace};
 use crate::common::{card_content, test_db, FIRST_LAYOUT_ID, SECOND_LAYOUT_ID};
@@ -439,4 +440,118 @@ fn an_entry_its_cards_an_edit_and_a_deck_delete_reach_the_other_replica() {
             "{name}: nothing of the deck waits to go out"
         );
     }
+}
+
+#[test]
+fn the_cards_a_template_save_creates_reach_the_other_replica() {
+    let (a, b) = (replica(), replica());
+    let algorithm = add_algorithm(&a, "FSRS");
+    let template = add_template(&a, "Basic");
+    let deck = add_deck(&a, &algorithm, &template, "Spanish");
+    for (front, back) in [("hola", "hello"), ("adiós", "goodbye"), ("sí", "")] {
+        entries::add_entry(&a, insert_data(&deck, &template, front, back)).expect("entry adds");
+    }
+    let mut space = FakeSpace::default();
+    space.push(&a);
+    space.pull(&b);
+
+    let stored = templates::get_template(&a, &template)
+        .expect("template query should succeed")
+        .expect("template should exist");
+    let mut content = stored.content.clone();
+    content.layouts.push(TemplateLayout {
+        id: SECOND_LAYOUT_ID.to_string(),
+        title: "Card 2".to_string(),
+        items: vec![
+            TemplateLayoutItem {
+                field: content.fields[1].id.clone(),
+                operation: "display".to_string(),
+            },
+            TemplateLayoutItem {
+                field: content.fields[0].id.clone(),
+                operation: "type".to_string(),
+            },
+        ],
+    });
+    templates::update_template(
+        &a,
+        UpdateTemplateData {
+            id: template.clone(),
+            values: UpdateTemplateValues {
+                title: stored.title,
+                notes: None,
+                content,
+            },
+        },
+    )
+    .expect("A adds a layout to the template in use");
+    space.push(&a);
+    space.pull(&b);
+
+    let rows = card_rows(&b, &deck);
+    assert_eq!(rows, card_rows(&a, &deck), "B holds the cards A's save created");
+    assert_eq!(
+        rows.iter().filter(|row| row.2 == SECOND_LAYOUT_ID).count(),
+        2,
+        "the new layout's card for each entry with a back"
+    );
+}
+
+#[test]
+fn a_template_save_that_creates_many_cards_writes_a_cohort_per_thousand_in_one_transaction() {
+    let db = test_db();
+    let fixture = enrolled_deck(&db);
+    let entries: Vec<String> = (0..2_500)
+        .map(|_| insert_card_row(&db, &fixture.deck, &fixture.template, 0, None, 1_727_000_000_000))
+        .collect();
+    let before = outbox(&db).len();
+    let stored = templates::get_template(&db, &fixture.template)
+        .expect("template query should succeed")
+        .expect("template should exist");
+    let mut content = stored.content.clone();
+    content.layouts.push(TemplateLayout {
+        id: SECOND_LAYOUT_ID.to_string(),
+        title: "Card 2".to_string(),
+        items: content.layouts[0].items.clone(),
+    });
+
+    templates::update_template(
+        &db,
+        UpdateTemplateData {
+            id: fixture.template.clone(),
+            values: UpdateTemplateValues {
+                title: stored.title,
+                notes: None,
+                content,
+            },
+        },
+    )
+    .unwrap();
+
+    let written = outbox(&db).split_off(before);
+    assert!(
+        matches!(written[0].payload, Payload::TemplateStructure(_)),
+        "the template goes before its cards"
+    );
+    let cards = &written[1..];
+    assert_eq!(
+        cards
+            .iter()
+            .map(|entry| entry.envelope.header.parent.clone().expect("a card names its entry"))
+            .collect::<Vec<_>>(),
+        entries,
+        "one card per entry, oldest entry first"
+    );
+    let mut cohorts: Vec<((_, _), usize)> = Vec::new();
+    for header in written.iter().map(|entry| &entry.envelope.header) {
+        let cohort = (header.commit_id, header.stamp);
+        match cohorts.last_mut() {
+            Some((last, size)) if *last == cohort => *size += 1,
+            _ => cohorts.push((cohort, 1)),
+        }
+    }
+    assert_eq!(
+        cohorts.iter().map(|(_, size)| *size).collect::<Vec<_>>(),
+        [1, 1_000, 1_000, 500]
+    );
 }

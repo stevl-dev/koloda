@@ -277,7 +277,7 @@ host types change shape together, and keeping each step green would merge them i
   Commit: Add entries to the TS domain, web store, and apps
   Depends on: 4
 
-- [ ] 6. Edit several layouts per template and create their cards
+- [x] 6. Edit several layouts per template and create their cards
   Goal: the template editors on desktop, web, and the phone list layouts and edit each one (questions 3, 10, 11).
   - Add a layout (titled "Card N"), rename, reorder, and remove it while unlocked; per layout, add or remove a field's
     item, reorder items, and change operations.

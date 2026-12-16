@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Template, TemplateField } from "@koloda/srs";
 import { addEntry, deleteEntries } from "./entries";
-import { cloneTemplate, deleteTemplate, getTemplate, updateTemplate } from "./templates";
+import { getCards } from "./cards";
+import { cloneTemplate, countNewCards, deleteTemplate, getTemplate, updateTemplate } from "./templates";
 import type { TestDb } from "../test/test-helpers";
 import {
   createCardContent,
@@ -240,6 +241,72 @@ describe("templates repository integration", () => {
     ).rejects.toMatchObject({ code: "validation.templates.update-locked", details: undefined });
 
     expect((await getTemplate(db, template.id))?.content.layouts).toHaveLength(2);
+  });
+
+  // Twin of `saving_a_locked_template_with_a_new_layout_creates_its_card_for_each_entry_it_shows_something_of`
+  // in `crates/koloda/tests/integration/templates_integration_tests.rs`.
+  it("creates a new layout's card for each entry it shows something of", async () => {
+    const { db } = testDb;
+    const { deck, template: seeded } = await seedDeckContext(db);
+    const [front, back] = seeded.content.fields;
+    const optionalBack = {
+      ...seeded.content,
+      fields: [front!, { ...back!, isRequired: false }],
+    };
+    const template = await updateTemplate(db, {
+      id: seeded.id,
+      values: { title: seeded.title, content: optionalBack },
+    });
+    const withBack = await addEntry(db, {
+      deckId: deck.id,
+      templateId: template.id,
+      content: createCardContent(template),
+    });
+    const withoutBack = await addEntry(db, {
+      deckId: deck.id,
+      templateId: template.id,
+      content: createCardContent(template, { [back!.id]: "" }),
+    });
+    const backward = {
+      id: "01900000-0000-7000-8000-0000000000a2",
+      title: "Card 2",
+      items: [
+        { field: back!.id, operation: "display" as const },
+        { field: front!.id, operation: "type" as const },
+      ],
+    };
+    const layouts = [...template.content.layouts, backward];
+    expect(await countNewCards(db, { id: template.id, layouts })).toBe(1);
+
+    await updateTemplate(db, {
+      id: template.id,
+      values: { title: template.title, content: { ...template.content, layouts } },
+    });
+
+    const cards = await getCards(db, { deckId: deck.id });
+    const layoutsOf = (entryId: string) =>
+      cards.filter((card) => card.entryId === entryId).map((card) => card.layoutId);
+    expect(layoutsOf(withBack.id)).toEqual([template.content.layouts[0]!.id, backward.id]);
+    expect(layoutsOf(withoutBack.id)).toEqual([template.content.layouts[0]!.id]);
+    expect(await countNewCards(db, { id: template.id, layouts })).toBe(0);
+  });
+
+  // Twin of `saving_an_unlocked_template_with_a_new_layout_creates_no_card`
+  // in `crates/koloda/tests/integration/templates_integration_tests.rs`.
+  it("creates no card when an unlocked template takes a new layout", async () => {
+    const { db } = testDb;
+    const template = await seedTemplate(db);
+    const secondLayout = { ...template.content.layouts[0]!, id: "01900000-0000-7000-8000-0000000000a2" };
+
+    const saved = await updateTemplate(db, {
+      id: template.id,
+      values: {
+        title: template.title,
+        content: { ...template.content, layouts: [...template.content.layouts, secondLayout] },
+      },
+    });
+
+    expect(saved.isLocked).toBe(false);
   });
 
   // Twin of `add_template_stores_layout_titles_trimmed`

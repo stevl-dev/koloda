@@ -11,9 +11,10 @@ use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::{get_current_timestamp, minted_uuidv7};
 use crate::domain::common::{normalize_optional_notes, normalize_required_title};
 use crate::domain::templates::{
-    CloneTemplateData, DeleteTemplateData, InsertTemplateData, Template, TemplateContent, TemplateDeck,
-    UpdateTemplateData,
+    CloneTemplateData, CountNewCardsData, DeleteTemplateData, InsertTemplateData, Template, TemplateContent,
+    TemplateDeck, UpdateTemplateData,
 };
+use crate::repo::entries::{create_template_cards, missing_template_cards};
 use crate::repo::settings;
 use crate::repo::sync::capture::Capture;
 
@@ -301,12 +302,30 @@ pub fn update_template(db: &Database, data: UpdateTemplateData) -> Result<Templa
                     None,
                     &Payload::TemplateStructure(wire::JsonContent { content, updated_at }),
                 )?;
+                // INVARIANT: after a save, every layout that shows something of an entry has its card
+                // (TEMPLATES.md §Locking). The template's change goes first, so another device has the layout before
+                // its cards.
+                if stored.is_locked {
+                    create_template_cards(tx, &data.id, &data.values.content.layouts, now)?;
+                }
             }
 
             Ok(())
         })?;
 
         get_template(db, &data.id)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))
+    })
+}
+
+/// How many cards saving the template with these layouts would create (TEMPLATES.md §Locking).
+pub fn count_new_cards(db: &Database, data: CountNewCardsData) -> Result<usize, AppError> {
+    throw_known_error(error_codes::DB_GET, || {
+        db.with_conn(|conn| {
+            Ok(missing_template_cards(conn, &data.id, &data.layouts)?
+                .iter()
+                .map(|entry| entry.layouts.len())
+                .sum())
+        })
     })
 }
 

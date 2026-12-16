@@ -9,6 +9,7 @@ import type {
   Attachment,
   CloneAlgorithmData,
   CloneTemplateData,
+  CountNewCardsData,
   ConversationAttachment,
   Deck,
   DeleteAlgorithmData,
@@ -68,6 +69,7 @@ export type MobileQueries = Pick<
   | "cloneTemplateMutation"
   | "deleteTemplateMutation"
   | "getTemplateDecksQuery"
+  | "countNewCardsQuery"
   | "getReviewsQuery"
   | "addEntryMutation"
   | "addEntriesMutation"
@@ -188,6 +190,10 @@ export function createMobileQueries(
     getTemplateDecksQuery: (id: Template["id"]) => ({
       queryKey: queryKeys.templates.decks(id),
       queryFn: () => command(facade, "get_template_decks", { id }),
+    }),
+    countNewCardsQuery: (data: CountNewCardsData) => ({
+      queryKey: queryKeys.templates.newCards(data),
+      queryFn: () => command(facade, "count_new_cards", data),
     }),
     addEntryMutation: () => ({
       mutationFn: (data: InsertEntryData) => command(facade, "add_entry", data),

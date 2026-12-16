@@ -13,6 +13,10 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/components/template-editor.tsx
+msgid "{count, plural, other {mobile.templates.new-cards}}"
+msgstr "{count, plural, one {Сохранение создаст # карточку для записей, которые уже есть у шаблона.} few {Сохранение создаст # карточки для записей, которые уже есть у шаблона.} other {Сохранение создаст # карточек для записей, которые уже есть у шаблона.}}"
+
 #: src/components/optimize-preset.tsx
 msgid "{reviewCount, plural, other {mobile.presets.optimize.review-count}}"
 msgstr "На основе {reviewCount, plural, one {# повторения} few {# повторений} many {# повторений} other {# повторения}}."
@@ -1703,6 +1707,14 @@ msgstr "Настройки"
 msgid "mobile.templates.add-field"
 msgstr "Добавить поле"
 
+#: src/components/template-editor.tsx
+msgid "mobile.templates.add-layout"
+msgstr "Добавить раскладку"
+
+#: src/components/template-editor.tsx
+msgid "mobile.templates.add-layout-row {fieldTitle}"
+msgstr "Добавить {fieldTitle}"
+
 #: src/app/template/[id]/clone.tsx
 #: src/components/template-editor.tsx
 msgid "mobile.templates.clone"
@@ -1766,12 +1778,12 @@ msgid "mobile.templates.fields"
 msgstr "Поля"
 
 #: src/components/template-editor.tsx
-msgid "mobile.templates.layout"
-msgstr "Раскладка"
+msgid "mobile.templates.layout-row {layoutNumber} {rowNumber} {fieldTitle}"
+msgstr "Раскладка {layoutNumber}, строка {rowNumber}: {fieldTitle}"
 
 #: src/components/template-editor.tsx
-msgid "mobile.templates.layout-row {rowNumber} {fieldTitle}"
-msgstr "{rowNumber}. {fieldTitle}"
+msgid "mobile.templates.layout-title {layoutNumber}"
+msgstr "Название раскладки {layoutNumber}"
 
 #: src/components/template-editor.tsx
 msgid "mobile.templates.locked"
@@ -1780,6 +1792,14 @@ msgstr "Заблокирован: шаблон используют карточ
 #: src/components/template-editor.tsx
 msgid "mobile.templates.missing"
 msgstr "Этого шаблона больше нет."
+
+#: src/components/template-editor.tsx
+msgid "mobile.templates.move-layout-down {layoutNumber}"
+msgstr "Переместить раскладку {layoutNumber} вниз"
+
+#: src/components/template-editor.tsx
+msgid "mobile.templates.move-layout-up {layoutNumber}"
+msgstr "Переместить раскладку {layoutNumber} вверх"
 
 #: src/app/template/new.tsx
 #: src/components/templates-list.tsx
@@ -1796,12 +1816,20 @@ msgid "mobile.templates.remove-field {fieldNumber}"
 msgstr "Удалить поле {fieldNumber}"
 
 #: src/components/template-editor.tsx
+msgid "mobile.templates.remove-layout {layoutNumber}"
+msgstr "Удалить раскладку {layoutNumber}"
+
+#: src/components/template-editor.tsx
+msgid "mobile.templates.remove-layout-row {layoutNumber} {rowNumber}"
+msgstr "Удалить строку {rowNumber} раскладки {layoutNumber}"
+
+#: src/components/template-editor.tsx
 msgid "mobile.templates.reorder-field {fieldNumber}"
 msgstr "Переместить поле {fieldNumber}"
 
 #: src/components/template-editor.tsx
-msgid "mobile.templates.reorder-layout-row {rowNumber}"
-msgstr "Переместить строку раскладки {rowNumber}"
+msgid "mobile.templates.reorder-layout-row {layoutNumber} {rowNumber}"
+msgstr "Переместить строку {rowNumber} раскладки {layoutNumber}"
 
 #: src/components/template-editor.tsx
 msgid "mobile.templates.required"
@@ -1829,6 +1857,7 @@ msgstr "Тип"
 msgid "mobile.templates.unlocked"
 msgstr "Не заблокирован: карточек с этим шаблоном пока нет."
 
+#: src/components/template-editor.tsx
 #: src/components/template-editor.tsx
 #: src/components/template-editor.tsx
 msgid "mobile.templates.untitled-field"

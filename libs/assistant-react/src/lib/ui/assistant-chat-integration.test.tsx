@@ -156,6 +156,7 @@ function buildQueries(): Queries {
       queryKey: queryKeys.templates.decks(id),
       queryFn: async () => [],
     }),
+    countNewCardsQuery: (data) => ({ queryKey: queryKeys.templates.newCards(data), queryFn: async () => 0 }),
     getCardsQuery: (params) => ({ queryKey: queryKeys.cards.deck(params), queryFn: async () => [] }),
     addEntryMutation: () => ({ mutationFn: unused }),
     addEntriesMutation: () => ({ mutationFn: async (cards) => cards.map(() => ({})) }),
