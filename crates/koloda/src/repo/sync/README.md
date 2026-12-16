@@ -10,8 +10,9 @@ Cite its sections from here.
 - Record only the field groups whose values changed; a save that changes nothing records nothing.
 - Call `Capture::delete` before deleting product rows; it reads descendants to forget their registers.
 - A capture refuses a write that takes its cohort past one push's caps (PROTOCOL.md §Cohorts).
-  A write path that may pass them opens a new `Capture` per chunk in its transaction; `delete_cards`,
-  `reset_cards_progress`, `apply_algorithm_optimization`, and `reschedule_algorithm_cards` open one per 1,000 cards.
+  A write path that may pass them opens a new `Capture` per chunk in its transaction; `delete_entries` opens one per
+  1,000 entries, and `reset_cards_progress`, `apply_algorithm_optimization`, and `reschedule_algorithm_cards` one per
+  1,000 cards.
 - Capture is a no-op until the database is enrolled, so web parity and non-sync tests are unaffected.
 - Capture seals each kind at the schema the space writes it at (`WriteSchemas`, from `sync_state.write_schemas`).
   A group the space does not write yet goes to `sync_held` as `space_schema` instead of the outbox
@@ -54,8 +55,8 @@ remote apply queues a fetch for each linked id the file lacks.
 
 - After a restore, `queue_missing_uploads` queues what the server's missing list names and the file holds, and
   `finish_attachment_check` ends the one check (`sync_state.is_checking_attachments`).
-- `due_transfers` drops a fetch whose image arrived, and a retry no card links any more; only retries pay for the
-  card scan. The queue pins nothing, so the startup sweep is unchanged.
+- `due_transfers` drops a fetch whose image arrived, and a retry no entry links any more; only retries pay for the
+  entry scan. The queue pins nothing, so the startup sweep is unchanged.
   It reads the due rows a page at a time in index order, reading on past dropped fetches.
 - `store_fetched` checks the hash and validates like an add, then writes through `insert_attachment`, the one insert
   that `add_attachment` uses too; bytes are staged to the media folder through `attachment_bytes` only.
@@ -92,7 +93,8 @@ included. `finish_rebase` and `finish_bootstrap` remove what the finishing lease
 
 - One call scans at most `SCAN_ROWS` rows and resumes from the last id it scanned, so it may enqueue nothing.
 - A write is re-encoded from the row with its stored stamp: creates through each repo's `create_payload`, update
-  groups from the row and the register's `product_ts`, tombstones from `sync_tombstones` (which keeps a card's deck).
+  groups from the row and the register's `product_ts`, tombstones from `sync_tombstones` (which keeps an entry's
+  deck and a card's entry).
 - A write of this device still waiting in the outbox moves to the tail with its cohort instead; one in flight is
   encoded again.
 - The row a write lives in takes the re-push's sender and seq; each batch is a `fixed` cohort with `has_consumed`.
@@ -129,7 +131,8 @@ and capture keeps recording for a later re-attach.
   One `active` in another space and not detached is `AttachedElsewhere`, which the engine refuses.
 - `add_to_space` keeps, deletes, or remints seed rows, remints known rows with their dependents, then reserves the
   backfill stamps as a joiner.
-  Cards and their reviews move `REMINT_CHUNK` cards at a time, keyed by rowid, before their decks move.
+  Entries move `REMINT_CHUNK` at a time, keyed by rowid, with their cards and the cards' reviews, before their decks
+  move; a known card under an entry that stays moves after them.
 - A join bootstrap ends with the same absence cleanup as a re-bootstrap. A row with no create origin stays.
 - `replace_with_space` deletes product rows only; `join_blank` seeds a blank joiner with `seed_joiner` and enrolls
   it in one transaction, so a stop between them leaves the file blank.

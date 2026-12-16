@@ -18,11 +18,11 @@ pub mod error_codes {
     pub const NOT_FOUND_ALGORITHMS_RESCHEDULE_ALGORITHM: &str = "not-found.algorithms.reschedule.algorithm";
     pub const NOT_FOUND_TEMPLATES_CLONE_SOURCE: &str = "not-found.templates.clone.source";
     pub const NOT_FOUND_TEMPLATES_UPDATE_TEMPLATE: &str = "not-found.templates.update.template";
-    pub const NOT_FOUND_CARDS_ADD_DECK: &str = "not-found.cards.add.deck";
-    pub const NOT_FOUND_CARDS_ADD_TEMPLATE: &str = "not-found.cards.add.template";
-    pub const NOT_FOUND_CARDS_UPDATE_CARD: &str = "not-found.cards.update.card";
+    pub const NOT_FOUND_ENTRIES_ADD_DECK: &str = "not-found.entries.add.deck";
+    pub const NOT_FOUND_ENTRIES_ADD_TEMPLATE: &str = "not-found.entries.add.template";
+    pub const NOT_FOUND_ENTRIES_UPDATE_ENTRY: &str = "not-found.entries.update.entry";
+    pub const NOT_FOUND_ENTRIES_UPDATE_TEMPLATE: &str = "not-found.entries.update.template";
     pub const NOT_FOUND_CARDS_RESET_CARD: &str = "not-found.cards.reset.card";
-    pub const NOT_FOUND_CARDS_UPDATE_TEMPLATE: &str = "not-found.cards.update.template";
     pub const NOT_FOUND_DECKS_ADD_ALGORITHM: &str = "not-found.decks.add.algorithm";
     pub const NOT_FOUND_DECKS_ADD_TEMPLATE: &str = "not-found.decks.add.template";
     pub const NOT_FOUND_DECKS_ADD_PARENT: &str = "not-found.decks.add.parent";
@@ -94,7 +94,8 @@ pub mod error_codes {
     pub const VALIDATION_TEMPLATES_DELETE_DEFAULT: &str = "validation.templates.delete-default";
     pub const VALIDATION_TEMPLATES_DELETE_USED: &str = "validation.templates.delete-used";
 
-    pub const VALIDATION_CARDS_CONTENT_FIELD_EMPTY: &str = "validation.cards.content.field-empty";
+    pub const VALIDATION_ENTRIES_CONTENT_FIELD_EMPTY: &str = "validation.entries.content.field-empty";
+    pub const VALIDATION_ENTRIES_CONTENT_NO_CARDS: &str = "validation.entries.content.no-cards";
 
     pub const VALIDATION_ATTACHMENTS_FORMAT: &str = "validation.attachments.format";
     pub const VALIDATION_ATTACHMENTS_TOO_LARGE: &str = "validation.attachments.too-large";

@@ -1,8 +1,8 @@
-//! Attachment transfers: uploads the server asked for in push outcomes, and fetches of attachments that remote cards
+//! Attachment transfers: uploads the server asked for in push outcomes, and fetches of attachments that remote entries
 //! link (`crates/koloda-sync-proto/PROTOCOL.md` §Attachments). Every kind is a file in the media folder; audio, video,
 //! and images past the image route's cap move through it by runs.
 //!
-//! The queue pins nothing: the startup sweep still removes an attachment no card links, and its upload then drops.
+//! The queue pins nothing: the startup sweep still removes an attachment no entry links, and its upload then drops.
 
 use std::num::NonZeroU32;
 
@@ -136,7 +136,7 @@ pub(super) const DUE_PAGE: &str = r#"
 "#;
 
 /// Up to `limit` transfers due at `now` that `fetches` lets run, oldest first. A fetch whose attachment arrived
-/// meanwhile is dropped instead of listed, and so is a retry that no local card links any more.
+/// meanwhile is dropped instead of listed, and so is a retry that no local entry links any more.
 pub fn due_transfers<'a>(
     db: &Database,
     now: i64,
@@ -450,8 +450,8 @@ pub fn release_deferred_uploads(db: &Database) -> Result<(), AppError> {
 /// Makes every fetch that waits due at once, with its backoff reset, after a device stored an image; returns how many.
 ///
 /// WHY: the nudge does not say which image went up, so every waiting fetch tries once more. Each runs as a first
-/// attempt, so it skips the check that a card still links it, and one whose card went meanwhile costs one download that
-/// the startup sweep removes, as a first attempt's does.
+/// attempt, so it skips the check that an entry still links it, and one whose entry went meanwhile costs one
+/// download that the startup sweep removes, as a first attempt's does.
 pub fn release_waiting_fetches(db: &Database) -> Result<usize, AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
         db.with_conn(|conn| {
@@ -488,14 +488,14 @@ fn is_wanted(conn: &Connection, id: &str, attempts: u32) -> Result<bool, AppErro
         params![id],
         |row| row.get(0),
     )?;
-    // WHY: a substring match finds every card that links the id, as the startup sweep does, but it scans every card.
+    // WHY: a substring match finds every entry that links the id, as the startup sweep does, but it scans every entry.
     // A first attempt follows the apply that queued it, so only a retry, which may be hours old, pays for the scan.
-    // A fetch whose card went before its first attempt costs one download, which the sweep later removes.
+    // A fetch whose entry went before its first attempt costs one download, which the sweep later removes.
     if is_held || attempts == 0 {
         return Ok(!is_held);
     }
     Ok(conn.query_row(
-        "SELECT EXISTS (SELECT 1 FROM cards WHERE instr(cards.content, 'attachment:' || ?1) > 0)",
+        "SELECT EXISTS (SELECT 1 FROM entries WHERE instr(entries.content, 'attachment:' || ?1) > 0)",
         params![id],
         |row| row.get(0),
     )?)

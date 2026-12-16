@@ -218,7 +218,7 @@ host types change shape together, and keeping each step green would merge them i
   Commit: Add entries to the sync protocol and server
   Depends on: 2
 
-- [ ] 4. Move card content onto entries in the Rust core
+- [x] 4. Move card content onto entries in the Rust core
   Goal: entries exist in the desktop and phone store, and a card is an entry and a layout (questions 1, 3, 12).
   - Migration `V26__entries.sql`: create `entries` (`id` text PK, `deck_id` FK, `template_id` FK, `source_id` text
     NULL, `content` text, `created_at`, `updated_at`) with indexes on `deck_id`, `template_id`, and `source_id`.

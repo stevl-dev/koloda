@@ -1,64 +1,68 @@
 //! Card SQL — mirrors `@koloda/db-sqlite` `lib/cards.ts`.
 //!
-//! SQL, plus each write's sync capture of the field groups it changed. Validation lives in `domain/cards`.
+//! A card is an entry studied through one layout; its reads join the entry's deck, template, and content. Entries
+//! add, edit, and delete cards (`repo/entries`); this module reads them and resets their progress.
 
-use crate::domain::cards::{AddCardsItemError, AddCardsItemResult, AddCardsResponse};
 use koloda_sync_proto::payload::{self as wire, InitialProductTs, Payload};
-use koloda_sync_proto::registry::Kind;
-use rusqlite::{params, params_from_iter, Connection, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::app::db::{parse_json_column, Database};
 use crate::app::error::{error_codes, throw_known_error, AppError};
-use crate::app::utility::{get_current_timestamp, minted_uuidv7};
-use crate::domain::cards::{
-    template_content, Card, CardContent, CardCount, CardState, DeleteCardData, DeleteCardsData, InsertCardData,
-    ResetCardProgressData, ResetCardsProgressData, UpdateCardData,
-};
-use crate::domain::templates::Template;
-use std::collections::{HashMap, HashSet};
+use crate::app::utility::get_current_timestamp;
+use crate::domain::cards::{Card, CardContent, CardCount, CardState, ResetCardProgressData, ResetCardsProgressData};
+use std::collections::HashSet;
 
-use crate::repo::decks::{get_deck, get_decks_by_ids};
 use crate::repo::fsrs_sql;
 use crate::repo::sync::capture::Capture;
-use crate::repo::templates::{get_template, get_templates_by_ids};
+
+/// The columns `get_card_row` reads, from `cards c` joined to its entry `e`.
+pub(crate) const CARD_COLUMNS: &str = r#"
+    c.id, c.entry_id, c.layout_id, e.deck_id, e.template_id, e.content, c.state, c.due_at, c.stability,
+    c.stability_fast, c.difficulty, c.scheduled_days, c.learning_steps, c.reps, c.lapses, c.last_reviewed_at,
+    c.created_at, e.updated_at
+"#;
+
+pub(crate) const CARDS_WITH_ENTRIES: &str = "cards c JOIN entries e ON e.id = c.entry_id";
 
 pub fn get_card_row(row: &rusqlite::Row<'_>) -> Result<Card, rusqlite::Error> {
-    let content_str: String = row.get(3)?;
-    let content: CardContent = parse_json_column(3, &content_str)?;
+    let content_str: String = row.get(5)?;
+    let content: CardContent = parse_json_column(5, &content_str)?;
 
     Ok(Card {
         id: row.get(0)?,
-        deck_id: row.get(1)?,
-        template_id: row.get(2)?,
+        entry_id: row.get(1)?,
+        layout_id: row.get(2)?,
+        deck_id: row.get(3)?,
+        template_id: row.get(4)?,
         content,
-        state: row.get(4)?,
-        due_at: row.get(5)?,
-        stability: row.get(6)?,
-        stability_fast: row.get(7)?,
-        difficulty: row.get(8)?,
-        scheduled_days: row.get(9)?,
-        learning_steps: row.get(10)?,
-        reps: row.get(11)?,
-        lapses: row.get(12)?,
-        last_reviewed_at: row.get(13)?,
-        created_at: row.get(14)?,
-        updated_at: row.get(15)?,
+        state: row.get(6)?,
+        due_at: row.get(7)?,
+        stability: row.get(8)?,
+        stability_fast: row.get(9)?,
+        difficulty: row.get(10)?,
+        scheduled_days: row.get(11)?,
+        learning_steps: row.get(12)?,
+        reps: row.get(13)?,
+        lapses: row.get(14)?,
+        last_reviewed_at: row.get(15)?,
+        created_at: row.get(16)?,
+        updated_at: row.get(17)?,
     })
 }
 
-/// The cards of deck `deck_id`, and with `with_subdecks` those of every deck below it, oldest first.
+/// The cards of deck `deck_id`, and with `with_subdecks` those of every deck below it, oldest entry first and each
+/// entry's cards together.
 pub fn get_cards(db: &Database, deck_id: &str, with_subdecks: bool) -> Result<Vec<Card>, AppError> {
     throw_known_error(error_codes::DB_GET, || {
         db.with_conn(|conn| {
-            let (with, scope) = crate::repo::decks::deck_scope_sql("deck_id", with_subdecks);
+            let (with, scope) = crate::repo::decks::deck_scope_sql("c.deck_id", with_subdecks);
             let mut stmt = conn.prepare(&format!(
                 r#"
                 {with}
-                SELECT id, deck_id, template_id, content, state, due_at, stability, stability_fast, difficulty,
-                       scheduled_days, learning_steps, reps, lapses, last_reviewed_at, created_at, updated_at
-                FROM cards
+                SELECT {CARD_COLUMNS}
+                FROM {CARDS_WITH_ENTRIES}
                 WHERE {scope}
-                ORDER BY created_at
+                ORDER BY e.created_at, e.id, c.created_at, c.id
                 "#,
             ))?;
 
@@ -96,13 +100,7 @@ pub fn get_card(db: &Database, id: &str) -> Result<Option<Card>, AppError> {
 
 pub(crate) fn select_card(conn: &Connection, id: &str) -> Result<Option<Card>, AppError> {
     conn.query_row(
-        r#"
-        SELECT id, deck_id, template_id, content, state, due_at, stability, stability_fast, difficulty,
-               scheduled_days, learning_steps, reps, lapses, last_reviewed_at, created_at, updated_at
-        FROM cards
-        WHERE id = ?1
-        LIMIT 1
-        "#,
+        &format!("SELECT {CARD_COLUMNS} FROM {CARDS_WITH_ENTRIES} WHERE c.id = ?1 LIMIT 1"),
         params![id],
         get_card_row,
     )
@@ -125,254 +123,19 @@ pub(crate) fn scheduling_payload(card: &Card) -> wire::CardScheduling {
     }
 }
 
-// INVARIANT: a create carries the stored row's current values, with `content` as the stored JSON text. A legacy
-// `updated_at` cannot be attributed to a group, so it travels only as the create's floor
-// (crates/koloda-sync-proto/PROTOCOL.md, `updated_at`).
+// INVARIANT: a create carries the stored row's current values. No card group contributes to `updated_at`, which is
+// the entry's, so a card create has no floor (crates/koloda-sync-proto/PROTOCOL.md, `updated_at`).
 pub(crate) fn create_payload(conn: &Connection, id: &str) -> Result<Payload, AppError> {
     let card = select_card(conn, id)?.ok_or_else(|| AppError::new(error_codes::DB_GET, None))?;
-    let content: String = conn.query_row("SELECT content FROM cards WHERE id = ?1", params![id], |row| row.get(0))?;
 
     Ok(Payload::CardCreate(wire::CardCreate {
         scheduling: scheduling_payload(&card),
-        deck_id: card.deck_id,
-        template_id: card.template_id,
-        content,
+        entry_id: card.entry_id,
+        layout_id: card.layout_id,
         created_at: card.created_at,
         initial_product_ts: InitialProductTs::new(),
-        legacy_product_ts_floor: card.updated_at,
+        legacy_product_ts_floor: None,
     }))
-}
-
-fn capture_card_delete(capture: &mut Capture<'_>, conn: &Connection, id: &str) -> Result<(), AppError> {
-    let deck_id: Option<String> = conn
-        .query_row("SELECT deck_id FROM cards WHERE id = ?1", params![id], |row| row.get(0))
-        .optional()?;
-    match deck_id {
-        Some(deck_id) => capture.delete(Kind::Cards, id, Some(&deck_id), None),
-        None => Ok(()),
-    }
-}
-
-pub fn add_card(db: &Database, data: InsertCardData) -> Result<Card, AppError> {
-    throw_known_error(error_codes::DB_ADD, || {
-        get_deck(db, &data.deck_id)?.ok_or_else(|| {
-            AppError::new(
-                error_codes::NOT_FOUND_CARDS_ADD_DECK,
-                Some(format!("Deck id: {}", data.deck_id)),
-            )
-        })?;
-
-        let template = get_template(db, &data.template_id)?.ok_or_else(|| {
-            AppError::new(
-                error_codes::NOT_FOUND_CARDS_ADD_TEMPLATE,
-                Some(format!("Template id: {}", data.template_id)),
-            )
-        })?;
-
-        insert_card_data(db, &data, &template)
-    })
-}
-
-pub fn add_cards(db: &Database, data: Vec<InsertCardData>) -> Result<AddCardsResponse, AppError> {
-    throw_known_error(error_codes::DB_ADD, || {
-        if data.is_empty() {
-            return Ok(Vec::new());
-        }
-
-        let distinct_deck_ids: Vec<String> = {
-            let mut ids: Vec<String> = data.iter().map(|c| c.deck_id.clone()).collect();
-            ids.sort_unstable();
-            ids.dedup();
-            ids
-        };
-        let decks: HashMap<String, _> = get_decks_by_ids(db, &distinct_deck_ids)?
-            .into_iter()
-            .map(|deck| (deck.id.clone(), deck))
-            .collect();
-
-        let distinct_template_ids: Vec<String> = {
-            let mut ids: Vec<String> = data.iter().map(|c| c.template_id.clone()).collect();
-            ids.sort_unstable();
-            ids.dedup();
-            ids
-        };
-        let templates: HashMap<String, Template> = get_templates_by_ids(db, &distinct_template_ids)?;
-
-        let mut results = Vec::with_capacity(data.len());
-
-        for card_data in data.into_iter() {
-            if !decks.contains_key(&card_data.deck_id) {
-                results.push(AddCardsItemResult {
-                    error: Some(AddCardsItemError {
-                        code: error_codes::NOT_FOUND_CARDS_ADD_DECK.to_string(),
-                        details: None,
-                    }),
-                });
-                continue;
-            }
-
-            match templates.get(&card_data.template_id) {
-                Some(template) => match insert_card_data(db, &card_data, template) {
-                    Ok(_) => results.push(AddCardsItemResult { error: None }),
-                    // WHY: keep the real AppError code/details — flattening to Display
-                    // would strip the code consumers translate.
-                    Err(e) => results.push(AddCardsItemResult { error: Some(e.into()) }),
-                },
-                None => results.push(AddCardsItemResult {
-                    error: Some(AddCardsItemError {
-                        code: error_codes::NOT_FOUND_CARDS_ADD_TEMPLATE.to_string(),
-                        details: None,
-                    }),
-                }),
-            }
-        }
-
-        Ok(results)
-    })
-}
-
-fn insert_card_data(db: &Database, data: &InsertCardData, template: &Template) -> Result<Card, AppError> {
-    data.validate(&template.content.fields)?;
-
-    let now = get_current_timestamp()?;
-    let content = serde_json::to_string(&template_content(&data.content, &template.content.fields))?;
-
-    let id = db.with_transaction(|tx| {
-        let id = minted_uuidv7(None);
-        tx.execute(
-            r#"
-            INSERT INTO cards (id, deck_id, template_id, content, state, due_at, stability, stability_fast,
-                              difficulty, scheduled_days, learning_steps, reps, lapses,
-                              last_reviewed_at, created_at, updated_at)
-            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, NULL)
-            "#,
-            params![
-                id,
-                data.deck_id,
-                data.template_id,
-                content,
-                data.state.unwrap_or(0),
-                data.due_at,
-                // WHY: NULL here desyncs desktop IPC from web `z.number()`;
-                // omitted InsertCardData must persist 0, not SQL NULL.
-                data.stability.unwrap_or(0.0),
-                data.stability_fast.unwrap_or(0.0),
-                data.difficulty.unwrap_or(0.0),
-                data.scheduled_days.unwrap_or(0.0),
-                data.learning_steps.unwrap_or(0),
-                data.reps.unwrap_or(0),
-                data.lapses.unwrap_or(0),
-                data.last_reviewed_at,
-                now
-            ],
-        )?;
-
-        Capture::begin(tx)?.write(&id, None, &create_payload(tx, &id)?)?;
-
-        Ok(id)
-    })?;
-
-    get_card(db, &id)?.ok_or_else(|| AppError::new(error_codes::DB_ADD, None))
-}
-
-pub fn update_card(db: &Database, data: UpdateCardData) -> Result<Card, AppError> {
-    throw_known_error(error_codes::DB_UPDATE, || {
-        let original = get_card(db, &data.id)?.ok_or_else(|| {
-            AppError::new(
-                error_codes::NOT_FOUND_CARDS_UPDATE_CARD,
-                Some(format!("Card id: {}", data.id)),
-            )
-        })?;
-
-        let template = get_template(db, &original.template_id)?.ok_or_else(|| {
-            AppError::new(
-                error_codes::NOT_FOUND_CARDS_UPDATE_TEMPLATE,
-                Some(format!("Template id: {}", original.template_id)),
-            )
-        })?;
-
-        data.values.validate(&template.content.fields)?;
-
-        let now = get_current_timestamp()?;
-        let values_content = template_content(&data.values.content, &template.content.fields);
-        let content = serde_json::to_string(&values_content)?;
-
-        db.with_transaction(|tx| {
-            // WHY: the sync engine applies remote envelopes over this connection between two lock
-            // acquisitions, so `original` may be stale. Decide what to capture from this read.
-            let Some(current) = select_card(tx, &data.id)? else {
-                return Ok(());
-            };
-            // INVARIANT: a save with nothing changed writes nothing. Sync derives `updated_at` from the field groups
-            // (PROTOCOL.md, `updated_at`), so moving it without a captured change would show a time no other device has.
-            if current.content == values_content {
-                return Ok(());
-            }
-            tx.execute(
-                r#"
-                UPDATE cards
-                SET content = ?1, updated_at = ?2
-                WHERE id = ?3
-                "#,
-                params![content, now, data.id],
-            )?;
-
-            Capture::begin(tx)?.write(
-                &data.id,
-                Some(&current.deck_id),
-                &Payload::CardContent(wire::CardContent {
-                    content,
-                    updated_at: Some(now),
-                }),
-            )?;
-
-            Ok(())
-        })?;
-
-        get_card(db, &data.id)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))
-    })
-}
-
-pub fn delete_card(db: &Database, data: DeleteCardData) -> Result<(), AppError> {
-    throw_known_error(error_codes::DB_DELETE, || {
-        db.with_transaction(|tx| {
-            capture_card_delete(&mut Capture::begin(tx)?, tx, &data.id)?;
-            tx.execute("DELETE FROM reviews WHERE card_id = ?1", params![data.id])?;
-            tx.execute("DELETE FROM cards WHERE id = ?1", params![data.id])?;
-
-            Ok(())
-        })
-    })
-}
-
-// WHY: a push never splits a cohort, and the server takes at most `MAX_PUSH_ITEMS` envelopes in one push. A thousand
-// tombstones also fit the engine's 2,000-envelope batch, so no cohort has to go out alone past the engine's cap.
-const DELETE_COHORT_CARDS: usize = 1_000;
-
-pub fn delete_cards(db: &Database, data: DeleteCardsData) -> Result<(), AppError> {
-    throw_known_error(error_codes::DB_DELETE, || {
-        // INVARIANT: one transaction, so the delete stays whole on this device. Each chunk is its own cohort, so
-        // another device may show part of it until its next pull (PROTOCOL.md, Cohorts).
-        db.with_transaction(|tx| {
-            for chunk in data.ids.chunks(DELETE_COHORT_CARDS) {
-                let mut capture = Capture::begin(tx)?;
-                for id in chunk {
-                    capture_card_delete(&mut capture, tx, id)?;
-                }
-                let in_list = vec!["?"; chunk.len()].join(", ");
-                tx.execute(
-                    &format!("DELETE FROM reviews WHERE card_id IN ({in_list})"),
-                    params_from_iter(chunk),
-                )?;
-                tx.execute(
-                    &format!("DELETE FROM cards WHERE id IN ({in_list})"),
-                    params_from_iter(chunk),
-                )?;
-            }
-
-            Ok(())
-        })
-    })
 }
 
 pub fn reset_card_progress(db: &Database, data: ResetCardProgressData) -> Result<Card, AppError> {
@@ -387,7 +150,7 @@ pub fn reset_card_progress(db: &Database, data: ResetCardProgressData) -> Result
 
         db.with_transaction(|tx| {
             let mut capture = Capture::begin(tx)?;
-            reset_card(&mut capture, tx, &data.id, &card.deck_id, now)
+            reset_card(&mut capture, tx, &data.id, &card.entry_id, now)
         })?;
 
         get_card(db, &data.id)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))
@@ -408,8 +171,8 @@ pub fn reset_cards_progress(db: &Database, data: ResetCardsProgressData) -> Resu
             let graded = graded_cards(tx, &data.ids)?;
             for chunk in graded.chunks(RESET_COHORT_CARDS) {
                 let mut capture = Capture::begin(tx)?;
-                for (id, deck_id) in chunk {
-                    reset_card(&mut capture, tx, id, deck_id, now)?;
+                for (id, entry_id) in chunk {
+                    reset_card(&mut capture, tx, id, entry_id, now)?;
                 }
             }
 
@@ -422,7 +185,7 @@ pub fn reset_cards_progress(db: &Database, data: ResetCardsProgressData) -> Resu
 // resets the rest (CARDS.md, Resetting Progress).
 fn graded_cards(conn: &Connection, ids: &[String]) -> Result<Vec<(String, String)>, AppError> {
     let mut statement = conn.prepare(&format!(
-        "SELECT deck_id FROM cards WHERE id = ?1 AND NOT ({is_new})",
+        "SELECT entry_id FROM cards WHERE id = ?1 AND NOT ({is_new})",
         is_new = fsrs_sql::eq_new("state"),
     ))?;
     let mut seen = HashSet::new();
@@ -431,15 +194,21 @@ fn graded_cards(conn: &Connection, ids: &[String]) -> Result<Vec<(String, String
         if !seen.insert(id.as_str()) {
             continue;
         }
-        let deck_id: Option<String> = statement.query_row(params![id], |row| row.get(0)).optional()?;
-        if let Some(deck_id) = deck_id {
-            graded.push((id.clone(), deck_id));
+        let entry_id: Option<String> = statement.query_row(params![id], |row| row.get(0)).optional()?;
+        if let Some(entry_id) = entry_id {
+            graded.push((id.clone(), entry_id));
         }
     }
     Ok(graded)
 }
 
-fn reset_card(capture: &mut Capture<'_>, conn: &Connection, id: &str, deck_id: &str, now: i64) -> Result<(), AppError> {
+fn reset_card(
+    capture: &mut Capture<'_>,
+    conn: &Connection,
+    id: &str,
+    entry_id: &str,
+    now: i64,
+) -> Result<(), AppError> {
     capture.forget_card_reviews(id)?;
     conn.execute("DELETE FROM reviews WHERE card_id = ?1", params![id])?;
 
@@ -460,8 +229,12 @@ fn reset_card(capture: &mut Capture<'_>, conn: &Connection, id: &str, deck_id: &
     // INVARIANT: reset publishes `cards.reset` and blank `cards.scheduling` in one commit, at one stamp
     // (crates/koloda-sync-proto/PROTOCOL.md, Reset progress).
     let reset = select_card(conn, id)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))?;
-    capture.write(id, Some(deck_id), &Payload::CardReset(wire::CardReset { wall_ms: now }))?;
-    capture.write(id, Some(deck_id), &Payload::CardScheduling(scheduling_payload(&reset)))?;
+    capture.write(
+        id,
+        Some(entry_id),
+        &Payload::CardReset(wire::CardReset { wall_ms: now }),
+    )?;
+    capture.write(id, Some(entry_id), &Payload::CardScheduling(scheduling_payload(&reset)))?;
 
     Ok(())
 }

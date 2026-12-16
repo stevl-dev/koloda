@@ -1,8 +1,8 @@
 use koloda::app::db::Database;
 use koloda::domain::attachments::AddAttachmentData;
-use koloda::domain::cards::DeleteCardData;
+use koloda::domain::entries::DeleteEntriesData;
 use koloda::repo::attachments::{add_attachment, attachment_file_path, get_attachment};
-use koloda::repo::cards::delete_card;
+use koloda::repo::entries::delete_entries;
 use koloda::repo::sync::attachments::{
     defer_for_room, defer_transfer, drop_fetch, due_transfers, fetch_kind, fetched_len, finish_transfer,
     next_transfer_due, queue_missing_uploads, record_fetch_kind, release_deferred_uploads, release_waiting_fetches,
@@ -10,18 +10,20 @@ use koloda::repo::sync::attachments::{
     Transfer, UploadSource,
 };
 use koloda::repo::sync::outbox::{push_batch, settle_push};
-use koloda_sync_proto::payload::{CardContent, CardCreate, CardScheduling, InitialProductTs, Payload};
+use koloda_sync_proto::payload::{EntryContent, Payload};
 use koloda_sync_proto::transport::{Outcome, PushOutcome};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
-use crate::common::sync::{apply, count, enrolled_deck, hot_page, replica, sealed, stamp, starter, DeckFixture};
+use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_entry, add_template};
+use crate::common::sync::{
+    apply, count, enrolled_deck, entry_create, hot_page, replica, sealed, stamp, starter, DeckFixture,
+};
 use crate::common::{stored_bytes, test_db};
 
 const WALL_MS: u64 = 1_727_000_000_000;
-const CARD: &str = "01920000-0000-7000-8000-0000000000c1";
-const OTHER_CARD: &str = "01920000-0000-7000-8000-0000000000c2";
+const ENTRY: &str = "01920000-0000-7000-8000-0000000000b1";
+const OTHER_ENTRY: &str = "01920000-0000-7000-8000-0000000000b2";
 const MINUTE_MS: i64 = 60 * 1000;
 const HOUR_MS: i64 = 60 * MINUTE_MS;
 
@@ -50,47 +52,28 @@ fn linking(ids: &[&str]) -> String {
     serde_json::json!({ "01900000-0000-7000-8000-000000000001": { "text": links(ids) } }).to_string()
 }
 
-/// Applies a card create from another device, linking `ids`, at a stamp older than any local write.
-fn pull_card(db: &Database, fixture: &DeckFixture, card: &str, ids: &[&str]) {
-    let create = Payload::CardCreate(CardCreate {
-        deck_id: fixture.deck.clone(),
-        template_id: fixture.template.clone(),
-        content: linking(ids),
-        scheduling: CardScheduling {
-            state: 0,
-            due_at: None,
-            stability: 0.0,
-            stability_fast: 0.0,
-            difficulty: 0.0,
-            scheduled_days: 0.0,
-            learning_steps: 0,
-            reps: 0,
-            lapses: 0,
-            last_reviewed_at: None,
-        },
-        created_at: 1_726_000_000_000,
-        initial_product_ts: InitialProductTs::new(),
-        legacy_product_ts_floor: None,
-    });
+/// Applies an entry create from another device, linking `ids`, at a stamp older than any local write.
+fn pull_entry(db: &Database, fixture: &DeckFixture, entry: &str, ids: &[&str]) {
+    let create = entry_create(&fixture.deck, &fixture.template, &linking(ids));
     let remote = Uuid::now_v7();
     let page = hot_page(
         remote,
-        vec![sealed(card, Some(&fixture.deck), stamp(remote, WALL_MS), &create)],
+        vec![sealed(entry, Some(&fixture.deck), stamp(remote, WALL_MS), &create)],
         1,
     );
-    apply(db, &page).expect("the card applies");
+    apply(db, &page).expect("the entry applies");
 }
 
 /// Applies a content edit from another device at `wall_ms`.
-fn pull_content(db: &Database, fixture: &DeckFixture, card: &str, wall_ms: u64, ids: &[&str]) {
-    let content = Payload::CardContent(CardContent {
+fn pull_content(db: &Database, fixture: &DeckFixture, entry: &str, wall_ms: u64, ids: &[&str]) {
+    let content = Payload::EntryContent(EntryContent {
         content: linking(ids),
         updated_at: Some(1_726_000_000_000),
     });
     let remote = Uuid::now_v7();
     let page = hot_page(
         remote,
-        vec![sealed(card, Some(&fixture.deck), stamp(remote, wall_ms), &content)],
+        vec![sealed(entry, Some(&fixture.deck), stamp(remote, wall_ms), &content)],
         1,
     );
     apply(db, &page).expect("the edit applies");
@@ -123,9 +106,9 @@ fn pulled_cards_queue_fetches_for_the_images_this_device_lacks() {
     let held = add_attachment(&db, png(1)).unwrap().id;
     let (missing, later) = (id_of(&png(2)), id_of(&png(3)));
 
-    pull_card(&db, &fixture, CARD, &[&held, &missing]);
+    pull_entry(&db, &fixture, ENTRY, &[&held, &missing]);
     let after_create = due_now(&db);
-    pull_content(&db, &fixture, CARD, WALL_MS + 1_000, &[&held, &later]);
+    pull_content(&db, &fixture, ENTRY, WALL_MS + 1_000, &[&held, &later]);
 
     let mut after_edit = vec![fetch(&missing), fetch(&later)];
     after_edit.sort_by(|left, right| left.id.cmp(&right.id));
@@ -137,9 +120,9 @@ fn pulled_cards_queue_fetches_for_the_images_this_device_lacks() {
 fn a_losing_content_envelope_queues_nothing() {
     let db = test_db();
     let fixture = enrolled_deck(&db);
-    let card = add_card(&db, &fixture.deck, &fixture.template, "hola");
+    let entry = add_entry(&db, &fixture.deck, &fixture.template, "hola");
 
-    pull_content(&db, &fixture, &card, WALL_MS, &[&id_of(&png(4))]);
+    pull_content(&db, &fixture, &entry, WALL_MS, &[&id_of(&png(4))]);
 
     assert_eq!(due_now(&db), Vec::new());
 }
@@ -154,7 +137,8 @@ fn a_push_outcome_queues_uploads_only_for_images_this_device_holds() {
     add_card(&db, &deck, &template, &links(&[&held, &swept]));
 
     let batch = push_batch(&db, 100, usize::MAX).unwrap();
-    let last = batch.items.last().expect("the card create is last").sender_seq;
+    // WHY: the entry create, which links the files, comes just before its card's create.
+    let last = batch.items[batch.items.len() - 2].sender_seq;
     let outcomes: Vec<PushOutcome> = batch
         .items
         .iter()
@@ -224,7 +208,7 @@ fn fetched_bytes_are_stored_only_when_they_match_their_id() {
     let fixture = enrolled_deck(&db);
     let (good, bad) = (png(7), png(8));
     let (good_id, bad_id) = (id_of(&good), id_of(&bad));
-    pull_card(&db, &fixture, CARD, &[&good_id, &bad_id]);
+    pull_entry(&db, &fixture, ENTRY, &[&good_id, &bad_id]);
 
     let is_good_stored = store_fetched(&db, &good_id, &good).unwrap();
     let is_bad_stored = store_fetched(&db, &bad_id, &png(9)).unwrap();
@@ -248,7 +232,7 @@ fn a_fetched_file_is_stored_by_runs_only_when_it_hashes_to_its_id() {
     let fixture = enrolled_deck(&db);
     let (good, bad) = (ogg(1), ogg(2));
     let (good_id, bad_id) = (hex(&good), hex(&bad));
-    pull_card(&db, &fixture, CARD, &[&good_id, &bad_id]);
+    pull_entry(&db, &fixture, ENTRY, &[&good_id, &bad_id]);
     let kind = FetchKind {
         mime: "audio/ogg".to_string(),
         size: good.len() as u64,
@@ -295,7 +279,7 @@ fn a_dropped_fetch_removes_its_download() {
     let fixture = enrolled_deck(&db);
     let audio = ogg(4);
     let id = hex(&audio);
-    pull_card(&db, &fixture, CARD, &[&id]);
+    pull_entry(&db, &fixture, ENTRY, &[&id]);
     store_fetched_run(&db, &id, 0, &audio[..10]).unwrap();
 
     drop_fetch(&db, &fetch_of(&id)).unwrap();
@@ -320,7 +304,7 @@ fn a_fetch_the_server_could_not_serve_waits_longer_each_time() {
     let db = test_db();
     let fixture = enrolled_deck(&db);
     let missing = id_of(&png(10));
-    pull_card(&db, &fixture, CARD, &[&missing]);
+    pull_entry(&db, &fixture, ENTRY, &[&missing]);
 
     let mut delays = Vec::new();
     let mut at = 1_000_000;
@@ -347,7 +331,7 @@ fn an_upload_waiting_for_room_goes_at_once_with_a_fresh_backoff_once_released() 
     let faulted = add_attachment(&db, png(16)).unwrap().id;
     let missing = id_of(&png(15));
     queue_missing_uploads(&db, &[waiting.clone(), faulted.clone()]).unwrap();
-    pull_card(&db, &fixture, CARD, &[&missing]);
+    pull_entry(&db, &fixture, ENTRY, &[&missing]);
     let at = 1_000_000;
     for _ in 0..3 {
         defer_for_room(&db, &upload(&waiting), at).unwrap();
@@ -378,7 +362,7 @@ fn released_fetches_go_at_once_with_a_fresh_backoff_and_uploads_keep_theirs() {
     let faulted = add_attachment(&db, png(20)).unwrap().id;
     let (waiting, first_try) = (id_of(&png(21)), id_of(&png(22)));
     queue_missing_uploads(&db, std::slice::from_ref(&faulted)).unwrap();
-    pull_card(&db, &fixture, CARD, &[&waiting, &first_try]);
+    pull_entry(&db, &fixture, ENTRY, &[&waiting, &first_try]);
     let at = 1_000_000;
     for _ in 0..3 {
         defer_transfer(&db, &fetch(&waiting), at).unwrap();
@@ -414,7 +398,7 @@ fn the_next_transfer_due_is_the_earliest_wait_that_is_not_for_room() {
     let faulted = add_attachment(&db, png(18)).unwrap().id;
     let missing = id_of(&png(19));
     queue_missing_uploads(&db, &[waiting.clone(), faulted.clone()]).unwrap();
-    pull_card(&db, &fixture, CARD, &[&missing]);
+    pull_entry(&db, &fixture, ENTRY, &[&missing]);
     let at = 1_000_000;
     defer_for_room(&db, &upload(&waiting), at - HOUR_MS).unwrap();
     for _ in 0..2 {
@@ -439,7 +423,7 @@ fn only_the_fetches_the_policy_lets_run_are_due_or_waited_for() {
     let held_upload = add_attachment(&db, png(21)).unwrap().id;
     let (asked, other) = (id_of(&png(22)), id_of(&png(23)));
     queue_missing_uploads(&db, std::slice::from_ref(&held_upload)).unwrap();
-    pull_card(&db, &fixture, CARD, &[&asked, &other]);
+    pull_entry(&db, &fixture, ENTRY, &[&asked, &other]);
     let at = 1_000_000;
     defer_transfer(&db, &upload(&held_upload), at + HOUR_MS).unwrap();
     let only_asked = [asked.clone()];
@@ -477,17 +461,23 @@ fn a_fetch_no_card_needs_any_more_is_dropped() {
     let db = test_db();
     let fixture = enrolled_deck(&db);
     let (unlinked, arrived, first_try) = (png(11), png(12), png(13));
-    pull_card(&db, &fixture, CARD, &[&id_of(&unlinked), &id_of(&first_try)]);
-    pull_card(&db, &fixture, OTHER_CARD, &[&id_of(&arrived)]);
+    pull_entry(&db, &fixture, ENTRY, &[&id_of(&unlinked), &id_of(&first_try)]);
+    pull_entry(&db, &fixture, OTHER_ENTRY, &[&id_of(&arrived)]);
     defer_transfer(&db, &fetch_of(&id_of(&unlinked)), 0).unwrap();
 
-    delete_card(&db, DeleteCardData { id: CARD.to_string() }).unwrap();
+    delete_entries(
+        &db,
+        DeleteEntriesData {
+            ids: vec![ENTRY.to_string()],
+        },
+    )
+    .unwrap();
     add_attachment(&db, arrived).unwrap();
 
     assert_eq!(
         due_now(&db),
         vec![fetch(&id_of(&first_try))],
-        "a retry no card links drops, and so does an image that arrived; a first attempt runs regardless"
+        "a retry no entry links drops, and so does an image that arrived; a first attempt runs regardless"
     );
     assert_eq!(count(&db, "SELECT COUNT(*) FROM sync_attachment_queue"), 1);
 }
@@ -497,7 +487,7 @@ fn unwanted_fetches_past_one_page_do_not_hide_a_due_upload_behind_them() {
     let db = test_db();
     let upload_id = id_of(&png(1));
     db.with_conn(|conn| {
-        // Retries no card links, due before the upload, which sorts after them at the same time.
+        // Retries no entry links, due before the upload, which sorts after them at the same time.
         for n in 0..40 {
             conn.execute(
                 "INSERT INTO sync_attachment_queue (id, direction, attempts, next_attempt_at) VALUES (?1, 'fetch', 1, 0)",

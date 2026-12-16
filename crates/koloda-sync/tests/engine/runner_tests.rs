@@ -4,13 +4,13 @@ use std::time::Duration;
 
 use koloda::app::secrets::SecretStore;
 use koloda_sync::runner::{Budget, Event};
-use koloda_sync_proto::payload::{CardCreate, CardScheduling, Payload, Title};
+use koloda_sync_proto::payload::{Payload, Title};
 use koloda_sync_proto::registry::Kind;
 use koloda_sync_proto::transport::RestoreMode;
 use uuid::Uuid;
 
 use crate::common::{newer_server_reply, system_ms, unreadable_payload, Device, Fault, Space, SERVER_URL};
-use crate::fixtures::{review, seed_settings, FRONT};
+use crate::fixtures::{raw_entry_with_card, review, seed_settings};
 use crate::runner_support::{
     channel_sink, wait_for, ManualTimer, COALESCE, FIRST_BACKOFF, POLL, POLL_LISTENING, SILENT_FOR,
 };
@@ -298,38 +298,20 @@ fn a_changed_event_names_the_kinds_a_pull_changed() {
 fn card_with_review(space: &Space) -> String {
     let library = space.device.library();
     space.device.engine.sync_now().expect("the library is pushed");
-    let card = Uuid::now_v7().to_string();
     let now = i64::try_from(system_ms()).expect("now fits");
-    let create = Payload::CardCreate(CardCreate {
-        deck_id: library.deck.clone(),
-        template_id: library.template,
-        content: format!(r#"{{"{FRONT}":{{"text":"from the raw client"}}}}"#),
-        scheduling: CardScheduling {
-            state: 0,
-            due_at: None,
-            stability: 0.0,
-            stability_fast: 0.0,
-            difficulty: 0.0,
-            scheduled_days: 0.0,
-            learning_steps: 0,
-            reps: 0,
-            lapses: 0,
-            last_reviewed_at: None,
-        },
-        created_at: now,
-        initial_product_ts: std::collections::BTreeMap::new(),
-        legacy_product_ts_floor: None,
-    });
+    let (card, writes) = raw_entry_with_card(&library.deck, &library.template, now);
     let stamp = space.raw_stamp(0);
-    let push = space.raw_request(vec![
-        (card.clone(), Some(library.deck), stamp, create),
-        (
-            Uuid::now_v7().to_string(),
-            Some(card.clone()),
-            stamp,
-            review(&card, now),
-        ),
-    ]);
+    let mut items: Vec<_> = writes
+        .into_iter()
+        .map(|(id, parent, payload)| (id, parent, stamp, payload))
+        .collect();
+    items.push((
+        Uuid::now_v7().to_string(),
+        Some(card.clone()),
+        stamp,
+        review(&card, now),
+    ));
+    let push = space.raw_request(items);
     let (status, _) = space.server.request::<koloda_sync_proto::transport::PushReply>(push);
     assert_eq!(status, 200, "the raw push is accepted");
     card

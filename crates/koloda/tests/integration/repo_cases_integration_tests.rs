@@ -4,9 +4,12 @@
 use koloda::app::db::Database;
 use koloda::app::error::AppError;
 use koloda::domain::cards::GetCardsParams;
+use koloda::domain::entries::InsertEntryData;
 use koloda::domain::settings::SettingsName;
 use koloda::domain::statistics::GetStatisticsData;
-use koloda::repo::{algorithms, cards, conversations, decks, lessons, reviews, settings, statistics, templates};
+use koloda::repo::{
+    algorithms, cards, conversations, decks, entries, lessons, reviews, settings, statistics, templates,
+};
 use rusqlite::types::Value as SqlValue;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -162,13 +165,24 @@ fn seed(db: &Database, case: &RepoCase, defaults: &Map<String, Value>) -> Names 
             format!("{}: no seed kind `{kind}`", case.name)
         });
         let id = require_ok(added, &format!("{}: seed step `{kind}`", case.name));
-        // WHY: rows added in the same millisecond would tie on `created_at`, and lists order by it.
+        // WHY: rows added in the same millisecond would tie on `created_at`, and lists order by it. A card's entry
+        // takes the card's time, as card lists order by the entry first.
         store_columns(
             db,
             table,
             &id,
             std::iter::once(("created_at", SqlValue::Integer(created_at))),
         );
+        if table == "cards" {
+            db.with_conn(|conn| {
+                conn.execute(
+                    "UPDATE entries SET created_at = ?1 WHERE id = (SELECT entry_id FROM cards WHERE id = ?2)",
+                    rusqlite::params![created_at, id],
+                )?;
+                Ok(())
+            })
+            .expect("the card's entry should take its time");
+        }
         stored_rows.push((table, id.clone(), stored));
         if let Some(name) = name {
             names.insert(&name, id);
@@ -204,10 +218,7 @@ fn add(db: &Database, kind: &str, data: Value) -> Option<(&'static str, Result<S
             "decks",
             parse(data).and_then(|data| decks::add_deck(db, data).map(|row| row.id).map_err(code)),
         )),
-        "card" => Some((
-            "cards",
-            parse(data).and_then(|data| cards::add_card(db, data).map(|row| row.id).map_err(code)),
-        )),
+        "card" => Some(("cards", add_card(db, data))),
         "conversation" => Some((
             "conversations",
             parse(data).and_then(|data| {
@@ -259,6 +270,40 @@ fn add_review(db: &Database, data: Value) -> Result<String, String> {
         .map_err(AppError::from)
     })
     .map_err(|error| error.code)
+}
+
+/// The card step's progress fields and the columns they set.
+const CARD_PROGRESS: [(&str, &str); 10] = [
+    ("state", "state"),
+    ("dueAt", "due_at"),
+    ("stability", "stability"),
+    ("stabilityFast", "stability_fast"),
+    ("difficulty", "difficulty"),
+    ("scheduledDays", "scheduled_days"),
+    ("learningSteps", "learning_steps"),
+    ("reps", "reps"),
+    ("lapses", "lapses"),
+    ("lastReviewedAt", "last_reviewed_at"),
+];
+
+// WHY: a card step adds an entry on a one-layout template and names its one card. No write takes progress, so the
+// step's progress fields are written onto the card with plain SQL.
+fn add_card(db: &Database, data: Value) -> Result<String, String> {
+    let entry = entries::add_entry(db, parse::<InsertEntryData>(data.clone())?).map_err(|error| error.code)?;
+    let card_id: String = db
+        .with_conn(|conn| {
+            Ok(
+                conn.query_row("SELECT id FROM cards WHERE entry_id = ?1", [&entry.id], |row| {
+                    row.get(0)
+                })?,
+            )
+        })
+        .map_err(|error: AppError| error.code)?;
+    let progress = CARD_PROGRESS
+        .into_iter()
+        .filter_map(|(field, column)| data.get(field).map(|value| (column, sql_value(value))));
+    store_columns(db, "cards", &card_id, progress);
+    Ok(card_id)
 }
 
 fn parse<T: serde::de::DeserializeOwned>(data: Value) -> Result<T, String> {

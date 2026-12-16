@@ -150,7 +150,8 @@ fn a_probe_of_more_than_1000_ids_spans_two_calls() {
     let server = TestServer::new();
     let (a, _) = creator(&server);
     let (b, b_library) = used_file(&server);
-    b.add_cards(&b_library.deck, &b_library.template, 1_000);
+    // WHY: each entry adds two ids, its own and its card's, so 500 entries and the library pass 1000.
+    b.add_cards(&b_library.deck, &b_library.template, 500);
 
     join(&a, &b);
 

@@ -7,20 +7,20 @@
 use koloda::app::db::Database;
 use koloda::domain::algorithms::{DeleteAlgorithmData, UpdateAlgorithmData, UpdateAlgorithmValues};
 use koloda::domain::algorithms_fsrs::AlgorithmFSRS;
-use koloda::domain::cards::{UpdateCardData, UpdateCardProgress, UpdateCardValues};
+use koloda::domain::cards::UpdateCardProgress;
 use koloda::domain::decks::{UpdateDeckData, UpdateDeckValues};
 use koloda::domain::lessons::LessonResultData;
 use koloda::domain::reviews::InsertReviewData;
 use koloda::domain::templates::{UpdateTemplateData, UpdateTemplateValues};
 use koloda::repo::algorithms::{delete_algorithm, get_algorithm, update_algorithm};
-use koloda::repo::cards::{get_card, update_card};
+use koloda::repo::cards::get_card;
 use koloda::repo::decks::{get_deck, update_deck};
 use koloda::repo::lessons::submit_lesson_result;
 use koloda::repo::templates::{get_template, update_template};
 use koloda_sync_proto::hlc::Stamp;
 use serde_json::json;
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
+use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template, edit_card_entry};
 use crate::common::sync::{count, outbox, replica, FakeSpace};
 use crate::common::{card_content, fsrs_algorithm_content, simple_template_content};
 
@@ -178,16 +178,7 @@ fn a_card_edited_on_one_replica_while_graded_on_the_other_keeps_both() {
         });
         let card = ids.1;
 
-        update_card(
-            &pair.a,
-            UpdateCardData {
-                id: card.clone(),
-                values: UpdateCardValues {
-                    content: card_content("hola", "hello"),
-                },
-            },
-        )
-        .unwrap();
+        edit_card_entry(&pair.a, &card, card_content("hola", "hello"));
         grade(&pair.b, &card, 7.0);
         pair.settle(is_a_first);
 

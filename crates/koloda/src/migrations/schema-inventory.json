@@ -220,13 +220,6 @@
       "name": "cards",
       "columns": [
         {
-          "name": "content",
-          "type": "TEXT",
-          "notnull": 1,
-          "pk": 0,
-          "dflt_value": null
-        },
-        {
           "name": "created_at",
           "type": "INTEGER",
           "notnull": 1,
@@ -255,6 +248,13 @@
           "dflt_value": null
         },
         {
+          "name": "entry_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "pk": 0,
+          "dflt_value": null
+        },
+        {
           "name": "id",
           "type": "TEXT",
           "notnull": 1,
@@ -272,6 +272,13 @@
           "name": "last_reviewed_at",
           "type": "INTEGER",
           "notnull": 0,
+          "pk": 0,
+          "dflt_value": null
+        },
+        {
+          "name": "layout_id",
+          "type": "TEXT",
+          "notnull": 1,
           "pk": 0,
           "dflt_value": null
         },
@@ -316,20 +323,6 @@
           "notnull": 0,
           "pk": 0,
           "dflt_value": "0"
-        },
-        {
-          "name": "template_id",
-          "type": "TEXT",
-          "notnull": 1,
-          "pk": 0,
-          "dflt_value": null
-        },
-        {
-          "name": "updated_at",
-          "type": "INTEGER",
-          "notnull": 0,
-          "pk": 0,
-          "dflt_value": null
         }
       ],
       "indexes": [
@@ -348,10 +341,10 @@
           ]
         },
         {
-          "name": "cards_template_id_idx",
+          "name": "cards_entry_id_idx",
           "unique": 0,
           "columns": [
-            "template_id"
+            "entry_id"
           ]
         },
         {
@@ -371,8 +364,8 @@
           "on_update": "NO ACTION"
         },
         {
-          "table": "templates",
-          "from": "template_id",
+          "table": "entries",
+          "from": "entry_id",
           "to": "id",
           "on_delete": "NO ACTION",
           "on_update": "NO ACTION"
@@ -650,6 +643,106 @@
         {
           "table": "algorithms",
           "from": "algorithm_id",
+          "to": "id",
+          "on_delete": "NO ACTION",
+          "on_update": "NO ACTION"
+        },
+        {
+          "table": "templates",
+          "from": "template_id",
+          "to": "id",
+          "on_delete": "NO ACTION",
+          "on_update": "NO ACTION"
+        }
+      ]
+    },
+    {
+      "name": "entries",
+      "columns": [
+        {
+          "name": "content",
+          "type": "TEXT",
+          "notnull": 1,
+          "pk": 0,
+          "dflt_value": null
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "notnull": 1,
+          "pk": 0,
+          "dflt_value": null
+        },
+        {
+          "name": "deck_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "pk": 0,
+          "dflt_value": null
+        },
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": 1,
+          "pk": 1,
+          "dflt_value": null
+        },
+        {
+          "name": "source_id",
+          "type": "TEXT",
+          "notnull": 0,
+          "pk": 0,
+          "dflt_value": null
+        },
+        {
+          "name": "template_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "pk": 0,
+          "dflt_value": null
+        },
+        {
+          "name": "updated_at",
+          "type": "INTEGER",
+          "notnull": 0,
+          "pk": 0,
+          "dflt_value": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "entries_deck_id_idx",
+          "unique": 0,
+          "columns": [
+            "deck_id"
+          ]
+        },
+        {
+          "name": "entries_source_id_idx",
+          "unique": 0,
+          "columns": [
+            "source_id"
+          ]
+        },
+        {
+          "name": "entries_template_id_idx",
+          "unique": 0,
+          "columns": [
+            "template_id"
+          ]
+        },
+        {
+          "name": "sqlite_autoindex_entries_1",
+          "unique": 1,
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "foreign_keys": [
+        {
+          "table": "decks",
+          "from": "deck_id",
           "to": "id",
           "on_delete": "NO ACTION",
           "on_update": "NO ACTION"

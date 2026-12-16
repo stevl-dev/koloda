@@ -1,0 +1,308 @@
+//! Entry SQL — mirrors `@koloda/db-sqlite` `lib/entries.ts`.
+//!
+//! An entry's writes make its cards: adding one creates a card for each layout that shows something, an edit creates
+//! the cards of layouts that now show something and deletes none, and a delete takes the cards and their reviews
+//! (ENTRIES.md). Each write captures the groups it changed. Validation lives in `domain/entries`.
+
+use koloda_sync_proto::payload::{self as wire, InitialProductTs, Payload};
+use koloda_sync_proto::registry::Kind;
+use rusqlite::{params, params_from_iter, Connection, OptionalExtension};
+use std::collections::HashMap;
+
+use crate::app::db::{parse_json_column, Database};
+use crate::app::error::{error_codes, throw_known_error, AppError};
+use crate::app::utility::{get_current_timestamp, minted_uuidv7};
+use crate::domain::cards::CardContent;
+use crate::domain::entries::{
+    card_layouts, template_content, AddEntriesItemError, AddEntriesItemResult, AddEntriesResponse, DeleteEntriesData,
+    Entry, InsertEntryData, UpdateEntryData,
+};
+use crate::domain::templates::{Template, TemplateLayout};
+use crate::repo::cards;
+use crate::repo::decks::{get_deck, get_decks_by_ids};
+use crate::repo::sync::capture::Capture;
+use crate::repo::templates::{get_template, get_templates_by_ids};
+
+const ENTRY_COLUMNS: &str = "id, deck_id, template_id, source_id, content, created_at, updated_at";
+
+fn get_entry_row(row: &rusqlite::Row<'_>) -> Result<Entry, rusqlite::Error> {
+    let content_str: String = row.get(4)?;
+    let content: CardContent = parse_json_column(4, &content_str)?;
+
+    Ok(Entry {
+        id: row.get(0)?,
+        deck_id: row.get(1)?,
+        template_id: row.get(2)?,
+        source_id: row.get(3)?,
+        content,
+        created_at: row.get(5)?,
+        updated_at: row.get(6)?,
+    })
+}
+
+pub fn get_entry(db: &Database, id: &str) -> Result<Option<Entry>, AppError> {
+    throw_known_error(error_codes::DB_GET, || db.with_conn(|conn| select_entry(conn, id)))
+}
+
+pub(crate) fn select_entry(conn: &Connection, id: &str) -> Result<Option<Entry>, AppError> {
+    conn.query_row(
+        &format!("SELECT {ENTRY_COLUMNS} FROM entries WHERE id = ?1"),
+        params![id],
+        get_entry_row,
+    )
+    .optional()
+    .map_err(AppError::from)
+}
+
+// INVARIANT: a create carries the stored row's current values, with `content` as the stored JSON text. A legacy
+// `updated_at` cannot be attributed to a group, so it travels only as the create's floor
+// (crates/koloda-sync-proto/PROTOCOL.md, `updated_at`).
+pub(crate) fn create_payload(conn: &Connection, id: &str) -> Result<Payload, AppError> {
+    let (entry, content): (Entry, String) = conn.query_row(
+        &format!("SELECT {ENTRY_COLUMNS} FROM entries WHERE id = ?1"),
+        params![id],
+        |row| Ok((get_entry_row(row)?, row.get(4)?)),
+    )?;
+
+    Ok(Payload::EntryCreate(wire::EntryCreate {
+        deck_id: entry.deck_id,
+        template_id: entry.template_id,
+        source_id: entry.source_id,
+        content,
+        created_at: entry.created_at,
+        initial_product_ts: InitialProductTs::new(),
+        legacy_product_ts_floor: entry.updated_at,
+    }))
+}
+
+pub fn add_entry(db: &Database, data: InsertEntryData) -> Result<Entry, AppError> {
+    throw_known_error(error_codes::DB_ADD, || {
+        get_deck(db, &data.deck_id)?.ok_or_else(|| {
+            AppError::new(
+                error_codes::NOT_FOUND_ENTRIES_ADD_DECK,
+                Some(format!("Deck id: {}", data.deck_id)),
+            )
+        })?;
+
+        let template = get_template(db, &data.template_id)?.ok_or_else(|| {
+            AppError::new(
+                error_codes::NOT_FOUND_ENTRIES_ADD_TEMPLATE,
+                Some(format!("Template id: {}", data.template_id)),
+            )
+        })?;
+
+        insert_entry_data(db, &data, &template)
+    })
+}
+
+pub fn add_entries(db: &Database, data: Vec<InsertEntryData>) -> Result<AddEntriesResponse, AppError> {
+    throw_known_error(error_codes::DB_ADD, || {
+        if data.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let distinct_deck_ids = distinct(data.iter().map(|entry| &entry.deck_id));
+        let decks: HashMap<String, _> = get_decks_by_ids(db, &distinct_deck_ids)?
+            .into_iter()
+            .map(|deck| (deck.id.clone(), deck))
+            .collect();
+        let distinct_template_ids = distinct(data.iter().map(|entry| &entry.template_id));
+        let templates: HashMap<String, Template> = get_templates_by_ids(db, &distinct_template_ids)?;
+
+        let mut results = Vec::with_capacity(data.len());
+        for entry_data in data {
+            if !decks.contains_key(&entry_data.deck_id) {
+                results.push(AddEntriesItemResult {
+                    error: Some(AddEntriesItemError {
+                        code: error_codes::NOT_FOUND_ENTRIES_ADD_DECK.to_string(),
+                        details: None,
+                    }),
+                });
+                continue;
+            }
+
+            match templates.get(&entry_data.template_id) {
+                Some(template) => match insert_entry_data(db, &entry_data, template) {
+                    Ok(_) => results.push(AddEntriesItemResult { error: None }),
+                    // WHY: keep the real AppError code/details — flattening to Display
+                    // would strip the code consumers translate.
+                    Err(e) => results.push(AddEntriesItemResult { error: Some(e.into()) }),
+                },
+                None => results.push(AddEntriesItemResult {
+                    error: Some(AddEntriesItemError {
+                        code: error_codes::NOT_FOUND_ENTRIES_ADD_TEMPLATE.to_string(),
+                        details: None,
+                    }),
+                }),
+            }
+        }
+
+        Ok(results)
+    })
+}
+
+fn distinct<'a>(ids: impl Iterator<Item = &'a String>) -> Vec<String> {
+    let mut ids: Vec<String> = ids.cloned().collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids
+}
+
+fn insert_entry_data(db: &Database, data: &InsertEntryData, template: &Template) -> Result<Entry, AppError> {
+    data.validate(&template.content)?;
+
+    let now = get_current_timestamp()?;
+    let stored = template_content(&data.content, &template.content.fields);
+    let content = serde_json::to_string(&stored)?;
+    let layouts = card_layouts(&template.content.layouts, &stored);
+
+    let id = db.with_transaction(|tx| {
+        let id = minted_uuidv7(None);
+        tx.execute(
+            r#"
+            INSERT INTO entries (id, deck_id, template_id, source_id, content, created_at, updated_at)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL)
+            "#,
+            params![id, data.deck_id, data.template_id, data.source_id, content, now],
+        )?;
+
+        let mut capture = Capture::begin(tx)?;
+        capture.write(&id, Some(&data.deck_id), &create_payload(tx, &id)?)?;
+        create_cards(&mut capture, tx, &id, &data.deck_id, &layouts, now)?;
+
+        Ok(id)
+    })?;
+
+    get_entry(db, &id)?.ok_or_else(|| AppError::new(error_codes::DB_ADD, None))
+}
+
+/// Creates the card of each of `layouts` that entry `entry_id` has no card for yet, and returns how many it created.
+pub(crate) fn create_cards(
+    capture: &mut Capture<'_>,
+    conn: &Connection,
+    entry_id: &str,
+    deck_id: &str,
+    layouts: &[&TemplateLayout],
+    now: i64,
+) -> Result<usize, AppError> {
+    let mut has_card = conn.prepare("SELECT 1 FROM cards WHERE entry_id = ?1 AND layout_id = ?2")?;
+    let mut created = 0;
+    for layout in layouts {
+        if has_card.exists(params![entry_id, layout.id])? {
+            continue;
+        }
+        let id = minted_uuidv7(None);
+        conn.execute(
+            r#"
+            INSERT INTO cards (id, entry_id, deck_id, layout_id, state, due_at, stability, stability_fast,
+                               difficulty, scheduled_days, learning_steps, reps, lapses, last_reviewed_at,
+                               created_at)
+            VALUES (?1, ?2, ?3, ?4, 0, NULL, 0, 0, 0, 0, 0, 0, 0, NULL, ?5)
+            "#,
+            params![id, entry_id, deck_id, layout.id, now],
+        )?;
+        capture.write(&id, Some(entry_id), &cards::create_payload(conn, &id)?)?;
+        created += 1;
+    }
+    Ok(created)
+}
+
+pub fn update_entry(db: &Database, data: UpdateEntryData) -> Result<Entry, AppError> {
+    throw_known_error(error_codes::DB_UPDATE, || {
+        let original = get_entry(db, &data.id)?.ok_or_else(|| {
+            AppError::new(
+                error_codes::NOT_FOUND_ENTRIES_UPDATE_ENTRY,
+                Some(format!("Entry id: {}", data.id)),
+            )
+        })?;
+
+        let template = get_template(db, &original.template_id)?.ok_or_else(|| {
+            AppError::new(
+                error_codes::NOT_FOUND_ENTRIES_UPDATE_TEMPLATE,
+                Some(format!("Template id: {}", original.template_id)),
+            )
+        })?;
+
+        data.values.validate(&template.content)?;
+
+        let now = get_current_timestamp()?;
+        let values_content = template_content(&data.values.content, &template.content.fields);
+        let content = serde_json::to_string(&values_content)?;
+        let layouts = card_layouts(&template.content.layouts, &values_content);
+
+        db.with_transaction(|tx| {
+            // WHY: the sync engine applies remote envelopes over this connection between two lock
+            // acquisitions, so `original` may be stale. Decide what to capture from this read.
+            let Some(current) = select_entry(tx, &data.id)? else {
+                return Ok(());
+            };
+            // INVARIANT: a save with nothing changed writes nothing. Sync derives `updated_at` from the field groups
+            // (PROTOCOL.md, `updated_at`), so moving it without a captured change would show a time no other device
+            // has.
+            if current.content == values_content {
+                return Ok(());
+            }
+            tx.execute(
+                "UPDATE entries SET content = ?1, updated_at = ?2 WHERE id = ?3",
+                params![content, now, data.id],
+            )?;
+
+            let mut capture = Capture::begin(tx)?;
+            capture.write(
+                &data.id,
+                Some(&current.deck_id),
+                &Payload::EntryContent(wire::EntryContent {
+                    content,
+                    updated_at: Some(now),
+                }),
+            )?;
+            create_cards(&mut capture, tx, &data.id, &current.deck_id, &layouts, now)?;
+
+            Ok(())
+        })?;
+
+        get_entry(db, &data.id)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))
+    })
+}
+
+// WHY: a push never splits a cohort, and the server takes at most `MAX_PUSH_ITEMS` envelopes in one push. A thousand
+// tombstones also fit the engine's 2,000-envelope batch, so no cohort has to go out alone past the engine's cap. An
+// entry's tombstone fences its cards and their reviews, so they add no envelope.
+const DELETE_COHORT_ENTRIES: usize = 1_000;
+
+/// Deletes the entries, with their cards and the cards' reviews; an id with no entry is skipped.
+pub fn delete_entries(db: &Database, data: DeleteEntriesData) -> Result<(), AppError> {
+    throw_known_error(error_codes::DB_DELETE, || {
+        // INVARIANT: one transaction, so the delete stays whole on this device. Each chunk is its own cohort, so
+        // another device may show part of it until its next pull (PROTOCOL.md, Cohorts).
+        db.with_transaction(|tx| {
+            for chunk in data.ids.chunks(DELETE_COHORT_ENTRIES) {
+                let mut capture = Capture::begin(tx)?;
+                let mut deck_of = tx.prepare("SELECT deck_id FROM entries WHERE id = ?1")?;
+                for id in chunk {
+                    let deck_id: Option<String> = deck_of.query_row(params![id], |row| row.get(0)).optional()?;
+                    if let Some(deck_id) = deck_id {
+                        capture.delete(Kind::Entries, id, Some(&deck_id), None)?;
+                    }
+                }
+                let in_list = vec!["?"; chunk.len()].join(", ");
+                tx.execute(
+                    &format!(
+                        "DELETE FROM reviews WHERE card_id IN (SELECT id FROM cards WHERE entry_id IN ({in_list}))"
+                    ),
+                    params_from_iter(chunk),
+                )?;
+                tx.execute(
+                    &format!("DELETE FROM cards WHERE entry_id IN ({in_list})"),
+                    params_from_iter(chunk),
+                )?;
+                tx.execute(
+                    &format!("DELETE FROM entries WHERE id IN ({in_list})"),
+                    params_from_iter(chunk),
+                )?;
+            }
+
+            Ok(())
+        })
+    })
+}

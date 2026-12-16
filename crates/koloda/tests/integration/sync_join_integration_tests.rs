@@ -29,18 +29,20 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::common::fixtures::{
-    add_algorithm, add_card, add_conversation, add_deck, add_template, insert_card_row, insert_review_row,
+    add_algorithm, add_card, add_conversation, add_deck, add_template, card_entry_id, insert_card_row,
+    insert_review_row,
 };
 use crate::common::sync::{
     apply, copy_of, count, device, enroll_as, hot_page, outbox, FakeSpace, OutboxEntry, EPOCH, SERVER_URL, SPACE,
 };
 use crate::common::{seed_data, test_db};
 
-const SYNCED_TABLES: [&str; 6] = [
+const SYNCED_TABLES: [&str; 7] = [
     "algorithms",
     "algorithm_revisions",
     "templates",
     "decks",
+    "entries",
     "cards",
     "reviews",
 ];
@@ -414,6 +416,7 @@ fn probe_pages_list_every_hot_lane_id_once() {
             sorted(vec![SEED_TEMPLATE_TYPE_ID.to_string(), template]),
         ),
         (Kind::Decks, vec![deck]),
+        (Kind::Entries, vec![card_entry_id(&db, &card)]),
         (Kind::Cards, vec![card]),
     ]
     .into_iter()
@@ -492,7 +495,7 @@ struct Copied {
     later_algorithm: String,
     later_deck: String,
     later_card: String,
-    dependents: [(&'static str, String); 2],
+    dependents: [(&'static str, String); 3],
 }
 
 fn copied() -> Copied {
@@ -548,6 +551,7 @@ fn copied() -> Copied {
     .remove(0);
     let later_deck = add_deck(&copy, &algorithm, &template, "Spanish later");
     let later_card = add_card(&copy, &later_deck, &template, "luego");
+    let added_entry = card_entry_id(&copy, &added_to_known);
 
     space.join_by_add(&copy);
     Copied {
@@ -560,7 +564,11 @@ fn copied() -> Copied {
         later_algorithm,
         later_deck,
         later_card,
-        dependents: [("cards", added_to_known), ("reviews", added_review)],
+        dependents: [
+            ("entries", added_entry),
+            ("cards", added_to_known),
+            ("reviews", added_review),
+        ],
     }
 }
 
@@ -594,6 +602,7 @@ fn add_remints_exactly_the_known_rows_and_their_dependents() {
     for (table, id) in [
         ("algorithms", &copied.later_algorithm),
         ("decks", &copied.later_deck),
+        ("entries", &card_entry_id(&copied.copy, &copied.later_card)),
         ("cards", &copied.later_card),
     ] {
         assert!(
@@ -641,18 +650,34 @@ fn reminted_rows_keep_their_values_and_pointers_follow_them() {
     assert_eq!(
         column(
             copy,
-            &format!("SELECT template_id FROM cards WHERE id = '{}'", copied.later_card)
+            &format!(
+                "SELECT e.template_id FROM cards c JOIN entries e ON e.id = c.entry_id WHERE c.id = '{}'",
+                copied.later_card
+            )
         ),
         [template.as_str()]
     );
 
-    let card = column(copy, "SELECT id FROM cards WHERE content LIKE '%hola%'").remove(0);
-    let creator_card = column(creator, "SELECT id FROM cards WHERE content LIKE '%hola%'").remove(0);
+    let entry = column(copy, "SELECT id FROM entries WHERE content LIKE '%hola%'").remove(0);
+    let creator_entry = column(creator, "SELECT id FROM entries WHERE content LIKE '%hola%'").remove(0);
+    let (copy_row, creator_row) = (row(copy, "entries", &entry), row(creator, "entries", &creator_entry));
+    assert_eq!(
+        copy_row[1..3],
+        [Value::Text(deck.clone()), Value::Text(template.clone())],
+        "the entry moves with its deck"
+    );
+    assert_eq!(copy_row[3..], creator_row[3..], "the entry keeps every other column");
+    let card = column(copy, &format!("SELECT id FROM cards WHERE entry_id = '{entry}'")).remove(0);
+    let creator_card = column(
+        creator,
+        &format!("SELECT id FROM cards WHERE entry_id = '{creator_entry}'"),
+    )
+    .remove(0);
     let (copy_row, creator_row) = (row(copy, "cards", &card), row(creator, "cards", &creator_card));
     assert_eq!(
         copy_row[1..3],
-        [Value::Text(deck), Value::Text(template.clone())],
-        "the card moves with its deck"
+        [Value::Text(entry), Value::Text(deck)],
+        "the card moves with its entry and deck"
     );
     assert_eq!(copy_row[3..], creator_row[3..], "the card keeps every other column");
     assert_eq!(
@@ -926,7 +951,10 @@ fn add_keeps_an_unmodified_seed_algorithm_and_remints_a_used_seed_template() {
         [format!("{SEED_ALGORITHM_SIMPLE_ID} {template}")]
     );
     assert_eq!(
-        column(&joiner, &format!("SELECT template_id FROM cards WHERE id = '{card}'")),
+        column(
+            &joiner,
+            &format!("SELECT e.template_id FROM cards c JOIN entries e ON e.id = c.entry_id WHERE c.id = '{card}'")
+        ),
         [template.as_str()]
     );
 

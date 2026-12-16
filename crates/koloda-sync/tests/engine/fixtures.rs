@@ -5,8 +5,9 @@ use std::collections::HashMap;
 use koloda::app::init::{SeedData, SeedSettings};
 use koloda::domain::algorithms::InsertAlgorithmData;
 use koloda::domain::attachments::AddAttachmentData;
-use koloda::domain::cards::{CardContentField, InsertCardData, UpdateCardProgress};
+use koloda::domain::cards::{CardContent, CardContentField, UpdateCardProgress};
 use koloda::domain::decks::{Deck, InsertDeckData, UpdateDeckData, UpdateDeckValues};
+use koloda::domain::entries::{DeleteEntriesData, InsertEntryData, UpdateEntryData, UpdateEntryValues};
 use koloda::domain::lessons::LessonResultData;
 use koloda::domain::reviews::InsertReviewData;
 use koloda::domain::templates::{
@@ -15,14 +16,72 @@ use koloda::domain::templates::{
 };
 use koloda::repo::attachments::{add_attachment, attachment_file_path};
 use koloda::repo::sync::repair::Starter;
-use koloda::repo::{algorithms, cards, decks, lessons, templates};
-use koloda_sync_proto::payload::{Payload, Review};
+use koloda::repo::{algorithms, cards, decks, entries, lessons, templates};
+use koloda_sync_proto::payload::{CardCreate, CardScheduling, EntryCreate, Payload, Review};
 use serde_json::json;
 
 use crate::common::{system_ms, Device};
 
 pub const FRONT: &str = "01900000-0000-7000-8000-000000000001";
 pub const BACK: &str = "01900000-0000-7000-8000-000000000002";
+/// The one layout of the fixture template.
+pub const LAYOUT: &str = "01900000-0000-7000-8000-0000000000a1";
+
+/// The content of an entry with `front` on its front and "answer" on its back.
+pub fn entry_content(front: &str) -> CardContent {
+    HashMap::from([
+        (
+            FRONT.to_string(),
+            CardContentField {
+                text: front.to_string(),
+            },
+        ),
+        (
+            BACK.to_string(),
+            CardContentField {
+                text: "answer".to_string(),
+            },
+        ),
+    ])
+}
+
+/// A raw client's entry with its one card, as `(id, parent, payload)` writes in push order, and the card's id.
+pub fn raw_entry_with_card(deck: &str, template: &str, now: i64) -> (String, Vec<(String, Option<String>, Payload)>) {
+    let (entry, card) = (uuid::Uuid::now_v7().to_string(), uuid::Uuid::now_v7().to_string());
+    let entry_create = Payload::EntryCreate(EntryCreate {
+        deck_id: deck.to_string(),
+        template_id: template.to_string(),
+        source_id: None,
+        content: format!(r#"{{"{FRONT}":{{"text":"from the raw client"}}}}"#),
+        created_at: now,
+        initial_product_ts: std::collections::BTreeMap::new(),
+        legacy_product_ts_floor: None,
+    });
+    let card_create = Payload::CardCreate(CardCreate {
+        entry_id: entry.clone(),
+        layout_id: LAYOUT.to_string(),
+        scheduling: CardScheduling {
+            state: 0,
+            due_at: None,
+            stability: 0.0,
+            stability_fast: 0.0,
+            difficulty: 0.0,
+            scheduled_days: 0.0,
+            learning_steps: 0,
+            reps: 0,
+            lapses: 0,
+            last_reviewed_at: None,
+        },
+        created_at: now,
+        initial_product_ts: std::collections::BTreeMap::new(),
+        legacy_product_ts_floor: None,
+    });
+    let writes = vec![
+        (entry.clone(), Some(deck.to_string()), entry_create),
+        (card.clone(), Some(entry), card_create),
+    ];
+    (card, writes)
+}
 
 /// An algorithm, a template, a deck on both, and one card.
 pub struct Library {
@@ -193,7 +252,7 @@ fn template_content() -> TemplateContent {
             },
         ],
         layouts: vec![TemplateLayout {
-            id: "01900000-0000-7000-8000-0000000000a1".to_string(),
+            id: LAYOUT.to_string(),
             title: "Card 1".to_string(),
             items: vec![
                 TemplateLayoutItem {
@@ -261,76 +320,62 @@ impl Device {
         .id
     }
 
+    /// Adds an entry on the one-layout fixture template and returns its one card's id.
     pub fn add_card(&self, deck: &str, template: &str, front: &str) -> String {
-        let content = HashMap::from([
-            (
-                FRONT.to_string(),
-                CardContentField {
-                    text: front.to_string(),
-                },
-            ),
-            (
-                BACK.to_string(),
-                CardContentField {
-                    text: "answer".to_string(),
-                },
-            ),
-        ]);
-        cards::add_card(
+        let entry = entries::add_entry(
             &self.db,
-            InsertCardData {
+            InsertEntryData {
                 deck_id: deck.to_string(),
                 template_id: template.to_string(),
-                content,
-                state: None,
-                due_at: None,
-                stability: None,
-                stability_fast: None,
-                difficulty: None,
-                scheduled_days: None,
-                learning_steps: None,
-                reps: None,
-                lapses: None,
-                last_reviewed_at: None,
+                content: entry_content(front),
+                source_id: None,
             },
         )
-        .expect("card is created")
-        .id
+        .expect("entry is created");
+        self.text(&format!("SELECT id FROM cards WHERE entry_id = '{}'", entry.id))
     }
 
-    /// Adds `count` cards to a deck in one commit, as an import does.
+    /// Adds `count` entries, one card each, to a deck in one commit, as an import does.
     pub fn add_cards(&self, deck: &str, template: &str, count: usize) {
-        let cards = (0..count)
-            .map(|index| InsertCardData {
+        let items = (0..count)
+            .map(|index| InsertEntryData {
                 deck_id: deck.to_string(),
                 template_id: template.to_string(),
-                content: HashMap::from([
-                    (
-                        FRONT.to_string(),
-                        CardContentField {
-                            text: format!("card {index}"),
-                        },
-                    ),
-                    (
-                        BACK.to_string(),
-                        CardContentField {
-                            text: "answer".to_string(),
-                        },
-                    ),
-                ]),
-                state: None,
-                due_at: None,
-                stability: None,
-                stability_fast: None,
-                difficulty: None,
-                scheduled_days: None,
-                learning_steps: None,
-                reps: None,
-                lapses: None,
-                last_reviewed_at: None,
+                content: entry_content(&format!("card {index}")),
+                source_id: None,
             })
             .collect();
-        cards::add_cards(&self.db, cards).expect("cards are added");
+        entries::add_entries(&self.db, items).expect("entries are added");
+    }
+
+    /// The id of card `card`'s entry.
+    pub fn card_entry(&self, card: &str) -> String {
+        self.text(&format!("SELECT entry_id FROM cards WHERE id = '{card}'"))
+    }
+
+    /// Sets the front of card `card`'s entry, as editing a card in the app does.
+    pub fn edit_card(&self, card: &str, front: &str) {
+        entries::update_entry(
+            &self.db,
+            UpdateEntryData {
+                id: self.card_entry(card),
+                values: UpdateEntryValues {
+                    content: entry_content(front),
+                },
+            },
+        )
+        .expect("the entry is edited");
+    }
+
+    /// Deletes card `card`'s entry with its cards, as deleting a card in the app does.
+    pub fn delete_card(&self, card: &str) {
+        entries::delete_entries(
+            &self.db,
+            DeleteEntriesData {
+                ids: vec![self.card_entry(card)],
+            },
+        )
+        .expect("the entry is deleted");
     }
 
     /// The table's ids in order, joined, to compare two files.
@@ -427,7 +472,11 @@ impl Device {
 
     pub fn card_front(&self, card: &str) -> String {
         self.text(&format!(
-            r#"SELECT json_extract(content, '$."{FRONT}".text') FROM cards WHERE id = '{card}'"#
+            r#"
+            SELECT json_extract(e.content, '$."{FRONT}".text')
+            FROM cards c JOIN entries e ON e.id = c.entry_id
+            WHERE c.id = '{card}'
+            "#
         ))
     }
 

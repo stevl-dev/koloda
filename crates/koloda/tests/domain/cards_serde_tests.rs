@@ -1,12 +1,12 @@
-use koloda::domain::cards::{
-    AddCardsItemError, AddCardsItemResult, Card, CardContentField, InsertCardData, UpdateCardData, UpdateCardValues,
-};
+use koloda::domain::cards::{Card, CardContentField};
 use serde_json::{json, Value};
 
 /// Full-field card used as the base for wire-shape and round-trip pins.
 fn card_fixture() -> Card {
     Card {
         id: "01900000-0000-7000-8000-00000000002a".to_string(),
+        entry_id: "01900000-0000-7000-8000-00000000002b".to_string(),
+        layout_id: "01900000-0000-7000-8000-0000000000a1".to_string(),
         deck_id: "01900000-0000-7000-8000-000000000007".to_string(),
         template_id: "01900000-0000-7000-8000-000000000003".to_string(),
         content: [
@@ -52,6 +52,8 @@ fn test_card_serializes_wire_shape() {
         value,
         json!({
             "id": "01900000-0000-7000-8000-00000000002a",
+            "entryId": "01900000-0000-7000-8000-00000000002b",
+            "layoutId": "01900000-0000-7000-8000-0000000000a1",
             "deckId": "01900000-0000-7000-8000-000000000007",
             "templateId": "01900000-0000-7000-8000-000000000003",
             "content": { "1": { "text": "front" }, "2": { "text": "back" } },
@@ -88,7 +90,7 @@ fn test_card_serializes_null_optional_fields() {
     assert_eq!(value.get("stability"), Some(&json!(12.5)));
     assert_eq!(value.get("stabilityFast"), Some(&json!(3.25)));
     assert_eq!(value.get("difficulty"), Some(&json!(4.75)));
-    assert_eq!(value.as_object().unwrap().len(), 16, "key set must not change");
+    assert_eq!(value.as_object().unwrap().len(), 18, "key set must not change");
 }
 
 #[test]
@@ -136,147 +138,4 @@ fn test_card_json_round_trips() {
     let back: Card = serde_json::from_value(value).unwrap();
 
     assert_eq!(back, card_fixture());
-}
-
-/// Canonical valid card-insert payload used as the mutation base for input-shape cases.
-fn valid_insert_payload() -> Value {
-    json!({
-        "deckId": "01900000-0000-7000-8000-000000000007",
-        "templateId": "01900000-0000-7000-8000-000000000003",
-        "content": { "1": { "text": "front" } },
-        "state": 0,
-        "stability": null,
-        "difficulty": null,
-        "scheduledDays": 0,
-        "learningSteps": 0,
-        "reps": 0,
-        "lapses": 0,
-    })
-}
-
-/// One row per shape class on `InsertCardData`. Option fields stay absent-or-null → `None`.
-#[test]
-fn test_insert_card_data_input_shapes() {
-    // WHY: serde treats every `Option` field as implicitly optional, so only
-    // deckId, templateId, and content require presence.
-    let reject: &[(&str, &str, Option<Value>)] = &[
-        ("missing deckId", "deckId", None),
-        ("mistyped content", "content", Some(json!("not-an-object"))),
-        ("null templateId", "templateId", Some(json!(null))),
-    ];
-
-    for (label, field, offending) in reject {
-        let mut payload = valid_insert_payload();
-        match offending {
-            None => {
-                payload.as_object_mut().unwrap().remove(*field);
-            }
-            Some(value) => payload[*field] = value.clone(),
-        }
-        assert!(
-            serde_json::from_value::<InsertCardData>(payload).is_err(),
-            "{label} must fail"
-        );
-    }
-
-    let mut extra = valid_insert_payload();
-    extra["unknownField"] = json!("ignored");
-    serde_json::from_value::<InsertCardData>(extra).expect("extra fields must be tolerated");
-
-    let mut absent = valid_insert_payload();
-    for field in [
-        "state",
-        "stability",
-        "stabilityFast",
-        "difficulty",
-        "scheduledDays",
-        "learningSteps",
-        "reps",
-        "lapses",
-        "dueAt",
-        "lastReviewedAt",
-    ] {
-        absent.as_object_mut().unwrap().remove(field);
-    }
-    let data: InsertCardData =
-        serde_json::from_value(absent).expect("optional fields should default to None when absent");
-    assert_eq!(data.state, None);
-    assert_eq!(data.due_at, None);
-    assert_eq!(data.last_reviewed_at, None);
-
-    let mut null_state = valid_insert_payload();
-    null_state["state"] = json!(null);
-    let data: InsertCardData = serde_json::from_value(null_state).expect("null state should deserialize to None");
-    assert_eq!(data.state, None);
-}
-
-#[test]
-fn test_update_card_values_input_shapes() {
-    let content = json!({ "1": { "text": "front" }, "2": { "text": "back" } });
-    let cases: &[(&str, Value, bool)] = &[
-        ("missing content", json!({}), false),
-        (
-            "extra field",
-            json!({ "content": content, "unknownField": "ignored" }),
-            true,
-        ),
-        ("content wrong type", json!({ "content": "not-an-object" }), false),
-        (
-            "nested text wrong type",
-            json!({ "content": { "1": { "text": 123 }, "2": { "text": "Back text" } } }),
-            false,
-        ),
-    ];
-
-    for (label, payload, ok) in cases {
-        let result = serde_json::from_value::<UpdateCardValues>(payload.clone());
-        assert_eq!(result.is_ok(), *ok, "{label}");
-    }
-}
-
-#[test]
-fn test_update_card_data_wire_envelope() {
-    let data: UpdateCardData = serde_json::from_value(json!({
-        "id": "01900000-0000-7000-8000-000000000005",
-        "values": { "content": { "1": { "text": "updated" } } },
-    }))
-    .expect("canonical update payload should deserialize");
-    assert_eq!(data.id, "01900000-0000-7000-8000-000000000005");
-    assert_eq!(data.values.content["1"].text, "updated");
-
-    // The `values` envelope is required as a whole.
-    serde_json::from_value::<UpdateCardData>(json!({ "id": "01900000-0000-7000-8000-000000000005" })).unwrap_err();
-    serde_json::from_value::<UpdateCardData>(json!({ "id": "01900000-0000-7000-8000-000000000005", "values": {} }))
-        .unwrap_err();
-}
-
-/// Pins the batch-add wire shape: success items serialize as `{}` (no `error`
-/// key) and `details` is omitted when absent, so the TS mirror's
-/// `InsertCardsResponse = Array<{ error?: … }>` stays truthful.
-#[test]
-fn test_add_cards_response_serializes_wire_shape() {
-    let response = vec![
-        AddCardsItemResult { error: None },
-        AddCardsItemResult {
-            error: Some(AddCardsItemError {
-                code: "validation.cards.content.field-empty".to_string(),
-                details: None,
-            }),
-        },
-        AddCardsItemResult {
-            error: Some(AddCardsItemError {
-                code: "db.add".to_string(),
-                details: Some("boom".to_string()),
-            }),
-        },
-    ];
-
-    assert_eq!(
-        serde_json::to_value(&response).unwrap(),
-        json!([
-            {},
-            { "error": { "code": "validation.cards.content.field-empty" } },
-            { "error": { "code": "db.add", "details": "boom" } },
-        ])
-    );
 }

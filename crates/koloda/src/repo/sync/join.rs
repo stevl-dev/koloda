@@ -34,15 +34,16 @@ pub enum Known {
     Fenced,
 }
 
-const PROBE_KINDS: [Kind; 5] = [
+const PROBE_KINDS: [Kind; 6] = [
     Kind::Algorithms,
     Kind::AlgorithmRevisions,
     Kind::Templates,
     Kind::Decks,
+    Kind::Entries,
     Kind::Cards,
 ];
 
-/// How many cards an Add reads and remints at a time, with their reviews.
+/// How many entries, or cards, an Add reads and remints at a time, with what follows from them.
 pub const REMINT_CHUNK: usize = 1_000;
 
 pub(super) const SYNC_TABLES: [&str; 10] = [
@@ -121,6 +122,7 @@ pub(super) fn holds_only_untouched_seed(conn: &Connection) -> Result<bool, AppEr
            AND (SELECT COUNT(*) FROM templates) = 1
            AND EXISTS (SELECT 1 FROM templates WHERE id = ?2 AND updated_at IS NULL)
            AND NOT EXISTS (SELECT 1 FROM decks)
+           AND NOT EXISTS (SELECT 1 FROM entries)
            AND NOT EXISTS (SELECT 1 FROM cards)
         "#,
         params![SEED_ALGORITHM_SIMPLE_ID, SEED_TEMPLATE_TYPE_ID],
@@ -220,12 +222,13 @@ pub fn replace_with_space(db: &Database) -> Result<(), AppError> {
 }
 
 // WHY: only product rows go. Settings stay at stamp zero for the space to overlay, and conversations are
-// device-local. Attachments are content-addressed: cards from the space reuse their bytes, and the startup sweep
+// device-local. Attachments are content-addressed: entries from the space reuse their bytes, and the startup sweep
 // removes the rest.
 pub(super) fn delete_product_rows(conn: &Connection) -> Result<(), AppError> {
     for table in [
         "reviews",
         "cards",
+        "entries",
         "decks",
         "algorithm_revisions",
         "algorithms",
@@ -291,9 +294,9 @@ fn settle_seeds(conn: &Connection, known: &HashMap<String, Known>) -> Result<Vec
 
     if let Some(is_unmodified) = is_unmodified(conn, Kind::Templates, SEED_TEMPLATE_TYPE_ID)? {
         let is_live = known.get(SEED_TEMPLATE_TYPE_ID) == Some(&Known::Live);
-        let has_cards = exists(
+        let has_entries = exists(
             conn,
-            "SELECT 1 FROM cards WHERE template_id = ?1",
+            "SELECT 1 FROM entries WHERE template_id = ?1",
             SEED_TEMPLATE_TYPE_ID,
         )?;
         let has_decks = exists(
@@ -301,7 +304,7 @@ fn settle_seeds(conn: &Connection, known: &HashMap<String, Known>) -> Result<Vec
             "SELECT 1 FROM decks WHERE template_id = ?1",
             SEED_TEMPLATE_TYPE_ID,
         )?;
-        if is_unmodified && !has_cards && (is_live || !has_decks) {
+        if is_unmodified && !has_entries && (is_live || !has_decks) {
             if !is_live {
                 conn.execute("DELETE FROM templates WHERE id = ?1", [SEED_TEMPLATE_TYPE_ID])?;
             }
@@ -353,7 +356,8 @@ fn remint(conn: &Connection, is_known: impl Fn(&String) -> bool) -> Result<(), A
 
     // INVARIANT: foreign keys are checked at commit. A row and the rows that name it move in separate statements.
     conn.pragma_update(None, "defer_foreign_keys", true)?;
-    remint_cards(conn, &is_known, &decks)?;
+    remint_entries(conn, &is_known, &decks)?;
+    remint_cards(conn, &is_known)?;
     let remints = [
         (Kind::Algorithms, &algorithms),
         (Kind::AlgorithmRevisions, &revisions),
@@ -367,43 +371,76 @@ fn remint(conn: &Connection, is_known: impl Fn(&String) -> bool) -> Result<(), A
     repoint_learning(conn, &algorithms, &templates)
 }
 
-/// Remints, a chunk at a time, every known card and every card of a reminted deck, with their reviews. It runs before
-/// decks move, so a card's `deck_id` still names its deck's old id.
-fn remint_cards(
+/// Remints, a chunk at a time, every known entry and every entry of a reminted deck, with their cards and the cards'
+/// reviews. It runs before decks move, so an entry's `deck_id` still names its deck's old id.
+fn remint_entries(
     conn: &Connection,
     is_known: &impl Fn(&String) -> bool,
     decks: &HashMap<String, String>,
 ) -> Result<(), AppError> {
     let limit = i64::try_from(REMINT_CHUNK).map_err(protocol_error)?;
     // WHY: the cursor is the rowid, which a remint keeps. A new id sorts after the old ones, so a cursor on ids would
-    // meet a reminted card again.
+    // meet a reminted entry again.
     let mut after = 0;
     loop {
         let chunk: Vec<(i64, String, String)> = conn
-            .prepare_cached("SELECT rowid, id, deck_id FROM cards WHERE rowid > ?1 ORDER BY rowid LIMIT ?2")?
+            .prepare_cached("SELECT rowid, id, deck_id FROM entries WHERE rowid > ?1 ORDER BY rowid LIMIT ?2")?
             .query_map(params![after, limit], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
             .collect::<Result<_, _>>()?;
         let Some((last, _, _)) = chunk.last() else {
             return Ok(());
         };
         after = *last;
-        let cards = mint(
+        let entries = mint(
             chunk
                 .into_iter()
                 .filter(|(_, id, deck_id)| is_known(id) || decks.contains_key(deck_id))
                 .map(|(_, id, _)| id),
         );
-        let mut reviews = HashMap::new();
-        for card_id in cards.keys() {
-            reviews.extend(mint(column(
+        let mut cards = HashMap::new();
+        for entry_id in entries.keys() {
+            cards.extend(mint(column(
                 conn,
-                "SELECT id FROM reviews WHERE card_id = ?1",
-                [card_id],
+                "SELECT id FROM cards WHERE entry_id = ?1",
+                [entry_id],
             )?));
         }
-        move_rows(conn, Kind::Cards, &cards)?;
-        move_rows(conn, Kind::Reviews, &reviews)?;
+        move_cards(conn, &cards)?;
+        move_rows(conn, Kind::Entries, &entries)?;
     }
+}
+
+/// Remints, a chunk at a time, every known card that its entry's remint did not move, with its reviews.
+fn remint_cards(conn: &Connection, is_known: &impl Fn(&String) -> bool) -> Result<(), AppError> {
+    let limit = i64::try_from(REMINT_CHUNK).map_err(protocol_error)?;
+    // WHY: the cursor is the rowid, which a remint keeps. A new id sorts after the old ones, so a cursor on ids would
+    // meet a reminted card again.
+    let mut after = 0;
+    loop {
+        let chunk: Vec<(i64, String)> = conn
+            .prepare_cached("SELECT rowid, id FROM cards WHERE rowid > ?1 ORDER BY rowid LIMIT ?2")?
+            .query_map(params![after, limit], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        let Some((last, _)) = chunk.last() else {
+            return Ok(());
+        };
+        after = *last;
+        let cards = mint(chunk.into_iter().map(|(_, id)| id).filter(is_known));
+        move_cards(conn, &cards)?;
+    }
+}
+
+fn move_cards(conn: &Connection, cards: &HashMap<String, String>) -> Result<(), AppError> {
+    let mut reviews = HashMap::new();
+    for card_id in cards.keys() {
+        reviews.extend(mint(column(
+            conn,
+            "SELECT id FROM reviews WHERE card_id = ?1",
+            [card_id],
+        )?));
+    }
+    move_rows(conn, Kind::Cards, cards)?;
+    move_rows(conn, Kind::Reviews, &reviews)
 }
 
 fn move_rows(conn: &Connection, kind: Kind, ids: &HashMap<String, String>) -> Result<(), AppError> {
@@ -422,8 +459,9 @@ fn move_rows(conn: &Connection, kind: Kind, ids: &HashMap<String, String>) -> Re
 fn pointers(kind: Kind) -> &'static [(&'static str, &'static str)] {
     match kind {
         Kind::Algorithms => &[("decks", "algorithm_id"), ("algorithm_revisions", "algorithm_id")],
-        Kind::Templates => &[("decks", "template_id"), ("cards", "template_id")],
-        Kind::Decks => &[("cards", "deck_id"), ("decks", "parent_id")],
+        Kind::Templates => &[("decks", "template_id"), ("entries", "template_id")],
+        Kind::Decks => &[("entries", "deck_id"), ("cards", "deck_id"), ("decks", "parent_id")],
+        Kind::Entries => &[("cards", "entry_id")],
         Kind::Cards => &[("reviews", "card_id")],
         _ => &[],
     }

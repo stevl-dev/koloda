@@ -5,16 +5,17 @@ use koloda::domain::seed_ids::SEED_ALGORITHM_SIMPLE_ID;
 use koloda::repo::algorithms::{get_algorithm, update_algorithm};
 use koloda::repo::cards::get_card;
 use koloda::repo::decks::get_deck;
+use koloda::repo::entries::get_entry;
 use koloda::repo::sync::apply::Page;
 use koloda::repo::templates::get_template;
-use koloda_sync_proto::payload::{CardCreate, CardScheduling, DeckCreate, DocumentCreate, InitialProductTs, Payload};
+use koloda_sync_proto::payload::{DeckCreate, DocumentCreate, InitialProductTs, Payload};
 use koloda_sync_proto::registry::{Group, Kind, Lane};
 use uuid::Uuid;
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
+use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template, card_entry_id};
 use crate::common::sync::{
-    apply, count, cursor, device, enroll, hot_page, last_hlc, origin, outbox, register, replica, sealed, stamp,
-    FakeSpace,
+    apply, card_create, count, cursor, device, enroll, entry_create, hot_page, last_hlc, origin, outbox, register,
+    replica, sealed, stamp, FakeSpace,
 };
 use crate::common::{fsrs_algorithm_content, seed_data, test_db};
 
@@ -43,29 +44,6 @@ fn deck_create() -> Payload {
     })
 }
 
-fn card_create(deck_id: &str, template_id: &str) -> Payload {
-    Payload::CardCreate(CardCreate {
-        deck_id: deck_id.to_string(),
-        template_id: template_id.to_string(),
-        content: "{}".to_string(),
-        scheduling: CardScheduling {
-            state: 0,
-            due_at: None,
-            stability: 0.0,
-            stability_fast: 0.0,
-            difficulty: 0.0,
-            scheduled_days: 0.0,
-            learning_steps: 0,
-            reps: 0,
-            lapses: 0,
-            last_reviewed_at: None,
-        },
-        created_at: 1_726_000_000_000,
-        initial_product_ts: InitialProductTs::new(),
-        legacy_product_ts_floor: None,
-    })
-}
-
 fn revisions(db: &Database) -> Vec<(String, String, String, String, i64)> {
     db.with_conn(|conn| {
         let mut stmt =
@@ -87,6 +65,7 @@ fn remote_creates_insert_rows_equal_to_the_writing_replica() {
     let template = add_template(&a, "Basic");
     let deck = add_deck(&a, &algorithm, &template, "Spanish");
     let card = add_card(&a, &deck, &template, "hola");
+    let entry = card_entry_id(&a, &card);
 
     let mut space = FakeSpace::default();
     space.push(&a);
@@ -101,6 +80,7 @@ fn remote_creates_insert_rows_equal_to_the_writing_replica() {
         get_template(&a, &template).unwrap()
     );
     assert_eq!(get_deck(&b, &deck).unwrap(), get_deck(&a, &deck).unwrap());
+    assert_eq!(get_entry(&b, &entry).unwrap(), get_entry(&a, &entry).unwrap());
     assert_eq!(get_card(&b, &card).unwrap(), get_card(&a, &card).unwrap());
     assert_eq!(revisions(&b), revisions(&a));
     for kind in [
@@ -108,6 +88,7 @@ fn remote_creates_insert_rows_equal_to_the_writing_replica() {
         Kind::AlgorithmRevisions,
         Kind::Templates,
         Kind::Decks,
+        Kind::Entries,
         Kind::Cards,
     ] {
         assert!(changed.contains(&kind), "{kind:?} is reported as changed");
@@ -119,8 +100,9 @@ fn remote_creates_insert_rows_equal_to_the_writing_replica() {
     assert_eq!(b_origin.sender, device(&a));
     assert_eq!(b_origin.sender_seq, a_origin.sender_seq);
 
-    let content = register(&b, "cards", &card, "content").expect("the create stamps the content register");
-    assert_eq!(content.hlc, a_origin.hlc);
+    let entry_origin = origin(&b, "entries", &entry, "create").expect("B records the entry create");
+    let content = register(&b, "entries", &entry, "content").expect("the create stamps the content register");
+    assert_eq!(content.hlc, entry_origin.hlc);
     assert!(content.is_synthetic, "a create's registers are synthetic floors");
 }
 
@@ -317,24 +299,34 @@ fn a_create_naming_a_missing_parent_or_template_is_dropped() {
         (deck.as_str(), template.as_str(), true),
     ];
     for (index, (deck_id, template_id, is_inserted)) in cases.into_iter().enumerate() {
+        let entry = format!("01920000-0000-7000-8000-00000000b00{index}");
         let card = format!("01920000-0000-7000-8000-00000000c00{index}");
         let page = hot_page(
             remote,
-            vec![sealed(
-                &card,
-                None,
-                stamp(remote, WALL_MS),
-                &card_create(deck_id, template_id),
-            )],
-            1,
+            vec![
+                sealed(
+                    &entry,
+                    None,
+                    stamp(remote, WALL_MS),
+                    &entry_create(deck_id, template_id, "{}"),
+                ),
+                sealed(&card, None, stamp(remote, WALL_MS), &card_create(&entry)),
+            ],
+            2,
         );
         let changed = apply(&b, &page).unwrap();
 
         assert_eq!(
-            get_card(&b, &card).unwrap().is_some(),
+            get_entry(&b, &entry).unwrap().is_some(),
             is_inserted,
             "deck {deck_id}, template {template_id}"
         );
+        assert_eq!(
+            get_card(&b, &card).unwrap().is_some(),
+            is_inserted,
+            "a card under a dropped entry is dropped"
+        );
+        assert_eq!(changed.contains(&Kind::Entries), is_inserted);
         assert_eq!(changed.contains(&Kind::Cards), is_inserted);
     }
 }

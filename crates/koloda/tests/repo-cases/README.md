@@ -29,6 +29,9 @@ A step is `{ "add": "<kind>", "as": "<name>", ... }`.
 
 - The kinds are `algorithm`, `template`, `deck`, `card`, `conversation`, `settings`, and `review`.
   A conversation step gives its own `id`, as the save call does; the others' ids are generated.
+- A `card` step adds an entry through the entry add call, on a template with one layout, and names its one card.
+  No write takes a card's progress, so the step's progress fields (`state`, `dueAt`, and the other scheduling
+  fields) are written onto the card with plain SQL, and its `createdAt` stamps the entry as well as the card.
 - A `settings` step goes through the settings write; its `name` picks the row.
 - A `review` step goes through the lesson result submit, the one review write.
   Its `card` field is the scheduling that submit gives the card; the default leaves the card in review, due far ahead.

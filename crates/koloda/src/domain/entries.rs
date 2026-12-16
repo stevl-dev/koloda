@@ -1,0 +1,178 @@
+//! Entry rows — mirrors `@koloda/srs` `entries.ts`.
+//!
+//! An entry holds the content its cards study; each card studies it through one layout of the entry's template
+//! (ENTRIES.md).
+
+use serde::{Deserialize, Serialize};
+
+use crate::app::error::{error_codes, AppError};
+use crate::domain::cards::CardContent;
+use crate::domain::templates::{TemplateContent, TemplateField, TemplateLayout};
+use crate::domain::time::{
+    default_now, deserialize_optional_timestamp, deserialize_timestamp, serialize_optional_timestamp,
+    serialize_timestamp,
+};
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct Entry {
+    pub id: String,
+    pub deck_id: String,
+    pub template_id: String,
+    pub source_id: Option<String>,
+    pub content: CardContent,
+    #[serde(
+        default = "default_now",
+        deserialize_with = "deserialize_timestamp",
+        serialize_with = "serialize_timestamp"
+    )]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
+    pub created_at: i64,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_optional_timestamp",
+        serialize_with = "serialize_optional_timestamp"
+    )]
+    #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
+    pub updated_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct InsertEntryData {
+    pub deck_id: String,
+    pub template_id: String,
+    pub content: CardContent,
+    /// Where an imported entry came from, so a second import finds it (`tasks/backlog/anki-import.md`).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub source_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateEntryValues {
+    pub content: CardContent,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateEntryData {
+    pub id: String,
+    pub values: UpdateEntryValues,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteEntriesData {
+    pub ids: Vec<String>,
+}
+
+/// Per-item batch-add result — mirrors `@koloda/srs` `InsertEntriesResponse`.
+///
+/// Success items omit `error` (serialize as `{}`); failures keep the structured
+/// `code`/`details` so consumers can translate codes instead of parsing strings.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AddEntriesItemResult {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub error: Option<AddEntriesItemError>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AddEntriesItemError {
+    pub code: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub details: Option<String>,
+}
+
+impl From<AppError> for AddEntriesItemError {
+    fn from(err: AppError) -> Self {
+        Self {
+            code: err.code,
+            details: err.details,
+        }
+    }
+}
+
+pub type AddEntriesResponse = Vec<AddEntriesItemResult>;
+
+impl InsertEntryData {
+    pub fn validate(&self, template: &TemplateContent) -> Result<(), AppError> {
+        validate_entry_content(&self.content, template)
+    }
+}
+
+impl UpdateEntryValues {
+    pub fn validate(&self, template: &TemplateContent) -> Result<(), AppError> {
+        validate_entry_content(&self.content, template)
+    }
+}
+
+/// Every template field is present and every required one has text, and the content makes at least one card.
+pub fn validate_entry_content(content: &CardContent, template: &TemplateContent) -> Result<(), AppError> {
+    validate_fields(content, &template.fields)?;
+    if card_layouts(&template.layouts, content).is_empty() {
+        return Err(AppError::new(error_codes::VALIDATION_ENTRIES_CONTENT_NO_CARDS, None));
+    }
+    Ok(())
+}
+
+fn validate_fields(content: &CardContent, template_fields: &[TemplateField]) -> Result<(), AppError> {
+    // ENTRIES.md §Content: every template field must be present; optional fields may be empty.
+    // WHY: Twin of `@koloda/srs` `getEntryContentValidation` (`z.object` rejects absent keys); missing
+    // keys reuse field-empty because the UI catalog translates only that code.
+    for field in template_fields {
+        let field_value = content.get(field.id.as_str()).ok_or_else(|| {
+            AppError::new(
+                error_codes::VALIDATION_ENTRIES_CONTENT_FIELD_EMPTY,
+                Some(format!("Field id: {}", field.id)),
+            )
+        })?;
+
+        if field.is_required && field_value.text.is_empty() {
+            return Err(AppError::new(
+                error_codes::VALIDATION_ENTRIES_CONTENT_FIELD_EMPTY,
+                Some(format!("Field id: {}", field.id)),
+            ));
+        }
+    }
+
+    Ok(())
+}
+
+/// The layouts that make a card for `content`, in template order: those with a display item whose field has text
+/// other than whitespace (ENTRIES.md §Cards of an entry).
+pub fn card_layouts<'t>(layouts: &'t [TemplateLayout], content: &CardContent) -> Vec<&'t TemplateLayout> {
+    layouts
+        .iter()
+        .filter(|layout| {
+            layout.items.iter().any(|item| {
+                item.operation == "display"
+                    && content
+                        .get(item.field.as_str())
+                        .is_some_and(|value| !value.text.trim().is_empty())
+            })
+        })
+        .collect()
+}
+
+// WHY: twin of `@koloda/srs` `getEntryContentValidation`, whose `z.object` strips keys it does not list.
+// Values for fields outside the entry's template are not stored (ENTRIES.md §Content).
+pub fn template_content(content: &CardContent, template_fields: &[TemplateField]) -> CardContent {
+    content
+        .iter()
+        .filter(|(key, _)| template_fields.iter().any(|field| field.id == **key))
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect()
+}

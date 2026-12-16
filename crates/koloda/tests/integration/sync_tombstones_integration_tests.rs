@@ -1,9 +1,9 @@
 use koloda::app::db::Database;
-use koloda::domain::cards::{DeleteCardData, UpdateCardData, UpdateCardProgress, UpdateCardValues};
+use koloda::domain::cards::UpdateCardProgress;
 use koloda::domain::decks::DeleteDeckData;
 use koloda::domain::lessons::LessonResultData;
 use koloda::domain::reviews::InsertReviewData;
-use koloda::repo::cards::{delete_card, get_card, update_card};
+use koloda::repo::cards::get_card;
 use koloda::repo::decks::{delete_deck, get_deck};
 use koloda::repo::lessons::submit_lesson_result;
 
@@ -12,7 +12,9 @@ use koloda_sync_proto::registry::Kind;
 use uuid::Uuid;
 
 use crate::common::card_content;
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
+use crate::common::fixtures::{
+    add_algorithm, add_card, add_deck, add_template, card_entry_id, delete_card_entry, edit_card_entry,
+};
 use crate::common::sync::{apply, count, hot_page, mark_in_flight, replica, sealed, stamp, FakeSpace};
 
 const NEW_MS: u64 = 4_000_000_000_000;
@@ -90,16 +92,7 @@ fn a_deck_deleted_on_one_replica_wins_over_cards_added_and_edited_on_the_other()
 
         delete_deck(&a, DeleteDeckData { id: deck.clone() }).unwrap();
         let added = add_card(&b, &deck, &template, "adiós");
-        update_card(
-            &b,
-            UpdateCardData {
-                id: edited.clone(),
-                values: UpdateCardValues {
-                    content: card_content("hola", "hello"),
-                },
-            },
-        )
-        .unwrap();
+        edit_card_entry(&b, &edited, card_content("hola", "hello"));
 
         if is_edit_pushed_first {
             space.push(&b);
@@ -119,21 +112,26 @@ fn a_deck_deleted_on_one_replica_wins_over_cards_added_and_edited_on_the_other()
             assert!(get_card(db, &edited).unwrap().is_none(), "{case}");
             assert!(get_card(db, &added).unwrap().is_none(), "{case}");
             assert_eq!(
-                count(db, "SELECT COUNT(*) FROM sync_outbox WHERE kind = 'cards'"),
+                count(
+                    db,
+                    "SELECT COUNT(*) FROM sync_outbox WHERE kind IN ('entries', 'cards')"
+                ),
                 0,
                 "{case}"
             );
+            assert_eq!(count(db, "SELECT COUNT(*) FROM entries"), 0, "{case}");
         }
     }
 }
 
 #[test]
-fn a_remote_card_delete_takes_its_reviews_and_their_bookkeeping() {
+fn a_remote_entry_delete_takes_its_cards_reviews_and_their_bookkeeping() {
     let (a, b) = (replica(), replica());
     let algorithm = add_algorithm(&a, "FSRS");
     let template = add_template(&a, "Basic");
     let deck = add_deck(&a, &algorithm, &template, "Spanish");
     let card = add_card(&a, &deck, &template, "hola");
+    let entry = card_entry_id(&a, &card);
     grade(&a, &card);
     let mut space = FakeSpace::default();
     space.push(&a);
@@ -143,15 +141,24 @@ fn a_remote_card_delete_takes_its_reviews_and_their_bookkeeping() {
         .unwrap();
     assert_eq!(sync_rows(&b, "reviews", &review), 1);
 
-    delete_card(&a, DeleteCardData { id: card.clone() }).unwrap();
+    delete_card_entry(&a, &card);
     space.push(&a);
     let changed = space.pull(&b);
 
     assert!(get_card(&b, &card).unwrap().is_none());
+    assert_eq!(count(&b, "SELECT COUNT(*) FROM entries"), 0);
     assert_eq!(count(&b, "SELECT COUNT(*) FROM reviews"), 0);
     assert_eq!(sync_rows(&b, "cards", &card), 0);
     assert_eq!(sync_rows(&b, "reviews", &review), 0);
-    assert!(changed.contains(&Kind::Cards) && changed.contains(&Kind::Reviews));
+    assert_eq!(
+        count(&b, "SELECT COUNT(*) FROM sync_tombstones WHERE kind = 'entries'"),
+        1,
+        "the entry is fenced"
+    );
+    assert_eq!(sync_rows(&b, "entries", &entry), 0);
+    for kind in [Kind::Entries, Kind::Cards, Kind::Reviews] {
+        assert!(changed.contains(&kind), "{kind:?} is reported as changed");
+    }
 }
 
 #[test]
@@ -213,8 +220,8 @@ fn a_remote_tombstone_drops_pending_local_writes_under_it_but_not_in_flight_ones
         if is_in_flight {
             mark_in_flight(&b);
         }
-        let under_deck = "SELECT COUNT(*) FROM sync_outbox WHERE kind IN ('decks', 'cards')";
-        let others = "SELECT COUNT(*) FROM sync_outbox WHERE kind NOT IN ('decks', 'cards')";
+        let under_deck = "SELECT COUNT(*) FROM sync_outbox WHERE kind IN ('decks', 'entries', 'cards')";
+        let others = "SELECT COUNT(*) FROM sync_outbox WHERE kind NOT IN ('decks', 'entries', 'cards')";
         let (before_under, before_others) = (count(&b, under_deck), count(&b, others));
         assert!(before_under > 0 && before_others > 0);
 

@@ -3,11 +3,10 @@
 //! restore would report, and drains the scan.
 
 use koloda::app::db::Database;
-use koloda::domain::cards::{DeleteCardData, UpdateCardData, UpdateCardProgress, UpdateCardValues};
+use koloda::domain::cards::UpdateCardProgress;
 use koloda::domain::lessons::LessonResultData;
 use koloda::domain::reviews::InsertReviewData;
 use koloda::domain::settings::SettingsName;
-use koloda::repo::cards::{delete_card, update_card};
 use koloda::repo::lessons::submit_lesson_result;
 use koloda::repo::settings;
 use koloda::repo::sync::heal::{begin_heal, heal_batch, Heal, SCAN_ROWS};
@@ -16,12 +15,14 @@ use koloda::repo::sync::rebase::{begin_rebase, finish_rebase};
 use koloda::repo::sync::restamp::restamp_local_cohorts;
 use koloda::repo::sync::switch::switch_device;
 use koloda_sync_proto::envelope::digest;
-use koloda_sync_proto::payload::{CardCreate, DocumentCreate, InitialProductTs, Payload};
+use koloda_sync_proto::payload::{DocumentCreate, EntryCreate, InitialProductTs, Payload};
 use koloda_sync_proto::registry::{Group, Kind, Op};
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
+use crate::common::fixtures::{
+    add_algorithm, add_card, add_deck, add_entry, add_template, card_entry_id, delete_card_entry, edit_card_entry,
+};
 use crate::common::sync::{
     apply, count, device, enroll, hot_page, origin, outbox, register, replica, sealed, stamp, starter, FakeSpace,
     OutboxEntry,
@@ -70,16 +71,7 @@ fn position(rows: &[OutboxEntry], kind: Kind, id: &str, group: Option<Group>) ->
 }
 
 fn edit(db: &Database, card: &str, front: &str) {
-    update_card(
-        db,
-        UpdateCardData {
-            id: card.to_string(),
-            values: UpdateCardValues {
-                content: card_content(front, "answer"),
-            },
-        },
-    )
-    .expect("card updates");
+    edit_card_entry(db, card, card_content(front, "answer"));
 }
 
 fn grade(db: &Database, card: &str) {
@@ -208,7 +200,7 @@ fn a_sender_the_restore_does_not_list_has_every_write_re_pushed() {
 }
 
 #[test]
-fn a_lost_card_goes_out_after_its_deck_and_before_its_tombstones() {
+fn a_lost_entry_and_card_go_out_after_their_deck_and_before_their_tombstones() {
     let db = test_db();
     settings::set_settings(&db, SettingsName::Learning, learning_settings(200, 20, 50, 100))
         .expect("learning settings save");
@@ -221,10 +213,12 @@ fn a_lost_card_goes_out_after_its_deck_and_before_its_tombstones() {
     let cutoff = seq_of(&db, "templates", &template, "create");
     let deck = add_deck(&db, &algorithm, &template, "Spanish");
     let card = add_card(&db, &deck, &template, "hola");
+    let entry = card_entry_id(&db, &card);
     let gone = add_card(&db, &deck, &template, "adiós");
+    let gone_entry = card_entry_id(&db, &gone);
     edit(&db, &card, "hola!");
     grade(&db, &card);
-    delete_card(&db, DeleteCardData { id: gone.clone() }).expect("card deletes");
+    delete_card_entry(&db, &gone);
     settings::patch_settings(&db, SettingsName::Learning, json!({ "dayStartsAt": "05:00" })).expect("patch saves");
     space.push(&db);
 
@@ -234,21 +228,22 @@ fn a_lost_card_goes_out_after_its_deck_and_before_its_tombstones() {
     let rows = outbox(&db);
     let at = |kind, id: &str, group| position(&rows, kind, id, group);
     assert!(at(Kind::Decks, &deck, Some(Group::Create)) < at(Kind::Decks, &deck, Some(Group::Algorithm)));
-    assert!(at(Kind::Decks, &deck, Some(Group::Template)) < at(Kind::Cards, &card, Some(Group::Create)));
-    assert!(at(Kind::Cards, &card, Some(Group::Create)) < at(Kind::Cards, &card, Some(Group::Content)));
-    assert!(at(Kind::Cards, &card, Some(Group::Content)) < at(Kind::Cards, &card, Some(Group::Scheduling)));
+    assert!(at(Kind::Decks, &deck, Some(Group::Template)) < at(Kind::Entries, &entry, Some(Group::Create)));
+    assert!(at(Kind::Entries, &entry, Some(Group::Create)) < at(Kind::Entries, &entry, Some(Group::Content)));
+    assert!(at(Kind::Entries, &entry, Some(Group::Content)) < at(Kind::Cards, &card, Some(Group::Create)));
+    assert!(at(Kind::Cards, &card, Some(Group::Create)) < at(Kind::Cards, &card, Some(Group::Scheduling)));
     let review = rows
         .iter()
         .position(|row| row.envelope.header.kind == Kind::Reviews)
         .expect("the review goes out");
     assert!(at(Kind::Cards, &card, Some(Group::Scheduling)) < review);
     assert!(at(Kind::SettingsLearning, "learning", Some(Group::DayStartsAt)) < review);
-    let tombstone = at(Kind::Cards, &gone, None);
+    let tombstone = at(Kind::Entries, &gone_entry, None);
     assert_eq!(tombstone, rows.len() - 1, "the tombstone goes last");
     assert_eq!(
         rows[tombstone].envelope.header.parent.as_deref(),
         Some(deck.as_str()),
-        "a card's delete still names its deck after the card row is gone"
+        "an entry's delete still names its deck after the entry row is gone"
     );
 }
 
@@ -260,40 +255,41 @@ fn a_re_pushed_write_carries_its_stored_stamp_and_the_rows_values() {
     let template = add_template(&db, "Basic");
     let deck = add_deck(&db, &algorithm, &template, "Spanish");
     let card = add_card(&db, &deck, &template, "hola");
+    let entry = card_entry_id(&db, &card);
     edit(&db, &card, "hola!");
     FakeSpace::default().push(&db);
-    let created = origin(&db, "cards", &card, "create").expect("create origin");
-    let content = register(&db, "cards", &card, "content").expect("content register");
+    let created = origin(&db, "entries", &entry, "create").expect("create origin");
+    let content = register(&db, "entries", &entry, "content").expect("content register");
 
     heal(&db, &[(own, seq_of(&db, "decks", &deck, "template"))]);
     drain(&db, 100);
 
     let rows = outbox(&db);
-    let create_row = &rows[position(&rows, Kind::Cards, &card, Some(Group::Create))];
-    let content_row = &rows[position(&rows, Kind::Cards, &card, Some(Group::Content))];
+    let create_row = &rows[position(&rows, Kind::Entries, &entry, Some(Group::Create))];
+    let content_row = &rows[position(&rows, Kind::Entries, &entry, Some(Group::Content))];
     assert_eq!(create_row.envelope.header.stamp.hlc, created.hlc);
     assert_eq!(content_row.envelope.header.stamp.hlc, content.hlc);
-    let Payload::CardCreate(CardCreate {
+    let Payload::EntryCreate(EntryCreate {
         content: created_content,
         initial_product_ts,
         ..
     }) = &create_row.payload
     else {
-        panic!("expected a card create, got {:?}", create_row.payload);
+        panic!("expected an entry create, got {:?}", create_row.payload);
     };
     let current: String = db
         .with_conn(|conn| {
             Ok(conn.query_row(
-                "SELECT content FROM cards WHERE id = ?1",
-                rusqlite::params![card],
+                "SELECT content FROM entries WHERE id = ?1",
+                rusqlite::params![entry],
                 |row| row.get(0),
             )?)
         })
         .expect("content reads");
     assert_eq!(*created_content, current, "a create carries the row's current values");
     assert_eq!(initial_product_ts.get("content").copied(), content.product_ts);
-    let Payload::CardContent(edited) = &content_row.payload else {
-        panic!("expected card content, got {:?}", content_row.payload);
+    let Payload::EntryContent(edited) = &content_row.payload else {
+        panic!("expected entry content, got {:?}", content_row.payload);
     };
     assert_eq!(
         edited.updated_at, content.product_ts,
@@ -315,13 +311,13 @@ fn a_re_pushed_write_carries_its_stored_stamp_and_the_rows_values() {
             .to_vec()
     );
 
-    let moved = register(&db, "cards", &card, "content").expect("content register");
+    let moved = register(&db, "entries", &entry, "content").expect("content register");
     assert_eq!(
         (moved.sender, moved.sender_seq, moved.hlc),
         (own, content_row.sender_seq, content.hlc),
         "the register names the re-push and keeps its stamp"
     );
-    let moved = origin(&db, "cards", &card, "create").expect("create origin");
+    let moved = origin(&db, "entries", &entry, "create").expect("create origin");
     assert_eq!((moved.sender_seq, moved.hlc), (create_row.sender_seq, created.hlc));
     assert_eq!(
         count(
@@ -340,15 +336,16 @@ fn a_waiting_write_moves_behind_the_create_it_needs_and_one_in_flight_goes_again
     let algorithm = add_algorithm(&db, "FSRS");
     let template = add_template(&db, "Basic");
     let deck = add_deck(&db, &algorithm, &template, "Spanish");
-    let sent = add_card(&db, &deck, &template, "sent");
-    let waiting = add_card(&db, &deck, &template, "waiting");
+    let sent_card = add_card(&db, &deck, &template, "sent");
+    let waiting_card = add_card(&db, &deck, &template, "waiting");
+    let (sent, waiting) = (card_entry_id(&db, &sent_card), card_entry_id(&db, &waiting_card));
     FakeSpace::default().push(&db);
     let cutoff = seq_of(&db, "decks", &deck, "template");
-    edit(&db, &sent, "sent!");
+    edit(&db, &sent_card, "sent!");
     push_batch(&db, 1000, usize::MAX).expect("the edit goes in flight");
-    edit(&db, &waiting, "waiting!");
+    edit(&db, &waiting_card, "waiting!");
     let before = outbox(&db);
-    let waiting_bytes = before[position(&before, Kind::Cards, &waiting, Some(Group::Content))]
+    let waiting_bytes = before[position(&before, Kind::Entries, &waiting, Some(Group::Content))]
         .envelope
         .encode()
         .expect("envelope encodes");
@@ -367,12 +364,12 @@ fn a_waiting_write_moves_behind_the_create_it_needs_and_one_in_flight_goes_again
         waiting_bytes
     );
     assert!(
-        position(&rows, Kind::Cards, &waiting, Some(Group::Create))
-            < position(&rows, Kind::Cards, &waiting, Some(Group::Content)),
-        "the waiting edit moved behind its card's create"
+        position(&rows, Kind::Entries, &waiting, Some(Group::Create))
+            < position(&rows, Kind::Entries, &waiting, Some(Group::Content)),
+        "the waiting edit moved behind its entry's create"
     );
     assert_eq!(
-        register(&db, "cards", &waiting, "content")
+        register(&db, "entries", &waiting, "content")
             .expect("register")
             .sender_seq,
         waiting_rows[0].sender_seq,
@@ -389,7 +386,7 @@ fn a_waiting_write_moves_behind_the_create_it_needs_and_one_in_flight_goes_again
         "a write in flight may be lost with the old server, so it goes out again"
     );
     assert!(
-        position(&rows, Kind::Cards, &sent, Some(Group::Create))
+        position(&rows, Kind::Entries, &sent, Some(Group::Create))
             < rows
                 .iter()
                 .position(|row| {
@@ -444,15 +441,24 @@ fn a_scan_with_nothing_above_the_cutoff_stops_each_call_at_the_row_cap() {
     let template = add_template(&db, "Basic");
     let deck = add_deck(&db, &algorithm, &template, "Spanish");
     FakeSpace::default().push(&db);
-    // More cards than two calls may scan, each created at a seq the restored server holds.
+    // More entries and cards than two calls may scan, each created at a seq the restored server holds.
     db.with_conn(|conn| {
         conn.execute(
             r#"
             WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?1)
-            INSERT INTO cards (id, deck_id, template_id, content, created_at)
+            INSERT INTO entries (id, deck_id, template_id, content, created_at)
             SELECT printf('card-%06d', i), ?2, ?3, '{}', 0 FROM n
             "#,
             rusqlite::params![2 * SCAN_ROWS + 1, deck, template],
+        )?;
+        conn.execute(
+            r#"
+            INSERT INTO cards (id, entry_id, deck_id, layout_id, created_at)
+            SELECT e.id, e.id, e.deck_id, json_extract(t.content, '$.layouts[0].id'), 0
+            FROM entries e JOIN templates t ON t.id = e.template_id
+            WHERE e.id LIKE 'card-%'
+            "#,
+            [],
         )?;
         conn.execute(
             r#"
@@ -466,17 +472,22 @@ fn a_scan_with_nothing_above_the_cutoff_stops_each_call_at_the_row_cap() {
     .expect("cards seed");
     heal(&db, &[(own, 1 << 40)]);
 
-    // How far into the cards each call left the scan.
+    // How far into the entries, then the cards, each call left the scan.
     let mut reached = Vec::new();
     while heal_batch(&db, 500, usize::MAX).expect("heal batch runs") == Heal::Pending {
         reached.push(count(
             &db,
             r#"
-            SELECT COUNT(*) FROM cards c JOIN sync_state s
-            WHERE s.heal_step = 'cards' AND c.id <= s.heal_after_id
+            SELECT CASE s.heal_step
+                WHEN 'entries' THEN (SELECT COUNT(*) FROM entries WHERE id <= s.heal_after_id)
+                WHEN 'cards' THEN (SELECT COUNT(*) FROM entries)
+                    + (SELECT COUNT(*) FROM cards WHERE id <= s.heal_after_id)
+                ELSE 0
+            END
+            FROM sync_state s
             "#,
         ));
-        assert!(reached.len() <= 4, "the scan ends");
+        assert!(reached.len() <= 8, "the scan ends");
     }
 
     let cap = i64::try_from(SCAN_ROWS).expect("the cap fits");
@@ -645,13 +656,13 @@ fn a_waiting_bulk_delete_moves_once_however_many_of_its_tombstones_the_scan_meet
     let deck = add_deck(&db, &algorithm, &template, "Spanish");
     let doomed: Vec<String> = ["a", "b", "c"]
         .into_iter()
-        .map(|front| add_card(&db, &deck, &template, front))
+        .map(|front| add_entry(&db, &deck, &template, front))
         .collect();
     FakeSpace::default().push(&db);
     let cutoff = seq_of(&db, "templates", &template, "create");
     // Three tombstones in one commit, never sent; the deck's create is one the backup lacks.
-    koloda::repo::cards::delete_cards(&db, koloda::domain::cards::DeleteCardsData { ids: doomed.clone() })
-        .expect("cards are deleted");
+    koloda::repo::entries::delete_entries(&db, koloda::domain::entries::DeleteEntriesData { ids: doomed.clone() })
+        .expect("entries are deleted");
     let before = count(&db, "SELECT next_sender_seq FROM sync_state");
 
     heal(&db, &[(own, cutoff)]);
@@ -660,7 +671,7 @@ fn a_waiting_bulk_delete_moves_once_however_many_of_its_tombstones_the_scan_meet
     let rows = outbox(&db);
     let tombstones: Vec<usize> = doomed
         .iter()
-        .map(|card| position(&rows, Kind::Cards, card, None))
+        .map(|entry| position(&rows, Kind::Entries, entry, None))
         .collect();
     assert!(
         tombstones.iter().all(|at| *at >= rows.len() - 3),

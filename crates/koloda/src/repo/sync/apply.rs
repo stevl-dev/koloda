@@ -7,7 +7,7 @@
 use koloda_sync_proto::envelope::{Envelope, EnvelopeError, Header};
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use koloda_sync_proto::payload::{
-    AlgorithmRevision, CardCreate, CardReset, CardScheduling, DeckCreate, Delete, DocumentCreate, Payload,
+    AlgorithmRevision, CardCreate, CardReset, CardScheduling, DeckCreate, Delete, DocumentCreate, EntryCreate, Payload,
     PayloadError, Review,
 };
 use koloda_sync_proto::registry::{allow, check_lane, Class, Group, Kind, Lane, RegistryError};
@@ -242,12 +242,13 @@ fn breaks_domain_rule(payload: &Payload) -> bool {
                     || is_bad_timestamp(review.created_at)
                     || review_data(review).and_then(|data| data.validate()).is_err()
             }
-            Payload::CardCreate(create) => {
-                is_unreadable::<CardContentValues>(&create.content)
-                    || is_unreadable_scheduling(&create.scheduling)
-                    || is_bad_timestamp(create.created_at)
+            Payload::EntryCreate(create) => {
+                is_unreadable::<CardContentValues>(&create.content) || is_bad_timestamp(create.created_at)
             }
-            Payload::CardContent(group) => is_unreadable::<CardContentValues>(&group.content),
+            Payload::EntryContent(group) => is_unreadable::<CardContentValues>(&group.content),
+            Payload::CardCreate(create) => {
+                is_unreadable_scheduling(&create.scheduling) || is_bad_timestamp(create.created_at)
+            }
             Payload::CardScheduling(scheduling) => is_unreadable_scheduling(scheduling),
             Payload::DeckCreate(create) => is_bad_timestamp(create.created_at),
             Payload::TemplateCreate(create) => {
@@ -469,6 +470,7 @@ fn apply_create(conn: &Connection, entry: &Entry, starter: &Starter, changed: &m
         }
     } else {
         match &entry.payload {
+            Payload::EntryCreate(create) => insert_entry(conn, id, create)?,
             Payload::CardCreate(create) => insert_card(conn, id, create)?,
             Payload::DeckCreate(create) => insert_deck(conn, id, create, starter, changed)?,
             Payload::TemplateCreate(create) => insert_document(conn, Kind::Templates, id, create)?,
@@ -563,19 +565,39 @@ fn overlay_seed(
     Ok(())
 }
 
-fn insert_card(conn: &Connection, id: &str, create: &CardCreate) -> Result<(), AppError> {
-    let scheduling = &create.scheduling;
+fn insert_entry(conn: &Connection, id: &str, create: &EntryCreate) -> Result<(), AppError> {
     conn.execute(
         r#"
-        INSERT INTO cards (id, deck_id, template_id, content, state, due_at, stability, stability_fast, difficulty,
-                           scheduled_days, learning_steps, reps, lapses, last_reviewed_at, created_at, updated_at)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, NULL)
+        INSERT INTO entries (id, deck_id, template_id, source_id, content, created_at, updated_at)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL)
         "#,
         params![
             id,
             create.deck_id,
             create.template_id,
+            create.source_id,
             create.content,
+            create.created_at
+        ],
+    )?;
+    Ok(())
+}
+
+// INVARIANT: a card's `deck_id` is its entry's, which is fixed, so apply copies it from the entry the create's parent
+// check found present (FIXED-CARD-PARENTS.md).
+fn insert_card(conn: &Connection, id: &str, create: &CardCreate) -> Result<(), AppError> {
+    let scheduling = &create.scheduling;
+    conn.execute(
+        r#"
+        INSERT INTO cards (id, entry_id, deck_id, layout_id, state, due_at, stability, stability_fast, difficulty,
+                           scheduled_days, learning_steps, reps, lapses, last_reviewed_at, created_at)
+        SELECT ?1, ?2, e.deck_id, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14
+        FROM entries e WHERE e.id = ?2
+        "#,
+        params![
+            id,
+            create.entry_id,
+            create.layout_id,
             scheduling.state,
             scheduling.due_at,
             scheduling.stability,
@@ -772,7 +794,7 @@ fn stored_stamp(hlc: i64, device: &[u8]) -> Result<Stamp, AppError> {
 
 fn write_group(conn: &Connection, id: &str, payload: &Payload) -> Result<(), AppError> {
     let (sql, value): (&str, &dyn ToSql) = match payload {
-        Payload::CardContent(group) => ("UPDATE cards SET content = ?1 WHERE id = ?2", &group.content),
+        Payload::EntryContent(group) => ("UPDATE entries SET content = ?1 WHERE id = ?2", &group.content),
         Payload::CardScheduling(scheduling) => return write_scheduling(conn, id, scheduling),
         // WHY: a reset has no product column of its own; its effects on scheduling and reviews run once its register
         // wins (`cut_off_at_reset`).
@@ -961,18 +983,19 @@ pub(super) fn remove_entity(
     starter: &Starter,
     changed: &mut Changed,
 ) -> Result<(), AppError> {
-    // INVARIANT: a referent dies only after every pointer to it is repaired and every card on a dead template is
-    // dropped; the local foreign keys refuse the delete otherwise (PROTOCOL.md, Referents are not parents).
+    // INVARIANT: a referent dies only after every pointer to it is repaired and every entry on a dead template is
+    // dropped with its cards; the local foreign keys refuse the delete otherwise (PROTOCOL.md, Referents are not
+    // parents).
     if matches!(kind, Kind::Templates | Kind::Algorithms) {
         repair::sweep_pointers(conn, kind, id, successor, starter, changed)?;
     }
     if kind == Kind::Templates {
-        let cards: Vec<String> = conn
-            .prepare("SELECT id FROM cards WHERE template_id = ?1")?
+        let entries: Vec<String> = conn
+            .prepare("SELECT id FROM entries WHERE template_id = ?1")?
             .query_map(params![id], |row| row.get(0))?
             .collect::<Result<_, _>>()?;
-        for card in cards {
-            drop_entity(conn, Kind::Cards, &card, changed)?;
+        for entry in entries {
+            drop_entity(conn, Kind::Entries, &entry, changed)?;
         }
     }
 
@@ -992,8 +1015,17 @@ fn drop_pending_subtree(conn: &Connection, kind: Kind, id: &str) -> Result<(), A
     let descendants = match kind {
         Kind::Decks => {
             r#"
+            OR (kind = 'entries' AND id IN (SELECT id FROM entries WHERE deck_id = ?1))
             OR (kind = 'cards' AND id IN (SELECT id FROM cards WHERE deck_id = ?1))
             OR (kind = 'reviews' AND id IN (SELECT r.id FROM reviews r JOIN cards c ON c.id = r.card_id WHERE c.deck_id = ?1))
+            "#
+        }
+        Kind::Entries => {
+            r#"
+            OR (kind = 'cards' AND id IN (SELECT id FROM cards WHERE entry_id = ?1))
+            OR (kind = 'reviews' AND id IN (
+                SELECT r.id FROM reviews r JOIN cards c ON c.id = r.card_id WHERE c.entry_id = ?1
+            ))
             "#
         }
         Kind::Cards => "OR (kind = 'reviews' AND id IN (SELECT id FROM reviews WHERE card_id = ?1))",
@@ -1016,21 +1048,37 @@ fn drop_pending_subtree(conn: &Connection, kind: Kind, id: &str) -> Result<(), A
 }
 
 fn delete_subtree(conn: &Connection, kind: Kind, id: &str, changed: &mut Changed) -> Result<(), AppError> {
-    let (reviews, cards) = match kind {
+    let (reviews, cards, entries) = match kind {
         Kind::Decks => (
             conn.execute(
                 "DELETE FROM reviews WHERE card_id IN (SELECT id FROM cards WHERE deck_id = ?1)",
                 params![id],
             )?,
             conn.execute("DELETE FROM cards WHERE deck_id = ?1", params![id])?,
+            conn.execute("DELETE FROM entries WHERE deck_id = ?1", params![id])?,
         ),
-        Kind::Cards => (conn.execute("DELETE FROM reviews WHERE card_id = ?1", params![id])?, 0),
-        _ => (0, 0),
+        Kind::Entries => (
+            conn.execute(
+                "DELETE FROM reviews WHERE card_id IN (SELECT id FROM cards WHERE entry_id = ?1)",
+                params![id],
+            )?,
+            conn.execute("DELETE FROM cards WHERE entry_id = ?1", params![id])?,
+            0,
+        ),
+        Kind::Cards => (
+            conn.execute("DELETE FROM reviews WHERE card_id = ?1", params![id])?,
+            0,
+            0,
+        ),
+        _ => (0, 0, 0),
     };
     let (table, _) = table(kind);
     conn.execute(&format!("DELETE FROM {table} WHERE id = ?1"), params![id])?;
 
     changed.mark(kind);
+    if entries > 0 {
+        changed.mark(Kind::Entries);
+    }
     if cards > 0 {
         changed.mark(Kind::Cards);
     }
@@ -1129,6 +1177,7 @@ pub(super) fn is_present(conn: &Connection, kind: Kind, id: &str) -> Result<bool
 /// The product table and key column that hold each kind's rows; the learning document is a settings row.
 pub(super) fn table(kind: Kind) -> (&'static str, &'static str) {
     match kind {
+        Kind::Entries => ("entries", "id"),
         Kind::Cards => ("cards", "id"),
         Kind::Reviews => ("reviews", "id"),
         Kind::Decks => ("decks", "id"),

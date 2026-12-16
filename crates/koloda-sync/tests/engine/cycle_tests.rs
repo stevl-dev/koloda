@@ -1,16 +1,12 @@
-use std::collections::BTreeMap;
-
-use koloda::domain::cards::{CardContentField, UpdateCardData, UpdateCardValues};
 use koloda::domain::decks::DeleteDeckData;
 use koloda::domain::seed_ids::{SEED_ALGORITHM_SIMPLE_ID, SEED_TEMPLATE_TYPE_ID};
-use koloda::repo::{cards, decks};
+use koloda::repo::decks;
 use koloda_sync::error::SyncError;
-use koloda_sync_proto::payload::{CardCreate, CardScheduling, Payload};
 use koloda_sync_proto::registry::{Kind, Lane};
 use uuid::Uuid;
 
 use crate::common::{system_ms, Fault, Space};
-use crate::fixtures::{review, BACK, FRONT};
+use crate::fixtures::{raw_entry_with_card, review};
 
 #[test]
 fn two_devices_converge_on_edits_grades_and_deletes() {
@@ -22,31 +18,7 @@ fn two_devices_converge_on_edits_grades_and_deletes() {
     b.engine.sync_now().expect("B pulls the library");
     assert!(b.has_card(&library.card), "B holds A's card");
 
-    cards::update_card(
-        &b.db,
-        UpdateCardData {
-            id: library.card.clone(),
-            values: UpdateCardValues {
-                content: [
-                    (
-                        FRONT.to_string(),
-                        CardContentField {
-                            text: "edited on B".to_string(),
-                        },
-                    ),
-                    (
-                        BACK.to_string(),
-                        CardContentField {
-                            text: "answer".to_string(),
-                        },
-                    ),
-                ]
-                .into_iter()
-                .collect(),
-            },
-        },
-    )
-    .expect("B edits the card");
+    b.edit_card(&library.card, "edited on B");
     b.grade(&library.card);
     a.update_deck(&library.deck, "Renamed on A", &library.algorithm, &library.template);
     a.engine.sync_now().expect("A pushes its rename");
@@ -94,37 +66,19 @@ fn a_review_pushed_while_hot_is_pulled_waits_for_its_card() {
         space.raw_stamp(0),
         &review(&library.card, now),
     );
-    let card = Uuid::now_v7().to_string();
-    let create = Payload::CardCreate(CardCreate {
-        deck_id: library.deck.clone(),
-        template_id: library.template.clone(),
-        content: format!(r#"{{"{FRONT}":{{"text":"from the raw client"}}}}"#),
-        scheduling: CardScheduling {
-            state: 0,
-            due_at: None,
-            stability: 0.0,
-            stability_fast: 0.0,
-            difficulty: 0.0,
-            scheduled_days: 0.0,
-            learning_steps: 0,
-            reps: 0,
-            lapses: 0,
-            last_reviewed_at: None,
-        },
-        created_at: now,
-        initial_product_ts: BTreeMap::new(),
-        legacy_product_ts_floor: None,
-    });
+    let (card, writes) = raw_entry_with_card(&library.deck, &library.template, now);
     let stamp = space.raw_stamp(0);
-    let push = space.raw_request(vec![
-        (card.clone(), Some(library.deck.clone()), stamp, create),
-        (
-            Uuid::now_v7().to_string(),
-            Some(card.clone()),
-            stamp,
-            review(&card, now),
-        ),
-    ]);
+    let mut items: Vec<_> = writes
+        .into_iter()
+        .map(|(id, parent, payload)| (id, parent, stamp, payload))
+        .collect();
+    items.push((
+        Uuid::now_v7().to_string(),
+        Some(card.clone()),
+        stamp,
+        review(&card, now),
+    ));
+    let push = space.raw_request(items);
     // The raw client pushes a card and its review right after the engine's first `hot` page is read.
     space.device.transport.fault_on("lane=hot", Fault::After(vec![push]));
 

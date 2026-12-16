@@ -286,7 +286,7 @@ fn capture_card_schedules(capture: &mut Capture<'_>, cards: &[Card]) -> Result<(
     for card in cards {
         capture.write(
             &card.id,
-            Some(&card.deck_id),
+            Some(&card.entry_id),
             &Payload::CardScheduling(scheduling_payload(card)),
         )?;
     }

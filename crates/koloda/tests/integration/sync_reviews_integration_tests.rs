@@ -6,18 +6,19 @@ use koloda::repo::cards::get_card;
 use koloda::repo::lessons::submit_lesson_result;
 
 use koloda_sync_proto::hlc::Stamp;
-use koloda_sync_proto::payload::{CardCreate, CardReset, CardScheduling, InitialProductTs, Payload, Review};
+use koloda_sync_proto::payload::{CardReset, CardScheduling, Payload, Review};
 use koloda_sync_proto::registry::Lane;
 use uuid::Uuid;
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
-use crate::common::sync::{apply, count, hot_page, page, register, replica, sealed, stamp};
+use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template, card_entry_id};
+use crate::common::sync::{apply, card_create, count, hot_page, page, register, replica, sealed, stamp};
 
 const NEW_MS: u64 = 4_000_000_000_000;
 
 struct Fixture {
     db: Database,
-    deck: String,
+    /// The card's entry: the parent its envelopes name.
+    entry: String,
     card: String,
 }
 
@@ -27,7 +28,8 @@ fn local_card() -> Fixture {
     let template = add_template(&db, "Basic");
     let deck = add_deck(&db, &algorithm, &template, "Spanish");
     let card = add_card(&db, &deck, &template, "hola");
-    Fixture { db, deck, card }
+    let entry = card_entry_id(&db, &card);
+    Fixture { db, entry, card }
 }
 
 fn graded() -> Payload {
@@ -98,7 +100,7 @@ fn apply_grade(fixture: &Fixture, at: Stamp, review_id: &str) {
     apply_hot(
         &fixture.db,
         sender,
-        vec![sealed(&fixture.card, Some(&fixture.deck), at, &graded())],
+        vec![sealed(&fixture.card, Some(&fixture.entry), at, &graded())],
     );
     apply_cold(
         &fixture.db,
@@ -112,8 +114,8 @@ fn apply_reset(fixture: &Fixture, at: Stamp) {
         &fixture.db,
         Uuid::from_bytes(at.device.0),
         vec![
-            sealed(&fixture.card, Some(&fixture.deck), at, &reset()),
-            sealed(&fixture.card, Some(&fixture.deck), at, &blank()),
+            sealed(&fixture.card, Some(&fixture.entry), at, &reset()),
+            sealed(&fixture.card, Some(&fixture.entry), at, &blank()),
         ],
     );
 }
@@ -188,7 +190,7 @@ fn a_reset_without_its_paired_scheduling_still_blanks_scheduling() {
     apply_hot(
         &fixture.db,
         remote,
-        vec![sealed(&fixture.card, Some(&fixture.deck), reset_at, &reset())],
+        vec![sealed(&fixture.card, Some(&fixture.entry), reset_at, &reset())],
     );
     assert_eq!(card_state(&fixture), CardState::New.as_i32());
     assert_eq!(
@@ -200,7 +202,7 @@ fn a_reset_without_its_paired_scheduling_still_blanks_scheduling() {
     let changed = apply_hot(
         &fixture.db,
         remote,
-        vec![sealed(&fixture.card, Some(&fixture.deck), reset_at, &blank())],
+        vec![sealed(&fixture.card, Some(&fixture.entry), reset_at, &blank())],
     );
     assert!(
         changed.is_empty(),
@@ -251,34 +253,11 @@ fn a_creates_synthetic_reset_floor_never_cuts_off_a_review() {
     let fixture = local_card();
     let remote = Uuid::now_v7();
     let card = "01920000-0000-7000-8000-0000000000c2";
-    let template: String = fixture
-        .db
-        .with_conn(|conn| Ok(conn.query_row("SELECT id FROM templates", [], |row| row.get(0))?))
-        .unwrap();
-    let create = Payload::CardCreate(CardCreate {
-        deck_id: fixture.deck.clone(),
-        template_id: template,
-        content: "{}".to_string(),
-        scheduling: CardScheduling {
-            state: 0,
-            due_at: None,
-            stability: 0.0,
-            stability_fast: 0.0,
-            difficulty: 0.0,
-            scheduled_days: 0.0,
-            learning_steps: 0,
-            reps: 0,
-            lapses: 0,
-            last_reviewed_at: None,
-        },
-        created_at: 1,
-        initial_product_ts: InitialProductTs::new(),
-        legacy_product_ts_floor: None,
-    });
+    let create = card_create(&fixture.entry);
     apply_hot(
         &fixture.db,
         remote,
-        vec![sealed(card, Some(&fixture.deck), stamp(remote, NEW_MS), &create)],
+        vec![sealed(card, Some(&fixture.entry), stamp(remote, NEW_MS), &create)],
     );
 
     let review_id = "01920000-0000-7000-8000-0000000000e1";

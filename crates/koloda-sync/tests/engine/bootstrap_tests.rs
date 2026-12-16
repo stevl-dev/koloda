@@ -2,12 +2,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use koloda::domain::algorithms::DeleteAlgorithmData;
-use koloda::domain::cards::{CardContentField, UpdateCardData, UpdateCardValues};
-use koloda::repo::{algorithms, cards};
+use koloda::repo::algorithms;
 use koloda_sync::error::SyncError;
 use koloda_sync::transport::Method;
 use koloda_sync_proto::envelope::Envelope;
-use koloda_sync_proto::payload::{CardContent, Delete, Payload};
+use koloda_sync_proto::payload::{Delete, EntryContent, Payload};
 use koloda_sync_proto::registry::{Group, Kind, Lane};
 use koloda_sync_proto::transport::ErrorCode;
 
@@ -23,31 +22,7 @@ fn tombstone(space: &Space, kind: Kind, id: &str) {
 }
 
 fn edit(device: &Device, card: &str, front: &str) {
-    cards::update_card(
-        &device.db,
-        UpdateCardData {
-            id: card.to_string(),
-            values: UpdateCardValues {
-                content: [
-                    (
-                        FRONT.to_string(),
-                        CardContentField {
-                            text: front.to_string(),
-                        },
-                    ),
-                    (
-                        BACK.to_string(),
-                        CardContentField {
-                            text: "answer".to_string(),
-                        },
-                    ),
-                ]
-                .into_iter()
-                .collect(),
-            },
-        },
-    )
-    .expect("the card is edited");
+    device.edit_card(card, front);
 }
 
 fn requests(device: &Device) -> Vec<String> {
@@ -108,12 +83,12 @@ fn a_compacted_bootstrap_converges_while_another_device_writes_between_pages() {
     edit(a, &other, "edited after the grade");
     a.engine.sync_now().expect("A syncs");
     let b = space.server.join(a);
-    let remote = Payload::CardContent(CardContent {
+    let remote = Payload::EntryContent(EntryContent {
         content: format!(r#"{{"{FRONT}":{{"text":"from the raw client"}},"{BACK}":{{"text":"answer"}}}}"#),
         updated_at: Some(1),
     });
     let between = space.raw_request(vec![(
-        library.card.clone(),
+        a.card_entry(&library.card),
         Some(library.deck.clone()),
         space.raw_stamp(1_000),
         remote,

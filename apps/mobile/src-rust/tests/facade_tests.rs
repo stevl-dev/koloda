@@ -112,7 +112,8 @@ async fn a_new_database_seeds_and_lists_a_deck_with_its_due_cards() {
             })
         })
         .collect();
-    repo::cards::add_cards(&db, serde_json::from_value(Value::from(cards)).expect("card data")).expect("add cards");
+    repo::entries::add_entries(&db, serde_json::from_value(Value::from(cards)).expect("entry data"))
+        .expect("add entries");
 
     let lessons: Value = serde_json::from_str(
         &mobile
@@ -322,7 +323,8 @@ fn add_deck_with_cards(db: &Database, words: &[&str]) -> String {
             })
         })
         .collect();
-    repo::cards::add_cards(db, serde_json::from_value(Value::from(cards)).expect("card data")).expect("add cards");
+    repo::entries::add_entries(db, serde_json::from_value(Value::from(cards)).expect("entry data"))
+        .expect("add entries");
     deck.id.to_string()
 }
 
@@ -488,13 +490,13 @@ async fn a_card_reads_only_its_own_reviews() {
 }
 
 #[tokio::test]
-async fn a_card_edit_changes_its_content_and_a_blank_required_field_is_refused() {
+async fn an_entry_edit_changes_its_cards_content_and_a_blank_required_field_is_refused() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
     mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let deck_id = add_deck_with_cards(&other_connection(&path), &["uno"]);
-    let id = deck_cards(&mobile, &deck_id).await[0]["id"]
+    let id = deck_cards(&mobile, &deck_id).await[0]["entryId"]
         .as_str()
         .unwrap()
         .to_string();
@@ -502,25 +504,30 @@ async fn a_card_edit_changes_its_content_and_a_blank_required_field_is_refused()
     let edit = |front: &str| {
         json!({ "id": id, "values": { "content": { FRONT: { "text": front }, BACK: { "text": "one" } } } }).to_string()
     };
-    let saved: Value = serde_json::from_str(&mobile.dispatch("update_card".into(), edit("un")).await.expect("update"))
-        .expect("card json");
+    let saved: Value = serde_json::from_str(
+        &mobile
+            .dispatch("update_entry".into(), edit("un"))
+            .await
+            .expect("update"),
+    )
+    .expect("entry json");
     assert_eq!(saved["content"][FRONT]["text"], "un");
     assert!(!saved["updatedAt"].is_null(), "an edit stamps the update time");
 
     let MobileError::App { code, .. } = mobile
-        .dispatch("update_card".into(), edit(""))
+        .dispatch("update_entry".into(), edit(""))
         .await
         .expect_err("blank front");
-    assert_eq!(code, "validation.cards.content.field-empty");
+    assert_eq!(code, "validation.entries.content.field-empty");
     assert_eq!(
         deck_cards(&mobile, &deck_id).await[0]["content"][FRONT]["text"],
         "un",
-        "a refused edit keeps the card"
+        "a refused edit keeps the entry"
     );
 }
 
 #[tokio::test]
-async fn a_card_added_on_the_phone_joins_its_deck_and_a_blank_required_field_is_refused() {
+async fn an_entry_added_on_the_phone_puts_its_card_in_its_deck_and_a_blank_required_field_is_refused() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
@@ -536,21 +543,21 @@ async fn a_card_added_on_the_phone_joins_its_deck_and_a_blank_required_field_is_
     };
 
     let added: Value =
-        serde_json::from_str(&mobile.dispatch("add_card".into(), add("uno")).await.expect("add")).expect("card json");
-    assert_eq!(added["state"], 0, "a new card is untouched");
+        serde_json::from_str(&mobile.dispatch("add_entry".into(), add("uno")).await.expect("add")).expect("entry json");
     let MobileError::App { code, .. } = mobile
-        .dispatch("add_card".into(), add(""))
+        .dispatch("add_entry".into(), add(""))
         .await
         .expect_err("blank front");
-    assert_eq!(code, "validation.cards.content.field-empty");
+    assert_eq!(code, "validation.entries.content.field-empty");
 
     let cards = deck_cards(&mobile, &deck_id).await;
-    assert_eq!(cards.len(), 1, "only the valid card was added");
-    assert_eq!(cards[0]["id"], added["id"]);
+    assert_eq!(cards.len(), 1, "only the valid entry made a card");
+    assert_eq!(cards[0]["entryId"], added["id"]);
+    assert_eq!(cards[0]["state"], 0, "a new card is untouched");
 }
 
 #[tokio::test]
-async fn cards_added_together_each_get_their_own_answer() {
+async fn entries_added_together_each_get_their_own_answer() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
@@ -567,7 +574,7 @@ async fn cards_added_together_each_get_their_own_answer() {
     let response: Value = serde_json::from_str(
         &mobile
             .dispatch(
-                "add_cards".into(),
+                "add_entries".into(),
                 json!([card("uno"), card(""), card("dos")]).to_string(),
             )
             .await
@@ -581,7 +588,7 @@ async fn cards_added_together_each_get_their_own_answer() {
         .iter()
         .map(|item| item.get("error").is_some())
         .collect();
-    assert_eq!(errors, [false, true, false], "only the blank card is refused");
+    assert_eq!(errors, [false, true, false], "only the blank entry is refused");
     assert_eq!(deck_cards(&mobile, &deck_id).await.len(), 2);
 }
 
@@ -625,7 +632,7 @@ async fn card_reviews(mobile: &KolodaMobile, card_id: &str) -> Vec<Value> {
 }
 
 #[tokio::test]
-async fn deleting_a_card_removes_it_and_its_reviews_and_keeps_the_rest() {
+async fn deleting_an_entry_removes_its_card_and_reviews_and_keeps_the_rest() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
@@ -637,7 +644,10 @@ async fn deleting_a_card_removes_it_and_its_reviews_and_keeps_the_rest() {
     grade(&db, deleted, 3, 1_800_000_000_000);
 
     mobile
-        .dispatch("delete_card".into(), json!({ "id": deleted }).to_string())
+        .dispatch(
+            "delete_entries".into(),
+            json!({ "ids": [cards[0]["entryId"]] }).to_string(),
+        )
         .await
         .expect("delete");
 
@@ -679,7 +689,7 @@ async fn resetting_progress_makes_a_graded_card_untouched_and_removes_its_review
 }
 
 #[tokio::test]
-async fn deleting_several_cards_removes_only_those() {
+async fn deleting_several_entries_removes_only_their_cards() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("koloda.db");
     let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
@@ -687,9 +697,13 @@ async fn deleting_several_cards_removes_only_those() {
     let deck_id = add_deck_with_cards(&other_connection(&path), &["uno", "dos", "tres"]);
     let cards = deck_cards(&mobile, &deck_id).await;
     let ids: Vec<&Value> = cards.iter().map(|card| &card["id"]).collect();
+    let entries: Vec<&Value> = cards.iter().map(|card| &card["entryId"]).collect();
 
     mobile
-        .dispatch("delete_cards".into(), json!({ "ids": [ids[0], ids[2]] }).to_string())
+        .dispatch(
+            "delete_entries".into(),
+            json!({ "ids": [entries[0], entries[2]] }).to_string(),
+        )
         .await
         .expect("delete");
 
@@ -874,16 +888,16 @@ async fn a_template_edit_saves_its_content_and_a_locked_template_refuses_removin
 
     let db = other_connection(&path);
     let deck_id = add_deck_with_cards(&db, &[]);
-    repo::cards::add_card(
+    repo::entries::add_entry(
         &db,
         serde_json::from_value(json!({
             "deckId": deck_id,
             "templateId": SEED_TEMPLATE_TYPE_ID,
             "content": { FRONT: { "text": "uno" }, BACK: { "text": "one" }, added.as_str(): { "text": "" } },
         }))
-        .expect("card data"),
+        .expect("entry data"),
     )
-    .expect("add card");
+    .expect("add entry");
     let MobileError::App { code, .. } = mobile
         .dispatch(
             "update_template".into(),

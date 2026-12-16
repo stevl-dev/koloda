@@ -57,7 +57,8 @@ fn a_grade_records_its_scheduling_and_review_in_one_commit() {
     assert_eq!(scheduling.envelope.header.id, card_id);
     assert_eq!(
         scheduling.envelope.header.parent.as_deref(),
-        Some(fixture.deck.as_str())
+        Some(crate::common::fixtures::card_entry_id(&db, &card_id).as_str()),
+        "a card's scheduling names its entry"
     );
     assert_eq!(
         scheduling.payload,

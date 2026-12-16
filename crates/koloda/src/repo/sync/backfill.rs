@@ -15,7 +15,7 @@ use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::get_current_timestamp;
 use crate::domain::seed_ids::{SEED_ALGORITHM_SIMPLE_ID, SEED_TEMPLATE_TYPE_ID};
 use crate::domain::settings::SettingsName;
-use crate::repo::{algorithms, cards, decks, reviews, settings, templates};
+use crate::repo::{algorithms, cards, decks, entries, reviews, settings, templates};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Backfill {
@@ -29,6 +29,7 @@ enum Step {
     AlgorithmRevisions,
     Templates,
     Decks,
+    Entries,
     Cards,
     Learning,
     Reviews,
@@ -44,11 +45,12 @@ enum Phase {
 
 // INVARIANT: referents come before the rows that name them, and ancestors before descendants. Reviews then come
 // before the scheduling snapshots, which must sort after them (PROTOCOL.md, Existing rows at enable time).
-const STEPS: [Step; 8] = [
+const STEPS: [Step; 9] = [
     Step::Algorithms,
     Step::AlgorithmRevisions,
     Step::Templates,
     Step::Decks,
+    Step::Entries,
     Step::Cards,
     Step::Learning,
     Step::Reviews,
@@ -62,6 +64,7 @@ impl Step {
             Step::AlgorithmRevisions => "algorithm_revisions",
             Step::Templates => "templates",
             Step::Decks => "decks",
+            Step::Entries => "entries",
             Step::Cards => "cards",
             Step::Learning => "learning",
             Step::Reviews => "reviews",
@@ -99,6 +102,7 @@ impl Step {
             ),
             Step::Templates => (Kind::Templates, CREATE_GROUP, Some(("id", SEED_TEMPLATE_TYPE_ID))),
             Step::Decks => (Kind::Decks, CREATE_GROUP, None),
+            Step::Entries => (Kind::Entries, CREATE_GROUP, None),
             Step::Cards => (Kind::Cards, CREATE_GROUP, None),
             Step::Learning | Step::Reviews | Step::Scheduling => return None,
         };
@@ -426,12 +430,13 @@ fn entity(conn: &Connection, step: Step, id: &str) -> Result<Entity, AppError> {
         Step::AlgorithmRevisions => vec![Payload::AlgorithmRevision(algorithms::revision_payload(conn, id)?)],
         Step::Templates => vec![templates::create_payload(conn, id)?],
         Step::Decks => decks::create_payloads(conn, id)?,
+        Step::Entries => vec![entries::create_payload(conn, id)?],
         Step::Cards => vec![cards::create_payload(conn, id)?],
         Step::Learning => learning_payloads(conn)?,
         Step::Reviews => vec![Payload::Review(reviews::review_payload(conn, id)?)],
         Step::Scheduling => {
             let card = cards::select_card(conn, id)?.ok_or_else(|| protocol_error("a scanned card exists"))?;
-            parent = Some(card.deck_id.clone());
+            parent = Some(card.entry_id.clone());
             vec![Payload::CardScheduling(cards::scheduling_payload(&card))]
         }
     };
@@ -536,12 +541,12 @@ pub(super) fn touch(
                 algorithms.push(algorithm);
                 templates.push(template);
             }
-            Kind::Cards => {
-                templates.push(
-                    conn.query_row("SELECT template_id FROM cards WHERE id = ?1", params![id], |row| {
-                        row.get(0)
-                    })?,
-                );
+            Kind::Entries => {
+                templates.push(conn.query_row(
+                    "SELECT template_id FROM entries WHERE id = ?1",
+                    params![id],
+                    |row| row.get(0),
+                )?);
             }
             _ => {}
         }
@@ -565,13 +570,13 @@ pub(super) fn touch(
 }
 
 fn ancestor(conn: &Connection, kind: Kind, id: &str) -> Result<Option<(Kind, String)>, AppError> {
-    if kind != Kind::Cards {
-        return Ok(None);
-    }
-    let deck: Option<String> = conn
-        .query_row("SELECT deck_id FROM cards WHERE id = ?1", params![id], |row| row.get(0))
-        .optional()?;
-    Ok(deck.map(|deck| (Kind::Decks, deck)))
+    let (sql, parent_kind) = match kind {
+        Kind::Cards => ("SELECT entry_id FROM cards WHERE id = ?1", Kind::Entries),
+        Kind::Entries => ("SELECT deck_id FROM entries WHERE id = ?1", Kind::Decks),
+        _ => return Ok(None),
+    };
+    let parent: Option<String> = conn.query_row(sql, params![id], |row| row.get(0)).optional()?;
+    Ok(parent.map(|parent| (parent_kind, parent)))
 }
 
 fn needs_backfill(conn: &Connection, role: SpaceRole, kind: Kind, id: &str) -> Result<bool, AppError> {
@@ -599,6 +604,7 @@ fn backfill_entity(conn: &Connection, capture: &mut Capture<'_>, kind: Kind, id:
         Kind::Algorithms => Step::Algorithms,
         Kind::Templates => Step::Templates,
         Kind::Decks => Step::Decks,
+        Kind::Entries => Step::Entries,
         Kind::Cards => Step::Cards,
         other => return Err(protocol_error(format!("{other:?} has no create to backfill"))),
     };

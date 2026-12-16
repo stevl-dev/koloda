@@ -4,9 +4,7 @@ use std::time::Duration;
 
 use koloda::app::init::seed_db;
 use koloda::domain::attachments::SweepAttachmentsData;
-use koloda::domain::cards::{CardContentField, UpdateCardData, UpdateCardValues};
 use koloda::repo::attachments::sweep_attachments;
-use koloda::repo::cards::update_card;
 use koloda_sync::images::{ImageDownloads, ImagePolicy};
 use koloda_sync::metered::Network;
 use koloda_sync::pairing::ImportMode;
@@ -16,7 +14,7 @@ use koloda_sync_proto::registry::Kind;
 use koloda_sync_proto::transport::ErrorCode;
 
 use crate::common::{error_reply, proxy_page, Device, Fault, Space, TestServer, SERVER_URL};
-use crate::fixtures::{links, seed_data, seed_settings, Library, BACK, FRONT};
+use crate::fixtures::{links, seed_data, seed_settings, Library};
 use crate::runner_support::{channel_sink, wait_for, ManualTimer, PATIENCE, POLL, SILENT_FOR};
 
 const ATTACHMENTS: &str = "/attachments/";
@@ -551,25 +549,7 @@ fn an_image_swept_before_its_upload_is_never_sent() {
         Fault::Reply(error_reply(500, ErrorCode::Internal)),
     );
     a.engine.sync_now().expect("the upload waits out its backoff");
-    update_card(
-        &a.db,
-        UpdateCardData {
-            id: card,
-            values: UpdateCardValues {
-                content: [FRONT, BACK]
-                    .map(|field| {
-                        (
-                            field.to_string(),
-                            CardContentField {
-                                text: "no image".to_string(),
-                            },
-                        )
-                    })
-                    .into(),
-            },
-        },
-    )
-    .expect("the image leaves the card");
+    a.edit_card(&card, "no image");
     sweep_attachments(
         &a.db,
         SweepAttachmentsData {

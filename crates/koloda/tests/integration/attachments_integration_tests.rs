@@ -2,9 +2,9 @@ use std::num::NonZeroU32;
 
 use koloda::app::db::Database;
 use koloda::domain::attachments::{AddAttachmentData, Attachment, SweepAttachmentsData, IMAGE_ATTACHMENT_MAX_BYTES};
-use koloda::domain::cards::InsertCardData;
+use koloda::domain::entries::InsertEntryData;
 use koloda::repo::attachments as repo;
-use koloda::repo::cards;
+use koloda::repo::entries;
 
 use crate::common::fixtures::{add_algorithm, add_deck, add_template};
 use crate::common::{card_content, stored_bytes, test_db};
@@ -160,25 +160,16 @@ fn sweep_removes_only_old_unreferenced_attachments() {
             referenced.id, also_referenced.id
         ),
     );
-    cards::add_card(
+    entries::add_entry(
         &db,
-        InsertCardData {
+        InsertEntryData {
             deck_id,
             template_id,
             content,
-            state: None,
-            due_at: None,
-            stability: None,
-            stability_fast: None,
-            difficulty: None,
-            scheduled_days: None,
-            learning_steps: None,
-            reps: None,
-            lapses: None,
-            last_reviewed_at: None,
+            source_id: None,
         },
     )
-    .expect("card should be created");
+    .expect("entry should be created");
 
     repo::sweep_attachments(&db, SweepAttachmentsData { created_before: cutoff }).expect("sweep should succeed");
 

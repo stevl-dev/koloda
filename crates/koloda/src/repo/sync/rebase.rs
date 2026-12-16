@@ -11,8 +11,14 @@ use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 
 // WHY: dependents before referents, so a referent's pointer repair never touches a deck that is about to go, and a
-// deck takes its pending cards with it before the card scan reaches them.
-const ABSENT_KINDS: [Kind; 4] = [Kind::Cards, Kind::Decks, Kind::Templates, Kind::Algorithms];
+// parent takes its pending children with it before their scan reaches them.
+const ABSENT_KINDS: [Kind; 5] = [
+    Kind::Cards,
+    Kind::Entries,
+    Kind::Decks,
+    Kind::Templates,
+    Kind::Algorithms,
+];
 
 const SCAN_BATCH: usize = 500;
 

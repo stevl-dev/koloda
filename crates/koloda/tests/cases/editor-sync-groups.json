@@ -1,7 +1,11 @@
 [
   {
+    "kind": "entries",
+    "groups": { "create": null, "content": "content" }
+  },
+  {
     "kind": "cards",
-    "groups": { "create": null, "content": "content", "scheduling": null, "reset": null }
+    "groups": { "create": null, "scheduling": null, "reset": null }
   },
   {
     "kind": "decks",

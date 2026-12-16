@@ -52,7 +52,7 @@ read those, and stay out of the rest.
 | Assistant conversation list (create, name, unread, clone, delete) | `docs/specs/ASSISTANT-CONVERSATION-LIST.md`, `agents/ASSISTANT-MAP.md` |
 | Assistant chat (anything else) | `agents/ASSISTANT-MAP.md` (it routes to one spec and the files) |
 | Cards (content, state, add/edit/delete, views) | `docs/specs/CARDS.md` |
-| Move a card between decks or change a card's template | `docs/specs/CARDS.md`, `docs/decisions/FIXED-CARD-PARENTS.md` |
+| Move a card or entry between decks, change an entry's template, or move a card to another entry or layout | `docs/specs/CARDS.md`, `docs/decisions/FIXED-CARD-PARENTS.md` |
 | Card images (insert, formats, where they show) | `docs/specs/MEDIA.md` |
 | Decks (create, edit algorithm/template, delete) | `docs/specs/DECKS.md` |
 | Lessons overview, today's progress, starting a lesson, lesson hotkeys | `docs/specs/LESSONS.md` |

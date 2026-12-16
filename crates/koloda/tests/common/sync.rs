@@ -10,7 +10,7 @@ use koloda::repo::sync::repair::{repair_dangling_defaults, Starter};
 use koloda::repo::sync::{self, SpaceRole};
 use koloda_sync_proto::envelope::Envelope;
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
-use koloda_sync_proto::payload::{seal, Payload, Seal};
+use koloda_sync_proto::payload::{seal, CardCreate, CardScheduling, EntryCreate, InitialProductTs, Payload, Seal};
 use koloda_sync_proto::registry::{allow, Class, Kind, Lane, Op};
 use rusqlite::backup::Backup;
 use rusqlite::Connection;
@@ -247,11 +247,11 @@ impl FakeSpace {
     }
 
     /// Answers the replica's probe ids as `ids/known` would. An id with a create or immutable envelope in the log is
-    /// live; a tombstoned id, or a card under a tombstoned deck, is fenced.
+    /// live; a tombstoned id, or an entry or card below a tombstoned ancestor, is fenced.
     pub fn probe(&self, replica: &Database) -> HashMap<String, Known> {
         let mut live = HashSet::new();
         let mut fenced = HashSet::new();
-        let mut card_decks = HashMap::new();
+        let mut parents = HashMap::new();
         for entry in self.hot.iter().chain(&self.cold) {
             let header = Envelope::decode(&entry.envelope)
                 .expect("logged envelope decodes")
@@ -262,8 +262,8 @@ impl FakeSpace {
             if header.op == Op::Delete {
                 fenced.insert(header.id);
             } else if class != Some(Class::Update) {
-                if let (Kind::Cards, Some(deck)) = (header.kind, &header.parent) {
-                    card_decks.insert(header.id.clone(), deck.clone());
+                if let (Kind::Entries | Kind::Cards, Some(parent)) = (header.kind, &header.parent) {
+                    parents.insert(header.id.clone(), parent.clone());
                 }
                 live.insert(header.id);
             }
@@ -274,7 +274,7 @@ impl FakeSpace {
         loop {
             let page = probe_ids(replica, after.as_ref(), 50).expect("probe page reads");
             for (_, id) in &page {
-                let is_fenced = fenced.contains(id) || card_decks.get(id).is_some_and(|deck| fenced.contains(deck));
+                let is_fenced = std::iter::successors(Some(id), |id| parents.get(*id)).any(|id| fenced.contains(id));
                 if is_fenced {
                     known.insert(id.clone(), Known::Fenced);
                 } else if live.contains(id) {
@@ -465,4 +465,44 @@ pub fn enrolled_deck(db: &Database) -> DeckFixture {
         template,
         deck,
     }
+}
+
+pub fn blank_scheduling() -> CardScheduling {
+    CardScheduling {
+        state: 0,
+        due_at: None,
+        stability: 0.0,
+        stability_fast: 0.0,
+        difficulty: 0.0,
+        scheduled_days: 0.0,
+        learning_steps: 0,
+        reps: 0,
+        lapses: 0,
+        last_reviewed_at: None,
+    }
+}
+
+/// Another device's entry create, holding `content` as its stored JSON text.
+pub fn entry_create(deck_id: &str, template_id: &str, content: &str) -> Payload {
+    Payload::EntryCreate(EntryCreate {
+        deck_id: deck_id.to_string(),
+        template_id: template_id.to_string(),
+        source_id: None,
+        content: content.to_string(),
+        created_at: 1_726_000_000_000,
+        initial_product_ts: InitialProductTs::new(),
+        legacy_product_ts_floor: None,
+    })
+}
+
+/// Another device's New card on entry `entry_id`'s first layout.
+pub fn card_create(entry_id: &str) -> Payload {
+    Payload::CardCreate(CardCreate {
+        entry_id: entry_id.to_string(),
+        layout_id: super::FIRST_LAYOUT_ID.to_string(),
+        scheduling: blank_scheduling(),
+        created_at: 1_726_000_000_000,
+        initial_product_ts: InitialProductTs::new(),
+        legacy_product_ts_floor: None,
+    })
 }

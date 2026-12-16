@@ -21,12 +21,12 @@ use koloda::repo::sync::apply::{apply_page, apply_snapshot_page, Applied, Hold, 
 use koloda::repo::templates::get_templates;
 use koloda_sync_proto::envelope::Envelope;
 use koloda_sync_proto::payload::{
-    CardContent, CardReset, CardScheduling, DefaultAlgorithm, Delete, JsonContent, Payload, Review, SettingValue,
+    CardReset, CardScheduling, DefaultAlgorithm, Delete, EntryContent, JsonContent, Payload, Review, SettingValue,
 };
 use koloda_sync_proto::registry::{Kind, Lane};
 use uuid::Uuid;
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
+use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template, card_entry_id};
 use crate::common::sync::{count, cursor, device, outbox, register, replica, sealed, seeded_replica, stamp, starter};
 
 /// Which pending write a case damages: its kind, id, and group.
@@ -37,11 +37,16 @@ struct Written {
     algorithm: String,
     template: String,
     deck: String,
+    /// The first card, and its entry.
     first: String,
+    first_entry: String,
+    /// The second card, and its entry.
     second: String,
+    second_entry: String,
 }
 
-/// On the writer: an algorithm, a template, a deck, a card, a deck rename, then a second card, in that order.
+/// On the writer: an algorithm, a template, a deck, an entry with its card, a deck rename, then a second entry with
+/// its card, in that order.
 fn write_deck(writer: &Database) -> Written {
     let algorithm = add_algorithm(writer, "FSRS");
     let template = add_template(writer, "Basic");
@@ -67,7 +72,9 @@ fn write_deck(writer: &Database) -> Written {
         algorithm,
         template,
         deck,
+        first_entry: card_entry_id(writer, &first),
         first,
+        second_entry: card_entry_id(writer, &second),
         second,
     }
 }
@@ -508,9 +515,10 @@ fn a_corrupt_reset_applies_from_its_header() {
     grade(&reader, &card);
     let remote = Uuid::now_v7();
     let wall_ms = now_ms() + 60_000;
+    let entry = card_entry_id(&reader, &card);
     let reset = Envelope::decode(&sealed(
         &card,
-        Some(&deck),
+        Some(&entry),
         stamp(remote, wall_ms),
         &Payload::CardReset(CardReset { wall_ms: 1 }),
     ))
@@ -653,6 +661,7 @@ fn an_unreadable_hot_entry_reports_why() {
 /// What a hot-lane case damages, and the entities `write_deck` made.
 struct Ids {
     deck: String,
+    entry: String,
     card: String,
     template: String,
     algorithm: String,
@@ -688,41 +697,41 @@ fn a_value_the_readers_refuse_holds_and_every_list_still_reads() {
     let at_rename: Target = |written| (Kind::Decks, written.deck.clone(), "title");
     let cases: [Case; 11] = [
         (
-            "card content that does not parse",
-            |written| (Kind::Cards, written.first.clone(), "create"),
+            "entry content that does not parse",
+            |written| (Kind::Entries, written.first_entry.clone(), "create"),
             |_, envelope| {
                 edited(envelope, |payload| match payload {
-                    Payload::CardCreate(create) => create.content = r#"{"front":7}"#.to_string(),
-                    _ => panic!("the envelope is a card create"),
+                    Payload::EntryCreate(create) => create.content = r#"{"front":7}"#.to_string(),
+                    _ => panic!("the envelope is an entry create"),
                 })
             },
         ),
         (
-            "a card content group that does not parse",
+            "an entry content group that does not parse",
             at_rename,
             |ids, envelope| {
-                let content = Payload::CardContent(CardContent {
+                let content = Payload::EntryContent(EntryContent {
                     content: "[1]".to_string(),
                     updated_at: Some(1_800_000_000_000),
                 });
-                replaced(envelope, &ids.card, Some(&ids.deck), &content)
+                replaced(envelope, &ids.entry, Some(&ids.deck), &content)
             },
         ),
         ("a scheduling state past i32", at_rename, |ids, envelope| {
             let payload = scheduling(|scheduling| scheduling.state = 9_000_000_000);
-            replaced(envelope, &ids.card, Some(&ids.deck), &payload)
+            replaced(envelope, &ids.card, Some(&ids.entry), &payload)
         }),
         (
             "a scheduled stability that is not finite",
             at_rename,
             |ids, envelope| {
                 let payload = scheduling(|scheduling| scheduling.stability = f64::INFINITY);
-                replaced(envelope, &ids.card, Some(&ids.deck), &payload)
+                replaced(envelope, &ids.card, Some(&ids.entry), &payload)
             },
         ),
         ("a due time past the timestamp range", at_rename, |ids, envelope| {
             let payload = scheduling(|scheduling| scheduling.due_at = Some(i64::MAX));
-            replaced(envelope, &ids.card, Some(&ids.deck), &payload)
+            replaced(envelope, &ids.card, Some(&ids.entry), &payload)
         }),
         (
             "template create content that does not parse",
@@ -784,6 +793,7 @@ fn a_value_the_readers_refuse_holds_and_every_list_still_reads() {
         let written = write_deck(&writer);
         let ids = Ids {
             deck: written.deck.clone(),
+            entry: written.first_entry.clone(),
             card: written.first.clone(),
             template: written.template.clone(),
             algorithm: written.algorithm.clone(),
@@ -882,31 +892,46 @@ fn contradicted(envelope: &Envelope, edit: impl Fn(&mut Payload)) -> Vec<u8> {
 fn a_payload_that_names_other_rows_than_its_header_holds() {
     // WHY: apply checks the header's parent and refs but writes the payload's ids; applied, these would fail a foreign
     // key on every pull, with no hold naming the seq to drop.
-    let cases: [(&str, Damage); 2] = [
-        ("a card create in another deck", |envelope| {
-            contradicted(envelope, |payload| {
-                if let Payload::CardCreate(create) = payload {
-                    create.deck_id = Uuid::now_v7().to_string();
-                }
-            })
-        }),
-        ("a card create of another template", |envelope| {
-            contradicted(envelope, |payload| {
-                if let Payload::CardCreate(create) = payload {
-                    create.template_id = Uuid::now_v7().to_string();
-                }
-            })
-        }),
+    let cases: [(&str, Target, Damage); 3] = [
+        (
+            "an entry create in another deck",
+            |written| (Kind::Entries, written.second_entry.clone(), "create"),
+            |envelope| {
+                contradicted(envelope, |payload| {
+                    if let Payload::EntryCreate(create) = payload {
+                        create.deck_id = Uuid::now_v7().to_string();
+                    }
+                })
+            },
+        ),
+        (
+            "an entry create of another template",
+            |written| (Kind::Entries, written.second_entry.clone(), "create"),
+            |envelope| {
+                contradicted(envelope, |payload| {
+                    if let Payload::EntryCreate(create) = payload {
+                        create.template_id = Uuid::now_v7().to_string();
+                    }
+                })
+            },
+        ),
+        (
+            "a card create under another entry",
+            |written| (Kind::Cards, written.second.clone(), "create"),
+            |envelope| {
+                contradicted(envelope, |payload| {
+                    if let Payload::CardCreate(create) = payload {
+                        create.entry_id = Uuid::now_v7().to_string();
+                    }
+                })
+            },
+        ),
     ];
-    for (case, damage) in cases {
+    for (case, target, damage) in cases {
         let (writer, reader) = (replica(), replica());
         let written = write_deck(&writer);
-        let (page, seq) = page_from(
-            &writer,
-            Lane::Hot,
-            is_group(Kind::Cards, &written.second, "create"),
-            damage,
-        );
+        let (kind, id, group) = target(&written);
+        let (page, seq) = page_from(&writer, Lane::Hot, is_group(kind, &id, group), damage);
 
         let applied = apply_held(&reader, &page);
 

@@ -1,17 +1,15 @@
 //! A server restore seen from devices: heal re-pushes what the backup lacks, and an authoritative restore discards
 //! local data once the host accepts it (`crates/koloda-sync-proto/PROTOCOL.md` §Server restore).
 
-use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use koloda::app::init::seed_db;
 use koloda::domain::attachments::AddAttachmentData;
-use koloda::domain::cards::{CardContentField, DeleteCardData, UpdateCardData, UpdateCardValues};
 use koloda::domain::decks::DeleteDeckData;
 use koloda::repo::attachments::add_attachment;
+use koloda::repo::decks;
 use koloda::repo::sync::join::JoinMode;
-use koloda::repo::{cards, decks};
 use koloda_server::restore::RestoreOptions;
 use koloda_sync::error::SyncError;
 use koloda_sync::pairing::ImportMode;
@@ -25,7 +23,7 @@ use koloda_sync_proto::transport::{ErrorCode, IssuePairing, Outcome, Pairing, Re
 use uuid::Uuid;
 
 use crate::common::{error_reply, system_ms, Device, Fault, Space, TestServer, SERVER_URL};
-use crate::fixtures::{seed_data, seed_settings, Library, BACK, FRONT};
+use crate::fixtures::{seed_data, seed_settings, Library};
 
 const MINUTE_MS: i64 = 60 * 1000;
 const IMPORT_PENDING: &str = "SELECT COUNT(*) FROM sync_state WHERE join_phase = 'import_pending'";
@@ -36,18 +34,7 @@ impl Device {
     }
 
     fn edit(&self, card: &str, front: &str) {
-        let content: HashMap<String, CardContentField> = [(FRONT, front), (BACK, "answer")]
-            .into_iter()
-            .map(|(field, text)| (field.to_string(), CardContentField { text: text.to_string() }))
-            .collect();
-        cards::update_card(
-            &self.db,
-            UpdateCardData {
-                id: card.to_string(),
-                values: UpdateCardValues { content },
-            },
-        )
-        .expect("the card is edited");
+        self.edit_card(card, front);
     }
 
     fn epoch(&self) -> Uuid {
@@ -184,7 +171,7 @@ fn a_tombstone_and_a_create_of_one_entity_stay_deleted_in_either_order() {
         let card = pair.a().add_card(&pair.library.deck, &pair.library.template, "doomed");
         pair.a().sync();
         pair.b.sync();
-        cards::delete_card(&pair.b.db, DeleteCardData { id: card.clone() }).expect("B deletes the card");
+        pair.b.delete_card(&card);
         pair.b.sync();
 
         // A never pulled the delete, so it re-pushes the create; B holds only the tombstone.
@@ -691,7 +678,11 @@ fn a_held_restore_survives_a_relaunch_and_deletes_nothing() {
     assert!(is_held(&relaunched), "the record outlives the relaunch");
     relaunched.engine.sync_now().expect_err("still waiting");
     assert!(relaunched.has_card(&waiting));
-    assert_eq!(relaunched.count("SELECT COUNT(*) FROM sync_outbox"), 1);
+    assert_eq!(
+        relaunched.count("SELECT COUNT(*) FROM sync_outbox"),
+        2,
+        "the entry's and its card's creates"
+    );
 }
 
 #[test]
@@ -707,7 +698,11 @@ fn a_device_holding_an_authoritative_restore_leaves_with_its_rows_and_re_attache
     a.engine.detach().expect("the device leaves while the restore waits");
 
     assert!(a.has_card(&waiting), "leaving keeps the rows");
-    assert_eq!(a.count("SELECT COUNT(*) FROM sync_outbox"), 1, "and the pending write");
+    assert_eq!(
+        a.count("SELECT COUNT(*) FROM sync_outbox"),
+        2,
+        "and the pending writes, the entry's and its card's creates"
+    );
     assert_eq!(
         a.engine.status().expect("status reads").state,
         State::Stopped(Stop::Revoked)

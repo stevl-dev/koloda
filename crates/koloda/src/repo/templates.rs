@@ -51,8 +51,8 @@ pub fn get_templates(db: &Database) -> Result<Vec<Template>, AppError> {
                     t.created_at,
                     t.updated_at,
                     EXISTS(
-                        SELECT 1 FROM cards c
-                        WHERE c.template_id = t.id
+                        SELECT 1 FROM entries e
+                        WHERE e.template_id = t.id
                         LIMIT 1
                     ) as is_locked,
                     t.notes
@@ -82,8 +82,8 @@ fn select_template(conn: &Connection, id: &str) -> Result<Option<Template>, AppE
             t.created_at,
             t.updated_at,
             EXISTS(
-                SELECT 1 FROM cards c
-                WHERE c.template_id = ?1
+                SELECT 1 FROM entries e
+                WHERE e.template_id = ?1
                 LIMIT 1
             ) as is_locked,
             t.notes
@@ -117,8 +117,8 @@ pub fn get_templates_by_ids(
                 t.created_at,
                 t.updated_at,
                 EXISTS(
-                    SELECT 1 FROM cards c
-                    WHERE c.template_id = t.id
+                    SELECT 1 FROM entries e
+                    WHERE e.template_id = t.id
                     LIMIT 1
                 ) as is_locked,
                 t.notes
@@ -216,7 +216,7 @@ fn select_stored_template(conn: &Connection, id: &str) -> Result<Option<StoredTe
             t.title,
             t.notes,
             t.content,
-            EXISTS(SELECT 1 FROM cards c WHERE c.template_id = ?1 LIMIT 1) as is_locked
+            EXISTS(SELECT 1 FROM entries e WHERE e.template_id = ?1 LIMIT 1) as is_locked
         FROM templates t
         WHERE t.id = ?1
         "#,
@@ -340,7 +340,7 @@ pub fn delete_template(db: &Database, data: DeleteTemplateData) -> Result<(), Ap
             }
 
             let is_locked: bool = tx.query_row(
-                "SELECT COUNT(*) > 0 FROM cards WHERE template_id = ?1",
+                "SELECT EXISTS (SELECT 1 FROM entries WHERE template_id = ?1)",
                 params![data.id],
                 |row| row.get(0),
             )?;

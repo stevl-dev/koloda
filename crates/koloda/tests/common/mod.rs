@@ -85,6 +85,33 @@ pub fn simple_template_content() -> koloda::domain::templates::TemplateContent {
     }
 }
 
+pub const FRONT_FIELD_ID: &str = "01900000-0000-7000-8000-000000000001";
+pub const BACK_FIELD_ID: &str = "01900000-0000-7000-8000-000000000002";
+pub const FIRST_LAYOUT_ID: &str = "01900000-0000-7000-8000-0000000000a1";
+pub const SECOND_LAYOUT_ID: &str = "01900000-0000-7000-8000-0000000000a2";
+
+/// `simple_template_content` with a second layout that shows the optional back and reveals the front: a reverse card.
+pub fn reverse_template_content() -> koloda::domain::templates::TemplateContent {
+    use koloda::domain::templates::{TemplateLayout, TemplateLayoutItem};
+
+    let mut content = simple_template_content();
+    content.layouts.push(TemplateLayout {
+        id: SECOND_LAYOUT_ID.to_string(),
+        title: "Card 2".to_string(),
+        items: vec![
+            TemplateLayoutItem {
+                field: BACK_FIELD_ID.to_string(),
+                operation: "display".to_string(),
+            },
+            TemplateLayoutItem {
+                field: FRONT_FIELD_ID.to_string(),
+                operation: "reveal".to_string(),
+            },
+        ],
+    });
+    content
+}
+
 pub fn simple_template() -> koloda::domain::templates::InsertTemplateData {
     use koloda::domain::templates::InsertTemplateData;
 

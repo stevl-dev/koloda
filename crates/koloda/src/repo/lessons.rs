@@ -14,7 +14,7 @@ use crate::domain::lessons::{
     GetLessonDataParams, GetLessonsParams, LessonAlgorithm, LessonAmounts, LessonData, LessonDeck, LessonResultData,
     LessonTemplate, LessonTemplateLayout, LessonTemplateLayoutItem, LessonsResult,
 };
-use crate::repo::cards::{get_card_row, scheduling_payload, select_card};
+use crate::repo::cards::{get_card_row, scheduling_payload, select_card, CARDS_WITH_ENTRIES, CARD_COLUMNS};
 use crate::repo::decks::{DECK_CLOSURE_CTE, DECK_TREE_CTES};
 use crate::repo::fsrs_sql;
 use crate::repo::reviews;
@@ -153,7 +153,7 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
             let mut query_params: Vec<rusqlite::types::Value> = Vec::new();
 
             let (filters_untouched, untouched_deck_params) =
-                subtree_filter_sql("deck_id", deck_ids, &mut next_param, "AND");
+                subtree_filter_sql("c.deck_id", deck_ids, &mut next_param, "AND");
             query_params.extend(untouched_deck_params);
             let limit_untouched_param = {
                 let placeholder = format!("?{}", next_param);
@@ -169,7 +169,7 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
             };
             query_params.push(rusqlite::types::Value::Integer(params.due_at));
 
-            let (filters_learn, learn_deck_params) = subtree_filter_sql("deck_id", deck_ids, &mut next_param, "AND");
+            let (filters_learn, learn_deck_params) = subtree_filter_sql("c.deck_id", deck_ids, &mut next_param, "AND");
             query_params.extend(learn_deck_params);
             let limit_learn_param = {
                 let placeholder = format!("?{}", next_param);
@@ -178,7 +178,8 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
             };
             query_params.push(rusqlite::types::Value::Integer(params.amounts.learn));
 
-            let (filters_review, review_deck_params) = subtree_filter_sql("deck_id", deck_ids, &mut next_param, "AND");
+            let (filters_review, review_deck_params) =
+                subtree_filter_sql("c.deck_id", deck_ids, &mut next_param, "AND");
             query_params.extend(review_deck_params);
             let limit_review_param = format!("?{}", next_param);
             query_params.push(rusqlite::types::Value::Integer(params.amounts.review));
@@ -187,42 +188,36 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
                 r#"
             WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}
             SELECT * FROM (
-                SELECT id, deck_id, template_id, content, state, due_at, stability, stability_fast, difficulty,
-                       scheduled_days, learning_steps, reps, lapses, last_reviewed_at,
-                       created_at, updated_at
-                FROM cards
+                SELECT {CARD_COLUMNS}
+                FROM {CARDS_WITH_ENTRIES}
                 WHERE {untouched}{filters_untouched}
-                ORDER BY created_at
+                ORDER BY c.created_at, c.id
                 LIMIT {limit_untouched_param}
             )
 
             UNION ALL
 
             SELECT * FROM (
-                SELECT id, deck_id, template_id, content, state, due_at, stability, stability_fast, difficulty,
-                       scheduled_days, learning_steps, reps, lapses, last_reviewed_at,
-                       created_at, updated_at
-                FROM cards
+                SELECT {CARD_COLUMNS}
+                FROM {CARDS_WITH_ENTRIES}
                 WHERE {learn_due}{filters_learn}
-                ORDER BY due_at
+                ORDER BY c.due_at
                 LIMIT {limit_learn_param}
             )
 
             UNION ALL
 
             SELECT * FROM (
-                SELECT id, deck_id, template_id, content, state, due_at, stability, stability_fast, difficulty,
-                       scheduled_days, learning_steps, reps, lapses, last_reviewed_at,
-                       created_at, updated_at
-                FROM cards
+                SELECT {CARD_COLUMNS}
+                FROM {CARDS_WITH_ENTRIES}
                 WHERE {review_due}{filters_review}
-                ORDER BY due_at
+                ORDER BY c.due_at
                 LIMIT {limit_review_param}
             )
             "#,
-                untouched = fsrs_sql::eq_new("state"),
-                learn_due = format_args!("{} AND due_at < {}", fsrs_sql::in_learn("state"), due_at_param),
-                review_due = format_args!("{} AND due_at < {}", fsrs_sql::eq_review("state"), due_at_param),
+                untouched = fsrs_sql::eq_new("c.state"),
+                learn_due = format_args!("{} AND c.due_at < {}", fsrs_sql::in_learn("c.state"), due_at_param),
+                review_due = format_args!("{} AND c.due_at < {}", fsrs_sql::eq_review("c.state"), due_at_param),
             );
 
             let sql_params: Vec<&dyn rusqlite::ToSql> =
@@ -417,7 +412,7 @@ pub fn submit_lesson_result(db: &Database, data: LessonResultData) -> Result<(),
                 let mut capture = Capture::begin(tx)?;
                 capture.write(
                     &card.id,
-                    Some(&card.deck_id),
+                    Some(&card.entry_id),
                     &Payload::CardScheduling(scheduling_payload(&card)),
                 )?;
                 capture.write(

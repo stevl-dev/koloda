@@ -122,10 +122,11 @@ fn a_paused_grade_and_a_remote_reset_stay_consistent_across_the_re_stamp() {
     space.server.clock.set_offset(0);
     // A reset from another device, a minute ahead: above where the re-stamp lands, below where the grade was.
     let stamp = space.raw_stamp(MINUTE_MS);
+    let entry = a.card_entry(&library.card);
     let reset_at = space.raw_request(vec![
         (
             library.card.clone(),
-            Some(library.deck.clone()),
+            Some(entry.clone()),
             stamp,
             Payload::CardReset(CardReset {
                 wall_ms: i64::try_from(stamp.hlc.wall_ms()).expect("wall fits"),
@@ -133,7 +134,7 @@ fn a_paused_grade_and_a_remote_reset_stay_consistent_across_the_re_stamp() {
         ),
         (
             library.card.clone(),
-            Some(library.deck.clone()),
+            Some(entry),
             stamp,
             Payload::CardScheduling(CardScheduling {
                 state: 0,

@@ -11,6 +11,7 @@ pub mod cards;
 pub mod conversation_attachments;
 pub mod conversations;
 pub mod decks;
+pub mod entries;
 pub mod fsrs_sql;
 pub mod lessons;
 pub mod optimizer;

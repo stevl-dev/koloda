@@ -189,10 +189,10 @@ fn delete_unreferenced(tx: &Connection, created_before: i64) -> Result<HashSet<S
         return Ok(unreferenced);
     }
 
-    // WHY: one pass over the cards, not a scan per attachment, which grew as cards × attachments
+    // WHY: one pass over the entries, not a scan per attachment, which grew as entries × attachments
     // on the launch path. A hex id cannot be hidden by JSON escaping, so the text after each
     // `attachment:` in the stored content is every ref, without parsing it.
-    let mut stmt = tx.prepare("SELECT content FROM cards")?;
+    let mut stmt = tx.prepare("SELECT content FROM entries")?;
     let mut rows = stmt.query([])?;
     while let Some(row) = rows.next()? {
         let content: String = row.get(0)?;

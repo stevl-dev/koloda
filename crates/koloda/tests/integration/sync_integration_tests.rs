@@ -1,15 +1,13 @@
 use koloda::app::db::Database;
 use koloda::app::error::AppError;
 use koloda::repo::sync::{self, capture::Capture, SpaceRole};
-use koloda_sync_proto::payload::{
-    CardCreate, CardScheduling, DeckCreate, InitialProductTs, Notes, Payload, Review, Title,
-};
+use koloda_sync_proto::payload::{DeckCreate, EntryCreate, InitialProductTs, Notes, Payload, Review, Title};
 use koloda_sync_proto::registry::Kind;
 use koloda_sync_proto::transport::MAX_PUSH_ITEMS;
 use uuid::Uuid;
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template, insert_review_row};
-use crate::common::sync::{count, enroll, outbox, register, EPOCH, SERVER_URL, SPACE};
+use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template, card_entry_id, insert_review_row};
+use crate::common::sync::{card_create, count, enroll, outbox, register, EPOCH, SERVER_URL, SPACE};
 use crate::common::test_db;
 
 const DECK: &str = "01920000-0000-7000-8000-0000000000d1";
@@ -59,23 +57,12 @@ fn assert_nothing_captured(db: &Database, next_sender_seq: i64) {
     assert_eq!(count(db, "SELECT next_sender_seq FROM sync_state"), next_sender_seq);
 }
 
-fn card_create(deck_id: &str, template_id: &str) -> Payload {
-    Payload::CardCreate(CardCreate {
+fn entry_create(deck_id: &str, template_id: &str) -> Payload {
+    Payload::EntryCreate(EntryCreate {
         deck_id: deck_id.to_string(),
         template_id: template_id.to_string(),
+        source_id: None,
         content: "{}".to_string(),
-        scheduling: CardScheduling {
-            state: 0,
-            due_at: None,
-            stability: 0.0,
-            stability_fast: 0.0,
-            difficulty: 0.0,
-            scheduled_days: 0.0,
-            learning_steps: 0,
-            reps: 0,
-            lapses: 0,
-            last_reviewed_at: None,
-        },
         created_at: 1_727_000_000_000,
         initial_product_ts: InitialProductTs::from([("content".to_string(), 1_727_000_000_500)]),
         legacy_product_ts_floor: Some(1_726_000_000_000),
@@ -205,25 +192,27 @@ fn a_newer_write_replaces_the_pending_row_of_its_group_at_the_tail() {
 fn a_create_records_its_origin_and_synthetic_registers_for_every_update_group() {
     let db = test_db();
     enroll(&db);
+    let entry = "01920000-0000-7000-8000-0000000000b1";
     let card = "01920000-0000-7000-8000-0000000000c1";
 
     capture(&db, |capture| {
-        capture.write(card, None, &card_create(DECK, "01920000-0000-7000-8000-0000000000e1"))
+        capture.write(entry, None, &entry_create(DECK, "01920000-0000-7000-8000-0000000000e1"))?;
+        capture.write(card, None, &card_create(entry))
     });
 
     let stamp = outbox(&db)[0].envelope.header.stamp;
     let floor = count(
         &db,
-        "SELECT legacy_product_ts_floor FROM sync_origins WHERE kind = 'cards' AND group_name = 'create'",
+        "SELECT legacy_product_ts_floor FROM sync_origins WHERE kind = 'entries' AND group_name = 'create'",
     );
     assert_eq!(floor, 1_726_000_000_000);
 
-    for (group, product_ts) in [
-        ("content", Some(1_727_000_000_500)),
-        ("scheduling", None),
-        ("reset", None),
+    for (kind, id, group, product_ts) in [
+        ("entries", entry, "content", Some(1_727_000_000_500)),
+        ("cards", card, "scheduling", None),
+        ("cards", card, "reset", None),
     ] {
-        let register = register(&db, "cards", card, group).unwrap_or_else(|| panic!("{group} register"));
+        let register = register(&db, kind, id, group).unwrap_or_else(|| panic!("{group} register"));
         assert!(register.is_synthetic, "{group}");
         assert_eq!(register.hlc, stamp.hlc, "{group}");
         assert_eq!(register.product_ts, product_ts, "{group}");
@@ -237,6 +226,7 @@ fn a_delete_records_a_tombstone_and_forgets_its_descendants() {
     let template = add_template(&db, "Basic");
     let deck = add_deck(&db, &algorithm, &template, "Spanish");
     let card = add_card(&db, &deck, &template, "hola");
+    let entry = card_entry_id(&db, &card);
     insert_review_row(&db, &card, 2, 0, 1_727_000_000_000);
     let review = db
         .with_conn(|conn| Ok(conn.query_row("SELECT id FROM reviews", [], |row| row.get::<_, String>(0))?))
@@ -255,7 +245,8 @@ fn a_delete_records_a_tombstone_and_forgets_its_descendants() {
                 legacy_product_ts_floor: None,
             }),
         )?;
-        capture.write(&card, None, &card_create(&deck, &template))?;
+        capture.write(&entry, None, &entry_create(&deck, &template))?;
+        capture.write(&card, None, &card_create(&entry))?;
         capture.write(
             &review,
             None,
@@ -283,7 +274,7 @@ fn a_delete_records_a_tombstone_and_forgets_its_descendants() {
         count(&db, "SELECT COUNT(*) FROM sync_tombstones WHERE kind = 'decks'"),
         1
     );
-    let subtree = "kind IN ('decks', 'cards', 'reviews')";
+    let subtree = "kind IN ('decks', 'entries', 'cards', 'reviews')";
     assert_eq!(
         count(&db, &format!("SELECT COUNT(*) FROM sync_stamps WHERE {subtree}")),
         0
@@ -294,9 +285,9 @@ fn a_delete_records_a_tombstone_and_forgets_its_descendants() {
     );
 
     let entries = outbox(&db);
-    assert_eq!(entries.len(), 4, "pending creates stay queued ahead of the tombstone");
+    assert_eq!(entries.len(), 5, "pending creates stay queued ahead of the tombstone");
     assert_eq!(
-        entries[3].payload,
+        entries[4].payload,
         Payload::Delete {
             kind: Kind::Decks,
             delete: koloda_sync_proto::payload::Delete { successor: None },

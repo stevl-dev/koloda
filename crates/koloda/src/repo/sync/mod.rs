@@ -552,7 +552,32 @@ fn forget_entity(conn: &Connection, kind: Kind, id: &str) -> Result<(), AppError
             for table in ["sync_stamps", "sync_origins"] {
                 conn.execute(
                     &format!(
+                        "DELETE FROM {table} WHERE kind = 'entries' \
+                         AND id IN (SELECT id FROM entries WHERE deck_id = ?1)"
+                    ),
+                    params![id],
+                )?;
+                conn.execute(
+                    &format!(
                         "DELETE FROM {table} WHERE kind = 'cards' AND id IN (SELECT id FROM cards WHERE deck_id = ?1)"
+                    ),
+                    params![id],
+                )?;
+            }
+        }
+        Kind::Entries => {
+            conn.execute(
+                r#"
+                DELETE FROM sync_origins
+                WHERE kind = 'reviews'
+                  AND id IN (SELECT r.id FROM reviews r JOIN cards c ON c.id = r.card_id WHERE c.entry_id = ?1)
+                "#,
+                params![id],
+            )?;
+            for table in ["sync_stamps", "sync_origins"] {
+                conn.execute(
+                    &format!(
+                        "DELETE FROM {table} WHERE kind = 'cards' AND id IN (SELECT id FROM cards WHERE entry_id = ?1)"
                     ),
                     params![id],
                 )?;

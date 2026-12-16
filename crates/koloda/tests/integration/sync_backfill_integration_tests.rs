@@ -5,16 +5,14 @@ use std::collections::HashMap;
 
 use koloda::app::db::Database;
 use koloda::domain::algorithms::{DeleteAlgorithmData, UpdateAlgorithmData, UpdateAlgorithmValues};
-use koloda::domain::cards::{
-    DeleteCardData, ResetCardProgressData, UpdateCardData, UpdateCardProgress, UpdateCardValues,
-};
+use koloda::domain::cards::{ResetCardProgressData, UpdateCardProgress};
 use koloda::domain::decks::{DeleteDeckData, UpdateDeckData, UpdateDeckValues};
 use koloda::domain::lessons::LessonResultData;
 use koloda::domain::reviews::InsertReviewData;
 use koloda::domain::seed_ids::{SEED_ALGORITHM_SIMPLE_ID, SEED_TEMPLATE_TYPE_ID};
 use koloda::domain::settings::SettingsName;
 use koloda::repo::algorithms::{delete_algorithm, get_algorithm, update_algorithm};
-use koloda::repo::cards::{delete_card, get_card, reset_card_progress, update_card};
+use koloda::repo::cards::{get_card, reset_card_progress};
 use koloda::repo::decks::{delete_deck, get_deck, update_deck};
 use koloda::repo::lessons::submit_lesson_result;
 use koloda::repo::settings::{get_settings, set_settings};
@@ -26,17 +24,21 @@ use rusqlite::types::Value;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template, insert_review_row};
+use crate::common::fixtures::{
+    add_algorithm, add_card, add_deck, add_template, card_entry_id, delete_card_entry, edit_card_entry,
+    insert_review_row,
+};
 use crate::common::sync::{
     apply, count, device, enroll_as, hot_page, last_hlc, outbox, register, sealed, stamp, FakeSpace, OutboxEntry,
 };
 use crate::common::{card_content, fsrs_algorithm_content, seed_data, test_db};
 
-const SYNCED_TABLES: [&str; 6] = [
+const SYNCED_TABLES: [&str; 7] = [
     "algorithms",
     "algorithm_revisions",
     "templates",
     "decks",
+    "entries",
     "cards",
     "reviews",
 ];
@@ -45,6 +47,7 @@ struct Legacy {
     algorithm: String,
     template: String,
     deck: String,
+    entry: String,
     card: String,
 }
 
@@ -102,16 +105,7 @@ fn legacy_rows(db: &Database) -> Legacy {
     .expect("deck updates");
 
     let card = add_card(db, &deck, &template, "hola");
-    update_card(
-        db,
-        UpdateCardData {
-            id: card.clone(),
-            values: UpdateCardValues {
-                content: card_content("hola", "hello"),
-            },
-        },
-    )
-    .expect("card updates");
+    edit_card_entry(db, &card, card_content("hola", "hello"));
     grade(db, &card, 3.0);
     add_card(db, &deck, SEED_TEMPLATE_TYPE_ID, "adiós");
 
@@ -120,6 +114,7 @@ fn legacy_rows(db: &Database) -> Legacy {
         algorithm,
         template,
         deck,
+        entry: card_entry_id(db, &card),
         card,
     }
 }
@@ -222,6 +217,7 @@ fn batches_enqueue_in_scan_order_and_never_split_an_entity() {
         (Kind::AlgorithmRevisions, "algorithm_revisions", 1),
         (Kind::Templates, "templates", 1),
         (Kind::Decks, "decks", 3),
+        (Kind::Entries, "entries", 1),
         (Kind::Cards, "cards", 1),
     ] {
         for id in ids(&creator, table) {
@@ -476,6 +472,7 @@ fn a_card_added_to_a_legacy_deck_backfills_its_referents_first_and_the_scan_skip
     let card = add_card(&creator, &legacy.deck, &legacy.template, "nuevo");
 
     let mut expected = deck_backfill(&legacy);
+    expected.push((Kind::Entries, Some(Group::Create), card_entry_id(&creator, &card)));
     expected.push((Kind::Cards, Some(Group::Create), card.clone()));
     assert_eq!(writes(&outbox(&creator)), expected);
 
@@ -496,29 +493,21 @@ fn a_card_added_to_a_legacy_deck_backfills_its_referents_first_and_the_scan_skip
 }
 
 #[test]
-fn an_edit_or_grade_of_a_legacy_card_backfills_the_card_before_the_write() {
+fn an_edit_or_grade_of_a_legacy_card_backfills_its_entry_and_card_before_the_write() {
     for is_grade in [false, true] {
         let (creator, legacy) = legacy_creator();
 
         if is_grade {
             grade(&creator, &legacy.card, 7.0);
         } else {
-            update_card(
-                &creator,
-                UpdateCardData {
-                    id: legacy.card.clone(),
-                    values: UpdateCardValues {
-                        content: card_content("hola", "hi"),
-                    },
-                },
-            )
-            .unwrap();
+            edit_card_entry(&creator, &legacy.card, card_content("hola", "hi"));
         }
 
         let entries = outbox(&creator);
         let mut expected = deck_backfill(&legacy);
-        expected.push((Kind::Cards, Some(Group::Create), legacy.card.clone()));
+        expected.push((Kind::Entries, Some(Group::Create), legacy.entry.clone()));
         if is_grade {
+            expected.push((Kind::Cards, Some(Group::Create), legacy.card.clone()));
             expected.push((Kind::Cards, Some(Group::Scheduling), legacy.card.clone()));
             let review = entries
                 .last()
@@ -529,7 +518,7 @@ fn an_edit_or_grade_of_a_legacy_card_backfills_the_card_before_the_write() {
                 .clone();
             expected.push((Kind::Reviews, Some(Group::Row), review));
         } else {
-            expected.push((Kind::Cards, Some(Group::Content), legacy.card.clone()));
+            expected.push((Kind::Entries, Some(Group::Content), legacy.entry.clone()));
         }
         assert_eq!(writes(&entries), expected, "grade: {is_grade}");
         let commits: std::collections::HashSet<_> =
@@ -579,28 +568,22 @@ fn deleting_a_legacy_deck_enqueues_only_its_tombstone_and_the_scan_finds_none_of
     assert_eq!(writes(&outbox(&creator)), [(Kind::Decks, None, legacy.deck.clone())]);
     let scanned = drain(&creator, 100);
     assert!(
-        scanned
-            .iter()
-            .all(|entry| !matches!(entry.envelope.header.kind, Kind::Decks | Kind::Cards)
-                || entry.envelope.header.group.is_none()),
+        scanned.iter().all(
+            |entry| !matches!(entry.envelope.header.kind, Kind::Decks | Kind::Entries | Kind::Cards)
+                || entry.envelope.header.group.is_none()
+        ),
         "nothing of the deleted deck is backfilled"
     );
 }
 
 #[test]
-fn deleting_a_legacy_card_enqueues_only_its_tombstone_under_its_deck() {
+fn deleting_a_legacy_entry_enqueues_only_its_tombstone_under_its_deck() {
     let (creator, legacy) = legacy_creator();
     let mut space = FakeSpace::default();
 
-    delete_card(
-        &creator,
-        DeleteCardData {
-            id: legacy.card.clone(),
-        },
-    )
-    .unwrap();
+    delete_card_entry(&creator, &legacy.card);
 
-    assert_eq!(writes(&outbox(&creator)), [(Kind::Cards, None, legacy.card.clone())]);
+    assert_eq!(writes(&outbox(&creator)), [(Kind::Entries, None, legacy.entry.clone())]);
     space.drain_backfill(&creator, 100);
     // WHY: the tombstone names a deck the log does not hold yet; a delete of an id the server does not hold is a
     // fence and needs no parent.

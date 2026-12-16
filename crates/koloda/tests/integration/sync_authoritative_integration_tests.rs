@@ -3,10 +3,10 @@
 
 use koloda::app::db::Database;
 use koloda::domain::attachments::AddAttachmentData;
-use koloda::domain::cards::DeleteCardData;
+use koloda::domain::entries::DeleteEntriesData;
 use koloda::domain::settings::SettingsName;
 use koloda::repo::attachments::add_attachment;
-use koloda::repo::cards::delete_card;
+use koloda::repo::entries::delete_entries;
 use koloda::repo::settings;
 use koloda::repo::sync::authoritative::{hold_authoritative, reset_for_authoritative};
 use koloda::repo::sync::heal::begin_heal;
@@ -14,15 +14,18 @@ use koloda::repo::sync::{store_enrolling, stored_enrolling, sync_state, Enrollin
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::common::fixtures::{add_algorithm, add_card, add_conversation, add_deck, add_template, insert_review_row};
+use crate::common::fixtures::{
+    add_algorithm, add_card, add_conversation, add_deck, add_entry, add_template, insert_review_row,
+};
 use crate::common::sync::{copy_of, count, device, enroll, enroll_as, FakeSpace};
 use crate::common::{learning_settings, test_db};
 
 const RESTORED: Uuid = Uuid::from_u128(0x0192_0000_0000_7000_8000_0000_0000_a07e);
 
-const PRODUCT_TABLES: [&str; 6] = [
+const PRODUCT_TABLES: [&str; 7] = [
     "reviews",
     "cards",
+    "entries",
     "decks",
     "algorithm_revisions",
     "algorithms",
@@ -54,8 +57,8 @@ fn used_file() -> Database {
     let deck = add_deck(&db, &algorithm, &template, "Spanish");
     let card = add_card(&db, &deck, &template, "hola");
     insert_review_row(&db, &card, 2, 0, 1_727_000_000_500);
-    let gone = add_card(&db, &deck, &template, "adiós");
-    delete_card(&db, DeleteCardData { id: gone }).expect("card deletes");
+    let gone = add_entry(&db, &deck, &template, "adiós");
+    delete_entries(&db, DeleteEntriesData { ids: vec![gone] }).expect("entry deletes");
     add_conversation(&db, "conversation", json!({ "turns": [] }));
     add_attachment(
         &db,

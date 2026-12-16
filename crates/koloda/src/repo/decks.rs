@@ -430,7 +430,7 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
     })
 }
 
-/// Deletes the deck and every deck below it, with their cards and reviews.
+/// Deletes the deck and every deck below it, with their entries, cards, and reviews.
 // INVARIANT: one tombstone per deck, all in one commit: a deck's parent is no ancestry on the wire
 // (crates/koloda-sync-proto/PROTOCOL.md, Referents are not parents), so no receiver cascades from the top deck.
 pub fn delete_deck(db: &Database, data: DeleteDeckData) -> Result<(), AppError> {
@@ -452,6 +452,7 @@ pub fn delete_deck(db: &Database, data: DeleteDeckData) -> Result<(), AppError> 
                     params![id],
                 )?;
                 tx.execute("DELETE FROM cards WHERE deck_id = ?1", params![id])?;
+                tx.execute("DELETE FROM entries WHERE deck_id = ?1", params![id])?;
                 tx.execute("DELETE FROM decks WHERE id = ?1", params![id])?;
             }
 

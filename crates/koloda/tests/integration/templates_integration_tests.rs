@@ -1,14 +1,14 @@
 use koloda::app::db::Database;
 use koloda::app::error::error_codes;
-use koloda::domain::cards::DeleteCardData;
+use koloda::domain::entries::DeleteEntriesData;
 use koloda::domain::settings::SettingsName;
 use koloda::domain::templates::{
     CloneTemplateData, DeleteTemplateData, InsertTemplateData, Template, TemplateContent, TemplateField,
     TemplateLayout, TemplateLayoutItem, UpdateTemplateData, UpdateTemplateValues,
 };
-use koloda::repo::{cards, templates};
+use koloda::repo::{entries, templates};
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
+use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_entry, add_template};
 use crate::common::{invalid_learning_rows, learning_settings, simple_template_content, store_learning_row, test_db};
 
 // Twin of the web `round-trips every template field through an update` case.
@@ -88,23 +88,23 @@ fn is_locked(db: &Database, template_id: &str) -> bool {
         .is_locked
 }
 
-// Twin of the web `unlocks a template when its last card is deleted` case.
+// Twin of the web `unlocks a template when its last entry is deleted` case.
 #[test]
-fn deleting_the_last_card_unlocks_the_template() {
+fn deleting_the_last_entry_unlocks_the_template() {
     let db = test_db();
     let algorithm_id = add_algorithm(&db, "FSRS");
     let template_id = add_template(&db, "Basic");
     let deck_id = add_deck(&db, &algorithm_id, &template_id, "Deck");
-    let first = add_card(&db, &deck_id, &template_id, "first");
-    let second = add_card(&db, &deck_id, &template_id, "second");
+    let first = add_entry(&db, &deck_id, &template_id, "first");
+    let second = add_entry(&db, &deck_id, &template_id, "second");
 
-    cards::delete_card(&db, DeleteCardData { id: first }).expect("card should be deleted");
-    assert!(is_locked(&db, &template_id), "a remaining card keeps the lock");
+    entries::delete_entries(&db, DeleteEntriesData { ids: vec![first] }).expect("entry should be deleted");
+    assert!(is_locked(&db, &template_id), "a remaining entry keeps the lock");
 
-    cards::delete_card(&db, DeleteCardData { id: second }).expect("card should be deleted");
+    entries::delete_entries(&db, DeleteEntriesData { ids: vec![second] }).expect("entry should be deleted");
     assert!(
         !is_locked(&db, &template_id),
-        "deleting the last card unlocks the template"
+        "deleting the last entry unlocks the template"
     );
 }
 
@@ -498,7 +498,7 @@ fn update_template_locked_rejects_removing_a_layout() {
     };
     save(two_layouts.clone()).expect("an unlocked template takes a second layout");
     let deck_id = add_deck(&db, &algorithm_id, &template_id, "Deck");
-    let _ = add_card(&db, &deck_id, &template_id, "question");
+    let _ = add_entry(&db, &deck_id, &template_id, "question");
 
     let mut one_layout = two_layouts;
     one_layout.layouts.pop();

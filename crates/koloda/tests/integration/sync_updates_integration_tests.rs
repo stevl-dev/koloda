@@ -1,13 +1,12 @@
 use koloda::app::db::Database;
 use koloda::domain::algorithms::{UpdateAlgorithmData, UpdateAlgorithmValues};
 use koloda::domain::algorithms_fsrs::AlgorithmFSRS;
-use koloda::domain::cards::{UpdateCardData, UpdateCardValues};
 use koloda::domain::decks::{UpdateDeckData, UpdateDeckValues};
 use koloda::domain::seed_ids::{SEED_ALGORITHM_SIMPLE_ID, SEED_TEMPLATE_TYPE_ID};
 use koloda::domain::settings::SettingsName;
 use koloda::domain::templates::{UpdateTemplateData, UpdateTemplateValues};
 use koloda::repo::algorithms::{get_algorithm, update_algorithm};
-use koloda::repo::cards::{get_card, update_card};
+use koloda::repo::cards::get_card;
 use koloda::repo::decks::{get_deck, update_deck};
 use koloda::repo::settings::{get_settings, set_settings};
 
@@ -18,7 +17,7 @@ use koloda_sync_proto::payload::{
 use serde_json::{json, Value};
 use uuid::Uuid;
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
+use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template, edit_card_entry};
 use crate::common::sync::{
     apply, count, hot_page, mark_in_flight, register, replica, sealed, seeded_replica, stamp, FakeSpace,
 };
@@ -111,16 +110,7 @@ fn every_remote_update_group_reaches_the_other_replica() {
     space.push(&a);
     space.pull(&b);
 
-    update_card(
-        &a,
-        UpdateCardData {
-            id: card.clone(),
-            values: UpdateCardValues {
-                content: card_content("adiós", "goodbye"),
-            },
-        },
-    )
-    .unwrap();
+    edit_card_entry(&a, &card, card_content("adiós", "goodbye"));
     update_deck(
         &a,
         UpdateDeckData {

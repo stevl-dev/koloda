@@ -1,35 +1,27 @@
-use koloda::domain::cards::{
-    DeleteCardData, DeleteCardsData, InsertCardData, ResetCardProgressData, ResetCardsProgressData, UpdateCardData,
-    UpdateCardValues,
-};
-use koloda::repo::cards;
+use koloda::domain::cards::{ResetCardProgressData, ResetCardsProgressData};
+use koloda::domain::decks::DeleteDeckData;
+use koloda::domain::entries::{DeleteEntriesData, InsertEntryData, UpdateEntryData, UpdateEntryValues};
 use koloda::repo::sync::capture::Capture;
+use koloda::repo::{cards, decks, entries};
 use koloda_sync_proto::envelope::Refs;
 use koloda_sync_proto::payload::{CardScheduling, Delete, Payload, Review};
 use koloda_sync_proto::registry::Kind;
 
-use crate::common::card_content;
-use crate::common::fixtures::{insert_card_row, insert_review_row};
-use crate::common::sync::{count, enrolled_deck, outbox};
-use crate::common::test_db;
+use crate::common::fixtures::{
+    add_algorithm, add_card, add_deck, add_reverse_template, card_entry_id, entry_card_ids, insert_card_row,
+    insert_review_row, set_card_scheduling,
+};
+use crate::common::sync::{count, enroll, enrolled_deck, outbox, replica, FakeSpace};
+use crate::common::{card_content, test_db, FIRST_LAYOUT_ID, SECOND_LAYOUT_ID};
 
 const ATTACHMENT: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
-fn insert_data(deck: &str, template: &str, front: &str) -> InsertCardData {
-    InsertCardData {
+fn insert_data(deck: &str, template: &str, front: &str, back: &str) -> InsertEntryData {
+    InsertEntryData {
         deck_id: deck.to_string(),
         template_id: template.to_string(),
-        content: card_content(front, "answer"),
-        state: None,
-        due_at: None,
-        stability: None,
-        stability_fast: None,
-        difficulty: None,
-        scheduled_days: None,
-        learning_steps: None,
-        reps: None,
-        lapses: None,
-        last_reviewed_at: None,
+        content: card_content(front, back),
+        source_id: None,
     }
 }
 
@@ -48,100 +40,136 @@ fn blank_scheduling() -> CardScheduling {
     }
 }
 
+/// A deck on a two-layout template, enrolled with an empty outbox.
+fn enrolled_reverse_deck(db: &koloda::app::db::Database) -> (String, String) {
+    let algorithm = crate::common::fixtures::add_algorithm(db, "FSRS");
+    let template = add_reverse_template(db, "Reverse");
+    let deck = crate::common::fixtures::add_deck(db, &algorithm, &template, "Spanish");
+    enroll(db);
+    (deck, template)
+}
+
 #[test]
-fn adding_a_card_records_a_create_naming_its_deck_template_and_attachments() {
+fn adding_an_entry_records_its_create_and_its_cards_creates_in_one_commit() {
     let db = test_db();
-    let fixture = enrolled_deck(&db);
+    let (deck, template) = enrolled_reverse_deck(&db);
 
     let front = format!("![cat](attachment:{ATTACHMENT})");
-    let card = cards::add_card(&db, insert_data(&fixture.deck, &fixture.template, &front)).unwrap();
+    let entry = entries::add_entry(&db, insert_data(&deck, &template, &front, "back")).unwrap();
+    let card_ids = entry_card_ids(&db, &entry.id);
 
-    let entries = outbox(&db);
-    assert_eq!(entries.len(), 1);
-    let header = &entries[0].envelope.header;
-    assert_eq!(header.id, card.id);
-    assert_eq!(header.parent.as_deref(), Some(fixture.deck.as_str()));
+    let rows = outbox(&db);
+    assert_eq!(rows.len(), 3, "the entry, then a card per layout");
+    let header = &rows[0].envelope.header;
+    assert_eq!((header.kind, header.id.as_str()), (Kind::Entries, entry.id.as_str()));
+    assert_eq!(header.parent.as_deref(), Some(deck.as_str()));
     assert_eq!(
         header.refs,
         Refs {
             algorithm_id: None,
-            template_id: Some(fixture.template.clone()),
+            template_id: Some(template.clone()),
             attachment_ids: vec![ATTACHMENT.to_string()],
         }
     );
-
     let stored_content = db
         .with_conn(|conn| {
             Ok(
-                conn.query_row("SELECT content FROM cards WHERE id = ?1", [&card.id], |row| {
+                conn.query_row("SELECT content FROM entries WHERE id = ?1", [&entry.id], |row| {
                     row.get::<_, String>(0)
                 })?,
             )
         })
         .unwrap();
-    let Payload::CardCreate(create) = &entries[0].payload else {
-        panic!("expected a card create, got {:?}", entries[0].payload);
+    let Payload::EntryCreate(create) = &rows[0].payload else {
+        panic!("expected an entry create, got {:?}", rows[0].payload);
     };
     assert_eq!(
         create.content, stored_content,
         "the payload carries the stored JSON text"
     );
-    assert_eq!(create.scheduling, blank_scheduling());
-    assert_eq!(create.created_at, card.created_at);
+    assert_eq!(create.created_at, entry.created_at);
+
+    for (row, (card_id, layout)) in rows[1..]
+        .iter()
+        .zip(card_ids.iter().zip([FIRST_LAYOUT_ID, SECOND_LAYOUT_ID]))
+    {
+        let header = &row.envelope.header;
+        assert_eq!((header.kind, &header.id), (Kind::Cards, card_id));
+        assert_eq!(header.parent.as_deref(), Some(entry.id.as_str()));
+        assert_eq!(header.refs, Refs::default(), "a card names no referent");
+        assert_eq!(header.commit_id, rows[0].envelope.header.commit_id, "one commit");
+        let Payload::CardCreate(create) = &row.payload else {
+            panic!("expected a card create, got {:?}", row.payload);
+        };
+        assert_eq!(
+            (create.entry_id.as_str(), create.layout_id.as_str()),
+            (entry.id.as_str(), layout)
+        );
+        assert_eq!(create.scheduling, blank_scheduling());
+    }
 }
 
 #[test]
-fn editing_a_card_records_content_only_when_it_changed() {
+fn editing_an_entry_records_content_and_new_cards_only_when_it_changed() {
     let db = test_db();
-    let fixture = enrolled_deck(&db);
-    let card = cards::add_card(&db, insert_data(&fixture.deck, &fixture.template, "hola")).unwrap();
+    let (deck, template) = enrolled_reverse_deck(&db);
+    let entry = entries::add_entry(&db, insert_data(&deck, &template, "hola", "")).unwrap();
+    assert_eq!(outbox(&db).len(), 2, "the entry and its one card");
 
-    let edit = |front: &str| {
-        cards::update_card(
+    let edit = |back: &str| {
+        entries::update_entry(
             &db,
-            UpdateCardData {
-                id: card.id.clone(),
-                values: UpdateCardValues {
-                    content: card_content(front, "answer"),
+            UpdateEntryData {
+                id: entry.id.clone(),
+                values: UpdateEntryValues {
+                    content: card_content("hola", back),
                 },
             },
         )
         .unwrap()
     };
 
-    let edited = edit("adiós");
-    let entries = outbox(&db);
-    assert_eq!(entries.len(), 2);
-    assert_eq!(
-        entries[1].envelope.header.parent.as_deref(),
-        Some(fixture.deck.as_str())
-    );
-    let Payload::CardContent(content) = &entries[1].payload else {
-        panic!("expected card content, got {:?}", entries[1].payload);
+    let edited = edit("hello");
+    let rows = outbox(&db);
+    assert_eq!(rows.len(), 4);
+    assert_eq!(rows[2].envelope.header.parent.as_deref(), Some(deck.as_str()));
+    let Payload::EntryContent(content) = &rows[2].payload else {
+        panic!("expected entry content, got {:?}", rows[2].payload);
     };
     assert_eq!(content.updated_at, edited.updated_at);
+    let Payload::CardCreate(create) = &rows[3].payload else {
+        panic!("expected the new card's create, got {:?}", rows[3].payload);
+    };
+    assert_eq!(create.layout_id, SECOND_LAYOUT_ID);
+    assert_eq!(rows[2].envelope.header.commit_id, rows[3].envelope.header.commit_id);
 
-    edit("adiós");
-    assert_eq!(outbox(&db).len(), 2, "a save that changes nothing records nothing");
+    edit("hello");
+    assert_eq!(outbox(&db).len(), 4, "a save that changes nothing records nothing");
 }
 
 #[test]
-fn deleting_cards_records_one_tombstone_per_card_under_its_deck() {
+fn deleting_entries_records_one_tombstone_per_entry_under_its_deck() {
     let db = test_db();
-    let fixture = enrolled_deck(&db);
+    let (deck, template) = enrolled_reverse_deck(&db);
     let ids: Vec<String> = ["a", "b", "c"]
         .into_iter()
         .map(|front| {
-            cards::add_card(&db, insert_data(&fixture.deck, &fixture.template, front))
+            entries::add_entry(&db, insert_data(&deck, &template, front, "back"))
                 .unwrap()
                 .id
         })
         .collect();
 
-    cards::delete_card(&db, DeleteCardData { id: ids[0].clone() }).unwrap();
-    cards::delete_cards(
+    entries::delete_entries(
         &db,
-        DeleteCardsData {
+        DeleteEntriesData {
+            ids: vec![ids[0].clone()],
+        },
+    )
+    .unwrap();
+    entries::delete_entries(
+        &db,
+        DeleteEntriesData {
             ids: vec![ids[1].clone(), ids[2].clone()],
         },
     )
@@ -149,21 +177,22 @@ fn deleting_cards_records_one_tombstone_per_card_under_its_deck() {
 
     let tombstones: Vec<_> = outbox(&db)
         .into_iter()
-        .filter(|entry| entry.envelope.header.group.is_none())
+        .filter(|row| row.envelope.header.group.is_none())
         .collect();
     assert_eq!(
         tombstones
             .iter()
-            .map(|entry| entry.envelope.header.id.clone())
+            .map(|row| row.envelope.header.id.clone())
             .collect::<Vec<_>>(),
-        ids
+        ids,
+        "an entry's tombstone fences its cards, so they get none"
     );
-    for entry in &tombstones {
-        assert_eq!(entry.envelope.header.parent.as_deref(), Some(fixture.deck.as_str()));
+    for row in &tombstones {
+        assert_eq!(row.envelope.header.parent.as_deref(), Some(deck.as_str()));
         assert_eq!(
-            entry.payload,
+            row.payload,
             Payload::Delete {
-                kind: Kind::Cards,
+                kind: Kind::Entries,
                 delete: Delete { successor: None },
             }
         );
@@ -172,11 +201,24 @@ fn deleting_cards_records_one_tombstone_per_card_under_its_deck() {
         tombstones[1].envelope.header.commit_id, tombstones[2].envelope.header.commit_id,
         "a batch delete is one commit"
     );
-    assert_eq!(count(&db, "SELECT COUNT(*) FROM sync_stamps WHERE kind = 'cards'"), 0);
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM sync_stamps WHERE kind IN ('entries', 'cards')"
+        ),
+        0
+    );
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM sync_origins WHERE kind IN ('entries', 'cards')"
+        ),
+        0
+    );
 }
 
 #[test]
-fn deleting_many_cards_writes_a_cohort_per_thousand_in_one_transaction() {
+fn deleting_many_entries_writes_a_cohort_per_thousand_in_one_transaction() {
     let db = test_db();
     let fixture = enrolled_deck(&db);
     let ids: Vec<String> = (0..2_500)
@@ -186,7 +228,8 @@ fn deleting_many_cards_writes_a_cohort_per_thousand_in_one_transaction() {
         insert_review_row(&db, id, 2, 0, 1_727_000_000_000);
     }
 
-    cards::delete_cards(&db, DeleteCardsData { ids: ids.clone() }).unwrap();
+    // WHY: `insert_card_row` gives each card an entry of its own id.
+    entries::delete_entries(&db, DeleteEntriesData { ids: ids.clone() }).unwrap();
 
     let entries = outbox(&db);
     assert_eq!(
@@ -195,7 +238,7 @@ fn deleting_many_cards_writes_a_cohort_per_thousand_in_one_transaction() {
             .map(|entry| entry.envelope.header.id.clone())
             .collect::<Vec<_>>(),
         ids,
-        "one tombstone per card, in selection order"
+        "one tombstone per entry, in selection order"
     );
     let mut cohorts: Vec<((_, _), usize)> = Vec::new();
     for header in entries.iter().map(|entry| &entry.envelope.header) {
@@ -214,6 +257,7 @@ fn deleting_many_cards_writes_a_cohort_per_thousand_in_one_transaction() {
         "each cohort has its own stamp"
     );
     assert_eq!(count(&db, "SELECT COUNT(*) FROM sync_cohorts"), 3);
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM entries"), 0);
     assert_eq!(count(&db, "SELECT COUNT(*) FROM cards"), 0);
     assert_eq!(count(&db, "SELECT COUNT(*) FROM reviews"), 0);
 }
@@ -267,19 +311,9 @@ fn resetting_many_cards_writes_a_cohort_per_thousand_cards_in_one_transaction() 
 fn resetting_progress_records_reset_and_blank_scheduling_at_one_stamp() {
     let db = test_db();
     let fixture = enrolled_deck(&db);
-    let card = cards::add_card(
-        &db,
-        InsertCardData {
-            state: Some(2),
-            reps: Some(4),
-            stability: Some(12.5),
-            due_at: Some(1_900_000_000_000),
-            last_reviewed_at: Some(1_727_000_000_000),
-            ..insert_data(&fixture.deck, &fixture.template, "hola")
-        },
-    )
-    .unwrap();
-    insert_review_row(&db, &card.id, 2, 0, 1_727_000_000_000);
+    let card_id = add_card(&db, &fixture.deck, &fixture.template, "hola");
+    set_card_scheduling(&db, &card_id, 2, 12.5, 4);
+    insert_review_row(&db, &card_id, 2, 0, 1_727_000_000_000);
     let review_id = db
         .with_conn(|conn| Ok(conn.query_row("SELECT id FROM reviews", [], |row| row.get::<_, String>(0))?))
         .unwrap();
@@ -288,7 +322,7 @@ fn resetting_progress_records_reset_and_blank_scheduling_at_one_stamp() {
             &review_id,
             None,
             &Payload::Review(Review {
-                card_id: card.id.clone(),
+                card_id: card_id.clone(),
                 rating: 3,
                 state: 2,
                 due_at: 1_900_000_000_000,
@@ -307,7 +341,7 @@ fn resetting_progress_records_reset_and_blank_scheduling_at_one_stamp() {
     })
     .unwrap();
 
-    cards::reset_card_progress(&db, ResetCardProgressData { id: card.id.clone() }).unwrap();
+    cards::reset_card_progress(&db, ResetCardProgressData { id: card_id.clone() }).unwrap();
 
     let entries = outbox(&db);
     let [reset, scheduling] = [&entries[entries.len() - 2], &entries[entries.len() - 1]];
@@ -315,10 +349,94 @@ fn resetting_progress_records_reset_and_blank_scheduling_at_one_stamp() {
     assert_eq!(scheduling.payload, Payload::CardScheduling(blank_scheduling()));
     assert_eq!(reset.envelope.header.stamp, scheduling.envelope.header.stamp);
     assert_eq!(reset.envelope.header.commit_id, scheduling.envelope.header.commit_id);
-    assert_eq!(reset.envelope.header.parent.as_deref(), Some(fixture.deck.as_str()));
+    assert_eq!(
+        reset.envelope.header.parent.as_deref(),
+        Some(card_entry_id(&db, &card_id).as_str()),
+        "a card's parent is its entry"
+    );
     assert_eq!(
         count(&db, "SELECT COUNT(*) FROM sync_origins WHERE kind = 'reviews'"),
         0,
         "the reset's deleted reviews leave no origins behind"
     );
+}
+
+/// Each card of deck `deck` on `db` as `(id, entry, layout, content)`, in id order.
+fn card_rows(db: &koloda::app::db::Database, deck: &str) -> Vec<(String, String, String, String)> {
+    cards::get_cards(db, deck, false)
+        .expect("cards read")
+        .into_iter()
+        .map(|card| {
+            let mut texts: Vec<String> = card.content.values().map(|field| field.text.clone()).collect();
+            texts.sort();
+            (card.id, card.entry_id, card.layout_id, texts.join("|"))
+        })
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect()
+}
+
+#[test]
+fn an_entry_its_cards_an_edit_and_a_deck_delete_reach_the_other_replica() {
+    let (a, b) = (replica(), replica());
+    let algorithm = add_algorithm(&a, "FSRS");
+    let template = add_reverse_template(&a, "Reverse");
+    let deck = add_deck(&a, &algorithm, &template, "Spanish");
+    let entry = entries::add_entry(&a, insert_data(&deck, &template, "hola", ""))
+        .expect("entry adds")
+        .id;
+    let mut space = FakeSpace::default();
+    space.push(&a);
+    space.pull(&b);
+
+    assert_eq!(
+        card_rows(&b, &deck),
+        card_rows(&a, &deck),
+        "B holds A's entry and its one card"
+    );
+    assert_eq!(
+        entry_card_ids(&b, &entry).len(),
+        1,
+        "the empty back makes no second card"
+    );
+
+    entries::update_entry(
+        &b,
+        UpdateEntryData {
+            id: entry.clone(),
+            values: UpdateEntryValues {
+                content: card_content("hola", "hello"),
+            },
+        },
+    )
+    .expect("B fills the back");
+    space.push(&b);
+    space.pull(&a);
+
+    let rows = card_rows(&a, &deck);
+    assert_eq!(rows, card_rows(&b, &deck), "A takes B's edit and the card it made");
+    let layouts: std::collections::BTreeSet<&str> = rows.iter().map(|row| row.2.as_str()).collect();
+    assert_eq!(
+        layouts,
+        [FIRST_LAYOUT_ID, SECOND_LAYOUT_ID].into_iter().collect(),
+        "one card per layout"
+    );
+    assert!(rows.iter().all(|row| row.1 == entry), "both cards hang under the entry");
+
+    decks::delete_deck(&a, DeleteDeckData { id: deck.clone() }).expect("A deletes the deck");
+    space.push(&a);
+    space.pull(&b);
+
+    for (name, db) in [("A", &a), ("B", &b)] {
+        assert_eq!(count(db, "SELECT COUNT(*) FROM entries"), 0, "{name}");
+        assert_eq!(count(db, "SELECT COUNT(*) FROM cards"), 0, "{name}");
+        assert_eq!(
+            count(
+                db,
+                "SELECT COUNT(*) FROM sync_outbox WHERE kind IN ('entries', 'cards')"
+            ),
+            0,
+            "{name}: nothing of the deck waits to go out"
+        );
+    }
 }

@@ -2,12 +2,12 @@
 
 use koloda::app::db::Database;
 use koloda::domain::algorithms::InsertAlgorithmData;
-use koloda::domain::cards::InsertCardData;
 use koloda::domain::decks::InsertDeckData;
+use koloda::domain::entries::InsertEntryData;
 use koloda::domain::templates::InsertTemplateData;
-use koloda::repo::{algorithms, cards, decks, templates};
+use koloda::repo::{algorithms, decks, entries, templates};
 
-use crate::common::{card_content, fsrs_algorithm_content, simple_template_content};
+use crate::common::{card_content, fsrs_algorithm_content, reverse_template_content, simple_template_content};
 
 pub fn add_algorithm(db: &Database, title: &str) -> String {
     let algorithm = algorithms::add_algorithm(
@@ -35,6 +35,20 @@ pub fn add_template(db: &Database, title: &str) -> String {
     template.id
 }
 
+/// Adds a template whose second layout shows the back: an entry with a back makes two cards.
+pub fn add_reverse_template(db: &Database, title: &str) -> String {
+    let template = templates::add_template(
+        db,
+        InsertTemplateData {
+            title: title.to_string(),
+            content: reverse_template_content(),
+        },
+    )
+    .expect("template should be created");
+
+    template.id
+}
+
 pub fn add_deck(db: &Database, algorithm_id: &str, template_id: &str, title: &str) -> String {
     let deck = decks::add_deck(
         db,
@@ -50,28 +64,80 @@ pub fn add_deck(db: &Database, algorithm_id: &str, template_id: &str, title: &st
     deck.id
 }
 
-pub fn add_card(db: &Database, deck_id: &str, template_id: &str, front: &str) -> String {
-    let card = cards::add_card(
+pub fn add_entry(db: &Database, deck_id: &str, template_id: &str, front: &str) -> String {
+    let entry = entries::add_entry(
         db,
-        InsertCardData {
+        InsertEntryData {
             deck_id: deck_id.to_string(),
             template_id: template_id.to_string(),
             content: card_content(front, "answer"),
-            state: None,
-            due_at: None,
-            stability: None,
-            stability_fast: None,
-            difficulty: None,
-            scheduled_days: None,
-            learning_steps: None,
-            reps: None,
-            lapses: None,
-            last_reviewed_at: None,
+            source_id: None,
         },
     )
-    .expect("card should be created");
+    .expect("entry should be created");
 
-    card.id
+    entry.id
+}
+
+/// Adds an entry on a one-layout template and returns its one card's id.
+pub fn add_card(db: &Database, deck_id: &str, template_id: &str, front: &str) -> String {
+    let entry_id = add_entry(db, deck_id, template_id, front);
+    let mut cards = entry_card_ids(db, &entry_id);
+    assert_eq!(cards.len(), 1, "a one-layout entry makes one card");
+    cards.remove(0)
+}
+
+/// The ids of entry `entry_id`'s cards, oldest first.
+pub fn entry_card_ids(db: &Database, entry_id: &str) -> Vec<String> {
+    db.with_conn(|conn| {
+        let ids = conn
+            .prepare("SELECT id FROM cards WHERE entry_id = ?1 ORDER BY created_at, id")?
+            .query_map([entry_id], |row| row.get(0))?
+            .collect::<Result<_, _>>()?;
+        Ok(ids)
+    })
+    .expect("card ids should read")
+}
+
+/// The id of card `card_id`'s entry.
+pub fn card_entry_id(db: &Database, card_id: &str) -> String {
+    db.with_conn(|conn| Ok(conn.query_row("SELECT entry_id FROM cards WHERE id = ?1", [card_id], |row| row.get(0))?))
+        .expect("card should exist")
+}
+
+/// Edits the content of card `card_id`'s entry, as editing a card in the app does.
+pub fn edit_card_entry(db: &Database, card_id: &str, content: koloda::domain::cards::CardContent) {
+    entries::update_entry(
+        db,
+        koloda::domain::entries::UpdateEntryData {
+            id: card_entry_id(db, card_id),
+            values: koloda::domain::entries::UpdateEntryValues { content },
+        },
+    )
+    .expect("entry should update");
+}
+
+/// Deletes card `card_id`'s entry, with all its cards, as deleting a card in the app does.
+pub fn delete_card_entry(db: &Database, card_id: &str) {
+    entries::delete_entries(
+        db,
+        koloda::domain::entries::DeleteEntriesData {
+            ids: vec![card_entry_id(db, card_id)],
+        },
+    )
+    .expect("entry should delete");
+}
+
+/// Writes scheduling values straight into a card row, as a graded card holds them.
+pub fn set_card_scheduling(db: &Database, card_id: &str, state: i32, stability: f64, reps: i32) {
+    db.with_conn(|conn| {
+        conn.execute(
+            "UPDATE cards SET state = ?2, stability = ?3, reps = ?4 WHERE id = ?1",
+            rusqlite::params![card_id, state, stability, reps],
+        )?;
+        Ok(())
+    })
+    .expect("card scheduling should update");
 }
 
 pub fn insert_card_row(
@@ -87,11 +153,19 @@ pub fn insert_card_row(
     db.with_conn(|conn| {
         conn.execute(
             r#"
-            INSERT INTO cards (id, deck_id, template_id, content, state, due_at, stability, difficulty,
-                              scheduled_days, learning_steps, reps, lapses, last_reviewed_at, created_at, updated_at)
-            VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, 0, 0, 0, 0, 0, NULL, ?7, NULL)
+            INSERT INTO entries (id, deck_id, template_id, source_id, content, created_at, updated_at)
+            VALUES (?1, ?2, ?3, NULL, ?4, ?5, NULL)
             "#,
-            rusqlite::params![id, deck_id, template_id, content, state, due_at, created_at],
+            rusqlite::params![id, deck_id, template_id, content, created_at],
+        )?;
+        conn.execute(
+            r#"
+            INSERT INTO cards (id, entry_id, deck_id, layout_id, state, due_at, stability, difficulty,
+                              scheduled_days, learning_steps, reps, lapses, last_reviewed_at, created_at)
+            SELECT ?1, ?1, ?2, json_extract(t.content, '$.layouts[0].id'), ?4, ?5, 0, 0, 0, 0, 0, 0, NULL, ?6
+            FROM templates t WHERE t.id = ?3
+            "#,
+            rusqlite::params![id, deck_id, template_id, state, due_at, created_at],
         )?;
         Ok(id)
     })
@@ -135,7 +209,7 @@ pub fn add_graded_card(
             r#"
             UPDATE cards
             SET state = 2, due_at = ?1, stability = 1, stability_fast = 1, difficulty = 5, scheduled_days = 1,
-                reps = ?2, last_reviewed_at = ?3, updated_at = 1700000000000
+                reps = ?2, last_reviewed_at = ?3
             WHERE id = ?4
             "#,
             rusqlite::params![last + 86_400_000, reviewed_at.len(), last, id],

@@ -9,12 +9,10 @@ use koloda::domain::algorithms::{
     Algorithm, AlgorithmDeck, CloneAlgorithmData, DeleteAlgorithmData, InsertAlgorithmData, UpdateAlgorithmData,
 };
 use koloda::domain::attachments::{Attachment, SweepAttachmentsData};
-use koloda::domain::cards::{
-    AddCardsResponse, Card, CardCount, DeleteCardData, DeleteCardsData, GetCardsParams, InsertCardData,
-    ResetCardProgressData, ResetCardsProgressData, UpdateCardData,
-};
+use koloda::domain::cards::{Card, CardCount, GetCardsParams, ResetCardProgressData, ResetCardsProgressData};
 use koloda::domain::conversations::{Conversation, ConversationListItem, SetConversationInput};
 use koloda::domain::decks::{Deck, DeckSubtreeTotals, DeleteDeckData, InsertDeckData, UpdateDeckData};
+use koloda::domain::entries::{AddEntriesResponse, DeleteEntriesData, Entry, InsertEntryData, UpdateEntryData};
 use koloda::domain::lessons::{GetLessonDataParams, GetLessonsParams, LessonData, LessonResultData, LessonsResult};
 use koloda::domain::optimizer::ApplyAlgorithmOptimizationData;
 use koloda::domain::reviews::{CardReviewTotals, GetReviewsData, Review, TodaysReviewTotals};
@@ -125,11 +123,11 @@ host_commands! {
 
     get_cards(GetCardsParams) -> Vec<Card>, sync: false, Renderer, |db, p| repo::cards::get_cards(db, &p.deck_id, p.with_subdecks == Some(true));
     get_card_counts(()) -> Vec<CardCount>, sync: false, Renderer, |db, ()| repo::cards::get_card_counts(db);
-    add_card(InsertCardData) -> Card, sync: true, Renderer, |db, data| repo::cards::add_card(db, data);
-    add_cards(Vec<InsertCardData>) -> AddCardsResponse, sync: true, Renderer, |db, data| repo::cards::add_cards(db, data);
-    update_card(UpdateCardData) -> Card, sync: true, Renderer, |db, data| repo::cards::update_card(db, data);
-    delete_card(DeleteCardData) -> (), sync: true, Renderer, |db, data| repo::cards::delete_card(db, data);
-    delete_cards(DeleteCardsData) -> (), sync: true, Renderer, |db, data| repo::cards::delete_cards(db, data);
+    add_entry(InsertEntryData) -> Entry, sync: true, Renderer, |db, data| repo::entries::add_entry(db, data);
+    add_entries(Vec<InsertEntryData>) -> AddEntriesResponse, sync: true, Renderer,
+        |db, data| repo::entries::add_entries(db, data);
+    update_entry(UpdateEntryData) -> Entry, sync: true, Renderer, |db, data| repo::entries::update_entry(db, data);
+    delete_entries(DeleteEntriesData) -> (), sync: true, Renderer, |db, data| repo::entries::delete_entries(db, data);
     reset_card_progress(ResetCardProgressData) -> Card, sync: true, Renderer,
         |db, data| repo::cards::reset_card_progress(db, data);
     reset_cards_progress(ResetCardsProgressData) -> (), sync: true, Renderer,

@@ -9,7 +9,7 @@ use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use std::collections::HashSet;
 
 use koloda_sync_proto::payload::{
-    seal, CardContent, CardReset, DeckAlgorithm, DeckParent, DeckTemplate, Delete, InitialProductTs, JsonContent,
+    seal, CardReset, DeckAlgorithm, DeckParent, DeckTemplate, Delete, EntryContent, InitialProductTs, JsonContent,
     Notes, Payload, Seal, Title,
 };
 use koloda_sync_proto::registry::{Class, Group, Kind};
@@ -22,7 +22,7 @@ use super::{protocol_error, renumber_row, WriteSchemas, CREATE_GROUP, ROW_GROUP}
 use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::domain::settings::SettingsName;
-use crate::repo::{algorithms, cards, decks, reviews, settings, templates};
+use crate::repo::{algorithms, cards, decks, entries, reviews, settings, templates};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Heal {
@@ -42,15 +42,17 @@ enum Step {
 // INVARIANT: backfill order. Referents come before the rows that name them, and ancestors before descendants, so a
 // device never gets `existence` for its own re-push. Tombstones come last: a delete of an id the server does not hold
 // yet is accepted as a fence, so a create re-pushed later by another device stays dead (PROTOCOL.md, Server restore).
-const STEPS: [Step; 11] = [
+const STEPS: [Step; 13] = [
     Step::Entities(Kind::Algorithms),
     Step::Revisions,
     Step::Entities(Kind::Templates),
     Step::Entities(Kind::Decks),
+    Step::Entities(Kind::Entries),
     Step::Entities(Kind::Cards),
     Step::Learning,
     Step::Reviews,
     Step::Tombstones(Kind::Cards),
+    Step::Tombstones(Kind::Entries),
     Step::Tombstones(Kind::Decks),
     Step::Tombstones(Kind::Templates),
     Step::Tombstones(Kind::Algorithms),
@@ -449,7 +451,16 @@ fn writes(conn: &Connection, step: Step, id: &str) -> Result<Vec<Write>, AppErro
 
 fn entity_writes(conn: &Connection, kind: Kind, id: &str) -> Result<Vec<Write>, AppError> {
     let parent: Option<String> = match kind {
-        Kind::Cards => Some(conn.query_row("SELECT deck_id FROM cards WHERE id = ?1", params![id], |row| row.get(0))?),
+        Kind::Entries => Some(
+            conn.query_row("SELECT deck_id FROM entries WHERE id = ?1", params![id], |row| {
+                row.get(0)
+            })?,
+        ),
+        Kind::Cards => Some(
+            conn.query_row("SELECT entry_id FROM cards WHERE id = ?1", params![id], |row| {
+                row.get(0)
+            })?,
+        ),
         _ => None,
     };
     let registers = above_registers(conn, kind, id)?;
@@ -466,10 +477,15 @@ fn entity_writes(conn: &Connection, kind: Kind, id: &str) -> Result<Vec<Write>, 
                 let mut payloads = decks::create_payloads(conn, id)?;
                 payloads.swap_remove(0)
             }
+            Kind::Entries => entries::create_payload(conn, id)?,
             Kind::Cards => cards::create_payload(conn, id)?,
             other => return Err(protocol_error(format!("{other:?} has no create"))),
         };
         match &mut payload {
+            Payload::EntryCreate(create) => {
+                create.initial_product_ts = initial;
+                create.legacy_product_ts_floor = floor;
+            }
             Payload::CardCreate(create) => {
                 create.initial_product_ts = initial;
                 create.legacy_product_ts_floor = floor;
@@ -625,8 +641,8 @@ fn update_payload(
     };
 
     let payload = match (kind, group) {
-        (Kind::Cards, Group::Content) => Payload::CardContent(CardContent {
-            content: text("SELECT content FROM cards WHERE id = ?1")?,
+        (Kind::Entries, Group::Content) => Payload::EntryContent(EntryContent {
+            content: text("SELECT content FROM entries WHERE id = ?1")?,
             updated_at: product_ts,
         }),
         (Kind::Cards, Group::Scheduling) => {
