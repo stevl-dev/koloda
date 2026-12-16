@@ -79,7 +79,7 @@ export function TypedAnswer({
 }
 
 // WHY: Android draws no `textDecorationStyle`, so each mark differs by line or background, not by line style; the
-// three kinds read apart without color (LESSONS.md §Field Operations). Every palette color is `#rrggbb`, so the
+// three kinds read apart without color (LESSON-SESSION.md §Field Operations). Every palette color is `#rrggbb`, so the
 // appended `26` is a 15% alpha.
 function segmentStyle({ kind }: TypedAnswerSegment, colors: AppColors): TextStyle | undefined {
   if (kind === "same") return undefined;

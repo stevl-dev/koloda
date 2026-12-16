@@ -291,11 +291,3 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/nested-decks.md`
   Deferred because: the human chose to land before running the checks.
-
-## Repository
-
-- Handoff: split `docs/specs/LESSONS.md` before it grows, since it sits at the help-topic size limit.
-  Evidence: at `24941ef7`, the file is 16,376 bytes against the 16 KB limit `tools/docs.test.ts` enforces.
-  Kind: handoff
-  Source: `tasks/archive/nested-decks.md`
-  Deferred because: a split is a spec reorganization outside this task's scope.

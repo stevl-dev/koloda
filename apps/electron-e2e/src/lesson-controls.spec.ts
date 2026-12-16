@@ -109,7 +109,7 @@ test("terminates lesson mid-study with confirmation and returns to dashboard", a
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 
-// LESSONS.md (§Hotkeys, §Submitting a Card, §Early Termination) with the default bindings.
+// LESSONS.md (§Hotkeys) and LESSON-SESSION.md (§Submitting a Card, §Early Termination) with the default bindings.
 test("drives a lesson by keyboard: Space submits, a grade key grades, and Close popover closes", async ({ page }) => {
   const deckTitle = "E2E Keyboard Deck";
 

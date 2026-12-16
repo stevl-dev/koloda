@@ -26,7 +26,7 @@ export function useLeaveConfirmation() {
   const phase = useAtomValue(lessonPhaseAtom);
   const requestTermination = useSetAtom(requestLessonTerminationAtom);
   const cancelTermination = useSetAtom(cancelLessonTerminationAtom);
-  // INVARIANT: only a lesson loading or studying cards asks before it ends (LESSONS.md §Phases).
+  // INVARIANT: only a lesson loading or studying cards asks before it ends (LESSON-SESSION.md §Phases).
   const isGuarded = phase === "loading-cards" || phase === "studying";
 
   // WHY: the back button, the back gesture, and the header's back control all remove the screen, so one guard on

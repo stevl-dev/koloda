@@ -43,7 +43,7 @@ Acceptable anchors:
 - A guide file and section: `agents/CODE-STYLE.md` (Props Types), `agents/CSS.md` (Conditional styling).
 - The spec standard: `agents/FUNCTIONAL-SPECIFICATIONS.md` (One home per rule).
 - A decision: `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`.
-- A spec: `docs/specs/LESSONS.md` (Grading).
+- A spec: `docs/specs/LESSON-SESSION.md` (Grading).
 - A playbook row: `agents/ASSISTANT-MAP.md` (Fix streaming).
 - A package README boundary: `libs/assistant-react/README.md` (Does NOT own).
 - A task file's Plan item: `tasks/live/<slug>.md` or `tasks/archive/<slug>.md`.

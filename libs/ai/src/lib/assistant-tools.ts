@@ -748,7 +748,7 @@ type ShapeLessonsTodayOutputOptions = {
 
 /**
  * Shape `get_lessons_today` output. Limits and today's totals are always for all decks, even for one deck,
- * as the lesson init uses them (LESSONS.md (§Default Amounts)).
+ * as the lesson init uses them (LESSON-SESSION.md (§Default Amounts)).
  */
 export function shapeLessonsTodayOutput({
   lessons,

@@ -7,7 +7,7 @@ decks, and cascade delete.
 It also covers how decks relate to cards, lessons, and the assistant, and the mobile app's decks.
 Does not cover card browsing, reset progress, preview, lesson session flow, algorithm or template editing, or how
 the assistant reads and creates decks.
-Those are covered by CARDS.md, LESSONS.md, ALGORITHMS.md, TEMPLATES.md, and ASSISTANT-DATA-ACCESS.md.
+Those are covered by CARDS.md, LESSON-SESSION.md, ALGORITHMS.md, TEMPLATES.md, and ASSISTANT-DATA-ACCESS.md.
 
 ## What it is
 

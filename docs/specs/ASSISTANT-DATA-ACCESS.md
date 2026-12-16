@@ -88,7 +88,7 @@ that is not a substitute for full field metadata (types, required, field ids) wh
   It never reads a key, a provider's server address, or the text of a custom prompt.
 - It can read today's lesson figures for all decks or one deck with its subdecks: per type, the cards available now,
   the cards studied today, the daily limit and the room left under it,
-  and the amount a lesson would pre-fill (LESSONS.md (§Default Amounts)).
+  and the amount a lesson would pre-fill (LESSON-SESSION.md (§Default Amounts)).
   Limits and studied counts cover all decks, even for one deck.
   It also reads when the learning day starts and, without a deck, each deck's available counts.
 - It can read which app the user is in: the desktop app, the mobile app, or the web demo.

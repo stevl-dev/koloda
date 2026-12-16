@@ -256,7 +256,8 @@ function prepareFailed(draft: LessonReducerState, error: unknown) {
 // INVARIANT: lessons and card preview on every host skip a layout item through this, so a card shows one way.
 export function isLessonLayoutItemShown({ field, operation }: LessonTemplateLayoutItem, card: Card) {
   if (!field) return false;
-  // WHY: typing nothing is the right answer to an empty text field, so its input stays (LESSONS.md §Field Operations).
+  // WHY: typing nothing is the right answer to an empty text field, so its input stays
+  // (LESSON-SESSION.md §Field Operations).
   if (operation === "type" && field.type === "text") return true;
   return Boolean(card.content[field.id]?.text.trim());
 }

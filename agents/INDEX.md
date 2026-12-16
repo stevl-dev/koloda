@@ -55,7 +55,8 @@ read those, and stay out of the rest.
 | Move a card between decks or change a card's template | `docs/specs/CARDS.md`, `docs/decisions/FIXED-CARD-PARENTS.md` |
 | Card images (insert, formats, where they show) | `docs/specs/MEDIA.md` |
 | Decks (create, edit algorithm/template, delete) | `docs/specs/DECKS.md` |
-| Lessons (overview, today's progress, session, amounts, grading, learn-ahead) | `docs/specs/LESSONS.md` |
+| Lessons overview, today's progress, starting a lesson, lesson hotkeys | `docs/specs/LESSONS.md` |
+| Lesson session (init, amounts, studying, field operations, grading, learn-ahead, progress, completion) | `docs/specs/LESSON-SESSION.md` |
 | Onboarding (the intro lesson, its invitation, the device's onboarding state) | `docs/specs/ONBOARDING.md` |
 | Statistics (page, filters, charts, the statistics read on both hosts) | `docs/specs/STATISTICS.md` |
 | Templates (fields, layout, locking) | `docs/specs/TEMPLATES.md` |

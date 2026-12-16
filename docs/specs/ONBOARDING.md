@@ -5,7 +5,7 @@
 Covers how a newcomer is introduced to studying: when onboarding is offered, the intro dialog and its invitation,
 skipping, the intro lesson's two passes and finish, and the grade hints on a first real lesson.
 First setup itself is INTERFACE-SETTINGS.md (§First Setup).
-The lesson dialog the intro runs in, its phases, grading, and learn-ahead are LESSONS.md.
+The lesson dialog the intro runs in, its phases, grading, and learn-ahead are LESSON-SESSION.md.
 
 ## What it is
 
@@ -65,13 +65,13 @@ It asks whether the user is new to spaced repetition and offers to show how it w
 
 ## First Pass
 
-The first pass shows every intro card once, as a lesson does (LESSONS.md (§Studying)).
+The first pass shows every intro card once, as a lesson does (LESSON-SESSION.md (§Studying)).
 The grade buttons show the real intervals for each grade.
 
 A card graded "Again" comes back within the first pass.
 A card given any other grade waits for the second pass.
 
-Closing the dialog during either pass asks for confirmation, as a lesson does (LESSONS.md (§Early Termination)).
+Closing the dialog during either pass asks for confirmation, as a lesson does (LESSON-SESSION.md (§Early Termination)).
 A confirmed close skips the intro.
 
 When the first pass ends, the dialog says that time passes and each card comes back when it is due.

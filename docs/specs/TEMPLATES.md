@@ -4,7 +4,7 @@
 
 Covers template structure, fields, layout, locking, adding, cloning, editing, and deleting.
 Does not cover how cards store content, how lessons render fields during study, or learning settings defaults UI.
-Those are covered by CARDS.md, LESSONS.md, and LEARNING-SETTINGS.md.
+Those are covered by CARDS.md, LESSON-SESSION.md, and LEARNING-SETTINGS.md.
 
 ## What it is
 
@@ -57,7 +57,7 @@ Layout items can be reordered.
 Their operations can be changed at any time, including when the template is locked.
 An item cannot move to another field; it comes and goes with its own field.
 
-How operations behave during study is covered by LESSONS.md.
+How operations behave during study is covered by LESSON-SESSION.md.
 
 ## Locking
 

@@ -26,7 +26,7 @@ export function LessonCardField({ params, content, onFormChange, onSubmit }: Les
   if (!field || !content || !isLessonLayoutItemShown(params, content.card)) return null;
 
   // WHY: a markdown field has no typing input, so a "type" item on it hides its value until submit,
-  // like reveal (LESSONS.md §Field Operations).
+  // like reveal (LESSON-SESSION.md §Field Operations).
   const isHiddenUntilSubmit = operation === "reveal" || (operation === "type" && field.type !== "text");
   const actualValue = content.card.content[field.id]?.text || "";
   const userValue = content.form.data[field.id] || "";

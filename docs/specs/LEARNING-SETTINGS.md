@@ -4,8 +4,8 @@
 
 Covers learning settings: defaults, daily limits, the learning-day boundary, learn-ahead, and typed answers.
 Does not cover lesson session flow, grading, or amount selection beyond how settings shape them.
-Does not cover where today's totals are shown on the Dashboard.
-Those behaviors are LESSONS.md.
+Those behaviors are LESSON-SESSION.md.
+Does not cover where today's totals are shown on the Dashboard; that is LESSONS.md.
 Does not cover algorithm or template editing, or interface settings.
 
 ## What it is
@@ -30,11 +30,11 @@ They are edited on the learning settings screen and take effect for later study.
 
 ### Relationships
 
-- Daily limits and today's review totals shape lesson init defaults; see LESSONS.md (§Default Amounts).
+- Daily limits and today's review totals shape lesson init defaults; see LESSON-SESSION.md (§Default Amounts).
 - Those same figures are shown on the Dashboard; see LESSONS.md (§Today's Progress).
 - Day starts at defines the time window used for today's review totals.
-- Learn-ahead is applied while studying; see LESSONS.md (§Learn Ahead).
-- Typed-answer options apply when a card is submitted; see LESSONS.md (§Field Operations).
+- Learn-ahead is applied while studying; see LESSON-SESSION.md (§Learn Ahead).
+- Typed-answer options apply when a card is submitted; see LESSON-SESSION.md (§Field Operations).
 
 ## Defaults
 
@@ -81,12 +81,12 @@ Saving with such a value is rejected and the previous settings are kept.
 When Total is zero, a counted per-type number must be zero.
 A per-type cap that does not count toward Total may be larger than Total.
 Unlimited New, Learn, or Review is allowed when Total is a number.
-Total still clamps counted remaining room when init defaults are computed; see LESSONS.md (§Default Amounts).
+Total still clamps counted remaining room when init defaults are computed; see LESSON-SESSION.md (§Default Amounts).
 
 Limits do not hard-block studying.
 They shape lesson init defaults.
-In a lesson, the user can still raise amounts up to what is available; see LESSONS.md (§Init).
-How uncounted types use Total room in those defaults is in LESSONS.md (§Default Amounts).
+In a lesson, the user can still raise amounts up to what is available; see LESSON-SESSION.md (§Init).
+How uncounted types use Total room in those defaults is in LESSON-SESSION.md (§Default Amounts).
 
 ## Learning Day
 
@@ -116,7 +116,7 @@ Minutes may be from 0 through 59.
 
 After a card is graded in a lesson,
 it may be appended back into that lesson when its new due time falls before now plus this duration.
-Session details are covered by LESSONS.md.
+Session details are covered by LESSON-SESSION.md.
 
 Setting both hours and minutes to zero means only cards whose new due time is already in the past can re-enter.
 That effectively turns learn-ahead off for cards scheduled into the future.

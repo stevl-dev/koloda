@@ -4,7 +4,7 @@
 
 Covers card content, scheduling state, adding, editing, deleting, resetting progress, preview, and card views.
 It is also the home for what rendered markdown may contain, wherever the app renders it.
-Does not cover deck management (DECKS.md), template management (TEMPLATES.md), lesson flow (LESSONS.md),
+Does not cover deck management (DECKS.md), template management (TEMPLATES.md), lesson flow (LESSON-SESSION.md),
 the FSRS algorithm itself (ALGORITHMS.md), or AI card generation (ASSISTANT-CARD-GENERATION.md).
 Images, audio, and video in card content (inserting, formats, where they show) are covered by MEDIA.md.
 Accepting generated cards into a deck is covered; how those cards are generated is not.

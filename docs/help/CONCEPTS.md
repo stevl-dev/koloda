@@ -18,7 +18,7 @@ How a card moves between untouched, learn, review, and relearn is CARDS.md (§Ca
 ## Grades
 
 After revealing a card, the user grades how well they recalled it.
-Each grade button shows when the card would come back with that grade; see LESSONS.md (§Grading).
+Each grade button shows when the card would come back with that grade; see LESSON-SESSION.md (§Grading).
 
 - **Again** — the user did not recall the answer, or recalled it wrong.
 - **Hard** — the user recalled the answer, but only with serious effort or hesitation.

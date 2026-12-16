@@ -43,7 +43,8 @@ export function LessonInit() {
                   autoFocus={type === focusedType}
                   selectTextOnFocus
                   // WHY: the reducer caps nothing, so the input holds each amount between zero and its available
-                  // count, as desktop's number field does (LESSONS.md §Init); a pasted sign gets past the number pad.
+                  // count, as desktop's number field does (LESSON-SESSION.md §Init); a pasted sign gets past the
+                  // number pad.
                   // A cleared field reaches the reducer as NaN, which it stores as zero.
                   onChangeText={(text) =>
                     updateAmount({ type, value: Math.max(0, Math.min(Number.parseInt(text, 10), availableCount)) })

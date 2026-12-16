@@ -138,7 +138,7 @@ Out:
     choosing Replace.
 - [x] 14. `docs/specs/LESSONS.md` is 16,376 bytes against the 16 KB help-topic limit `tools/docs.test.ts` enforces,
   so item 8's rule does not fit. — Split it first (item 1), resolving the `tasks/DEFERRED.md` handoff.
-    §Phases through §Early Termination move to a new `docs/specs/LESSON-SESSION.md`.
+  §Phases through §Early Termination move to a new `docs/specs/LESSON-SESSION.md`.
 - [x] 15. `docs/specs/CARDS.md` is 16,138 bytes, so the entry rules do not fit in it. — A new entries spec.
   - A new `docs/specs/ENTRIES.md` takes content, adding, batch add, editing, and deleting.
     `CARDS.md` keeps state, scheduling, review history, reset, preview, and the card views.
@@ -148,7 +148,7 @@ Out:
 Items 3 and 4 leave the workspace red on purpose: the protocol, the Rust core, and the TS consumers of the generated
 host types change shape together, and keeping each step green would merge them into one commit.
 
-- [ ] 1. Split the lesson session out of `LESSONS.md`
+- [x] 1. Split the lesson session out of `LESSONS.md`
   Goal: `docs/specs/LESSONS.md` is 16,376 bytes against the 16 KB help-topic limit `tools/docs.test.ts` enforces.
   Move §Phases through §Early Termination, with their subsections, into a new `docs/specs/LESSON-SESSION.md`,
   keeping their wording.

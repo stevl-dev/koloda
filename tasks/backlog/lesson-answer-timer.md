@@ -1,6 +1,6 @@
 # Lesson answer timer
 
-Grading records how long the card was on screen, capped at one hour (`docs/specs/LESSONS.md` §Grading).
+Grading records how long the card was on screen, capped at one hour (`docs/specs/LESSON-SESSION.md` §Grading).
 The clock starts when the card appears and stops at the grade
 (`libs/srs-react/src/lib/lessons/lesson-reducer.ts`).
 Nothing shows it during the lesson.

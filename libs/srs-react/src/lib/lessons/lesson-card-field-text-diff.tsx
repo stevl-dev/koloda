@@ -15,7 +15,8 @@ const textDiffText = tv({
   },
 });
 
-// WHY: each mark has its own decoration, so the three kinds read apart without color (LESSONS.md §Field Operations).
+// WHY: each mark has its own decoration, so the three kinds read apart without color
+// (LESSON-SESSION.md §Field Operations).
 const textDiffMark = tv({
   base: "fg-error",
   variants: {

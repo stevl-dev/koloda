@@ -1,6 +1,6 @@
 # Review ahead
 
-A lesson takes only cards that are due (`docs/specs/LESSONS.md` §Init).
+A lesson takes only cards that are due (`docs/specs/LESSON-SESSION.md` §Init).
 Learn-ahead does not cover this: it re-appends a card graded in the open session when its new due time falls
 before the cutoff (§Learn Ahead).
 Anki's Custom Study offers "review ahead" by a number of days.

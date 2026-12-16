@@ -155,7 +155,7 @@ function pushTypedAnswerSegment(segments: TypedAnswerSegment[], text: string, ki
   else segments.push({ text, kind });
 }
 
-// INVARIANT: the one comparison of a typed answer for every host (LESSONS.md §Field Operations).
+// INVARIANT: the one comparison of a typed answer for every host (LESSON-SESSION.md §Field Operations).
 // Surrounding whitespace never counts; the options decide what else does, for the verdict and the marks alike.
 export function diffTypedAnswer(typed: string, correct: string, options: TypedAnswerSettings): TypedAnswerResult {
   const typedText = typed.trim().normalize("NFC");

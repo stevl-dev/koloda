@@ -349,8 +349,8 @@ impl LearnAheadLimit {
     }
 }
 
-/// How a typed answer is compared after submit (`docs/specs/LESSONS.md` §Field Operations); the comparison itself
-/// runs only in TS (`@koloda/srs`). Each `match_*` option is true when that difference counts as a mistake.
+/// How a typed answer is compared after submit (`docs/specs/LESSON-SESSION.md` §Field Operations); the comparison
+/// itself runs only in TS (`@koloda/srs`). Each `match_*` option is true when that difference counts as a mistake.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TypedAnswer {
