@@ -10,7 +10,7 @@ import { AnimatePresence } from "motion/react";
 import type { ComponentProps } from "react";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { cardFieldText, cardMatchesDueFilter } from "./card-rules";
+import { cardFieldText, cardLayoutChoices, cardLayoutTitle, cardMatchesDueFilter } from "./card-rules";
 import { AttachmentKindsContext, useAttachmentKinds } from "./cards-table-attachments";
 import type { CardDueFilter } from "./card-rules";
 import { CardsTableCell } from "./cards-table-cell";
@@ -62,6 +62,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
     time: false,
     averageTime: false,
     templateId: false,
+    layoutId: false,
     createdAt: false,
     updatedAt: false,
   });
@@ -70,6 +71,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
     state: [] as CardState[],
     dueAt: { isOverdue: false, isNotDue: false },
     templateIds: [] as Template["id"][],
+    layoutIds: [] as string[],
   });
   const [searchValue, setSearchValue] = useState("");
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
@@ -86,6 +88,9 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
     cards,
     deck?.templateId,
   );
+
+  const layoutChoices = useMemo(() => cardLayoutChoices(templates), [templates]);
+  const hasLayouts = layoutChoices.length > 0;
 
   const columns = useMemo(
     () =>
@@ -118,6 +123,17 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
                 header: _(msg`cards.table.columns.deck`),
                 enableHiding: false,
                 size: 14,
+                cell: renderCell,
+              }),
+            ]
+          : []),
+        // WHY: only cards of a template with several layouts need their layout named (CARDS.md §Table View).
+        ...(hasLayouts
+          ? [
+              columnHelper.accessor((card) => cardLayoutTitle(card, templateMapRef.current.get(card.templateId)), {
+                id: "layout",
+                header: _(msg`cards.table.columns.layout`),
+                size: 10,
                 cell: renderCell,
               }),
             ]
@@ -190,6 +206,13 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
           filterFn: (row, columnId, filterValue: Template["id"][]) =>
             filterValue.length === 0 || filterValue.includes(row.getValue(columnId)),
         }),
+        columnHelper.accessor("layoutId", {
+          enableHiding: false,
+          enableGlobalFilter: false,
+          enableSorting: false,
+          filterFn: (row, columnId, filterValue: string[]) =>
+            filterValue.length === 0 || filterValue.includes(row.getValue(columnId)),
+        }),
         columnHelper.accessor("createdAt", {
           header: _(msg`cards.table.columns.created-at`),
           enableGlobalFilter: false,
@@ -230,7 +253,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
           cell: renderCell,
         }),
       ]),
-    [_, templates, templateMapRef, reviewTotalsByCard, withSubdecks, deckTitles],
+    [_, templates, templateMapRef, reviewTotalsByCard, withSubdecks, deckTitles, hasLayouts],
   );
 
   const table = useCardsTable({
@@ -245,6 +268,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
         { id: "state", value: filters.state },
         { id: "dueAt", value: filters.dueAt },
         { id: "templateId", value: filters.templateIds },
+        { id: "layoutId", value: filters.layoutIds },
       ],
       rowSelection,
     },
@@ -293,7 +317,12 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
       {controlsNode &&
         createPortal(
           <div className="grow flex flex-row items-center gap-4">
-            <CardsTableFilters filters={filters} setFilters={updateFilters} templates={templates} />
+            <CardsTableFilters
+              filters={filters}
+              setFilters={updateFilters}
+              templates={templates}
+              layouts={layoutChoices}
+            />
             <CardsTableColumnsVisibility
               columns={table.getAllColumns()}
               onColumnVisibilityChange={(columnId, isVisible) => table.getColumn(columnId)?.toggleVisibility(isVisible)}

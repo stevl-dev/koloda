@@ -20,14 +20,14 @@ import {
   useAppForm,
   useRefreshPristineFields,
 } from "@koloda/ui";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useEffect, useRef, useState } from "react";
 import { CardContentTextArea } from "./card-content-text-area";
 import { CardPreview } from "./card-preview";
-import { ENTRY_SYNC_GROUPS } from "./card-rules";
+import { cardLayoutTitle, ENTRY_SYNC_GROUPS } from "./card-rules";
 import { CardReviews } from "./card-reviews";
 import { CardState } from "./card-state";
 import { DeleteCard } from "./delete-card";
@@ -40,10 +40,13 @@ export function CardDetails({ card }: CardDetailsProps) {
   const { _ } = useLingui();
   const formatTimestamp = useTimestampFormatter();
   const formatNumber = useNumberFormatter();
-  const { getTemplateQuery, updateEntryMutation } = useAtomValue(queriesAtom);
+  const { getTemplateQuery, getCardsQuery, updateEntryMutation } = useAtomValue(queriesAtom);
   const query = useQuery(getTemplateQuery(card.templateId));
   const template = query.data;
   const { mutateAsync } = useWriteMutation(updateEntryMutation(), ["cards"]);
+  // WHY: an entry's cards all sit in its deck, so the deck's own list counts them, whichever list shows this card.
+  const { data: deckCards } = useQuery(getCardsQuery({ deckId: card.deckId }));
+  const entryCardCount = deckCards?.filter((item) => item.entryId === card.entryId).length ?? 0;
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const previewTriggerRef = useRef<HTMLButtonElement>(null);
   const wasGradedRef = useRef(!!card.state);
@@ -104,6 +107,14 @@ export function CardDetails({ card }: CardDetailsProps) {
               <form.UpdatedAt timestamp={card.updatedAt} />
             </form.Timestamps>
           </FormLayout.Section>
+          {data.content.layouts.length > 1 && (
+            <FormLayout.Section term={_(msg`card.labels.layout`)}>
+              <FormLayout.Section.Content>{cardLayoutTitle(card, data)}</FormLayout.Section.Content>
+            </FormLayout.Section>
+          )}
+          {entryCardCount > 1 && (
+            <p className="fg-level-3">{_(msg`${plural(entryCardCount, { other: "card.edit.entry-cards" })}`)}</p>
+          )}
           {data.content.fields.map(({ id, title, type }) => (
             <form.AppField name={`content.${id}.text`} key={id}>
               {(field) => (

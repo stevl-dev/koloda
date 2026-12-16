@@ -493,3 +493,39 @@ describe("CardsTable with subdecks", () => {
     expect(screen.queryByRole("columnheader", { name: /cards.table.columns.deck/ })).toBeNull();
   });
 });
+
+describe("CardsTable layouts", () => {
+  const BACKWARD = "01a08376-dc00-7000-8000-00000000b001";
+
+  function twoLayoutTemplate() {
+    const template = createTemplate();
+    template.content.layouts[0]!.title = "Forward";
+    template.content.layouts.push({ ...template.content.layouts[0]!, id: BACKWARD, title: "Backward" });
+    return template;
+  }
+
+  it("names each card's layout and filters by it when a template has several layouts", async () => {
+    const template = twoLayoutTemplate();
+    const [forward, backward] = createCards(2);
+    const cards = [forward!, { ...backward!, entryId: forward!.entryId, layoutId: BACKWARD }];
+    const { controls } = setup(cards, { templates: [template] });
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+
+    expect(headerTexts()).toContain("cards.table.columns.layout");
+    expect(screen.getAllByRole("cell", { name: "Backward" })).toHaveLength(1);
+
+    toggleTemplateFilter(controls, "Backward");
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
+    expect(screen.getByRole("cell", { name: "Backward" })).toBeTruthy();
+  });
+
+  it("shows no layout column or filter when every template has one layout", async () => {
+    const { controls } = setup(createCards(2));
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+
+    expect(headerTexts()).not.toContain("cards.table.columns.layout");
+    fireEvent.click(within(controls).getByRole("button", { name: "cards-table.filters.trigger" }));
+    await screen.findByRole("dialog");
+    expect(screen.queryByText("cards-table.filters.layout")).toBeNull();
+  });
+});

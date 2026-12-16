@@ -17,6 +17,10 @@ msgstr ""
 msgid "{count, plural, other {mobile.templates.new-cards}}"
 msgstr "{count, plural, one {Сохранение создаст # карточку для записей, которые уже есть у шаблона.} few {Сохранение создаст # карточки для записей, которые уже есть у шаблона.} other {Сохранение создаст # карточек для записей, которые уже есть у шаблона.}}"
 
+#: src/components/edit-card.tsx
+msgid "{entryCardCount, plural, other {mobile.card.edit.entry-cards}}"
+msgstr "{entryCardCount, plural, one {У записи этой карточки # карточка; изменение покажется на всех.} few {У записи этой карточки # карточки; изменение покажется на всех.} other {У записи этой карточки # карточек; изменение покажется на всех.}}"
+
 #: src/components/optimize-preset.tsx
 msgid "{reviewCount, plural, other {mobile.presets.optimize.review-count}}"
 msgstr "На основе {reviewCount, plural, one {# повторения} few {# повторений} many {# повторений} other {# повторения}}."
@@ -495,6 +499,10 @@ msgstr "Не удалось загрузить карточки."
 #: src/components/card-filters.tsx
 msgid "mobile.cards.filters.due"
 msgstr "Срок"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.layout"
+msgstr "Раскладка"
 
 #: src/components/card-filters.tsx
 msgid "mobile.cards.filters.not-due"

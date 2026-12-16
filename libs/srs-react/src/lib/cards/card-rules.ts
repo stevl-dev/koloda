@@ -23,6 +23,24 @@ export function cardFieldText(card: Card, template: Template | undefined, index:
   return field.type === "markdown" ? markdownToPlainText(text) : text;
 }
 
+/** The title of the layout a card is studied with, on the card's own template; empty when the template lacks it. */
+export function cardLayoutTitle(card: Pick<Card, "layoutId">, template: Template | undefined): string {
+  return template?.content.layouts.find((layout) => layout.id === card.layoutId)?.title ?? "";
+}
+
+/**
+ * The layouts a card list shows and filters by: those of the shown cards' templates, once one of them has more than one
+ * layout (CARDS.md §Table View); none otherwise. With cards of several templates, each label names its template too.
+ */
+export function cardLayoutChoices(templates: readonly Template[]): { id: string; label: string }[] {
+  if (!templates.some((template) => template.content.layouts.length > 1)) return [];
+  const layouts = templates.flatMap((template) => template.content.layouts.map((layout) => ({ template, layout })));
+  return layouts.map(({ template, layout }) => ({
+    id: layout.id,
+    label: templates.length > 1 ? `${template.title} · ${layout.title}` : layout.title,
+  }));
+}
+
 export type CardDueFilter = {
   isOverdue: boolean;
   isNotDue: boolean;

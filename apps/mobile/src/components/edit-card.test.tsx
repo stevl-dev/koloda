@@ -70,3 +70,20 @@ describe("EditCard", () => {
     expect(await screen.findByDisplayValue("Paris, France")).toBeTruthy();
   });
 });
+
+describe("EditCard of an entry with several cards", () => {
+  it("says the change shows on each of the entry's cards", async () => {
+    await renderWithQueries(<EditCard deckId={DECK_ID} cardId="c1" onSaved={jest.fn()} />, {
+      getCards: returning([CARD, card("c2", "France", "Paris", { entryId: "c1" })]),
+      getTemplate: returning(template()),
+    });
+
+    expect(await screen.findByText("This card's entry has 2 cards; a change to it shows on all of them.")).toBeTruthy();
+  });
+
+  it("says nothing of other cards when the entry has one", async () => {
+    await renderEdit();
+
+    expect(screen.queryByText(/entry has/)).toBeNull();
+  });
+});

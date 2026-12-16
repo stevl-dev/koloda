@@ -1,7 +1,7 @@
 import { SEED_TEMPLATE_TYPE_BACK_FIELD_ID, SEED_TEMPLATE_TYPE_FRONT_FIELD_ID } from "@koloda/app";
 import { describe, expect, it } from "vitest";
 import { createCard, createTemplate } from "../../test/test-helpers";
-import { cardFieldText, cardMatchesDueFilter } from "./card-rules";
+import { cardFieldText, cardLayoutChoices, cardMatchesDueFilter } from "./card-rules";
 
 describe("cardFieldText", () => {
   const template = createTemplate();
@@ -50,5 +50,31 @@ describe("cardMatchesDueFilter", () => {
     for (const dueAt of [past, now, future, null]) {
       expect(cardMatchesDueFilter(dueAt, choices(isOverdue, isNotDue), now)).toBe(true);
     }
+  });
+});
+
+describe("cardLayoutChoices", () => {
+  const BACKWARD = "01a08376-dc00-7000-8000-00000000b001";
+  const oneLayout = createTemplate({ id: "01a08376-dc00-7000-8000-00000000b002", title: "Plain" });
+  const twoLayouts = createTemplate({ title: "Words" });
+  twoLayouts.content.layouts.push({ ...twoLayouts.content.layouts[0]!, id: BACKWARD, title: "Backward" });
+
+  it("offers none while every template has one layout", () => {
+    expect(cardLayoutChoices([createTemplate(), oneLayout])).toEqual([]);
+  });
+
+  it("offers each layout by its title for one template", () => {
+    expect(cardLayoutChoices([twoLayouts]).map(({ label }) => label)).toEqual([
+      twoLayouts.content.layouts[0]!.title,
+      "Backward",
+    ]);
+  });
+
+  it("names the template too once cards use several", () => {
+    expect(cardLayoutChoices([twoLayouts, oneLayout]).map(({ label }) => label)).toEqual([
+      `Words · ${twoLayouts.content.layouts[0]!.title}`,
+      "Words · Backward",
+      `Plain · ${oneLayout.content.layouts[0]!.title}`,
+    ]);
   });
 });

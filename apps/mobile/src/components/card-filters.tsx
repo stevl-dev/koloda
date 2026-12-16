@@ -1,5 +1,10 @@
 import type { Card, Deck, Template } from "@koloda/srs";
-import { CARD_STATES, cardMatchesDueFilter, getCardsTableContentColumns } from "@koloda/srs-react/cards";
+import {
+  CARD_STATES,
+  cardLayoutChoices,
+  cardMatchesDueFilter,
+  getCardsTableContentColumns,
+} from "@koloda/srs-react/cards";
 import type { CardDueFilter } from "@koloda/srs-react/cards";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -18,6 +23,7 @@ export type CardFilters = {
   states: Card["state"][];
   due: CardDueFilter;
   templateIds: Template["id"][];
+  layoutIds: Card["layoutId"][];
   sort: CardSort | null;
 };
 
@@ -25,6 +31,7 @@ export const NO_CARD_FILTERS: CardFilters = {
   states: [],
   due: { isOverdue: false, isNotDue: false },
   templateIds: [],
+  layoutIds: [],
   sort: null,
 };
 
@@ -46,16 +53,28 @@ export function useCardFilters(deckId: Deck["id"]) {
   return [filters, setFilters] as const;
 }
 
-export function countCardFilters({ states, due, templateIds, sort }: CardFilters): number {
-  return states.length + Number(due.isOverdue) + Number(due.isNotDue) + templateIds.length + Number(sort !== null);
+export function countCardFilters({ states, due, templateIds, layoutIds, sort }: CardFilters): number {
+  return (
+    states.length +
+    Number(due.isOverdue) +
+    Number(due.isNotDue) +
+    templateIds.length +
+    layoutIds.length +
+    Number(sort !== null)
+  );
 }
 
 // INVARIANT: within a group any chosen value matches, and a group with none chosen lets every card through.
-export function cardMatchesFilters(card: Card, { states, due, templateIds }: CardFilters, now: Date): boolean {
+export function cardMatchesFilters(
+  card: Card,
+  { states, due, templateIds, layoutIds }: CardFilters,
+  now: Date,
+): boolean {
   return (
     (states.length === 0 || states.includes(card.state)) &&
     cardMatchesDueFilter(card.dueAt, due, now) &&
-    (templateIds.length === 0 || templateIds.includes(card.templateId))
+    (templateIds.length === 0 || templateIds.includes(card.templateId)) &&
+    (layoutIds.length === 0 || layoutIds.includes(card.layoutId))
   );
 }
 
@@ -72,6 +91,7 @@ export function CardFiltersScreen({ deckId }: CardFiltersScreenProps) {
   const templates = useQueries({ queries: templateIds.map((id) => getTemplateQuery(id)) }).flatMap(({ data }) =>
     data ? [data] : [],
   );
+  const layoutChoices = cardLayoutChoices(templates);
   const sortChoices: { value: string; label: string; key: CardSortKey | null }[] = [
     { value: "", label: _(msg`mobile.cards.sort.default`), key: null },
     ...getCardsTableContentColumns(templates).map(({ index, header }) => ({
@@ -144,6 +164,20 @@ export function CardFiltersScreen({ deckId }: CardFiltersScreenProps) {
               label={template.title}
               isChecked={filters.templateIds.includes(template.id)}
               onPress={() => setFilters({ ...filters, templateIds: toggle(filters.templateIds, template.id) })}
+            />
+          ))}
+        </Group>
+      )}
+      {/* INVARIANT: the layout filter shows only when one of the cards' templates has several layouts (CARDS.md
+      §Table View). */}
+      {layoutChoices.length > 0 && (
+        <Group title={_(msg`mobile.cards.filters.layout`)}>
+          {layoutChoices.map((layout) => (
+            <Choice
+              key={layout.id}
+              label={layout.label}
+              isChecked={filters.layoutIds.includes(layout.id)}
+              onPress={() => setFilters({ ...filters, layoutIds: toggle(filters.layoutIds, layout.id) })}
             />
           ))}
         </Group>

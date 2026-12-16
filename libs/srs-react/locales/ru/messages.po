@@ -29,6 +29,10 @@ msgstr "{count, plural, one {Сохранение создаст # карточ�
 msgid "{deckCount, plural, other {delete-algorithm.used-by-decks}}"
 msgstr "{deckCount, plural, one {# колода использует} few {# колоды используют} many {# колод используют} other {# колоды используют} } этот алгоритм"
 
+#: ../../libs/srs-react/src/lib/cards/card-details.tsx
+msgid "{entryCardCount, plural, other {card.edit.entry-cards}}"
+msgstr "{entryCardCount, plural, one {У записи этой карточки # карточка; изменение покажется на всех.} few {У записи этой карточки # карточки; изменение покажется на всех.} other {У записи этой карточки # карточек; изменение покажется на всех.}}"
+
 #: ../../libs/srs-react/src/lib/algorithms/optimize-algorithm.tsx
 msgid "{reviewCount, plural, other {optimize-algorithm.review-count}}"
 msgstr "На основе {reviewCount, plural, one {# повторения} few {# повторений} many {# повторений} other {# повторения}}."
@@ -236,6 +240,10 @@ msgid "card.labels.lapses"
 msgstr "Ошибки"
 
 #: ../../libs/srs-react/src/lib/cards/card-details.tsx
+msgid "card.labels.layout"
+msgstr "Раскладка"
+
+#: ../../libs/srs-react/src/lib/cards/card-details.tsx
 msgid "card.labels.reviews"
 msgstr "История"
 
@@ -299,6 +307,10 @@ msgstr "Не подошёл"
 #: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
 msgid "cards-table.filters.due-at.values.true"
 msgstr "Прошёл"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
+msgid "cards-table.filters.layout"
+msgstr "Раскладка"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
 msgid "cards-table.filters.reset"
@@ -391,6 +403,10 @@ msgstr "Интервал"
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.lapses"
 msgstr "Ошибки"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.layout"
+msgstr "Раскладка"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.reviews"

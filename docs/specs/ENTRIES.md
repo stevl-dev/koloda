@@ -91,6 +91,7 @@ The entry's deck and template, and its cards' layouts, state, and scheduling dat
 - Submitting a blank required field is rejected.
 - Content that would make no card is rejected.
 - A valid change updates the entry and refreshes the card views.
+- When the entry has more than one card, the editor says how many, and that the change shows on all of them.
 - A layout that shows something of the entry only after the change gets its card then.
 - A card whose layout no longer shows anything of the entry is kept, with its progress.
 

@@ -2,7 +2,7 @@ import { formatAppError } from "@koloda/app";
 import { useTimestampFormatter, useWriteMutation } from "@koloda/core-react";
 import { splitAttachmentMarks } from "@koloda/srs";
 import type { Card, Deck, Template } from "@koloda/srs";
-import { CARD_STATES, cardFieldText } from "@koloda/srs-react/cards";
+import { CARD_STATES, cardFieldText, cardLayoutTitle } from "@koloda/srs-react/cards";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -255,6 +255,10 @@ function CardRow({ card, template, isSelected, onPress, onLongPress }: CardRowPr
         {listText(card, template, 1)}
       </Text>
       <View style={styles.meta}>
+        {/* WHY: only a template with several layouts makes cards that need their layout named (CARDS.md §Mobile App). */}
+        {template && template.content.layouts.length > 1 && (
+          <Text style={{ color: colors.muted }}>{cardLayoutTitle(card, template)}</Text>
+        )}
         {state && <Text style={{ color: colors.text }}>{_(state.t)}</Text>}
         {dueAt && <Text style={{ color: colors.muted }}>{_(msg`mobile.cards.due ${dueAt}`)}</Text>}
       </View>

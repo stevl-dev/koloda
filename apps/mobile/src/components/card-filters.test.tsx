@@ -118,6 +118,33 @@ describe("Filtering a deck's cards", () => {
     expect(screen.queryByText("Paris")).toBeNull();
   });
 
+  it("names each card's layout and filters by it when the template has several layouts", async () => {
+    const BACKWARD = "01900000-0000-7000-8000-0000000000a2";
+    const twoLayouts = () => {
+      const base = template();
+      const first = { ...base.content.layouts[0]!, title: "Forward" };
+      return template({
+        content: { ...base.content, layouts: [first, { ...first, id: BACKWARD, title: "Backward" }] },
+      } as Parameters<typeof template>[0]);
+    };
+    await renderWithQueries(<ListWithFilters />, {
+      getCards: returning([card("c1", "Paris", "France"), card("c2", "Rome", "Italy", { layoutId: BACKWARD })]),
+      getTemplate: () => Promise.resolve(JSON.stringify(twoLayouts())),
+    });
+    await screen.findByText("Paris");
+    expect(screen.getAllByText("Backward").length).toBeGreaterThan(0);
+
+    await choose("Backward");
+    expect(screen.queryByText("Paris")).toBeNull();
+    expect(screen.getByText("Rome")).toBeTruthy();
+  });
+
+  it("offers no layout filter while every template has one layout", async () => {
+    await renderList();
+
+    expect(within(screen.getByTestId("filters")).queryByText("Layout")).toBeNull();
+  });
+
   it("offers no template filter while the deck's cards use one template", async () => {
     await renderList(CARDS.slice(0, 3));
 

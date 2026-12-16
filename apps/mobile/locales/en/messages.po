@@ -17,6 +17,10 @@ msgstr ""
 msgid "{count, plural, other {mobile.templates.new-cards}}"
 msgstr "{count, plural, one {Saving creates # card for the entries this template already has.} other {Saving creates # cards for the entries this template already has.}}"
 
+#: src/components/edit-card.tsx
+msgid "{entryCardCount, plural, other {mobile.card.edit.entry-cards}}"
+msgstr "{entryCardCount, plural, other {This card's entry has # cards; a change to it shows on all of them.}}"
+
 #: src/components/optimize-preset.tsx
 msgid "{reviewCount, plural, other {mobile.presets.optimize.review-count}}"
 msgstr "Based on {reviewCount, plural, one {# review} other {# reviews}}."
@@ -495,6 +499,10 @@ msgstr "The cards could not load."
 #: src/components/card-filters.tsx
 msgid "mobile.cards.filters.due"
 msgstr "Due"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.layout"
+msgstr "Layout"
 
 #: src/components/card-filters.tsx
 msgid "mobile.cards.filters.not-due"

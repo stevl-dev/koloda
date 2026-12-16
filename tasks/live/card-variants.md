@@ -291,7 +291,7 @@ host types change shape together, and keeping each step green would merge them i
   Commit: Edit several layouts per template and create their cards
   Depends on: 5
 
-- [ ] 7. Show card layouts in the card views
+- [x] 7. Show card layouts in the card views
   Goal: the user can tell an entry's cards apart (question 5).
   - The cards table adds a Layout column and a Layout filter when the shown cards' templates have more than one
     layout; the stack view and card details show the layout title.

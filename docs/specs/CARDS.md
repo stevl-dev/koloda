@@ -92,6 +92,7 @@ If the card has been graded, it also shows the due time,
 the visible scheduling numbers, review history, and a reset action.
 It always shows the creation time and a delete action.
 The update time shows once the content has been edited.
+When the card's template has more than one layout, it also shows the title of the card's layout.
 
 Editing the content edits the card's entry; see ENTRIES.md (§Editing Entries).
 The delete action deletes the card's entry; see ENTRIES.md (§Deleting Entries).
@@ -178,6 +179,10 @@ The full content is in the card's preview and on its details view.
 Sorting and search use the text the cells show.
 Formatting marks, link addresses, and card images are not searched.
 
+When one of the shown cards' templates has more than one layout, the table adds a Layout column with each card's layout
+title.
+Otherwise there is no Layout column.
+
 When cards in the deck use more than one template, content columns are aligned by field position.
 If titles at a position agree, that title is the column header; otherwise the header is a positional label.
 Each cell resolves the value through that card's own template.
@@ -190,13 +195,17 @@ The table supports:
     The selection count, bulk delete, and bulk reset cover only the selected cards that match them.
 - filtering by state, by due status (overdue or not yet due), and by template when more than one template is in use
   - An untouched card has no due time and matches "not yet due", not "overdue"
+- filtering by layout, when the table shows the Layout column
+  - The choices are the layouts of the shown cards' templates.
+    With cards of more than one template, each choice names its template too.
 - full-text search across the card content
 - showing, hiding, and reordering columns
 - pagination with a chosen page size
 
 ### Stack View
 
-The stack view shows one card at a time using the card details view.
+The stack view shows one card at a time using the card details view, so it names the card's layout as §Card Details
+says.
 The user moves between cards with previous and next buttons.
 A counter shows the current position and the total number of cards.
 There is no filtering, selection, or pagination in the stack view.
@@ -209,12 +218,13 @@ The mobile app browses and changes the cards of the decks it already has.
 - Each card in the list shows its first two fields on one line each, as §Table View shows a field.
   A card image shows as an image symbol.
 - Each card also shows its state, and its due time once it has been graded.
+  A card whose template has more than one layout also shows its layout's title.
 - A deck with no cards says so.
   Pulling the list down refreshes it.
 - A search finds cards by the text their fields show, as §Table View says, ignoring case.
 - The filters and the sort are on a screen of their own, opened from the deck's cards.
   The button that opens it counts the filters and the sort that are on.
-- The filters filter by state, by due status, and by template, as §Table View says.
+- The filters filter by state, by due status, by template, and by layout, as §Table View says.
   Within each, a card matches any chosen value; with none chosen, every card matches.
 - The sort orders the list by one field position, the state, the due time, the creation time, or the update time,
   ascending or descending.

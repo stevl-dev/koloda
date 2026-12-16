@@ -5,21 +5,28 @@ import { useLingui } from "@lingui/react";
 import { CARD_STATES } from "./card-rules";
 import type { CardDueFilter } from "./card-rules";
 
-const INITIAL_FILTERS = { state: [], dueAt: { isOverdue: false, isNotDue: false }, templateIds: [] };
+const INITIAL_FILTERS = {
+  state: [],
+  dueAt: { isOverdue: false, isNotDue: false },
+  templateIds: [],
+  layoutIds: [],
+};
 
 export type CardsTableFilters = {
   state: number[];
   dueAt: CardDueFilter;
   templateIds: Template["id"][];
+  layoutIds: string[];
 };
 
 type CardsTableFiltersProps = {
   filters: CardsTableFilters;
   setFilters: (filters: CardsTableFilters | ((prev: CardsTableFilters) => CardsTableFilters)) => void;
   templates?: Template[];
+  layouts?: { id: string; label: string }[];
 };
 
-export function CardsTableFilters({ filters, setFilters, templates }: CardsTableFiltersProps) {
+export function CardsTableFilters({ filters, setFilters, templates, layouts = [] }: CardsTableFiltersProps) {
   const { _ } = useLingui();
   const resetFilters = () => setFilters(INITIAL_FILTERS);
   const showTemplateFilter = templates && templates.length > 1;
@@ -52,6 +59,30 @@ export function CardsTableFilters({ filters, setFilters, templates }: CardsTable
                 >
                   <Checkbox.Indicator />
                   <Checkbox.Label>{template.title}</Checkbox.Label>
+                </Checkbox>
+              ))}
+            </div>
+          )}
+          {layouts.length > 0 && (
+            <div>
+              <h3 className="fg-level-1 leading-10 font-semibold tracking-wide">
+                {_(msg`cards-table.filters.layout`)}
+              </h3>
+              {layouts.map((layout) => (
+                <Checkbox
+                  isSelected={filters.layoutIds.includes(layout.id)}
+                  onChange={(isSelected) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      layoutIds: isSelected
+                        ? [...prev.layoutIds, layout.id]
+                        : prev.layoutIds.filter((id) => id !== layout.id),
+                    }))
+                  }
+                  key={layout.id}
+                >
+                  <Checkbox.Indicator />
+                  <Checkbox.Label>{layout.label}</Checkbox.Label>
                 </Checkbox>
               ))}
             </div>

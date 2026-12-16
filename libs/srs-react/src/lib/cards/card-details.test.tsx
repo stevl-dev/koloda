@@ -138,6 +138,10 @@ function renderGradedCard(resetCardProgress: () => Promise<unknown>) {
   const card = createCard({ templateId: template.id, state: 2, dueAt: new Date("2030-01-01T00:00:00.000Z") });
   const queries = {
     getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => template }),
+    getCardsQuery: (params: { deckId: string }) => ({
+      queryKey: queryKeys.cards.deck(params),
+      queryFn: async () => [card],
+    }),
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     getReviewsQuery: (data: { cardId: string }) => ({
       queryKey: queryKeys.reviews.card(data),
@@ -245,5 +249,57 @@ describe("CardDetails progress reset", () => {
     fireEvent.click(screen.getByRole("button", { name: "reset-card-progress.confirm" }));
 
     expect(await screen.findByText("not-found.cards.reset.card")).toBeTruthy();
+  });
+});
+
+describe("CardDetails layouts", () => {
+  const BACKWARD = "01a08376-dc00-7000-8000-00000000b001";
+
+  function renderEntryCard(deckCards: (template: ReturnType<typeof createTemplate>) => Card[]) {
+    const template = createTemplate();
+    template.content.layouts[0]!.title = "Forward";
+    template.content.layouts.push({ ...template.content.layouts[0]!, id: BACKWARD, title: "Backward" });
+    const card = createCard({ templateId: template.id, layoutId: BACKWARD });
+    const cards = deckCards(template).concat(card);
+    const queries = {
+      getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => template }),
+      getCardsQuery: (params: { deckId: string }) => ({
+        queryKey: queryKeys.cards.deck(params),
+        queryFn: async () => cards,
+      }),
+      getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
+      updateEntryMutation: () => ({ mutationFn: async () => undefined }),
+      deleteEntriesMutation: () => ({ mutationFn: async () => undefined }),
+      addAttachmentMutation: () => ({ mutationFn: async () => null }),
+    } as unknown as Queries;
+    const store = createStore();
+    store.set(queriesAtom, queries);
+    store.set(langAtom, "en");
+    render(
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={createQueryClient()}>
+          <JotaiProvider store={store}>
+            <CardDetails card={card} />
+          </JotaiProvider>
+        </QueryClientProvider>
+      </I18nProvider>,
+    );
+    return card;
+  }
+
+  it("names the card's layout and says the edit shows on every card of the entry", async () => {
+    // WHY: another card of the same entry; `createCard` gives each card id an entry of its own unless told.
+    renderEntryCard(() => [createCard({ id: "01a08376-dc00-7000-8000-00000000c002", entryId: createCard().entryId })]);
+
+    expect(await screen.findByText("Backward")).toBeTruthy();
+    expect(screen.getByText("card.labels.layout")).toBeTruthy();
+    expect(await screen.findByText(/card\.edit\.entry-cards/)).toBeTruthy();
+  });
+
+  it("says nothing of other cards when the entry has one", async () => {
+    renderEntryCard(() => []);
+
+    expect(await screen.findByText("Backward")).toBeTruthy();
+    expect(screen.queryByText(/card\.edit\.entry-cards/)).toBeNull();
   });
 });

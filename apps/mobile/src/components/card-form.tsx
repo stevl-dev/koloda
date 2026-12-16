@@ -21,11 +21,13 @@ export type CardFormProps = {
   template: Template;
   content: CardContent;
   submitLabel: string;
+  // A line above the fields, such as how many cards an edit changes.
+  notice?: string;
   // INVARIANT: resolves to the content the form shows next, or rejects with the save's error.
   onSubmit: (content: CardContent) => Promise<CardContent>;
 };
 
-export function CardForm({ template, content, submitLabel, onSubmit }: CardFormProps) {
+export function CardForm({ template, content, submitLabel, notice, onSubmit }: CardFormProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const [errors, setErrors] = useState<ErrorsByField>({});
@@ -69,6 +71,7 @@ export function CardForm({ template, content, submitLabel, onSubmit }: CardFormP
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {notice && <Text style={{ color: colors.muted }}>{notice}</Text>}
         {template.content.fields.map(({ id, title }) => (
           <View key={id} style={styles.field}>
             <Text style={{ color: colors.muted }}>{title}</Text>
