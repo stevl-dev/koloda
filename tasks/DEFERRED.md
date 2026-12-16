@@ -208,6 +208,16 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/card-images-in-files.md`
   Deferred because: the human chose to land before running the checks.
 
+## crates/koloda
+
+- Handoff: give an entry synced in before a template's new layout the card of that layout.
+  Evidence: at `03d35f5e`, `crates/koloda/src/repo/templates.rs:309` and `libs/db-sqlite/src/lib/templates.ts:120`
+  create a new layout's cards only for the entries the saving replica holds when it saves;
+  `docs/specs/TEMPLATES.md:112` states the gap.
+  Kind: handoff
+  Source: `tasks/archive/card-variants.md`
+  Deferred because: closing it needs a rule for which replica creates the missing cards, so no two create the same one.
+
 ## crates/koloda-server
 
 - Handoff: make the header-deadline tests in `listen_tests` pass on macOS.
