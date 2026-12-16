@@ -8,7 +8,14 @@ jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(() => Promise.resol
 
 const MENTIONABLES = {
   getDecks: async () => JSON.stringify([{ id: "d1", title: "Spanish", templateId: "t1", notes: null }]),
-  getTemplates: async () => JSON.stringify([{ id: "t1", title: "Basic", content: { fields: [], layout: [] } }]),
+  getTemplates: async () =>
+    JSON.stringify([
+      {
+        id: "t1",
+        title: "Basic",
+        content: { fields: [], layouts: [{ id: "01900000-0000-7000-8000-0000000000a1", title: "Card 1", items: [] }] },
+      },
+    ]),
   getAlgorithms: async () => JSON.stringify([{ id: "a1", title: "Spaced", content: {} }]),
 };
 

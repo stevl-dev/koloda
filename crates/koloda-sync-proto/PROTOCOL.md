@@ -2108,6 +2108,11 @@ Change one only by a new decision, not by editing rules in passing.
 25. Break-glass pairing goes through the setup token.
 26. Audio, video, and SVG sync in chunks on the media routes, and the image routes stay raster images only.
     An older app or server never meets a file it cannot take.
+27. While the project is pre-release, a payload may change in place at its current schema, including the JSON shape
+    of a document it carries, when every space is set up again (§Schema versions).
+    The app migration that ships such a change empties the sync tables, so every file is in no space.
+    The operator deletes the old spaces; the user creates a new space, and the other devices join it with Replace.
+    Template layouts did this.
 
 ## Rejected designs
 

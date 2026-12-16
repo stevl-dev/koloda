@@ -29,7 +29,10 @@ function cloneTemplateData(template: InsertTemplateData): InsertTemplateData {
     title: template.title,
     content: {
       fields: template.content.fields.map((field) => ({ ...field })),
-      layout: template.content.layout.map((item) => ({ ...item })),
+      layouts: template.content.layouts.map((layout) => ({
+        ...layout,
+        items: layout.items.map((item) => ({ ...item })),
+      })),
     },
   };
 }
@@ -73,7 +76,10 @@ export async function seedTemplate(db: DB, overrides: Partial<InsertTemplateData
     content: overrides.content
       ? {
           fields: overrides.content.fields.map((field) => ({ ...field })),
-          layout: overrides.content.layout.map((item) => ({ ...item })),
+          layouts: overrides.content.layouts.map((layout) => ({
+            ...layout,
+            items: layout.items.map((item) => ({ ...item })),
+          })),
         }
       : template.content,
   });

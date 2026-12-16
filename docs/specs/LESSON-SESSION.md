@@ -105,7 +105,7 @@ Cards are included in this order:
 2. "Learn" cards that are due, soonest due first
 3. "Review" cards that are due, soonest due first
 
-Each card is shown using its own template's layout; see CARDS.md (§Relationships).
+Each card is shown using a layout of its own template; see TEMPLATES.md (§Layout) and CARDS.md (§Relationships).
 The layout is an ordered list of fields.
 Each field has an operation that controls how it appears during study.
 

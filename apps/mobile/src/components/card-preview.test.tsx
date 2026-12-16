@@ -9,9 +9,15 @@ function typedTemplate() {
         { id: FRONT, title: "Front", type: "markdown", isRequired: true },
         { id: BACK, title: "Back", type: "text", isRequired: false },
       ],
-      layout: [
-        { field: FRONT, operation: "display" },
-        { field: BACK, operation: "type" },
+      layouts: [
+        {
+          id: "01900000-0000-7000-8000-0000000000a1",
+          title: "Card 1",
+          items: [
+            { field: FRONT, operation: "display" },
+            { field: BACK, operation: "type" },
+          ],
+        },
       ],
     },
   });

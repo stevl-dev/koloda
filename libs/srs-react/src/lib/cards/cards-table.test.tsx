@@ -122,9 +122,15 @@ function createQuestionTemplate() {
         { id: testId(201), title: "Question", type: "text", isRequired: true },
         { id: testId(202), title: "Answer", type: "text", isRequired: true },
       ],
-      layout: [
-        { field: testId(201), operation: "display" },
-        { field: testId(202), operation: "reveal" },
+      layouts: [
+        {
+          id: "01900000-0000-7000-8000-0000000000a1",
+          title: "Card 1",
+          items: [
+            { field: testId(201), operation: "display" },
+            { field: testId(202), operation: "reveal" },
+          ],
+        },
       ],
     },
   });

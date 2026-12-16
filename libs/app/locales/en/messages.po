@@ -815,7 +815,7 @@ msgstr "Invalid field type"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.templates.layout.duplicate-field"
-msgstr "Each field can have only one layout item"
+msgstr "A field can be in a layout only once"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.templates.layout.field"
@@ -831,11 +831,23 @@ msgstr "Invalid layout operation"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.templates.layout.too-few"
-msgstr "There has to be at least one layout item"
+msgstr "A layout has to have at least one item"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.templates.layouts.duplicate-id"
+msgstr "Two layouts have the same id"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.templates.layouts.id"
+msgstr "A layout id is not valid"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.templates.layouts.too-few"
+msgstr "There has to be at least one layout"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.templates.update-locked"
-msgstr "Cards use this template, so its fields can't be removed or change type or required"
+msgstr "Cards use this template, so its fields and layouts can't be removed, and its fields can't change type or required"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "windows-credentials"

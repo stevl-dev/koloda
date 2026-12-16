@@ -19,9 +19,15 @@ function createPreviewTemplate(backOperation: "reveal" | "type", frontType: "tex
         { id: testId(201), title: "Front", type: frontType, isRequired: true },
         { id: testId(202), title: "Back", type: "text", isRequired: true },
       ],
-      layout: [
-        { field: testId(201), operation: "display" },
-        { field: testId(202), operation: backOperation },
+      layouts: [
+        {
+          id: "01900000-0000-7000-8000-0000000000a1",
+          title: "Card 1",
+          items: [
+            { field: testId(201), operation: "display" },
+            { field: testId(202), operation: backOperation },
+          ],
+        },
       ],
     },
   });

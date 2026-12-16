@@ -66,13 +66,16 @@ describe("lessons repository integration", () => {
     );
     expect(lessonData?.templates).toHaveLength(2);
     expect(lessonData?.algorithms).toHaveLength(2);
-    expect(lessonData?.templates.every((template) => template.layout.every((item) => item.field !== undefined))).toBe(
-      true,
-    );
+    expect(
+      lessonData?.templates.every((template) =>
+        template.layouts.every((layout) => layout.items.every((item) => item.field !== undefined)),
+      ),
+    ).toBe(true);
     // Wire shape twin: lesson data carries slim DTOs on both hosts. Rust pins the same keys in
     // lessons_serde_tests / lessons_integration_tests.
-    expect(Object.keys(lessonData?.templates[0] ?? {}).sort()).toEqual(["id", "layout"]);
-    expect(Object.keys(lessonData?.templates[0]?.layout[0] ?? {}).sort()).toEqual(["field", "operation"]);
+    expect(Object.keys(lessonData?.templates[0] ?? {}).sort()).toEqual(["id", "layouts"]);
+    expect(Object.keys(lessonData?.templates[0]?.layouts[0] ?? {}).sort()).toEqual(["id", "items"]);
+    expect(Object.keys(lessonData?.templates[0]?.layouts[0]?.items[0] ?? {}).sort()).toEqual(["field", "operation"]);
     expect(Object.keys(lessonData?.algorithms[0] ?? {}).sort()).toEqual(["content", "id"]);
   });
 

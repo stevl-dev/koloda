@@ -40,7 +40,11 @@ export function AddTemplate() {
       const fieldIds = new Map(defaults.fields.map((field) => [field.id, generateUuidv7()]));
       const content = {
         fields: defaults.fields.map((field) => ({ ...field, id: fieldIds.get(field.id) ?? field.id })),
-        layout: defaults.layout.map((item) => ({ ...item, field: fieldIds.get(item.field) ?? item.field })),
+        layouts: defaults.layouts.map((layout) => ({
+          ...layout,
+          id: generateUuidv7(),
+          items: layout.items.map((item) => ({ ...item, field: fieldIds.get(item.field) ?? item.field })),
+        })),
       };
       await submit(schema.parse({ ...value, content }), formApi);
     },

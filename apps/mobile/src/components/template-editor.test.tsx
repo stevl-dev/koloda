@@ -74,9 +74,15 @@ describe("TemplateEditor", () => {
             { id: FRONT, title: "Front", type: "markdown", isRequired: true },
             { id: BACK, title: "Answer", type: "markdown", isRequired: true },
           ],
-          layout: [
-            { field: FRONT, operation: "display" },
-            { field: BACK, operation: "type" },
+          layouts: [
+            {
+              id: "01900000-0000-7000-8000-0000000000a1",
+              title: "Card 1",
+              items: [
+                { field: FRONT, operation: "display" },
+                { field: BACK, operation: "type" },
+              ],
+            },
           ],
         },
       },
@@ -100,9 +106,15 @@ describe("TemplateEditor", () => {
         { id: BACK, title: "Back", type: "text", isRequired: false },
         { id: ADDED, title: "Example", type: "text", isRequired: true },
       ],
-      layout: [
-        { field: BACK, operation: "reveal" },
-        { field: ADDED, operation: "display" },
+      layouts: [
+        {
+          id: "01900000-0000-7000-8000-0000000000a1",
+          title: "Card 1",
+          items: [
+            { field: BACK, operation: "reveal" },
+            { field: ADDED, operation: "display" },
+          ],
+        },
       ],
     });
   });
@@ -125,7 +137,13 @@ describe("TemplateEditor", () => {
         isLocked: false,
         content: {
           fields: [{ id: FRONT, title: "Front", type: "text", isRequired: true }],
-          layout: [{ field: FRONT, operation: "display" }],
+          layouts: [
+            {
+              id: "01900000-0000-7000-8000-0000000000a1",
+              title: "Card 1",
+              items: [{ field: FRONT, operation: "display" }],
+            },
+          ],
         },
       }),
     });
@@ -151,7 +169,9 @@ describe("TemplateEditor", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
 
     expect(
-      await screen.findByText("Cards use this template, so its fields can't be removed or change type or required"),
+      await screen.findByText(
+        "Cards use this template, so its fields and layouts can't be removed, and its fields can't change type or required",
+      ),
     ).toBeTruthy();
     expect(screen.queryByLabelText("Field 2 title")).toBeNull();
   });
@@ -202,7 +222,7 @@ describe("TemplateEditor", () => {
 
       const { values } = await save(updateTemplate);
       expect(values.content.fields.map(({ id }: { id: string }) => id)).toEqual([BACK, FRONT]);
-      expect(values.content.layout.map(({ field }: { field: string }) => field)).toEqual([BACK, FRONT]);
+      expect(values.content.layouts[0].items.map(({ field }: { field: string }) => field)).toEqual([BACK, FRONT]);
     });
 
     it("moves a layout row without reordering the fields", async () => {
@@ -213,7 +233,7 @@ describe("TemplateEditor", () => {
 
       const { values } = await save(updateTemplate);
       expect(values.content.fields.map(({ id }: { id: string }) => id)).toEqual([FRONT, BACK]);
-      expect(values.content.layout.map(({ field }: { field: string }) => field)).toEqual([BACK, FRONT]);
+      expect(values.content.layouts[0].items.map(({ field }: { field: string }) => field)).toEqual([BACK, FRONT]);
     });
 
     it("shows each row's own values after a reorder is saved", async () => {

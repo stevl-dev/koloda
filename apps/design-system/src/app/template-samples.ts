@@ -14,9 +14,15 @@ export const SAMPLE_TEMPLATE: Template = {
       { id: FRONT_FIELD_ID, title: "Front", type: "text", isRequired: true },
       { id: BACK_FIELD_ID, title: "Back", type: "markdown", isRequired: true },
     ],
-    layout: [
-      { field: FRONT_FIELD_ID, operation: "display" },
-      { field: BACK_FIELD_ID, operation: "type" },
+    layouts: [
+      {
+        id: "01900000-0000-7000-8000-0000000000a1",
+        title: "Card 1",
+        items: [
+          { field: FRONT_FIELD_ID, operation: "display" },
+          { field: BACK_FIELD_ID, operation: "type" },
+        ],
+      },
     ],
   },
   isLocked: true,

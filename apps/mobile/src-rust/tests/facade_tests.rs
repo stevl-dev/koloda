@@ -36,10 +36,14 @@ fn starter_seed() -> String {
                     { "id": FRONT, "title": "Front", "type": "text", "isRequired": true },
                     { "id": BACK, "title": "Back", "type": "text", "isRequired": false },
                 ],
-                "layout": [
-                    { "field": FRONT, "operation": "display" },
-                    { "field": BACK, "operation": "reveal" },
-                ],
+                "layouts": [{
+                    "id": "01900000-0000-7000-8000-0000000000a1",
+                    "title": "Card 1",
+                    "items": [
+                        { "field": FRONT, "operation": "display" },
+                        { "field": BACK, "operation": "reveal" },
+                    ],
+                }],
             },
         },
         "settings": {
@@ -833,10 +837,11 @@ async fn a_template_edit_saves_its_content_and_a_locked_template_refuses_removin
     mobile.dispatch("seed_db".into(), starter_seed()).await.expect("seed");
     let added = mobile.new_id();
     assert_ne!(added, mobile.new_id(), "each id is new");
-    let edit = |fields: Value, layout: Value| {
+    let edit = |fields: Value, items: Value| {
+        let layouts = json!([{ "id": "01900000-0000-7000-8000-0000000000a1", "title": "Card 1", "items": items }]);
         json!({
             "id": SEED_TEMPLATE_TYPE_ID,
-            "values": { "title": "Words", "notes": "Nouns", "content": { "fields": fields, "layout": layout } },
+            "values": { "title": "Words", "notes": "Nouns", "content": { "fields": fields, "layouts": layouts } },
         })
         .to_string()
     };
@@ -865,7 +870,7 @@ async fn a_template_edit_saves_its_content_and_a_locked_template_refuses_removin
     assert_eq!(saved["notes"], "Nouns");
     assert_eq!(saved["content"]["fields"][0]["type"], "markdown");
     assert_eq!(saved["content"]["fields"][2]["id"], added);
-    assert_eq!(saved["content"]["layout"][0]["field"], BACK);
+    assert_eq!(saved["content"]["layouts"][0]["items"][0]["field"], BACK);
 
     let db = other_connection(&path);
     let deck_id = add_deck_with_cards(&db, &[]);
@@ -923,7 +928,11 @@ async fn a_template_added_on_the_phone_keeps_its_fields_and_a_clone_copies_the_s
                     { "id": front, "title": "Вопрос", "type": "text", "isRequired": true },
                     { "id": back, "title": "Ответ", "type": "text", "isRequired": true },
                 ],
-                "layout": [{ "field": front, "operation": "display" }, { "field": back, "operation": "type" }],
+                "layouts": [{
+                    "id": "01900000-0000-7000-8000-0000000000a1",
+                    "title": "Card 1",
+                    "items": [{ "field": front, "operation": "display" }, { "field": back, "operation": "type" }],
+                }],
             },
         })
         .to_string()

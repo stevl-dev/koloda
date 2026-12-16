@@ -18,9 +18,15 @@ function editedContent(template: Template) {
   const [front, back] = template.content.fields;
   return {
     fields: [{ ...front!, title: "Prompt", type: "markdown" as const, isRequired: false }, back!],
-    layout: [
-      { field: back!.id, operation: "reveal" as const },
-      { field: front!.id, operation: "display" as const },
+    layouts: [
+      {
+        id: template.content.layouts[0]!.id,
+        title: "Forward",
+        items: [
+          { field: back!.id, operation: "reveal" as const },
+          { field: front!.id, operation: "display" as const },
+        ],
+      },
     ],
   };
 }
@@ -141,10 +147,13 @@ describe("templates repository integration", () => {
     await addCard(db, { deckId: deck.id, templateId: template.id, content: createCardContent(template) });
 
     const fields = edit(template.content.fields);
-    const layout = template.content.layout.filter((item) => fields.some((field) => field.id === item.field));
+    const layouts = template.content.layouts.map((layout) => ({
+      ...layout,
+      items: layout.items.filter((item) => fields.some((field) => field.id === item.field)),
+    }));
 
     await expect(
-      updateTemplate(db, { id: template.id, values: { title: template.title, content: { fields, layout } } }),
+      updateTemplate(db, { id: template.id, values: { title: template.title, content: { fields, layouts } } }),
     ).rejects.toMatchObject({ code: "validation.templates.update-locked", details: undefined });
 
     expect((await getTemplate(db, template.id))?.content.fields).toEqual(template.content.fields);
@@ -210,5 +219,41 @@ describe("templates repository integration", () => {
     await deleteTemplate(db, { id: formerDefault.id });
 
     expect(await getTemplate(db, formerDefault.id)).toBeNull();
+  });
+
+  // Twin of `update_template_locked_rejects_removing_a_layout`
+  // in `crates/koloda/tests/integration/templates_integration_tests.rs`.
+  it("rejects removing a layout from a locked template", async () => {
+    const { db } = testDb;
+    const { deck, template } = await seedDeckContext(db);
+    const secondLayout = {
+      ...template.content.layouts[0]!,
+      id: "01900000-0000-7000-8000-0000000000a2",
+      title: "Card 2",
+    };
+    const twoLayouts = { ...template.content, layouts: [...template.content.layouts, secondLayout] };
+    await updateTemplate(db, { id: template.id, values: { title: template.title, content: twoLayouts } });
+    await addCard(db, { deckId: deck.id, templateId: template.id, content: createCardContent(template) });
+
+    await expect(
+      updateTemplate(db, { id: template.id, values: { title: template.title, content: template.content } }),
+    ).rejects.toMatchObject({ code: "validation.templates.update-locked", details: undefined });
+
+    expect((await getTemplate(db, template.id))?.content.layouts).toHaveLength(2);
+  });
+
+  // Twin of `add_template_stores_layout_titles_trimmed`
+  // in `crates/koloda/tests/integration/templates_integration_tests.rs`.
+  it("stores layout titles trimmed", async () => {
+    const { db } = testDb;
+    const seeded = await seedTemplate(db);
+    const content = {
+      ...seeded.content,
+      layouts: seeded.content.layouts.map((layout) => ({ ...layout, title: "  Forward  " })),
+    };
+
+    const template = await seedTemplate(db, { content });
+
+    expect(template.content.layouts[0]?.title).toBe("Forward");
   });
 });

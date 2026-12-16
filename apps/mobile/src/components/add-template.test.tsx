@@ -3,7 +3,11 @@ import { activateLanguage } from "../i18n";
 import { renderWithQueries, template } from "../test/cards";
 import { AddTemplate } from "./add-template";
 
-const IDS = ["01900000-0000-7000-8000-000000000221", "01900000-0000-7000-8000-000000000222"];
+const IDS = [
+  "01900000-0000-7000-8000-000000000221",
+  "01900000-0000-7000-8000-000000000222",
+  "01900000-0000-7000-8000-000000000223",
+];
 
 async function renderAdd(addTemplate: jest.Mock) {
   const ids = [...IDS];
@@ -32,9 +36,15 @@ describe("AddTemplate", () => {
           { id: IDS[0], title: "Лицо", type: "text", isRequired: true },
           { id: IDS[1], title: "Оборот", type: "text", isRequired: true },
         ],
-        layout: [
-          { field: IDS[0], operation: "display" },
-          { field: IDS[1], operation: "type" },
+        layouts: [
+          {
+            id: IDS[2],
+            title: "Карточка 1",
+            items: [
+              { field: IDS[0], operation: "display" },
+              { field: IDS[1], operation: "type" },
+            ],
+          },
         ],
       },
     });

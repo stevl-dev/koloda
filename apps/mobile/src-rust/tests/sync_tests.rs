@@ -45,7 +45,11 @@ fn starter() -> String {
             "title": "Default",
             "content": {
                 "fields": [{ "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true }],
-                "layout": [{ "field": "01900000-0000-7000-8000-000000000001", "operation": "display" }],
+                "layouts": [{
+                    "id": "01900000-0000-7000-8000-0000000000a1",
+                    "title": "Card 1",
+                    "items": [{ "field": "01900000-0000-7000-8000-000000000001", "operation": "display" }],
+                }],
             },
         },
     })

@@ -25,7 +25,13 @@ const template = {
       { id: FRONT_ID, title: "Front", type: "text" as const, isRequired: true },
       { id: BACK_ID, title: "Back", type: "text" as const, isRequired: true },
     ],
-    layout: [{ field: FRONT_ID, operation: "display" as const }],
+    layouts: [
+      {
+        id: "01900000-0000-7000-8000-0000000000a1",
+        title: "Card 1",
+        items: [{ field: FRONT_ID, operation: "display" as const }],
+      },
+    ],
   },
   createdAt: new Date(0),
   updatedAt: new Date(0),

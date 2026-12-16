@@ -27,7 +27,7 @@ function renderField(operation: TemplateOperation, type: TemplateFieldType, isSu
             startedAt: 0,
             form: { data: {}, isSubmitted },
             card: createCard({ content: { [field.id]: { text } } }),
-            template: { id: testId(1), layout: [item] },
+            template: { id: testId(1), layouts: [{ id: "01900000-0000-7000-8000-0000000000a1", items: [item] }] },
             grades: [],
           }}
           onFormChange={() => {}}

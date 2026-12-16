@@ -30,7 +30,7 @@ See ALGORITHMS.md (§Mobile App), and the Concepts topic for what each setting m
 
 ## Templates
 
-Templates, under More, lists the card templates: their fields and layout.
+Templates, under More, lists the card templates: their fields and layouts.
 Link: `koloda:templates`; one template is `koloda:template/<id>`.
 See TEMPLATES.md (§Mobile App).
 

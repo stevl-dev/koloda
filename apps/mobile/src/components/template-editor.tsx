@@ -35,7 +35,7 @@ import { useCloseAfterSave } from "./use-close-after-save";
 
 // WHY: errors group by the part of the form they concern, so each shows under it; content errors split into fields
 // and layout, and "form" holds the ones the save itself returned.
-type ErrorsByPart = Partial<Record<"title" | "notes" | "fields" | "layout" | "form", string[]>>;
+type ErrorsByPart = Partial<Record<"title" | "notes" | "fields" | "layouts" | "form", string[]>>;
 
 export type TemplateEditorProps = {
   templateId: Template["id"];
@@ -188,10 +188,11 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
                                 onPress={() => {
                                   fieldsField.removeValue(i);
                                   form.setFieldValue(
-                                    "content.layout",
-                                    form.state.values.content.layout.filter(
-                                      (layoutItem) => layoutItem.field !== item.id,
-                                    ),
+                                    "content.layouts",
+                                    form.state.values.content.layouts.map((layout) => ({
+                                      ...layout,
+                                      items: layout.items.filter((layoutItem) => layoutItem.field !== item.id),
+                                    })),
                                   );
                                 }}
                               >
@@ -255,7 +256,13 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
                       onPress={() => {
                         const id = newId();
                         fieldsField.pushValue({ ...DEFAULT_TEMPLATE_FIELD, id });
-                        form.pushFieldValue("content.layout", { field: id, operation: "display" });
+                        form.setFieldValue(
+                          "content.layouts",
+                          form.state.values.content.layouts.map((layout) => ({
+                            ...layout,
+                            items: [...layout.items, { field: id, operation: "display" as const }],
+                          })),
+                        );
                       }}
                     />
                   </SettingsSection>
@@ -275,7 +282,7 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
           <View style={[styles.group, { backgroundColor: colors.surface }]}>
             <form.Subscribe selector={(state) => state.values.content.fields}>
               {(fields) => (
-                <form.Field name="content.layout" mode="array">
+                <form.Field name="content.layouts[0].items" mode="array">
                   {(layoutField) => (
                     <SortableList
                       items={layoutField.state.value}
@@ -297,7 +304,7 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
                             {i > 0 && <SettingsSeparator />}
                             <SettingsRow label={fieldTitle}>
                               <View style={styles.trailing}>
-                                <form.Field name={`content.layout[${i}].operation`}>
+                                <form.Field name={`content.layouts[0].items[${i}].operation`}>
                                   {(field) => (
                                     <MenuPicker
                                       label={_(msg`mobile.templates.layout-row ${rowNumber} ${fieldTitle}`)}
@@ -319,7 +326,7 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
               )}
             </form.Subscribe>
           </View>
-          {errors.layout && <View style={styles.blockFooter}>{errorText("layout")}</View>}
+          {errors.layouts && <View style={styles.blockFooter}>{errorText("layouts")}</View>}
         </View>
         {/* WHY: the dates only inform, so they read as footnote text, not as rows in a group that look tappable. */}
         <View style={styles.dates}>

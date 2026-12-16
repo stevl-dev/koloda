@@ -81,6 +81,9 @@ pub mod error_codes {
     pub const VALIDATION_TEMPLATES_FIELDS_ID: &str = "validation.templates.fields.id";
     pub const VALIDATION_TEMPLATES_FIELDS_TYPE: &str = "validation.templates.fields.type";
     pub const VALIDATION_TEMPLATES_FIELDS_DUPLICATE_ID: &str = "validation.templates.fields.duplicate-id";
+    pub const VALIDATION_TEMPLATES_LAYOUTS_TOO_FEW: &str = "validation.templates.layouts.too-few";
+    pub const VALIDATION_TEMPLATES_LAYOUTS_ID: &str = "validation.templates.layouts.id";
+    pub const VALIDATION_TEMPLATES_LAYOUTS_DUPLICATE_ID: &str = "validation.templates.layouts.duplicate-id";
     pub const VALIDATION_TEMPLATES_LAYOUT_TOO_FEW: &str = "validation.templates.layout.too-few";
     pub const VALIDATION_TEMPLATES_LAYOUT_FIELD: &str = "validation.templates.layout.field";
     pub const VALIDATION_TEMPLATES_LAYOUT_OPERATION: &str = "validation.templates.layout.operation";

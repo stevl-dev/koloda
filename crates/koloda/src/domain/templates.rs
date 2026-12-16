@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::app::error::{error_codes, AppError};
-use crate::domain::common::{validate_notes, validate_title, validate_uuid};
+use crate::domain::common::{trim_title_value, validate_notes, validate_title, validate_uuid};
 use crate::domain::time::{
     deserialize_optional_timestamp, deserialize_timestamp, serialize_optional_timestamp, serialize_timestamp,
 };
@@ -43,7 +43,16 @@ pub struct Template {
 #[serde(rename_all = "camelCase")]
 pub struct TemplateContent {
     pub fields: Vec<TemplateField>,
-    pub layout: Vec<TemplateLayoutItem>,
+    pub layouts: Vec<TemplateLayout>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct TemplateLayout {
+    pub id: String,
+    pub title: String,
+    pub items: Vec<TemplateLayoutItem>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -122,6 +131,23 @@ pub struct TemplateDeck {
     pub title: String,
 }
 
+impl TemplateContent {
+    /// The content as stored: layout titles trimmed, as the TS schema's title transform trims them.
+    pub fn normalized(&self) -> TemplateContent {
+        TemplateContent {
+            fields: self.fields.clone(),
+            layouts: self
+                .layouts
+                .iter()
+                .map(|layout| TemplateLayout {
+                    title: trim_title_value(&layout.title).to_string(),
+                    ..layout.clone()
+                })
+                .collect(),
+        }
+    }
+}
+
 impl InsertTemplateData {
     pub fn validate(&self) -> Result<(), AppError> {
         validate_title(&self.title)?;
@@ -146,8 +172,8 @@ fn validate_template_content(
         return Err(AppError::new(error_codes::VALIDATION_TEMPLATES_FIELDS_TOO_FEW, None));
     }
 
-    if content.layout.is_empty() {
-        return Err(AppError::new(error_codes::VALIDATION_TEMPLATES_LAYOUT_TOO_FEW, None));
+    if content.layouts.is_empty() {
+        return Err(AppError::new(error_codes::VALIDATION_TEMPLATES_LAYOUTS_TOO_FEW, None));
     }
 
     // WHY: ids must be uuid-shaped, mirroring the TS `z.uuid()` twins. Shape is
@@ -164,14 +190,23 @@ fn validate_template_content(
         }
     }
 
-    for item in &content.layout {
-        validate_uuid(&item.field, error_codes::VALIDATION_TEMPLATES_LAYOUT_FIELD)?;
+    for layout in &content.layouts {
+        validate_uuid(&layout.id, error_codes::VALIDATION_TEMPLATES_LAYOUTS_ID)?;
+        validate_title(&layout.title)?;
 
-        if !LAYOUT_OPERATIONS.contains(&item.operation.as_str()) {
-            return Err(AppError::new(
-                error_codes::VALIDATION_TEMPLATES_LAYOUT_OPERATION,
-                Some(format!("Invalid layout operation: {}", item.operation)),
-            ));
+        if layout.items.is_empty() {
+            return Err(AppError::new(error_codes::VALIDATION_TEMPLATES_LAYOUT_TOO_FEW, None));
+        }
+
+        for item in &layout.items {
+            validate_uuid(&item.field, error_codes::VALIDATION_TEMPLATES_LAYOUT_FIELD)?;
+
+            if !LAYOUT_OPERATIONS.contains(&item.operation.as_str()) {
+                return Err(AppError::new(
+                    error_codes::VALIDATION_TEMPLATES_LAYOUT_OPERATION,
+                    Some(format!("Invalid layout operation: {}", item.operation)),
+                ));
+            }
         }
     }
 
@@ -185,28 +220,53 @@ fn validate_template_content(
         }
     }
 
-    // INVARIANT: one layout item per field (TEMPLATES.md §Relationships); the editor keys layout rows by field.
-    let mut layout_field_ids = std::collections::HashSet::new();
-    for item in &content.layout {
-        if !field_ids.contains(item.field.as_str()) {
+    // INVARIANT: a card names its layout by id (TEMPLATES.md §Relationships), so ids are unique in a template.
+    let mut layout_ids = std::collections::HashSet::new();
+    for layout in &content.layouts {
+        if !layout_ids.insert(layout.id.as_str()) {
             return Err(AppError::new(
-                error_codes::VALIDATION_TEMPLATES_LAYOUT_MISSING_FIELD,
-                Some(format!("Non-existent field id in layout: {}", item.field)),
-            ));
-        }
-        if !layout_field_ids.insert(item.field.as_str()) {
-            return Err(AppError::new(
-                error_codes::VALIDATION_TEMPLATES_LAYOUT_DUPLICATE_FIELD,
+                error_codes::VALIDATION_TEMPLATES_LAYOUTS_DUPLICATE_ID,
                 None,
             ));
+        }
+
+        // INVARIANT: one item per field in each layout (TEMPLATES.md §Relationships); the editor keys item rows by
+        // field.
+        let mut layout_field_ids = std::collections::HashSet::new();
+        for item in &layout.items {
+            if !field_ids.contains(item.field.as_str()) {
+                return Err(AppError::new(
+                    error_codes::VALIDATION_TEMPLATES_LAYOUT_MISSING_FIELD,
+                    Some(format!("Non-existent field id in layout: {}", item.field)),
+                ));
+            }
+            if !layout_field_ids.insert(item.field.as_str()) {
+                return Err(AppError::new(
+                    error_codes::VALIDATION_TEMPLATES_LAYOUT_DUPLICATE_FIELD,
+                    None,
+                ));
+            }
         }
     }
 
     if let Some(orig) = original {
         validate_locked_template_fields(&orig.fields, &content.fields)?;
+        validate_locked_template_layouts(&orig.layouts, &content.layouts)?;
     }
 
     Ok(())
+}
+
+// WHY: a layout's cards hold its review history, so a locked save keeps every stored layout (TEMPLATES.md §Locking).
+fn validate_locked_template_layouts(original: &[TemplateLayout], updated: &[TemplateLayout]) -> Result<(), AppError> {
+    if original
+        .iter()
+        .all(|orig| updated.iter().any(|layout| layout.id == orig.id))
+    {
+        Ok(())
+    } else {
+        Err(AppError::new(error_codes::VALIDATION_TEMPLATES_UPDATE_LOCKED, None))
+    }
 }
 
 fn validate_locked_template_fields(original: &[TemplateField], updated: &[TemplateField]) -> Result<(), AppError> {

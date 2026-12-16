@@ -1,5 +1,5 @@
 use koloda::domain::lessons::{GetLessonsParams, LessonAmounts, LessonDeck, LessonsResult};
-use koloda::domain::lessons::{LessonTemplate, LessonTemplateLayoutItem};
+use koloda::domain::lessons::{LessonTemplate, LessonTemplateLayout, LessonTemplateLayoutItem};
 use koloda::domain::templates::TemplateField;
 use serde_json::json;
 
@@ -50,27 +50,30 @@ fn test_lessons_result_serializes_wire_shape() {
     assert_eq!(back, result);
 }
 
-/// Pins the lesson-template projection: slim lesson DTO (`id` + `layout` only) whose
+/// Pins the lesson-template projection: slim lesson DTO (`id` + `layouts` only) whose
 /// layout items leave `field` out when the referenced field is gone, and accept `null` for it.
 #[test]
 fn test_lesson_template_layout_allows_missing_field() {
     let template = LessonTemplate {
         id: "01900000-0000-7000-8000-00000000000b".to_string(),
-        layout: vec![
-            LessonTemplateLayoutItem {
-                field: Some(TemplateField {
-                    id: "01900000-0000-7000-8000-000000000001".to_string(),
-                    title: "Front".to_string(),
-                    field_type: "text".to_string(),
-                    is_required: true,
-                }),
-                operation: "display".to_string(),
-            },
-            LessonTemplateLayoutItem {
-                field: None,
-                operation: "reveal".to_string(),
-            },
-        ],
+        layouts: vec![LessonTemplateLayout {
+            id: "01900000-0000-7000-8000-0000000000a1".to_string(),
+            items: vec![
+                LessonTemplateLayoutItem {
+                    field: Some(TemplateField {
+                        id: "01900000-0000-7000-8000-000000000001".to_string(),
+                        title: "Front".to_string(),
+                        field_type: "text".to_string(),
+                        is_required: true,
+                    }),
+                    operation: "display".to_string(),
+                },
+                LessonTemplateLayoutItem {
+                    field: None,
+                    operation: "reveal".to_string(),
+                },
+            ],
+        }],
     };
 
     let value = serde_json::to_value(&template).unwrap();
@@ -79,13 +82,16 @@ fn test_lesson_template_layout_allows_missing_field() {
         value,
         json!({
             "id": "01900000-0000-7000-8000-00000000000b",
-            "layout": [
-                {
-                    "field": { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
-                    "operation": "display",
-                },
-                { "operation": "reveal" },
-            ],
+            "layouts": [{
+                "id": "01900000-0000-7000-8000-0000000000a1",
+                "items": [
+                    {
+                        "field": { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+                        "operation": "display",
+                    },
+                    { "operation": "reveal" },
+                ],
+            }],
         })
     );
 

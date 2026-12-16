@@ -361,7 +361,7 @@ fn get_lesson_data_includes_unique_related_entities_for_multiple_decks() {
         .collect();
     let mut sorted_template_keys = template_keys;
     sorted_template_keys.sort();
-    assert_eq!(sorted_template_keys, vec!["id", "layout"]);
+    assert_eq!(sorted_template_keys, vec!["id", "layouts"]);
 
     let algorithm_keys: Vec<String> = serde_json::to_value(&lesson_data.algorithms[0])
         .unwrap()

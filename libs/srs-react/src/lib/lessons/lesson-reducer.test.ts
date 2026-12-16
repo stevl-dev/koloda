@@ -1,6 +1,6 @@
 import type { LearningSettings } from "@koloda/app";
 import { SEED_TEMPLATE_TYPE_BACK_FIELD_ID } from "@koloda/app";
-import type { LessonTemplate } from "@koloda/srs";
+import type { LessonTemplate, LessonTemplateLayoutItem } from "@koloda/srs";
 import {
   convertTemplateToLessonTemplate,
   createReviewFromReviewFSRS,
@@ -525,8 +525,12 @@ describe("createLessonCardForm", () => {
   const textField = { id: testId(12), title: "Answer", type: "text", isRequired: true } as const;
   const filledCard = createCard({ content: { [markdownField.id]: { text: "Notes" }, [textField.id]: { text: "A" } } });
 
-  function typeItem(field: typeof markdownField | typeof textField): LessonTemplate["layout"][number] {
+  function typeItem(field: typeof markdownField | typeof textField): LessonTemplateLayoutItem {
     return { field, operation: "type" };
+  }
+
+  function lessonTemplate(items: LessonTemplateLayoutItem[]): LessonTemplate {
+    return { id: testId(1), layouts: [{ id: testId(2), items }] };
   }
 
   it.each([
@@ -537,7 +541,7 @@ describe("createLessonCardForm", () => {
     },
     { name: "a markdown type item alone", layout: [typeItem(markdownField)], expected: undefined },
   ])("focuses only a text type field: $name", ({ layout, expected }) => {
-    const form = createLessonCardForm({ id: testId(1), layout }, filledCard);
+    const form = createLessonCardForm(lessonTemplate(layout), filledCard);
 
     expect(form.firstInputFieldId).toBe(expected);
     expect(form.isSubmitted).toBe(false);
@@ -545,13 +549,10 @@ describe("createLessonCardForm", () => {
 
   it("submits a display-only layout at once, with nothing to focus", () => {
     const form = createLessonCardForm(
-      {
-        id: testId(1),
-        layout: [
-          { field: textField, operation: "display" },
-          { field: markdownField, operation: "display" },
-        ],
-      },
+      lessonTemplate([
+        { field: textField, operation: "display" },
+        { field: markdownField, operation: "display" },
+      ]),
       filledCard,
     );
 
@@ -576,14 +577,14 @@ describe("createLessonCardForm", () => {
       content: { [displayField.id]: { text: "Q" }, [textField.id]: { text }, [markdownField.id]: { text } },
     });
     const layout = [{ field: displayField, operation: "display" } as const, item];
-    const form = createLessonCardForm({ id: testId(1), layout }, card);
+    const form = createLessonCardForm(lessonTemplate(layout), card);
 
     expect(form.isSubmitted).toBe(isSubmitted);
   });
 
   it("keeps the focus on an empty text type field, since typing nothing answers it", () => {
     const card = createCard({ content: { [textField.id]: { text: "" } } });
-    const form = createLessonCardForm({ id: testId(1), layout: [typeItem(textField)] }, card);
+    const form = createLessonCardForm(lessonTemplate([typeItem(textField)]), card);
 
     expect(form.firstInputFieldId).toBe(textField.id);
   });
@@ -594,7 +595,7 @@ describe("createLessonCardForm", () => {
       { field: textField, operation: "reveal" },
       { field: markdownField, operation: "display" },
     ] as const;
-    const form = createLessonCardForm({ id: testId(1), layout: [...layout] }, card);
+    const form = createLessonCardForm(lessonTemplate([...layout]), card);
 
     expect(form.isSubmitted).toBe(true);
   });

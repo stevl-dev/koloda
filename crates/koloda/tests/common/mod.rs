@@ -51,7 +51,7 @@ pub fn card_content(
 }
 
 pub fn simple_template_content() -> koloda::domain::templates::TemplateContent {
-    use koloda::domain::templates::{TemplateContent, TemplateField, TemplateLayoutItem};
+    use koloda::domain::templates::{TemplateContent, TemplateField, TemplateLayout, TemplateLayoutItem};
 
     TemplateContent {
         fields: vec![
@@ -68,16 +68,20 @@ pub fn simple_template_content() -> koloda::domain::templates::TemplateContent {
                 is_required: false,
             },
         ],
-        layout: vec![
-            TemplateLayoutItem {
-                field: "01900000-0000-7000-8000-000000000001".to_string(),
-                operation: "display".to_string(),
-            },
-            TemplateLayoutItem {
-                field: "01900000-0000-7000-8000-000000000002".to_string(),
-                operation: "reveal".to_string(),
-            },
-        ],
+        layouts: vec![TemplateLayout {
+            id: "01900000-0000-7000-8000-0000000000a1".to_string(),
+            title: "Card 1".to_string(),
+            items: vec![
+                TemplateLayoutItem {
+                    field: "01900000-0000-7000-8000-000000000001".to_string(),
+                    operation: "display".to_string(),
+                },
+                TemplateLayoutItem {
+                    field: "01900000-0000-7000-8000-000000000002".to_string(),
+                    operation: "reveal".to_string(),
+                },
+            ],
+        }],
     }
 }
 

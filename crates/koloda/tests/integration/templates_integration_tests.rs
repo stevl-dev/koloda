@@ -3,8 +3,8 @@ use koloda::app::error::error_codes;
 use koloda::domain::cards::DeleteCardData;
 use koloda::domain::settings::SettingsName;
 use koloda::domain::templates::{
-    CloneTemplateData, DeleteTemplateData, Template, TemplateContent, TemplateField, TemplateLayoutItem,
-    UpdateTemplateData, UpdateTemplateValues,
+    CloneTemplateData, DeleteTemplateData, InsertTemplateData, Template, TemplateContent, TemplateField,
+    TemplateLayout, TemplateLayoutItem, UpdateTemplateData, UpdateTemplateValues,
 };
 use koloda::repo::{cards, templates};
 
@@ -119,8 +119,9 @@ fn clone_template_copies_fields_and_layout_without_notes_or_lock() {
     content.fields[0].title = "Prompt".to_string();
     content.fields[0].field_type = "markdown".to_string();
     content.fields[0].is_required = false;
-    content.layout.reverse();
-    content.layout[0].operation = "reveal".to_string();
+    content.layouts[0].title = "Forward".to_string();
+    content.layouts[0].items.reverse();
+    content.layouts[0].items[0].operation = "reveal".to_string();
     templates::update_template(
         &db,
         UpdateTemplateData {
@@ -167,7 +168,7 @@ fn update_template_fails_with_not_found_when_template_is_missing() {
                 notes: None,
                 content: TemplateContent {
                     fields: Vec::new(),
-                    layout: Vec::new(),
+                    layouts: Vec::new(),
                 },
             },
         },
@@ -330,7 +331,7 @@ fn update_template_locked_rejects_field_type_and_required_changes() {
                 notes: None,
                 content: TemplateContent {
                     fields: changed_type_fields,
-                    layout: original.content.layout.clone(),
+                    layouts: original.content.layouts.clone(),
                 },
             },
         },
@@ -356,7 +357,7 @@ fn update_template_locked_rejects_field_type_and_required_changes() {
                 notes: None,
                 content: TemplateContent {
                     fields: changed_required_fields,
-                    layout: original.content.layout.clone(),
+                    layouts: original.content.layouts.clone(),
                 },
             },
         },
@@ -390,8 +391,8 @@ fn update_template_locked_allows_title_change_and_adding_new_field() {
         field_type: "text".to_string(),
         is_required: false,
     });
-    let mut layout = original.content.layout.clone();
-    layout.push(TemplateLayoutItem {
+    let mut layouts = original.content.layouts.clone();
+    layouts[0].items.push(TemplateLayoutItem {
         field: "01900000-0000-7000-8000-000000000003".to_string(),
         operation: "display".to_string(),
     });
@@ -403,7 +404,7 @@ fn update_template_locked_allows_title_change_and_adding_new_field() {
             values: UpdateTemplateValues {
                 title: "Basic v2".to_string(),
                 notes: None,
-                content: TemplateContent { fields, layout },
+                content: TemplateContent { fields, layouts },
             },
         },
     )
@@ -437,13 +438,10 @@ fn update_template_locked_rejects_removing_existing_field() {
         .into_iter()
         .filter(|f| f.id != "01900000-0000-7000-8000-000000000002")
         .collect();
-    let filtered_layout: Vec<TemplateLayoutItem> = original
-        .content
-        .layout
-        .clone()
-        .into_iter()
-        .filter(|item| item.field != "01900000-0000-7000-8000-000000000002")
-        .collect();
+    let mut filtered_layouts = original.content.layouts.clone();
+    filtered_layouts[0]
+        .items
+        .retain(|item| item.field != "01900000-0000-7000-8000-000000000002");
 
     let result = templates::update_template(
         &db,
@@ -454,7 +452,7 @@ fn update_template_locked_rejects_removing_existing_field() {
                 notes: None,
                 content: TemplateContent {
                     fields: filtered_fields,
-                    layout: filtered_layout,
+                    layouts: filtered_layouts,
                 },
             },
         },
@@ -468,4 +466,62 @@ fn update_template_locked_rejects_removing_existing_field() {
         result.expect_err("must fail").code,
         error_codes::VALIDATION_TEMPLATES_UPDATE_LOCKED
     );
+}
+
+// Twin of the web `rejects removing a layout from a locked template` case.
+#[test]
+fn update_template_locked_rejects_removing_a_layout() {
+    let db = test_db();
+    let algorithm_id = add_algorithm(&db, "FSRS");
+    let template_id = add_template(&db, "Basic");
+    let original = templates::get_template(&db, &template_id)
+        .expect("template query should succeed")
+        .expect("template should exist");
+    let mut two_layouts = original.content.clone();
+    two_layouts.layouts.push(TemplateLayout {
+        id: "01900000-0000-7000-8000-0000000000a2".to_string(),
+        title: "Card 2".to_string(),
+        items: original.content.layouts[0].items.clone(),
+    });
+    let save = |content: TemplateContent| {
+        templates::update_template(
+            &db,
+            UpdateTemplateData {
+                id: template_id.clone(),
+                values: UpdateTemplateValues {
+                    title: "Basic".to_string(),
+                    notes: None,
+                    content,
+                },
+            },
+        )
+    };
+    save(two_layouts.clone()).expect("an unlocked template takes a second layout");
+    let deck_id = add_deck(&db, &algorithm_id, &template_id, "Deck");
+    let _ = add_card(&db, &deck_id, &template_id, "question");
+
+    let mut one_layout = two_layouts;
+    one_layout.layouts.pop();
+    let error = save(one_layout).expect_err("a locked template keeps its layouts");
+
+    assert_eq!(error.code, error_codes::VALIDATION_TEMPLATES_UPDATE_LOCKED);
+}
+
+// Twin of the web `stores layout titles trimmed` case.
+#[test]
+fn add_template_stores_layout_titles_trimmed() {
+    let db = test_db();
+    let mut content = simple_template_content();
+    content.layouts[0].title = "  Forward  ".to_string();
+
+    let template = templates::add_template(
+        &db,
+        InsertTemplateData {
+            title: "Basic".to_string(),
+            content,
+        },
+    )
+    .expect("template should be added");
+
+    assert_eq!(template.content.layouts[0].title, "Forward");
 }

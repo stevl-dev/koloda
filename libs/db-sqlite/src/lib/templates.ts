@@ -12,6 +12,7 @@ import {
   templateRowSchema,
   updateTemplateSchema,
   validateLockedTemplateFields,
+  validateLockedTemplateLayouts,
 } from "@koloda/srs";
 import { TEMPLATE_LOCKED_SELECT, TEMPLATE_SELECT } from "./columns";
 import type { DB } from "./db";
@@ -85,7 +86,11 @@ export async function updateTemplate(db: DB, { id, values }: UpdateTemplateData)
       if (!template) throw new AppError("not-found.templates.update.template", `Template id: ${id}`);
 
       // WHY: no details; the translated message says what a locked save rejects, the same on both hosts.
-      if (template.isLocked && !validateLockedTemplateFields(template.content.fields, values.content.fields)) {
+      if (
+        template.isLocked &&
+        (!validateLockedTemplateFields(template.content.fields, values.content.fields) ||
+          !validateLockedTemplateLayouts(template.content.layouts, values.content.layouts))
+      ) {
         throw new AppError("validation.templates.update-locked");
       }
 

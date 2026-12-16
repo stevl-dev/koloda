@@ -5,6 +5,7 @@ import {
   insertTemplateSchema,
   updateTemplateSchema,
   validateLockedTemplateFields,
+  validateLockedTemplateLayouts,
 } from "./templates";
 import { observeRuleOutcome, readRuleCases } from "../test/rule-cases";
 
@@ -28,6 +29,12 @@ describe("templates", () => {
     const { original, updated } = ruleCase.input as { original: TemplateField[]; updated: TemplateField[] };
     expect({ allowed: validateLockedTemplateFields(original, updated) }).toEqual(ruleCase.expect);
   });
+
+  it.each(readRuleCases("templates.json", "locked-layouts"))("locked update with $name", (ruleCase) => {
+    const { original, updated } = ruleCase.input as { original: string[]; updated: string[] };
+    const layouts = (ids: string[]) => ids.map((id) => ({ id, title: "Card", items: [] }));
+    expect({ allowed: validateLockedTemplateLayouts(layouts(original), layouts(updated)) }).toEqual(ruleCase.expect);
+  });
 });
 
 describe.each([
@@ -44,8 +51,9 @@ describe.each([
 describe("insertTemplateSchema refine paths", () => {
   it.each([
     { name: "two fields share an id", path: ["content", "fields", 1, "id"] },
-    { name: "two layout items for one field", path: ["content", "layout", 1, "field"] },
-    { name: "layout item for a missing field", path: ["content", "layout", 1, "field"] },
+    { name: "two layouts share an id", path: ["content", "layouts", 1, "id"] },
+    { name: "two items for one field in a layout", path: ["content", "layouts", 0, "items", 1, "field"] },
+    { name: "a layout item for a missing field", path: ["content", "layouts", 0, "items", 1, "field"] },
   ])("reports $name at its path", ({ name, path }) => {
     const ruleCase = CONTENT_CASES.find((candidate) => candidate.name === name);
     const result = insertTemplateSchema.safeParse({ title: "Basic", content: ruleCase?.input });

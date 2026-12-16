@@ -1,4 +1,8 @@
-import { SEED_TEMPLATE_TYPE_BACK_FIELD_ID, SEED_TEMPLATE_TYPE_FRONT_FIELD_ID } from "@koloda/app";
+import {
+  SEED_TEMPLATE_TYPE_BACK_FIELD_ID,
+  SEED_TEMPLATE_TYPE_FRONT_FIELD_ID,
+  SEED_TEMPLATE_TYPE_LAYOUT_ID,
+} from "@koloda/app";
 import { queriesAtom, queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import type { InsertTemplateData } from "@koloda/srs";
@@ -58,8 +62,10 @@ describe("AddTemplate", () => {
     const seedIds = [SEED_TEMPLATE_TYPE_FRONT_FIELD_ID, SEED_TEMPLATE_TYPE_BACK_FIELD_ID];
     expect(new Set([...fieldIds, ...seedIds]).size).toBe(fieldIds.length + seedIds.length);
     for (const content of contents) {
-      expect(content.layout.map((item) => item.field)).toEqual(content.fields.map((field) => field.id));
+      expect(content.layouts[0].items.map((item) => item.field)).toEqual(content.fields.map((field) => field.id));
     }
+    const layoutIds = contents.map((content) => content.layouts[0].id);
+    expect(new Set([...layoutIds, SEED_TEMPLATE_TYPE_LAYOUT_ID]).size).toBe(layoutIds.length + 1);
   });
 
   it("titles the default fields in the active language", async () => {

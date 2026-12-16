@@ -74,9 +74,14 @@ function lessonData(backOperation: "reveal" | "type", cards = CARDS) {
       templates: [
         {
           id: TEMPLATE,
-          layout: [
-            { field: { id: FRONT, title: "Front", type: "text", isRequired: true }, operation: "display" },
-            { field: { id: BACK, title: "Back", type: "text", isRequired: true }, operation: backOperation },
+          layouts: [
+            {
+              id: "01900000-0000-7000-8000-0000000000a1",
+              items: [
+                { field: { id: FRONT, title: "Front", type: "text", isRequired: true }, operation: "display" },
+                { field: { id: BACK, title: "Back", type: "text", isRequired: true }, operation: backOperation },
+              ],
+            },
           ],
         },
       ],

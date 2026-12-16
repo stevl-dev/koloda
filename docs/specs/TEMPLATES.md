@@ -9,7 +9,8 @@ Those are covered by CARDS.md, LESSON-SESSION.md, and LEARNING-SETTINGS.md.
 ## What it is
 
 A template defines the shape of card content and how that content appears during study.
-It has a title, optional notes, a list of fields, and a layout that maps those fields to study operations.
+It has a title, optional notes, a list of fields, and a list of layouts.
+Each layout maps fields to study operations, so one template can be studied in more than one way.
 Decks and cards reference templates.
 See CARDS.md (§Relationships) for how a card keeps its template.
 
@@ -18,14 +19,18 @@ See CARDS.md (§Relationships) for how a card keeps its template.
 - **Template** — named content shape used by cards
 - **Notes** — optional text the user writes about the template
 - **Field** — one content slot: title, type, and whether it is required
+- **Layout** — one way to study the template's fields: a title and an ordered list of layout items
 - **Layout item** — one study presentation of a field: which field, and which operation
 - **Lock** — whether any card currently uses the template
 
 ### Relationships
 
-- Every template has at least one field and at least one layout item.
+- Every template has at least one field and at least one layout.
+- Every layout has at least one layout item.
 - Each layout item points at a field that exists on the same template.
-- No field has more than one layout item.
+- No field has more than one layout item in the same layout.
+  A layout may leave a field out.
+- Each layout keeps its identity when it is renamed or reordered.
 - See CARDS.md (§Relationships) for a card's own template.
 - Lock is derived from the cards that use the template; see §Locking.
 
@@ -38,12 +43,19 @@ Each field has:
 - a required flag
 
 Fields can be reordered.
-Adding a field also adds its layout item with the **display** operation.
-Removing a field also removes its layout item.
+Adding a field also adds its layout item, with the **display** operation, to every layout.
+Removing a field also removes its layout items.
 
 ## Layout
 
-The layout is an ordered list of items.
+Each layout has a title, required and at most 255 characters long.
+Leading and trailing whitespace is stripped before a layout title is saved.
+A new template's layout is titled "Card 1", in the interface language.
+
+A card is studied with its template's first layout.
+The editor shows and edits the first layout.
+
+A layout is an ordered list of items.
 Each item shows its field with an operation:
 
 - **display** — visible immediately during study
@@ -69,6 +81,7 @@ While locked:
 
 - Existing fields cannot be removed.
 - Existing fields cannot change type or required.
+- Existing layouts cannot be removed, since their cards hold review history.
 - Field titles can still be changed.
 - The template title can still be changed.
 - Notes can still be changed.
@@ -78,15 +91,15 @@ While locked:
 
 While unlocked, fields and layout can be edited freely, subject to §Relationships.
 
-Saving a locked template rejects removing existing fields or changing their type or required flag.
+Saving a locked template rejects removing existing fields or layouts, or changing a field's type or required flag.
 
 ## Adding Templates
 
 The user adds a template by giving it a title.
 Two templates may have the same title; they remain distinct.
 The new template starts from the built-in default shape: two required text fields ("Front" and "Back"),
-with Front displayed and Back typed.
-The two field titles are in the interface language when the template is added.
+and one layout ("Card 1") with Front displayed and Back typed.
+The field and layout titles are in the interface language when the template is added.
 Changing the language later does not rename them.
 A new template has no notes.
 
@@ -96,7 +109,7 @@ Changing the title again clears that success state so another add can be submitt
 ## Cloning Templates
 
 The user can clone any template, including a locked one.
-Clone asks for a new title and copies the source fields and layout into an independent template.
+Clone asks for a new title and copies the source fields and layouts into an independent template.
 It does not copy cards, decks, lock status, or notes from the source.
 
 The clone starts unlocked if it has no cards of its own.

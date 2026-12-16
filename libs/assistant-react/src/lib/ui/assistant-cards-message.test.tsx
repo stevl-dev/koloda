@@ -23,7 +23,13 @@ const template = {
   title: "T",
   content: {
     fields: [{ id: testId(1), title: "Front", type: "text", isRequired: true }],
-    layout: [{ field: testId(1), operation: "display" as const }],
+    layouts: [
+      {
+        id: "01900000-0000-7000-8000-0000000000a1",
+        title: "Card 1",
+        items: [{ field: testId(1), operation: "display" as const }],
+      },
+    ],
   },
   createdAt: new Date(0),
   updatedAt: new Date(0),

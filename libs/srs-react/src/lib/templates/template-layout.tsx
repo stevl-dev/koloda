@@ -19,7 +19,7 @@ export const TemplateLayout = withForm({
     const fieldsValue = useStore(form.store, (state) => state.values.content.fields);
 
     return (
-      <form.Field name="content.layout" mode="array">
+      <form.Field name="content.layouts[0].items" mode="array">
         {(field) => (
           <DragDropProvider
             sensors={[KeyboardSensor, PointerSensor]}
@@ -54,7 +54,7 @@ export const TemplateLayout = withForm({
                           placeholder={_(msg`template.fields.inputs.title.placeholder`)}
                         />
                       </TextField>
-                      <form.Field name={`content.layout[${i}].operation`} key={`operation-${i}`}>
+                      <form.Field name={`content.layouts[0].items[${i}].operation`} key={`operation-${i}`}>
                         {(operationField) => (
                           <Select.Root
                             aria-label={_(msg`template.layout.inputs.operation.label.${rowNumber}`)}

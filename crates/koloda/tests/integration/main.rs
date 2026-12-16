@@ -16,6 +16,7 @@ mod decks_integration_tests;
 mod decks_sync_integration_tests;
 mod lessons_integration_tests;
 mod lessons_sync_integration_tests;
+mod migrations_integration_tests;
 mod optimizer_integration_tests;
 mod repo_cases_integration_tests;
 mod reviews_integration_tests;

@@ -815,7 +815,7 @@ msgstr "Недопустимый тип поля"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.templates.layout.duplicate-field"
-msgstr "У каждого поля может быть только один элемент раскладки"
+msgstr "Поле может встречаться в раскладке только один раз"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.templates.layout.field"
@@ -834,8 +834,20 @@ msgid "validation.templates.layout.too-few"
 msgstr "Раскладка не может быть пустой"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "validation.templates.layouts.duplicate-id"
+msgstr "У двух раскладок одинаковый идентификатор"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.templates.layouts.id"
+msgstr "Неверный идентификатор раскладки"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.templates.layouts.too-few"
+msgstr "Нужна хотя бы одна раскладка"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "validation.templates.update-locked"
-msgstr "Шаблон используется карточками: поля нельзя удалять, менять тип или обязательность"
+msgstr "Шаблон используется карточками: поля и раскладки нельзя удалять, а у полей — менять тип или обязательность"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "windows-credentials"

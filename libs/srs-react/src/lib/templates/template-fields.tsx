@@ -18,7 +18,7 @@ export const TemplateFields = withForm({
   props: { isLocked: false },
   render: function Render({ form, isLocked }) {
     const { _ } = useLingui();
-    const layoutValue = useStore(form.store, (state) => state.values?.content?.layout);
+    const layoutsValue = useStore(form.store, (state) => state.values?.content?.layouts);
 
     return (
       <form.Field name="content.fields" mode="array">
@@ -51,8 +51,11 @@ export const TemplateFields = withForm({
                       onDelete={() => {
                         field.removeValue(i);
                         form.setFieldValue(
-                          "content.layout",
-                          layoutValue.filter((x) => x.field !== item.id),
+                          "content.layouts",
+                          layoutsValue.map((layout) => ({
+                            ...layout,
+                            items: layout.items.filter((x) => x.field !== item.id),
+                          })),
                         );
                       }}
                     />
@@ -66,7 +69,13 @@ export const TemplateFields = withForm({
                     onClick={() => {
                       const id = generateUuidv7();
                       field.pushValue({ ...DEFAULT_TEMPLATE_FIELD, id });
-                      form.pushFieldValue("content.layout", { field: id, operation: "display" });
+                      form.setFieldValue(
+                        "content.layouts",
+                        layoutsValue.map((layout) => ({
+                          ...layout,
+                          items: [...layout.items, { field: id, operation: "display" as const }],
+                        })),
+                      );
                     }}
                   >
                     <AddIcon className="size-4 min-w-4 mx-0.5" strokeWidth={3} aria-hidden="true" />

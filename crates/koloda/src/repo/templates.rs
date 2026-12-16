@@ -167,7 +167,7 @@ pub(crate) fn insert_template(
 ) -> Result<String, AppError> {
     let id = minted_uuidv7(id);
     let title = normalize_required_title(&data.title);
-    let content = serde_json::to_string(&data.content)?;
+    let content = serde_json::to_string(&data.content.normalized())?;
     conn.execute(
         r#"
         INSERT INTO templates (id, title, content, created_at, updated_at)
@@ -240,7 +240,7 @@ pub fn update_template(db: &Database, data: UpdateTemplateData) -> Result<Templa
         let title = normalize_required_title(&data.values.title);
         let notes = normalize_optional_notes(data.values.notes.clone());
 
-        let content = serde_json::to_string(&data.values.content)?;
+        let content = serde_json::to_string(&data.values.content.normalized())?;
 
         // WHY: the lock check runs inside the transaction (twin of web `updateTemplate`, like `delete_template` below)
         // so a card the sync worker applies on its own connection cannot land between the check and the update.

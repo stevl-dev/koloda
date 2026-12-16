@@ -1,17 +1,36 @@
 use koloda::app::error::error_codes;
-use koloda::domain::templates::{TemplateContent, TemplateField, TemplateLayoutItem, UpdateTemplateValues};
+use koloda::domain::templates::{
+    TemplateContent, TemplateField, TemplateLayout, TemplateLayoutItem, UpdateTemplateValues,
+};
 
 use crate::common::cases::{rule_cases, Outcome};
 
 fn content(fields: Vec<TemplateField>) -> TemplateContent {
-    let layout = fields
+    let items = fields
         .iter()
         .map(|field| TemplateLayoutItem {
             field: field.id.clone(),
             operation: "display".to_string(),
         })
         .collect();
-    TemplateContent { fields, layout }
+    layouts_content(fields, vec!["01900000-0000-7000-8000-0000000000a1".to_string()], items)
+}
+
+fn layouts_content(
+    fields: Vec<TemplateField>,
+    layout_ids: Vec<String>,
+    items: Vec<TemplateLayoutItem>,
+) -> TemplateContent {
+    let layouts = layout_ids
+        .into_iter()
+        .enumerate()
+        .map(|(index, id)| TemplateLayout {
+            id,
+            title: format!("Card {}", index + 1),
+            items: items.clone(),
+        })
+        .collect();
+    TemplateContent { fields, layouts }
 }
 
 #[test]
@@ -35,6 +54,42 @@ fn test_locked_template_update_rules() {
                 );
                 Outcome::Allowed(false)
             }
+            Err(error) => Outcome::Rejected { code: error.code },
+        };
+        assert_eq!(observed, case.expect, "{}", case.name);
+    }
+}
+
+#[test]
+fn test_locked_template_layout_rules() {
+    let fields: Vec<TemplateField> = serde_json::from_value(serde_json::json!([
+        { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+    ]))
+    .unwrap();
+    let items = vec![TemplateLayoutItem {
+        field: fields[0].id.clone(),
+        operation: "display".to_string(),
+    }];
+    for case in rule_cases("templates.json", "locked-layouts") {
+        let input = case.input.clone().unwrap();
+        let original = layouts_content(
+            fields.clone(),
+            serde_json::from_value(input["original"].clone()).unwrap(),
+            items.clone(),
+        );
+        let values = UpdateTemplateValues {
+            title: "Updated Template".to_string(),
+            content: layouts_content(
+                fields.clone(),
+                serde_json::from_value(input["updated"].clone()).unwrap(),
+                items.clone(),
+            ),
+            notes: None,
+        };
+
+        let observed = match values.validate(Some(&original)) {
+            Ok(()) => Outcome::Allowed(true),
+            Err(error) if error.code == error_codes::VALIDATION_TEMPLATES_UPDATE_LOCKED => Outcome::Allowed(false),
             Err(error) => Outcome::Rejected { code: error.code },
         };
         assert_eq!(observed, case.expect, "{}", case.name);

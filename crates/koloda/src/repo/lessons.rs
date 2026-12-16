@@ -12,7 +12,7 @@ use crate::domain::algorithms_fsrs::AlgorithmFSRS;
 use crate::domain::cards::Card;
 use crate::domain::lessons::{
     GetLessonDataParams, GetLessonsParams, LessonAlgorithm, LessonAmounts, LessonData, LessonDeck, LessonResultData,
-    LessonTemplate, LessonTemplateLayoutItem, LessonsResult,
+    LessonTemplate, LessonTemplateLayout, LessonTemplateLayoutItem, LessonsResult,
 };
 use crate::repo::cards::{get_card_row, scheduling_payload, select_card};
 use crate::repo::decks::{DECK_CLOSURE_CTE, DECK_TREE_CTES};
@@ -246,16 +246,20 @@ fn unique_ids_in_order<'a>(ids: impl IntoIterator<Item = &'a str>) -> Vec<String
         .collect()
 }
 
-fn lesson_layout(content: &crate::domain::templates::TemplateContent) -> Vec<LessonTemplateLayoutItem> {
+fn lesson_layouts(content: &crate::domain::templates::TemplateContent) -> Vec<LessonTemplateLayout> {
     content
-        .layout
+        .layouts
         .iter()
-        .map(|item| {
-            let field = content.fields.iter().find(|f| f.id == item.field).cloned();
-            LessonTemplateLayoutItem {
-                field,
-                operation: item.operation.clone(),
-            }
+        .map(|layout| LessonTemplateLayout {
+            id: layout.id.clone(),
+            items: layout
+                .items
+                .iter()
+                .map(|item| LessonTemplateLayoutItem {
+                    field: content.fields.iter().find(|f| f.id == item.field).cloned(),
+                    operation: item.operation.clone(),
+                })
+                .collect(),
         })
         .collect()
 }
@@ -294,7 +298,7 @@ fn get_lesson_templates(db: &Database, template_ids: &[String]) -> Result<Vec<Le
 
                     Ok(LessonTemplate {
                         id: row.get(0)?,
-                        layout: lesson_layout(&content),
+                        layouts: lesson_layouts(&content),
                     })
                 })?
                 .collect::<Result<Vec<_>, _>>()?;

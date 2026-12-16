@@ -83,14 +83,22 @@ pub struct LessonTemplateLayoutItem {
     pub operation: String,
 }
 
-// The lesson session consumes `layout` only; title and timestamps stay on the admin template.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct LessonTemplateLayout {
+    pub id: String,
+    pub items: Vec<LessonTemplateLayoutItem>,
+}
+
+// The lesson session consumes `layouts` only; titles and timestamps stay on the admin template.
 // Twin of `@koloda/srs` `LessonTemplate`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LessonTemplate {
     pub id: String,
-    pub layout: Vec<LessonTemplateLayoutItem>,
+    pub layouts: Vec<LessonTemplateLayout>,
 }
 
 // Slim projection for grading — the session reads `content` only. Twin of web `LessonAlgorithm`

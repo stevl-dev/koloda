@@ -16,14 +16,20 @@
         "isRequired": true
       }
     ],
-    "layout": [
+    "layouts": [
       {
-        "field": "01a08376-dc00-7007-8000-000000000700",
-        "operation": "display"
-      },
-      {
-        "field": "01a08376-dc00-7008-8000-000000000800",
-        "operation": "reveal"
+        "id": "01a08376-dc00-700a-8000-000000000a00",
+        "title": "Карточка 1",
+        "items": [
+          {
+            "field": "01a08376-dc00-7007-8000-000000000700",
+            "operation": "display"
+          },
+          {
+            "field": "01a08376-dc00-7008-8000-000000000800",
+            "operation": "reveal"
+          }
+        ]
       }
     ]
   }

@@ -1,4 +1,5 @@
 import { DEFAULT_LEARNING_SETTINGS } from "@koloda/app";
+import { getLessonLayoutItems } from "@koloda/srs";
 import { isLessonLayoutItemShown } from "@koloda/srs-react/lesson-state";
 import type { LessonContent } from "@koloda/srs-react/lesson-state";
 import { msg } from "@lingui/core/macro";
@@ -34,7 +35,7 @@ export function CardFields({ content, onSubmit, onChange }: CardFieldsProps) {
       onPress={hasTypedAnswer ? Keyboard.dismiss : onSubmit}
       accessibilityLabel={hasTypedAnswer ? undefined : _(msg`mobile.lesson.card`)}
     >
-      {template.layout.map((item) => {
+      {getLessonLayoutItems(template).map((item) => {
         const { field, operation } = item;
         if (!field || !isLessonLayoutItemShown(item, card)) return null;
         const text = card.content[field.id]?.text ?? "";

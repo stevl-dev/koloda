@@ -9,7 +9,7 @@ import type { Card, UpdateCardProgress } from "./cards";
 import type { Deck } from "./decks";
 import { insertReviewSchema } from "./reviews";
 import type { InsertReviewData } from "./reviews";
-import type { Template, TemplateField, TemplateLayoutItem } from "./templates";
+import type { Template, TemplateField, TemplateLayout, TemplateLayoutItem } from "./templates";
 
 export const LESSON_TYPES = ["untouched", "learn", "review", "total"] as const;
 
@@ -189,9 +189,11 @@ export function diffTypedAnswer(typed: string, correct: string, options: TypedAn
 
 export type LessonTemplateLayoutItem = Modify<TemplateLayoutItem, { field?: TemplateField }>;
 
-// The lesson session consumes `layout` only; title and timestamps stay on the admin `Template`.
+export type LessonTemplateLayout = { id: TemplateLayout["id"]; items: LessonTemplateLayoutItem[] };
+
+// The lesson session consumes `layouts` only; titles and timestamps stay on the admin `Template`.
 // Twin of Rust `LessonTemplate` (`domain/lessons.rs`).
-export type LessonTemplate = Modify<Pick<Template, "id">, { layout: LessonTemplateLayoutItem[] }>;
+export type LessonTemplate = Modify<Pick<Template, "id">, { layouts: LessonTemplateLayout[] }>;
 
 export type GetLessonDataParams = {
   filters: LessonFilters;
@@ -221,9 +223,15 @@ export function parseLessonResult({ card, review }: LessonResultData): LessonRes
 }
 
 export function convertTemplateToLessonTemplate(template: Pick<Template, "id" | "content">): LessonTemplate {
-  const layout: LessonTemplateLayoutItem[] = template.content.layout.map((entry) => ({
-    ...entry,
-    field: template.content.fields.find((x) => x.id === entry.field),
+  const layouts = template.content.layouts.map(({ id, items }) => ({
+    id,
+    items: items.map((item) => ({ ...item, field: template.content.fields.find((x) => x.id === item.field) })),
   }));
-  return { id: template.id, layout };
+  return { id: template.id, layouts };
+}
+
+/** The layout items a card is studied with. */
+export function getLessonLayoutItems(template: LessonTemplate): LessonTemplateLayoutItem[] {
+  // WHY: cards do not name a layout yet, so every card is studied with its template's first one.
+  return template.layouts[0]?.items ?? [];
 }

@@ -1,5 +1,10 @@
 import type { UpdateData } from "@koloda/app";
-import { SEED_TEMPLATE_TYPE_BACK_FIELD_ID, SEED_TEMPLATE_TYPE_FRONT_FIELD_ID, timestampsValidation } from "@koloda/app";
+import {
+  SEED_TEMPLATE_TYPE_BACK_FIELD_ID,
+  SEED_TEMPLATE_TYPE_FRONT_FIELD_ID,
+  SEED_TEMPLATE_TYPE_LAYOUT_ID,
+  timestampsValidation,
+} from "@koloda/app";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { z } from "zod";
@@ -33,14 +38,22 @@ const templateContentFields = z.object({
       }),
     )
     .min(1, "validation.templates.fields.too-few"),
-  layout: z
+  layouts: z
     .array(
       z.object({
-        field: z.uuid({ message: "validation.templates.layout.field" }),
-        operation: z.enum(TEMPLATE_OPERATIONS, { message: "validation.templates.layout.operation" }),
+        id: z.uuid({ message: "validation.templates.layouts.id" }),
+        title: requiredEntityTitleSchema,
+        items: z
+          .array(
+            z.object({
+              field: z.uuid({ message: "validation.templates.layout.field" }),
+              operation: z.enum(TEMPLATE_OPERATIONS, { message: "validation.templates.layout.operation" }),
+            }),
+          )
+          .min(1, "validation.templates.layout.too-few"),
       }),
     )
-    .min(1, "validation.templates.layout.too-few"),
+    .min(1, "validation.templates.layouts.too-few"),
 });
 
 // WHY: mirrors the Rust twin `validate_template_content` duplicate and layout membership checks, in its order
@@ -59,23 +72,36 @@ const templateContent = templateContentFields.superRefine((content, ctx) => {
     fieldIds.add(field.id);
   }
 
-  // INVARIANT: one layout item per field (TEMPLATES.md §Relationships); the editor keys layout rows by field.
-  const layoutFieldIds = new Set<string>();
-  for (const [index, item] of content.layout.entries()) {
-    if (!fieldIds.has(item.field)) {
+  // INVARIANT: a card names its layout by id (TEMPLATES.md §Relationships), so ids are unique in a template.
+  const layoutIds = new Set<string>();
+  for (const [layoutIndex, layout] of content.layouts.entries()) {
+    if (layoutIds.has(layout.id)) {
       ctx.addIssue({
         code: "custom",
-        message: "validation.templates.layout.missing-field",
-        path: ["layout", index, "field"],
-      });
-    } else if (layoutFieldIds.has(item.field)) {
-      ctx.addIssue({
-        code: "custom",
-        message: "validation.templates.layout.duplicate-field",
-        path: ["layout", index, "field"],
+        message: "validation.templates.layouts.duplicate-id",
+        path: ["layouts", layoutIndex, "id"],
       });
     }
-    layoutFieldIds.add(item.field);
+    layoutIds.add(layout.id);
+
+    // INVARIANT: one item per field in each layout (TEMPLATES.md §Relationships); the editor keys item rows by field.
+    const layoutFieldIds = new Set<string>();
+    for (const [index, item] of layout.items.entries()) {
+      if (!fieldIds.has(item.field)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "validation.templates.layout.missing-field",
+          path: ["layouts", layoutIndex, "items", index, "field"],
+        });
+      } else if (layoutFieldIds.has(item.field)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "validation.templates.layout.duplicate-field",
+          path: ["layouts", layoutIndex, "items", index, "field"],
+        });
+      }
+      layoutFieldIds.add(item.field);
+    }
   }
 });
 
@@ -99,9 +125,9 @@ export type TemplateFields = Template["content"]["fields"];
 
 export type TemplateField = TemplateFields[number];
 
-type TemplateLayout = Template["content"]["layout"];
+export type TemplateLayout = Template["content"]["layouts"][number];
 
-export type TemplateLayoutItem = TemplateLayout[number];
+export type TemplateLayoutItem = TemplateLayout["items"][number];
 
 const DEFAULT_FRONT_FIELD: TemplateField = {
   id: SEED_TEMPLATE_TYPE_FRONT_FIELD_ID,
@@ -121,9 +147,15 @@ export const DEFAULT_TEMPLATE: InsertTemplateData = {
   title: "Default",
   content: {
     fields: [DEFAULT_FRONT_FIELD, DEFAULT_BACK_FIELD],
-    layout: [
-      { field: SEED_TEMPLATE_TYPE_FRONT_FIELD_ID, operation: "display" },
-      { field: SEED_TEMPLATE_TYPE_BACK_FIELD_ID, operation: "type" },
+    layouts: [
+      {
+        id: SEED_TEMPLATE_TYPE_LAYOUT_ID,
+        title: "Card 1",
+        items: [
+          { field: SEED_TEMPLATE_TYPE_FRONT_FIELD_ID, operation: "display" },
+          { field: SEED_TEMPLATE_TYPE_BACK_FIELD_ID, operation: "type" },
+        ],
+      },
     ],
   },
 };
@@ -134,12 +166,21 @@ export function translateDefaultTemplateContent(
   translate: (message: MessageDescriptor) => string,
 ): InsertTemplateData["content"] {
   return {
-    ...DEFAULT_TEMPLATE.content,
     fields: [
       { ...DEFAULT_FRONT_FIELD, title: translate(msg`templates.default-fields.front`) },
       { ...DEFAULT_BACK_FIELD, title: translate(msg`templates.default-fields.back`) },
     ],
+    layouts: DEFAULT_TEMPLATE.content.layouts.map((layout, index) => ({
+      ...layout,
+      title: translateLayoutTitle(translate, index),
+    })),
   };
+}
+
+/** The title a new layout takes at `index`: "Card 1", "Card 2", and so on, in the interface language. */
+export function translateLayoutTitle(translate: (message: MessageDescriptor) => string, index: number) {
+  const number = index + 1;
+  return translate(msg`templates.layouts.default-title ${number}`);
 }
 
 export const DEFAULT_TEMPLATE_FIELD: Omit<TemplateField, "id"> = {
@@ -170,6 +211,11 @@ export function validateLockedTemplateFields(original: TemplateField[], updated:
     const updatedField = updated.find((field) => field.id === originalField.id);
     return updatedField?.type === originalField.type && updatedField.isRequired === originalField.isRequired;
   });
+}
+
+// WHY: a layout's cards hold its review history, so a locked save keeps every stored layout (TEMPLATES.md §Locking).
+export function validateLockedTemplateLayouts(original: TemplateLayout[], updated: TemplateLayout[]) {
+  return original.every((originalLayout) => updated.some((layout) => layout.id === originalLayout.id));
 }
 
 export const cloneTemplateSchema = insertTemplateSchema.pick({ title: true }).extend({

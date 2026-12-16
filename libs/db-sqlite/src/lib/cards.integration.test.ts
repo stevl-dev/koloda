@@ -263,7 +263,13 @@ describe("cards repository integration", () => {
       title: "Cloze",
       content: {
         fields: [{ id: clozeFieldId, title: "Cloze", type: "text", isRequired: true }],
-        layout: [{ field: clozeFieldId, operation: "display" }],
+        layouts: [
+          {
+            id: "01900000-0000-7000-8000-0000000000a1",
+            title: "Card 1",
+            items: [{ field: clozeFieldId, operation: "display" }],
+          },
+        ],
       },
     });
     const deckA = await seedDeck(db, { algorithmId: algorithm.id, templateId: templateA.id });

@@ -29,6 +29,7 @@ const INTRO_TEMPLATE_ID = "01a08376-dc00-7000-8000-00000000f002";
 const INTRO_ALGORITHM_ID = "01a08376-dc00-7000-8000-00000000f003";
 const INTRO_FRONT_FIELD_ID = "01a08376-dc00-7000-8000-00000000f004";
 const INTRO_BACK_FIELD_ID = "01a08376-dc00-7000-8000-00000000f005";
+const INTRO_LAYOUT_ID = "01a08376-dc00-7000-8000-00000000f006";
 
 // WHY: short enough that only a card graded "Again" (a one-minute step) comes back within the first pass;
 // the others wait for the second pass.
@@ -36,14 +37,19 @@ const INTRO_LEARN_AHEAD_LIMIT: [number, number] = [0, 5];
 
 const INTRO_TEMPLATE: LessonTemplate = {
   id: INTRO_TEMPLATE_ID,
-  layout: [
+  layouts: [
     {
-      operation: "display",
-      field: { id: INTRO_FRONT_FIELD_ID, title: "", type: "text", isRequired: true },
-    },
-    {
-      operation: "reveal",
-      field: { id: INTRO_BACK_FIELD_ID, title: "", type: "text", isRequired: true },
+      id: INTRO_LAYOUT_ID,
+      items: [
+        {
+          operation: "display",
+          field: { id: INTRO_FRONT_FIELD_ID, title: "", type: "text", isRequired: true },
+        },
+        {
+          operation: "reveal",
+          field: { id: INTRO_BACK_FIELD_ID, title: "", type: "text", isRequired: true },
+        },
+      ],
     },
   ],
 };

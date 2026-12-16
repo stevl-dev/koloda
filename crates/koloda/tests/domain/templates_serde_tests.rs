@@ -1,5 +1,6 @@
 use koloda::domain::templates::{
-    InsertTemplateData, Template, TemplateContent, TemplateField, TemplateLayoutItem, UpdateTemplateData,
+    InsertTemplateData, Template, TemplateContent, TemplateField, TemplateLayout, TemplateLayoutItem,
+    UpdateTemplateData,
 };
 use serde_json::json;
 
@@ -22,16 +23,20 @@ fn template_fixture() -> Template {
                     is_required: false,
                 },
             ],
-            layout: vec![
-                TemplateLayoutItem {
-                    field: "01900000-0000-7000-8000-000000000001".to_string(),
-                    operation: "display".to_string(),
-                },
-                TemplateLayoutItem {
-                    field: "01900000-0000-7000-8000-000000000002".to_string(),
-                    operation: "reveal".to_string(),
-                },
-            ],
+            layouts: vec![TemplateLayout {
+                id: "01900000-0000-7000-8000-0000000000a1".to_string(),
+                title: "Card 1".to_string(),
+                items: vec![
+                    TemplateLayoutItem {
+                        field: "01900000-0000-7000-8000-000000000001".to_string(),
+                        operation: "display".to_string(),
+                    },
+                    TemplateLayoutItem {
+                        field: "01900000-0000-7000-8000-000000000002".to_string(),
+                        operation: "reveal".to_string(),
+                    },
+                ],
+            }],
         },
         is_locked: true,
         notes: None,
@@ -57,10 +62,14 @@ fn test_template_serializes_wire_shape() {
                     { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
                     { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false },
                 ],
-                "layout": [
-                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
-                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" },
-                ],
+                "layouts": [{
+                    "id": "01900000-0000-7000-8000-0000000000a1",
+                    "title": "Card 1",
+                    "items": [
+                        { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                        { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" },
+                    ],
+                }],
             },
             "isLocked": true,
             "createdAt": "2023-11-14T21:56:40+00:00",
@@ -84,7 +93,11 @@ fn test_insert_template_data_input_shapes() {
         "title": "Basic",
         "content": {
             "fields": [{ "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true }],
-            "layout": [{ "field": "01900000-0000-7000-8000-000000000001", "operation": "display" }],
+            "layouts": [{
+                "id": "01900000-0000-7000-8000-0000000000a1",
+                "title": "Card 1",
+                "items": [{ "field": "01900000-0000-7000-8000-000000000001", "operation": "display" }],
+            }],
         },
     });
 
@@ -113,7 +126,11 @@ fn test_update_template_data_input_shapes() {
             "title": "Basic",
             "content": {
                 "fields": [{ "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true }],
-                "layout": [{ "field": "01900000-0000-7000-8000-000000000001", "operation": "display" }],
+                "layouts": [{
+                    "id": "01900000-0000-7000-8000-0000000000a1",
+                    "title": "Card 1",
+                    "items": [{ "field": "01900000-0000-7000-8000-000000000001", "operation": "display" }],
+                }],
             },
         },
     });

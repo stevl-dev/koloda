@@ -22,7 +22,7 @@ describe("cardPreviewReducer", () => {
     ]);
 
     expect(state.content?.card).toEqual(card);
-    expect(state.content?.template.layout[0]?.field?.title).toBe("Front");
+    expect(state.content?.template.layouts[0]?.items[0]?.field?.title).toBe("Front");
     expect(state.content?.form.firstInputFieldId).toBe(SEED_TEMPLATE_TYPE_BACK_FIELD_ID);
     expect(state.content?.form.isSubmitted).toBe(false);
   });

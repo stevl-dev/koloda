@@ -19,7 +19,7 @@ function createTemplate(n: number, fields: Array<{ title: string }>): Template {
         type: "text" as const,
         isRequired: true,
       })),
-      layout: [],
+      layouts: [{ id: "01900000-0000-7000-8000-0000000000a1", title: "Card 1", items: [] }],
     },
     isLocked: false,
     createdAt: new Date(),

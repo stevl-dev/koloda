@@ -36,7 +36,7 @@ See ALGORITHMS.md, and the Concepts topic for what each setting means.
 
 ## Templates
 
-Templates lists the card templates: their fields and layout.
+Templates lists the card templates: their fields and layouts.
 Link: `koloda:templates`; one template is `koloda:template/<id>`.
 See TEMPLATES.md.
 

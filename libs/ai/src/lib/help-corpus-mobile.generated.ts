@@ -262,7 +262,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Templates",
         "depth": 2,
-        "markdown": "## Templates\n\nTemplates, under More, lists the card templates: their fields and layout.\nLink: `koloda:templates`; one template is `koloda:template/<id>`.\nSee TEMPLATES.md (§Mobile App).\n\n"
+        "markdown": "## Templates\n\nTemplates, under More, lists the card templates: their fields and layouts.\nLink: `koloda:templates`; one template is `koloda:template/<id>`.\nSee TEMPLATES.md (§Mobile App).\n\n"
       },
       {
         "heading": "Assistant",
@@ -1490,7 +1490,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Studying",
         "depth": 2,
-        "markdown": "## Studying\n\nWhen the user starts the lesson, cards are loaded for the chosen amounts and filters.\nIf the load succeeds but matches no cards — for example because cards were removed after init —\nthe lesson skips studying and shows the completion screen immediately.\n\nCards are included in this order:\n\n1. \"New\" cards, oldest first\n2. \"Learn\" cards that are due, soonest due first\n3. \"Review\" cards that are due, soonest due first\n\nEach card is shown using its own template's layout; see CARDS.md (§Relationships).\nThe layout is an ordered list of fields.\nEach field has an operation that controls how it appears during study.\n\nWhile a card is active, the header shows progress amounts and progress dots.\nThe footer shows either the \"Continue\" button or the grade buttons,\ndepending on whether the card has been submitted yet.\n\n"
+        "markdown": "## Studying\n\nWhen the user starts the lesson, cards are loaded for the chosen amounts and filters.\nIf the load succeeds but matches no cards — for example because cards were removed after init —\nthe lesson skips studying and shows the completion screen immediately.\n\nCards are included in this order:\n\n1. \"New\" cards, oldest first\n2. \"Learn\" cards that are due, soonest due first\n3. \"Review\" cards that are due, soonest due first\n\nEach card is shown using a layout of its own template; see TEMPLATES.md (§Layout) and CARDS.md (§Relationships).\nThe layout is an ordered list of fields.\nEach field has an operation that controls how it appears during study.\n\nWhile a card is active, the header shows progress amounts and progress dots.\nThe footer shows either the \"Continue\" button or the grade buttons,\ndepending on whether the card has been submitted yet.\n\n"
       },
       {
         "heading": "Field Operations",
@@ -1888,42 +1888,42 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "What it is",
         "depth": 2,
-        "markdown": "## What it is\n\nA template defines the shape of card content and how that content appears during study.\nIt has a title, optional notes, a list of fields, and a layout that maps those fields to study operations.\nDecks and cards reference templates.\nSee CARDS.md (§Relationships) for how a card keeps its template.\n\n"
+        "markdown": "## What it is\n\nA template defines the shape of card content and how that content appears during study.\nIt has a title, optional notes, a list of fields, and a list of layouts.\nEach layout maps fields to study operations, so one template can be studied in more than one way.\nDecks and cards reference templates.\nSee CARDS.md (§Relationships) for how a card keeps its template.\n\n"
       },
       {
         "heading": "Core model",
         "depth": 2,
-        "markdown": "## Core model\n\n- **Template** — named content shape used by cards\n- **Notes** — optional text the user writes about the template\n- **Field** — one content slot: title, type, and whether it is required\n- **Layout item** — one study presentation of a field: which field, and which operation\n- **Lock** — whether any card currently uses the template\n\n"
+        "markdown": "## Core model\n\n- **Template** — named content shape used by cards\n- **Notes** — optional text the user writes about the template\n- **Field** — one content slot: title, type, and whether it is required\n- **Layout** — one way to study the template's fields: a title and an ordered list of layout items\n- **Layout item** — one study presentation of a field: which field, and which operation\n- **Lock** — whether any card currently uses the template\n\n"
       },
       {
         "heading": "Relationships",
         "depth": 3,
-        "markdown": "### Relationships\n\n- Every template has at least one field and at least one layout item.\n- Each layout item points at a field that exists on the same template.\n- No field has more than one layout item.\n- See CARDS.md (§Relationships) for a card's own template.\n- Lock is derived from the cards that use the template; see §Locking.\n\n"
+        "markdown": "### Relationships\n\n- Every template has at least one field and at least one layout.\n- Every layout has at least one layout item.\n- Each layout item points at a field that exists on the same template.\n- No field has more than one layout item in the same layout.\n  A layout may leave a field out.\n- Each layout keeps its identity when it is renamed or reordered.\n- See CARDS.md (§Relationships) for a card's own template.\n- Lock is derived from the cards that use the template; see §Locking.\n\n"
       },
       {
         "heading": "Fields",
         "depth": 2,
-        "markdown": "## Fields\n\nEach field has:\n\n- a title\n- a type — **text** or **markdown**\n- a required flag\n\nFields can be reordered.\nAdding a field also adds its layout item with the **display** operation.\nRemoving a field also removes its layout item.\n\n"
+        "markdown": "## Fields\n\nEach field has:\n\n- a title\n- a type — **text** or **markdown**\n- a required flag\n\nFields can be reordered.\nAdding a field also adds its layout item, with the **display** operation, to every layout.\nRemoving a field also removes its layout items.\n\n"
       },
       {
         "heading": "Layout",
         "depth": 2,
-        "markdown": "## Layout\n\nThe layout is an ordered list of items.\nEach item shows its field with an operation:\n\n- **display** — visible immediately during study\n- **reveal** — hidden until the card is submitted\n- **type** — the user types an answer before submit\n\nLayout order is independent of field order.\nReordering fields does not reorder layout items, and the reverse is also true.\n\nLayout items can be reordered.\nTheir operations can be changed at any time, including when the template is locked.\nAn item cannot move to another field; it comes and goes with its own field.\n\nHow operations behave during study is covered by LESSON-SESSION.md.\n\n"
+        "markdown": "## Layout\n\nEach layout has a title, required and at most 255 characters long.\nLeading and trailing whitespace is stripped before a layout title is saved.\nA new template's layout is titled \"Card 1\", in the interface language.\n\nA card is studied with its template's first layout.\nThe editor shows and edits the first layout.\n\nA layout is an ordered list of items.\nEach item shows its field with an operation:\n\n- **display** — visible immediately during study\n- **reveal** — hidden until the card is submitted\n- **type** — the user types an answer before submit\n\nLayout order is independent of field order.\nReordering fields does not reorder layout items, and the reverse is also true.\n\nLayout items can be reordered.\nTheir operations can be changed at any time, including when the template is locked.\nAn item cannot move to another field; it comes and goes with its own field.\n\nHow operations behave during study is covered by LESSON-SESSION.md.\n\n"
       },
       {
         "heading": "Locking",
         "depth": 2,
-        "markdown": "## Locking\n\nA template is locked when at least one card uses it.\nIt is unlocked when no cards use it.\nThe editor shows the current lock status.\n\nWhile locked:\n\n- Existing fields cannot be removed.\n- Existing fields cannot change type or required.\n- Field titles can still be changed.\n- The template title can still be changed.\n- Notes can still be changed.\n- Fields and layout may still be reordered.\n- Layout operations may still be changed.\n- The template cannot be deleted.\n\nWhile unlocked, fields and layout can be edited freely, subject to §Relationships.\n\nSaving a locked template rejects removing existing fields or changing their type or required flag.\n\n"
+        "markdown": "## Locking\n\nA template is locked when at least one card uses it.\nIt is unlocked when no cards use it.\nThe editor shows the current lock status.\n\nWhile locked:\n\n- Existing fields cannot be removed.\n- Existing fields cannot change type or required.\n- Existing layouts cannot be removed, since their cards hold review history.\n- Field titles can still be changed.\n- The template title can still be changed.\n- Notes can still be changed.\n- Fields and layout may still be reordered.\n- Layout operations may still be changed.\n- The template cannot be deleted.\n\nWhile unlocked, fields and layout can be edited freely, subject to §Relationships.\n\nSaving a locked template rejects removing existing fields or layouts, or changing a field's type or required flag.\n\n"
       },
       {
         "heading": "Adding Templates",
         "depth": 2,
-        "markdown": "## Adding Templates\n\nThe user adds a template by giving it a title.\nTwo templates may have the same title; they remain distinct.\nThe new template starts from the built-in default shape: two required text fields (\"Front\" and \"Back\"),\nwith Front displayed and Back typed.\nThe two field titles are in the interface language when the template is added.\nChanging the language later does not rename them.\nA new template has no notes.\n\nAfter a successful add, the dialog offers a link to open the new template.\nChanging the title again clears that success state so another add can be submitted.\n\n"
+        "markdown": "## Adding Templates\n\nThe user adds a template by giving it a title.\nTwo templates may have the same title; they remain distinct.\nThe new template starts from the built-in default shape: two required text fields (\"Front\" and \"Back\"),\nand one layout (\"Card 1\") with Front displayed and Back typed.\nThe field and layout titles are in the interface language when the template is added.\nChanging the language later does not rename them.\nA new template has no notes.\n\nAfter a successful add, the dialog offers a link to open the new template.\nChanging the title again clears that success state so another add can be submitted.\n\n"
       },
       {
         "heading": "Cloning Templates",
         "depth": 2,
-        "markdown": "## Cloning Templates\n\nThe user can clone any template, including a locked one.\nClone asks for a new title and copies the source fields and layout into an independent template.\nIt does not copy cards, decks, lock status, or notes from the source.\n\nThe clone starts unlocked if it has no cards of its own.\nAfter success, the dialog offers a link to open the clone.\n\n"
+        "markdown": "## Cloning Templates\n\nThe user can clone any template, including a locked one.\nClone asks for a new title and copies the source fields and layouts into an independent template.\nIt does not copy cards, decks, lock status, or notes from the source.\n\nThe clone starts unlocked if it has no cards of its own.\nAfter success, the dialog offers a link to open the clone.\n\n"
       },
       {
         "heading": "Editing Templates",

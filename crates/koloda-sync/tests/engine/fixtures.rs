@@ -10,7 +10,8 @@ use koloda::domain::decks::{Deck, InsertDeckData, UpdateDeckData, UpdateDeckValu
 use koloda::domain::lessons::LessonResultData;
 use koloda::domain::reviews::InsertReviewData;
 use koloda::domain::templates::{
-    InsertTemplateData, TemplateContent, TemplateField, TemplateLayoutItem, UpdateTemplateData, UpdateTemplateValues,
+    InsertTemplateData, TemplateContent, TemplateField, TemplateLayout, TemplateLayoutItem, UpdateTemplateData,
+    UpdateTemplateValues,
 };
 use koloda::repo::attachments::{add_attachment, attachment_file_path};
 use koloda::repo::sync::repair::Starter;
@@ -191,16 +192,20 @@ fn template_content() -> TemplateContent {
                 is_required: false,
             },
         ],
-        layout: vec![
-            TemplateLayoutItem {
-                field: FRONT.to_string(),
-                operation: "display".to_string(),
-            },
-            TemplateLayoutItem {
-                field: BACK.to_string(),
-                operation: "reveal".to_string(),
-            },
-        ],
+        layouts: vec![TemplateLayout {
+            id: "01900000-0000-7000-8000-0000000000a1".to_string(),
+            title: "Card 1".to_string(),
+            items: vec![
+                TemplateLayoutItem {
+                    field: FRONT.to_string(),
+                    operation: "display".to_string(),
+                },
+                TemplateLayoutItem {
+                    field: BACK.to_string(),
+                    operation: "reveal".to_string(),
+                },
+            ],
+        }],
     }
 }
 

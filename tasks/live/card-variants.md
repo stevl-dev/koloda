@@ -164,7 +164,7 @@ host types change shape together, and keeping each step green would merge them i
   Commit: Split the lesson session out of LESSONS.md
   Depends on: none
 
-- [ ] 2. Give templates a list of layouts
+- [x] 2. Give templates a list of layouts
   Goal: template content becomes `{ fields, layouts: [{ id, title, items: [{ field, operation }] }] }`.
   - Rules, in Rust `validate_template_content` and its TS twin in `libs/srs/src/lib/templates.ts`, in the same order:
     at least one layout; each layout has a UUID id unique in the template, a required title (trimmed, non-empty,

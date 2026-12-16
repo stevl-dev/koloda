@@ -94,6 +94,10 @@ msgid "templates.field-types.text"
 msgstr "Text"
 
 #: ../../libs/srs/src/lib/templates.ts
+msgid "templates.layouts.default-title {number}"
+msgstr "Card {number}"
+
+#: ../../libs/srs/src/lib/templates.ts
 msgid "templates.operations.display"
 msgstr "Display"
 

@@ -7,6 +7,7 @@ import {
   createReviewFromReviewFSRS,
   createUpdateCardProgress,
   getCardGrades,
+  getLessonLayoutItems,
 } from "@koloda/srs";
 import type {
   Card,
@@ -265,11 +266,12 @@ export function isLessonLayoutItemShown({ field, operation }: LessonTemplateLayo
 // INVARIANT: the one home for a shown card's starting form; card preview builds its form here too.
 export function createLessonCardForm(template: LessonTemplate, card: Card): LessonContent["form"] {
   // WHY: a card whose shown items are all display has nothing to submit — show grades immediately.
-  const canSubmit = template.layout.some((x) => x.operation !== "display" && isLessonLayoutItemShown(x, card));
+  const items = getLessonLayoutItems(template);
+  const canSubmit = items.some((x) => x.operation !== "display" && isLessonLayoutItemShown(x, card));
 
   return {
     // WHY: only a text field has a typing input; a markdown "type" item has nothing to focus.
-    firstInputFieldId: template.layout.find((x) => x.operation === "type" && x.field?.type === "text")?.field?.id,
+    firstInputFieldId: items.find((x) => x.operation === "type" && x.field?.type === "text")?.field?.id,
     data: {},
     isSubmitted: !canSubmit,
   };

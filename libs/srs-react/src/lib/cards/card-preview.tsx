@@ -1,5 +1,6 @@
 import type { HotkeyEntry } from "@koloda/app";
 import { queriesAtom, useAppHotkey } from "@koloda/core-react";
+import { getLessonLayoutItems } from "@koloda/srs";
 import type { Card, Template } from "@koloda/srs";
 import { Button, Dialog, Fade } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
@@ -62,7 +63,7 @@ export function CardPreview({ isOpen, onOpenChange, card, templateId }: PreviewC
             </LessonHeaderLayout>
             <div className={lessonContent} key={card.id}>
               <div className={lessonStudying}>
-                {(state.content?.template.layout || []).map((item, i) => (
+                {(state.content ? getLessonLayoutItems(state.content.template) : []).map((item, i) => (
                   <LessonCardField
                     params={item}
                     content={state.content!}

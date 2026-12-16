@@ -25,7 +25,11 @@ export function AddTemplate({ onAdded }: AddTemplateProps) {
           title,
           content: {
             fields: defaults.fields.map((field) => ({ ...field, id: ids.get(field.id) ?? field.id })),
-            layout: defaults.layout.map((item) => ({ ...item, field: ids.get(item.field) ?? item.field })),
+            layouts: defaults.layouts.map((layout) => ({
+              ...layout,
+              id: newId(),
+              items: layout.items.map((item) => ({ ...item, field: ids.get(item.field) ?? item.field })),
+            })),
           },
         };
       }}

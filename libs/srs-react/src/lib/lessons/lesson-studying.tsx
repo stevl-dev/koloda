@@ -1,5 +1,6 @@
 import type { HotkeyEntry } from "@koloda/app";
 import { useAppHotkey, useHotkeysSettings } from "@koloda/core-react";
+import { getLessonLayoutItems } from "@koloda/srs";
 import { Fade } from "@koloda/ui";
 import { useAtomValue, useSetAtom } from "jotai";
 import { AnimatePresence } from "motion/react";
@@ -47,7 +48,7 @@ export function LessonStudying() {
   return (
     <AnimatePresence mode="wait">
       <Fade className={lessonStudying} key={content.index}>
-        {content.template.layout.map((item, i) => (
+        {getLessonLayoutItems(content.template).map((item, i) => (
           <LessonCardField
             params={item}
             content={content}

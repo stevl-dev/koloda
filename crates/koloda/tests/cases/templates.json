@@ -9,9 +9,15 @@
             { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
             { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
           ],
-          "layout": [
-            { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
-            { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Card 1",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+              ]
+            }
           ]
         },
         "expect": { "accepted": true }
@@ -23,9 +29,60 @@
             { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
             { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
           ],
-          "layout": [
-            { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
-            { "field": "01900000-0000-7000-8000-000000000002", "operation": "type" }
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Card 1",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "type" }
+              ]
+            }
+          ]
+        },
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "two layouts",
+        "input": {
+          "fields": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+            { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
+          ],
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Forward",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+              ]
+            },
+            {
+              "id": "01900000-0000-7000-8000-0000000000a2",
+              "title": "Reverse",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "reveal" }
+              ]
+            }
+          ]
+        },
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "a layout that leaves a field out",
+        "input": {
+          "fields": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+            { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
+          ],
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Card 1",
+              "items": [{ "field": "01900000-0000-7000-8000-000000000001", "operation": "display" }]
+            }
           ]
         },
         "expect": { "accepted": true }
@@ -34,21 +91,27 @@
         "name": "no fields",
         "input": {
           "fields": [],
-          "layout": [
-            { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
-            { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Card 1",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+              ]
+            }
           ]
         },
         "expect": { "code": "validation.templates.fields.too-few" }
       },
       {
-        "name": "no layout items",
+        "name": "a layout with no items",
         "input": {
           "fields": [
             { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
             { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
           ],
-          "layout": []
+          "layouts": [{ "id": "01900000-0000-7000-8000-0000000000a1", "title": "Card 1", "items": [] }]
         },
         "expect": { "code": "validation.templates.layout.too-few" }
       },
@@ -59,9 +122,15 @@
             { "id": "not-a-uuid", "title": "Front", "type": "text", "isRequired": true },
             { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
           ],
-          "layout": [
-            { "field": "not-a-uuid", "operation": "display" },
-            { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Card 1",
+              "items": [
+                { "field": "not-a-uuid", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+              ]
+            }
           ]
         },
         "expect": { "code": "validation.templates.fields.id" }
@@ -73,9 +142,15 @@
             { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "html", "isRequired": true },
             { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
           ],
-          "layout": [
-            { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
-            { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Card 1",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+              ]
+            }
           ]
         },
         "expect": { "code": "validation.templates.fields.type" }
@@ -87,9 +162,15 @@
             { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "", "isRequired": true },
             { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
           ],
-          "layout": [
-            { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
-            { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Card 1",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+              ]
+            }
           ]
         },
         "expect": { "code": "validation.templates.fields.type" }
@@ -101,9 +182,15 @@
             { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
             { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
           ],
-          "layout": [
-            { "field": "01900000000070008000000000000001", "operation": "display" },
-            { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Card 1",
+              "items": [
+                { "field": "01900000000070008000000000000001", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+              ]
+            }
           ]
         },
         "expect": { "code": "validation.templates.layout.field" }
@@ -115,9 +202,15 @@
             { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
             { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
           ],
-          "layout": [
-            { "field": "01900000-0000-7000-8000-000000000001", "operation": "hide" },
-            { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Card 1",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "hide" },
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+              ]
+            }
           ]
         },
         "expect": { "code": "validation.templates.layout.operation" }
@@ -129,37 +222,134 @@
             { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
             { "id": "01900000-0000-7000-8000-000000000001", "title": "Back", "type": "markdown", "isRequired": false }
           ],
-          "layout": [{ "field": "01900000-0000-7000-8000-000000000001", "operation": "display" }]
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Card 1",
+              "items": [{ "field": "01900000-0000-7000-8000-000000000001", "operation": "display" }]
+            }
+          ]
         },
         "expect": { "code": "validation.templates.fields.duplicate-id" }
       },
       {
-        "name": "two layout items for one field",
+        "name": "two items for one field in a layout",
         "input": {
           "fields": [
             { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
             { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
           ],
-          "layout": [
-            { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
-            { "field": "01900000-0000-7000-8000-000000000001", "operation": "reveal" }
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Card 1",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "reveal" }
+              ]
+            }
           ]
         },
         "expect": { "code": "validation.templates.layout.duplicate-field" }
       },
       {
-        "name": "layout item for a missing field",
+        "name": "a layout item for a missing field",
         "input": {
           "fields": [
             { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
             { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
           ],
-          "layout": [
-            { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
-            { "field": "01900000-0000-7000-8000-0000000003e7", "operation": "type" }
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Card 1",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-0000000003e7", "operation": "type" }
+              ]
+            }
           ]
         },
         "expect": { "code": "validation.templates.layout.missing-field" }
+      },
+      {
+        "name": "no layouts",
+        "input": {
+          "fields": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+            { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
+          ],
+          "layouts": []
+        },
+        "expect": { "code": "validation.templates.layouts.too-few" }
+      },
+      {
+        "name": "non-uuid layout id",
+        "input": {
+          "fields": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+            { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
+          ],
+          "layouts": [
+            {
+              "id": "layout-1",
+              "title": "Card 1",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+              ]
+            }
+          ]
+        },
+        "expect": { "code": "validation.templates.layouts.id" }
+      },
+      {
+        "name": "blank layout title",
+        "input": {
+          "fields": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+            { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
+          ],
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "   ",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+              ]
+            }
+          ]
+        },
+        "expect": { "code": "validation.common.title.too-short" }
+      },
+      {
+        "name": "two layouts share an id",
+        "input": {
+          "fields": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+            { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
+          ],
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Forward",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+              ]
+            },
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Reverse",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "display" },
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "reveal" }
+              ]
+            }
+          ]
+        },
+        "expect": { "code": "validation.templates.layouts.duplicate-id" }
       }
     ]
   },
@@ -233,6 +423,43 @@
             { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": false },
             { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "markdown", "isRequired": false }
           ]
+        },
+        "expect": { "allowed": false }
+      }
+    ]
+  },
+  {
+    "rule": "locked-layouts",
+    "cases": [
+      {
+        "name": "the same layouts",
+        "input": {
+          "original": ["01900000-0000-7000-8000-0000000000a1"],
+          "updated": ["01900000-0000-7000-8000-0000000000a1"]
+        },
+        "expect": { "allowed": true }
+      },
+      {
+        "name": "an added layout",
+        "input": {
+          "original": ["01900000-0000-7000-8000-0000000000a1"],
+          "updated": ["01900000-0000-7000-8000-0000000000a1", "01900000-0000-7000-8000-0000000000a2"]
+        },
+        "expect": { "allowed": true }
+      },
+      {
+        "name": "reordered layouts",
+        "input": {
+          "original": ["01900000-0000-7000-8000-0000000000a1", "01900000-0000-7000-8000-0000000000a2"],
+          "updated": ["01900000-0000-7000-8000-0000000000a2", "01900000-0000-7000-8000-0000000000a1"]
+        },
+        "expect": { "allowed": true }
+      },
+      {
+        "name": "a removed layout",
+        "input": {
+          "original": ["01900000-0000-7000-8000-0000000000a1", "01900000-0000-7000-8000-0000000000a2"],
+          "updated": ["01900000-0000-7000-8000-0000000000a1"]
         },
         "expect": { "allowed": false }
       }

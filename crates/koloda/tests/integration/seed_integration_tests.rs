@@ -1,7 +1,7 @@
 use koloda::app::init::seed_db;
 use koloda::domain::seed_ids::{SEED_ALGORITHM_SIMPLE_ID, SEED_TEMPLATE_TYPE_ID};
 use koloda::domain::settings::SettingsName;
-use koloda::domain::templates::{TemplateContent, TemplateField, TemplateLayoutItem};
+use koloda::domain::templates::{TemplateContent, TemplateField, TemplateLayout, TemplateLayoutItem};
 use koloda::repo::{algorithms, settings, templates};
 
 use crate::common::{fsrs_algorithm_content, seed_data, test_db};
@@ -73,16 +73,20 @@ fn seed_db_reuses_oldest_existing_algorithm_and_template_ids() {
                             is_required: false,
                         },
                     ],
-                    layout: vec![
-                        TemplateLayoutItem {
-                            field: "01900000-0000-7000-8000-000000000001".to_string(),
-                            operation: "display".to_string(),
-                        },
-                        TemplateLayoutItem {
-                            field: "01900000-0000-7000-8000-000000000002".to_string(),
-                            operation: "reveal".to_string(),
-                        },
-                    ],
+                    layouts: vec![TemplateLayout {
+                        id: "01900000-0000-7000-8000-0000000000a1".to_string(),
+                        title: "Card 1".to_string(),
+                        items: vec![
+                            TemplateLayoutItem {
+                                field: "01900000-0000-7000-8000-000000000001".to_string(),
+                                operation: "display".to_string(),
+                            },
+                            TemplateLayoutItem {
+                                field: "01900000-0000-7000-8000-000000000002".to_string(),
+                                operation: "reveal".to_string(),
+                            },
+                        ],
+                    }],
                 })
                 .expect("template content should serialize"),
                 100_i64
@@ -108,16 +112,20 @@ fn seed_db_reuses_oldest_existing_algorithm_and_template_ids() {
                             is_required: false,
                         },
                     ],
-                    layout: vec![
-                        TemplateLayoutItem {
-                            field: "01900000-0000-7000-8000-000000000001".to_string(),
-                            operation: "display".to_string(),
-                        },
-                        TemplateLayoutItem {
-                            field: "01900000-0000-7000-8000-000000000002".to_string(),
-                            operation: "reveal".to_string(),
-                        },
-                    ],
+                    layouts: vec![TemplateLayout {
+                        id: "01900000-0000-7000-8000-0000000000a1".to_string(),
+                        title: "Card 1".to_string(),
+                        items: vec![
+                            TemplateLayoutItem {
+                                field: "01900000-0000-7000-8000-000000000001".to_string(),
+                                operation: "display".to_string(),
+                            },
+                            TemplateLayoutItem {
+                                field: "01900000-0000-7000-8000-000000000002".to_string(),
+                                operation: "reveal".to_string(),
+                            },
+                        ],
+                    }],
                 })
                 .expect("template content should serialize"),
                 200_i64
