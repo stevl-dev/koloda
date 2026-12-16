@@ -33,6 +33,11 @@ Never start an app, a Playwright suite, or an emulator without the human's appro
 After a change, propose the checks you can run, ask before running them, and list the rest for the human.
 `agents/VERIFY.md` says how to check a change.
 
+`bun run check:changed` is the agent's check: the fast whole-workspace checks and the tests of the touched projects.
+A failing test in a project the change did not touch is not the change's.
+Note it in one line in the report and carry on; do not fix it, retry it, or wait on it.
+The nightly run on `main` (`.github/workflows/nightly.yml`) reports such failures.
+
 ## Standing rules
 
 A standing rule, or a fact later sessions need, goes into the repository: a guide, or the task file.

@@ -12,7 +12,7 @@ It also runs every night on `main` (`.github/workflows/nightly.yml`), which repo
 Neither suite runs in the CI `checks` job that gates `main`.
 That is intentional.
 The deployed web app is the only public surface, and the suites are too heavy to run on every push.
-Do not add them to `checks` or to `bun run check:push`.
+Do not add them to `checks`, `bun run check:push`, or `bun run check:changed`.
 
 An approved suite run can prove a verify path, but no task requires one (§Suite runs).
 
@@ -62,7 +62,7 @@ These commands launch:
 
 ## Agents must
 
-1. Run the scoped unit or integration commands from `agents/TESTING.md` for the packages the change touched.
+1. Run `bun run check:changed`, or the scoped commands from `agents/TESTING.md` (§Running) for the packages touched.
 2. When the change alters user-visible behavior, write its verify paths (§How to write each path).
 3. Propose the agent-checkable ones and ask once (§Propose agent checks).
 4. Run what the human approves and report each result.

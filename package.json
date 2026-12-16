@@ -27,6 +27,7 @@
     "check:format": "dprint check",
     "check:dead-code": "knip",
     "check:markdown": "bun run tools/check-markdown.ts",
+    "check:changed": "bun run tools/check-changed.ts",
     "check:push": "bun run tools/check-push.ts",
     "land": "bun run tools/land.ts",
     "check:rust": "nx run koloda:lint",

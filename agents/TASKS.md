@@ -131,9 +131,10 @@ It is not the human's approval.
    - Update Plan checkboxes if scope changed.
    - Then self-review again.
 3. When self-review passes, required checks on the tip must be green.
-   - That is `bun run check:push` on the tip.
+   - That is `bun run check:changed` on the tip.
      For `remote`, also the CI job `checks` on the pushed tip.
-   - On a flake, re-run the checks.
+   - On a flake in a touched project, re-run the checks.
+     A failure outside the touched projects follows `AGENTS.md` (§Verification).
 4. Then report to the human and wait.
    - The report carries the Verify block (`agents/VERIFY.md`).
    - Do not archive yet; that is Done.

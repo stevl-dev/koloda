@@ -208,6 +208,14 @@ Harness mechanics (`common.rs`, clocks, fakes) are in each crate's README.
 Agents run scoped commands for touched packages only.
 A full `bun run test:libs` is not required to justify a unit change.
 
+- A Plan item or a change: `bun run check:changed`.
+  It runs oxlint, knip, `tsc -b`, `dprint check`, and the docs, i18n, and workspace-deps checks on the whole workspace.
+  It adds machete, the host-types check, and clippy when Rust changed.
+  Then it runs the tests of each project that owns a file changed since the merge base with `origin/main`.
+  It skips dependents, the mobile bundle, and the tests of files outside every project.
+  CI `checks` runs those, through `bun run check:push`, and so does the nightly run.
+- A change to root config or dependencies touches no project: run `bun run check:push`.
+
 - All TS lib tests: `bun run test:libs`.
 - One TS lib: `bunx vitest run --config libs/<name>/vitest.config.mjs --configLoader runner [filter]`.
 - Test files are type-checked by `bun run typecheck`, not by Vitest, which strips types.

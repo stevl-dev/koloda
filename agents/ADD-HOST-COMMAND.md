@@ -41,5 +41,5 @@ Ask for anything missing before editing code.
    - Rust: the repo's tests (`agents/RUST.md`); `crates/koloda-host/tests/dispatch.rs` only for a new flag rule.
    - Desktop main: `apps/electron/src/data-ipc.test.ts` checks the channels against `HOST_COMMANDS`; it needs no edit.
    - Phone: a screen test stubs the command by its name in camelCase (`apps/mobile/src/test/fake-facade.ts`).
-6. **Verify**: run `bun run check:push`, and end with a block per `agents/VERIFY.md` that names the screen on each
+6. **Verify**: run `bun run check:changed`, and end with a block per `agents/VERIFY.md` that names the screen on each
    host that calls the command.
