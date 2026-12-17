@@ -1,13 +1,24 @@
 import { ERROR_MESSAGES, formatAppError } from "@koloda/app";
 import { queriesAtom, useWriteMutation } from "@koloda/core-react";
 import type { Card } from "@koloda/srs";
-import { AnimatedNumber, Button, CloseIcon, DeleteIcon, Dialog, ErrorMessage, Fade, UndoIcon } from "@koloda/ui";
+import {
+  AnimatedNumber,
+  Button,
+  CloseIcon,
+  DeleteIcon,
+  Dialog,
+  ErrorMessage,
+  Fade,
+  TagIcon,
+  UndoIcon,
+} from "@koloda/ui";
 import { msg, plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useAtomValue } from "jotai";
 import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { SelectionTags } from "./cards-table-selection-tags";
 
 type CardsTableSelectionControlsProps = {
   selectedCards: Card[];
@@ -45,6 +56,26 @@ export function CardsTableSelectionControls({ selectedCards, onClearSelection }:
             {_(msg`${plural(selectedCount, { other: "cards-table.selection.label" })}`)}
           </span>
         </div>
+        <SelectionTags
+          action="add"
+          selectedCards={selectedCards}
+          trigger={
+            <>
+              <TagIcon className="size-5 min-w-5" strokeWidth={1.75} aria-hidden="true" />
+              <span>{_(msg`cards-table.selection.tags.add.trigger`)}</span>
+            </>
+          }
+        />
+        <SelectionTags
+          action="remove"
+          selectedCards={selectedCards}
+          trigger={
+            <>
+              <TagIcon className="size-5 min-w-5" strokeWidth={1.75} aria-hidden="true" />
+              <span>{_(msg`cards-table.selection.tags.remove.trigger`)}</span>
+            </>
+          }
+        />
         <SelectionConfirm
           trigger={
             <>

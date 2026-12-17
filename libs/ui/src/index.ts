@@ -50,6 +50,7 @@ export { SuccessIcon } from "./lib/icons/success-icon";
 export { SunIcon } from "./lib/icons/sun-icon";
 export { SystemThemeIcon } from "./lib/icons/system-theme-icon";
 export { TableIcon } from "./lib/icons/table-icon";
+export { TagIcon } from "./lib/icons/tag-icon";
 export { TemplatesIcon } from "./lib/icons/templates-icon";
 export { ToolIcon } from "./lib/icons/tool-icon";
 export { UndoIcon } from "./lib/icons/undo-icon";

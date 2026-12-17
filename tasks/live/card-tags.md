@@ -183,7 +183,7 @@ Out:
   Commit: Filter the cards table by tag
   Depends on: 1
 
-- [ ] 6. Add and remove tags on a selection of cards
+- [x] 6. Add and remove tags on a selection of cards
   Goal: The table's selection controls offer "Add tags" and "Remove tags", each a small dialog with the item 4 input.
   They call `updateEntriesTags` on the selected cards' entries that match the search and the filters, each entry once.
   "Remove tags" suggests only the tags the selection carries.

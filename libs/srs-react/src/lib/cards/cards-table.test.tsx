@@ -41,6 +41,7 @@ function setup(
   let cards = initialCards;
   const deleteCards = vi.fn(async (_data: { ids: Card["entryId"][] }) => undefined);
   const resetCards = vi.fn(async (_data: { ids: Card["id"][] }) => undefined);
+  const updateTags = vi.fn(async (_data: { ids: Card["entryId"][]; add: string[]; remove: string[] }) => undefined);
   const readAttachments = vi.fn(async (ids: Attachment["id"][]) => attachments.filter((row) => ids.includes(row.id)));
   const deck = createDeck({ templateId: deckTemplateId ?? templates[0].id });
   const subdeck = createDeck({ id: testId(50), title: "Subdeck", parentId: deck.id, templateId: deck.templateId });
@@ -63,6 +64,8 @@ function setup(
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     deleteEntriesMutation: () => ({ mutationFn: deleteCards }),
     resetCardsProgressMutation: () => ({ mutationFn: resetCards }),
+    updateEntriesTagsMutation: () => ({ mutationFn: updateTags }),
+    getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => ["Japanese", "verbs"] }),
     getAttachmentsQuery: (ids: Attachment["id"][]) => ({
       queryKey: queryKeys.attachments.rows(ids),
       queryFn: () => readAttachments(ids),
@@ -92,7 +95,7 @@ function setup(
 
   const refetchTemplates = () => act(() => queryClient.invalidateQueries({ queryKey: queryKeys.templates.all() }));
 
-  return { controls, refetchCards, refetchTemplates, deleteCards, resetCards, readAttachments };
+  return { controls, refetchCards, refetchTemplates, deleteCards, resetCards, updateTags, readAttachments };
 }
 
 function attachment(id: Attachment["id"], mime: CardMediaMime): Attachment {
@@ -589,5 +592,54 @@ describe("CardsTable tags", () => {
     expect(columnTexts("cards.table.columns.tags")).toEqual(["japanese::grammar", "Japanese::kanji verbs", ""]);
     fireEvent.change(within(controls).getByRole("searchbox"), { target: { value: "verbs" } });
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(0));
+  });
+});
+
+describe("CardsTable selection tags", () => {
+  // Two cards of one entry, and a card of another entry left out of the selection.
+  function entryCards() {
+    const [forward, backward, other] = createCards(3);
+    return [
+      { ...forward!, entryId: testId(300), tags: ["japanese::grammar"] },
+      { ...backward!, entryId: testId(300), tags: ["japanese::grammar"] },
+      { ...other!, tags: ["nouns"] },
+    ];
+  }
+
+  async function selectEntry() {
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(3));
+    fireEvent.click(rowCheckbox("card 1"));
+    fireEvent.click(rowCheckbox("card 2"));
+  }
+
+  it("adds tags to each selected entry once", async () => {
+    const { updateTags } = setup(entryCards());
+    await selectEntry();
+
+    fireEvent.click(screen.getByRole("button", { name: /cards-table.selection.tags.add.trigger/ }));
+    const input = await screen.findByRole("combobox", { name: "cards-table.selection.tags.add.label" });
+    fireEvent.change(input, { target: { value: "exam " } });
+    fireEvent.click(screen.getByRole("button", { name: "cards-table.selection.tags.add.confirm" }));
+
+    await waitFor(() => expect(updateTags).toHaveBeenCalledTimes(1));
+    expect(updateTags.mock.calls[0][0]).toEqual({ ids: [testId(300)], add: ["exam"], remove: [] });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("removes tags from each selected entry once, suggesting only the tags the selection carries", async () => {
+    const { updateTags } = setup(entryCards());
+    await selectEntry();
+
+    fireEvent.click(screen.getByRole("button", { name: /cards-table.selection.tags.remove.trigger/ }));
+    const input = await screen.findByRole("combobox", { name: "cards-table.selection.tags.remove.label" });
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "n" } });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    fireEvent.change(input, { target: { value: "jap" } });
+    fireEvent.click(await screen.findByRole("option", { name: "japanese::grammar" }));
+    fireEvent.click(screen.getByRole("button", { name: "cards-table.selection.tags.remove.confirm" }));
+
+    await waitFor(() => expect(updateTags).toHaveBeenCalledTimes(1));
+    expect(updateTags.mock.calls[0][0]).toEqual({ ids: [testId(300)], add: [], remove: ["japanese::grammar"] });
   });
 });

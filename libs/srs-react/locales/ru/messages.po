@@ -380,6 +380,34 @@ msgstr "Сбросить прогресс изученных карточек с
 msgid "cards-table.selection.reset.trigger"
 msgstr "Сбросить прогресс"
 
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-tags.tsx
+msgid "cards-table.selection.tags.add.confirm"
+msgstr "Добавить"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-tags.tsx
+msgid "cards-table.selection.tags.add.label"
+msgstr "Добавить теги"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "cards-table.selection.tags.add.trigger"
+msgstr "Добавить теги"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-tags.tsx
+msgid "cards-table.selection.tags.cancel"
+msgstr "Отменить"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-tags.tsx
+msgid "cards-table.selection.tags.remove.confirm"
+msgstr "Удалить"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-tags.tsx
+msgid "cards-table.selection.tags.remove.label"
+msgstr "Удалить теги"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "cards-table.selection.tags.remove.trigger"
+msgstr "Удалить теги"
+
 #: ../../libs/srs-react/src/lib/decks/deck-cards.tsx
 msgid "cards.scope.deck"
 msgstr "Только эта колода"

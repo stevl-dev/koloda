@@ -193,7 +193,11 @@ The table supports:
 - selecting individual cards, or all cards on the current page at once
 - bulk delete and bulk reset on the selected cards (ENTRIES.md (§Deleting Entries), §Resetting Progress)
   - Selection survives search and filters.
-    The selection count, bulk delete, and bulk reset cover only the selected cards that match them.
+    The selection count, bulk delete, bulk reset, and tag changes cover only the selected cards that match them.
+- adding tags to, and removing tags from, the selected cards' entries, each entry once (ENTRIES.md (§Tags))
+  - Each opens a tags input as in ENTRIES.md (§Adding Entries); removing suggests only the tags the selection carries.
+  - Removing a tag removes its children too.
+  - The selection stays after a tag change.
 - filtering by state, by due status (overdue or not yet due), and by template when more than one template is in use
   - An untouched card has no due time and matches "not yet due", not "overdue"
 - filtering by layout, when the table shows the Layout column

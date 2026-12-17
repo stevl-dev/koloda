@@ -380,6 +380,34 @@ msgstr "Reset progress on the graded cards among the selected ({gradedCount}) an
 msgid "cards-table.selection.reset.trigger"
 msgstr "Reset progress"
 
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-tags.tsx
+msgid "cards-table.selection.tags.add.confirm"
+msgstr "Add"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-tags.tsx
+msgid "cards-table.selection.tags.add.label"
+msgstr "Tags to add"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "cards-table.selection.tags.add.trigger"
+msgstr "Add tags"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-tags.tsx
+msgid "cards-table.selection.tags.cancel"
+msgstr "Cancel"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-tags.tsx
+msgid "cards-table.selection.tags.remove.confirm"
+msgstr "Remove"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-tags.tsx
+msgid "cards-table.selection.tags.remove.label"
+msgstr "Tags to remove"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "cards-table.selection.tags.remove.trigger"
+msgstr "Remove tags"
+
 #: ../../libs/srs-react/src/lib/decks/deck-cards.tsx
 msgid "cards.scope.deck"
 msgstr "This deck"
