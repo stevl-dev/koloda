@@ -30,7 +30,7 @@ test("edits template title, adds and removes fields, and keeps them after reopen
   // Add a new field; it gets a layout item that displays it
   await page.getByRole("button", { name: "Add field", exact: true }).click();
   await expect(fieldDeleteButtons).toHaveCount(initialFieldCount + 1);
-  await expect(page.getByRole("button", { name: /Layout item 3 operation$/ })).toContainText("Display");
+  await expect(page.getByRole("button", { name: /Action of row 3 of layout 1$/ })).toContainText("Display");
 
   // Fill the new field's title (the last field title is the new field)
   const fieldTitles = page.getByRole("textbox", { name: /^Field \d+ title$/ });

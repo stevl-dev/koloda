@@ -12,7 +12,7 @@ function getFieldsSection(page: Page) {
 }
 
 function getLayoutSection(page: Page) {
-  return page.getByText("Layout", { exact: true }).locator("..");
+  return page.getByRole("region", { name: "Layout 1" });
 }
 
 test("reorders fields via drag-and-drop and keeps the order after a reload", async ({ page }) => {
@@ -62,7 +62,7 @@ test("reorders layout items via drag-and-drop and keeps the order after reopenin
 
   // Default layout: Front (0), Back (1)
   const layoutSection = getLayoutSection(page);
-  const layoutFields = layoutSection.getByRole("textbox", { name: /^Layout item \d+ field$/ });
+  const layoutFields = layoutSection.getByRole("textbox", { name: /^Field of row \d+ of layout 1$/ });
   await expect(layoutFields).toHaveCount(2);
   await expect(layoutFields.nth(0)).toHaveValue("Front");
   await expect(layoutFields.nth(1)).toHaveValue("Back");
@@ -95,7 +95,7 @@ test("reorders layout items via drag-and-drop and keeps the order after reopenin
   );
 
   // Verify layout persistence
-  const persistedLayoutFields = getLayoutSection(page).getByRole("textbox", { name: /^Layout item \d+ field$/ });
+  const persistedLayoutFields = getLayoutSection(page).getByRole("textbox", { name: /^Field of row \d+ of layout 1$/ });
   await expect(persistedLayoutFields.nth(0)).toHaveValue("Back");
   await expect(persistedLayoutFields.nth(1)).toHaveValue("Front");
 });
@@ -208,7 +208,7 @@ test("reorders layout items via keyboard and keeps the order after reopening", a
 
   // Default layout: Front (0), Back (1)
   const layoutSection = getLayoutSection(page);
-  const layoutFields = layoutSection.getByRole("textbox", { name: /^Layout item \d+ field$/ });
+  const layoutFields = layoutSection.getByRole("textbox", { name: /^Field of row \d+ of layout 1$/ });
   await expect(layoutFields).toHaveCount(2);
   await expect(layoutFields.nth(0)).toHaveValue("Front");
   await expect(layoutFields.nth(1)).toHaveValue("Back");
@@ -241,7 +241,7 @@ test("reorders layout items via keyboard and keeps the order after reopening", a
   );
 
   // Verify layout persistence
-  const persistedLayoutFields = getLayoutSection(page).getByRole("textbox", { name: /^Layout item \d+ field$/ });
+  const persistedLayoutFields = getLayoutSection(page).getByRole("textbox", { name: /^Field of row \d+ of layout 1$/ });
   await expect(persistedLayoutFields.nth(0)).toHaveValue("Back");
   await expect(persistedLayoutFields.nth(1)).toHaveValue("Front");
 });

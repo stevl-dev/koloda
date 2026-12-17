@@ -60,7 +60,7 @@ test("locks template when card is added and unlocks when card is deleted", async
   await expect(page.getByRole("button", { name: "Delete template", exact: true })).toBeDisabled();
 
   // Locked: operations and notes still save
-  await page.getByRole("button", { name: /Layout item 2 operation$/ }).click();
+  await page.getByRole("button", { name: /Action of row 2 of layout 1$/ }).click();
   await page.getByRole("option", { name: "Reveal", exact: true }).click();
   await page.getByRole("textbox", { name: "Notes", exact: true }).fill(templateNotes);
   const templateSaveButton = page.locator("form").getByRole("button", { name: "Save", exact: true });
@@ -71,7 +71,7 @@ test("locks template when card is added and unlocks when card is deleted", async
   await openSection(page, "Templates");
   await page.getByRole("link", { name: templateTitle, exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Notes", exact: true })).toHaveValue(templateNotes);
-  await expect(page.getByRole("button", { name: /Layout item 2 operation$/ })).toContainText("Reveal");
+  await expect(page.getByRole("button", { name: /Action of row 2 of layout 1$/ })).toContainText("Reveal");
 
   // Clone the locked template: the clone starts unlocked, with the same fields and no notes
   await page.getByRole("button", { name: "Clone template", exact: true }).click();
@@ -82,7 +82,7 @@ test("locks template when card is added and unlocks when card is deleted", async
   await expect(page.getByRole("heading", { name: cloneTitle, exact: true })).toBeVisible();
   await expect(page.getByText("Not locked", { exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: /^Field \d+ title$/ })).toHaveCount(2);
-  await expect(page.getByRole("button", { name: /Layout item 2 operation$/ })).toContainText("Reveal");
+  await expect(page.getByRole("button", { name: /Action of row 2 of layout 1$/ })).toContainText("Reveal");
   await expect(page.getByRole("textbox", { name: "Notes", exact: true })).toHaveValue("");
 
   // Delete card

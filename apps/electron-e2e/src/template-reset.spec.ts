@@ -13,7 +13,7 @@ function getFieldsSection(page: Page) {
 }
 
 function getLayoutSection(page: Page) {
-  return page.getByText("Layout", { exact: true }).locator("..");
+  return page.getByRole("region", { name: "Layout 1" });
 }
 
 test("discards changes to template and resets form to persisted state", async ({ page }) => {
@@ -32,7 +32,7 @@ test("discards changes to template and resets form to persisted state", async ({
   await expect(fieldTitles).toHaveCount(2);
   await expect(fieldTitles.nth(0)).toHaveValue("Front");
   await expect(fieldTitles.nth(1)).toHaveValue("Back");
-  const layoutFields = layoutSection.getByRole("textbox", { name: /^Layout item \d+ field$/ });
+  const layoutFields = layoutSection.getByRole("textbox", { name: /^Field of row \d+ of layout 1$/ });
   await expect(layoutFields).toHaveCount(2);
   await expect(layoutFields.nth(0)).toHaveValue("Front");
   await expect(layoutFields.nth(1)).toHaveValue("Back");
@@ -68,7 +68,7 @@ test("discards changes to template and resets form to persisted state", async ({
   await expect(resetFieldTitles).toHaveCount(2);
   await expect(resetFieldTitles.nth(0)).toHaveValue("Front");
   await expect(resetFieldTitles.nth(1)).toHaveValue("Back");
-  const resetLayoutFields = layoutSection.getByRole("textbox", { name: /^Layout item \d+ field$/ });
+  const resetLayoutFields = layoutSection.getByRole("textbox", { name: /^Field of row \d+ of layout 1$/ });
   await expect(resetLayoutFields).toHaveCount(2);
   await expect(resetLayoutFields.nth(0)).toHaveValue("Front");
   await expect(resetLayoutFields.nth(1)).toHaveValue("Back");
