@@ -18,6 +18,7 @@ fn entry_fixture() -> Entry {
         )]
         .into_iter()
         .collect(),
+        tags: vec!["japanese::grammar".to_string()],
         created_at: 1_699_999_000_000,
         updated_at: Some(1_700_000_400_000),
     }
@@ -35,6 +36,7 @@ fn test_entry_serializes_wire_shape() {
             "templateId": "01900000-0000-7000-8000-000000000003",
             "sourceId": "anki:1234567890",
             "content": { "1": { "text": "front" } },
+            "tags": ["japanese::grammar"],
             "createdAt": "2023-11-14T21:56:40+00:00",
             "updatedAt": "2023-11-14T22:20:00+00:00",
         })

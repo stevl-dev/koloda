@@ -1,0 +1,82 @@
+[
+  {
+    "rule": "tags",
+    "cases": [
+      { "name": "none", "input": [], "expect": { "accepted": true, "stored": [] } },
+      {
+        "name": "kept as written",
+        "input": ["Grammar", "verbs"],
+        "expect": { "accepted": true, "stored": ["Grammar", "verbs"] }
+      },
+      {
+        "name": "typed text splits on spaces",
+        "input": ["  noun   verb "],
+        "expect": { "accepted": true, "stored": ["noun", "verb"] }
+      },
+      {
+        "name": "tabs and new lines split",
+        "input": ["a\tb\nc"],
+        "expect": { "accepted": true, "stored": ["a", "b", "c"] }
+      },
+      { "name": "U+FEFF splits", "input": ["a\uFEFFb"], "expect": { "accepted": true, "stored": ["a", "b"] } },
+      {
+        "name": "U+0085 does not split",
+        "input": ["a\u0085b"],
+        "expect": { "accepted": true, "stored": ["a\u0085b"] }
+      },
+      { "name": "empty tags dropped", "input": ["", " ", "a"], "expect": { "accepted": true, "stored": ["a"] } },
+      {
+        "name": "a later tag matching ignoring case is dropped",
+        "input": ["Grammar", "grammar", "GRAMMAR"],
+        "expect": { "accepted": true, "stored": ["Grammar"] }
+      },
+      { "name": "Cyrillic case", "input": ["Глагол", "глагол"], "expect": { "accepted": true, "stored": ["Глагол"] } },
+      {
+        "name": "nesting kept inside",
+        "input": ["japanese::grammar::verbs"],
+        "expect": { "accepted": true, "stored": ["japanese::grammar::verbs"] }
+      },
+      {
+        "name": "leading and trailing nesting dropped",
+        "input": ["::a::", "::::b", "c::::"],
+        "expect": { "accepted": true, "stored": ["a", "b", "c"] }
+      },
+      { "name": "nesting only is empty", "input": ["::", "::::"], "expect": { "accepted": true, "stored": [] } },
+      {
+        "name": "a single colon is kept",
+        "input": ["flag:red"],
+        "expect": { "accepted": true, "stored": ["flag:red"] }
+      }
+    ]
+  },
+  {
+    "rule": "tag-match",
+    "cases": [
+      { "name": "same tag", "input": { "tag": "grammar", "filter": "grammar" }, "expect": { "allowed": true } },
+      { "name": "other case", "input": { "tag": "Grammar", "filter": "gRAMMAR" }, "expect": { "allowed": true } },
+      { "name": "Cyrillic case", "input": { "tag": "Глагол", "filter": "глагол" }, "expect": { "allowed": true } },
+      {
+        "name": "a child",
+        "input": { "tag": "japanese::grammar", "filter": "japanese" },
+        "expect": { "allowed": true }
+      },
+      {
+        "name": "a grandchild",
+        "input": { "tag": "japanese::grammar::verbs", "filter": "Japanese" },
+        "expect": { "allowed": true }
+      },
+      {
+        "name": "a parent",
+        "input": { "tag": "japanese", "filter": "japanese::grammar" },
+        "expect": { "allowed": false }
+      },
+      { "name": "a longer name", "input": { "tag": "grammars", "filter": "grammar" }, "expect": { "allowed": false } },
+      { "name": "a single colon", "input": { "tag": "flag:red", "filter": "flag" }, "expect": { "allowed": false } },
+      {
+        "name": "a sibling",
+        "input": { "tag": "japanese::kanji", "filter": "japanese::grammar" },
+        "expect": { "allowed": false }
+      }
+    ]
+  }
+]

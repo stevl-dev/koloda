@@ -94,6 +94,58 @@
         ],
         "input": { "deckId": "@grandchild", "withSubdecks": true },
         "expect": { "returns": [{ "id": "@grandchildCard" }] }
+      },
+      {
+        "name": "gives every card its entry's tags",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          {
+            "add": "template",
+            "as": "twoWay",
+            "content": {
+              "fields": [
+                { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+                { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "text", "isRequired": false }
+              ],
+              "layouts": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a1",
+                  "title": "Forward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+                  ]
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a2",
+                  "title": "Backward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "reveal" }
+                  ]
+                }
+              ]
+            }
+          },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@twoWay" },
+          {
+            "add": "entry",
+            "deckId": "@deck",
+            "templateId": "@twoWay",
+            "cards": ["forward", "backward"],
+            "stored": { "tags": ["japanese::grammar", "verbs"] }
+          },
+          { "add": "entry", "deckId": "@deck", "templateId": "@twoWay", "cards": ["untagged", "untaggedBack"] }
+        ],
+        "input": { "deckId": "@deck" },
+        "expect": {
+          "returns": [
+            { "id": "@forward", "tags": ["japanese::grammar", "verbs"] },
+            { "id": "@backward", "tags": ["japanese::grammar", "verbs"] },
+            { "id": "@untagged", "tags": [] },
+            { "id": "@untaggedBack", "tags": [] }
+          ]
+        }
       }
     ]
   }

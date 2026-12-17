@@ -12,7 +12,7 @@ import type { SqlRow, SqlValue } from "./db";
 // WHY: "state" is deliberately in both JSON_KEYS and ZERO_KEYS: conversations.state
 // is JSON text, cards.state/reviews.state are integers whose NULL means "new" (0).
 const DATE_KEYS: ReadonlySet<string> = new Set(TIMESTAMP_FIELD_KEYS);
-const JSON_KEYS = new Set(["content", "state"]);
+const JSON_KEYS = new Set(["content", "state", "tags"]);
 const BOOL_KEYS = new Set(["isIgnored", "isLocked", "hasTurns", "isUnread"]);
 const ZERO_KEYS = new Set([
   "stability",

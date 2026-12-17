@@ -79,7 +79,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Store tags on entries and read them with cards on both hosts
+- [x] 1. Store tags on entries and read them with cards on both hosts
   Goal: Add a tag list to every entry, with the tag rules, and return it on both hosts' entry and card reads.
   Add `crates/koloda/src/migrations/V27__entry_tags.sql`:
   `ALTER TABLE entries ADD COLUMN tags text NOT NULL DEFAULT '[]'`, a JSON array of strings.

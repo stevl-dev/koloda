@@ -22,6 +22,7 @@ function createCard(overrides: Partial<Card> = {}): Card {
       [SEED_TEMPLATE_TYPE_FRONT_FIELD_ID]: { text: "Question" },
       [SEED_TEMPLATE_TYPE_BACK_FIELD_ID]: { text: "Answer" },
     },
+    tags: [],
     state: 0,
     dueAt: null,
     stability: 0,

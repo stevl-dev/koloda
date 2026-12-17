@@ -9,13 +9,13 @@ export const DECK_SELECT = `d.id, d.title, d.algorithm_id AS algorithmId, d.temp
 // WHY: a card's deck, template, and content are its entry's; `updatedAt` is the entry's last content change.
 // Read from `CARDS_WITH_ENTRIES`. Twin of Rust `CARD_COLUMNS` (crates/koloda/src/repo/cards.rs).
 export const CARD_SELECT = `c.id, c.entry_id AS entryId, c.layout_id AS layoutId, e.deck_id AS deckId,
-  e.template_id AS templateId, e.content, c.state, c.due_at AS dueAt, c.stability, c.stability_fast AS stabilityFast,
+  e.template_id AS templateId, e.content, e.tags, c.state, c.due_at AS dueAt, c.stability, c.stability_fast AS stabilityFast,
   c.difficulty, c.scheduled_days AS scheduledDays, c.learning_steps AS learningSteps, c.reps, c.lapses,
   c.last_reviewed_at AS lastReviewedAt, c.created_at AS createdAt, e.updated_at AS updatedAt`;
 
 export const CARDS_WITH_ENTRIES = "cards c JOIN entries e ON e.id = c.entry_id";
 
-export const ENTRY_SELECT = `id, deck_id AS deckId, template_id AS templateId, source_id AS sourceId, content,
+export const ENTRY_SELECT = `id, deck_id AS deckId, template_id AS templateId, source_id AS sourceId, content, tags,
   created_at AS createdAt, updated_at AS updatedAt`;
 
 export const REVIEW_SELECT = `id, card_id AS cardId, rating, state, due_at AS dueAt,

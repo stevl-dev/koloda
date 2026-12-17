@@ -207,6 +207,7 @@ export type {
 } from "./lib/statistics";
 export { getCardDistributions } from "./lib/statistics-distributions";
 export type { StatisticsDistribution } from "./lib/statistics-distributions";
+export { isTagMatch, normalizeTags } from "./lib/tags";
 export {
   DEFAULT_TEMPLATE,
   DEFAULT_TEMPLATE_FIELD,

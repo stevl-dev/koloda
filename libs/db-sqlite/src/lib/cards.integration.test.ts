@@ -83,6 +83,7 @@ describe("cards repository integration", () => {
       deckId: deck.id,
       templateId: template.id,
       content,
+      tags: [],
       createdAt: expect.any(Date),
       updatedAt: null,
     });

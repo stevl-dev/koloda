@@ -60,6 +60,7 @@ pub struct Card {
     pub deck_id: String,
     pub template_id: String,
     pub content: CardContent,
+    pub tags: Vec<String>,
     pub state: i32,
     #[serde(
         default,

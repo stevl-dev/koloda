@@ -17,7 +17,7 @@ use crate::repo::sync::capture::Capture;
 
 /// The columns `get_card_row` reads, from `cards c` joined to its entry `e`.
 pub(crate) const CARD_COLUMNS: &str = r#"
-    c.id, c.entry_id, c.layout_id, e.deck_id, e.template_id, e.content, c.state, c.due_at, c.stability,
+    c.id, c.entry_id, c.layout_id, e.deck_id, e.template_id, e.content, e.tags, c.state, c.due_at, c.stability,
     c.stability_fast, c.difficulty, c.scheduled_days, c.learning_steps, c.reps, c.lapses, c.last_reviewed_at,
     c.created_at, e.updated_at
 "#;
@@ -27,6 +27,8 @@ pub(crate) const CARDS_WITH_ENTRIES: &str = "cards c JOIN entries e ON e.id = c.
 pub fn get_card_row(row: &rusqlite::Row<'_>) -> Result<Card, rusqlite::Error> {
     let content_str: String = row.get(5)?;
     let content: CardContent = parse_json_column(5, &content_str)?;
+    let tags_str: String = row.get(6)?;
+    let tags: Vec<String> = parse_json_column(6, &tags_str)?;
 
     Ok(Card {
         id: row.get(0)?,
@@ -35,18 +37,19 @@ pub fn get_card_row(row: &rusqlite::Row<'_>) -> Result<Card, rusqlite::Error> {
         deck_id: row.get(3)?,
         template_id: row.get(4)?,
         content,
-        state: row.get(6)?,
-        due_at: row.get(7)?,
-        stability: row.get(8)?,
-        stability_fast: row.get(9)?,
-        difficulty: row.get(10)?,
-        scheduled_days: row.get(11)?,
-        learning_steps: row.get(12)?,
-        reps: row.get(13)?,
-        lapses: row.get(14)?,
-        last_reviewed_at: row.get(15)?,
-        created_at: row.get(16)?,
-        updated_at: row.get(17)?,
+        tags,
+        state: row.get(7)?,
+        due_at: row.get(8)?,
+        stability: row.get(9)?,
+        stability_fast: row.get(10)?,
+        difficulty: row.get(11)?,
+        scheduled_days: row.get(12)?,
+        learning_steps: row.get(13)?,
+        reps: row.get(14)?,
+        lapses: row.get(15)?,
+        last_reviewed_at: row.get(16)?,
+        created_at: row.get(17)?,
+        updated_at: row.get(18)?,
     })
 }
 

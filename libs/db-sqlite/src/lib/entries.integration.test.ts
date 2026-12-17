@@ -94,6 +94,7 @@ describe("entries repository integration", () => {
       templateId,
       sourceId: "anki:1234567890",
       content: content("question", "answer"),
+      tags: [],
       createdAt: expect.any(Date),
       updatedAt: null,
     });

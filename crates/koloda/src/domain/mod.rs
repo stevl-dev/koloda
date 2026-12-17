@@ -29,5 +29,6 @@ pub mod settings_hotkeys;
 pub mod settings_interface;
 pub mod settings_learning;
 pub mod statistics;
+pub mod tags;
 pub mod templates;
 pub mod time;

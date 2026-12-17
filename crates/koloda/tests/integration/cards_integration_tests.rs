@@ -213,6 +213,7 @@ fn get_card_reads_its_entry_deck_template_and_content() {
             deck_id,
             template_id,
             content: card_content("question", "answer"),
+            tags: vec![],
             state: 0,
             due_at: None,
             stability: 0.0,

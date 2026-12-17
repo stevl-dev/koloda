@@ -94,6 +94,7 @@ fn add_entry_round_trips_every_field() {
             template_id,
             source_id: Some("anki:1234567890".to_string()),
             content,
+            tags: vec![],
             created_at: stored.created_at,
             updated_at: None,
         }

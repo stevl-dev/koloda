@@ -207,6 +207,7 @@ const stubs: Pick<
         templateId: card.templateId,
         sourceId: null,
         content: card.content,
+        tags: card.tags,
         createdAt: card.createdAt,
         updatedAt,
       };

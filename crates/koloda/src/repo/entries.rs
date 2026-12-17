@@ -23,11 +23,13 @@ use crate::repo::decks::{get_deck, get_decks_by_ids};
 use crate::repo::sync::capture::Capture;
 use crate::repo::templates::{get_template, get_templates_by_ids};
 
-const ENTRY_COLUMNS: &str = "id, deck_id, template_id, source_id, content, created_at, updated_at";
+const ENTRY_COLUMNS: &str = "id, deck_id, template_id, source_id, content, tags, created_at, updated_at";
 
 fn get_entry_row(row: &rusqlite::Row<'_>) -> Result<Entry, rusqlite::Error> {
     let content_str: String = row.get(4)?;
     let content: CardContent = parse_json_column(4, &content_str)?;
+    let tags_str: String = row.get(5)?;
+    let tags: Vec<String> = parse_json_column(5, &tags_str)?;
 
     Ok(Entry {
         id: row.get(0)?,
@@ -35,8 +37,9 @@ fn get_entry_row(row: &rusqlite::Row<'_>) -> Result<Entry, rusqlite::Error> {
         template_id: row.get(2)?,
         source_id: row.get(3)?,
         content,
-        created_at: row.get(5)?,
-        updated_at: row.get(6)?,
+        tags,
+        created_at: row.get(6)?,
+        updated_at: row.get(7)?,
     })
 }
 

@@ -37,6 +37,7 @@ function untouchedCard(index: number, front: string, back: string, createdAt: st
     deckId: SAMPLE_DECK.id,
     templateId: SAMPLE_TEMPLATE.id,
     content: { [FRONT_FIELD.id]: { text: front }, [BACK_FIELD.id]: { text: back } },
+    tags: [],
     state: 0,
     dueAt: null,
     stability: 0,

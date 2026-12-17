@@ -12,12 +12,15 @@ export const entryContentSchema = z.record(z.string(), z.object({ text: z.string
 
 export type EntryContent = z.infer<typeof entryContentSchema>;
 
+export const entryTagsSchema = z.array(z.string());
+
 const entryFieldsSchema = z.object({
   id: z.uuid(),
   deckId: deckValidation.shape.id,
   templateId: templateValidation.shape.id,
   sourceId: z.string().nullable().default(null),
   content: entryContentSchema,
+  tags: entryTagsSchema,
 });
 
 export const entryRowSchema = entryFieldsSchema.safeExtend(timestampsValidation.shape);
@@ -86,7 +89,7 @@ export function getEntryContentSchema(template: Pick<Template, "content">) {
   });
 }
 
-export const insertEntrySchema = entryFieldsSchema.omit({ id: true }).extend({
+export const insertEntrySchema = entryFieldsSchema.omit({ id: true, tags: true }).extend({
   sourceId: z.string().optional(),
 });
 

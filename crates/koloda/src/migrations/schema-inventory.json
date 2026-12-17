@@ -695,6 +695,13 @@
           "dflt_value": null
         },
         {
+          "name": "tags",
+          "type": "TEXT",
+          "notnull": 1,
+          "pk": 0,
+          "dflt_value": "'[]'"
+        },
+        {
           "name": "template_id",
           "type": "TEXT",
           "notnull": 1,

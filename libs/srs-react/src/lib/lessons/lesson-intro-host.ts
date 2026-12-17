@@ -88,6 +88,7 @@ function createIntroCard(text: IntroCardText, index: number): Card {
       [INTRO_FRONT_FIELD_ID]: { text: text.front },
       [INTRO_BACK_FIELD_ID]: { text: text.back },
     },
+    tags: [],
     state: 0,
     dueAt: null,
     stability: 0,

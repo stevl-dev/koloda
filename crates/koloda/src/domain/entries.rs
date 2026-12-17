@@ -22,6 +22,7 @@ pub struct Entry {
     pub template_id: String,
     pub source_id: Option<String>,
     pub content: CardContent,
+    pub tags: Vec<String>,
     #[serde(
         default = "default_now",
         deserialize_with = "deserialize_timestamp",

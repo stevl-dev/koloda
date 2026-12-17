@@ -25,6 +25,7 @@ fn card_fixture() -> Card {
         ]
         .into_iter()
         .collect(),
+        tags: vec!["japanese::grammar".to_string()],
         state: 2,
         due_at: Some(1_700_000_000_000),
         stability: 12.5,
@@ -57,6 +58,7 @@ fn test_card_serializes_wire_shape() {
             "deckId": "01900000-0000-7000-8000-000000000007",
             "templateId": "01900000-0000-7000-8000-000000000003",
             "content": { "1": { "text": "front" }, "2": { "text": "back" } },
+            "tags": ["japanese::grammar"],
             "state": 2,
             "dueAt": "2023-11-14T22:13:20+00:00",
             "stability": 12.5,
@@ -90,7 +92,7 @@ fn test_card_serializes_null_optional_fields() {
     assert_eq!(value.get("stability"), Some(&json!(12.5)));
     assert_eq!(value.get("stabilityFast"), Some(&json!(3.25)));
     assert_eq!(value.get("difficulty"), Some(&json!(4.75)));
-    assert_eq!(value.as_object().unwrap().len(), 18, "key set must not change");
+    assert_eq!(value.as_object().unwrap().len(), 19, "key set must not change");
 }
 
 #[test]

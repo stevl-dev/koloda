@@ -5,7 +5,7 @@ import type { Algorithm, LessonAlgorithm } from "./algorithms";
 import { createFSRSScheduler } from "./algorithms-fsrs";
 import type { FSRSCard, FSRSRevlog, FSRSScheduler } from "./algorithms-fsrs";
 import { deckValidation } from "./decks";
-import { entryContentSchema } from "./entries";
+import { entryContentSchema, entryTagsSchema } from "./entries";
 import type { ProgressFieldValues } from "./progress";
 import { CARDS_PROGRESS_FIELD_CODES, validateProgressFields } from "./progress";
 import { templateValidation } from "./templates";
@@ -19,6 +19,7 @@ const cardFieldsSchema = z.object({
   deckId: deckValidation.shape.id,
   templateId: templateValidation.shape.id,
   content: entryContentSchema,
+  tags: entryTagsSchema,
   state: z.int().default(0),
   dueAt: z.nullable(z.date()).default(null),
   // INVARIANT: desktop Card is `f64`; untouched is 0. Do not make these nullable.
