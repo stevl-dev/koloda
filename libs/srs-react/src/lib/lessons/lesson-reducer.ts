@@ -34,6 +34,8 @@ import { produce } from "immer";
 export type LessonAtomValue = {
   type: LessonType;
   deckId?: Deck["id"] | null;
+  // Only the cards whose entry carries this tag or a child of it (LESSONS.md §Starting a Lesson).
+  tag?: string;
   // INVARIANT: an intro lesson runs on the intro host's in-memory cards, never on the host's data.
   // Its second pass shows those cards again, each as if its due date had come.
   introPass?: "first" | "second";
@@ -73,6 +75,8 @@ export type LessonProgress = {
 type LessonSetup = {
   filters: LessonFilters;
   available: LessonsResult["total"];
+  // The tags a lesson in the request's decks can be on, whatever its tag.
+  tags: LessonsResult["tags"];
   reviewTotals: TodaysReviewTotals["reviewTotals"];
   dailyLimits: TodaysReviewTotals["dailyLimits"];
   amounts: LessonAmounts;
@@ -135,6 +139,7 @@ const actions = {
   open,
   initialize,
   amountUpdated,
+  tagChosen,
   setupSubmitted,
   lessonDataReceived,
   lessonDataFailed,
@@ -149,11 +154,21 @@ const actions = {
 };
 
 function doesRequestMatch(left: LessonAtomValue, right: LessonAtomValue) {
-  return left.type === right.type && left.deckId === right.deckId && left.introPass === right.introPass;
+  return (
+    left.type === right.type &&
+    left.deckId === right.deckId &&
+    left.introPass === right.introPass &&
+    left.tag === right.tag
+  );
 }
 
 export function filtersFromRequest(request: LessonAtomValue): LessonFilters {
-  return { deckIds: request.deckId ? [request.deckId] : [] };
+  return { deckIds: request.deckId ? [request.deckId] : [], ...(request.tag ? { tag: request.tag } : {}) };
+}
+
+/** Whether the setup's counts are for the request's tag, so a tag just chosen is not yet waiting for its counts. */
+export function isSetupForRequest(setup: Pick<LessonSetup, "filters">, request: LessonAtomValue) {
+  return setup.filters.tag === request.tag;
 }
 
 function open(draft: LessonReducerState, payload: LessonAtomValue) {
@@ -172,15 +187,18 @@ export type InitializePayload = {
 };
 
 function initialize(draft: LessonReducerState, payload: InitializePayload) {
-  // INVARIANT: initialize only applies during preparing for the active request.
-  if (draft.phase !== "preparing" || !draft.request) return;
-  if (!doesRequestMatch(payload.request, draft.request)) return;
+  // INVARIANT: initialize applies during preparing for the active request, and again while configuring once the
+  // counts for a newly chosen tag arrive.
+  if (!draft.request || !doesRequestMatch(payload.request, draft.request)) return;
+  const isRetag = draft.phase === "configuring" && !!draft.setup && !isSetupForRequest(draft.setup, draft.request);
+  if (draft.phase !== "preparing" && !isRetag) return;
   // WHY: Strict Mode and stale query results must not reset amounts the user already edited.
-  if (draft.setup) return;
+  if (draft.setup && !isRetag) return;
 
   draft.setup = {
     filters: filtersFromRequest(draft.request),
     available: payload.lessons.total,
+    tags: payload.lessons.tags,
     reviewTotals: payload.todayReviewTotals.reviewTotals,
     dailyLimits: payload.todayReviewTotals.dailyLimits,
     amounts: calculateInitialLessonAmounts({
@@ -209,9 +227,17 @@ function amountUpdated(draft: LessonReducerState, { type, value }: AmountUpdated
   draft.setup.amounts.total = Number(untouched) + Number(learn) + Number(review);
 }
 
+// WHY: the counts and amounts are the old tag's until initialize brings the new tag's, and starting waits for them.
+function tagChosen(draft: LessonReducerState, tag: string | null) {
+  if (draft.phase !== "configuring" || !draft.request) return;
+  if (tag) draft.request.tag = tag;
+  else delete draft.request.tag;
+}
+
 function setupSubmitted(draft: LessonReducerState) {
-  // INVARIANT: setup can only start loading when configuring with a nonzero total.
+  // INVARIANT: setup can only start loading when configuring with a nonzero total, counted for the chosen tag.
   if (draft.phase !== "configuring" || !draft.setup?.amounts.total) return;
+  if (!draft.request || !isSetupForRequest(draft.setup, draft.request)) return;
 
   draft.phase = "loading-cards";
 }

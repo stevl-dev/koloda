@@ -14,8 +14,14 @@ import {
   createTodaysReviewTotals,
   testId,
 } from "../../test/test-helpers";
-import { closeLessonStateAtom, openLessonAtom, submitLessonSetupAtom } from "./lesson-actions";
-import { lessonContentAtom, lessonLoadErrorAtom, lessonPhaseAtom, lessonSetupAtom } from "./lesson-selectors";
+import { chooseLessonTagAtom, closeLessonStateAtom, openLessonAtom, submitLessonSetupAtom } from "./lesson-actions";
+import {
+  lessonContentAtom,
+  lessonLoadErrorAtom,
+  lessonPhaseAtom,
+  lessonSetupAtom,
+  lessonSetupIsCurrentAtom,
+} from "./lesson-selectors";
 import { useLessonSessionCore } from "./use-lesson-session-core";
 
 const TOTAL_LESSONS = createLessonsResult({
@@ -367,6 +373,56 @@ describe("useLessonSessionCore", () => {
     });
     expect(store.get(lessonContentAtom)?.index).toBe(0);
     expect(getLessonData).toHaveBeenCalledOnce();
+  });
+
+  it("counts again for a chosen tag, and starts only on its counts", async () => {
+    const TAGGED_LESSONS = createLessonsResult({ total: { untouched: 1, learn: 0, review: 2, total: 3 } });
+    let resolveTagged: (result: typeof TAGGED_LESSONS) => void = () => {};
+    const getLessonData = vi.fn().mockResolvedValue(createLessonData());
+    const { store, queries, Wrapper } = createWrapper({
+      queries: buildQueries({
+        getLessonsQuery: (filters) => ({
+          queryKey: queryKeys.lessons.all(filters),
+          queryFn: () =>
+            filters?.tag
+              ? new Promise<typeof TAGGED_LESSONS>((resolve) => (resolveTagged = resolve))
+              : Promise.resolve({ ...TOTAL_LESSONS, tags: ["japanese", "japanese::grammar"] }),
+        }),
+        getLessonDataQuery: (params) => ({ queryKey: queryKeys.lessons.data(params), queryFn: getLessonData }),
+      }),
+    });
+    renderHook(() => useLessonSessionCore(queries), { wrapper: Wrapper });
+    act(() => {
+      store.set(openLessonAtom, REQUEST);
+    });
+    await waitFor(() => expect(store.get(lessonPhaseAtom)).toBe("configuring"));
+    expect(store.get(lessonSetupAtom)?.tags).toEqual(["japanese", "japanese::grammar"]);
+
+    act(() => {
+      store.set(chooseLessonTagAtom, "japanese");
+    });
+    act(() => {
+      store.set(submitLessonSetupAtom);
+    });
+
+    expect(store.get(lessonPhaseAtom)).toBe("configuring");
+    expect(store.get(lessonSetupIsCurrentAtom)).toBe(false);
+    await act(async () => resolveTagged(TAGGED_LESSONS));
+    await waitFor(() => expect(store.get(lessonSetupIsCurrentAtom)).toBe(true));
+    expect(store.get(lessonSetupAtom)?.available).toEqual(TAGGED_LESSONS.total);
+    expect(store.get(lessonSetupAtom)?.filters).toEqual({ deckIds: [testId(7)], tag: "japanese" });
+
+    act(() => {
+      store.set(submitLessonSetupAtom);
+    });
+    await waitFor(() => expect(store.get(lessonPhaseAtom)).toBe("studying"));
+    expect(getLessonData).toHaveBeenCalledOnce();
+    expect(getLessonData.mock.calls[0][0].queryKey).toEqual(
+      queryKeys.lessons.data({
+        amounts: store.get(lessonSetupAtom)!.amounts,
+        filters: { deckIds: [testId(7)], tag: "japanese" },
+      }),
+    );
   });
 
   it("loads fresh card data when a lesson reopens with the same amounts", async () => {

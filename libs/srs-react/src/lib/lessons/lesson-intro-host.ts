@@ -150,7 +150,7 @@ function createLessonIntroHost(texts: IntroCardText[]): LessonIntroHost {
           total[lessonTypeOf(card)]++;
           total.total++;
         }
-        return { total, decks: [], nextDueAt: null };
+        return { total, decks: [], tags: [], nextDueAt: null };
       },
     }),
     getLessonDataQuery: ({ amounts }) => ({

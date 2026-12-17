@@ -27,6 +27,7 @@ const deck = (id: string, title: string, parentId: string | null, total: number)
 const DATA: LessonsResult = {
   total: { untouched: 5, learn: 0, review: 0, total: 5 },
   decks: [deck(LANGUAGES, "Languages", null, 3), deck(MUSIC, "Music", null, 2), deck(SPANISH, "Spanish", LANGUAGES, 2)],
+  tags: [],
   nextDueAt: null,
 };
 

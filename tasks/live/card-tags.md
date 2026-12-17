@@ -193,7 +193,7 @@ Out:
   Commit: Add and remove tags on a selection of cards
   Depends on: 4, 5
 
-- [ ] 7. Study a tag
+- [x] 7. Study a tag
   Goal: The lesson start offers a tag, and the lesson takes only the cards whose entry carries it or a child of it.
   `LessonFilters` (`libs/srs/src/lib/lessons.ts`) gains an optional `tag`; the Rust domain mirrors it.
   Both lesson repos filter amounts and lesson cards by the tag through `json_each`, with the item 1 match,

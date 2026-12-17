@@ -108,6 +108,7 @@ export function createLessonsResult(overrides: DeepPartial<LessonsResult> = {}):
   const base: LessonsResult = {
     total: { untouched: 0, learn: 0, review: 0, total: 0 },
     decks: [],
+    tags: [],
     nextDueAt: null,
   };
 

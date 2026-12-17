@@ -219,6 +219,7 @@ fn get_lesson_data_returns_none_when_no_cards_match_requested_amounts() {
             due_at: 1_000,
             filters: LessonFilters {
                 deck_ids: Some(vec![deck_id.clone()]),
+                tag: None,
             },
             amounts: LessonAmounts {
                 untouched: 0,
@@ -247,6 +248,7 @@ fn get_lesson_data_returns_related_decks_templates_and_algorithms() {
             due_at: 1_000,
             filters: LessonFilters {
                 deck_ids: Some(vec![deck_id.clone()]),
+                tag: None,
             },
             amounts: LessonAmounts {
                 untouched: 1,
@@ -298,6 +300,7 @@ fn get_lesson_data_carries_each_cards_own_template_after_its_deck_switches() {
             due_at: 1_000,
             filters: LessonFilters {
                 deck_ids: Some(vec![deck_id]),
+                tag: None,
             },
             amounts: LessonAmounts {
                 untouched: 1,
@@ -333,6 +336,7 @@ fn get_lesson_data_includes_unique_related_entities_for_multiple_decks() {
             due_at: 1_000,
             filters: LessonFilters {
                 deck_ids: Some(vec![deck_1.clone(), deck_2.clone()]),
+                tag: None,
             },
             amounts: LessonAmounts {
                 untouched: 2,

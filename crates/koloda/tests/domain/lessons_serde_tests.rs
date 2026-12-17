@@ -22,6 +22,7 @@ fn test_lessons_result_serializes_wire_shape() {
             review: 5,
             total: 10,
         }],
+        tags: vec!["japanese::grammar".to_string()],
         next_due_at: Some(1_700_000_000_000),
     };
 
@@ -42,6 +43,7 @@ fn test_lessons_result_serializes_wire_shape() {
                     "total": 10,
                 },
             ],
+            "tags": ["japanese::grammar"],
             "nextDueAt": "2023-11-14T22:13:20+00:00",
         })
     );

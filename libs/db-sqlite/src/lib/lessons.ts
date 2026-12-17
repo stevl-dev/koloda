@@ -12,9 +12,11 @@ import {
   cardRowSchema,
   convertTemplateToLessonTemplate,
   getLearningDayRangeAt,
+  isTagMatch,
   lessonAlgorithmRowSchema,
   lessonDeckSchema,
   lessonTemplateRowSchema,
+  libraryTags,
   parseLessonResult,
   validateLessonAmounts,
 } from "@koloda/srs";
@@ -38,6 +40,34 @@ function subtreeFilter(column: string, deckIds: Deck["id"][] | undefined, prefix
 }
 
 const LESSON_CTES = `WITH RECURSIVE ${DECK_TREE_CTES}, ${DECK_CLOSURE_CTE}`;
+
+/**
+ * The stored spellings that match the lesson's tag, as a JSON array; none without a tag. Twin of Rust
+ * `tag_spellings_json`.
+ */
+// WHY: the match ignores case by Unicode (`isTagMatch`), and SQLite's `lower` folds ASCII only, so it runs here over the
+// stored spellings, and SQL compares them exactly.
+async function getTagSpellingsJson(db: DB, tag: string | undefined) {
+  if (!tag) return undefined;
+  const rows = await db.all(`SELECT DISTINCT t.value FROM entries e JOIN json_each(e.tags) t`);
+  return JSON.stringify(rows.map((row) => String(row["value"])).filter((spelling) => isTagMatch(spelling, tag)));
+}
+
+/**
+ * The lesson's tag filter: `cte` defines `tagged_entries(id)` after a comma, and `condition` keeps a card `c` of one of
+ * them after an ` AND `. Both are empty without a tag. `param` is the placeholder the spellings bind to.
+ */
+function tagFilter(spellings: string | undefined, param: string) {
+  if (spellings === undefined) return { cte: "", condition: "", params: [] as unknown[] };
+  return {
+    cte: `, tagged_entries(id) AS (
+      SELECT DISTINCT e.id FROM entries e JOIN json_each(e.tags) t
+      WHERE t.value IN (SELECT value FROM json_each(${param}))
+    )`,
+    condition: " AND c.entry_id IN (SELECT id FROM tagged_entries)",
+    params: [spellings] as unknown[],
+  };
+}
 
 /** The start of the learning day that `at` falls in, by the learning settings' `dayStartsAt`. Twin of Rust's. */
 async function getLearningDayStart(db: DB, at: Date) {
@@ -69,15 +99,15 @@ function lessonNewCardsCte(dayStart: string) {
 }
 
 // WHY: each deck's own cards, not its subdecks', by lesson type; the parameters are the due cutoff and the learning
-// day's start.
-const OWN_AMOUNTS_CTE = `${lessonNewCardsCte("?2")},
+// day's start. `tagCondition` is `tagFilter`'s `condition`.
+const ownAmountsCte = (tagCondition: string) => `${lessonNewCardsCte("?2")},
   own_amounts(id, untouched, learn, review) AS (
     SELECT d.id,
            COALESCE(SUM(CASE WHEN c.id IN (SELECT id FROM lesson_new_cards) THEN 1 END), 0),
            COALESCE(SUM(CASE WHEN c.state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}) AND c.due_at < ?1 THEN 1 END), 0),
            COALESCE(SUM(CASE WHEN c.state = ${FSRS_REVIEW} AND c.due_at < ?1 THEN 1 END), 0)
     FROM decks d
-    LEFT JOIN cards c ON c.deck_id = d.id
+    LEFT JOIN cards c ON c.deck_id = d.id${tagCondition}
     GROUP BY d.id
   )
 `;
@@ -88,8 +118,11 @@ export async function getLessons(db: DB, dueAt: Date, filters: LessonFilters = {
     // parent's row too.
     const deckFilter = lessonDeckFilter("d.id", filters.deckIds, "WHERE");
     const dayStart = await getLearningDayStart(db, dueAt);
+    const spellings = await getTagSpellingsJson(db, filters.tag);
+    // WHY: the deck filter's bare placeholders number on from the largest one before them, so the tag's is `?3`.
+    const tagged = tagFilter(spellings, "?3");
     const result = await db.all(
-      `${LESSON_CTES}, ${OWN_AMOUNTS_CTE}
+      `${LESSON_CTES}${tagged.cte}, ${ownAmountsCte(tagged.condition)}
       SELECT d.id, d.title, t.parent_id AS parentId,
              SUM(o.untouched) AS untouched, SUM(o.learn) AS learn, SUM(o.review) AS review,
              SUM(o.untouched + o.learn + o.review) AS total
@@ -100,31 +133,42 @@ export async function getLessons(db: DB, dueAt: Date, filters: LessonFilters = {
       ${deckFilter.sql}
       GROUP BY d.id, d.title, t.parent_id
       ORDER BY d.title COLLATE NOCASE, d.id`,
-      [dueAt.getTime(), dayStart, ...deckFilter.params],
+      [dueAt.getTime(), dayStart, ...tagged.params, ...deckFilter.params],
     );
     const lessonDecks = parseRows(lessonDeckSchema, result);
 
     const totalFilter = subtreeFilter("o.id", filters.deckIds, "WHERE");
     const totals = await db.get(
-      `${LESSON_CTES}, ${OWN_AMOUNTS_CTE}
+      `${LESSON_CTES}${tagged.cte}, ${ownAmountsCte(tagged.condition)}
       SELECT SUM(o.untouched) AS untouched, SUM(o.learn) AS learn, SUM(o.review) AS review
       FROM own_amounts o${totalFilter.sql}`,
-      [dueAt.getTime(), dayStart, ...totalFilter.params],
+      [dueAt.getTime(), dayStart, ...tagged.params, ...totalFilter.params],
     );
     const untouched = Number(totals?.["untouched"] ?? 0);
     const learn = Number(totals?.["learn"] ?? 0);
     const review = Number(totals?.["review"] ?? 0);
 
-    const cardFilter = subtreeFilter("deck_id", filters.deckIds, "AND");
+    const cardFilter = subtreeFilter("c.deck_id", filters.deckIds, "AND");
+    const nextDueTagged = tagFilter(spellings, "?2");
     const nextDue = await db.get(
+      `${LESSON_CTES}${nextDueTagged.cte}
+       SELECT MIN(c.due_at) AS next_due_at FROM cards c
+       WHERE c.state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}, ${FSRS_REVIEW}) AND c.due_at >= ?1${cardFilter.sql}${nextDueTagged.condition}`,
+      [dueAt.getTime(), ...nextDueTagged.params, ...cardFilter.params],
+    );
+
+    const scopeFilter = subtreeFilter("c.deck_id", filters.deckIds, "WHERE");
+    const tagRows = await db.all(
       `${LESSON_CTES}
-       SELECT MIN(due_at) AS next_due_at FROM cards
-       WHERE state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}, ${FSRS_REVIEW}) AND due_at >= ?${cardFilter.sql}`,
-      [dueAt.getTime(), ...cardFilter.params],
+       SELECT t.value FROM cards c JOIN entries e ON e.id = c.entry_id JOIN json_each(e.tags) t
+       ${scopeFilter.sql}
+       ORDER BY e.id, t.key`,
+      scopeFilter.params,
     );
     return {
       total: { untouched, learn, review, total: untouched + learn + review },
       decks: lessonDecks,
+      tags: libraryTags(tagRows.map((row) => String(row["value"]))),
       nextDueAt: nextDue?.next_due_at == null ? null : new Date(Number(nextDue.next_due_at)),
     };
   });
@@ -139,8 +183,11 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
     const untouchedFilter = subtreeFilter("c.deck_id", filters.deckIds, "AND");
     const learnFilter = subtreeFilter("c.deck_id", filters.deckIds, "AND");
     const reviewFilter = subtreeFilter("c.deck_id", filters.deckIds, "AND");
+    // WHY: every placeholder here is bare, so they bind in the order they appear; the tag's comes first.
+    const tagged = tagFilter(await getTagSpellingsJson(db, filters.tag), "?");
 
     const params: unknown[] = [
+      ...tagged.params,
       await getLearningDayStart(db, dueAt),
       ...untouchedFilter.params,
       amounts.untouched,
@@ -153,11 +200,11 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
     ];
 
     const rows = await db.all(
-      `${LESSON_CTES}, ${lessonNewCardsCte("?")}
+      `${LESSON_CTES}${tagged.cte}, ${lessonNewCardsCte("?")}
        SELECT * FROM (
          SELECT ${CARD_SELECT}
          FROM ${CARDS_WITH_ENTRIES}
-         WHERE c.id IN (SELECT id FROM lesson_new_cards)${untouchedFilter.sql}
+         WHERE c.id IN (SELECT id FROM lesson_new_cards)${untouchedFilter.sql}${tagged.condition}
          ORDER BY c.created_at, c.id
          LIMIT ?
        )
@@ -167,7 +214,7 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
        SELECT * FROM (
          SELECT ${CARD_SELECT}
          FROM ${CARDS_WITH_ENTRIES}
-         WHERE c.state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}) AND c.due_at < ?${learnFilter.sql}
+         WHERE c.state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}) AND c.due_at < ?${learnFilter.sql}${tagged.condition}
          ORDER BY c.due_at
          LIMIT ?
        )
@@ -177,7 +224,7 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
        SELECT * FROM (
          SELECT ${CARD_SELECT}
          FROM ${CARDS_WITH_ENTRIES}
-         WHERE c.state = ${FSRS_REVIEW} AND c.due_at < ?${reviewFilter.sql}
+         WHERE c.state = ${FSRS_REVIEW} AND c.due_at < ?${reviewFilter.sql}${tagged.condition}
          ORDER BY c.due_at
          LIMIT ?
        )`,

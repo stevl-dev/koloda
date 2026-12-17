@@ -33,6 +33,8 @@ pub struct LessonDeck {
 pub struct LessonsResult {
     pub total: LessonAmounts,
     pub decks: Vec<LessonDeck>,
+    /// The tags of the cards in the deck scope, whatever the tag filter (`library_tags`).
+    pub tags: Vec<String>,
     #[serde(
         default,
         deserialize_with = "deserialize_optional_timestamp",
@@ -48,6 +50,10 @@ pub struct LessonsResult {
 pub struct LessonFilters {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_ids: Option<Vec<String>>,
+    /// Only the cards whose entry carries this tag or a child of it (`is_tag_match`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tag: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]

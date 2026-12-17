@@ -5,6 +5,7 @@ import { useLingui } from "@lingui/react";
 import { useAtomValue } from "jotai";
 import { LessonInitAmountInput } from "./lesson-init-amount-input";
 import { LessonInitLearnedToday } from "./lesson-init-learned-today";
+import { LessonInitTag } from "./lesson-init-tag";
 import { lessonSetupAtom } from "./lesson-selectors";
 
 export function LessonInitList() {
@@ -15,6 +16,7 @@ export function LessonInitList() {
 
   return (
     <div className="self-stretch flex flex-col gap-6">
+      <LessonInitTag />
       {LESSON_TYPES.map((type) => (
         <div key={type} className="flex flex-col gap-2 text-lg">
           <div className="flex flex-row items-center justify-between">

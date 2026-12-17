@@ -15,6 +15,7 @@ import {
   lessonLoadErrorAtom,
   lessonPhaseAtom,
   lessonRequestAtom,
+  lessonSetupIsCurrentAtom,
   lessonTerminationRequestedAtom,
 } from "./lesson-selectors";
 import { terminationDialogOverlay } from "./lesson-termination";
@@ -27,6 +28,7 @@ export function LessonFooter() {
   const submitRef = useRef<HTMLButtonElement>(null);
   const phase = useAtomValue(lessonPhaseAtom);
   const amounts = useAtomValue(lessonAmountsAtom);
+  const isSetupCurrent = useAtomValue(lessonSetupIsCurrentAtom);
   const hasSession = useAtomValue(lessonHasSessionAtom);
   const content = useAtomValue(lessonContentAtom);
   const isTerminationRequested = useAtomValue(lessonTerminationRequestedAtom);
@@ -63,7 +65,7 @@ export function LessonFooter() {
             <Button
               variants={{ style: "primary" }}
               type="submit"
-              isDisabled={!amounts?.total}
+              isDisabled={!amounts?.total || !isSetupCurrent}
               onClick={() => submitSetup()}
             >
               {_(msg`lesson.init.submit`)}

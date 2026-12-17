@@ -2,4 +2,8 @@
 import type { LessonAmounts } from "./LessonAmounts";
 import type { LessonDeck } from "./LessonDeck";
 
-export type LessonsResult = { total: LessonAmounts, decks: Array<LessonDeck>, nextDueAt: Date | null, };
+export type LessonsResult = { total: LessonAmounts, decks: Array<LessonDeck>, 
+/**
+ * The tags of the cards in the deck scope, whatever the tag filter (`library_tags`).
+ */
+tags: Array<string>, nextDueAt: Date | null, };

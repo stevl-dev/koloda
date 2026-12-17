@@ -6,6 +6,7 @@ import { LessonInitAmount } from "./lesson-init-amount";
 import { LessonInitAmountInput } from "./lesson-init-amount-input";
 import { LessonInitLabel } from "./lesson-init-label";
 import { LessonInitLearnedToday } from "./lesson-init-learned-today";
+import { LessonInitTag } from "./lesson-init-tag";
 import { LessonInitTd } from "./lesson-init-td";
 import { LessonInitTh } from "./lesson-init-th";
 import { lessonSetupAtom } from "./lesson-selectors";
@@ -17,41 +18,44 @@ export function LessonInitTable() {
   const { available, reviewTotals, dailyLimits } = setup;
 
   return (
-    <table className="mb-4">
-      <thead>
-        <tr>
-          <LessonInitTh />
-          <LessonInitTh>{_(msg`lesson.init.table.columns.amount`)}</LessonInitTh>
-          <LessonInitTh>{_(msg`lesson.init.table.columns.available`)}</LessonInitTh>
-          <LessonInitTh>{_(msg`lesson.init.table.columns.learned`)}</LessonInitTh>
-        </tr>
-      </thead>
-      <tbody>
-        {LESSON_TYPES.map((type) => (
-          <tr key={type}>
-            <LessonInitLabel>{_(LESSON_TYPE_LABELS[type])}</LessonInitLabel>
-            {type === "total" ? (
-              <LessonInitTd>
-                <LessonInitAmount amount={setup.amounts.total || 0} />
-              </LessonInitTd>
-            ) : (
-              <LessonInitTd>
-                <LessonInitAmountInput type={type} />
-              </LessonInitTd>
-            )}
-            <LessonInitTd>
-              <LessonInitAmount amount={available[type]} />
-            </LessonInitTd>
-            <LessonInitTd>
-              <LessonInitLearnedToday
-                variants={{ table: true }}
-                learned={reviewTotals[type]}
-                limit={type === "total" ? dailyLimits.total : dailyLimits[type].value}
-              />
-            </LessonInitTd>
+    <>
+      <LessonInitTag />
+      <table className="mb-4">
+        <thead>
+          <tr>
+            <LessonInitTh />
+            <LessonInitTh>{_(msg`lesson.init.table.columns.amount`)}</LessonInitTh>
+            <LessonInitTh>{_(msg`lesson.init.table.columns.available`)}</LessonInitTh>
+            <LessonInitTh>{_(msg`lesson.init.table.columns.learned`)}</LessonInitTh>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {LESSON_TYPES.map((type) => (
+            <tr key={type}>
+              <LessonInitLabel>{_(LESSON_TYPE_LABELS[type])}</LessonInitLabel>
+              {type === "total" ? (
+                <LessonInitTd>
+                  <LessonInitAmount amount={setup.amounts.total || 0} />
+                </LessonInitTd>
+              ) : (
+                <LessonInitTd>
+                  <LessonInitAmountInput type={type} />
+                </LessonInitTd>
+              )}
+              <LessonInitTd>
+                <LessonInitAmount amount={available[type]} />
+              </LessonInitTd>
+              <LessonInitTd>
+                <LessonInitLearnedToday
+                  variants={{ table: true }}
+                  learned={reviewTotals[type]}
+                  limit={type === "total" ? dailyLimits.total : dailyLimits[type].value}
+                />
+              </LessonInitTd>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }

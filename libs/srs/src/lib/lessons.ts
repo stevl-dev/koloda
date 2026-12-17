@@ -38,6 +38,8 @@ export type LessonDeck = z.infer<typeof lessonDeckSchema>;
 export type LessonsResult = {
   total: LessonAmounts;
   decks: LessonDeck[];
+  /** The tags of the cards in the deck scope, whatever the tag filter (`libraryTags`). */
+  tags: string[];
   // WHY: the soonest a learn or review card not yet due comes due, so an empty Dashboard can say when to come back.
   nextDueAt: Date | null;
 };
@@ -54,7 +56,8 @@ export function toLessonTableRows({ total, decks }: LessonsResult): LessonTableR
   return [{ id: null, title: null, ...total }, ...decks];
 }
 
-export type LessonFilters = { deckIds?: Deck["id"][] };
+/** `tag` keeps only the cards whose entry carries it or a child of it (`isTagMatch`). */
+export type LessonFilters = { deckIds?: Deck["id"][]; tag?: string };
 
 export type LessonAmounts = Record<LessonType, number>;
 

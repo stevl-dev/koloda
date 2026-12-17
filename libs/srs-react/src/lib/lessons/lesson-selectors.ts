@@ -1,4 +1,5 @@
 import { atom } from "jotai";
+import { isSetupForRequest } from "./lesson-reducer";
 import { lessonStateAtom } from "./lesson-store";
 
 export const lessonPhaseAtom = atom((get) => get(lessonStateAtom).phase);
@@ -8,6 +9,12 @@ export const lessonIsOpenAtom = atom((get) => get(lessonPhaseAtom) !== "closed")
 export const lessonRequestAtom = atom((get) => get(lessonStateAtom).request);
 
 export const lessonSetupAtom = atom((get) => get(lessonStateAtom).setup);
+
+/** Whether the setup's counts are for the chosen tag; a lesson waits for them before it starts. */
+export const lessonSetupIsCurrentAtom = atom((get) => {
+  const { setup, request } = get(lessonStateAtom);
+  return !!setup && !!request && isSetupForRequest(setup, request);
+});
 
 export const lessonAmountsAtom = atom((get) => get(lessonSetupAtom)?.amounts);
 

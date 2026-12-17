@@ -723,6 +723,14 @@ msgstr "Доступно"
 msgid "lesson.init.table.columns.learned"
 msgstr "Сегодня"
 
+#: ../../libs/srs-react/src/lib/lessons/lesson-init-tag.tsx
+msgid "lesson.init.tag.label"
+msgstr "Тег"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-init-tag.tsx
+msgid "lesson.init.tag.none"
+msgstr "Все карточки"
+
 #: ../../libs/srs-react/src/lib/lessons/lesson-header.tsx
 msgid "lesson.init.title"
 msgstr "Начать изучение"

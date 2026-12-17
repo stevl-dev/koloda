@@ -18,6 +18,7 @@ use crate::domain::lessons::{
 };
 use crate::domain::settings::SettingsName;
 use crate::domain::settings_learning::{LearningSettings, DEFAULT_DAY_STARTS_AT};
+use crate::domain::tags::{is_tag_match, library_tags};
 use crate::repo::cards::{get_card_row, scheduling_payload, select_card, CARDS_WITH_ENTRIES, CARD_COLUMNS};
 use crate::repo::decks::{DECK_CLOSURE_CTE, DECK_TREE_CTES};
 use crate::repo::fsrs_sql;
@@ -46,16 +47,18 @@ pub fn get_lessons(db: &Database, params: GetLessonsParams) -> Result<LessonsRes
                 .as_ref()
                 .and_then(|f| f.deck_ids.as_deref())
                 .filter(|ids| !ids.is_empty());
+            let tag = tag_spellings_json(conn, params.filters.as_ref().and_then(|f| f.tag.as_deref()))?;
             let due_at = rusqlite::types::Value::Integer(params.due_at);
 
             // WHY: a deck's row sums its whole subtree, so the total counts cards, not rows: a card in a subdeck is in
             // its parent's row too.
             let mut next_param = 3;
             let (filters, mut query_params) = lesson_deck_filter_sql("d.id", deck_ids, &mut next_param, "WHERE");
+            let tagged = tag_filter_sql(tag.as_deref(), &mut next_param, &mut query_params);
             query_params.splice(0..0, [due_at.clone(), day_start.clone()]);
             let query = format!(
                 r#"
-            WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}, {own}
+            WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}{tagged_cte}, {own}
             SELECT d.id, d.title, t.parent_id,
                    SUM(o.untouched), SUM(o.learn), SUM(o.review), SUM(o.untouched + o.learn + o.review)
             FROM decks d
@@ -66,17 +69,20 @@ pub fn get_lessons(db: &Database, params: GetLessonsParams) -> Result<LessonsRes
             GROUP BY d.id, d.title, t.parent_id
             ORDER BY d.title COLLATE NOCASE, d.id
             "#,
-                own = own_amounts_cte("?1", "?2"),
+                tagged_cte = tagged.cte,
+                own = own_amounts_cte("?1", "?2", &tagged.condition),
             );
             let decks = query_rows(conn, &query, &query_params, get_lesson_deck_row)?;
 
             let mut next_param = 3;
             let (card_filters, mut total_params) = subtree_filter_sql("o.id", deck_ids, &mut next_param, "WHERE");
+            let tagged = tag_filter_sql(tag.as_deref(), &mut next_param, &mut total_params);
             total_params.splice(0..0, [due_at.clone(), day_start]);
             let total_query = format!(
-                "WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}, {own}
+                "WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}{tagged_cte}, {own}
                 SELECT SUM(o.untouched), SUM(o.learn), SUM(o.review) FROM own_amounts o{card_filters}",
-                own = own_amounts_cte("?1", "?2"),
+                tagged_cte = tagged.cte,
+                own = own_amounts_cte("?1", "?2", &tagged.condition),
             );
             let total = query_row(conn, &total_query, &total_params, |row| {
                 let untouched = row.get::<_, Option<i64>>(0)?.unwrap_or(0);
@@ -92,18 +98,33 @@ pub fn get_lessons(db: &Database, params: GetLessonsParams) -> Result<LessonsRes
 
             let mut next_param = 2;
             let (card_filters, mut next_due_params) = subtree_filter_sql("c.deck_id", deck_ids, &mut next_param, "AND");
+            let tagged = tag_filter_sql(tag.as_deref(), &mut next_param, &mut next_due_params);
             next_due_params.insert(0, due_at);
             let next_due_query = format!(
-                "WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}
-                SELECT MIN(c.due_at) FROM cards c WHERE ({learn} OR {review}) AND c.due_at >= ?1{card_filters}",
+                "WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}{tagged_cte}
+                SELECT MIN(c.due_at) FROM cards c
+                WHERE ({learn} OR {review}) AND c.due_at >= ?1{card_filters}{tag_condition}",
+                tagged_cte = tagged.cte,
+                tag_condition = tagged.condition,
                 learn = fsrs_sql::in_learn("c.state"),
                 review = fsrs_sql::eq_review("c.state"),
             );
             let next_due_at: Option<i64> = query_row(conn, &next_due_query, &next_due_params, |row| row.get(0))?;
 
+            let mut next_param = 1;
+            let (card_filters, scope_params) = subtree_filter_sql("c.deck_id", deck_ids, &mut next_param, "WHERE");
+            let tags_query = format!(
+                "WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}
+                SELECT t.value FROM cards c JOIN entries e ON e.id = c.entry_id JOIN json_each(e.tags) t
+                {card_filters}
+                ORDER BY e.id, t.key"
+            );
+            let tags = library_tags(query_rows(conn, &tags_query, &scope_params, |row| row.get(0))?);
+
             Ok(LessonsResult {
                 total,
                 decks,
+                tags,
                 next_due_at,
             })
         })
@@ -150,8 +171,9 @@ fn lesson_new_cards_cte(day_start: &str) -> String {
 }
 
 /// `lesson_new_cards`, then `own_amounts(id, untouched, learn, review)`: each deck's own cards, not its subdecks', by
-/// lesson type; `due_at` is the cutoff's placeholder and `day_start` the learning day's start's.
-fn own_amounts_cte(due_at: &str, day_start: &str) -> String {
+/// lesson type; `due_at` is the cutoff's placeholder and `day_start` the learning day's start's. `tag_condition` is
+/// `TagFilter::condition`.
+fn own_amounts_cte(due_at: &str, day_start: &str, tag_condition: &str) -> String {
     format!(
         "{new_cards},
         own_amounts(id, untouched, learn, review) AS (
@@ -160,7 +182,7 @@ fn own_amounts_cte(due_at: &str, day_start: &str) -> String {
                    COALESCE(SUM(CASE WHEN {learn} AND c.due_at < {due_at} THEN 1 END), 0),
                    COALESCE(SUM(CASE WHEN {review} AND c.due_at < {due_at} THEN 1 END), 0)
             FROM decks d
-            LEFT JOIN cards c ON c.deck_id = d.id
+            LEFT JOIN cards c ON c.deck_id = d.id{tag_condition}
             GROUP BY d.id
         )",
         new_cards = lesson_new_cards_cte(day_start),
@@ -196,6 +218,7 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
 
         db.with_conn(|conn| {
             let deck_ids = params.filters.deck_ids.as_deref().filter(|ids| !ids.is_empty());
+            let tag = tag_spellings_json(conn, params.filters.tag.as_deref())?;
             let mut next_param = 2;
             let mut query_params = vec![rusqlite::types::Value::Integer(day_start)];
 
@@ -229,15 +252,18 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
                 subtree_filter_sql("c.deck_id", deck_ids, &mut next_param, "AND");
             query_params.extend(review_deck_params);
             let limit_review_param = format!("?{}", next_param);
+            next_param += 1;
             query_params.push(rusqlite::types::Value::Integer(params.amounts.review));
+            let tagged = tag_filter_sql(tag.as_deref(), &mut next_param, &mut query_params);
+            let tag_condition = &tagged.condition;
 
             let query = format!(
                 r#"
-            WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}, {new_cards}
+            WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}{tagged_cte}, {new_cards}
             SELECT * FROM (
                 SELECT {CARD_COLUMNS}
                 FROM {CARDS_WITH_ENTRIES}
-                WHERE c.id IN (SELECT id FROM lesson_new_cards){filters_untouched}
+                WHERE c.id IN (SELECT id FROM lesson_new_cards){filters_untouched}{tag_condition}
                 ORDER BY c.created_at, c.id
                 LIMIT {limit_untouched_param}
             )
@@ -247,7 +273,7 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
             SELECT * FROM (
                 SELECT {CARD_COLUMNS}
                 FROM {CARDS_WITH_ENTRIES}
-                WHERE {learn_due}{filters_learn}
+                WHERE {learn_due}{filters_learn}{tag_condition}
                 ORDER BY c.due_at
                 LIMIT {limit_learn_param}
             )
@@ -257,11 +283,12 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
             SELECT * FROM (
                 SELECT {CARD_COLUMNS}
                 FROM {CARDS_WITH_ENTRIES}
-                WHERE {review_due}{filters_review}
+                WHERE {review_due}{filters_review}{tag_condition}
                 ORDER BY c.due_at
                 LIMIT {limit_review_param}
             )
             "#,
+                tagged_cte = tagged.cte,
                 new_cards = lesson_new_cards_cte("?1"),
                 learn_due = format_args!("{} AND c.due_at < {}", fsrs_sql::in_learn("c.state"), due_at_param),
                 review_due = format_args!("{} AND c.due_at < {}", fsrs_sql::eq_review("c.state"), due_at_param),
@@ -515,4 +542,51 @@ fn subtree_filter_sql(
         format!(" {prefix} {column} IN (SELECT k.id FROM deck_closure k{filter})"),
         params,
     )
+}
+
+/// The stored spellings that match the lesson's tag, as a JSON array; `None` without a tag.
+// WHY: the match ignores case by Unicode (`is_tag_match`), and SQLite's `lower` folds ASCII only, so it runs here over
+// the stored spellings, and SQL compares them exactly.
+fn tag_spellings_json(conn: &rusqlite::Connection, tag: Option<&str>) -> Result<Option<String>, AppError> {
+    let Some(tag) = tag.filter(|tag| !tag.is_empty()) else {
+        return Ok(None);
+    };
+    let spellings: Vec<String> = conn
+        .prepare("SELECT DISTINCT t.value FROM entries e JOIN json_each(e.tags) t")?
+        .query_map([], |row| row.get::<_, String>(0))?
+        .filter(|spelling| spelling.as_ref().map_or(true, |spelling| is_tag_match(spelling, tag)))
+        .collect::<Result<_, _>>()?;
+    Ok(Some(serde_json::to_string(&spellings)?))
+}
+
+/// The lesson's tag filter: `cte` defines `tagged_entries(id)` after a comma, and `condition` keeps a card `c` of one
+/// of them after an ` AND `. Both are empty without a tag; with one, its parameter is pushed onto `params`.
+struct TagFilter {
+    cte: String,
+    condition: String,
+}
+
+fn tag_filter_sql(
+    spellings: Option<&str>,
+    next_param: &mut i32,
+    params: &mut Vec<rusqlite::types::Value>,
+) -> TagFilter {
+    let Some(spellings) = spellings else {
+        return TagFilter {
+            cte: String::new(),
+            condition: String::new(),
+        };
+    };
+    let placeholder = format!("?{}", *next_param);
+    *next_param += 1;
+    params.push(rusqlite::types::Value::Text(spellings.to_string()));
+    TagFilter {
+        cte: format!(
+            ", tagged_entries(id) AS (
+                SELECT DISTINCT e.id FROM entries e JOIN json_each(e.tags) t
+                WHERE t.value IN (SELECT value FROM json_each({placeholder}))
+            )"
+        ),
+        condition: " AND c.entry_id IN (SELECT id FROM tagged_entries)".to_string(),
+    }
 }

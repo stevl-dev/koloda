@@ -32,6 +32,10 @@ export const updateLessonAmountAtom = atom(
   },
 );
 
+export const chooseLessonTagAtom = atom(null, (_get, set, tag: string | null) => {
+  set(lessonStateAtom, ["tagChosen", tag]);
+});
+
 export const submitLessonSetupAtom = atom(null, (_get, set) => {
   set(lessonStateAtom, ["setupSubmitted"]);
 });

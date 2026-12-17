@@ -723,6 +723,14 @@ msgstr "Available"
 msgid "lesson.init.table.columns.learned"
 msgstr "Learned today"
 
+#: ../../libs/srs-react/src/lib/lessons/lesson-init-tag.tsx
+msgid "lesson.init.tag.label"
+msgstr "Tag"
+
+#: ../../libs/srs-react/src/lib/lessons/lesson-init-tag.tsx
+msgid "lesson.init.tag.none"
+msgstr "All cards"
+
 #: ../../libs/srs-react/src/lib/lessons/lesson-header.tsx
 msgid "lesson.init.title"
 msgstr "Study cards"

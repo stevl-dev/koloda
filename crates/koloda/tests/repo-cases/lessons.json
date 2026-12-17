@@ -438,6 +438,152 @@
         ],
         "input": { "dueAt": 1700003250000 },
         "expect": { "returns": { "total": { "untouched": 1 }, "decks": [{ "id": "@deck", "untouched": 1 }] } }
+      },
+      {
+        "name": "a tag counts only the cards whose entry carries it or a child of it, ignoring case",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "a", "title": "Deck A", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "b", "title": "Deck B", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "grammarNew",
+            "deckId": "@a",
+            "templateId": "@basic",
+            "state": 0,
+            "tags": ["Japanese::grammar"]
+          },
+          { "add": "card", "as": "untaggedNew", "deckId": "@a", "templateId": "@basic", "state": 0, "tags": [] },
+          {
+            "add": "card",
+            "as": "japaneseDue",
+            "deckId": "@a",
+            "templateId": "@basic",
+            "state": 2,
+            "tags": ["japanese"],
+            "dueAt": 800
+          },
+          { "add": "card", "deckId": "@a", "templateId": "@basic", "state": 1, "tags": ["japanese-n5"], "dueAt": 900 },
+          { "add": "card", "deckId": "@a", "templateId": "@basic", "state": 2, "tags": ["verbs"], "dueAt": 1500 },
+          {
+            "add": "card",
+            "as": "kanjiDue",
+            "deckId": "@b",
+            "templateId": "@basic",
+            "state": 2,
+            "tags": ["JAPANESE::kanji"],
+            "dueAt": 500
+          }
+        ],
+        "input": { "dueAt": 1000, "filters": { "tag": "japanese" } },
+        "expect": {
+          "returns": {
+            "total": { "untouched": 1, "learn": 0, "review": 2, "total": 3 },
+            "decks": [
+              { "id": "@a", "untouched": 1, "learn": 0, "review": 1, "total": 2 },
+              { "id": "@b", "untouched": 0, "learn": 0, "review": 1, "total": 1 }
+            ],
+            "tags": ["japanese", "japanese-n5", "Japanese::grammar", "JAPANESE::kanji", "verbs"],
+            "nextDueAt": null
+          }
+        }
+      },
+      {
+        "name": "a tag within a deck counts the deck's subtree, and the tags are the subtree's",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "verbs",
+            "title": "Verbs",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@languages" }
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "languagesDue",
+            "deckId": "@languages",
+            "templateId": "@basic",
+            "state": 2,
+            "tags": ["verbs"],
+            "dueAt": 800
+          },
+          {
+            "add": "card",
+            "as": "irregularNew",
+            "deckId": "@verbs",
+            "templateId": "@basic",
+            "state": 0,
+            "tags": ["verbs::irregular"]
+          },
+          { "add": "card", "deckId": "@verbs", "templateId": "@basic", "state": 1, "tags": ["nouns"], "dueAt": 900 },
+          {
+            "add": "card",
+            "deckId": "@music",
+            "templateId": "@basic",
+            "state": 2,
+            "tags": ["verbs", "music"],
+            "dueAt": 700
+          }
+        ],
+        "input": { "dueAt": 1000, "filters": { "deckIds": ["@languages"], "tag": "verbs" } },
+        "expect": {
+          "returns": {
+            "total": { "untouched": 1, "learn": 0, "review": 1, "total": 2 },
+            "decks": [{ "id": "@languages", "untouched": 1, "learn": 0, "review": 1, "total": 2 }],
+            "tags": ["nouns", "verbs", "verbs::irregular"]
+          }
+        }
+      },
+      {
+        "name": "a tag no card carries counts nothing",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "verbs",
+            "title": "Verbs",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@languages" }
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "languagesDue",
+            "deckId": "@languages",
+            "templateId": "@basic",
+            "state": 2,
+            "tags": ["verbs"],
+            "dueAt": 800
+          },
+          {
+            "add": "card",
+            "as": "irregularNew",
+            "deckId": "@verbs",
+            "templateId": "@basic",
+            "state": 0,
+            "tags": ["verbs::irregular"]
+          },
+          { "add": "card", "deckId": "@verbs", "templateId": "@basic", "state": 1, "tags": ["nouns"], "dueAt": 900 },
+          {
+            "add": "card",
+            "deckId": "@music",
+            "templateId": "@basic",
+            "state": 2,
+            "tags": ["verbs", "music"],
+            "dueAt": 700
+          }
+        ],
+        "input": { "dueAt": 1000, "filters": { "tag": "grammar" } },
+        "expect": { "returns": { "total": { "untouched": 0, "learn": 0, "review": 0, "total": 0 } } }
       }
     ]
   },
@@ -756,6 +902,105 @@
           "amounts": { "untouched": 10, "learn": 10, "review": 10, "total": 30 }
         },
         "expect": { "returns": [{ "id": "@backward", "state": 0 }] }
+      },
+      {
+        "name": "a tag draws only the cards whose entry carries it or a child of it, from every deck",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "a", "title": "Deck A", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "b", "title": "Deck B", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "grammarNew",
+            "deckId": "@a",
+            "templateId": "@basic",
+            "state": 0,
+            "tags": ["Japanese::grammar"]
+          },
+          { "add": "card", "as": "untaggedNew", "deckId": "@a", "templateId": "@basic", "state": 0, "tags": [] },
+          {
+            "add": "card",
+            "as": "japaneseDue",
+            "deckId": "@a",
+            "templateId": "@basic",
+            "state": 2,
+            "tags": ["japanese"],
+            "dueAt": 800
+          },
+          { "add": "card", "deckId": "@a", "templateId": "@basic", "state": 1, "tags": ["japanese-n5"], "dueAt": 900 },
+          { "add": "card", "deckId": "@a", "templateId": "@basic", "state": 2, "tags": ["verbs"], "dueAt": 1500 },
+          {
+            "add": "card",
+            "as": "kanjiDue",
+            "deckId": "@b",
+            "templateId": "@basic",
+            "state": 2,
+            "tags": ["JAPANESE::kanji"],
+            "dueAt": 500
+          }
+        ],
+        "input": {
+          "dueAt": 1000,
+          "filters": { "tag": "Japanese" },
+          "amounts": { "untouched": 5, "learn": 5, "review": 5, "total": 15 }
+        },
+        "expect": {
+          "returns": [
+            { "id": "@grammarNew", "state": 0 },
+            { "id": "@kanjiDue", "state": 2 },
+            { "id": "@japaneseDue", "state": 2 }
+          ]
+        }
+      },
+      {
+        "name": "a tag within a deck draws from the deck's subtree only",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "languages", "title": "Languages", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "deck",
+            "as": "verbs",
+            "title": "Verbs",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@languages" }
+          },
+          { "add": "deck", "as": "music", "title": "Music", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "languagesDue",
+            "deckId": "@languages",
+            "templateId": "@basic",
+            "state": 2,
+            "tags": ["verbs"],
+            "dueAt": 800
+          },
+          {
+            "add": "card",
+            "as": "irregularNew",
+            "deckId": "@verbs",
+            "templateId": "@basic",
+            "state": 0,
+            "tags": ["verbs::irregular"]
+          },
+          { "add": "card", "deckId": "@verbs", "templateId": "@basic", "state": 1, "tags": ["nouns"], "dueAt": 900 },
+          {
+            "add": "card",
+            "deckId": "@music",
+            "templateId": "@basic",
+            "state": 2,
+            "tags": ["verbs", "music"],
+            "dueAt": 700
+          }
+        ],
+        "input": {
+          "dueAt": 1000,
+          "filters": { "deckIds": ["@languages"], "tag": "verbs" },
+          "amounts": { "untouched": 5, "learn": 5, "review": 5, "total": 15 }
+        },
+        "expect": { "returns": [{ "id": "@irregularNew", "state": 0 }, { "id": "@languagesDue", "state": 2 }] }
       }
     ]
   }

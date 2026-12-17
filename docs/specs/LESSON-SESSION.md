@@ -62,6 +62,11 @@ It shows, for each card type:
 - how many cards of that type are available
 - today's learned count and daily limit; see LESSONS.md (§Today's Progress)
 
+When a card in the lesson's decks has tags, the init screen also offers a tag choice, set to every card at first.
+It lists the tags of the cards in those decks as a tree by "::".
+Choosing a tag counts the available cards again for it, and sets the amounts again as §Default Amounts says;
+"Start" waits for those counts.
+
 "New", "Learn", and "Review" amounts are editable number fields.
 Each field is capped at the available count for that type.
 The "Total" amount is the sum of the three and is not edited directly.

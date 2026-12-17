@@ -92,6 +92,10 @@ The click carries a lesson type and an optional deck.
 
 The lesson takes cards from that deck and every deck below it, or from all decks when no deck is set.
 
+Before studying, the user can narrow the lesson to a tag (ENTRIES.md (§Tags)); see LESSON-SESSION.md (§Init).
+A lesson on a tag takes only the cards whose entry carries the tag or one of its children, from the same decks.
+The new cards of an entry (§New Cards of an Entry) and the daily limits apply as without a tag.
+
 Navigation hotkeys are off while the dialog is open.
 Closing the lesson restores them and refreshes the available counts and today's review totals.
 
@@ -138,3 +142,4 @@ How it runs a lesson is LESSON-SESSION.md (§Mobile App).
 - Above the list, the Lessons tab shows today's progress (§Today's Progress).
   Pulling the list down refreshes it too.
 - There are no lesson hotkeys.
+- A lesson cannot be narrowed to a tag.

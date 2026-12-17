@@ -8,7 +8,7 @@ import {
   initializeLessonAtom,
   receiveLessonDataAtom,
 } from "./lesson-actions";
-import { filtersFromRequest } from "./lesson-reducer";
+import { filtersFromRequest, isSetupForRequest } from "./lesson-reducer";
 import { lessonIsOpenAtom, lessonPhaseAtom, lessonRequestAtom, lessonSetupAtom } from "./lesson-selectors";
 import { useLessonUploader } from "./lesson-uploader";
 
@@ -106,8 +106,10 @@ export function useLessonSessionCore(queries: LessonSessionQueries) {
     failLessonPrepare,
   ]);
 
+  // WHY: a tag chosen while configuring needs its own counts; the setup stays on screen until they arrive.
+  const isRetagging = phase === "configuring" && !!setup && !!request && !isSetupForRequest(setup, request);
   useEffect(() => {
-    if (phase !== "preparing" || !request) return;
+    if ((phase !== "preparing" && !isRetagging) || !request) return;
     if (!hasFetchedLearningSettings || !lessons || !todayReviewTotals) return;
     // WHY: a reopened dialog first gets cached counts that a card change marked stale, while they
     // refetch. The reducer keeps the first initialize, so wait for the refetch to settle.
@@ -121,6 +123,7 @@ export function useLessonSessionCore(queries: LessonSessionQueries) {
     });
   }, [
     phase,
+    isRetagging,
     request,
     hasFetchedLearningSettings,
     learningSettings,
