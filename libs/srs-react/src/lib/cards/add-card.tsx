@@ -12,6 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CardContentTextArea } from "./card-content-text-area";
+import { CardTagsField } from "./card-tags-field";
 
 type AddCardProps = {
   deckId: Deck["id"];
@@ -21,16 +22,20 @@ type AddCardProps = {
 export function AddCard({ deckId, templateId }: AddCardProps) {
   const { _ } = useLingui();
   const { ui } = useHotkeysSettings();
-  const { getTemplateQuery, addEntryMutation } = useAtomValue(queriesAtom);
+  const { getTemplateQuery, getTagsQuery, addEntryMutation } = useAtomValue(queriesAtom);
   const query = useQuery(getTemplateQuery(templateId));
   const template = query.data;
-  const { mutateAsync, error, reset } = useWriteMutation(addEntryMutation(), ["cards"]);
+  const { data: libraryTags } = useQuery(getTagsQuery());
+  const { mutateAsync, error, reset } = useWriteMutation(addEntryMutation(), ["entries"]);
   const content = useMemo(
     () => (template ? template.content.fields.reduce((acc, x) => ({ ...acc, [`${x.id}`]: { text: "" } }), {}) : {}),
     [template],
   );
   const firstFieldRef = useRef<HTMLTextAreaElement>(null);
   const [isOpen, setIsOpen] = useState(false);
+  // WHY: the dialog keeps the last added card's tags for the next one, as Anki does. They live here, not only in the
+  // form: the form takes its defaults from each render, and an untouched form drops values its defaults lack.
+  const [keptTags, setKeptTags] = useState<string[]>([]);
 
   useEffect(() => {
     if (isOpen) {
@@ -41,7 +46,7 @@ export function AddCard({ deckId, templateId }: AddCardProps) {
   }, [isOpen]);
 
   const form = useAppForm({
-    defaultValues: { content, deckId, templateId } as InsertEntryData,
+    defaultValues: { content, deckId, templateId, tags: keptTags } as InsertEntryData,
     validators: { onSubmit: template ? schema.extend(getEntryFieldsSchema(template.content.fields).shape) : schema },
     onSubmit: async ({ formApi, value }) => {
       // WHY: await the add, not per-call `mutate` callbacks. Closing the dialog calls `reset()`,
@@ -53,7 +58,9 @@ export function AddCard({ deckId, templateId }: AddCardProps) {
         // WHY: the dialog renders the failure from the mutation's `error`.
         return;
       }
-      formApi.reset();
+      const tags = value.tags ?? [];
+      setKeptTags(tags);
+      formApi.reset({ content, deckId, templateId, tags });
       firstFieldRef.current?.focus();
     },
   });
@@ -71,7 +78,8 @@ export function AddCard({ deckId, templateId }: AddCardProps) {
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
     if (!open) {
-      form.reset();
+      setKeptTags([]);
+      form.reset({ content, deckId, templateId, tags: [] });
       reset();
     }
   };
@@ -125,6 +133,15 @@ export function AddCard({ deckId, templateId }: AddCardProps) {
                     ));
                   }}
                 </QueryState>
+                <form.Field name="tags">
+                  {(field) => (
+                    <CardTagsField
+                      value={field.state.value ?? []}
+                      onChange={field.handleChange}
+                      suggestions={libraryTags}
+                    />
+                  )}
+                </form.Field>
               </Dialog.Content>
               <Dialog.Footer>
                 {error && <form.Errors errors={toFormErrors(error)} />}

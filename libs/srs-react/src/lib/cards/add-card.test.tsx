@@ -42,6 +42,7 @@ function setup() {
   );
   const queries = {
     getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => template }),
+    getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => [] }),
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     addEntryMutation: () => ({ mutationFn: addCard }),
     addAttachmentMutation: () => ({ mutationFn: addAttachment }),
@@ -77,6 +78,10 @@ async function openAndFill() {
   for (const name of ["Front", "Back"]) {
     fireEvent.change(await screen.findByRole("textbox", { name }), { target: { value: `${name} text` } });
   }
+}
+
+function addTag(tag: string) {
+  fireEvent.change(screen.getByRole("combobox", { name: "card.tags.label" }), { target: { value: `${tag} ` } });
 }
 
 function submit() {
@@ -134,5 +139,37 @@ describe("AddCard", () => {
     expect(Object.values(addCard.mock.calls[0][0].content).map((field) => field.text)).toContain(
       `Back text![cat](attachment:${ATTACHMENT_ID})`,
     );
+  });
+
+  it("keeps the tags for the next card after an add", async () => {
+    const { addCard, resolveAdd } = setup();
+    await openAndFill();
+    addTag("verbs");
+    submit();
+    await waitFor(() => expect(addCard).toHaveBeenCalledTimes(1));
+    await resolveAdd();
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Front" })).toHaveProperty("value", ""));
+
+    expect(screen.getByRole("row", { name: "verbs" })).toBeTruthy();
+    for (const name of ["Front", "Back"]) {
+      fireEvent.change(screen.getByRole("textbox", { name }), { target: { value: `${name} next` } });
+    }
+    submit();
+
+    await waitFor(() => expect(addCard).toHaveBeenCalledTimes(2));
+    expect(addCard.mock.calls.map(([data]) => data.tags)).toEqual([["verbs"], ["verbs"]]);
+  });
+
+  it("clears the tags when the dialog closes", async () => {
+    setup();
+    await openAndFill();
+    addTag("verbs");
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    fireEvent.click(screen.getByRole("button", { name: "add-cards.trigger" }));
+    await screen.findByRole("textbox", { name: "Front" });
+
+    expect(screen.queryByRole("row", { name: "verbs" })).toBeNull();
   });
 });

@@ -30,6 +30,7 @@ import { CardPreview } from "./card-preview";
 import { cardLayoutTitle, ENTRY_SYNC_GROUPS } from "./card-rules";
 import { CardReviews } from "./card-reviews";
 import { CardState } from "./card-state";
+import { CardTagsField } from "./card-tags-field";
 import { DeleteCard } from "./delete-card";
 import { ResetCardProgress } from "./reset-card-progress";
 
@@ -40,10 +41,11 @@ export function CardDetails({ card }: CardDetailsProps) {
   const { _ } = useLingui();
   const formatTimestamp = useTimestampFormatter();
   const formatNumber = useNumberFormatter();
-  const { getTemplateQuery, getCardsQuery, updateEntryMutation } = useAtomValue(queriesAtom);
+  const { getTemplateQuery, getCardsQuery, getTagsQuery, updateEntryMutation } = useAtomValue(queriesAtom);
   const query = useQuery(getTemplateQuery(card.templateId));
   const template = query.data;
-  const { mutateAsync } = useWriteMutation(updateEntryMutation(), ["cards"]);
+  const { data: libraryTags } = useQuery(getTagsQuery());
+  const { mutateAsync } = useWriteMutation(updateEntryMutation(), ["entries"]);
   // WHY: an entry's cards all sit in its deck, so the deck's own list counts them, whichever list shows this card.
   const { data: deckCards } = useQuery(getCardsQuery({ deckId: card.deckId }));
   const entryCardCount = deckCards?.filter((item) => item.entryId === card.entryId).length ?? 0;
@@ -68,7 +70,7 @@ export function CardDetails({ card }: CardDetailsProps) {
       // false meanwhile, so a second press cannot save twice.
       let returning: Entry;
       try {
-        returning = await mutateAsync({ id: card.entryId, values: { content: value.content } });
+        returning = await mutateAsync({ id: card.entryId, values: { content: value.content, tags: value.tags } });
       } catch (error) {
         formApi.setErrorMap({ onSubmit: toFormErrors(error) });
         return;
@@ -80,13 +82,13 @@ export function CardDetails({ card }: CardDetailsProps) {
         Array.isArray(cards)
           ? cards.map((item) =>
               item.entryId === returning.id
-                ? { ...item, content: returning.content, updatedAt: returning.updatedAt }
+                ? { ...item, content: returning.content, tags: returning.tags, updatedAt: returning.updatedAt }
                 : item,
             )
           : cards,
       );
       // WHY: reset must receive the saved values; a bare reset() restores the values from before the save.
-      formApi.reset({ content: returning.content });
+      formApi.reset({ content: returning.content, tags: returning.tags });
     },
   });
   useRefreshPristineFields(form, card, ENTRY_SYNC_GROUPS);
@@ -134,6 +136,16 @@ export function CardDetails({ card }: CardDetailsProps) {
               )}
             </form.AppField>
           ))}
+          <form.Field name="tags">
+            {(field) => (
+              <CardTagsField
+                variants={{ layout: "form" }}
+                value={field.state.value ?? []}
+                onChange={field.handleChange}
+                suggestions={libraryTags}
+              />
+            )}
+          </form.Field>
           <FormLayout.Section term={_(msg`card.labels.state`)}>
             <FormLayout.Section.Content>
               <CardState value={card.state} />

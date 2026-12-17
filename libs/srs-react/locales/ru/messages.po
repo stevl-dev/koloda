@@ -272,6 +272,18 @@ msgstr "Повтор"
 msgid "card.state.untouched"
 msgstr "Новая"
 
+#: ../../libs/srs-react/src/lib/cards/card-tags-field.tsx
+msgid "card.tags.label"
+msgstr "Теги"
+
+#: ../../libs/srs-react/src/lib/cards/card-tags-field.tsx
+msgid "card.tags.placeholder"
+msgstr "Добавить теги"
+
+#: ../../libs/srs-react/src/lib/cards/card-tags-field.tsx
+msgid "card.tags.remove"
+msgstr "Удалить"
+
 #: ../../libs/srs-react/src/lib/cards/cards-stack.tsx
 msgid "cards-stack.navigation.next"
 msgstr "Перейти к следующей карточке"

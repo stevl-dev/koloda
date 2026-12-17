@@ -2,7 +2,7 @@ import { DEFAULT_LEARNING_SETTINGS, toConversationListItem } from "@koloda/app";
 import { queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import type { AllowedSettings, PatchSettingsData, SetSettingsData, SettingsName } from "@koloda/settings";
-import { calculateTodaysReviewTotals } from "@koloda/srs";
+import { calculateTodaysReviewTotals, libraryTags } from "@koloda/srs";
 import type { LessonFilters, LessonsResult } from "@koloda/srs";
 import { SAMPLE_ALGORITHM } from "./algorithm-samples";
 import { SAMPLE_AI_PROFILE, SAMPLE_CONVERSATIONS } from "./assistant-samples";
@@ -96,6 +96,7 @@ const stubs: Pick<
   | "getDeckQuery"
   | "updateDeckMutation"
   | "getCardsQuery"
+  | "getTagsQuery"
   | "updateEntryMutation"
   | "getReviewsQuery"
 > = {
@@ -195,10 +196,16 @@ const stubs: Pick<
     queryKey: queryKeys.cards.deck(params),
     queryFn: () => sampleCards.filter((card) => card.deckId === params.deckId),
   }),
+  getTagsQuery: () => ({
+    queryKey: queryKeys.tags.all(),
+    queryFn: () => libraryTags(sampleCards.flatMap((card) => card.tags)),
+  }),
   updateEntryMutation: () => ({
     mutationFn: async ({ id, values }) => {
       const updatedAt = new Date();
-      sampleCards = sampleCards.map((card) => (card.entryId === id ? { ...card, ...values, updatedAt } : card));
+      sampleCards = sampleCards.map((card) =>
+        card.entryId === id ? { ...card, content: values.content, tags: values.tags ?? card.tags, updatedAt } : card,
+      );
       const card = sampleCards.find((card) => card.entryId === id);
       if (!card) throw new Error(`The design system app has no entry ${id}`);
       return {

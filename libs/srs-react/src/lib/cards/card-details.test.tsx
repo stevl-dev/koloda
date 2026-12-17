@@ -35,8 +35,8 @@ function DeckCard() {
 
 async function renderDeckCard() {
   let stored = CARD;
-  const updateCard = vi.fn(async ({ values }: { values: Pick<Card, "content"> }) => {
-    stored = { ...stored, content: values.content, updatedAt: LATER };
+  const updateCard = vi.fn(async ({ values }: { values: Pick<Card, "content"> & Partial<Pick<Card, "tags">> }) => {
+    stored = { ...stored, content: values.content, tags: values.tags ?? stored.tags, updatedAt: LATER };
     return { ...stored, id: stored.entryId };
   });
   const queries = {
@@ -45,6 +45,7 @@ async function renderDeckCard() {
       queryFn: async () => [stored],
     }),
     getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => TEMPLATE }),
+    getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => [] }),
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     updateEntryMutation: () => ({ mutationFn: updateCard }),
     resetCardProgressMutation: () => ({ mutationFn: async () => undefined }),
@@ -131,6 +132,28 @@ describe("CardDetails form", () => {
 
     expect(updateCard).toHaveBeenCalledTimes(1);
   });
+
+  it("saves a change to the tags alone", async () => {
+    const { updateCard } = await renderDeckCard();
+    const tags = screen.getByRole("combobox", { name: "card.tags.label" });
+    fireEvent.change(tags, { target: { value: "verbs" } });
+    fireEvent.keyDown(tags, { key: "Enter" });
+
+    save();
+
+    await waitFor(() => expect(updateCard).toHaveBeenCalledTimes(1));
+    expect(updateCard.mock.calls[0][0].values).toEqual({ content: CARD.content, tags: ["verbs"] });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "form.save" })).toBeNull());
+    expect(screen.getByRole("row", { name: "verbs" })).toBeTruthy();
+  });
+
+  it("shows synced tags while none are being changed", async () => {
+    const { arrive } = await renderDeckCard();
+
+    await arrive({ ...CARD, tags: ["from-the-other-device"] });
+
+    await waitFor(() => expect(screen.getByRole("row", { name: "from-the-other-device" })).toBeTruthy());
+  });
 });
 
 function renderGradedCard(resetCardProgress: () => Promise<unknown>) {
@@ -138,6 +161,7 @@ function renderGradedCard(resetCardProgress: () => Promise<unknown>) {
   const card = createCard({ templateId: template.id, state: 2, dueAt: new Date("2030-01-01T00:00:00.000Z") });
   const queries = {
     getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => template }),
+    getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => [] }),
     getCardsQuery: (params: { deckId: string }) => ({
       queryKey: queryKeys.cards.deck(params),
       queryFn: async () => [card],
@@ -204,6 +228,7 @@ describe("CardDetails progress reset", () => {
         queryFn: async () => [stored],
       }),
       getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => TEMPLATE }),
+      getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => [] }),
       getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
       getReviewsQuery: (data: { cardId: string }) => ({
         queryKey: queryKeys.reviews.card(data),
@@ -263,6 +288,7 @@ describe("CardDetails layouts", () => {
     const cards = deckCards(template).concat(card);
     const queries = {
       getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => template }),
+      getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => [] }),
       getCardsQuery: (params: { deckId: string }) => ({
         queryKey: queryKeys.cards.deck(params),
         queryFn: async () => cards,

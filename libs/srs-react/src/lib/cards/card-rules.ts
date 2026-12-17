@@ -12,7 +12,7 @@ export const CARD_STATES = [
 
 // INVARIANT: one path per edited entry sync group (crates/koloda/tests/cases/editor-sync-groups.json). A card's
 // editor edits its entry; the card's own groups hold no field the editor shows.
-export const ENTRY_SYNC_GROUPS = ["content"] as const;
+export const ENTRY_SYNC_GROUPS = ["content", "tags"] as const;
 
 // INVARIANT: card lists read a field by its position on the card's own template, since one deck can hold cards of
 // several templates. Search reads this text too, so it matches what the list shows.

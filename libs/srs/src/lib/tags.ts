@@ -1,4 +1,4 @@
-// Entry tags, shared by all cards of an entry. Mirrors koloda `domain/tags.rs`;
+// Entry tags, shared by all cards of an entry (ENTRIES.md §Tags). Mirrors koloda `domain/tags.rs`;
 // `crates/koloda/tests/cases/tags.json` holds the cases both sides answer.
 
 const TAG_SEPARATOR = /\s+/;

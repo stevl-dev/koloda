@@ -272,6 +272,18 @@ msgstr "Review"
 msgid "card.state.untouched"
 msgstr "New"
 
+#: ../../libs/srs-react/src/lib/cards/card-tags-field.tsx
+msgid "card.tags.label"
+msgstr "Tags"
+
+#: ../../libs/srs-react/src/lib/cards/card-tags-field.tsx
+msgid "card.tags.placeholder"
+msgstr "Add tags"
+
+#: ../../libs/srs-react/src/lib/cards/card-tags-field.tsx
+msgid "card.tags.remove"
+msgstr "Remove"
+
 #: ../../libs/srs-react/src/lib/cards/cards-stack.tsx
 msgid "cards-stack.navigation.next"
 msgstr "Go to next card"

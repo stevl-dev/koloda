@@ -1105,13 +1105,13 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
   {
     "id": "entries",
     "title": "Entries",
-    "summary": "Covers entries: their content, which cards an entry has, adding, batch add, editing, and deleting.",
+    "summary": "Covers entries: their content, their tags, which cards an entry has, adding, batch add, editing, and deleting.",
     "intro": "# Entries\n\n",
     "sections": [
       {
         "heading": "Scope",
         "depth": 2,
-        "markdown": "## Scope\n\nCovers entries: their content, which cards an entry has, adding, batch add, editing, and deleting.\nDoes not cover a card's scheduling, review history, progress reset, preview, or card views (CARDS.md),\ntemplate fields and layouts (TEMPLATES.md), or images and other media in content (MEDIA.md).\nAccepting the assistant's generated cards is covered as a batch add; how they are generated is in\nASSISTANT-CARD-GENERATION.md.\n\n"
+        "markdown": "## Scope\n\nCovers entries: their content, their tags, which cards an entry has, adding, batch add, editing, and deleting.\nDoes not cover a card's scheduling, review history, progress reset, preview, or card views (CARDS.md),\ntemplate fields and layouts (TEMPLATES.md), or images and other media in content (MEDIA.md).\nAccepting the assistant's generated cards is covered as a batch add; how they are generated is in\nASSISTANT-CARD-GENERATION.md.\n\n"
       },
       {
         "heading": "What it is",
@@ -1121,7 +1121,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Core model",
         "depth": 2,
-        "markdown": "## Core model\n\n- **Entry** — the content the user writes, in a deck, shaped by a template\n- **Entry content** — values for each field of the entry's template, stored as text\n- **Card of an entry** — the entry studied with one layout of its template; see CARDS.md\n\n"
+        "markdown": "## Core model\n\n- **Entry** — the content the user writes, in a deck, shaped by a template\n- **Entry content** — values for each field of the entry's template, stored as text\n- **Tag** — a name on an entry that groups it with others; see §Tags\n- **Card of an entry** — the entry studied with one layout of its template; see CARDS.md\n\n"
       },
       {
         "heading": "Relationships",
@@ -1139,9 +1139,14 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
         "markdown": "## Cards of an Entry\n\nA layout shows something of an entry when it displays a field whose value is not blank.\nA value of only spaces counts as blank.\n\n- Adding an entry creates one card for each layout that shows something of it.\n- Content that no layout shows something of is rejected: it would make no card.\n- Each card is studied with its own layout; see TEMPLATES.md (§Layout).\n- Each card has its own state, scheduling, and review history.\n- Lessons take an entry's new cards one learning day at a time; see LESSONS.md (§New Cards of an Entry).\n\n"
       },
       {
+        "heading": "Tags",
+        "depth": 2,
+        "markdown": "## Tags\n\nAn entry carries tags, names the user gives it to group entries across decks and templates.\nEvery card of the entry shares them.\nTags follow Anki's rules:\n\n- A tag has no whitespace: typing a space ends a tag and starts the next.\n- A tag drops the \"::\" it starts or ends with; a tag left empty is dropped.\n- Tags match ignoring case, so an entry carries a tag once, in the first spelling it was given.\n- A tag new to the entry that matches a tag already in the library takes the library's spelling,\n  the one its oldest entry carries.\n- \"::\" nests: \"japanese::grammar\" is a child of \"japanese\", and a filter or a lesson on \"japanese\" takes its children.\n\nThe library's tags are every tag some entry carries, listed by name, ignoring case.\nA tag no entry carries any more leaves the library.\nA tag cannot yet be renamed or deleted across entries.\n\n"
+      },
+      {
         "heading": "Adding Entries",
         "depth": 2,
-        "markdown": "## Adding Entries\n\nThe user adds a card to a deck through a dialog that shows a text area for each field of the deck's current template.\nSaving adds an entry with that content, and its cards.\nThe user cannot pick a different template when adding manually.\nTwo entries with identical content are still two distinct entries.\n\n- Each required field must be filled before the entry can be saved.\n- Empty optional fields are allowed.\n- Content that would make no card is rejected, and the dialog says why.\n- Without a template, nothing can be added.\n- After a successful add, the form is cleared and stays open so the user can add another card.\n- Closing the dialog discards the draft.\n\n"
+        "markdown": "## Adding Entries\n\nThe user adds a card to a deck through a dialog that shows a text area for each field of the deck's current template.\nSaving adds an entry with that content, and its cards.\nThe user cannot pick a different template when adding manually.\nTwo entries with identical content are still two distinct entries.\n\n- Each required field must be filled before the entry can be saved.\n- Empty optional fields are allowed.\n- Content that would make no card is rejected, and the dialog says why.\n- Without a template, nothing can be added.\n- Below the fields, a tags input adds the entry's tags (§Tags).\n  Typed text becomes tags on a space, Enter, or leaving the input.\n  The input suggests the library's tags that start with the typed text, and each tag shows with a remove button.\n- After a successful add, the form is cleared and stays open so the user can add another card.\n  The tags stay, so the next card gets them too, as in Anki.\n- Closing the dialog discards the draft, tags included.\n\n"
       },
       {
         "heading": "Batch Add",
@@ -1151,7 +1156,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Editing Entries",
         "depth": 2,
-        "markdown": "## Editing Entries\n\nThe card details view edits the content of the card's entry.\nEvery card of the entry shows the change.\n\nEditing only changes the content.\nThe entry's deck and template, and its cards' layouts, state, and scheduling data, are not modified.\n\n- Submitting a blank required field is rejected.\n- Content that would make no card is rejected.\n- A valid change updates the entry and refreshes the card views.\n- When the entry has more than one card, the editor says how many, and that the change shows on all of them.\n- A layout that shows something of the entry only after the change gets its card then.\n- A card whose layout no longer shows anything of the entry is kept, with its progress.\n\nThe update time of an entry's cards changes only when the content is edited.\nGrading and resetting progress leave it unchanged.\n\nWithout the entry's template, the content cannot be edited.\n\n"
+        "markdown": "## Editing Entries\n\nThe card details view edits the content and the tags of the card's entry.\nEvery card of the entry shows the change.\nThe tags input works as in §Adding Entries, and a change to the tags alone can be saved.\n\nEditing only changes the content and the tags.\nThe entry's deck and template, and its cards' layouts, state, and scheduling data, are not modified.\n\n- Submitting a blank required field is rejected.\n- Content that would make no card is rejected.\n- A valid change updates the entry and refreshes the card views.\n- When the entry has more than one card, the editor says how many, and that the change shows on all of them.\n- A layout that shows something of the entry only after the change gets its card then.\n- A card whose layout no longer shows anything of the entry is kept, with its progress.\n\nThe update time of an entry's cards changes only when the content is edited.\nA change to the tags alone, grading, and resetting progress leave it unchanged.\n\nWithout the entry's template, the content cannot be edited.\n\n"
       },
       {
         "heading": "Deleting Entries",

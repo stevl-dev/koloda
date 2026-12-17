@@ -1,7 +1,7 @@
 [
   {
     "kind": "entries",
-    "groups": { "create": null, "content": "content", "tags": null }
+    "groups": { "create": null, "content": "content", "tags": "tags" }
   },
   {
     "kind": "cards",

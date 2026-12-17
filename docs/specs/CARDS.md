@@ -243,6 +243,7 @@ The mobile app browses and changes the cards of the decks it already has.
   The list offers no preview.
 - Edit on the card view opens a form with a text field for each field of the card's template.
   It saves as ENTRIES.md (§Editing Entries) says, and then returns to the card view.
+  The phone shows no tags (ENTRIES.md §Tags); a save keeps the entry's tags as they are.
   A rejected field shows its error under that field; going back discards the draft without asking.
 - A change synced from another device shows in a form the user has not touched yet.
 - "Add a card" on a deck's cards opens a form for the deck's current template, as ENTRIES.md (§Adding Entries) says.

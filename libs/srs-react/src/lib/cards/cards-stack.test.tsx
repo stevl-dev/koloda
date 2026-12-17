@@ -34,6 +34,7 @@ function setup(initialCards: Card[]) {
       queryFn: async () => cards,
     }),
     getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => template }),
+    getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => [] }),
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     updateEntryMutation: () => ({ mutationFn: async () => undefined }),
     resetCardProgressMutation: () => ({ mutationFn: async () => undefined }),

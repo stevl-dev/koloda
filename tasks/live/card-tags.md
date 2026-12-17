@@ -150,7 +150,7 @@ Out:
   Commit: Set entry tags on add, on edit, and on a selection
   Depends on: 2
 
-- [ ] 4. Edit tags in the add dialog and the card editor
+- [x] 4. Edit tags in the add dialog and the card editor
   Goal: The add dialog and the card details editor show a tags input under the fields, on desktop and web.
   Typing splits tags on whitespace; the input suggests tags from `getTags()` that start with the typed text.
   Each tag shows as a removable chip.

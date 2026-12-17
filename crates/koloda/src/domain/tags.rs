@@ -1,4 +1,4 @@
-//! Entry tags, shared by all cards of an entry — mirrors `@koloda/srs` `tags.ts`.
+//! Entry tags, shared by all cards of an entry (ENTRIES.md §Tags) — mirrors `@koloda/srs` `tags.ts`.
 //!
 //! `tests/cases/tags.json` holds the cases both sides answer.
 

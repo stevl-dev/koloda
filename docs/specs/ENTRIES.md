@@ -2,7 +2,7 @@
 
 ## Scope
 
-Covers entries: their content, which cards an entry has, adding, batch add, editing, and deleting.
+Covers entries: their content, their tags, which cards an entry has, adding, batch add, editing, and deleting.
 Does not cover a card's scheduling, review history, progress reset, preview, or card views (CARDS.md),
 template fields and layouts (TEMPLATES.md), or images and other media in content (MEDIA.md).
 Accepting the assistant's generated cards is covered as a batch add; how they are generated is in
@@ -20,6 +20,7 @@ The user works with cards; adding a card adds an entry, and editing a card edits
 
 - **Entry** — the content the user writes, in a deck, shaped by a template
 - **Entry content** — values for each field of the entry's template, stored as text
+- **Tag** — a name on an entry that groups it with others; see §Tags
 - **Card of an entry** — the entry studied with one layout of its template; see CARDS.md
 
 ### Relationships
@@ -55,6 +56,23 @@ A value of only spaces counts as blank.
 - Each card has its own state, scheduling, and review history.
 - Lessons take an entry's new cards one learning day at a time; see LESSONS.md (§New Cards of an Entry).
 
+## Tags
+
+An entry carries tags, names the user gives it to group entries across decks and templates.
+Every card of the entry shares them.
+Tags follow Anki's rules:
+
+- A tag has no whitespace: typing a space ends a tag and starts the next.
+- A tag drops the "::" it starts or ends with; a tag left empty is dropped.
+- Tags match ignoring case, so an entry carries a tag once, in the first spelling it was given.
+- A tag new to the entry that matches a tag already in the library takes the library's spelling,
+  the one its oldest entry carries.
+- "::" nests: "japanese::grammar" is a child of "japanese", and a filter or a lesson on "japanese" takes its children.
+
+The library's tags are every tag some entry carries, listed by name, ignoring case.
+A tag no entry carries any more leaves the library.
+A tag cannot yet be renamed or deleted across entries.
+
 ## Adding Entries
 
 The user adds a card to a deck through a dialog that shows a text area for each field of the deck's current template.
@@ -66,8 +84,12 @@ Two entries with identical content are still two distinct entries.
 - Empty optional fields are allowed.
 - Content that would make no card is rejected, and the dialog says why.
 - Without a template, nothing can be added.
+- Below the fields, a tags input adds the entry's tags (§Tags).
+  Typed text becomes tags on a space, Enter, or leaving the input.
+  The input suggests the library's tags that start with the typed text, and each tag shows with a remove button.
 - After a successful add, the form is cleared and stays open so the user can add another card.
-- Closing the dialog discards the draft.
+  The tags stay, so the next card gets them too, as in Anki.
+- Closing the dialog discards the draft, tags included.
 
 ### Batch Add
 
@@ -83,10 +105,11 @@ Other entries in the batch with valid templates still succeed.
 
 ## Editing Entries
 
-The card details view edits the content of the card's entry.
+The card details view edits the content and the tags of the card's entry.
 Every card of the entry shows the change.
+The tags input works as in §Adding Entries, and a change to the tags alone can be saved.
 
-Editing only changes the content.
+Editing only changes the content and the tags.
 The entry's deck and template, and its cards' layouts, state, and scheduling data, are not modified.
 
 - Submitting a blank required field is rejected.
@@ -97,7 +120,7 @@ The entry's deck and template, and its cards' layouts, state, and scheduling dat
 - A card whose layout no longer shows anything of the entry is kept, with its progress.
 
 The update time of an entry's cards changes only when the content is edited.
-Grading and resetting progress leave it unchanged.
+A change to the tags alone, grading, and resetting progress leave it unchanged.
 
 Without the entry's template, the content cannot be edited.
 

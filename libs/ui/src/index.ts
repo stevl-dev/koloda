@@ -78,7 +78,7 @@ export { FieldGroup } from "./lib/primitives/form/field-group";
 export { Errors } from "./lib/primitives/form/errors";
 export { useAppForm, withForm } from "./lib/primitives/form/form";
 export { useFieldContext } from "./lib/primitives/form/form-context";
-export { FormLayout, formLayout } from "./lib/primitives/form/form-layout";
+export { FormLayout, formLayout, formLayoutSection } from "./lib/primitives/form/form-layout";
 export { Label } from "./lib/primitives/form/label";
 export { NumberField, WHOLE_NUMBER_FORMAT } from "./lib/primitives/form/number-field";
 export { Slider } from "./lib/primitives/form/slider";

@@ -2,7 +2,6 @@ import { AppError, formatAppError } from "@koloda/app";
 import type { ErrorCode } from "@koloda/app";
 import { getUpdateEntrySchema } from "@koloda/srs";
 import type { Card, Template } from "@koloda/srs";
-import { ENTRY_SYNC_GROUPS } from "@koloda/srs-react/cards";
 import { useRefreshPristineFields } from "@koloda/ui/form-state";
 import { useLingui } from "@lingui/react";
 import { useForm } from "@tanstack/react-form";
@@ -12,6 +11,10 @@ import { useAppColors } from "../colors";
 import { ActionButton } from "./action-button";
 
 type CardContent = Card["content"];
+
+// WHY: the phone shows no tags and keeps them when it saves (CARDS.md §Mobile App), so of the editor's groups
+// (`ENTRY_SYNC_GROUPS`) it refreshes only the content.
+const PHONE_SYNC_GROUPS = ["content"] as const;
 
 // WHY: errors group by the field id in their path, so each shows under its field; "form" holds the ones the save
 // itself returned.
@@ -59,7 +62,7 @@ export function CardForm({ template, content, submitLabel, notice, onSubmit }: C
     },
   });
   const latest = useMemo(() => ({ content }), [content]);
-  useRefreshPristineFields(form, latest, ENTRY_SYNC_GROUPS);
+  useRefreshPristineFields(form, latest, PHONE_SYNC_GROUPS);
 
   const errorText = (key: string) =>
     errors[key]?.map((message) => (

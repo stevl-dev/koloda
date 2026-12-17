@@ -62,6 +62,7 @@ function buildQueries(mutation: UpdateMutation, write: () => Promise<never>): Qu
     getAlgorithmDecksQuery: (id: string) => ({ queryKey: queryKeys.algorithms.decks(id), queryFn: async () => [] }),
     getTemplatesQuery: () => ({ queryKey: queryKeys.templates.all(), queryFn: async () => [TEMPLATE] }),
     getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => TEMPLATE }),
+    getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => [] }),
     getTemplateDecksQuery: (id: string) => ({ queryKey: queryKeys.templates.decks(id), queryFn: async () => [] }),
     getCardsQuery: (params: { deckId: string }) => ({
       queryKey: queryKeys.cards.deck(params),
