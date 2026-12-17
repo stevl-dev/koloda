@@ -1,4 +1,4 @@
-import { markdownToPlainText } from "@koloda/srs";
+import { isTagMatch, markdownToPlainText } from "@koloda/srs";
 import type { Card, Template } from "@koloda/srs";
 import { msg } from "@lingui/core/macro";
 
@@ -52,4 +52,41 @@ export function cardMatchesDueFilter(dueAt: Card["dueAt"], { isOverdue, isNotDue
   if (isOverdue === isNotDue) return true;
   const isDue = dueAt !== null && new Date(dueAt).getTime() <= now.getTime();
   return isOverdue ? isDue : !isDue;
+}
+
+export type CardTagChoice = { tag: string; label: string; depth: number };
+
+const TAG_NESTING = "::";
+
+function compareTagPaths(a: string[], b: string[]): number {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    if (a[i] !== b[i]) return a[i]! < b[i]! ? -1 : 1;
+  }
+  return a.length - b.length;
+}
+
+/**
+ * The tags a card list filters by (CARDS.md §Table View): the shown cards' tags as a tree by `::`, each parent before
+ * its children and siblings by name. A parent no card carries itself is listed too, so its children can be chosen
+ * together. Each tag, and each parent, takes the spelling of the first card tag that names it, as the library does.
+ */
+export function cardTagChoices(cards: readonly Pick<Card, "tags">[]): CardTagChoice[] {
+  const choices = new Map<string, CardTagChoice & { path: string[] }>();
+  for (const name of cards.flatMap((card) => card.tags)) {
+    const parts = name.split(TAG_NESTING);
+    for (let depth = 0; depth < parts.length; depth++) {
+      const tag = parts.slice(0, depth + 1).join(TAG_NESTING);
+      const key = tag.toLowerCase();
+      if (choices.has(key)) continue;
+      choices.set(key, { tag, label: parts[depth]!, depth, path: key.split(TAG_NESTING) });
+    }
+  }
+  return [...choices.values()]
+    .sort((a, b) => compareTagPaths(a.path, b.path))
+    .map(({ tag, label, depth }) => ({ tag, label, depth }));
+}
+
+// INVARIANT: a card matches a chosen tag or one of its children; with none chosen, every card matches.
+export function cardMatchesTagFilter(tags: readonly string[], chosen: readonly string[]): boolean {
+  return chosen.length === 0 || chosen.some((filter) => tags.some((tag) => isTagMatch(tag, filter)));
 }

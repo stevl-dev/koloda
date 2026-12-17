@@ -34,9 +34,9 @@ export function CardsTableCell({ cell }: CardsTableCellProps) {
   const schedulingColumnId = SCHEDULING_COLUMN_IDS.find((columnId) => columnId === id);
   if (schedulingColumnId) return <CardsTableCellScheduling columnId={schedulingColumnId} value={value} />;
 
-  if (id === "deck" || id === "layout") {
-    // WHY: like a content cell, out of the flow and on one line, so a long deck or layout title neither wraps nor
-    // widens the column.
+  if (id === "deck" || id === "layout" || id === "tags") {
+    // WHY: like a content cell, out of the flow and on one line, so a long deck or layout title, or many tags, neither
+    // wrap nor widen the column.
     return (
       <Table.CellContent variants={{ size: "full", class: "flex items-center" }}>
         <span className="min-w-0 truncate">{String(value)}</span>

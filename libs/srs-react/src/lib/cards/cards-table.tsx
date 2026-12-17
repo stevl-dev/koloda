@@ -10,7 +10,14 @@ import { AnimatePresence } from "motion/react";
 import type { ComponentProps } from "react";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { cardFieldText, cardLayoutChoices, cardLayoutTitle, cardMatchesDueFilter } from "./card-rules";
+import {
+  cardFieldText,
+  cardLayoutChoices,
+  cardLayoutTitle,
+  cardMatchesDueFilter,
+  cardMatchesTagFilter,
+  cardTagChoices,
+} from "./card-rules";
 import { AttachmentKindsContext, useAttachmentKinds } from "./cards-table-attachments";
 import type { CardDueFilter } from "./card-rules";
 import { CardsTableCell } from "./cards-table-cell";
@@ -65,6 +72,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
     layoutId: false,
     createdAt: false,
     updatedAt: false,
+    tags: false,
   });
   const [columnOrder, setColumnOrder] = useState<string[]>([]);
   const [filters, setFilters] = useState({
@@ -72,6 +80,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
     dueAt: { isOverdue: false, isNotDue: false },
     templateIds: [] as Template["id"][],
     layoutIds: [] as string[],
+    tags: [] as string[],
   });
   const [searchValue, setSearchValue] = useState("");
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
@@ -90,6 +99,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
   );
 
   const layoutChoices = useMemo(() => cardLayoutChoices(templates), [templates]);
+  const tagChoices = useMemo(() => cardTagChoices(cards), [cards]);
   const hasLayouts = layoutChoices.length > 0;
 
   const columns = useMemo(
@@ -225,6 +235,15 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
           size: 14,
           cell: renderCell,
         }),
+        // WHY: sort reads the text the cell shows; search leaves tags out (CARDS.md §Table View).
+        columnHelper.accessor((card) => card.tags.join(" "), {
+          id: "tags",
+          header: _(msg`cards.table.columns.tags`),
+          enableGlobalFilter: false,
+          filterFn: (row, _columnId, filterValue: string[]) => cardMatchesTagFilter(row.original.tags, filterValue),
+          size: 14,
+          cell: renderCell,
+        }),
         columnHelper.display({
           id: "preview",
           header: "",
@@ -269,6 +288,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
         { id: "dueAt", value: filters.dueAt },
         { id: "templateId", value: filters.templateIds },
         { id: "layoutId", value: filters.layoutIds },
+        { id: "tags", value: filters.tags },
       ],
       rowSelection,
     },
@@ -322,6 +342,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
               setFilters={updateFilters}
               templates={templates}
               layouts={layoutChoices}
+              tags={tagChoices}
             />
             <CardsTableColumnsVisibility
               columns={table.getAllColumns()}

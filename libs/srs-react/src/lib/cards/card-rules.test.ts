@@ -1,7 +1,13 @@
 import { SEED_TEMPLATE_TYPE_BACK_FIELD_ID, SEED_TEMPLATE_TYPE_FRONT_FIELD_ID } from "@koloda/app";
 import { describe, expect, it } from "vitest";
 import { createCard, createTemplate } from "../../test/test-helpers";
-import { cardFieldText, cardLayoutChoices, cardMatchesDueFilter } from "./card-rules";
+import {
+  cardFieldText,
+  cardLayoutChoices,
+  cardMatchesDueFilter,
+  cardMatchesTagFilter,
+  cardTagChoices,
+} from "./card-rules";
 
 describe("cardFieldText", () => {
   const template = createTemplate();
@@ -76,5 +82,39 @@ describe("cardLayoutChoices", () => {
       "Words · Backward",
       `Plain · ${oneLayout.content.layouts[0]!.title}`,
     ]);
+  });
+});
+
+describe("cardTagChoices", () => {
+  it("lists the tags as a tree, parents first and siblings by name, adding a parent no card carries", () => {
+    const cards = [{ tags: ["Japanese::kanji", "verbs"] }, { tags: ["japanese::grammar::particles", "japanese-n5"] }];
+
+    expect(cardTagChoices(cards)).toEqual([
+      { tag: "Japanese", label: "Japanese", depth: 0 },
+      { tag: "japanese::grammar", label: "grammar", depth: 1 },
+      { tag: "japanese::grammar::particles", label: "particles", depth: 2 },
+      { tag: "Japanese::kanji", label: "kanji", depth: 1 },
+      { tag: "japanese-n5", label: "japanese-n5", depth: 0 },
+      { tag: "verbs", label: "verbs", depth: 0 },
+    ]);
+  });
+
+  it("lists a tag once, ignoring case, in its first spelling", () => {
+    expect(cardTagChoices([{ tags: ["Verbs"] }, { tags: ["verbs"] }])).toEqual([
+      { tag: "Verbs", label: "Verbs", depth: 0 },
+    ]);
+  });
+});
+
+describe("cardMatchesTagFilter", () => {
+  it.each([
+    { tags: ["japanese::grammar"], chosen: ["Japanese"], isMatch: true },
+    { tags: ["japanese"], chosen: ["japanese::grammar"], isMatch: false },
+    { tags: ["japanese-n5"], chosen: ["japanese"], isMatch: false },
+    { tags: ["verbs"], chosen: ["nouns", "verbs"], isMatch: true },
+    { tags: [], chosen: ["verbs"], isMatch: false },
+    { tags: [], chosen: [], isMatch: true },
+  ])("$tags against $chosen: $isMatch", ({ tags, chosen, isMatch }) => {
+    expect(cardMatchesTagFilter(tags, chosen)).toBe(isMatch);
   });
 });

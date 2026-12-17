@@ -3,13 +3,14 @@ import { Button, Checkbox, Dialog, FilterIcon } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { CARD_STATES } from "./card-rules";
-import type { CardDueFilter } from "./card-rules";
+import type { CardDueFilter, CardTagChoice } from "./card-rules";
 
 const INITIAL_FILTERS = {
   state: [],
   dueAt: { isOverdue: false, isNotDue: false },
   templateIds: [],
   layoutIds: [],
+  tags: [],
 };
 
 export type CardsTableFilters = {
@@ -17,6 +18,7 @@ export type CardsTableFilters = {
   dueAt: CardDueFilter;
   templateIds: Template["id"][];
   layoutIds: string[];
+  tags: string[];
 };
 
 type CardsTableFiltersProps = {
@@ -24,9 +26,10 @@ type CardsTableFiltersProps = {
   setFilters: (filters: CardsTableFilters | ((prev: CardsTableFilters) => CardsTableFilters)) => void;
   templates?: Template[];
   layouts?: { id: string; label: string }[];
+  tags?: CardTagChoice[];
 };
 
-export function CardsTableFilters({ filters, setFilters, templates, layouts = [] }: CardsTableFiltersProps) {
+export function CardsTableFilters({ filters, setFilters, templates, layouts = [], tags = [] }: CardsTableFiltersProps) {
   const { _ } = useLingui();
   const resetFilters = () => setFilters(INITIAL_FILTERS);
   const showTemplateFilter = templates && templates.length > 1;
@@ -85,6 +88,31 @@ export function CardsTableFilters({ filters, setFilters, templates, layouts = []
                   <Checkbox.Label>{layout.label}</Checkbox.Label>
                 </Checkbox>
               ))}
+            </div>
+          )}
+          {tags.length > 0 && (
+            <div>
+              <h3 className="fg-level-1 leading-10 font-semibold tracking-wide">{_(msg`cards-table.filters.tags`)}</h3>
+              <div className="max-h-60 overflow-y-auto">
+                {tags.map(({ tag, label, depth }) => (
+                  <Checkbox
+                    isSelected={filters.tags.includes(tag)}
+                    onChange={(isSelected) =>
+                      setFilters((prev) => ({
+                        ...prev,
+                        tags: isSelected ? [...prev.tags, tag] : prev.tags.filter((chosen) => chosen !== tag),
+                      }))
+                    }
+                    aria-label={tag}
+                    // WHY: the tree's indent is data, one step per `::` level.
+                    style={{ paddingInlineStart: `${depth}rem` }}
+                    key={tag}
+                  >
+                    <Checkbox.Indicator />
+                    <Checkbox.Label>{label}</Checkbox.Label>
+                  </Checkbox>
+                ))}
+              </div>
             </div>
           )}
           <div>

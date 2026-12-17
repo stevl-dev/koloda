@@ -329,6 +329,10 @@ msgid "cards-table.filters.reset"
 msgstr "Reset filters"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
+msgid "cards-table.filters.tags"
+msgstr "Tags"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
 msgid "cards-table.filters.template"
 msgstr "Template"
 
@@ -431,6 +435,10 @@ msgstr "Stability"
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.state"
 msgstr "Status"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table.tsx
+msgid "cards.table.columns.tags"
+msgstr "Tags"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.time"

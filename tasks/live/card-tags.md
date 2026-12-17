@@ -169,7 +169,7 @@ Out:
   Commit: Edit tags in the add dialog and the card editor
   Depends on: 3
 
-- [ ] 5. Filter the cards table by tag and show a Tags column
+- [x] 5. Filter the cards table by tag and show a Tags column
   Goal: The cards table's filters offer the tags of the cards in view, and show the cards that carry a chosen tag
   or one of its children; a Tags column lists a card's tags.
   The filter lists tags as a tree by `::`; a card matches any chosen tag, as the other filters do.

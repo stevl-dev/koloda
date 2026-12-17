@@ -529,3 +529,65 @@ describe("CardsTable layouts", () => {
     expect(screen.queryByText("cards-table.filters.layout")).toBeNull();
   });
 });
+
+describe("CardsTable tags", () => {
+  function taggedCards() {
+    const [grammar, kanji, untagged] = createCards(3);
+    return [{ ...grammar!, tags: ["japanese::grammar"] }, { ...kanji!, tags: ["Japanese::kanji", "verbs"] }, untagged!];
+  }
+
+  function openFilters(controls: HTMLElement) {
+    fireEvent.click(within(controls).getByRole("button", { name: "cards-table.filters.trigger" }));
+  }
+
+  it("filters by a parent tag with its children, and by a child alone", async () => {
+    const { controls } = setup(taggedCards());
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(3));
+
+    openFilters(controls);
+    expect(screen.getAllByRole("checkbox").map((box) => box.getAttribute("aria-label"))).toEqual(
+      expect.arrayContaining(["japanese", "japanese::grammar", "Japanese::kanji", "verbs"]),
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "japanese" }));
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "japanese" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Japanese::kanji" }));
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
+    expect(bodyRowTexts()[0]).toContain("card 2");
+  });
+
+  it("shows every card again after a reset", async () => {
+    const { controls } = setup(taggedCards());
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(3));
+    openFilters(controls);
+    fireEvent.click(screen.getByRole("checkbox", { name: "verbs" }));
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
+
+    fireEvent.click(screen.getByRole("button", { name: "cards-table.filters.reset" }));
+
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(3));
+    expect(screen.getByRole("checkbox", { name: "verbs" })).toHaveProperty("checked", false);
+  });
+
+  it("offers no tag filter when no card has tags", async () => {
+    const { controls } = setup(createCards(2));
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+    openFilters(controls);
+    await screen.findByRole("dialog");
+
+    expect(screen.queryByText("cards-table.filters.tags")).toBeNull();
+  });
+
+  it("lists a card's tags in a column that starts hidden and that search does not match", async () => {
+    const { controls } = setup(taggedCards());
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(3));
+    expect(headerTexts()).not.toContain("cards.table.columns.tags");
+
+    showColumn(controls, "cards.table.columns.tags");
+
+    expect(columnTexts("cards.table.columns.tags")).toEqual(["japanese::grammar", "Japanese::kanji verbs", ""]);
+    fireEvent.change(within(controls).getByRole("searchbox"), { target: { value: "verbs" } });
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(0));
+  });
+});

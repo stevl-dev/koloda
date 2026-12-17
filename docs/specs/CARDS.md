@@ -87,14 +87,14 @@ Applying optimized weights recomputes stability and difficulty; see ALGORITHMS.m
 
 ## Card Details
 
-The card details view shows the card's editable content and its state.
+The card details view shows the card's editable content and tags, and its state.
 If the card has been graded, it also shows the due time,
 the visible scheduling numbers, review history, and a reset action.
 It always shows the creation time and a delete action.
 The update time shows once the content has been edited.
 When the card's template has more than one layout, it also shows the title of the card's layout.
 
-Editing the content edits the card's entry; see ENTRIES.md (§Editing Entries).
+Editing the content or the tags edits the card's entry; see ENTRIES.md (§Editing Entries).
 The delete action deletes the card's entry; see ENTRIES.md (§Deleting Entries).
 
 ## Review History
@@ -149,6 +149,7 @@ With subdecks, the table adds a Deck column and the stack shows each card's deck
 The table view shows every card in a paginated, sortable table.
 Each row shows the card's content, its state, and its due time (if scheduled).
 The creation and update time columns start hidden; the user can show them like any other column.
+A Tags column, also hidden at first, lists each card's tags (ENTRIES.md (§Tags)), separated by spaces.
 Per-row actions let the user preview, edit, or delete the card.
 
 Scheduling columns also start hidden:
@@ -177,7 +178,7 @@ The full content is in the card's preview and on its details view.
   Any other image shows its alt text.
 
 Sorting and search use the text the cells show.
-Formatting marks, link addresses, and card images are not searched.
+Formatting marks, link addresses, and card images are not searched, nor are tags: the tag filter finds them.
 
 When one of the shown cards' templates has more than one layout, the table adds a Layout column with each card's layout
 title.
@@ -198,6 +199,9 @@ The table supports:
 - filtering by layout, when the table shows the Layout column
   - The choices are the layouts of the shown cards' templates.
     With cards of more than one template, each choice names its template too.
+- filtering by tag, when a shown card has tags
+  - The choices are the shown cards' tags as a tree by "::", with a parent that only its children name.
+  - A card matches when it carries any chosen tag, or a child of one.
 - full-text search across the card content
 - showing, hiding, and reordering columns
 - pagination with a chosen page size
