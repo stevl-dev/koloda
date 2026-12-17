@@ -12,6 +12,14 @@ const ONE_PIXEL_PNG = Buffer.from(
 );
 const FORMAT_ERROR = "Only PNG, JPEG, GIF, WebP, and AVIF images are supported";
 const IMAGE_REF = /^!\[cat\]\(attachment:[0-9a-f]{64}\)$/;
+// WHY: desktop serves an attachment from the media protocol rather than a blob URL (apps/electron/IPC.md).
+const MEDIA_URL = /^koloda-media:\/\/[0-9a-f]{64}$/;
+
+// The image's address is the attachment's, and the protocol served it: an image that failed to load has no width.
+async function expectImageShown(image: Locator) {
+  await expect(image).toHaveAttribute("src", MEDIA_URL);
+  await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
+}
 
 type ImageServerFixtures = { imageServerUrl: string };
 
@@ -82,13 +90,13 @@ test("inserts a picked image, rejects a non-image, and shows the image in previe
   // Preview
   await page.getByRole("button", { name: "Preview Card" }).click();
   const previewDialog = page.getByRole("dialog");
-  await expect(previewDialog.getByRole("img", { name: "cat" })).toHaveAttribute("src", /^blob:/);
+  await expectImageShown(previewDialog.getByRole("img", { name: "cat" }));
   await page.keyboard.press("Escape");
   await expect(previewDialog).not.toBeVisible();
 
   // Lesson
   const lessonDialog = await startDeckLesson(page, deckTitle, 1);
-  await expect(lessonDialog.getByRole("img", { name: "cat" })).toHaveAttribute("src", /^blob:/);
+  await expectImageShown(lessonDialog.getByRole("img", { name: "cat" }));
 });
 
 test("embeds an image from a pasted link, through a redirect, and keeps a link that fails as text", async ({
