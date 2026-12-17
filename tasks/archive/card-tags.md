@@ -1,6 +1,6 @@
 # Card tags: tag entries, filter by tag, study a tag
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/ENTRIES.md, docs/specs/CARDS.md, docs/specs/LESSONS.md, docs/specs/LESSON-SESSION.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/BACKWARDS-COMPATIBILITY.md, agents/DB.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/STORAGE-BUCKETS.md, docs/decisions/CACHE-REFRESH.md, agents/RUST.md, crates/koloda/src/repo/sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync-proto/README.md, crates/koloda-sync/README.md, crates/koloda-server/README.md, agents/ADD-HOST-COMMAND.md, crates/koloda-host/README.md, libs/native-host/README.md, docs/decisions/HOST-COMMANDS.md, apps/mobile/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/VERIFY.md
 Flow: local
 
@@ -212,3 +212,25 @@ Out:
   Depends on: 3
 
 ## Outcome
+
+Entries now carry tags, stored on both hosts and synced as one `entries.tags` group at `entries` schema 2.
+Tags follow Anki's rules: no whitespace, matched ignoring case, a new tag takes the library's spelling, and `::` nests.
+The add dialog and the card editor edit tags, and the add dialog keeps them for the next card.
+The cards table shows a Tags column, filters by a tag and its children, and adds or removes tags on a selection.
+The lesson start offers a tag within the lesson's deck scope; choosing one counts the cards again, and Start waits.
+A tag change leaves the entry's update time alone.
+The phone shows no tags and keeps them when it edits an entry.
+
+Deviations from the plan:
+
+- Item 2's sync tests live in the `koloda` integration tests, not the `koloda-sync` engine tests;
+  the `koloda-sync` and `repo/sync` READMEs needed no change.
+- The editor's sync groups moved from item 3 to item 4, where the phone got its own list.
+- A self-review fix commit after item 7 put the tags box and chips on the shared focus ring.
+
+Renaming a tag, statistics by tag, the assistant and tags, and tags on the phone stay out, as questions 2 and 4–6
+decided.
+
+Spec: docs/specs/CARDS.md, docs/specs/ENTRIES.md, docs/specs/LESSON-SESSION.md, docs/specs/LESSONS.md
+Review: blocking 2 (CSS §Behavioral utilities, FUNCTIONAL-SPECIFICATIONS §No chrome)
+Change rounds: 0
