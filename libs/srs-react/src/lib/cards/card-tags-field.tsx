@@ -1,5 +1,5 @@
 import { normalizeTags } from "@koloda/srs";
-import { Button, CloseIcon, formLayoutSection, Label, Popover, tokenFieldToken } from "@koloda/ui";
+import { Button, CloseIcon, FieldGroup, formLayoutSection, Label, Popover, tokenFieldToken } from "@koloda/ui";
 import type { TWVProps } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -19,11 +19,7 @@ const cardTagsField = tv({
 });
 
 const cardTagsBox = tv({
-  base: [
-    "flex flex-row flex-wrap items-center gap-1 min-h-10 p-1.5",
-    "bg-input fg-level-1 border-input border-2 rounded-lg shadow-input",
-    "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-focus-ring",
-  ],
+  base: "flex-wrap gap-1 min-h-10 p-1.5",
   variants: {
     layout: {
       form: "grow",
@@ -115,7 +111,10 @@ export function CardTagsField({ value, onChange, suggestions = [], label, varian
       <Label id={labelId} variants={variants}>
         {label ?? _(msg`card.tags.label`)}
       </Label>
-      <div className={cardTagsBox(variants)} onKeyDownCapture={handleKeyDownCapture}>
+      <FieldGroup
+        variants={{ style: "input", isFocusable: true, class: cardTagsBox(variants) }}
+        onKeyDownCapture={handleKeyDownCapture}
+      >
         {value.length > 0 && (
           <TagGroup aria-labelledby={labelId} onRemove={handleRemove}>
             <TagList className="contents">
@@ -124,9 +123,7 @@ export function CardTagsField({ value, onChange, suggestions = [], label, varian
                   key={tag}
                   id={tag}
                   textValue={tag}
-                  className={({ isFocusVisible }) =>
-                    tokenFieldToken({ isSelected: isFocusVisible, class: "flex flex-row items-center gap-0.5 py-0.5" })
-                  }
+                  className={tokenFieldToken({ class: "focus-ring flex flex-row items-center gap-0.5 py-0.5" })}
                 >
                   {tag}
                   <Button
@@ -162,7 +159,7 @@ export function CardTagsField({ value, onChange, suggestions = [], label, varian
             </ListBox>
           </Popover>
         </ComboBox>
-      </div>
+      </FieldGroup>
     </div>
   );
 }

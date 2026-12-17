@@ -84,7 +84,7 @@ Two entries with identical content are still two distinct entries.
 - Empty optional fields are allowed.
 - Content that would make no card is rejected, and the dialog says why.
 - Without a template, nothing can be added.
-- Below the fields, a tags input adds the entry's tags (§Tags).
+- A tags input adds the entry's tags (§Tags).
   Typed text becomes tags on a space, Enter, or leaving the input.
   The input suggests the library's tags that start with the typed text, and each tag shows with a remove button.
 - After a successful add, the form is cleared and stays open so the user can add another card.
