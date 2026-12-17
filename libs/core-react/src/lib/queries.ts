@@ -49,6 +49,7 @@ import type {
   TodaysReviewTotals,
   UpdateAlgorithmData,
   UpdateDeckData,
+  UpdateEntriesTagsData,
   UpdateEntryData,
   UpdateTemplateData,
 } from "@koloda/srs";
@@ -102,6 +103,8 @@ export type Queries = {
   addEntriesMutation: () => UseMutationOptions<InsertEntriesResponse, AppError, InsertEntryData[], unknown>;
   updateEntryMutation: () => UseMutationOptions<Entry, AppError, UpdateEntryData, unknown>;
   deleteEntriesMutation: () => UseMutationOptions<unknown, AppError, DeleteEntriesData, unknown>;
+  updateEntriesTagsMutation: () => UseMutationOptions<unknown, AppError, UpdateEntriesTagsData, unknown>;
+  getTagsQuery: () => AppQueryOptions<string[]>;
   resetCardProgressMutation: () => UseMutationOptions<unknown, AppError, ResetCardProgressData, unknown>;
   resetCardsProgressMutation: () => UseMutationOptions<unknown, AppError, ResetCardsProgressData, unknown>;
   getLessonsQuery: (filters?: LessonFilters) => AppQueryOptions<LessonsResult>;

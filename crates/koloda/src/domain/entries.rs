@@ -50,6 +50,9 @@ pub struct InsertEntryData {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub source_id: Option<String>,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tags: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -57,6 +60,10 @@ pub struct InsertEntryData {
 #[serde(rename_all = "camelCase")]
 pub struct UpdateEntryValues {
     pub content: CardContent,
+    // WHY: absent keeps the entry's tags, so a host that does not show them (the phone) edits the content alone.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tags: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -72,6 +79,16 @@ pub struct UpdateEntryData {
 #[serde(rename_all = "camelCase")]
 pub struct DeleteEntriesData {
     pub ids: Vec<String>,
+}
+
+/// Adds `add` to each entry and removes `remove` with its children (`change_tags`); an id with no entry is skipped.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateEntriesTagsData {
+    pub ids: Vec<String>,
+    pub add: Vec<String>,
+    pub remove: Vec<String>,
 }
 
 /// Per-item batch-add result — mirrors `@koloda/srs` `InsertEntriesResponse`.

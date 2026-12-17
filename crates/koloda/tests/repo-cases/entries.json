@@ -1,0 +1,198 @@
+[
+  {
+    "operation": "addEntry",
+    "cases": [
+      {
+        "name": "stores the tags normalized, in the library's spelling",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "entry", "deckId": "@deck", "templateId": "@basic", "tags": ["Grammar"], "cards": ["card1"] }
+        ],
+        "input": {
+          "data": {
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "content": {
+              "01900000-0000-7000-8000-000000000001": { "text": "question" },
+              "01900000-0000-7000-8000-000000000002": { "text": "answer" }
+            },
+            "tags": ["grammar", " ::verbs  New", "new"]
+          }
+        },
+        "expect": { "returns": { "tags": ["Grammar", "verbs", "New"], "updatedAt": null } }
+      },
+      {
+        "name": "has no tags when given none",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "input": {
+          "data": {
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "content": {
+              "01900000-0000-7000-8000-000000000001": { "text": "question" },
+              "01900000-0000-7000-8000-000000000002": { "text": "answer" }
+            }
+          }
+        },
+        "expect": { "returns": { "tags": [] } }
+      }
+    ]
+  },
+  {
+    "operation": "updateEntry",
+    "cases": [
+      {
+        "name": "a tag change alone keeps the update time",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "entry",
+            "as": "other",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "tags": ["Verbs"],
+            "cards": ["card2"]
+          },
+          {
+            "add": "entry",
+            "as": "entry",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "tags": ["old"],
+            "cards": ["card3"]
+          }
+        ],
+        "input": {
+          "data": {
+            "id": "@entry",
+            "values": {
+              "content": {
+                "01900000-0000-7000-8000-000000000001": { "text": "question" },
+                "01900000-0000-7000-8000-000000000002": { "text": "answer" }
+              },
+              "tags": ["OLD", "verbs"]
+            }
+          }
+        },
+        "expect": { "returns": { "id": "@entry", "tags": ["old", "Verbs"], "updatedAt": null } }
+      },
+      {
+        "name": "absent tags keep the entry's",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "entry",
+            "as": "entry",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "tags": ["kept"],
+            "cards": ["card4"]
+          }
+        ],
+        "input": {
+          "data": {
+            "id": "@entry",
+            "values": {
+              "content": {
+                "01900000-0000-7000-8000-000000000001": { "text": "edited" },
+                "01900000-0000-7000-8000-000000000002": { "text": "answer" }
+              }
+            }
+          }
+        },
+        "expect": { "returns": { "id": "@entry", "tags": ["kept"] } }
+      }
+    ]
+  },
+  {
+    "operation": "updateEntriesTags",
+    "cases": [
+      {
+        "name": "changes each listed entry and skips an unknown id",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "entry",
+            "as": "first",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "tags": ["Japanese::kanji", "keep"],
+            "cards": ["card5"]
+          },
+          {
+            "add": "entry",
+            "as": "second",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "tags": ["japanese"],
+            "cards": ["card6"]
+          },
+          {
+            "add": "entry",
+            "as": "untouched",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "tags": ["japanese"],
+            "cards": ["card7"]
+          }
+        ],
+        "input": {
+          "data": {
+            "ids": ["@first", "@second", "01900000-0000-7000-8000-0000000000ff"],
+            "add": ["Exam", "KEEP"],
+            "remove": ["japanese"]
+          }
+        },
+        "expect": { "returns": [["keep", "Exam"], ["Exam", "keep"], ["japanese"]] }
+      }
+    ]
+  },
+  {
+    "operation": "getTags",
+    "cases": [
+      { "name": "none in an empty library", "expect": { "returns": [] } },
+      {
+        "name": "one per tag ignoring case, in its oldest entry's spelling, by name",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "entry",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "tags": ["verbs", "Japanese"],
+            "cards": ["card8"]
+          },
+          {
+            "add": "entry",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "stored": { "tags": ["VERBS", "japanese::grammar", "Глагол"] },
+            "cards": ["card9"]
+          },
+          {
+            "add": "entry",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "stored": { "tags": ["глагол", "adverbs"] },
+            "cards": ["card10"]
+          }
+        ],
+        "expect": { "returns": ["adverbs", "Japanese", "japanese::grammar", "verbs", "Глагол"] }
+      }
+    ]
+  }
+]

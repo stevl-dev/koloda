@@ -167,6 +167,7 @@ fn sweep_removes_only_old_unreferenced_attachments() {
             template_id,
             content,
             source_id: None,
+            tags: None,
         },
     )
     .expect("entry should be created");

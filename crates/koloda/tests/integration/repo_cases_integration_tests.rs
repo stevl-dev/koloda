@@ -107,6 +107,19 @@ fn call(db: &Database, operation: &str, input: &Value) -> Option<Result<Value, A
         ))),
         "getTemplates" => Some(json(templates::get_templates(db))),
         "getTemplate" => Some(json(templates::get_template(db, str_field(input, "id")))),
+        "addEntry" => Some(json(entries::add_entry(
+            db,
+            require_ok(parse(input["data"].clone()), "data"),
+        ))),
+        "updateEntry" => Some(json(entries::update_entry(
+            db,
+            require_ok(parse(input["data"].clone()), "data"),
+        ))),
+        "updateEntriesTags" => Some(
+            entries::update_entries_tags(db, require_ok(parse(input["data"].clone()), "data"))
+                .and_then(|()| tags_after_update(db)),
+        ),
+        "getTags" => Some(json(entries::get_tags(db))),
         _ => None,
     }
 }
@@ -120,6 +133,22 @@ fn left_after_delete(db: &Database) -> Result<Value, AppError> {
         })
     };
     Ok(serde_json::json!({ "decks": decks, "cards": count("cards")?, "reviews": count("reviews")? }))
+}
+
+/// What a tag update left, since it returns nothing: each entry's tags, in id order.
+fn tags_after_update(db: &Database) -> Result<Value, AppError> {
+    let tags = db.with_conn(|conn| {
+        let rows = conn
+            .prepare("SELECT tags FROM entries ORDER BY id")?
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    })?;
+    Ok(Value::Array(
+        tags.iter()
+            .map(|text| serde_json::from_str(text).expect("stored tags are JSON"))
+            .collect(),
+    ))
 }
 
 fn json<T: Serialize>(result: Result<T, AppError>) -> Result<Value, AppError> {

@@ -72,6 +72,7 @@ pub fn add_entry(db: &Database, deck_id: &str, template_id: &str, front: &str) -
             template_id: template_id.to_string(),
             content: card_content(front, "answer"),
             source_id: None,
+            tags: None,
         },
     )
     .expect("entry should be created");
@@ -111,7 +112,7 @@ pub fn edit_card_entry(db: &Database, card_id: &str, content: koloda::domain::ca
         db,
         koloda::domain::entries::UpdateEntryData {
             id: card_entry_id(db, card_id),
-            values: koloda::domain::entries::UpdateEntryValues { content },
+            values: koloda::domain::entries::UpdateEntryValues { content, tags: None },
         },
     )
     .expect("entry should update");

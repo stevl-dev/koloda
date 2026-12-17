@@ -34,6 +34,7 @@ import type {
   Template,
   UpdateAlgorithmData,
   UpdateDeckData,
+  UpdateEntriesTagsData,
   UpdateEntryData,
   UpdateTemplateData,
 } from "@koloda/srs";
@@ -72,6 +73,7 @@ import {
   getLessonData,
   getLessons,
   getReviews,
+  getTags,
   getSettings,
   getTemplate,
   getTemplateDecks,
@@ -87,6 +89,7 @@ import {
   sweepAttachments,
   sweepConversationAttachments,
   updateAlgorithm,
+  updateEntriesTags,
   updateEntry,
   updateDeck,
   updateTemplate,
@@ -190,6 +193,8 @@ export const queriesFn = (db: DB): Queries => ({
   addEntriesMutation: () => ({ mutationFn: (data: InsertEntryData[]) => addEntries(db, data) }),
   updateEntryMutation: () => ({ mutationFn: (data: UpdateEntryData) => updateEntry(db, data) }),
   deleteEntriesMutation: () => ({ mutationFn: (data: DeleteEntriesData) => deleteEntries(db, data) }),
+  updateEntriesTagsMutation: () => ({ mutationFn: (data: UpdateEntriesTagsData) => updateEntriesTags(db, data) }),
+  getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: () => getTags(db) }),
   resetCardProgressMutation: () => ({ mutationFn: (data: ResetCardProgressData) => resetCardProgress(db, data) }),
   resetCardsProgressMutation: () => ({ mutationFn: (data: ResetCardsProgressData) => resetCardsProgress(db, data) }),
   getLessonsQuery: (filters?: LessonFilters) => ({

@@ -32,6 +32,7 @@ import type {
   Template,
   UpdateAlgorithmData,
   UpdateDeckData,
+  UpdateEntriesTagsData,
   UpdateEntryData,
   UpdateTemplateData,
 } from "@koloda/srs";
@@ -164,6 +165,13 @@ export const queriesFn = (): Queries => ({
   }),
   deleteEntriesMutation: () => ({
     mutationFn: (data: DeleteEntriesData) => invoke("delete_entries", data),
+  }),
+  updateEntriesTagsMutation: () => ({
+    mutationFn: (data: UpdateEntriesTagsData) => invoke("update_entries_tags", data),
+  }),
+  getTagsQuery: () => ({
+    queryKey: queryKeys.tags.all(),
+    queryFn: () => invoke("get_tags", null),
   }),
   resetCardProgressMutation: () => ({
     mutationFn: (data: ResetCardProgressData) => invoke("reset_card_progress", data),

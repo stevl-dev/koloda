@@ -23,6 +23,7 @@ fn insert_data(deck: &str, template: &str, front: &str, back: &str) -> InsertEnt
         template_id: template.to_string(),
         content: card_content(front, back),
         source_id: None,
+        tags: None,
     }
 }
 
@@ -124,6 +125,7 @@ fn editing_an_entry_records_content_and_new_cards_only_when_it_changed() {
                 id: entry.id.clone(),
                 values: UpdateEntryValues {
                     content: card_content("hola", back),
+                    tags: None,
                 },
             },
         )
@@ -407,6 +409,7 @@ fn an_entry_its_cards_an_edit_and_a_deck_delete_reach_the_other_replica() {
             id: entry.clone(),
             values: UpdateEntryValues {
                 content: card_content("hola", "hello"),
+                tags: None,
             },
         },
     )

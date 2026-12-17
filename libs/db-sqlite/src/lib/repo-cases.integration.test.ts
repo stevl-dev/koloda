@@ -4,6 +4,7 @@ import { getCards } from "./cards";
 import { getConversation, getConversations } from "./conversations";
 import type { DB } from "./db";
 import { addDeck, deleteDeck, getDeck, getDeckSubtreeTotals, getDecks, updateDeck } from "./decks";
+import { addEntry, getTags, updateEntriesTags, updateEntry } from "./entries";
 import { getLessonCards, getLessons } from "./lessons";
 import { getCardReviewTotals } from "./reviews";
 import { getStatistics } from "./statistics";
@@ -35,7 +36,20 @@ const OPERATIONS: Record<string, (db: DB, input: Record<string, never>) => Promi
   getStatistics: (db, input) => getStatistics(db, input),
   getTemplates: (db) => getTemplates(db),
   getTemplate: (db, input) => getTemplate(db, input.id),
+  addEntry: (db, input) => addEntry(db, input.data),
+  updateEntry: (db, input) => updateEntry(db, input.data),
+  updateEntriesTags: async (db, input) => {
+    await updateEntriesTags(db, input.data);
+    return tagsAfterUpdate(db);
+  },
+  getTags: (db) => getTags(db),
 };
+
+/** What a tag update left, since it returns nothing: each entry's tags, in id order. */
+async function tagsAfterUpdate(db: DB) {
+  const rows = await db.all(`SELECT tags FROM entries ORDER BY id`);
+  return rows.map((row) => JSON.parse(String(row["tags"])) as string[]);
+}
 
 /** What a delete left, since it returns nothing: the decks' ids in list order, and how many cards and reviews. */
 async function leftAfterDelete(db: DB) {

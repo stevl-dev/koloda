@@ -1,5 +1,14 @@
 import { AppError, isAppError, mintedUuidv7, throwKnownError } from "@koloda/app";
-import { entryRowSchema, getCardLayouts, getInsertEntrySchema, getUpdateEntrySchema } from "@koloda/srs";
+import {
+  changeTags,
+  entryRowSchema,
+  getCardLayouts,
+  getInsertEntrySchema,
+  getUpdateEntrySchema,
+  libraryTags,
+  normalizeTags,
+  respellTags,
+} from "@koloda/srs";
 import type {
   DeleteEntriesData,
   Entry,
@@ -8,6 +17,7 @@ import type {
   InsertEntriesResponse,
   InsertEntryData,
   Template,
+  UpdateEntriesTagsData,
   UpdateEntryData,
 } from "@koloda/srs";
 import { ZodError } from "zod";
@@ -29,16 +39,44 @@ export async function getEntry(db: DB, id: Entry["id"]) {
   });
 }
 
-async function insertEntry(db: DB, data: InsertEntryData, template: Template) {
+/** The library's tags (`libraryTags`). */
+export async function getTags(db: DB) {
+  return throwKnownError("db.get", async () => libraryTags(await selectTags(db)));
+}
+
+// INVARIANT: in entry order, so a tag's first spelling is its oldest entry's (`libraryTags`). Twin of Rust
+// `select_tags` (crates/koloda/src/repo/entries.rs).
+async function selectTags(db: Pick<DB, "all">) {
+  const rows = await db.all(`SELECT t.value FROM entries e, json_each(e.tags) t ORDER BY e.id, t.key`);
+  return rows.map((row) => String(row.value));
+}
+
+/** Each library tag's spelling, keyed by its lower case, for `respellTags`. */
+async function getTagSpellings(db: Pick<DB, "all">) {
+  const spellings = new Map<string, string>();
+  respellTags(await selectTags(db), [], spellings);
+  return spellings;
+}
+
+async function insertEntry(db: DB, data: InsertEntryData, template: Template, spellings: Map<string, string>) {
   const validated = getInsertEntrySchema(template).parse(data);
   const content = validated.content as EntryContent;
+  const tags = respellTags(normalizeTags(validated.tags ?? []), [], spellings);
   const id = mintedUuidv7();
   const now = nowMs();
   await db.transaction(async (tx) => {
     await tx.run(
-      `INSERT INTO entries (id, deck_id, template_id, source_id, content, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, NULL)`,
-      [id, validated.deckId, validated.templateId, validated.sourceId ?? null, JSON.stringify(content), now],
+      `INSERT INTO entries (id, deck_id, template_id, source_id, content, tags, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, NULL)`,
+      [
+        id,
+        validated.deckId,
+        validated.templateId,
+        validated.sourceId ?? null,
+        JSON.stringify(content),
+        JSON.stringify(tags),
+        now,
+      ],
     );
     await createCards(tx, id, validated.deckId, getCardLayouts(template.content.layouts, content), now);
   });
@@ -53,7 +91,7 @@ export async function addEntry(db: DB, data: InsertEntryData) {
     if (!deck) throw new AppError("not-found.entries.add.deck", `Deck id: ${data.deckId}`);
     const template = await getTemplate(db, data.templateId);
     if (!template) throw new AppError("not-found.entries.add.template", `Template id: ${data.templateId}`);
-    return insertEntry(db, data, template);
+    return insertEntry(db, data, template, await getTagSpellings(db));
   });
 }
 
@@ -78,6 +116,7 @@ export async function addEntries(db: DB, data: InsertEntryData[]): Promise<Inser
   const foundDeckIds = new Set((await getDecks(db, distinctDeckIds)).map((deck) => deck.id));
   const templates = await getTemplatesByIds(db, [...new Set(data.map((entry) => entry.templateId))]);
 
+  const spellings = await getTagSpellings(db);
   const results: InsertEntriesResponse = [];
   for (const entry of data) {
     // INVARIANT: same order as desktop `add_entries`; a row missing both must report deck, not template.
@@ -91,7 +130,7 @@ export async function addEntries(db: DB, data: InsertEntryData[]): Promise<Inser
       continue;
     }
     try {
-      await insertEntry(db, entry, template);
+      await insertEntry(db, entry, template, spellings);
       results.push({});
     } catch (e) {
       results.push({ error: toInsertEntriesItemError(e) });
@@ -100,27 +139,39 @@ export async function addEntries(db: DB, data: InsertEntryData[]): Promise<Inser
   return results;
 }
 
-/** Saves the entry's content and creates the cards of layouts that now show something; it never deletes a card. */
+/**
+ * Saves the entry's content and tags, and creates the cards of layouts that now show something; it never deletes a
+ * card.
+ */
 export async function updateEntry(db: DB, { id, values }: UpdateEntryData) {
   return throwKnownError("db.update", async () => {
     const entry = await getEntry(db, id);
     if (!entry) throw new AppError("not-found.entries.update.entry", `Entry id: ${id}`);
     const template = await getTemplate(db, entry.templateId);
     if (!template) throw new AppError("not-found.entries.update.template", `Template id: ${entry.templateId}`);
-    const content = getUpdateEntrySchema(template).parse(values).content as EntryContent;
+    const parsed = getUpdateEntrySchema(template).parse(values);
+    const content = parsed.content as EntryContent;
+    const tags = parsed.tags
+      ? respellTags(normalizeTags(parsed.tags), entry.tags, await getTagSpellings(db))
+      : entry.tags;
 
     // INVARIANT: a save with nothing changed writes nothing, so the update time moves only with an edit
-    // (ENTRIES.md §Editing Entries). Twin of Rust `update_entry`.
+    // (ENTRIES.md §Editing Entries). A tag change is not an edit, so it leaves the update time alone. Twin of Rust
+    // `update_entry`.
     const keys = Object.keys(content);
-    const isUnchanged =
+    const isContentUnchanged =
       keys.length === Object.keys(entry.content).length &&
       keys.every((key) => entry.content[key]?.text === content[key]?.text);
-    if (isUnchanged) return entry;
+    const areTagsUnchanged = tags.length === entry.tags.length && tags.every((tag, index) => tag === entry.tags[index]);
+    if (isContentUnchanged && areTagsUnchanged) return entry;
 
     const now = nowMs();
     await db.transaction(async (tx) => {
-      await tx.run(`UPDATE entries SET content = ?, updated_at = ? WHERE id = ?`, [JSON.stringify(content), now, id]);
-      await createCards(tx, id, entry.deckId, getCardLayouts(template.content.layouts, content), now);
+      if (!isContentUnchanged) {
+        await tx.run(`UPDATE entries SET content = ?, updated_at = ? WHERE id = ?`, [JSON.stringify(content), now, id]);
+        await createCards(tx, id, entry.deckId, getCardLayouts(template.content.layouts, content), now);
+      }
+      if (!areTagsUnchanged) await tx.run(`UPDATE entries SET tags = ? WHERE id = ?`, [JSON.stringify(tags), id]);
     });
     return parseRow(entryRowSchema, await db.get(`SELECT ${ENTRY_SELECT} FROM entries WHERE id = ? LIMIT 1`, [id]));
   });
@@ -135,6 +186,26 @@ export async function deleteEntries(db: DB, { ids }: DeleteEntriesData) {
       await tx.run(`DELETE FROM reviews WHERE card_id IN (SELECT id FROM cards WHERE entry_id IN (${list}))`, ids);
       await tx.run(`DELETE FROM cards WHERE entry_id IN (${list})`, ids);
       await tx.run(`DELETE FROM entries WHERE id IN (${list})`, ids);
+    });
+  });
+}
+
+/** Adds and removes tags on the entries (`UpdateEntriesTagsData`); an entry whose tags do not change is not written. */
+export async function updateEntriesTags(db: DB, { ids, add, remove }: UpdateEntriesTagsData) {
+  if (ids.length === 0) return;
+  return throwKnownError("db.update", async () => {
+    await db.transaction(async (tx) => {
+      const spellings = await getTagSpellings(tx);
+      for (const id of ids) {
+        const entry = parseRowOrUndefined(
+          entryRowSchema,
+          await tx.get(`SELECT ${ENTRY_SELECT} FROM entries WHERE id = ?`, [id]),
+        );
+        if (!entry) continue;
+        const tags = respellTags(changeTags(entry.tags, add, remove), entry.tags, spellings);
+        const isUnchanged = tags.length === entry.tags.length && tags.every((tag, index) => tag === entry.tags[index]);
+        if (!isUnchanged) await tx.run(`UPDATE entries SET tags = ? WHERE id = ?`, [JSON.stringify(tags), id]);
+      }
     });
   });
 }

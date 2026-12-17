@@ -93,6 +93,9 @@ export const queryKeys = {
     deviceName: () => ["sync", "device_name"] as const,
     devices: () => ["sync", "devices"] as const,
   },
+  tags: {
+    all: () => ["tags"] as const,
+  },
   templates: {
     all: () => ["templates"] as const,
     detail: (id: Template["id"]) => ["templates", String(id)] as const,

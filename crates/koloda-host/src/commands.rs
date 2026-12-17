@@ -12,7 +12,9 @@ use koloda::domain::attachments::{Attachment, SweepAttachmentsData};
 use koloda::domain::cards::{Card, CardCount, GetCardsParams, ResetCardProgressData, ResetCardsProgressData};
 use koloda::domain::conversations::{Conversation, ConversationListItem, SetConversationInput};
 use koloda::domain::decks::{Deck, DeckSubtreeTotals, DeleteDeckData, InsertDeckData, UpdateDeckData};
-use koloda::domain::entries::{AddEntriesResponse, DeleteEntriesData, Entry, InsertEntryData, UpdateEntryData};
+use koloda::domain::entries::{
+    AddEntriesResponse, DeleteEntriesData, Entry, InsertEntryData, UpdateEntriesTagsData, UpdateEntryData,
+};
 use koloda::domain::lessons::{GetLessonDataParams, GetLessonsParams, LessonData, LessonResultData, LessonsResult};
 use koloda::domain::optimizer::ApplyAlgorithmOptimizationData;
 use koloda::domain::reviews::{CardReviewTotals, GetReviewsData, Review, TodaysReviewTotals};
@@ -129,6 +131,9 @@ host_commands! {
         |db, data| repo::entries::add_entries(db, data);
     update_entry(UpdateEntryData) -> Entry, sync: true, Renderer, |db, data| repo::entries::update_entry(db, data);
     delete_entries(DeleteEntriesData) -> (), sync: true, Renderer, |db, data| repo::entries::delete_entries(db, data);
+    update_entries_tags(UpdateEntriesTagsData) -> (), sync: true, Renderer,
+        |db, data| repo::entries::update_entries_tags(db, data);
+    get_tags(()) -> Vec<String>, sync: false, Renderer, |db, ()| repo::entries::get_tags(db);
     reset_card_progress(ResetCardProgressData) -> Card, sync: true, Renderer,
         |db, data| repo::cards::reset_card_progress(db, data);
     reset_cards_progress(ResetCardsProgressData) -> (), sync: true, Renderer,

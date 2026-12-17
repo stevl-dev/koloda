@@ -18,6 +18,7 @@ fn insert_data(deck_id: &str, template_id: &str, content: CardContent) -> Insert
         template_id: template_id.to_string(),
         content,
         source_id: None,
+        tags: None,
     }
 }
 
@@ -26,7 +27,7 @@ fn update(db: &Database, id: &str, content: CardContent) -> Result<Entry, koloda
         db,
         UpdateEntryData {
             id: id.to_string(),
-            values: UpdateEntryValues { content },
+            values: UpdateEntryValues { content, tags: None },
         },
     )
 }
@@ -79,6 +80,7 @@ fn add_entry_round_trips_every_field() {
         &db,
         InsertEntryData {
             source_id: Some("anki:1234567890".to_string()),
+            tags: Some(vec!["japanese::grammar".to_string()]),
             ..insert_data(&deck_id, &template_id, content.clone())
         },
     )
@@ -94,7 +96,7 @@ fn add_entry_round_trips_every_field() {
             template_id,
             source_id: Some("anki:1234567890".to_string()),
             content,
-            tags: vec![],
+            tags: vec!["japanese::grammar".to_string()],
             created_at: stored.created_at,
             updated_at: None,
         }

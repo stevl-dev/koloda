@@ -15,8 +15,9 @@ use crate::app::utility::{get_current_timestamp, minted_uuidv7};
 use crate::domain::cards::CardContent;
 use crate::domain::entries::{
     card_layouts, template_content, AddEntriesItemError, AddEntriesItemResult, AddEntriesResponse, DeleteEntriesData,
-    Entry, InsertEntryData, UpdateEntryData,
+    Entry, InsertEntryData, UpdateEntriesTagsData, UpdateEntryData,
 };
+use crate::domain::tags::{change_tags, library_tags, normalize_tags, respell_tags};
 use crate::domain::templates::{Template, TemplateLayout};
 use crate::repo::cards;
 use crate::repo::decks::{get_deck, get_decks_by_ids};
@@ -55,6 +56,30 @@ pub(crate) fn select_entry(conn: &Connection, id: &str) -> Result<Option<Entry>,
     )
     .optional()
     .map_err(AppError::from)
+}
+
+/// The library's tags (`library_tags`).
+pub fn get_tags(db: &Database) -> Result<Vec<String>, AppError> {
+    throw_known_error(error_codes::DB_GET, || {
+        db.with_conn(|conn| Ok(library_tags(select_tags(conn)?)))
+    })
+}
+
+// INVARIANT: in entry order, so a tag's first spelling is its oldest entry's (`library_tags`). Twin of `selectTags`
+// in `@koloda/db-sqlite` `lib/entries.ts`.
+fn select_tags(conn: &Connection) -> Result<Vec<String>, AppError> {
+    let tags = conn
+        .prepare("SELECT t.value FROM entries e, json_each(e.tags) t ORDER BY e.id, t.key")?
+        .query_map([], |row| row.get(0))?
+        .collect::<Result<Vec<String>, _>>()?;
+    Ok(tags)
+}
+
+/// Each library tag's spelling, keyed by its lower case, for `respell_tags`.
+fn tag_spellings(conn: &Connection) -> Result<HashMap<String, String>, AppError> {
+    let mut spellings = HashMap::new();
+    respell_tags(select_tags(conn)?, &[], &mut spellings);
+    Ok(spellings)
 }
 
 // INVARIANT: a create carries the stored row's current values, with `content` as the stored JSON text. A legacy
@@ -99,7 +124,8 @@ pub fn add_entry(db: &Database, data: InsertEntryData) -> Result<Entry, AppError
             )
         })?;
 
-        insert_entry_data(db, &data, &template)
+        let mut spellings = db.with_conn(tag_spellings)?;
+        insert_entry_data(db, &data, &template, &mut spellings)
     })
 }
 
@@ -117,6 +143,7 @@ pub fn add_entries(db: &Database, data: Vec<InsertEntryData>) -> Result<AddEntri
         let distinct_template_ids = distinct(data.iter().map(|entry| &entry.template_id));
         let templates: HashMap<String, Template> = get_templates_by_ids(db, &distinct_template_ids)?;
 
+        let mut spellings = db.with_conn(tag_spellings)?;
         let mut results = Vec::with_capacity(data.len());
         for entry_data in data {
             if !decks.contains_key(&entry_data.deck_id) {
@@ -130,7 +157,7 @@ pub fn add_entries(db: &Database, data: Vec<InsertEntryData>) -> Result<AddEntri
             }
 
             match templates.get(&entry_data.template_id) {
-                Some(template) => match insert_entry_data(db, &entry_data, template) {
+                Some(template) => match insert_entry_data(db, &entry_data, template, &mut spellings) {
                     Ok(_) => results.push(AddEntriesItemResult { error: None }),
                     // WHY: keep the real AppError code/details — flattening to Display
                     // would strip the code consumers translate.
@@ -156,22 +183,32 @@ fn distinct<'a>(ids: impl Iterator<Item = &'a String>) -> Vec<String> {
     ids
 }
 
-fn insert_entry_data(db: &Database, data: &InsertEntryData, template: &Template) -> Result<Entry, AppError> {
+fn insert_entry_data(
+    db: &Database,
+    data: &InsertEntryData,
+    template: &Template,
+    spellings: &mut HashMap<String, String>,
+) -> Result<Entry, AppError> {
     data.validate(&template.content)?;
 
     let now = get_current_timestamp()?;
     let stored = template_content(&data.content, &template.content.fields);
     let content = serde_json::to_string(&stored)?;
     let layouts = card_layouts(&template.content.layouts, &stored);
+    let tags = serde_json::to_string(&respell_tags(
+        normalize_tags(data.tags.as_deref().unwrap_or_default()),
+        &[],
+        spellings,
+    ))?;
 
     let id = db.with_transaction(|tx| {
         let id = minted_uuidv7(None);
         tx.execute(
             r#"
-            INSERT INTO entries (id, deck_id, template_id, source_id, content, created_at, updated_at)
-            VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL)
+            INSERT INTO entries (id, deck_id, template_id, source_id, content, tags, created_at, updated_at)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL)
             "#,
-            params![id, data.deck_id, data.template_id, data.source_id, content, now],
+            params![id, data.deck_id, data.template_id, data.source_id, content, tags, now],
         )?;
 
         let mut capture = Capture::begin(tx)?;
@@ -318,32 +355,73 @@ pub fn update_entry(db: &Database, data: UpdateEntryData) -> Result<Entry, AppEr
             let Some(current) = select_entry(tx, &data.id)? else {
                 return Ok(());
             };
+            let tags = match &data.values.tags {
+                Some(tags) => respell_tags(normalize_tags(tags), &current.tags, &mut tag_spellings(tx)?),
+                None => current.tags.clone(),
+            };
+            let mut capture = Capture::begin(tx)?;
             // INVARIANT: a save with nothing changed writes nothing. Sync derives `updated_at` from the field groups
             // (PROTOCOL.md, `updated_at`), so moving it without a captured change would show a time no other device
-            // has.
-            if current.content == values_content {
-                return Ok(());
+            // has. A tag change is not an edit, so it leaves `updated_at` alone.
+            if current.content != values_content {
+                tx.execute(
+                    "UPDATE entries SET content = ?1, updated_at = ?2 WHERE id = ?3",
+                    params![content, now, data.id],
+                )?;
+                capture.write(
+                    &data.id,
+                    Some(&current.deck_id),
+                    &Payload::EntryContent(wire::EntryContent {
+                        content,
+                        updated_at: Some(now),
+                    }),
+                )?;
+                create_cards(&mut capture, tx, &data.id, &current.deck_id, &layouts, now)?;
             }
-            tx.execute(
-                "UPDATE entries SET content = ?1, updated_at = ?2 WHERE id = ?3",
-                params![content, now, data.id],
-            )?;
-
-            let mut capture = Capture::begin(tx)?;
-            capture.write(
-                &data.id,
-                Some(&current.deck_id),
-                &Payload::EntryContent(wire::EntryContent {
-                    content,
-                    updated_at: Some(now),
-                }),
-            )?;
-            create_cards(&mut capture, tx, &data.id, &current.deck_id, &layouts, now)?;
+            if current.tags != tags {
+                write_tags(tx, &mut capture, &data.id, &current.deck_id, &tags)?;
+            }
 
             Ok(())
         })?;
 
         get_entry(db, &data.id)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))
+    })
+}
+
+fn write_tags(
+    tx: &Connection,
+    capture: &mut Capture<'_>,
+    id: &str,
+    deck_id: &str,
+    tags: &[String],
+) -> Result<(), AppError> {
+    let tags = serde_json::to_string(tags)?;
+    tx.execute("UPDATE entries SET tags = ?1 WHERE id = ?2", params![tags, id])?;
+    capture.write(id, Some(deck_id), &Payload::EntryTags(wire::EntryTags { tags }))
+}
+
+/// Adds and removes tags on the entries (`UpdateEntriesTagsData`); an entry whose tags do not change is not written.
+pub fn update_entries_tags(db: &Database, data: UpdateEntriesTagsData) -> Result<(), AppError> {
+    throw_known_error(error_codes::DB_UPDATE, || {
+        db.with_transaction(|tx| {
+            let mut spellings = tag_spellings(tx)?;
+            // WHY: one envelope per changed entry, so a chunk of them fits one push as a delete's does.
+            for chunk in data.ids.chunks(DELETE_COHORT_ENTRIES) {
+                let mut capture = Capture::begin(tx)?;
+                for id in chunk {
+                    let Some(entry) = select_entry(tx, id)? else {
+                        continue;
+                    };
+                    let changed = change_tags(&entry.tags, &data.add, &data.remove);
+                    let tags = respell_tags(changed, &entry.tags, &mut spellings);
+                    if tags != entry.tags {
+                        write_tags(tx, &mut capture, id, &entry.deck_id, &tags)?;
+                    }
+                }
+            }
+            Ok(())
+        })
     })
 }
 

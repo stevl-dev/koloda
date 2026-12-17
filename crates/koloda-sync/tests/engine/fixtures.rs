@@ -329,6 +329,7 @@ impl Device {
                 template_id: template.to_string(),
                 content: entry_content(front),
                 source_id: None,
+                tags: None,
             },
         )
         .expect("entry is created");
@@ -343,6 +344,7 @@ impl Device {
                 template_id: template.to_string(),
                 content: entry_content(&format!("card {index}")),
                 source_id: None,
+                tags: None,
             })
             .collect();
         entries::add_entries(&self.db, items).expect("entries are added");
@@ -361,6 +363,7 @@ impl Device {
                 id: self.card_entry(card),
                 values: UpdateEntryValues {
                     content: entry_content(front),
+                    tags: None,
                 },
             },
         )

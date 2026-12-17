@@ -89,8 +89,9 @@ export function getEntryContentSchema(template: Pick<Template, "content">) {
   });
 }
 
-export const insertEntrySchema = entryFieldsSchema.omit({ id: true, tags: true }).extend({
+export const insertEntrySchema = entryFieldsSchema.omit({ id: true }).extend({
   sourceId: z.string().optional(),
+  tags: entryTagsSchema.optional(),
 });
 
 export type InsertEntryData = z.input<typeof insertEntrySchema>;
@@ -108,14 +109,18 @@ export type InsertEntriesItemError = {
 
 export type InsertEntriesResponse = Array<{ error?: InsertEntriesItemError }>;
 
-export const updateEntrySchema = entryFieldsSchema.pick({ content: true });
+// WHY: `tags` absent keeps the entry's tags, so a host that does not show them (the phone) edits the content alone.
+export const updateEntrySchema = entryFieldsSchema.pick({ content: true }).extend({ tags: entryTagsSchema.optional() });
 
 export type UpdateEntryValues = z.input<typeof updateEntrySchema>;
 
 export function getUpdateEntrySchema(template: Pick<Template, "content">) {
-  return z.object({ content: getEntryContentSchema(template) });
+  return z.object({ content: getEntryContentSchema(template), tags: entryTagsSchema.optional() });
 }
 
 export type UpdateEntryData = UpdateData<Entry, "id", UpdateEntryValues>;
 
 export type DeleteEntriesData = { ids: Entry["id"][] };
+
+/** Adds `add` to each entry and removes `remove` with its children (`changeTags`); an id with no entry is skipped. */
+export type UpdateEntriesTagsData = { ids: Entry["id"][]; add: string[]; remove: string[] };

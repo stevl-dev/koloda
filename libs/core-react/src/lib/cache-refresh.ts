@@ -39,8 +39,8 @@ const CARDS: readonly QueryKey[] = [
 
 export const DATA_KIND_QUERY_KEYS: Record<DataKind, readonly QueryKey[]> = {
   // WHY: a card shows its entry's content, and a template is locked while an entry uses it; an entry's add or delete
-  // adds or deletes its cards.
-  entries: CARDS,
+  // adds or deletes its cards. The library's tags are its entries'.
+  entries: [...CARDS, queryKeys.tags.all()],
   cards: CARDS,
   reviews: [queryKeys.reviews.all(), ...LESSONS, STATISTICS],
   // WHY: deck usage counts feed the delete guards on presets and templates, and lesson rows carry the deck title.

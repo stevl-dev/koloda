@@ -33,3 +33,31 @@ export function isTagMatch(tag: string, filter: string): boolean {
   const filterKey = filter.toLowerCase();
   return key === filterKey || key.startsWith(filterKey + NESTING);
 }
+
+/** The tags after a change: without each tag `remove` matches, children included, then with `add` after them. */
+export function changeTags(tags: readonly string[], add: readonly string[], remove: readonly string[]): string[] {
+  const removed = normalizeTags(remove);
+  const kept = tags.filter((tag) => !removed.some((filter) => isTagMatch(tag, filter)));
+  return normalizeTags([...kept, ...add]);
+}
+
+/**
+ * Each of `tags` in the spelling the entry already holds it in (`own`), else in the one `spellings` holds for it,
+ * keyed by its lower case. A tag neither holds is added to `spellings` as written, so a later write takes it too.
+ */
+export function respellTags(tags: readonly string[], own: readonly string[], spellings: Map<string, string>): string[] {
+  return tags.map((tag) => {
+    const key = tag.toLowerCase();
+    const spelling = own.find((held) => held.toLowerCase() === key) ?? spellings.get(key);
+    if (spelling !== undefined) return spelling;
+    spellings.set(key, tag);
+    return tag;
+  });
+}
+
+/** The library's tags, one per tag ignoring case in its first spelling, by name ignoring case. */
+export function libraryTags(tags: readonly string[]): string[] {
+  const spellings = new Map<string, string>();
+  respellTags(tags, [], spellings);
+  return [...spellings.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, tag]) => tag);
+}

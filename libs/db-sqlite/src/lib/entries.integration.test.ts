@@ -86,6 +86,7 @@ describe("entries repository integration", () => {
       templateId,
       content: content("question", "answer"),
       sourceId: "anki:1234567890",
+      tags: ["japanese::grammar"],
     });
 
     expect(await getEntry(db, added.id)).toEqual({
@@ -94,7 +95,7 @@ describe("entries repository integration", () => {
       templateId,
       sourceId: "anki:1234567890",
       content: content("question", "answer"),
-      tags: [],
+      tags: ["japanese::grammar"],
       createdAt: expect.any(Date),
       updatedAt: null,
     });

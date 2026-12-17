@@ -162,6 +162,8 @@ function buildQueries(): Queries {
     addEntriesMutation: () => ({ mutationFn: async (cards) => cards.map(() => ({})) }),
     updateEntryMutation: () => ({ mutationFn: unused }),
     deleteEntriesMutation: () => ({ mutationFn: async () => undefined }),
+    updateEntriesTagsMutation: () => ({ mutationFn: unused }),
+    getTagsQuery: () => ({ queryKey: ["tags"], queryFn: unused }),
     resetCardProgressMutation: () => ({ mutationFn: async () => undefined }),
     resetCardsProgressMutation: () => ({ mutationFn: unused }),
     getLessonsQuery: (filters) => ({

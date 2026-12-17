@@ -133,7 +133,7 @@
             "deckId": "@deck",
             "templateId": "@twoWay",
             "cards": ["forward", "backward"],
-            "stored": { "tags": ["japanese::grammar", "verbs"] }
+            "tags": ["japanese::grammar", "verbs"]
           },
           { "add": "entry", "deckId": "@deck", "templateId": "@twoWay", "cards": ["untagged", "untaggedBack"] }
         ],

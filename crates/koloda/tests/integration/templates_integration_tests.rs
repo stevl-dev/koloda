@@ -543,6 +543,7 @@ fn saving_a_locked_template_with_a_new_layout_creates_its_card_for_each_entry_it
             template_id: template_id.clone(),
             content: card_content("bare", ""),
             source_id: None,
+            tags: None,
         },
     )
     .expect("entry should be added")

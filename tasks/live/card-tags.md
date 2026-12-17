@@ -128,7 +128,7 @@ Out:
   Commit: Sync entry tags in an entries.tags group at entries schema 2
   Depends on: 1
 
-- [ ] 3. Set entry tags on add, on edit, and on a selection, on both hosts
+- [x] 3. Set entry tags on add, on edit, and on a selection, on both hosts
   Goal: Let the domain and both repos write tags, and list the library's tags.
   `insertEntrySchema` and `updateEntrySchema` accept `tags`, optional on insert; the Rust domain mirrors them.
   A new write `updateEntriesTags({ ids, add, remove })` adds and removes tags on several entries in one transaction.
@@ -140,8 +140,6 @@ Out:
   The desktop repo captures `entries.tags` in an entry's create commit when it has tags,
   on update only when the tags changed, and once per changed entry in one commit for `updateEntriesTags`.
   An entry with unchanged tags emits nothing (PROTOCOL.md §Groups, "An edit form that saves several columns").
-  `ENTRY_SYNC_GROUPS` (`libs/srs-react/src/lib/cards/card-rules.ts`) and
-  `crates/koloda/tests/cases/editor-sync-groups.json` gain `tags`.
   Invalidate the card, tag, and lesson queries a tag write changes (`docs/decisions/CACHE-REFRESH.md`).
   Constraints: no UI.
   Batch add keeps working without tags, so the assistant's adds are unchanged.
@@ -158,6 +156,9 @@ Out:
   Each tag shows as a removable chip.
   The add dialog keeps its tags after a successful add, so the next card gets them too, as in Anki.
   The editor saves tags with the content; saving only a tag change is allowed.
+  `ENTRY_SYNC_GROUPS` (`libs/srs-react/src/lib/cards/card-rules.ts`) and
+  `crates/koloda/tests/cases/editor-sync-groups.json` gain `tags` with the editor's field;
+  the phone's card form, which has no tags, keeps refreshing `content` only.
   Add §Tags to `docs/specs/ENTRIES.md`: what a tag is, the rules from question 2, nesting, and that every card of
   the entry shares them; state in §Adding Entries and §Editing Entries what the dialogs do with tags,
   and that a tag change leaves the update time as it is (question 7).

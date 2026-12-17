@@ -5,4 +5,4 @@ export type InsertEntryData = { deckId: string, templateId: string, content: { [
 /**
  * Where an imported entry came from, so a second import finds it (`tasks/backlog/anki-import.md`).
  */
-sourceId?: string, };
+sourceId?: string, tags?: Array<string>, };

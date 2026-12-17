@@ -78,5 +78,116 @@
         "expect": { "allowed": false }
       }
     ]
+  },
+  {
+    "rule": "tag-changes",
+    "cases": [
+      {
+        "name": "nothing changes",
+        "input": { "tags": ["a", "b"], "add": [], "remove": [] },
+        "expect": { "accepted": true, "stored": ["a", "b"] }
+      },
+      {
+        "name": "adds after the kept tags",
+        "input": { "tags": ["b"], "add": ["a"], "remove": [] },
+        "expect": { "accepted": true, "stored": ["b", "a"] }
+      },
+      {
+        "name": "adding a held tag in other case keeps the held one",
+        "input": { "tags": ["Verb"], "add": ["verb"], "remove": [] },
+        "expect": { "accepted": true, "stored": ["Verb"] }
+      },
+      {
+        "name": "removes ignoring case",
+        "input": { "tags": ["Verb", "noun"], "add": [], "remove": ["verb"] },
+        "expect": { "accepted": true, "stored": ["noun"] }
+      },
+      {
+        "name": "removes a tag with its children",
+        "input": {
+          "tags": ["japanese", "japanese::grammar", "japanese::grammar::verbs", "japanese2"],
+          "add": [],
+          "remove": ["japanese"]
+        },
+        "expect": { "accepted": true, "stored": ["japanese2"] }
+      },
+      {
+        "name": "removing a child keeps its parent",
+        "input": { "tags": ["japanese", "japanese::grammar"], "add": [], "remove": ["japanese::grammar"] },
+        "expect": { "accepted": true, "stored": ["japanese"] }
+      },
+      {
+        "name": "a tag both removed and added stays",
+        "input": { "tags": ["a"], "add": ["a"], "remove": ["a"] },
+        "expect": { "accepted": true, "stored": ["a"] }
+      },
+      {
+        "name": "added text is split as typed",
+        "input": { "tags": [], "add": [" x  y "], "remove": [] },
+        "expect": { "accepted": true, "stored": ["x", "y"] }
+      },
+      {
+        "name": "an empty removal removes nothing",
+        "input": { "tags": ["a"], "add": [], "remove": ["", "::"] },
+        "expect": { "accepted": true, "stored": ["a"] }
+      }
+    ]
+  },
+  {
+    "rule": "tag-spellings",
+    "cases": [
+      {
+        "name": "a new tag keeps its spelling",
+        "input": { "tags": ["Verb"], "own": [], "library": ["noun"] },
+        "expect": { "accepted": true, "stored": ["Verb"] }
+      },
+      {
+        "name": "a library tag's spelling wins",
+        "input": { "tags": ["verb", "NOUN"], "own": [], "library": ["Verb", "noun"] },
+        "expect": { "accepted": true, "stored": ["Verb", "noun"] }
+      },
+      {
+        "name": "Cyrillic case",
+        "input": { "tags": ["глагол"], "own": [], "library": ["Глагол"] },
+        "expect": { "accepted": true, "stored": ["Глагол"] }
+      },
+      {
+        "name": "a child is its own tag",
+        "input": { "tags": ["verb::past"], "own": [], "library": ["Verb"] },
+        "expect": { "accepted": true, "stored": ["verb::past"] }
+      },
+      {
+        "name": "a tag the entry holds keeps the entry's spelling",
+        "input": { "tags": ["verb", "noun"], "own": ["verb"], "library": ["Verb", "Noun"] },
+        "expect": { "accepted": true, "stored": ["verb", "Noun"] }
+      },
+      {
+        "name": "a tag new to the library takes the spelling an earlier tag of the write gave it",
+        "input": { "tags": ["Fresh", "fresh"], "own": [], "library": [] },
+        "expect": { "accepted": true, "stored": ["Fresh", "Fresh"] }
+      }
+    ]
+  },
+  {
+    "rule": "library-tags",
+    "cases": [
+      { "name": "none", "input": [], "expect": { "accepted": true, "stored": [] } },
+      {
+        "name": "by name ignoring case",
+        "input": ["b", "C", "a"],
+        "expect": { "accepted": true, "stored": ["a", "b", "C"] }
+      },
+      {
+        "name": "the first spelling of a tag",
+        "input": ["Verb", "noun", "verb", "VERB"],
+        "expect": { "accepted": true, "stored": ["noun", "Verb"] }
+      },
+      {
+        "name": "by code unit, so a sibling may sort before a child",
+        "input": ["a::b", "a", "a-b"],
+        "expect": { "accepted": true, "stored": ["a", "a-b", "a::b"] }
+      },
+      { "name": "Latin before Cyrillic", "input": ["я", "z"], "expect": { "accepted": true, "stored": ["z", "я"] } }
+    ]
   }
 ]

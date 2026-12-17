@@ -438,3 +438,102 @@ fn remote_tags_replace_an_entrys_tags_by_stamp_and_leave_its_update_time() {
     );
     assert_eq!(stored.updated_at, None, "a tag change is not an edit");
 }
+
+/// A pending write, as `(row id, parent, payload)`.
+type Write = (String, Option<String>, Payload);
+
+/// The pending `entries.tags` writes, and their commits.
+fn pending_tags(db: &Database) -> (Vec<Write>, Vec<[u8; 16]>) {
+    outbox(db)
+        .into_iter()
+        .filter(|row| row.envelope.header.group == Some(Group::Tags))
+        .map(|row| {
+            let header = row.envelope.header;
+            ((header.id, header.parent, row.payload), header.commit_id)
+        })
+        .unzip()
+}
+
+#[test]
+fn a_tag_change_writes_one_tags_group_per_changed_entry_in_one_commit() {
+    let db = test_db();
+    enroll_as(&db, SpaceRole::Creator);
+    while backfill_batch(&db, 100, usize::MAX).expect("backfill batch runs") == Backfill::Pending {}
+    note_write_schemas(&db, &entries_at(2)).expect("the schemas are noted");
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let tagged = add_entry(&db, &deck, &template, "hola");
+    let untagged = add_entry(&db, &deck, &template, "adiós");
+    let before = pending_tags(&db).0.len();
+
+    koloda::repo::entries::update_entries_tags(
+        &db,
+        koloda::domain::entries::UpdateEntriesTagsData {
+            ids: vec![tagged.clone(), untagged.clone()],
+            add: vec!["verbs".to_string()],
+            remove: vec![],
+        },
+    )
+    .expect("the tags are added");
+    koloda::repo::entries::update_entries_tags(
+        &db,
+        koloda::domain::entries::UpdateEntriesTagsData {
+            ids: vec![tagged.clone(), untagged.clone()],
+            add: vec!["Verbs".to_string()],
+            remove: vec![],
+        },
+    )
+    .expect("the tags are added again");
+
+    let (writes, commits) = pending_tags(&db);
+    assert_eq!(before, 0, "an entry added without tags writes no tags group");
+    assert_eq!(
+        writes,
+        vec![
+            (tagged, Some(deck.clone()), tags_payload(r#"["verbs"]"#)),
+            (untagged, Some(deck), tags_payload(r#"["verbs"]"#)),
+        ],
+        "each changed entry writes its tags once, under its deck; the unchanging second call writes nothing"
+    );
+    assert_eq!(commits[0], commits[1], "one change is one commit");
+}
+
+#[test]
+fn an_edit_that_changes_only_tags_writes_only_the_tags_group() {
+    let db = test_db();
+    enroll_as(&db, SpaceRole::Creator);
+    while backfill_batch(&db, 100, usize::MAX).expect("backfill batch runs") == Backfill::Pending {}
+    note_write_schemas(&db, &entries_at(2)).expect("the schemas are noted");
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let entry = add_entry(&db, &deck, &template, "hola");
+    let stored = get_entry(&db, &entry)
+        .expect("the entry reads")
+        .expect("the entry exists");
+    let groups_before = outbox(&db).len();
+
+    koloda::repo::entries::update_entry(
+        &db,
+        koloda::domain::entries::UpdateEntryData {
+            id: entry.clone(),
+            values: koloda::domain::entries::UpdateEntryValues {
+                content: stored.content.clone(),
+                tags: Some(vec!["greetings".to_string()]),
+            },
+        },
+    )
+    .expect("the entry is saved");
+
+    let written: Vec<Option<Group>> = outbox(&db)[groups_before..]
+        .iter()
+        .map(|row| row.envelope.header.group)
+        .collect();
+    assert_eq!(written, vec![Some(Group::Tags)]);
+    let saved = get_entry(&db, &entry)
+        .expect("the entry reads")
+        .expect("the entry exists");
+    assert_eq!(saved.tags, vec!["greetings".to_string()]);
+    assert_eq!(saved.updated_at, None, "a tag change is not an edit");
+}
