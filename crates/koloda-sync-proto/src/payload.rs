@@ -1,7 +1,7 @@
 //! Payloads for every registry group, at every schema this app reads, and sealing: building a header from a payload,
 //! encoding, and round-tripping before the bytes leave the caller (`PROTOCOL.md` §Payloads).
 //!
-//! JSON columns (entry content, template structure, algorithm parameters, revision actor, settings values)
+//! JSON columns (entry content and tags, template structure, algorithm parameters, revision actor, settings values)
 //! travel as the JSON text the row stores. This crate never parses them, except to find attachment links.
 
 use std::collections::BTreeMap;
@@ -36,6 +36,13 @@ pub struct EntryCreate {
 pub struct EntryContent {
     pub content: String,
     pub updated_at: Option<i64>,
+}
+
+/// An entry's whole tag list, as the JSON text the row stores.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntryTags {
+    pub tags: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -193,6 +200,7 @@ pub struct Delete {
 pub enum Payload {
     EntryCreate(EntryCreate),
     EntryContent(EntryContent),
+    EntryTags(EntryTags),
     CardCreate(CardCreate),
     CardScheduling(CardScheduling),
     CardReset(CardReset),
@@ -265,6 +273,7 @@ impl Payload {
         match self {
             Payload::EntryCreate(_) => write(Kind::Entries, Group::Create),
             Payload::EntryContent(_) => write(Kind::Entries, Group::Content),
+            Payload::EntryTags(_) => write(Kind::Entries, Group::Tags),
             Payload::CardCreate(_) => write(Kind::Cards, Group::Create),
             Payload::CardScheduling(_) => write(Kind::Cards, Group::Scheduling),
             Payload::CardReset(_) => write(Kind::Cards, Group::Reset),
@@ -363,6 +372,7 @@ impl Payload {
         match self {
             Payload::EntryCreate(value) => encode_cbor(value, part),
             Payload::EntryContent(value) => encode_cbor(value, part),
+            Payload::EntryTags(value) => encode_cbor(value, part),
             Payload::CardCreate(value) => encode_cbor(value, part),
             Payload::CardScheduling(value) => encode_cbor(value, part),
             Payload::CardReset(value) => encode_cbor(value, part),
@@ -408,6 +418,7 @@ impl Payload {
             },
             (Kind::Entries, Some(Group::Create)) => Payload::EntryCreate(decode_cbor(bytes, part)?),
             (Kind::Entries, Some(Group::Content)) => Payload::EntryContent(decode_cbor(bytes, part)?),
+            (Kind::Entries, Some(Group::Tags)) => Payload::EntryTags(decode_cbor(bytes, part)?),
             (Kind::Cards, Some(Group::Create)) => Payload::CardCreate(decode_cbor(bytes, part)?),
             (Kind::Cards, Some(Group::Scheduling)) => Payload::CardScheduling(decode_cbor(bytes, part)?),
             (Kind::Cards, Some(Group::Reset)) => Payload::CardReset(decode_cbor(bytes, part)?),

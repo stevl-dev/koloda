@@ -59,15 +59,16 @@ pub(crate) fn select_entry(conn: &Connection, id: &str) -> Result<Option<Entry>,
 
 // INVARIANT: a create carries the stored row's current values, with `content` as the stored JSON text. A legacy
 // `updated_at` cannot be attributed to a group, so it travels only as the create's floor
-// (crates/koloda-sync-proto/PROTOCOL.md, `updated_at`).
-pub(crate) fn create_payload(conn: &Connection, id: &str) -> Result<Payload, AppError> {
-    let (entry, content): (Entry, String) = conn.query_row(
+// (crates/koloda-sync-proto/PROTOCOL.md, `updated_at`). The tags are not the create's: an entry that has some writes
+// them in the same commit, so they wait for `entries` schema 2 while the create goes out (PROTOCOL.md, Groups).
+pub(crate) fn create_payloads(conn: &Connection, id: &str) -> Result<Vec<Payload>, AppError> {
+    let (entry, content, tags): (Entry, String, String) = conn.query_row(
         &format!("SELECT {ENTRY_COLUMNS} FROM entries WHERE id = ?1"),
         params![id],
-        |row| Ok((get_entry_row(row)?, row.get(4)?)),
+        |row| Ok((get_entry_row(row)?, row.get(4)?, row.get(5)?)),
     )?;
 
-    Ok(Payload::EntryCreate(wire::EntryCreate {
+    let mut payloads = vec![Payload::EntryCreate(wire::EntryCreate {
         deck_id: entry.deck_id,
         template_id: entry.template_id,
         source_id: entry.source_id,
@@ -75,7 +76,11 @@ pub(crate) fn create_payload(conn: &Connection, id: &str) -> Result<Payload, App
         created_at: entry.created_at,
         initial_product_ts: InitialProductTs::new(),
         legacy_product_ts_floor: entry.updated_at,
-    }))
+    })];
+    if !entry.tags.is_empty() {
+        payloads.push(Payload::EntryTags(wire::EntryTags { tags }));
+    }
+    Ok(payloads)
 }
 
 pub fn add_entry(db: &Database, data: InsertEntryData) -> Result<Entry, AppError> {
@@ -170,7 +175,9 @@ fn insert_entry_data(db: &Database, data: &InsertEntryData, template: &Template)
         )?;
 
         let mut capture = Capture::begin(tx)?;
-        capture.write(&id, Some(&data.deck_id), &create_payload(tx, &id)?)?;
+        for payload in create_payloads(tx, &id)? {
+            capture.write(&id, Some(&data.deck_id), &payload)?;
+        }
         create_cards(&mut capture, tx, &id, &data.deck_id, &layouts, now)?;
 
         Ok(id)

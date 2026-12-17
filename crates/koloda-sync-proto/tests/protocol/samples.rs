@@ -4,7 +4,7 @@
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use koloda_sync_proto::payload::{
     AlgorithmRevision, CardCreate, CardReset, CardScheduling, DeckAlgorithm, DeckCreate, DeckParent, DeckTemplate,
-    DefaultAlgorithm, DefaultTemplate, Delete, DocumentCreate, EntryContent, EntryCreate, InitialProductTs,
+    DefaultAlgorithm, DefaultTemplate, Delete, DocumentCreate, EntryContent, EntryCreate, EntryTags, InitialProductTs,
     JsonContent, Notes, Payload, Review, Seal, SettingValue, Title,
 };
 use koloda_sync_proto::registry::{Kind, FIRST_SCHEMA};
@@ -115,31 +115,46 @@ pub fn samples() -> Vec<Sample> {
             updated_at: None,
         })
     };
+    let entry = |name, parent: Option<&str>, schema, payload| Sample {
+        name,
+        seal: Seal {
+            schema,
+            ..seal_for(ENTRY_ID, parent)
+        },
+        payload,
+    };
+    let entry_create = || {
+        Payload::EntryCreate(EntryCreate {
+            deck_id: DECK_ID.to_string(),
+            template_id: TEMPLATE_ID.to_string(),
+            source_id: Some(SOURCE_ID.to_string()),
+            content: entry_content_text(),
+            created_at: 1_726_000_000_000,
+            initial_product_ts: InitialProductTs::from([("content".to_string(), 1_726_500_000_000)]),
+            legacy_product_ts_floor: Some(1_726_400_000_000),
+        })
+    };
+    let entry_content = || {
+        Payload::EntryContent(EntryContent {
+            content: entry_content_text(),
+            updated_at: Some(1_727_000_000_000),
+        })
+    };
     vec![
-        sample(
-            "entries.create",
-            ENTRY_ID,
-            None,
-            Payload::EntryCreate(EntryCreate {
-                deck_id: DECK_ID.to_string(),
-                template_id: TEMPLATE_ID.to_string(),
-                source_id: Some(SOURCE_ID.to_string()),
-                content: entry_content_text(),
-                created_at: 1_726_000_000_000,
-                initial_product_ts: InitialProductTs::from([("content".to_string(), 1_726_500_000_000)]),
-                legacy_product_ts_floor: Some(1_726_400_000_000),
-            }),
-        ),
-        sample(
-            "entries.content",
-            ENTRY_ID,
+        entry("entries.create", None, 1, entry_create()),
+        entry("entries.content", Some(DECK_ID), 1, entry_content()),
+        entry("entries.delete", Some(DECK_ID), 1, delete(Kind::Entries, None)),
+        entry("entries.create@2", None, 2, entry_create()),
+        entry("entries.content@2", Some(DECK_ID), 2, entry_content()),
+        entry(
+            "entries.tags@2",
             Some(DECK_ID),
-            Payload::EntryContent(EntryContent {
-                content: entry_content_text(),
-                updated_at: Some(1_727_000_000_000),
+            2,
+            Payload::EntryTags(EntryTags {
+                tags: r#"["japanese::grammar","verbs"]"#.to_string(),
             }),
         ),
-        sample("entries.delete", ENTRY_ID, Some(DECK_ID), delete(Kind::Entries, None)),
+        entry("entries.delete@2", Some(DECK_ID), 2, delete(Kind::Entries, None)),
         sample(
             "cards.create",
             CARD_ID,

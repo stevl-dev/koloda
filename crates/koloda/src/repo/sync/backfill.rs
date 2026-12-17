@@ -430,7 +430,15 @@ fn entity(conn: &Connection, step: Step, id: &str) -> Result<Entity, AppError> {
         Step::AlgorithmRevisions => vec![Payload::AlgorithmRevision(algorithms::revision_payload(conn, id)?)],
         Step::Templates => vec![templates::create_payload(conn, id)?],
         Step::Decks => decks::create_payloads(conn, id)?,
-        Step::Entries => vec![entries::create_payload(conn, id)?],
+        Step::Entries => {
+            // WHY: the create names its deck in its payload, but the tags group beside it needs it in the header.
+            parent = Some(
+                conn.query_row("SELECT deck_id FROM entries WHERE id = ?1", params![id], |row| {
+                    row.get(0)
+                })?,
+            );
+            entries::create_payloads(conn, id)?
+        }
         Step::Cards => vec![cards::create_payload(conn, id)?],
         Step::Learning => learning_payloads(conn)?,
         Step::Reviews => vec![Payload::Review(reviews::review_payload(conn, id)?)],

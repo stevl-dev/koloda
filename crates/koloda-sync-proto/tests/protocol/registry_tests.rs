@@ -135,6 +135,7 @@ fn each_group_keeps_its_class_and_updated_at_contribution() {
     let expected = [
         ("entries", "create", Class::Create, false),
         ("entries", "content", Class::Update, true),
+        ("entries", "tags", Class::Update, false),
         ("cards", "create", Class::Create, false),
         ("cards", "scheduling", Class::Update, false),
         ("cards", "reset", Class::Update, false),
@@ -189,7 +190,7 @@ fn each_kind_keeps_its_schema_and_each_group_its_first_schema() {
     assert_eq!(
         schemas,
         [
-            ("entries", 1),
+            ("entries", 2),
             ("cards", 1),
             ("reviews", 1),
             ("decks", 2),
@@ -210,5 +211,5 @@ fn each_kind_keeps_its_schema_and_each_group_its_first_schema() {
                 .map(move |spec| (kind.as_wire(), spec.group.as_wire(), spec.since))
         })
         .collect();
-    assert_eq!(later, [("decks", "parent", 2)]);
+    assert_eq!(later, [("entries", "tags", 2), ("decks", "parent", 2)]);
 }

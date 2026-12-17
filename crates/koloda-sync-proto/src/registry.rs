@@ -35,6 +35,7 @@ pub enum Group {
     LearnAheadLimit,
     TypedAnswer,
     Parent,
+    Tags,
 }
 
 /// The payload schema every kind started at. A space accepts it for a kind until the operator raises that kind
@@ -122,7 +123,7 @@ const fn since(spec: GroupSpec, schema: u32) -> GroupSpec {
 
 const ENTRIES: KindSpec = KindSpec {
     kind: Kind::Entries,
-    schema: FIRST_SCHEMA,
+    schema: 2,
     lane: Lane::Hot,
     parent: Some(Kind::Decks),
     has_tombstones: true,
@@ -134,6 +135,8 @@ const ENTRIES: KindSpec = KindSpec {
             false,
         ),
         group(Group::Content, Class::Update, &[RefName::AttachmentIds], true),
+        // INVARIANT: a tag change is not an edit of the entry, so it leaves `updated_at` alone (PROTOCOL.md, Groups).
+        since(group(Group::Tags, Class::Update, &[], false), 2),
     ],
 };
 
@@ -282,7 +285,7 @@ impl Kind {
 }
 
 impl Group {
-    const ALL: [Group; 17] = [
+    const ALL: [Group; 18] = [
         Group::Create,
         Group::Content,
         Group::Scheduling,
@@ -300,6 +303,7 @@ impl Group {
         Group::LearnAheadLimit,
         Group::TypedAnswer,
         Group::Parent,
+        Group::Tags,
     ];
 
     pub fn as_wire(self) -> &'static str {
@@ -321,6 +325,7 @@ impl Group {
             Group::LearnAheadLimit => "learnAheadLimit",
             Group::TypedAnswer => "typedAnswer",
             Group::Parent => "parent",
+            Group::Tags => "tags",
         }
     }
 

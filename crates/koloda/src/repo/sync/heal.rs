@@ -9,8 +9,8 @@ use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use std::collections::HashSet;
 
 use koloda_sync_proto::payload::{
-    seal, CardReset, DeckAlgorithm, DeckParent, DeckTemplate, Delete, EntryContent, InitialProductTs, JsonContent,
-    Notes, Payload, Seal, Title,
+    seal, CardReset, DeckAlgorithm, DeckParent, DeckTemplate, Delete, EntryContent, EntryTags, InitialProductTs,
+    JsonContent, Notes, Payload, Seal, Title,
 };
 use koloda_sync_proto::registry::{Class, Group, Kind};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -477,7 +477,10 @@ fn entity_writes(conn: &Connection, kind: Kind, id: &str) -> Result<Vec<Write>, 
                 let mut payloads = decks::create_payloads(conn, id)?;
                 payloads.swap_remove(0)
             }
-            Kind::Entries => entries::create_payload(conn, id)?,
+            Kind::Entries => {
+                let mut payloads = entries::create_payloads(conn, id)?;
+                payloads.swap_remove(0)
+            }
             Kind::Cards => cards::create_payload(conn, id)?,
             other => return Err(protocol_error(format!("{other:?} has no create"))),
         };
@@ -644,6 +647,9 @@ fn update_payload(
         (Kind::Entries, Group::Content) => Payload::EntryContent(EntryContent {
             content: text("SELECT content FROM entries WHERE id = ?1")?,
             updated_at: product_ts,
+        }),
+        (Kind::Entries, Group::Tags) => Payload::EntryTags(EntryTags {
+            tags: text("SELECT tags FROM entries WHERE id = ?1")?,
         }),
         (Kind::Cards, Group::Scheduling) => {
             let card = cards::select_card(conn, id)?.ok_or_else(|| protocol_error("a healed card exists"))?;

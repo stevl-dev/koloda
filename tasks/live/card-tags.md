@@ -101,7 +101,7 @@ Out:
   Commit: Store tags on entries and read them with cards
   Depends on: none
 
-- [ ] 2. Sync entry tags in an `entries.tags` group at entries schema 2
+- [x] 2. Sync entry tags in an `entries.tags` group at entries schema 2
   Goal: Carry an entry's tags between devices, under the schema gate `decks.parent` uses.
   In `crates/koloda-sync-proto`: `entries` goes to schema 2 and gains a `tags` group of class update,
   column `tags` only, lane hot, no refs; it does not contribute to `updated_at` (question 7).

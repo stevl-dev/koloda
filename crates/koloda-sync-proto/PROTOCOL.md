@@ -160,7 +160,8 @@ Every field decodes into a fixed type, so nesting depth is bounded without a sep
 ## Payloads
 
 A payload is a CBOR map whose shape the header's kind, group, and `schema` decide.
-Every kind is at schema 1, except `decks`, at schema 2, which added the `parent` group.
+Every kind is at schema 1, except `decks`, at schema 2, which added the `parent` group,
+and `entries`, at schema 2, which added the `tags` group.
 Optional values are encoded as null, except a delete's `successor`, which is omitted when absent.
 Unknown keys are rejected.
 One logical payload has one encoding, the one sealing writes.
@@ -169,13 +170,14 @@ algorithm's.
 That covers a missing key, an explicit `null` successor, reordered keys, a longer integer or length form, and
 trailing bytes.
 A device treats it as any payload that does not decode (§Corrupt envelopes); the server never decodes a payload.
-JSON columns travel as the JSON text the row stores: entry content, template structure, algorithm parameters,
+JSON columns travel as the JSON text the row stores: entry content and tags, template structure, algorithm parameters,
 a revision's actor, and each learning-settings value.
 
 | Kind / group | Payload keys |
 | --- | --- |
 | `entries` / `create` | `deck_id`, `template_id`, `source_id`, `content`, `created_at`, `initial_product_ts`, `legacy_product_ts_floor` |
 | `entries` / `content` | `content`, `updated_at` |
+| `entries` / `tags` | `tags` |
 | `cards` / `create` | `entry_id`, `layout_id`, `scheduling` (the scheduling map below), `created_at`, `initial_product_ts`, `legacy_product_ts_floor` |
 | `cards` / `scheduling` | `state`, `due_at`, `stability`, `stability_fast`, `difficulty`, `scheduled_days`, `learning_steps`, `reps`, `lapses`, `last_reviewed_at` |
 | `cards` / `reset` | `wall_ms` |
@@ -275,6 +277,7 @@ Kinds, groups, ops, and lanes travel as the strings in the tables below.
 | --- | --- | --- | --- | --- |
 | `entries` | `create` | create | Whole row as inserted, including `deck_id` and `template_id` | hot |
 | `entries` | `content` | update | `content`, `updated_at` | hot |
+| `entries` | `tags` | update | `tags` (the whole list; since schema 2) | hot |
 | `cards` | `create` | create | Whole row as inserted, including `entry_id` and `layout_id` | hot |
 | `cards` | `scheduling` | update | `state`, `due_at`, `stability`, `stability_fast`, `difficulty`, `scheduled_days`, `learning_steps`, `reps`, `lapses`, `last_reviewed_at` | hot |
 | `cards` | `reset` | update | `wall_ms` (display time of the reset) | hot |
@@ -300,7 +303,10 @@ Kinds, groups, ops, and lanes travel as the strings in the tables below.
 
 Who writes what:
 
-- Adding an entry writes `entries.create` and a `cards.create` for each card it makes, in one commit.
+- Adding an entry writes `entries.create` and a `cards.create` for each card it makes, in one commit, and
+  `entries.tags` when the entry has tags.
+  The create carries no tags, so it goes out while a space below `entries` schema 2 holds the tags back.
+- A tag change writes `entries.tags` for each entry whose tags changed, in one commit.
 - An entry edit writes `entries.content`, and a `cards.create` for each card the edit makes.
 - A grade writes `cards.scheduling` and a `reviews` row in one commit.
 - A reset writes `cards.reset` and blank `cards.scheduling` in one commit (§Deletes).
@@ -404,7 +410,8 @@ Contributing groups:
 - every deck group except `create`, `parent` included, so a move reads as an edit of the deck it moves;
 - `title`, `notes`, and `structure` or `content` for templates and algorithms.
 
-`cards.scheduling` and `cards.reset` never contribute, so a grade or reset never looks like an edit.
+`cards.scheduling`, `cards.reset`, and `entries.tags` never contribute,
+so a grade, a reset, or a tag change never looks like an edit.
 A pre-sync entity may have a legacy `updated_at` that cannot be attributed to a group.
 Its create carries that value as a `legacy_product_ts_floor`.
 The column is then the max of that floor and current contributions.
@@ -460,6 +467,8 @@ The client runs it because it must be correct against any server, and it alone s
 | Tied HLC reset vs grade | One total order on `(hlc, stamp_device)` across all four envelopes; never mixed |
 | Delete deck on A, add or edit an entry in it on B | Delete wins; the entry is dropped and fenced everywhere, with its cards |
 | Rename a deck on A, edit its notes on B | Both survive; different groups |
+| Edit an entry's content on A, change its tags on B | Both survive; different groups |
+| Change an entry's tags on A and on B | Later stamp wins `entries.tags`, the whole list; the other device's change is lost |
 | Move a deck under X on A and under Y on B | Later stamp wins `decks.parent` |
 | Move X under Y on A and Y under X on B | Both apply; reads resolve the cycle, so the one with the lower id is a root |
 | Delete a deck on A, move a deck under it on B | Both win; the moved deck reads as a root, since its parent names no deck |
@@ -504,6 +513,7 @@ The parent is the one written at `create` and never changes.
 | `decks` / `template` | none | `template_id` |
 | `entries` / `create` | deck | `template_id`, `attachment_ids` |
 | `entries` / `content` | deck | `attachment_ids` |
+| `entries` / `tags` | deck | none |
 | `cards` / every group | entry | none |
 | `reviews` / `row` | card | none |
 | `settings.learning` / `defaults.algorithm` | none | `algorithm_id` |
@@ -2042,6 +2052,10 @@ A raise of `decks` to 2 therefore runs: the server first, then every device's ap
 Until the raise, devices exchange deck titles, notes, and pointers at schema 1, and each keeps its parent moves
 waiting.
 A web database and a device that does not sync write parents with no limit.
+
+A raise of `entries` to 2, which carries tags, runs the same way, and is independent of the `decks` raise.
+Until it, devices exchange entries, their content, and their cards at schema 1, and each keeps its tag changes
+waiting.
 
 A client that meets an unknown `schema` or `kind` holds that lane at that envelope.
 A `hot` hold also stops `cold`.

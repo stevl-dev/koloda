@@ -10,12 +10,12 @@ use koloda::domain::settings::SettingsName;
 use koloda::repo::lessons::submit_lesson_result;
 use koloda::repo::settings;
 use koloda::repo::sync::heal::{begin_heal, heal_batch, Heal, SCAN_ROWS};
-use koloda::repo::sync::outbox::push_batch;
+use koloda::repo::sync::outbox::{note_write_schemas, push_batch};
 use koloda::repo::sync::rebase::{begin_rebase, finish_rebase};
 use koloda::repo::sync::restamp::restamp_local_cohorts;
 use koloda::repo::sync::switch::switch_device;
 use koloda_sync_proto::envelope::digest;
-use koloda_sync_proto::payload::{DocumentCreate, EntryCreate, InitialProductTs, Payload};
+use koloda_sync_proto::payload::{DocumentCreate, EntryCreate, EntryTags, InitialProductTs, Payload};
 use koloda_sync_proto::registry::{Group, Kind, Op};
 use serde_json::json;
 use uuid::Uuid;
@@ -245,6 +245,47 @@ fn a_lost_entry_and_card_go_out_after_their_deck_and_before_their_tombstones() {
         Some(deck.as_str()),
         "an entry's delete still names its deck after the entry row is gone"
     );
+}
+
+#[test]
+fn a_re_pushed_tags_write_carries_the_rows_tags() {
+    let db = replica();
+    let own = device(&db);
+    note_write_schemas(
+        &db,
+        &std::collections::BTreeMap::from([(Kind::Entries.as_wire().to_string(), 2)]),
+    )
+    .expect("the schemas are noted");
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let entry = add_entry(&db, &deck, &template, "hola");
+    let mut space = FakeSpace::default();
+    space.push(&db);
+    let remote = Uuid::now_v7();
+    let tags = Payload::EntryTags(EntryTags {
+        tags: r#"["spanish::verbs"]"#.to_string(),
+    });
+    apply(
+        &db,
+        &hot_page(
+            remote,
+            vec![sealed(&entry, Some(&deck), stamp(remote, 1_800_000_000_000), &tags)],
+            1,
+        ),
+    )
+    .expect("page applies");
+
+    heal(&db, &[(own, 1 << 40), (remote, 0)]);
+    drain(&db, 100);
+
+    let rows = outbox(&db);
+    assert_eq!(
+        targets(&rows),
+        vec![(Kind::Entries, entry, Some(Group::Tags), Op::Write)]
+    );
+    assert_eq!(rows[0].payload, tags, "the tags go out as the row stores them");
+    assert_eq!(rows[0].envelope.header.stamp, stamp(remote, 1_800_000_000_000));
 }
 
 #[test]

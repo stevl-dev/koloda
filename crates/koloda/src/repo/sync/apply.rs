@@ -795,6 +795,7 @@ fn stored_stamp(hlc: i64, device: &[u8]) -> Result<Stamp, AppError> {
 fn write_group(conn: &Connection, id: &str, payload: &Payload) -> Result<(), AppError> {
     let (sql, value): (&str, &dyn ToSql) = match payload {
         Payload::EntryContent(group) => ("UPDATE entries SET content = ?1 WHERE id = ?2", &group.content),
+        Payload::EntryTags(group) => ("UPDATE entries SET tags = ?1 WHERE id = ?2", &group.tags),
         Payload::CardScheduling(scheduling) => return write_scheduling(conn, id, scheduling),
         // WHY: a reset has no product column of its own; its effects on scheduling and reviews run once its register
         // wins (`cut_off_at_reset`).

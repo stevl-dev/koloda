@@ -6,16 +6,17 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use koloda::app::db::Database;
 use koloda::repo::decks::get_deck;
+use koloda::repo::entries::get_entry;
 use koloda::repo::sync::backfill::{backfill_batch, Backfill};
 use koloda::repo::sync::outbox::{note_write_schemas, push_batch, settle_push};
 use koloda::repo::sync::SpaceRole;
 use koloda_sync_proto::envelope::Envelope;
-use koloda_sync_proto::payload::{DeckParent, Payload};
+use koloda_sync_proto::payload::{DeckParent, EntryTags, Payload};
 use koloda_sync_proto::registry::{Group, Kind, FIRST_SCHEMA};
 use koloda_sync_proto::transport::{HeldReason, Outcome, PushOutcome};
 use uuid::Uuid;
 
-use crate::common::fixtures::{add_algorithm, add_deck, add_template};
+use crate::common::fixtures::{add_algorithm, add_deck, add_entry, add_template};
 use crate::common::sync::{
     apply, copy_of, count, enroll_as, hot_page, outbox, register, replica, sealed, stamp, starter, FakeSpace,
 };
@@ -333,4 +334,107 @@ fn add_remints_a_known_parent_in_the_decks_under_it() {
         Some(new_parent.as_str()),
         "the child names its parent's new id"
     );
+}
+
+fn entries_at(schema: u32) -> BTreeMap<String, u32> {
+    BTreeMap::from([(Kind::Entries.as_wire().to_string(), schema)])
+}
+
+fn tags_payload(tags: &str) -> Payload {
+    Payload::EntryTags(EntryTags { tags: tags.to_string() })
+}
+
+#[test]
+fn an_entrys_tags_wait_for_entries_schema_2_while_its_create_goes_out() {
+    let db = test_db();
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let entry = add_entry(&db, &deck, &template, "hola");
+    let tags = r#"["spanish::verbs","irregular"]"#;
+    db.with_conn(|conn| {
+        conn.execute(
+            "UPDATE entries SET tags = ?2 WHERE id = ?1",
+            rusqlite::params![entry, tags],
+        )?;
+        Ok(())
+    })
+    .expect("the tags are stored");
+    enroll_as(&db, SpaceRole::Creator);
+    while backfill_batch(&db, 100, usize::MAX).expect("backfill batch runs") == Backfill::Pending {}
+
+    let create = outbox(&db)
+        .into_iter()
+        .find(|entry_row| {
+            entry_row.envelope.header.id == entry && entry_row.envelope.header.group == Some(Group::Create)
+        })
+        .expect("the entry's create is pending");
+    assert_eq!(
+        create.envelope.header.schema, FIRST_SCHEMA,
+        "the create goes out at schema 1"
+    );
+    let waiting = held(&db);
+    assert_eq!(waiting.len(), 1);
+    let (reason, envelope) = &waiting[0];
+    assert_eq!(reason, "space_schema");
+    assert_eq!(
+        (
+            envelope.header.id.as_str(),
+            envelope.header.group,
+            envelope.header.schema
+        ),
+        (entry.as_str(), Some(Group::Tags), 2)
+    );
+    assert_eq!(
+        envelope.header.commit_id, create.envelope.header.commit_id,
+        "the tags belong to the create's commit"
+    );
+
+    assert_eq!(
+        note_write_schemas(&db, &entries_at(2)).expect("the schemas are noted"),
+        1
+    );
+    let released = outbox(&db)
+        .into_iter()
+        .find(|entry_row| entry_row.envelope.header.group == Some(Group::Tags))
+        .expect("the tags are pending");
+    assert_eq!(
+        released.payload,
+        tags_payload(tags),
+        "the tags travel as the stored JSON text"
+    );
+}
+
+#[test]
+fn remote_tags_replace_an_entrys_tags_by_stamp_and_leave_its_update_time() {
+    let db = replica();
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let entry = add_entry(&db, &deck, &template, "hola");
+    let remote = Uuid::now_v7();
+    let later = sealed(
+        &entry,
+        Some(&deck),
+        stamp(remote, now_ms() + 2),
+        &tags_payload(r#"["later"]"#),
+    );
+    let earlier = sealed(
+        &entry,
+        Some(&deck),
+        stamp(remote, now_ms() + 1),
+        &tags_payload(r#"["earlier","b"]"#),
+    );
+
+    apply(&db, &hot_page(remote, vec![later, earlier], 2)).expect("the page applies");
+
+    let stored = get_entry(&db, &entry)
+        .expect("the entry reads")
+        .expect("the entry exists");
+    assert_eq!(
+        stored.tags,
+        vec!["later".to_string()],
+        "the later stamp wins the whole list"
+    );
+    assert_eq!(stored.updated_at, None, "a tag change is not an edit");
 }
