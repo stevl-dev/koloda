@@ -210,7 +210,7 @@ None.
 
 ## Plan
 
-- [ ] 1. Sync the media folder only on Unix (MEDIA-1)
+- [x] 1. Sync the media folder only on Unix (MEDIA-1)
   Goal: in `crates/koloda/src/repo/attachment_bytes.rs` `place`, run the folder's `sync_all` under `#[cfg(unix)]`
   only, with a WORKAROUND comment: Windows refuses `FlushFileBuffers` on a folder opened read-only, and the rename
   is durable enough on NTFS for a file the sweep and a re-add can restore.

@@ -163,6 +163,10 @@ fn download_path(dir: &Path, id: &str) -> PathBuf {
 /// which also restores one that went missing.
 pub(crate) fn place(dir: &Path, staged: &Staged) -> Result<(), AppError> {
     fs::rename(&staged.path, dir.join(&staged.id))?;
+    // WORKAROUND: Windows cannot sync a folder: `sync_all` is `FlushFileBuffers`, which a folder opened read-only
+    // refuses, so every add would fail. The rename alone is enough there: a file lost to a crash leaves its row
+    // unreadable until the same bytes are added again, which places the file anew (MEDIA-STORAGE.md §Ruling).
+    #[cfg(unix)]
     File::open(dir)?.sync_all()?;
     Ok(())
 }
