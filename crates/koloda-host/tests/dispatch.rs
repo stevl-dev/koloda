@@ -125,16 +125,6 @@ fn add_ogg(db: &Database, tag: &str) -> Value {
 }
 
 #[test]
-fn test_dispatch_adds_a_file_by_its_path() {
-    let added = add_ogg(&db(), "adds");
-
-    assert_eq!(
-        (added["mime"].as_str(), added["size"].as_u64()),
-        (Some("audio/ogg"), Some(64))
-    );
-}
-
-#[test]
 fn test_dispatch_reads_the_rows_of_the_ids_it_has_and_the_path_of_a_stored_file() {
     let db = db();
     let id = add_ogg(&db, "reads")["id"].clone();
@@ -155,6 +145,7 @@ fn test_dispatch_reads_the_rows_of_the_ids_it_has_and_the_path_of_a_stored_file(
     assert_eq!(none, Value::Null);
 }
 
+// WHY: pins the routing: `add_attachment` stores bytes through `add_image_attachment`, so it refuses any other kind.
 #[test]
 fn test_dispatch_adds_images_alone_from_bytes() {
     let ogg = "T2dnUwACAAAAAAAA";

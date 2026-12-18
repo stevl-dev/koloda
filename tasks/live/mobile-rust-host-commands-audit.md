@@ -224,7 +224,7 @@ Entries use the reports' numbers; findings taken from other audits keep their ow
   Commit: Register the phone's vault at boot and tie its error shape to the bindings
   Depends on: none
 
-- [ ] 4. Keep the host tests to what each host owns (MOBR-7, HOST-7)
+- [x] 4. Keep the host tests to what each host owns (MOBR-7, HOST-7)
   Goal: delete the 23 second-door tests in `apps/mobile/src-rust/tests/facade_tests.rs`, after checking that each rule
   has its test in `crates/koloda` or `crates/koloda-host`; a rule without one moves there first.
   Trim the AI test to the phone calling a main-only command.

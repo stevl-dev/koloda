@@ -113,6 +113,25 @@ fn get_reviews_lists_a_card_history_oldest_first() {
 }
 
 #[test]
+fn get_reviews_reads_only_its_own_cards_reviews() {
+    let db = test_db();
+    let algorithm_id = add_algorithm(&db, "FSRS");
+    let template_id = add_template(&db, "Basic");
+    let deck_id = add_deck(&db, &algorithm_id, &template_id, "Deck");
+    let card_id = add_card(&db, &deck_id, &template_id, "question");
+    let other_id = add_card(&db, &deck_id, &template_id, "other question");
+    insert_review_row(&db, &card_id, 2, 0, 1_700_000_000_000);
+    insert_review_row(&db, &other_id, 2, 0, 1_750_000_000_000);
+
+    let stored = reviews::get_reviews(&db, GetReviewsData { card_id }).expect("reviews query should succeed");
+
+    assert_eq!(
+        stored.iter().map(|review| review.created_at).collect::<Vec<_>>(),
+        vec![1_700_000_000_000]
+    );
+}
+
+#[test]
 fn get_review_totals_counts_states_and_ignores_ignored_rows() {
     let db = test_db();
     let algorithm_id = add_algorithm(&db, "FSRS");

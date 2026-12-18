@@ -400,6 +400,14 @@ fn add_algorithm_records_starting_parameters() {
 fn clone_algorithm_starts_its_own_history_and_leaves_the_source_alone() {
     let db = test_db();
     let source_id = add_algorithm(&db, "Source");
+    algorithms::update_algorithm(
+        &db,
+        UpdateAlgorithmData {
+            id: source_id.clone(),
+            values: update_values("Source", fsrs_algorithm_content(), Some("Source notes")),
+        },
+    )
+    .expect("the source's notes should save");
 
     let cloned = algorithms::clone_algorithm(
         &db,
@@ -414,6 +422,7 @@ fn clone_algorithm_starts_its_own_history_and_leaves_the_source_alone() {
     assert_eq!(cloned_revisions.len(), 1);
     assert_eq!(cloned_revisions[0].content, fsrs_algorithm_content());
     assert_eq!(revisions(&db, &source_id).len(), 1);
+    assert_eq!(cloned.notes, None, "notes stay with the source");
 }
 
 #[test]
