@@ -12,10 +12,12 @@ The web app has no Rust core and does not use it.
 
 ## Architectural Map
 
-- `src/lib/wire.ts` — `toWire`/`fromWire`: the JSON wire format both Rust façades take and return.
+- `src/lib/wire.ts` — `toWire`/`fromWire`: the JSON wire format both Rust façades take and return, and `Wire`, a
+  value's type before `fromWire`.
 - `src/lib/host-commands.ts` — the per-command name, argument, and result types over the generated `HostCommands`,
-  and `RENDERER_COMMANDS`. Also a deep import, `@koloda/native-host/host-commands`, for Electron main, which must not load
-  the root barrel's Lingui macros.
+  and `RENDERER_COMMANDS`.
+- Both are also deep imports, `@koloda/native-host/wire` and `@koloda/native-host/host-commands`, for Electron main,
+  which must not load the root barrel's Lingui macros.
 - `src/lib/starter.ts` — the starter content and the settings a blank database starts with, the same on every
   native host; `SyncStarter` and `SeedSettings` mirror the Rust payloads.
 - `src/lib/sync-events.ts` — `SyncEvent` and `SyncKind`, the sync engine's events (mirrors Rust `EventWire`).

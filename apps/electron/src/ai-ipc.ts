@@ -15,6 +15,7 @@ import { AI_SETTINGS_SAVED_CHANNEL, AI_STREAM_CHANNEL } from "@koloda/native-ipc
 import { summarizeStatistics } from "@koloda/srs/statistics-views";
 import type { WebContents } from "electron";
 import { handleIpc, sendPush } from "./ipc-handlers";
+import { command } from "./koloda-db";
 import type { KolodaDb } from "./koloda-db";
 
 type AiIpcDb = Pick<KolodaDb, "call" | "syncStatus">;
@@ -47,7 +48,7 @@ function throwIpcError(error: unknown): never {
 async function loadSecrets(db: AiIpcDb, profileId: string): Promise<AISecrets> {
   let raw: unknown;
   try {
-    raw = await db.call("get_ai_profile_secrets", { id: profileId });
+    raw = await command(db, "get_ai_profile_secrets", { id: profileId });
   } catch (error) {
     // WHY: NAPI AppError reasons are JSON `{ code, details }`.
     if (error instanceof Error) {
@@ -96,27 +97,27 @@ function toToolErrorMessage(error: unknown): string {
 
 function createChatToolExecutor(db: AiIpcDb, sender: WebContents) {
   return createAssistantToolExecutor({
-    getDecks: () => db.call("get_decks", null),
-    getTemplates: () => db.call("get_templates", null),
-    getAlgorithms: () => db.call("get_algorithms", null),
-    getCards: ({ deckId }) => db.call("get_cards", { deckId }),
+    getDecks: () => command(db, "get_decks", null),
+    getTemplates: () => command(db, "get_templates", null),
+    getAlgorithms: () => command(db, "get_algorithms", null),
+    getCards: ({ deckId }) => command(db, "get_cards", { deckId }),
     getCardCounts: async () =>
       Object.fromEntries(
-        (await db.call("get_card_counts", null)).map((row) => [
+        (await command(db, "get_card_counts", null)).map((row) => [
           row.deckId,
           { cards: row.count, entries: row.entryCount },
         ]),
       ),
-    getSettings: async (name) => (await db.call("get_settings", { name }))?.content ?? null,
-    getAIProfiles: () => db.call("get_ai_profiles", null),
-    getLessons: (filters) => db.call("get_lessons", { filters }),
-    getTodaysReviewTotals: () => db.call("get_todays_review_totals", null),
+    getSettings: async (name) => (await command(db, "get_settings", { name }))?.content ?? null,
+    getAIProfiles: () => command(db, "get_ai_profiles", null),
+    getLessons: (filters) => command(db, "get_lessons", { filters }),
+    getTodaysReviewTotals: () => command(db, "get_todays_review_totals", null),
     getStatisticsSummary: async ({ deckId, period }) =>
-      summarizeStatistics(await db.call("get_statistics", { deckId, withSubdecks: true }), period),
+      summarizeStatistics(await command(db, "get_statistics", { deckId, withSubdecks: true }), period),
     getAppInfo: async () => ({ app: "desktop", syncStatus: await db.syncStatus() }),
     help: DESKTOP_HELP_CORPUS,
-    createDeck: (input) => db.call("add_deck", input),
-    setSettings: (name, content) => db.call("set_settings", { name, content }),
+    createDeck: (input) => command(db, "add_deck", input),
+    setSettings: (name, content) => command(db, "set_settings", { name, content }),
     onSettingsSaved: (changes) => {
       if (!sender.isDestroyed()) sendPush(sender, AI_SETTINGS_SAVED_CHANNEL, { changes });
     },
@@ -138,7 +139,7 @@ function sendToolEvent(sender: WebContents, requestId: string, toolEvent: Assist
 }
 
 async function loadChatFile(db: AiIpcDb, attachmentId: string) {
-  const attachment = await db.call("get_conversation_attachment", { id: attachmentId });
+  const attachment = await command(db, "get_conversation_attachment", { id: attachmentId });
   return attachment && { bytes: Buffer.from(attachment.bytes, "base64"), mime: attachment.mime };
 }
 

@@ -16,6 +16,11 @@
       "import": "./src/lib/host-commands.ts",
       "default": "./src/lib/host-commands.ts"
     },
+    "./wire": {
+      "types": "./src/lib/wire.ts",
+      "import": "./src/lib/wire.ts",
+      "default": "./src/lib/wire.ts"
+    },
     "./package.json": "./package.json"
   },
   "dependencies": {

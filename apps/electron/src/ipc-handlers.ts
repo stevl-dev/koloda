@@ -1,3 +1,4 @@
+import type { Wire } from "@koloda/native-host/wire";
 import type { DataIpc, PushChannel, PushIpc, WindowIpc } from "@koloda/native-ipc";
 import type { IpcMainInvokeEvent, WebContents } from "electron";
 import { ipcMain } from "electron";
@@ -7,11 +8,14 @@ type MainIpc = DataIpc & WindowIpc;
 
 type MainChannel = keyof MainIpc;
 
+// WHY: the renderer's `invoke` revives a data channel's result with `fromWire`, so main may answer one with the addon's
+// JSON, timestamps still strings.
+type HandlerResult<K extends MainChannel> = K extends keyof DataIpc
+  ? MainIpc[K]["result"] | Wire<MainIpc[K]["result"]>
+  : MainIpc[K]["result"];
+
 export type IpcHandlers<C extends MainChannel> = {
-  [K in C]: (
-    event: IpcMainInvokeEvent,
-    args: MainIpc[K]["args"],
-  ) => MainIpc[K]["result"] | Promise<MainIpc[K]["result"]>;
+  [K in C]: (event: IpcMainInvokeEvent, args: MainIpc[K]["args"]) => HandlerResult<K> | Promise<HandlerResult<K>>;
 };
 
 // INVARIANT: every main handler registers through here, so none can skip the sender check.

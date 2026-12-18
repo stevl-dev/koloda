@@ -250,7 +250,7 @@ Entries use the reports' numbers; findings taken from other audits keep their ow
   Commit: Hold every generated twin both ways
   Depends on: none
 
-- [ ] 6. Give desktop main's own command calls revived timestamps (HOST-5)
+- [x] 6. Give desktop main's own command calls revived timestamps (HOST-5)
   Goal: in `apps/electron/src/koloda-db.ts`, type `call`'s result as the wire form, and give main's own callers
   (`ai-ipc.ts`, `media-ipc.ts`, `media-protocol.ts`) a typed wrapper that runs `fromWire`, as the phone's `command`
   does; `data-ipc.ts` keeps forwarding the raw JSON.

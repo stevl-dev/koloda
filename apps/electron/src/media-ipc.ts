@@ -1,4 +1,5 @@
 import type { MediaChannel } from "@koloda/native-ipc";
+import type { Wire } from "@koloda/native-host/wire";
 import type { Attachment } from "@koloda/srs";
 import { net } from "electron";
 import type { ClientRequest, ClientRequestConstructorOptions } from "electron";
@@ -138,7 +139,7 @@ export async function fetchImageBytes(value: string, fetch: Fetch, signal: Abort
   }
 }
 
-type AddFile = (path: string) => Promise<Attachment>;
+type AddFile = (path: string) => Promise<Wire<Attachment>>;
 
 // INVARIANT: main reads only a regular file, so a path the renderer sends never names a device, a pipe, or a folder.
 export async function addMediaFile(path: string, addFile: AddFile) {
@@ -166,7 +167,7 @@ export class MediaPastes {
     private readonly now = () => Date.now(),
   ) {}
 
-  async write({ pasteId, offset, bytes, isLast }: MediaRun): Promise<Attachment | null> {
+  async write({ pasteId, offset, bytes, isLast }: MediaRun): Promise<Wire<Attachment> | null> {
     await this.dropIdle();
     const run = Buffer.from(bytes, "base64");
     const paste = this.pastes.get(pasteId) ?? (offset === 0 ? await this.start(pasteId) : undefined);

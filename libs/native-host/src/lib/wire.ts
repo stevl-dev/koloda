@@ -107,6 +107,15 @@ function reviveField(path: string, value: unknown): unknown {
   return reviveIsoString(value);
 }
 
+/** A value as it arrives from Rust before {@link fromWire}: each `Date` is still an RFC 3339 string. */
+export type Wire<T> = T extends Date
+  ? string
+  : T extends readonly (infer E)[]
+    ? Wire<E>[]
+    : T extends object
+      ? { [K in keyof T]: Wire<T[K]> }
+      : T;
+
 export function fromWire<T = unknown>(value: unknown): T {
   return revive(value, "") as T;
 }
