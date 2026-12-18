@@ -220,7 +220,7 @@ None.
   Commit: Sync the media folder only on Unix
   Depends on: none
 
-- [ ] 2. Keep a download with a queued fetch out of the media sweep (MEDIA-2)
+- [x] 2. Keep a download with a queued fetch out of the media sweep (MEDIA-2)
   Goal: in `sweep_orphans` (`attachment_bytes.rs:200-229`), keep a `.<id>.part` download file whose id has a fetch
   row in `sync_attachment_queue`, checked by one query under the lock the sweep already holds.
   A staging `.<uuid>.part`, and a download part with no queued fetch, still go past the cutoff.

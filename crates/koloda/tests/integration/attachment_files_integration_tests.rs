@@ -265,6 +265,45 @@ fn the_sweep_removes_unreferenced_files_and_orphans_past_its_cutoff() {
 }
 
 #[test]
+fn the_sweep_keeps_a_download_while_its_fetch_is_queued() {
+    let db = test_db();
+    let (queued, dropped) = (hex(b"queued"), hex(b"dropped"));
+    db.with_conn(|conn| {
+        conn.execute(
+            "INSERT INTO sync_attachment_queue (id, direction, attempts, next_attempt_at) VALUES (?1, 'fetch', 0, 0)",
+            [&queued],
+        )?;
+        Ok(())
+    })
+    .expect("the fetch is queued");
+    let dir = db.media_dir().to_path_buf();
+    fs::create_dir_all(&dir).expect("the media folder is made");
+    for id in [&queued, &dropped] {
+        let part = dir.join(format!(".{id}.part"));
+        fs::write(&part, b"a run").expect("a download is written");
+        age(&part, Duration::from_secs(2 * 60 * 60));
+    }
+    let now_ms = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .expect("the clock is past 1970")
+        .as_millis() as i64;
+
+    repo::sweep_attachments(
+        &db,
+        SweepAttachmentsData {
+            created_before: now_ms - HOUR_MS,
+        },
+    )
+    .expect("the sweep runs");
+
+    assert_eq!(
+        names(&dir),
+        vec![format!(".{queued}.part")],
+        "a download past the cutoff stays while its fetch is queued, and goes once it is not"
+    );
+}
+
+#[test]
 fn an_in_memory_database_takes_its_media_folder_with_it() {
     let db = test_db();
     repo::add_attachment(&db, data(mp3(20))).expect("audio is added");

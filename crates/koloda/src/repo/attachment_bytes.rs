@@ -197,10 +197,14 @@ pub(crate) fn remove_files<'a>(dir: &Path, ids: impl IntoIterator<Item = &'a Str
     Ok(())
 }
 
-/// Removes the files older than `before_ms` that no attachment row names, and staged files left by a failure.
+/// Removes the files older than `before_ms` that no attachment row names, staged files left by a failure, and
+/// downloads whose fetch is no longer queued.
 ///
 /// INVARIANT: runs under the database lock, after the sweep's transaction commits, so no add places a file between
 /// the row check and the removal.
+/// Downloads are written without that lock (`repo::sync::attachments::store_fetched_run`), so a download stays while
+/// its fetch is queued, however long ago its last run landed: removing it between the engine's read of its length
+/// and its next run would fill the file with zeros, and the fetch would drop for good on a hash mismatch.
 pub(crate) fn sweep_orphans(conn: &Connection, dir: &Path, before_ms: i64) -> Result<(), AppError> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
@@ -218,13 +222,18 @@ pub(crate) fn sweep_orphans(conn: &Connection, dir: &Path, before_ms: i64) -> Re
             continue;
         }
         let name = entry.file_name().to_string_lossy().into_owned();
-        let is_staged = name.starts_with('.') && name.ends_with(PART_SUFFIX);
-        let is_orphan = !is_staged
-            && conn
-                .query_row("SELECT 1 FROM attachments WHERE id = ?1", params![name], |_| Ok(()))
-                .optional()?
-                .is_none();
-        if is_staged || is_orphan {
+        let has_row = |sql: &str, id: &str| -> Result<bool, AppError> {
+            Ok(conn.query_row(sql, params![id], |_| Ok(())).optional()?.is_some())
+        };
+        // WHY: a staging part is named by a uuid, which no queued fetch has, so it always goes.
+        let is_kept = match name.strip_prefix('.').and_then(|rest| rest.strip_suffix(PART_SUFFIX)) {
+            Some(part) => has_row(
+                "SELECT 1 FROM sync_attachment_queue WHERE id = ?1 AND direction = 'fetch'",
+                part,
+            )?,
+            None => has_row("SELECT 1 FROM attachments WHERE id = ?1", &name)?,
+        };
+        if !is_kept {
             remove_if_present(&entry.path())?;
         }
     }

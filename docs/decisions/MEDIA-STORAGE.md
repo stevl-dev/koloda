@@ -26,6 +26,7 @@
   The sweep removes a file after the transaction that deletes its row commits.
   It also removes files and staged files that no row names and are older than its cutoff, which covers a crash
   between the two.
+  A download sync has under way stays while its fetch is queued, since downloads are written without the lock.
   A row whose file is missing is unreadable, and adding the same bytes again restores the file.
 - Both repos validate every add: the format comes from magic bytes, and the kind's size cap applies.
   SVG has none: it is told by its root element, `svg` in the SVG namespace, within the first 4096 bytes.
