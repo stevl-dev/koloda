@@ -1,7 +1,7 @@
 // Hand-written mirror of the NAPI `KolodaDb` class surface
 // (`src-rust/src/lib.rs`, JS names = camelCased method names).
 //
-// Every data command goes through `call`, typed from `HostCommands` (`@koloda/native-host`); `data-ipc.ts` forwards
+// Every data command goes through `call`, typed from the generated `HostCommands` (`@koloda/native-host`); `data-ipc.ts` forwards
 // the renderer's, and `ai-ipc.ts` and `media-ipc.ts` call their own. The sync and optimizer methods stay their own.
 // Every method that waits returns a Promise: the addon runs SQLite on its own thread, in call order.
 //

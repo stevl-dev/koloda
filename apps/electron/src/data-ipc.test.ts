@@ -1,4 +1,4 @@
-import { HOST_COMMANDS } from "@koloda/native-host/host-commands";
+import { RENDERER_COMMANDS } from "@koloda/native-host/host-commands";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerDataIpc } from "./data-ipc";
 import type { KolodaDb } from "./koloda-db";
@@ -24,6 +24,7 @@ function register() {
 }
 
 const AI_CHANNELS = ["cmd_ai_list_models", "cmd_ai_chat_stream", "cmd_ai_abort"];
+const MAIN_ONLY_COMMANDS = ["get_ai_profile_secrets", "add_attachment", "add_attachment_file", "get_attachment_file"];
 
 describe("data channels", () => {
   afterEach(() => electron.handlers.clear());
@@ -32,11 +33,8 @@ describe("data channels", () => {
     register();
 
     const dataChannels = [...electron.handlers.keys()].filter((channel) => !AI_CHANNELS.includes(channel));
-    const rendererCommands = HOST_COMMANDS.filter((command) => command.exposure === "renderer").map(
-      (command) => command.name,
-    );
-    expect(dataChannels.sort()).toEqual([...rendererCommands].sort());
-    expect(electron.handlers.has("get_ai_profile_secrets")).toBe(false);
+    expect(dataChannels.sort()).toEqual([...RENDERER_COMMANDS].sort());
+    for (const name of MAIN_ONLY_COMMANDS) expect(electron.handlers.has(name)).toBe(false);
   });
 
   it("forwards a channel's arguments to the command of the same name", async () => {

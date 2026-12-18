@@ -5,9 +5,6 @@
 import { HOST_COMMANDS } from "../generated/HostCommandList";
 import type { HostCommands } from "../generated/HostCommands";
 
-export { HOST_COMMANDS };
-export type { HostCommands };
-
 export type HostCommandName = keyof HostCommands;
 
 export type HostCommandArgs<C extends HostCommandName> = HostCommands[C]["args"];

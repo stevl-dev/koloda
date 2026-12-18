@@ -2,8 +2,9 @@
  * Holds the TS types generated from Rust (`src/generated`) in step with the Zod domain types of the same name, and
  * the generated results' timestamps in step with `fromWire`. Both checks run under `tsc -b`, not at test time.
  *
- * A generated type without a Zod twin here is nested in a checked one (`TemplateLayoutItem`, `LessonAlgorithm`),
- * or exists only at the host boundary (`IdArgs`, `ConversationAttachmentContent`).
+ * A twin may carry another name (`SetConversationInput` ↔ `SetConversationData`). A generated type without a twin here
+ * is nested in a checked one (`TemplateLayoutItem`, `LessonAlgorithm`), or exists only at the host boundary (`IdArgs`,
+ * `ConversationAttachmentContent`).
  */
 import type { TIMESTAMP_FIELD_KEYS } from "@koloda/app/db";
 import { expectTypeOf, it } from "vitest";
@@ -14,7 +15,11 @@ import type {
   RemoveAIProfileData as ZRemoveProfileData,
   UpdateAIProfileData as ZUpdateProfileData,
 } from "@koloda/ai";
-import type { Conversation as ZConversation } from "@koloda/app";
+import type {
+  Conversation as ZConversation,
+  ConversationListItem as ZConversationListItem,
+  SetConversationData as ZSetConversationData,
+} from "@koloda/app";
 import type { SettingsName as ZSettingsName } from "@koloda/settings";
 import type {
   Algorithm as ZAlgorithm,
@@ -28,6 +33,8 @@ import type {
   CountNewCardsData as ZCountNewCardsData,
   ConversationAttachment as ZConversationAttachment,
   Deck as ZDeck,
+  DeckSubtreeTotals as ZDeckSubtreeTotals,
+  DeckWithOnlyTitle as ZDeckWithOnlyTitle,
   DeleteAlgorithmData as ZDeleteAlgorithmData,
   DeleteEntriesData as ZDeleteEntriesData,
   Entry as ZEntry,
@@ -40,6 +47,8 @@ import type {
   InsertAlgorithmData as ZInsertAlgorithmData,
   InsertEntryData as ZInsertEntryData,
   InsertDeckData as ZInsertDeckData,
+  InsertEntriesItemError as ZInsertEntriesItemError,
+  InsertEntriesResponse as ZInsertEntriesResponse,
   InsertReviewData as ZInsertReviewData,
   InsertTemplateData as ZInsertTemplateData,
   LessonAmounts as ZLessonAmounts,
@@ -51,6 +60,7 @@ import type {
   LessonTemplateLayoutItem as ZLessonTemplateLayoutItem,
   LessonsResult as ZLessonsResult,
   ResetCardProgressData as ZResetCardProgressData,
+  ResetCardsProgressData as ZResetCardsProgressData,
   Review as ZReview,
   Statistics as ZStatistics,
   StatisticsAddedDay as ZStatisticsAddedDay,
@@ -67,6 +77,7 @@ import type {
   UpdateAlgorithmData as ZUpdateAlgorithmData,
   UpdateAlgorithmValues as ZUpdateAlgorithmValues,
   UpdateCardProgress as ZUpdateCardProgress,
+  UpdateEntriesTagsData as ZUpdateEntriesTagsData,
   UpdateEntryData as ZUpdateEntryData,
   UpdateEntryValues as ZUpdateEntryValues,
   UpdateDeckData as ZUpdateDeckData,
@@ -138,6 +149,15 @@ import type { UpdateProfileData as GUpdateProfileData } from "../generated/Updat
 import type { GetCardsParams as GGetCardsParams } from "../generated/GetCardsParams";
 import type { ConversationAttachment as GConversationAttachment } from "../generated/ConversationAttachment";
 import type { HostCommands } from "../generated/HostCommands";
+import type { AddEntriesItemError as GAddEntriesItemError } from "../generated/AddEntriesItemError";
+import type { AddEntriesItemResult as GAddEntriesItemResult } from "../generated/AddEntriesItemResult";
+import type { AlgorithmDeck as GAlgorithmDeck } from "../generated/AlgorithmDeck";
+import type { ConversationListItem as GConversationListItem } from "../generated/ConversationListItem";
+import type { DeckSubtreeTotals as GDeckSubtreeTotals } from "../generated/DeckSubtreeTotals";
+import type { ResetCardsProgressData as GResetCardsProgressData } from "../generated/ResetCardsProgressData";
+import type { SetConversationInput as GSetConversationInput } from "../generated/SetConversationInput";
+import type { TemplateDeck as GTemplateDeck } from "../generated/TemplateDeck";
+import type { UpdateEntriesTagsData as GUpdateEntriesTagsData } from "../generated/UpdateEntriesTagsData";
 import type { JsonValue } from "../generated/serde_json/JsonValue";
 
 // WHY: `k?: T` and `k: T | undefined` are one JSON shape, since `toWire` drops `undefined`; Zod outputs the second
@@ -304,6 +324,24 @@ assignable<Json<GUpdateTemplateData>, Json<ZUpdateTemplateData>>();
 assignable<Json<ZUpdateTemplateData>, Json<GUpdateTemplateData>>();
 assignable<Json<GUpdateTemplateValues>, Json<ZUpdateTemplateValues>>();
 assignable<Json<ZUpdateTemplateValues>, Json<GUpdateTemplateValues>>();
+assignable<Json<GAddEntriesItemError>, Json<ZInsertEntriesItemError>>();
+assignable<Json<ZInsertEntriesItemError>, Json<GAddEntriesItemError>>();
+assignable<Json<GAddEntriesItemResult>, Json<ZInsertEntriesResponse[number]>>();
+assignable<Json<ZInsertEntriesResponse[number]>, Json<GAddEntriesItemResult>>();
+assignable<Json<GAlgorithmDeck>, Json<ZDeckWithOnlyTitle>>();
+assignable<Json<ZDeckWithOnlyTitle>, Json<GAlgorithmDeck>>();
+assignable<Json<GConversationListItem>, Json<ZConversationListItem>>();
+assignable<Json<ZConversationListItem>, Json<GConversationListItem>>();
+assignable<Json<GDeckSubtreeTotals>, Json<ZDeckSubtreeTotals>>();
+assignable<Json<ZDeckSubtreeTotals>, Json<GDeckSubtreeTotals>>();
+assignable<Json<GResetCardsProgressData>, Json<ZResetCardsProgressData>>();
+assignable<Json<ZResetCardsProgressData>, Json<GResetCardsProgressData>>();
+assignable<Json<GSetConversationInput>, Json<ZSetConversationData>>();
+assignable<Json<ZSetConversationData>, Json<GSetConversationInput>>();
+assignable<Json<GTemplateDeck>, Json<ZDeckWithOnlyTitle>>();
+assignable<Json<ZDeckWithOnlyTitle>, Json<GTemplateDeck>>();
+assignable<Json<GUpdateEntriesTagsData>, Json<ZUpdateEntriesTagsData>>();
+assignable<Json<ZUpdateEntriesTagsData>, Json<GUpdateEntriesTagsData>>();
 
 // WHY: `fromWire` revives a timestamp only under `TIMESTAMP_FIELD_KEYS`; a `Date` under another key would reach JS as a string.
 it("keeps every Date in a command result under a timestamp key", () => {

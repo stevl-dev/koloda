@@ -238,7 +238,7 @@ Entries use the reports' numbers; findings taken from other audits keep their ow
   Commit: Keep the host tests to what each host owns
   Depends on: none
 
-- [ ] 5. Hold every generated twin both ways and drop the forwarding exports (HOST-4, MDS-3, HOST-8)
+- [x] 5. Hold every generated twin both ways and drop the forwarding exports (HOST-4, MDS-3, HOST-8)
   Goal: add the eight pairs listed under HOST-4 to `libs/native-host/src/lib/generated-types.test.ts`, both ways, and
   any generated type with a twin that landed since the audit.
   Reword the header to say a twin may carry another name.
