@@ -10,7 +10,7 @@ const ONE_PIXEL_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
   "base64",
 );
-const FORMAT_ERROR = "Only PNG, JPEG, GIF, WebP, and AVIF images are supported";
+const FORMAT_ERROR = "This file format isn't supported";
 const IMAGE_REF = /^!\[cat\]\(attachment:[0-9a-f]{64}\)$/;
 // WHY: desktop serves an attachment from the media protocol rather than a blob URL (apps/electron/IPC.md).
 const MEDIA_URL = /^koloda-media:\/\/[0-9a-f]{64}$/;

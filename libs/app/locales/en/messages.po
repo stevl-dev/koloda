@@ -535,7 +535,7 @@ msgstr "Audio can't be larger than 100 MB"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.attachments.format"
-msgstr "Only PNG, JPEG, GIF, WebP, and AVIF images are supported"
+msgstr "This file format isn't supported"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.attachments.image-too-large"

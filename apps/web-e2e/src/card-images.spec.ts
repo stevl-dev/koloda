@@ -7,7 +7,7 @@ const ONE_PIXEL_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
   "base64",
 );
-const FORMAT_ERROR = "Only PNG, JPEG, GIF, WebP, and AVIF images are supported";
+const FORMAT_ERROR = "This file format isn't supported";
 const IMAGE_REF = /^!\[cat\]\(attachment:[0-9a-f]{64}\)$/;
 
 test.beforeEach(async ({ page }) => {

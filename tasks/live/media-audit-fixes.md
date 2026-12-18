@@ -305,7 +305,7 @@ None.
   Commit: Show each media kind's symbol in the phone's card list
   Depends on: none
 
-- [ ] 8. Stop naming image formats alone in the format error (MEDIA-4)
+- [x] 8. Stop naming image formats alone in the format error (MEDIA-4)
   Goal: reword `validation.attachments.format` in en and ru to say the file's format is not supported, without a
   list of formats (question 1); extract and compile the catalogs (`agents/I18N.md`).
   Update any test that pins the old English text.
