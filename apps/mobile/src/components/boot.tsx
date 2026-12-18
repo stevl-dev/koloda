@@ -21,6 +21,7 @@ import { appPreferences } from "../host/preferences";
 import { registerBackgroundSync } from "../host/background-sync";
 import { startSync, syncStartQuery } from "../host/start-sync";
 import { useFileSweep } from "../host/use-file-sweep";
+import { registerSecretVault } from "../../modules/koloda-secrets";
 
 export type BootProps = {
   facade: KolodaFacade;
@@ -37,6 +38,14 @@ export function Boot({ facade, children }: BootProps) {
   const { isSuccess, error } = useQuery({
     queryKey: ["mobile-boot"],
     queryFn: async () => {
+      // INVARIANT: the vault is registered before the AI runtime is set and before sync starts: until then Rust fails
+      // every secret read, AI keys included, and refuses to start sync.
+      // WHY: a vault that cannot register leaves the app usable; sync and the AI screens report their own failure.
+      try {
+        registerSecretVault();
+      } catch (error) {
+        console.error("[secrets] the vault did not register", error);
+      }
       await seedDB(facade, _);
       // INVARIANT: the saved interface settings apply before the first screen shows, so it opens in their colors and
       // language.

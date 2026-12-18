@@ -69,7 +69,8 @@ impl SecretStore for VaultStore {
 
 static VAULT: OnceLock<Arc<dyn SecretStore>> = OnceLock::new();
 
-// INVARIANT: the host's native code calls this at startup, before JS starts sync.
+// INVARIANT: the host's native code calls this at startup, before JS starts sync or reads an AI key; until then the
+// host secret store is unset, and every secret read fails.
 #[uniffi::export]
 pub fn register_secret_vault(vault: Box<dyn SecretVault>) -> Result<(), VaultError> {
     let store: Arc<dyn SecretStore> = Arc::new(VaultStore(vault));

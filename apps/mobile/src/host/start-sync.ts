@@ -2,7 +2,6 @@ import type { SyncStatus } from "@koloda/app";
 import { starterContent } from "@koloda/native-host";
 import type { I18nContext } from "@lingui/react";
 import type { QueryClient } from "@tanstack/react-query";
-import { registerSecretVault } from "../../modules/koloda-secrets";
 import type { KolodaFacade } from "./facade";
 import { call, wireArgs } from "./facade";
 import { reportImageDownloads } from "./image-downloads";
@@ -19,7 +18,7 @@ export function syncStartQuery(start: () => Promise<SyncStatus>, isEnabled: bool
   return { queryKey: SYNC_START_KEY, queryFn: start, enabled: isEnabled, staleTime: "static" as const, retry: false };
 }
 
-// INVARIANT: the vault is registered before the engine starts; Rust refuses to start without one.
+// INVARIANT: `Boot` registers the vault before it starts sync; Rust refuses to start without one.
 // INVARIANT: the image policy and the network reach the host before the engine starts, so its first cycle follows them.
 export async function startSync(
   facade: KolodaFacade,
@@ -27,7 +26,6 @@ export async function startSync(
   t: I18nContext["_"],
   preferences: PreferencesStorage,
 ) {
-  registerSecretVault();
   await reportImageDownloads(facade, preferences);
   const json = await call(() => facade.syncStart(wireArgs(starterContent(t))));
   void applySyncEvents(facade, queryClient);

@@ -209,7 +209,7 @@ Entries use the reports' numbers; findings taken from other audits keep their ow
   Commit: Keep the phone's sync event pump alive past a bad event
   Depends on: none
 
-- [ ] 3. Register the phone's vault at boot and tie its error shape to the bindings (MOBR-6, MOBR-8)
+- [x] 3. Register the phone's vault at boot and tie its error shape to the bindings (MOBR-6, MOBR-8)
   Goal: call `registerSecretVault()` in boot before `aiRuntimeAtom` is set (`components/boot.tsx`), keep the call in
   the background task, and drop it from `startSync`.
   Reword the vault comments (`vault/src/lib.rs`, `modules/koloda-secrets/index.ts`, `start-sync.ts`) to say that sync

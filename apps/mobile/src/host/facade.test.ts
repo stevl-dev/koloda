@@ -1,9 +1,13 @@
 import { AppError } from "@koloda/app";
+import type { MobileError } from "@koloda/mobile-native";
 import { read } from "./facade";
 
 describe("read", () => {
   it("rebuilds the app error a façade call rejects with", async () => {
-    const rejection = { tag: "App", inner: { code: "db.get", details: "no such table" } };
+    const rejection = { tag: "App", inner: { code: "db.get", details: "no such table" } } satisfies {
+      tag: `${MobileError["tag"]}`;
+      inner: MobileError["inner"];
+    };
 
     const error = await read(() => Promise.reject(rejection)).catch((e: unknown) => e);
 

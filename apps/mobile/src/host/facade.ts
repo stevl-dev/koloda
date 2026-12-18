@@ -1,13 +1,15 @@
 import { AppError } from "@koloda/app";
 import type { ErrorCode } from "@koloda/app";
-import type { KolodaMobileLike } from "@koloda/mobile-native";
+import type { KolodaMobileLike, MobileError } from "@koloda/mobile-native";
 import { fromWire, toWire } from "@koloda/native-host";
 import type { HostCommandArgs, HostCommandName, HostCommandResult } from "@koloda/native-host";
 
 // WHY: type-only, so the screens and their Jest tests never load the native module; `open-facade.ts` does.
 export type KolodaFacade = KolodaMobileLike;
 
-type MobileErrorShape = { tag: "App"; inner: { code: string; details?: string } };
+// INVARIANT: read off the generated `MobileError`, so a bindings change to its shape fails `typecheck` here instead of
+// turning every façade error into `unknown` on the device. Type-only: the native module never loads under Jest.
+type MobileErrorShape = { tag: `${MobileError["tag"]}`; inner: MobileError["inner"] };
 
 function isMobileError(error: unknown): error is MobileErrorShape {
   if (typeof error !== "object" || error === null) return false;

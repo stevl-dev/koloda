@@ -7,8 +7,6 @@ import { fakeFacade } from "../test/fake-facade";
 import { memoryPreferences } from "../test/memory-preferences";
 import { startSync, SYNC_START_KEY, syncStartQuery } from "./start-sync";
 
-jest.mock("../../modules/koloda-secrets", () => ({ registerSecretVault: jest.fn() }));
-
 const t = ((descriptor: unknown) => String(descriptor)) as I18nContext["_"];
 
 describe("startSync", () => {
