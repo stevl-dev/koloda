@@ -15,7 +15,7 @@ The schema workflow is `agents/DB.md`.
 | --- | --- |
 | Web (`apps/web`) | `@koloda/db-sqlite`, in-process TypeScript over `wa-sqlite` |
 | Desktop (Electron) | `koloda` over rusqlite, exposed to Electron through NAPI |
-| Mobile (`apps/mobile`, spike) | `koloda` over rusqlite, exposed to the app through UniFFI |
+| Mobile (`apps/mobile`) | `koloda` over rusqlite, exposed to the app through UniFFI |
 
 Do not run desktop DB I/O from TypeScript, or web DB I/O through Rust (for example a WASM `koloda`).
 Changing either owner needs a new decision.
@@ -82,7 +82,8 @@ These numeric/serde edges are deliberately not mirrored; do not re-flag them as 
 - Desktop `set_settings` and `patch_settings` keep the stored AI profiles and write only the rest of the `ai` row.
   Desktop keeps API keys and header values in the OS store under the profile id, out of the renderer's reach,
   so a generic write must not move or drop a profile (`docs/specs/AI-PROVIDERS.md` (§Storage)).
-  Mobile keeps them in its Keystore vault the same way, through the same repo code.
+  Mobile keeps them in its platform vault (the Android Keystore or the iOS Keychain) the same way, through the same
+  repo code.
   Web keeps keys in the same browser database as the profile, so its generic write still writes profiles.
 
 ## Why

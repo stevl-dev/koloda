@@ -28,7 +28,8 @@ pub enum Exposure {
     /// Any caller, the desktop renderer included.
     Renderer,
     // INVARIANT: the desktop registers no renderer channel for a main-only command: one returns usable secrets,
-    // another reads any file it is given by path, and another names where a stored file is.
+    // another reads any file it is given by path, another names where a stored file is, and another stores the bytes
+    // main fetched for a link, since the renderer adds card files by path.
     /// The host's own code only: Electron main, or the phone's JS (`docs/decisions/MOBILE-HOST.md`).
     MainOnly,
 }

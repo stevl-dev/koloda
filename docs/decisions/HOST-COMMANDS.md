@@ -14,8 +14,9 @@
   Both hosts run the one `OptimizerHost` in `koloda_host::optimizer`; a host reports progress its own way.
 - The host notifies the sync engine after a command whose `notifies_sync` is true; `dispatch` does not.
 - A `main-only` command never gets a desktop renderer channel; today those are `get_ai_profile_secrets`,
-  `add_attachment_file`, which reads any file it is given by path, and `get_attachment_file`, which names where a
-  stored file is.
+  `add_attachment_file`, which reads any file it is given by path, `get_attachment_file`, which names where a
+  stored file is, and `add_attachment`, which stores the bytes main fetched for a link, since the renderer adds card
+  files by path.
   The phone's JS may call it (`docs/decisions/MOBILE-HOST.md`).
 - The TS types of the commands are generated from Rust into `libs/native-host/src/generated/`
   (`bun run gen:host-types`): `HostCommands` maps each name to `{ args; result }`, and `HOST_COMMANDS` lists the

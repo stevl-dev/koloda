@@ -266,7 +266,7 @@ Entries use the reports' numbers; findings taken from other audits keep their ow
   Commit: Build the host types in the cached target directory
   Depends on: none
 
-- [ ] 8. Correct the host decisions (HOST-2, MOBR-3, HDS-5 in part)
+- [x] 8. Correct the host decisions (HOST-2, MOBR-3, HDS-5 in part)
   Goal: add `add_attachment` to `docs/decisions/HOST-COMMANDS.md`'s main-only list (desktop main stores a link
   embed's fetched bytes; the renderer sends card files by path), and a fourth reason to the `Exposure` `INVARIANT` in
   `crates/koloda-host/src/lib.rs`.
