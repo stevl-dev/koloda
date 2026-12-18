@@ -180,9 +180,10 @@ impl KolodaMobile {
         .await
     }
 
-    // INVARIANT: not queued on a worker, since it waits for the engine; every call queued behind it would wait too.
     // WHY: the background task calls this in a process the system may have started for it, so it starts the engine
     // itself; the app may never have opened in that process.
+    // WHY: queued on the sync worker like the other sync calls, so a join or device list from an app open in the same
+    // process waits behind a tick, up to `BACKGROUND_BUDGET`; that process is rare, and the wait is accepted.
     pub async fn sync_tick(&self, starter: String) -> Result<String, MobileError> {
         let secrets = registered_vault()?;
         self.run_sync(move |sync| {
@@ -192,6 +193,7 @@ impl KolodaMobile {
         .await
     }
 
+    // INVARIANT: not queued on a worker, since it waits for the engine; every call queued behind it would wait too.
     pub async fn sync_events(&self) -> Vec<String> {
         self.events.take().await
     }

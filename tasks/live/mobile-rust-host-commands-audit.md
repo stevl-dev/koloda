@@ -189,7 +189,7 @@ Entries use the reports' numbers; findings taken from other audits keep their ow
 
 ## Plan
 
-- [ ] 1. Put the façade's sync trap comments on their calls (MOBR-4)
+- [x] 1. Put the façade's sync trap comments on their calls (MOBR-4)
   Goal: in `apps/mobile/src-rust/src/lib.rs`, move the `INVARIANT` back above `sync_events`.
   Give `sync_tick` a `WHY` for its queuing: it queues on the sync worker, so a foreground sync call in the same process
   may wait up to the background budget behind it.
