@@ -270,7 +270,7 @@ None.
   Commit: Read the phone's card files through get_attachment_file
   Depends on: none
 
-- [ ] 5. Sweep card media on the phone (MEDIA-6, HOST-3, MOB-3)
+- [x] 5. Sweep card media on the phone (MEDIA-6, HOST-3, MOB-3)
   Goal: add `sweepAttachmentsMutation` to `MobileQueries` over `command(facade, "sweep_attachments", data)`, and run it
   once per app session beside the conversation sweep in `apps/mobile/src/host/use-conversation-file-sweep.ts`, with
   the same 24-hour grace as `libs/app-react/src/lib/hooks/use-attachment-sweep.ts`.

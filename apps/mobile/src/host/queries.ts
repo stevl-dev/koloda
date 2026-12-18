@@ -95,6 +95,7 @@ export type MobileQueries = Pick<
   | "getConversationAttachmentQuery"
   | "getAttachmentsQuery"
   | "addConversationAttachmentMutation"
+  | "sweepAttachmentsMutation"
   | "sweepConversationAttachmentsMutation"
 > & {
   // WHY: native images and players load from files, so the phone reads a card file of any kind as its stored file's
@@ -252,6 +253,9 @@ export function createMobileQueries(
     addConversationAttachmentMutation: () => ({
       mutationFn: (data: AddAttachmentData) =>
         command(facade, "add_conversation_attachment", { ...data, bytes: bytesToBase64(data.bytes) }),
+    }),
+    sweepAttachmentsMutation: () => ({
+      mutationFn: (data: SweepAttachmentsData) => command(facade, "sweep_attachments", data),
     }),
     sweepConversationAttachmentsMutation: () => ({
       mutationFn: (data: SweepAttachmentsData) => command(facade, "sweep_conversation_attachments", data),
