@@ -208,6 +208,9 @@ Entries are grouped under one heading per package directory.
   card media sweep and alt text for card media in assistant replies; none has run.
   It also needs a fresh native build: the façade lost `attachment_file`, and card files load through
   `get_attachment_file`.
+  At `31187e90`, `mobile-rust-host-commands-audit` registered the secret vault at boot instead of at sync's start,
+  and made the sync event pump log failed events and engine errors; no check covers Settings → AI and the assistant
+  before sync has started, or a sync error in the device log.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped

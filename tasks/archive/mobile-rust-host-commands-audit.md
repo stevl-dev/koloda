@@ -1,6 +1,6 @@
 # Phone façade and host commands audit fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/decisions/HOST-COMMANDS.md, docs/decisions/MOBILE-HOST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/APP-ROLES.md, agents/ADD-HOST-COMMAND.md, agents/RUST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/BACKWARDS-COMPATIBILITY.md, agents/VERIFY.md, agents/DECISIONS.md, agents/MARKDOWN.md, apps/mobile/README.md, apps/electron/IPC.md, crates/koloda-host/README.md, libs/native-host/README.md
 Flow: local
 
@@ -292,3 +292,28 @@ Entries use the reports' numbers; findings taken from other audits keep their ow
   `nightly.yml`; the check also joins the rust track of `check:changed` and `check:affected`.
   Commit: Fail the push gate on stale phone bindings
   Depends on: 3
+
+## Outcome
+
+Every finding of both audits is fixed here or was fixed in `media-audit-fixes`; MDS-3 and the
+`TS-RUST-DOMAIN-MIRRORING.md:18` part of HDS-5 are fixed here, and the later tasks list them as such.
+
+- The façade's sync trap comments sit on their calls; `sync_tick` keeps its queuing, with its reason.
+- The phone's sync event pump logs an event that fails and goes on, and logs the engine's errors.
+- The phone registers its vault at boot, so AI keys no longer wait on sync's start; boot has no test, so an
+  INVARIANT in its query holds the order.
+- The phone's error shape is read off the generated `MobileError`, so a bindings change fails `typecheck`.
+- The façade tests keep only what the façade owns (7 of 30); two rules moved to `koloda`'s tests first.
+  No seam observes `dispatch`'s sync notification without a running engine, so it has no test.
+- Every generated type with a TS twin is held to it both ways; an added optional field still passes, as for every
+  pair.
+- Desktop main's own command reads revive timestamps through `command`; `call` is typed as the addon's JSON.
+- `check:host-types` builds in `dist/target/koloda`, and `check:mobile-bindings` fails the push gate and CI on stale
+  phone bindings; CI caches `ubrn`'s own workspace for it.
+
+The `assistant-data-access` and `assistant-chat` desktop e2e specs passed at `31187e90`.
+Left for later: the phone checks (`tasks/DEFERRED.md`).
+
+Spec: none — host internals, decisions, and checks; no user-visible behavior changed
+Review: not run
+Change rounds: 0
