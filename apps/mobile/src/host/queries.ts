@@ -37,7 +37,7 @@ import type {
 import { base64ToBytes, bytesToBase64 } from "@koloda/native-host";
 import type { QueryKey, QueryOptions } from "@tanstack/react-query";
 import type { KolodaFacade } from "./facade";
-import { call, command } from "./facade";
+import { command } from "./facade";
 import { readDownloadPolicy, saveDownloadPolicy } from "./image-downloads";
 import type { DownloadKind, ImagePolicy } from "./image-downloads";
 import { appPreferences } from "./preferences";
@@ -97,8 +97,8 @@ export type MobileQueries = Pick<
   | "addConversationAttachmentMutation"
   | "sweepConversationAttachmentsMutation"
 > & {
-  // WHY: native images and players load from files, so the phone reads a card image as a cache file path, and audio
-  // or video as its stored file's path, not as bytes.
+  // WHY: native images and players load from files, so the phone reads a card file of any kind as its stored file's
+  // path, not as bytes.
   getAttachmentFileQuery: (id: Attachment["id"]) => QueryOptions<string | null> & { queryKey: QueryKey };
   // WHY: under a "When shown" policy the engine fetches only the attachments a shown card asks for; it ignores asks
   // under the other policies, which fetch every attachment of their kind anyway.
@@ -295,8 +295,8 @@ export function createMobileQueries(
       queryFn: () => command(facade, "get_attachments", { ids }),
     }),
     getAttachmentFileQuery: (id: Attachment["id"]) => ({
-      queryKey: ["attachment_file", id],
-      queryFn: async () => (await call(() => facade.attachmentFile(id))) ?? null,
+      queryKey: queryKeys.attachments.file(id),
+      queryFn: async () => (await command(facade, "get_attachment_file", { id }))?.path ?? null,
       staleTime: Infinity,
     }),
     requestImage: (id: Attachment["id"]) => {

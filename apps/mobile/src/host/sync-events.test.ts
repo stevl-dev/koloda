@@ -7,8 +7,8 @@ function primedClient() {
   for (const key of [
     queryKeys.lessons.all(),
     queryKeys.decks.all(),
-    ["attachment_file", "a"],
-    ["attachment_file", "b"],
+    queryKeys.attachments.file("a"),
+    queryKeys.attachments.file("b"),
     queryKeys.attachments.rows(["a"]),
   ]) {
     client.setQueryData(key, "cached");
@@ -33,8 +33,8 @@ describe("applySyncEvent", () => {
 
     applySyncEvent(client, { type: "attachmentsFetched", ids: ["a"] });
 
-    expect(isStale(client, ["attachment_file", "a"])).toBe(true);
-    expect(isStale(client, ["attachment_file", "b"])).toBe(false);
+    expect(isStale(client, queryKeys.attachments.file("a"))).toBe(true);
+    expect(isStale(client, queryKeys.attachments.file("b"))).toBe(false);
     expect(isStale(client, queryKeys.attachments.rows(["a"]))).toBe(true);
   });
 });

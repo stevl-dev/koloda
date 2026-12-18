@@ -16,8 +16,7 @@ The façade's data calls are one export, `dispatch`, which runs a data command o
 (`docs/decisions/HOST-COMMANDS.md`); `command` in `src/host/facade.ts` types it over the generated `HostCommands`.
 `src/host` turns the façade's JSON payloads into the TS domain types and its errors into `AppError`.
 `src/cards` renders card markdown as native views from the `marked` tokens the desktop parses.
-Card images load from cache files `koloda-mobile` writes from the attachment bytes, under the app's cache directory.
-Card audio and video play from the stored files beside the database, through `expo-audio` and `expo-video`.
+Card images, audio, and video load from their stored files beside the database, by the path `get_attachment_file` gives.
 `koloda-mobile` also runs the sync host desktop runs (`koloda_host::sync`), with its own event queue;
 `src/host/start-sync.ts` starts it once the database is seeded.
 The engine reads secrets from a vault the host registers first: `modules/koloda-secrets`, a local Expo module in

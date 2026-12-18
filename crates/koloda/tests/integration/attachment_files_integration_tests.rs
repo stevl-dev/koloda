@@ -165,6 +165,23 @@ fn an_image_file_on_disk_is_added_by_copy() {
 }
 
 #[test]
+fn a_file_has_a_path_only_when_a_row_names_it() {
+    let db = test_db();
+    let dir = db.media_dir().to_path_buf();
+    fs::create_dir_all(&dir).expect("the media folder is made");
+    let orphan = hex(b"orphan");
+    fs::write(dir.join(&orphan), b"orphan").expect("an orphan is written");
+
+    for id in [orphan, "0".repeat(64), "../../etc".to_string()] {
+        assert_eq!(
+            repo::attachment_file_path(&db, &id).expect("query"),
+            None,
+            "{id} names no attachment the database holds"
+        );
+    }
+}
+
+#[test]
 fn a_re_add_keeps_the_row_and_restores_a_missing_file() {
     let db = test_db();
     let bytes = ogg(32);

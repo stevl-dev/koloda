@@ -1,10 +1,10 @@
 import { DEFAULT_INTERFACE_SETTINGS } from "@koloda/app";
+import { queryKeys } from "@koloda/core-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type * as ExpoImage from "expo-image";
 import { Linking, StyleSheet } from "react-native";
 import { LIGHT_PALETTES } from "../colors";
-import type { KolodaFacade } from "../host/facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { fakeFacade } from "../test/fake-facade";
@@ -24,16 +24,23 @@ const { useImage } = jest.requireMock<typeof ExpoImage>("expo-image");
 
 const IMAGE_ID = "a".repeat(64);
 
+// The stored file's path of an attachment, or undefined when the database lacks it.
+type FilePath = (id: string) => Promise<string | undefined>;
+
 async function renderCard(
   text: string,
-  attachmentFile: KolodaFacade["attachmentFile"] = jest.fn(),
+  filePath: FilePath = jest.fn(),
   resolveAppLink?: CardMarkdownProps["resolveAppLink"],
   overrides: FakeFacadeOverrides = {},
 ) {
+  const getAttachmentFile = async (args: string) => {
+    const path = await filePath((JSON.parse(args) as { id: string }).id);
+    return JSON.stringify(path === undefined ? null : { path, mime: "image/png" });
+  };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   await render(
     <QueryClientProvider client={client}>
-      <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade({ attachmentFile, ...overrides }))}>
+      <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade({ getAttachmentFile, ...overrides }))}>
         <CardMarkdown text={text} resolveAppLink={resolveAppLink} />
       </MobileQueriesContext.Provider>
     </QueryClientProvider>,
@@ -118,12 +125,12 @@ describe("CardMarkdown", () => {
   });
 
   it("shows a card image from its stored file", async () => {
-    const attachmentFile = jest.fn((_id: string) => Promise.resolve(`/media/${IMAGE_ID}`));
-    await renderCard(`Before\n\n![a cat](attachment:${IMAGE_ID})`, attachmentFile);
+    const filePath = jest.fn((_id: string) => Promise.resolve(`/media/${IMAGE_ID}`));
+    await renderCard(`Before\n\n![a cat](attachment:${IMAGE_ID})`, filePath);
 
     expect(await screen.findByTestId("card-image")).toBeTruthy();
     expect(useImage).toHaveBeenCalledWith(`file:///media/${IMAGE_ID}`, expect.anything());
-    expect(attachmentFile).toHaveBeenCalledWith(IMAGE_ID);
+    expect(filePath).toHaveBeenCalledWith(IMAGE_ID);
   });
 
   it("sizes a card image to its decoded size, no wider than the card", async () => {
@@ -157,7 +164,7 @@ describe("CardMarkdown", () => {
   });
 
   it("shows a card image nested in emphasis, a link, or a table cell", async () => {
-    const attachmentFile = jest.fn((_id: string) => Promise.resolve(`/media/${IMAGE_ID}`));
+    const filePath = jest.fn((_id: string) => Promise.resolve(`/media/${IMAGE_ID}`));
     const image = `![a cat](attachment:${IMAGE_ID})`;
     await renderCard(
       [
@@ -169,7 +176,7 @@ describe("CardMarkdown", () => {
         "| --- |",
         `| ${image} |`,
       ].join("\n"),
-      attachmentFile,
+      filePath,
     );
 
     expect(await screen.findAllByTestId("card-image")).toHaveLength(3);
@@ -193,9 +200,9 @@ describe("CardMarkdown", () => {
 
   it("asks the engine for a missing image's bytes, and shows the image once they arrive", async () => {
     let path: string | undefined;
-    const attachmentFile = jest.fn((_id: string) => Promise.resolve(path));
+    const filePath = jest.fn((_id: string) => Promise.resolve(path));
     const syncRequestImages = jest.fn();
-    const client = await renderCard(`![a cat](attachment:${IMAGE_ID})`, attachmentFile, undefined, {
+    const client = await renderCard(`![a cat](attachment:${IMAGE_ID})`, filePath, undefined, {
       syncRequestImages,
     });
 
@@ -203,7 +210,7 @@ describe("CardMarkdown", () => {
     expect(syncRequestImages).toHaveBeenCalledWith([IMAGE_ID]);
 
     path = `/media/${IMAGE_ID}`;
-    await act(() => client.invalidateQueries({ queryKey: ["attachment_file", IMAGE_ID] }));
+    await act(() => client.invalidateQueries({ queryKey: queryKeys.attachments.file(IMAGE_ID) }));
 
     expect(await screen.findByTestId("card-image")).toBeTruthy();
     expect(screen.queryByText("a cat")).toBeNull();
@@ -220,13 +227,13 @@ describe("CardMarkdown", () => {
   });
 
   it("never loads a remote or embedded image, and shows its alt text", async () => {
-    const attachmentFile = jest.fn();
-    await renderCard("![remote](https://example.com/cat.png) ![embedded](data:image/png;base64,AAAA)", attachmentFile);
+    const filePath = jest.fn();
+    await renderCard("![remote](https://example.com/cat.png) ![embedded](data:image/png;base64,AAAA)", filePath);
 
     expect(screen.getByText(/remote/)).toBeTruthy();
     expect(screen.getByText(/embedded/)).toBeTruthy();
     expect(screen.queryByTestId("card-image")).toBeNull();
-    expect(attachmentFile).not.toHaveBeenCalled();
+    expect(filePath).not.toHaveBeenCalled();
   });
 
   it("colors a code block's tokens by their kind, and leaves an unknown language plain", async () => {

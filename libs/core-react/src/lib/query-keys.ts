@@ -37,6 +37,8 @@ export const queryKeys = {
     // fetched (`fetchedAttachmentsAtom`).
     rows: (ids: Attachment["id"][]) => ["attachments", "rows", ...ids] as const,
     rowsAll: () => ["attachments", "rows"] as const,
+    // WHY: no synced kind refreshes it; the phone's sync events invalidate it for each id sync fetched.
+    file: (id: Attachment["id"]) => ["attachments", "file", id] as const,
   },
   conversationAttachments: {
     detail: (id: Attachment["id"]) => ["conversation_attachments", id] as const,

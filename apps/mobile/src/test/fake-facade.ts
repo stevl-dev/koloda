@@ -21,7 +21,6 @@ export function fakeFacade(overrides: FakeFacadeOverrides = {}): KolodaFacade {
   const stubs = overrides as Record<string, ((args: string) => Promise<string | void> | void) | undefined>;
   return {
     algorithmOptimizationProgress: () => undefined,
-    attachmentFile: unexpected,
     cancelAlgorithmOptimization: () => {},
     newId: () => {
       throw new Error("not stubbed");

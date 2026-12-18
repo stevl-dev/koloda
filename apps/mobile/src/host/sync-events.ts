@@ -15,7 +15,7 @@ export function applySyncEvent(queryClient: QueryClient, event: MobileSyncEvent)
     case "attachmentsFetched":
       // WHY: a fetched row tells a reference with no row whether it is audio or video (`cards/card-attachment.tsx`).
       void queryClient.invalidateQueries({ queryKey: queryKeys.attachments.rowsAll() });
-      for (const id of event.ids) void queryClient.invalidateQueries({ queryKey: ["attachment_file", id] });
+      for (const id of event.ids) void queryClient.invalidateQueries({ queryKey: queryKeys.attachments.file(id) });
       return;
     case "status":
       queryClient.setQueryData(queryKeys.sync.status(), event.status);

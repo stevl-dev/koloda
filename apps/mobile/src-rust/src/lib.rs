@@ -7,7 +7,6 @@
 use koloda::app::db::Database;
 use koloda::app::error::{error_codes, AppError};
 use koloda::app::secrets::SecretStore;
-use koloda::repo;
 use koloda_host::optimizer::OptimizerHost;
 use koloda_host::sync::{
     ImageDownloadsWire, ImportModeWire, JoinWire, PreviewRequestWire, StarterWire, StatusWire, SyncHost,
@@ -65,12 +64,6 @@ fn from_wire<T: serde::de::DeserializeOwned>(json: &str) -> Result<T, MobileErro
 
 fn to_wire<T: serde::Serialize>(value: &T) -> Result<String, MobileError> {
     serde_json::to_string(value).map_err(|e| unknown(e.to_string()))
-}
-
-/// The stored file of an attachment of any kind, which the app loads by its path.
-fn attachment_file(db: &Database, id: &str) -> Result<Option<String>, MobileError> {
-    let path = repo::attachments::attachment_file_path(db, id)?;
-    Ok(path.map(|path| path.to_string_lossy().into_owned()))
 }
 
 fn spawn_worker<C: Send + 'static>(name: &str, context: C) -> Result<Sender<Job<C>>, MobileError> {
@@ -334,9 +327,5 @@ impl KolodaMobile {
             to_wire(&result)
         })
         .await
-    }
-
-    pub async fn attachment_file(&self, id: String) -> Result<Option<String>, MobileError> {
-        self.run(move |db| attachment_file(db, &id)).await
     }
 }

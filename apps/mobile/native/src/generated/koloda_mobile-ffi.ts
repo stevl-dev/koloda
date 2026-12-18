@@ -181,10 +181,6 @@ interface NativeModuleInterface {
     requestId: Uint8Array,
     uniffi_out_err: UniffiRustCallStatus,
   ): Uint8Array;
-  ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_attachment_file(
-    uniffiSelf: bigint,
-    id: Uint8Array,
-  ): bigint;
   ubrn_uniffi_koloda_mobile_fn_method_kolodamobile_cancel_algorithm_optimization(
     uniffiSelf: bigint,
     requestId: Uint8Array,
@@ -268,7 +264,6 @@ interface NativeModuleInterface {
   ubrn_ffi_koloda_mobile_uniffi_contract_version(): number;
   ubrn_uniffi_koloda_mobile_checksum_constructor_kolodamobile_new(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_algorithm_optimization_progress(): number;
-  ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_attachment_file(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_cancel_algorithm_optimization(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_dispatch(): number;
   ubrn_uniffi_koloda_mobile_checksum_method_kolodamobile_new_id(): number;

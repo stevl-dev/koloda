@@ -251,7 +251,7 @@ None.
   Commit: Add card files on a desktop worker of their own
   Depends on: none
 
-- [ ] 4. Read the phone's card files through `get_attachment_file` (MOBR-1, HOST-1, MEDIA-7, MOBR-2, MOB-7)
+- [x] 4. Read the phone's card files through `get_attachment_file` (MOBR-1, HOST-1, MEDIA-7, MOBR-2, MOB-7)
   Goal: `getAttachmentFileQuery` in `apps/mobile/src/host/queries.ts:296-300` calls
   `command(facade, "get_attachment_file", { id })` and returns `file?.path ?? null`.
   Add an `attachments.file(id)` key to `queryKeys` (`libs/core-react/src/lib/query-keys.ts`) and use it there and in

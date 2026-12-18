@@ -7,7 +7,6 @@ import type * as ExpoAudio from "expo-audio";
 import type * as ExpoVideo from "expo-video";
 import type * as React from "react";
 import type * as ReactNative from "react-native";
-import type { KolodaFacade } from "../host/facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
@@ -53,12 +52,20 @@ function row(id: string) {
   return { id, mime: MIMES[id], size: 1, width: null, height: null, createdAt: "2026-11-01T00:00:00.000Z" };
 }
 
+// The stored file's path of an attachment, or undefined when the database lacks it.
+type FilePath = (id: string) => Promise<string | undefined>;
+
 async function renderCard(
   text: string,
-  attachmentFile: KolodaFacade["attachmentFile"] = (id) => Promise.resolve(`/files/${id}`),
+  filePath: FilePath = (id) => Promise.resolve(`/files/${id}`),
   overrides: FakeFacadeOverrides = {},
 ) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  const getAttachmentFile = async (args: string) => {
+    const { id } = JSON.parse(args) as { id: string };
+    const path = await filePath(id);
+    return JSON.stringify(path === undefined ? null : { path, mime: MIMES[id] });
+  };
   const getAttachments = async (args: string) => {
     const { ids } = JSON.parse(args) as { ids: string[] };
     return JSON.stringify(ids.filter((id) => id in MIMES).map(row));
@@ -68,7 +75,7 @@ async function renderCard(
     <I18nProvider i18n={i18n}>
       <QueryClientProvider client={client}>
         <MobileQueriesContext.Provider
-          value={createMobileQueries(fakeFacade({ attachmentFile, getAttachments, ...overrides }))}
+          value={createMobileQueries(fakeFacade({ getAttachmentFile, getAttachments, ...overrides }))}
         >
           <CardMarkdown text={text} />
         </MobileQueriesContext.Provider>

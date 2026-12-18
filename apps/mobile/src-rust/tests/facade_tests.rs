@@ -1,7 +1,6 @@
 //! The façade over a real database file, as the app opens it at startup.
 
 use koloda::app::db::Database;
-use koloda::domain::attachments::AddAttachmentData;
 use koloda::domain::cards::UpdateCardProgress;
 use koloda::domain::lessons::LessonResultData;
 use koloda::domain::reviews::InsertReviewData;
@@ -9,7 +8,6 @@ use koloda::domain::seed_ids::{SEED_ALGORITHM_SIMPLE_ID, SEED_TEMPLATE_TYPE_ID};
 use koloda::repo;
 use koloda_mobile::{KolodaMobile, MobileError};
 use serde_json::{json, Value};
-use std::num::NonZeroU32;
 use std::path::Path;
 
 const FRONT: &str = "01900000-0000-7000-8000-000000000001";
@@ -252,55 +250,6 @@ async fn a_rejected_settings_write_keeps_the_saved_row() {
             .expect("read again"),
         saved
     );
-}
-
-// A 48×48 PNG, small enough to inline.
-const SAMPLE_PNG: [u8; 136] = [
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00,
-    0x30, 0x00, 0x00, 0x00, 0x30, 0x08, 0x02, 0x00, 0x00, 0x00, 0xd8, 0x60, 0x6e, 0xd0, 0x00, 0x00, 0x00, 0x4f, 0x49,
-    0x44, 0x41, 0x54, 0x78, 0xda, 0xed, 0xd7, 0xb1, 0x0d, 0x00, 0x20, 0x08, 0x04, 0x40, 0x06, 0x63, 0x12, 0x67, 0x67,
-    0x12, 0x2b, 0x47, 0x50, 0x12, 0xa3, 0xcd, 0x25, 0x5f, 0x3f, 0xd7, 0x01, 0x51, 0x99, 0xdb, 0xcc, 0x1a, 0xdb, 0xdc,
-    0xea, 0x09, 0x20, 0x20, 0x20, 0x20, 0x20, 0xa0, 0x26, 0xe8, 0xe5, 0xb0, 0x93, 0x1e, 0x20, 0x20, 0x20, 0x20, 0x20,
-    0xa0, 0x2e, 0xc8, 0xb6, 0x07, 0x02, 0x02, 0x02, 0x02, 0xf2, 0x97, 0x39, 0x3f, 0x80, 0x80, 0x80, 0x80, 0x80, 0xbe,
-    0x82, 0x16, 0x06, 0x1f, 0xd2, 0xe2, 0x90, 0x68, 0x05, 0x99, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae,
-    0x42, 0x60, 0x82,
-];
-
-#[tokio::test]
-async fn a_card_image_is_read_from_its_stored_file() {
-    let dir = tempfile::tempdir().expect("temp dir");
-    let path = dir.path().join("koloda.db");
-    let mobile = KolodaMobile::new(path.to_string_lossy().into_owned()).expect("open");
-    let bytes = SAMPLE_PNG.to_vec();
-    let side = NonZeroU32::new(48);
-    let attachment = repo::attachments::add_attachment(
-        &other_connection(&path),
-        AddAttachmentData {
-            bytes: bytes.clone(),
-            width: side,
-            height: side,
-        },
-    )
-    .expect("add");
-
-    let file = mobile
-        .attachment_file(attachment.id.clone())
-        .await
-        .expect("file")
-        .expect("a file");
-    assert_eq!(
-        file,
-        dir.path()
-            .join("koloda.db.media")
-            .join(&attachment.id)
-            .to_string_lossy()
-    );
-    assert_eq!(std::fs::read(&file).expect("stored file"), bytes);
-
-    for id in ["0".repeat(64), "../../etc".to_string()] {
-        let missing = mobile.attachment_file(id.clone()).await.expect("missing");
-        assert_eq!(missing, None, "{id} names no attachment the database holds");
-    }
 }
 
 // A deck of the starter template with one card per word, written as a sync would; returns the deck's id.
