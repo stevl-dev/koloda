@@ -42,7 +42,11 @@ function attachmentId(token: Token): string | null {
 
 const APP_LINK_SCHEME = "koloda:";
 
-type Context = { colors: AppColors; resolveAppLink?: CardMarkdownProps["resolveAppLink"] };
+type Context = {
+  colors: AppColors;
+  resolveAppLink?: CardMarkdownProps["resolveAppLink"];
+  shouldShowAttachments: boolean;
+};
 
 function renderInline(tokens: Token[], context: Context): ReactNode[] {
   const { colors } = context;
@@ -101,7 +105,8 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
         );
       }
       case "image":
-        // WHY: `renderRuns` lifts a card attachment out of the run; any other image never loads, so its alt shows.
+        // WHY: `renderRuns` lifts a card attachment out of the run unless attachments show as alt text; any other image
+        // never loads, so its alt shows.
         return decodeEntities((token as Tokens.Image).text);
       case "html":
         return stripTags((token as Tokens.HTML).text);
@@ -153,8 +158,8 @@ function renderRuns(tokens: Token[], context: Context, style: object): ReactNode
     );
     run = [];
   };
-  for (const token of liftCardAttachments(tokens)) {
-    const id = attachmentId(token);
+  for (const token of context.shouldShowAttachments ? liftCardAttachments(tokens) : tokens) {
+    const id = context.shouldShowAttachments && attachmentId(token);
     if (!id) {
       run.push(token);
       continue;
@@ -274,12 +279,15 @@ export type CardMarkdownProps = {
   text: string;
   /** Opens a `koloda:` link's target; null shows the link as its text. Without it, such a link opens nothing. */
   resolveAppLink?: (target: string) => (() => void) | null;
+  /** False shows a card image, audio, or video reference as its alt text, as assistant messages do (MEDIA.md §Where
+   * Media Shows). */
+  shouldShowAttachments?: boolean;
 };
 
-export function CardMarkdown({ text, resolveAppLink }: CardMarkdownProps) {
+export function CardMarkdown({ text, resolveAppLink, shouldShowAttachments = true }: CardMarkdownProps) {
   const colors = useAppColors();
   const tokens = useMemo(() => cardMarkdown.lexer(text), [text]);
-  return <View style={styles.root}>{renderBlocks(tokens, { colors, resolveAppLink })}</View>;
+  return <View style={styles.root}>{renderBlocks(tokens, { colors, resolveAppLink, shouldShowAttachments })}</View>;
 }
 
 const HEADING_SIZES = [

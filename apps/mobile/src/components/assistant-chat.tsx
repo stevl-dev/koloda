@@ -342,7 +342,7 @@ function ChatMessage({ message, run, timestamp, canRetry, onRetry, onRevert, res
       {run && <RunActivityList runId={run.id} activity={run.toolCalls} />}
       {/* INVARIANT: a mixed turn reads activity, cards, leftover text, then status (ASSISTANT-MESSAGES.md §Message Display). */}
       {run && <ProposedCards run={run} />}
-      {text !== "" && <CardMarkdown text={text} resolveAppLink={resolveAppLink} />}
+      {text !== "" && <CardMarkdown text={text} resolveAppLink={resolveAppLink} shouldShowAttachments={false} />}
       {run && (
         <RunStatus
           run={run}

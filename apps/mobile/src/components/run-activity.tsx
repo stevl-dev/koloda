@@ -39,7 +39,7 @@ export function RunActivityList({ runId, activity }: RunActivityListProps) {
             startedAt={entry.startedAt}
             elapsedSeconds={entry.elapsedSeconds}
           >
-            {entry.text !== "" && <CardMarkdown text={entry.text} />}
+            {entry.text !== "" && <CardMarkdown text={entry.text} shouldShowAttachments={false} />}
           </ActivityRow>
         ) : (
           <View key={entry.id}>

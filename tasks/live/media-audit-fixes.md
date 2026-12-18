@@ -282,7 +282,7 @@ None.
   Commit: Sweep card media on the phone
   Depends on: none
 
-- [ ] 6. Show card media as alt text in the phone's assistant (MEDIA-3)
+- [x] 6. Show card media as alt text in the phone's assistant (MEDIA-3)
   Goal: give `CardMarkdown` (`apps/mobile/src/cards/card-markdown.tsx`) an option that renders an `attachment:`
   reference as its alt text in the text run, as `markdownToHtml` does without `shouldKeepAttachmentImages`.
   Pass it from `assistant-chat.tsx:345` and `run-activity.tsx:42`.

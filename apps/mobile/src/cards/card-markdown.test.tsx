@@ -30,7 +30,7 @@ type FilePath = (id: string) => Promise<string | undefined>;
 async function renderCard(
   text: string,
   filePath: FilePath = jest.fn(),
-  resolveAppLink?: CardMarkdownProps["resolveAppLink"],
+  props: Omit<CardMarkdownProps, "text"> = {},
   overrides: FakeFacadeOverrides = {},
 ) {
   const getAttachmentFile = async (args: string) => {
@@ -41,7 +41,7 @@ async function renderCard(
   await render(
     <QueryClientProvider client={client}>
       <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade({ getAttachmentFile, ...overrides }))}>
-        <CardMarkdown text={text} resolveAppLink={resolveAppLink} />
+        <CardMarkdown text={text} {...props} />
       </MobileQueriesContext.Provider>
     </QueryClientProvider>,
   );
@@ -115,7 +115,7 @@ describe("CardMarkdown", () => {
   it("opens an app link through its resolver, and shows one the resolver refuses as plain text", async () => {
     const open = jest.fn();
     const resolveAppLink = jest.fn((target: string) => (target === "decks" ? open : null));
-    await renderCard("[Decks](koloda:decks) and [Hotkeys](koloda:settings/hotkeys)", jest.fn(), resolveAppLink);
+    await renderCard("[Decks](koloda:decks) and [Hotkeys](koloda:settings/hotkeys)", jest.fn(), { resolveAppLink });
 
     expect(screen.getAllByRole("link").map((link) => link.props.children)).toEqual([["Decks"]]);
     await fireEvent.press(screen.getByText("Decks"));
@@ -202,9 +202,14 @@ describe("CardMarkdown", () => {
     let path: string | undefined;
     const filePath = jest.fn((_id: string) => Promise.resolve(path));
     const syncRequestImages = jest.fn();
-    const client = await renderCard(`![a cat](attachment:${IMAGE_ID})`, filePath, undefined, {
-      syncRequestImages,
-    });
+    const client = await renderCard(
+      `![a cat](attachment:${IMAGE_ID})`,
+      filePath,
+      {},
+      {
+        syncRequestImages,
+      },
+    );
 
     expect(await screen.findByText("a cat")).toBeTruthy();
     expect(syncRequestImages).toHaveBeenCalledWith([IMAGE_ID]);
@@ -218,11 +223,33 @@ describe("CardMarkdown", () => {
 
   it("asks for no bytes of an image its stored file holds", async () => {
     const syncRequestImages = jest.fn();
-    await renderCard(`![a cat](attachment:${IMAGE_ID})`, () => Promise.resolve(`/media/${IMAGE_ID}`), undefined, {
-      syncRequestImages,
-    });
+    await renderCard(
+      `![a cat](attachment:${IMAGE_ID})`,
+      () => Promise.resolve(`/media/${IMAGE_ID}`),
+      {},
+      {
+        syncRequestImages,
+      },
+    );
 
     expect(await screen.findByTestId("card-image")).toBeTruthy();
+    expect(syncRequestImages).not.toHaveBeenCalled();
+  });
+
+  it("shows a card attachment as its alt text, asking for no file, where attachments do not show", async () => {
+    const filePath = jest.fn((_id: string) => Promise.resolve(`/media/${IMAGE_ID}`));
+    const syncRequestImages = jest.fn();
+    await renderCard(
+      `*See ![a cat](attachment:${IMAGE_ID}) here*`,
+      filePath,
+      { shouldShowAttachments: false },
+      { syncRequestImages },
+    );
+
+    expect(screen.getByText("See a cat here")).toBeTruthy();
+    expect(screen.queryByTestId("card-image")).toBeNull();
+    expect(screen.queryByTestId("card-image-pending")).toBeNull();
+    expect(filePath).not.toHaveBeenCalled();
     expect(syncRequestImages).not.toHaveBeenCalled();
   });
 
