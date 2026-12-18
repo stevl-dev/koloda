@@ -283,6 +283,22 @@ describe("CardContentTextArea file types", () => {
     expect(add).toHaveBeenCalledTimes(2);
   });
 
+  it("inserts an image pasted without an image type, and skips a non-image pasted without one", async () => {
+    const add = vi.fn(async () => ({ id: ID }));
+    const { textarea } = setup(add);
+
+    fireEvent.paste(textarea, {
+      clipboardData: {
+        files: [new File([PNG], "scan", { type: "" }), new File(["plain text"], "notes", { type: "" })],
+        getData: () => "",
+      },
+    });
+
+    await waitFor(() => expect(textarea.value).toBe(`![](attachment:${ID})`));
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("gives a pasted image an empty alt", async () => {
     const add = vi.fn(async () => ({ id: ID }));
     const { textarea } = setup(add);

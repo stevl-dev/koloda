@@ -324,7 +324,7 @@ None.
   Commit: Tell web that audio and video need the desktop app before their size
   Depends on: 8
 
-- [ ] 10. Sniff untyped pasted files as dropped ones are (MEDIA-10)
+- [x] 10. Sniff untyped pasted files as dropped ones are (MEDIA-10)
   Goal: `handlePaste` (`libs/srs-react/src/lib/cards/card-content-text-area.tsx:142-150`) keeps untyped files and
   filters them with `shouldInsertDroppedFile`, as drop does; rename the helpers if "dropped" no longer fits.
   Add a test: a pasted PNG with an empty type inserts; a pasted untyped text file inserts nothing.

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { addCardFile, getCardFiles, isDroppableFileType, shouldInsertDroppedFile } from "./card-files";
+import { addCardFile, canHoldCardFile, shouldInsertFile } from "./card-files";
 
 vi.mock("./image-files", () => ({ readImageFile: vi.fn(async () => ({ bytes: new Uint8Array([1]) })) }));
 
@@ -65,24 +65,15 @@ describe("addCardFile", () => {
 
 describe("card file types", () => {
   it("takes images, audio, and video, typed or told by their bytes", async () => {
-    expect(["image/png", "audio/mpeg", "video/mp4", "", "application/octet-stream"].map(isDroppableFileType)).toEqual([
+    expect(["image/png", "audio/mpeg", "video/mp4", "", "application/octet-stream"].map(canHoldCardFile)).toEqual([
       true,
       true,
       true,
       true,
       true,
     ]);
-    expect(isDroppableFileType("application/pdf")).toBe(false);
-    expect(await shouldInsertDroppedFile(file(OGG, "voice"))).toBe(true);
-    expect(await shouldInsertDroppedFile(file(new TextEncoder().encode("notes"), "notes"))).toBe(false);
-  });
-
-  it("keeps the pasted files of a card media type", () => {
-    const pasted = [file(PNG, "a.png", "image/png"), file(OGG, "a.ogg", "audio/ogg"), file(PNG, "a.txt", "text/plain")];
-
-    expect(getCardFiles(pasted as unknown as FileList).map((pastedFile) => pastedFile.name)).toEqual([
-      "a.png",
-      "a.ogg",
-    ]);
+    expect(canHoldCardFile("application/pdf")).toBe(false);
+    expect(await shouldInsertFile(file(OGG, "voice"))).toBe(true);
+    expect(await shouldInsertFile(file(new TextEncoder().encode("notes"), "notes"))).toBe(false);
   });
 });

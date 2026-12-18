@@ -21,14 +21,7 @@ export { hotkeysScopesAtom, useHotkeyScope } from "./lib/hooks/use-hotkeys-statu
 export { useNumberFormatter } from "./lib/hooks/use-number-formatter";
 export { useTimestampFormatter } from "./lib/hooks/use-timestamp-formatter";
 export { useWriteMutation } from "./lib/hooks/use-write-mutation";
-export {
-  addCardFile,
-  addMediaFileAtom,
-  cardMediaUrlAtom,
-  getCardFiles,
-  isDroppableFileType,
-  shouldInsertDroppedFile,
-} from "./lib/card-files";
+export { addCardFile, addMediaFileAtom, cardMediaUrlAtom, canHoldCardFile, shouldInsertFile } from "./lib/card-files";
 export { readImageFile } from "./lib/image-files";
 export { onboardingAtom } from "./lib/onboarding";
 export type { Onboarding } from "./lib/onboarding";

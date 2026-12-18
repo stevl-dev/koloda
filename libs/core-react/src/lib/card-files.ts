@@ -13,21 +13,13 @@ export const addMediaFileAtom = atom<((file: File) => Promise<Attachment>) | nul
 // audio or video reference as its alt text, and images load from their bytes.
 export const cardMediaUrlAtom = atom<((id: Attachment["id"]) => string) | null>(null);
 
-// WHY: browsers type a dropped or picked file by its name, so a file without a known extension arrives with an empty
-// or generic type. Its contents decide what it is (MEDIA.md §Formats and Size).
+// WHY: browsers type a dropped, pasted, or picked file by its name, so a file without a known extension arrives with
+// an empty or generic type. Its contents decide what it is (MEDIA.md §Formats and Size).
 const UNTYPED_FILE_TYPES = ["", "application/octet-stream"];
 const CARD_FILE_TYPE_PREFIXES = ["image/", "audio/", "video/"];
 
-function isCardFileType(type: string) {
-  return CARD_FILE_TYPE_PREFIXES.some((prefix) => type.startsWith(prefix));
-}
-
-export function getCardFiles(files: FileList | null) {
-  return Array.from(files ?? []).filter((file) => isCardFileType(file.type));
-}
-
-export function isDroppableFileType(type: string) {
-  return isCardFileType(type) || UNTYPED_FILE_TYPES.includes(type);
+export function canHoldCardFile(type: string) {
+  return CARD_FILE_TYPE_PREFIXES.some((prefix) => type.startsWith(prefix)) || UNTYPED_FILE_TYPES.includes(type);
 }
 
 async function sniffFile(file: File): Promise<CardMediaMime | undefined> {
@@ -35,7 +27,7 @@ async function sniffFile(file: File): Promise<CardMediaMime | undefined> {
   return sniffCardMediaMime(new Uint8Array(await file.slice(0, MEDIA_SNIFF_BYTES).arrayBuffer()));
 }
 
-export async function shouldInsertDroppedFile(file: File) {
+export async function shouldInsertFile(file: File) {
   if (!UNTYPED_FILE_TYPES.includes(file.type)) return true;
   return !!(await sniffFile(file));
 }

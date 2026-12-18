@@ -4,10 +4,9 @@ import {
   addAttachmentFromUrlAtom,
   addCardFile,
   addMediaFileAtom,
-  getCardFiles,
-  isDroppableFileType,
+  canHoldCardFile,
   queriesAtom,
-  shouldInsertDroppedFile,
+  shouldInsertFile,
 } from "@koloda/core-react";
 import type { TemplateFieldType } from "@koloda/srs";
 import { ATTACHMENT_MIMES, CARD_MEDIA_MIMES } from "@koloda/srs";
@@ -140,7 +139,7 @@ function CardMarkdownTextArea({ ref, ...props }: TextFieldTextAreaProps) {
   };
 
   const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
-    const files = getCardFiles(event.clipboardData.files);
+    const files = Array.from(event.clipboardData.files).filter((file) => canHoldCardFile(file.type));
     if (files.length === 0) {
       const text = event.clipboardData.getData("text/plain");
       const url = addAttachmentFromUrl ? getPastedHttpUrl(text) : null;
@@ -151,7 +150,7 @@ function CardMarkdownTextArea({ ref, ...props }: TextFieldTextAreaProps) {
     // WHY: a browser "Copy image" also puts HTML on the clipboard; the file wins.
     // A pasted file's name is often a generic one, so its alt stays empty.
     event.preventDefault();
-    void insertFiles(files, () => "");
+    void insertKeptFiles(files, () => "");
   };
 
   const handleInput = (event: InputEvent<HTMLTextAreaElement>) => {
@@ -187,24 +186,24 @@ function CardMarkdownTextArea({ ref, ...props }: TextFieldTextAreaProps) {
 
   const handleDragOver = (event: DragEvent<HTMLTextAreaElement>) => {
     const items = Array.from(event.dataTransfer.items);
-    if (items.some((item) => item.kind === "file" && isDroppableFileType(item.type))) event.preventDefault();
+    if (items.some((item) => item.kind === "file" && canHoldCardFile(item.type))) event.preventDefault();
   };
 
-  const insertDroppedFiles = async (files: File[]) => {
+  const insertKeptFiles = async (files: File[], getAlt: (file: File) => string) => {
     // WHY: an untyped file that is not card media is skipped without an error, as a text field ignores a dropped
     // file. An `image/*`, `audio/*`, or `video/*` file still reaches the checks, so a broken one shows its error.
-    const isKept = await Promise.all(files.map(shouldInsertDroppedFile));
+    const isKept = await Promise.all(files.map(shouldInsertFile));
     await insertFiles(
       files.filter((_, index) => isKept[index]),
-      (file) => altFromFileName(file.name),
+      getAlt,
     );
   };
 
   const handleDrop = (event: DragEvent<HTMLTextAreaElement>) => {
-    const files = Array.from(event.dataTransfer.files).filter((file) => isDroppableFileType(file.type));
+    const files = Array.from(event.dataTransfer.files).filter((file) => canHoldCardFile(file.type));
     if (files.length === 0) return;
     event.preventDefault();
-    void insertDroppedFiles(files);
+    void insertKeptFiles(files, (file) => altFromFileName(file.name));
   };
 
   return (
