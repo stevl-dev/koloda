@@ -314,7 +314,7 @@ None.
   Commit: Stop naming image formats alone in the format error
   Depends on: none
 
-- [ ] 9. Tell web that audio and video need the desktop app before their size (MEDIA-9)
+- [x] 9. Tell web that audio and video need the desktop app before their size (MEDIA-9)
   Goal: in `addCardFile` (`libs/core-react/src/lib/card-files.ts:51-63`), throw
   `validation.attachments.media-desktop-only` for an audio or video file before the size check when `addMediaFile`
   is null.

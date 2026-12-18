@@ -49,12 +49,16 @@ describe("addCardFile", () => {
     expect(addMediaFile).not.toHaveBeenCalled();
   });
 
-  it("refuses audio and video on a host that stores images alone", async () => {
+  it("refuses audio and video on a host that stores images alone, whatever their size", async () => {
     const addImage = vi.fn(async () => ADDED);
+    const long = file(OGG, "long.ogg");
+    Object.defineProperty(long, "size", { value: 104_857_601 });
 
-    await expect(addCardFile(file(OGG, "a.ogg"), addImage, null)).rejects.toMatchObject({
-      code: "validation.attachments.media-desktop-only",
-    });
+    for (const audio of [file(OGG, "a.ogg"), long]) {
+      await expect(addCardFile(audio, addImage, null)).rejects.toMatchObject({
+        code: "validation.attachments.media-desktop-only",
+      });
+    }
     expect(addImage).not.toHaveBeenCalled();
   });
 });

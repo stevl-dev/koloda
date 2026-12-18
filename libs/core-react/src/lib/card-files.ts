@@ -56,8 +56,9 @@ export async function addCardFile(
   const mime = await sniffFile(file);
   if (!addMediaFile && (!mime || isImageMime(mime))) return addImage(await readImageFile(file));
   if (!mime) throw new AppError("validation.attachments.format");
+  // WHY: before the size check, so a host that takes no audio or video never names a cap it does not offer.
+  if (!addMediaFile) throw new AppError("validation.attachments.media-desktop-only");
   const sizeError = getCardMediaSizeError(mime, file.size);
   if (sizeError) throw new AppError(sizeError);
-  if (!addMediaFile) throw new AppError("validation.attachments.media-desktop-only");
   return addMediaFile(file);
 }
