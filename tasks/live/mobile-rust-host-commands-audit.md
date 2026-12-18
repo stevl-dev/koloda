@@ -1,6 +1,6 @@
 # Phone façade and host commands audit fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/decisions/HOST-COMMANDS.md, docs/decisions/MOBILE-HOST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/APP-ROLES.md, agents/ADD-HOST-COMMAND.md, agents/RUST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/BACKWARDS-COMPATIBILITY.md, agents/VERIFY.md, agents/DECISIONS.md, agents/MARKDOWN.md, apps/mobile/README.md, apps/electron/IPC.md, crates/koloda-host/README.md, libs/native-host/README.md
 Flow: local
 
@@ -169,7 +169,7 @@ Entries use the reports' numbers; findings taken from other audits keep their ow
 ### Product decision
 
 - MOBR-9. Product decision, Later: stale committed bindings are caught only by a manual workflow.
-  Decision: open question 1.
+  Decision: fixed by item 9 (question 1).
   - `apps/mobile/README.md` asks to rerun `bindings` and commit `native/src` after a façade API change; the only
     check is the `Android` workflow's clean-tree step (`.github/workflows/android.yml`), run by hand and not required.
   - `check:push` and CI type-check JS against whatever bindings are committed; a façade change without regenerated
@@ -178,7 +178,7 @@ Entries use the reports' numbers; findings taken from other audits keep their ow
 
 ## Open questions
 
-- [ ] 1. MOBR-9: should stale bindings fail a required check?
+- [x] 1. MOBR-9: should stale bindings fail a required check? — yes, option 1.
   Option 1: a check in `check:rust-push` (local push gate and the CI rust job) that builds `koloda-mobile` for the
   host, runs `ubrn generate jsi bindings` into a scratch directory, and diffs its TS against the committed
   `apps/mobile/native/src/generated` (the C++ output is gitignored).
@@ -277,5 +277,15 @@ Entries use the reports' numbers; findings taken from other audits keep their ow
   Commit: Correct the host decisions
   Depends on: none
 
-- [ ] 9. Answer to open question 1 (MOBR-9)
-  Written once question 1 is answered.
+- [ ] 9. Fail the push gate on stale phone bindings (MOBR-9)
+  Goal: a script `tools/check-mobile-bindings.ts` builds `koloda-mobile` for the host (in `dist/target/koloda`), runs
+  `ubrn generate jsi bindings` into a scratch directory, drops the vault's TS files as the `bindings` target does, and
+  fails with the differing file names when the output differs from `apps/mobile/native/src/generated`.
+  `check:rust-push` runs it as `check:mobile-bindings`, so the local push gate and the CI rust job both do.
+  Point the `bindings` target at the same target directory if the script needs it, and update
+  `apps/mobile/README.md`'s line on rerunning `bindings` to name the check.
+  Constraints: no change to the generated files or to the turbo-module step.
+  Done when: the check passes on the branch, fails after a façade export is renamed without regenerating (then
+  reverted), and `bun run check:changed` passes.
+  Commit: Fail the push gate on stale phone bindings
+  Depends on: 3
