@@ -52,16 +52,20 @@ jobs:
         with:
           tool: cargo-machete@0.9.2
 
+      # WHY: before the Cargo cache, which reads the lockfile of
+      # uniffi-bindgen-react-native's workspace in node_modules.
+      - name: Install
+        run: bun install --frozen-lockfile
+
       # Dependencies only, read from main's cache; this run never saves, so it
       # does not replace the cache that branch runs restore.
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: ". -> dist/target/koloda"
+          workspaces: |
+            . -> dist/target/koloda
+            node_modules/uniffi-bindgen-react-native -> target
           save-if: false
-
-      - name: Install
-        run: bun install --frozen-lockfile
 
       - name: Check rust
         env:

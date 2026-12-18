@@ -31,7 +31,7 @@ const APP_TESTS: Readonly<Record<string, Readonly<Record<Track, readonly string[
 
 export const TRACK_CHECKS: Readonly<Record<Track, readonly string[]>> = {
   ts: ["lint", "check:dead-code", "typecheck", "check:workspace-deps", "check:docs", "check:i18n"],
-  rust: ["check:rust-deps", "check:host-types", "check:rust"],
+  rust: ["check:rust-deps", "check:host-types", "check:mobile-bindings", "check:rust"],
 };
 
 const LIB_TAG: Readonly<Record<Track, string>> = { ts: "type:lib", rust: "lang:rust" };

@@ -277,7 +277,7 @@ Entries use the reports' numbers; findings taken from other audits keep their ow
   Commit: Correct the host decisions
   Depends on: none
 
-- [ ] 9. Fail the push gate on stale phone bindings (MOBR-9)
+- [x] 9. Fail the push gate on stale phone bindings (MOBR-9)
   Goal: a script `tools/check-mobile-bindings.ts` builds `koloda-mobile` for the host (in `dist/target/koloda`), runs
   `ubrn generate jsi bindings` into a scratch directory, drops the vault's TS files as the `bindings` target does, and
   fails with the differing file names when the output differs from `apps/mobile/native/src/generated`.
@@ -287,5 +287,8 @@ Entries use the reports' numbers; findings taken from other audits keep their ow
   Constraints: no change to the generated files or to the turbo-module step.
   Done when: the check passes on the branch, fails after a façade export is renamed without regenerating (then
   reverted), and `bun run check:changed` passes.
+  Found while implementing: `bunx ubrn` compiles its own CLI on first run (about 2¼ minutes from cold here), so CI
+  caches that workspace as the Android workflow does, and Install moves before the Cargo cache in `ci.yml` and
+  `nightly.yml`; the check also joins the rust track of `check:changed` and `check:affected`.
   Commit: Fail the push gate on stale phone bindings
   Depends on: 3

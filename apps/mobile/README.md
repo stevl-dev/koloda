@@ -141,6 +141,7 @@ The vault's Keychain items are kept on this device only, so no backup or transfe
   lacks symbols the C dependencies use.
 - `nx run @koloda/mobile-native:bindings` — regenerates the TS bindings from a desktop build of `koloda-mobile`;
   run it and commit `native/src` after changing the façade's API.
+  `bun run check:mobile-bindings`, in `bun run check:push` and CI, fails until then.
   It generates them for `koloda_mobile` alone and deletes the vault's, so JS never loads the vault component.
   `build-android` runs it first instead of `ubrn`'s `--and-generate`, which would load every component.
 - `nx run @koloda/mobile:test-rust` — the façade's Rust tests; `bun run check:push` runs them.

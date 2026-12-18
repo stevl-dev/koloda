@@ -66,7 +66,7 @@ nx run web-e2e:e2e
 
 # Repo checks: format (dprint), docs rules (paths, spec shape, § pointers), markdown line length (advisory),
 # workspace layers and test type-check coverage, unused exports, files, and dependencies (knip),
-# i18n catalogs, generated host command types up to date, TS and Rust gates
+# i18n catalogs, generated host command types and phone bindings up to date, TS and Rust gates
 bun run check:format
 bun run check:docs
 bun run check:markdown
@@ -74,6 +74,7 @@ bun run check:workspace-deps
 bun run check:dead-code
 bun run check:i18n
 bun run check:host-types
+bun run check:mobile-bindings
 bun run check:ts
 bun run check:rust
 

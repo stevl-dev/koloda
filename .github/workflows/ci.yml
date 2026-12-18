@@ -87,13 +87,24 @@ jobs:
         with:
           tool: cargo-machete@0.9.2
 
+      # WHY: no Bun cache. A cold install takes about 5s, less than restoring or
+      # saving the ~300 MB cache. Before the Cargo cache, which reads the lockfile
+      # of uniffi-bindgen-react-native's workspace in node_modules.
+      - name: Install
+        if: steps.scope.outputs.docs_only != 'true'
+        run: bun install --frozen-lockfile
+
       # WHY: rust-cache keeps dependencies only. Checkout gives every source a new
       # mtime, so cargo rebuilds each workspace crate whatever the cache holds.
+      # The second workspace is uniffi-bindgen-react-native's own, which `bunx ubrn`
+      # compiles in check:mobile-bindings.
       - name: Cache Cargo
         if: steps.scope.outputs.docs_only != 'true'
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: ". -> dist/target/koloda"
+          workspaces: |
+            . -> dist/target/koloda
+            node_modules/uniffi-bindgen-react-native -> target
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # WHY: Nx 23 keeps its cache, and the database that indexes it, under
@@ -121,12 +132,6 @@ jobs:
             target="$(dirname "$file")/${id:?}-$(basename "$file" | cut -d- -f2-)"
             [[ "$file" == "$target" ]] || mv "$file" "$target"
           done
-
-      # WHY: no Bun cache. A cold install takes about 5s, less than restoring or
-      # saving the ~300 MB cache.
-      - name: Install
-        if: steps.scope.outputs.docs_only != 'true'
-        run: bun install --frozen-lockfile
 
       - name: Check rust
         if: steps.scope.outputs.docs_only != 'true'
