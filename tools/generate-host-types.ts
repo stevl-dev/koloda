@@ -16,7 +16,10 @@ const HOST_TYPES_DIR = join(root, "libs/native-host/src/generated");
 
 function exportTypes(dir: string) {
   const args = ["run", "--quiet", "-p", "koloda-host", "--features", "ts", "--example", "export_ts", "--", dir];
-  const result = spawnSync("cargo", args, { cwd: root, stdio: "inherit" });
+  // WHY: the target directory every Nx Rust target uses, and the only one CI caches; `target/` would rebuild from
+  // scratch.
+  const env = { ...process.env, CARGO_TARGET_DIR: process.env.CARGO_TARGET_DIR ?? join(root, "dist/target/koloda") };
+  const result = spawnSync("cargo", args, { cwd: root, stdio: "inherit", env });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 

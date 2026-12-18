@@ -259,7 +259,7 @@ Entries use the reports' numbers; findings taken from other audits keep their ow
   Commit: Give desktop main's own command calls revived timestamps
   Depends on: none
 
-- [ ] 7. Build the host types in the cached target directory (HOST-6)
+- [x] 7. Build the host types in the cached target directory (HOST-6)
   Goal: in `tools/generate-host-types.ts`, pass `CARGO_TARGET_DIR` to `spawnSync` (the caller's, else
   `dist/target/koloda`).
   Done when: `bun run check:host-types` passes and builds under `dist/target/koloda`.
