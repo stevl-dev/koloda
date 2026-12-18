@@ -19,10 +19,12 @@
   On the desktop and phone hosts, every kind lives in files, one per attachment named by its id, in a folder beside
   the database file named `<database file name>.media`; their `attachment_bytes` table is unused.
   An in-memory database gets a temporary folder that goes with it.
-- One byte-store module per host is the only code that reads or writes attachment bytes:
-  `libs/db-sqlite/src/lib/attachment-bytes.ts` and `crates/koloda/src/repo/attachment_bytes.rs`.
+- One byte-store module per host is the only code that writes attachment bytes, and the only code that names a
+  stored file's path: `libs/db-sqlite/src/lib/attachment-bytes.ts` and `crates/koloda/src/repo/attachment_bytes.rs`.
+  Viewers read a file by that path: desktop main streams it, and the phone's image view and players open it.
   On the web host, deleting an attachment row removes its bytes through the foreign-key cascade.
-  A file is written whole under a temporary name, synced, and renamed to its id before its row is inserted.
+  A file is written whole under a temporary name and synced, then renamed to its id inside the transaction that
+  inserts its row, before that transaction commits.
   The sweep removes a file after the transaction that deletes its row commits.
   It also removes files and staged files that no row names and are older than its cutoff, which covers a crash
   between the two.
@@ -47,7 +49,7 @@
   It is device-local and never syncs (`docs/decisions/STORAGE-BUCKETS.md`).
   Conversation state refers to one as `conversation-attachment:<id>`, and only conversation state keeps it alive.
   The two stores never share a row: the same bytes in a card and in a conversation are stored once in each.
-  The byte-store modules above are the only code that reads or writes either bytes table.
+  The byte-store modules above are the only code that reads or writes either bytes table or names a stored file.
 
 ## Why
 

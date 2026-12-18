@@ -29,7 +29,7 @@ pub struct IdsArgs {
     pub ids: Vec<String>,
 }
 
-/// A stored audio or video file: its absolute path and the attachment's mime.
+/// A stored card file of any kind: its absolute path and the attachment's mime.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AttachmentFile {

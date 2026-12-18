@@ -25,7 +25,7 @@ pub struct Database {
     media: Arc<MediaDir>,
 }
 
-/// The folder that holds card audio and video beside the database file, `<database file name>.media`
+/// The folder that holds every kind of card media beside the database file, `<database file name>.media`
 /// (`docs/decisions/MEDIA-STORAGE.md`). An in-memory database gets a temporary one that goes with it.
 struct MediaDir {
     path: PathBuf,

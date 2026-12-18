@@ -340,7 +340,7 @@ None.
   Commit: Drop getConversationAttachmentBytesError from the srs entry
   Depends on: none
 
-- [ ] 12. Correct the media docs and comments (MEDIA-5, MEDIA-11, MEDIA-13, HOST-9)
+- [x] 12. Correct the media docs and comments (MEDIA-5, MEDIA-11, MEDIA-13, HOST-9)
   Goal: make each line say what the code does at this point in the plan.
   - `apps/electron/IPC.md`: the embed cap error is `validation.attachments.image-too-large` (`:87`);
     `cmd_add_media_file` adds any card file (`:91`); §Media Scheme lists `Content-Security-Policy: sandbox` and why.

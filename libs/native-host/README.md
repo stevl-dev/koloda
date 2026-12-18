@@ -5,7 +5,8 @@ and the mobile app (over `koloda-mobile`'s UniFFI).
 
 ## Where it sits
 
-Consumed by `apps/electron-react`, `apps/mobile`, and, for its types, `apps/electron` and `@koloda/native-ipc`.
+Consumed by `apps/electron-react`, `apps/mobile`, and, for its types, `@koloda/native-ipc`.
+`apps/electron` takes its types, and the value `RENDERER_COMMANDS` through the deep import below.
 Depends on `@koloda/app` and `@koloda/srs`.
 The web app has no Rust core and does not use it.
 
@@ -18,6 +19,7 @@ The web app has no Rust core and does not use it.
 - `src/lib/starter.ts` — the starter content and the settings a blank database starts with, the same on every
   native host; `SyncStarter` and `SeedSettings` mirror the Rust payloads.
 - `src/lib/sync-events.ts` — `SyncEvent` and `SyncKind`, the sync engine's events (mirrors Rust `EventWire`).
+- `src/lib/base64.ts` — `bytesToBase64`/`base64ToBytes`: how attachment bytes cross both Rust façades' JSON.
 - `src/generated/` — the data commands, generated from `crates/koloda-host` by ts-rs: `HostCommands` (each name to
   `{ args; result }`), `HOST_COMMANDS` (each name with its sync flag and exposure), and every type they reach.
   Nothing edits them by hand: `bun run gen:host-types` rewrites them, and `bun run check:host-types`, in the push

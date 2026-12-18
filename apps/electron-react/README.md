@@ -32,7 +32,8 @@ Normally booted by `nx run @koloda/electron:serve`.
   nudges the engine on focus and when the network returns; `src/app/sync-events.ts` refreshes the queries each synced
   kind feeds, through the kind table in `@koloda/core-react` (`docs/decisions/CACHE-REFRESH.md`).
 - Queries: `src/app/queries.ts` — the `Queries` contract as `cmd_*` invokes against the Rust core.
-- Attachment bytes: `src/app/base64.ts` — base64 encoding for attachment bytes over IPC, in bounded chunks.
+- Card files: `src/app/media-files.ts` — sends every card file to main, by its path or, for a pasted file with no
+  path, in runs (`apps/electron/IPC.md` §Media).
 - Optimizer: `src/app/optimizer-queries.ts` — FSRS optimization runs with progress and cancel, set as
   `optimizerQueriesAtom`, which only the desktop provides.
 - Setup: `src/app/setup.ts` — database status and seeding via IPC, with the starter content from `@koloda/native-host`.

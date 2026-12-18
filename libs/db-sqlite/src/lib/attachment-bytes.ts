@@ -1,5 +1,5 @@
 // The only reader and writer of `attachment_bytes` and `conversation_attachment_bytes` — mirrors Rust
-// `repo::attachment_bytes`. A file store replaces this module; attachment metadata and refs never move.
+// `repo::attachment_bytes`, which keeps card media in files instead; the web host has no folder of its own.
 // See docs/decisions/MEDIA-STORAGE.md.
 import type { DB } from "./db";
 

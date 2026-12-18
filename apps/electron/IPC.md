@@ -84,11 +84,11 @@ and reads the bytes only when it calls the provider.
 - `cmd_add_attachment_from_url` `{ url }` — fetches an image URL in main and stores it as an attachment.
   - Only `http:` and `https:` URLs, checked on every redirect hop; no app cookies or credentials.
   - Fetched through Chromium's network stack on an in-memory session, so the system proxy and certificates apply.
-  - Times out; aborts a body past the attachment size cap with `validation.attachments.too-large`.
+  - Times out; aborts a body past the image size cap with `validation.attachments.image-too-large`.
   - Network failure, timeout, and a non-2xx status are `attachments.fetch`.
   - The bytes go through the `add_attachment` command, so the repo sniffs, hashes, and dedupes them; it takes images
     alone, so a link to audio or video is `validation.attachments.format`.
-- `cmd_add_media_file` `{ path }` — adds a card's audio or video file by its path, which preload reads with
+- `cmd_add_media_file` `{ path }` — adds a card file of any kind by its path, which preload reads with
   `webUtils.getPathForFile`.
   - Reads only a regular file; a folder, a device, or a missing path is `validation.attachments.format`.
   - Goes through the main-only `add_attachment_file` command, which copies the file into the media folder without
@@ -112,6 +112,8 @@ Not a channel: the renderer shows a card's stored images and plays its audio and
 - One `Range` of bytes is `206` with `Content-Range`; a range past the end is `416`.
   No range, or a form it does not take, is the whole file with `200`.
 - Every answer carries the stored mime and `Accept-Ranges: bytes`.
+- Every answer also carries `Content-Security-Policy: sandbox`, so a stored SVG opened at its URL runs no script and
+  gets an opaque origin; `<img>`, `<audio>`, and `<video>` ignore it.
 - The renderer's CSP allows `koloda-media:` in `img-src` beside its own images, and nothing else in `media-src`
   (`apps/electron-react/index.html`).
 - `get_attachments` `{ ids }` is a plain data command: the renderer reads the rows' kinds with it first, to pick an

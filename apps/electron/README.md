@@ -40,7 +40,9 @@ The TS/Rust mirroring rationale is `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`.
 - Data IPC: `src/data-ipc.ts` — one channel per `renderer` data command of `crates/koloda-host`, forwarded to the
   addon's `call`. See `IPC.md`.
 - AI IPC: `src/ai-ipc.ts` — model listing, streaming chat with per-request abort, main-side tool executor. See `IPC.md`.
-- Media IPC: `src/media-ipc.ts` — fetches a pasted image URL in main and stores it as an attachment. See `IPC.md`.
+- Media IPC: `src/media-ipc.ts` — adds card files by path or in runs, and fetches a pasted image URL in main.
+  See `IPC.md`.
+- Media scheme: `src/media-protocol.ts` — serves stored card files at `koloda-media://<id>`. See `IPC.md`.
 - Sync IPC: `src/sync-ipc.ts` — the sync engine's commands, its events forwarded to every window, a nudge on resume.
   See `IPC.md`.
 - Optimizer IPC: `src/optimizer-ipc.ts` — FSRS optimization runs and cancels, progress to the requesting window.
