@@ -235,7 +235,7 @@ None.
   Commit: Keep a download with a queued fetch out of the media sweep
   Depends on: none
 
-- [ ] 3. Add card files on a desktop worker of their own (MEDIA-12)
+- [x] 3. Add card files on a desktop worker of their own (MEDIA-12)
   Goal: in `apps/electron/src-rust/src/lib.rs`, queue the `add_attachment_file` and `add_attachment` data commands
   on a fourth FIFO worker (`koloda-media`, over a clone of `Database`, as the sync and optimizer hosts get one),
   so a copy of up to 500 MiB no longer holds every other window's data commands.

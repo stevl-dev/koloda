@@ -21,6 +21,11 @@ mod sync;
 
 type ProgressCallback = ThreadsafeFunction<serde_json::Value, ErrorStrategy::Fatal>;
 
+// WHY: these copy a whole card file, which would hold every window's data commands on the database worker meanwhile.
+// INVARIANT: off that worker, a read is ordered after an add only by its caller, which awaits the add before it
+// saves the card that names the attachment; staging takes no lock, and the insert takes the database's own.
+const MEDIA_COMMANDS: [&str; 2] = ["add_attachment", "add_attachment_file"];
+
 fn to_napi_error(err: AppError) -> Error {
     let error_json = serde_json::json!({
         "code": err.code,
@@ -92,9 +97,11 @@ where
 // Sync host calls wait on the network, so they queue on a second FIFO worker of their own; the sync status, which
 // only reads, queues on the first, and a nudge does not queue.
 // FSRS optimization runs for seconds, so it queues on a third.
+// Adding a card file copies up to 500 MiB, so those adds queue on a fourth (`MEDIA_COMMANDS`).
 #[napi]
 pub struct KolodaDb {
     jobs: Sender<Job<Database>>,
+    media_jobs: Sender<Job<Database>>,
     sync: Arc<SyncHost>,
     sync_jobs: Sender<Job<Arc<SyncHost>>>,
     optimizer: Arc<OptimizerHost>,
@@ -131,6 +138,7 @@ impl KolodaDb {
         let sync = Arc::new(SyncHost::new(db.clone()));
         let optimizer = Arc::new(OptimizerHost::new(db.clone()));
         Ok(Self {
+            media_jobs: spawn_worker("koloda-media", db.clone())?,
             jobs: spawn_worker("koloda-db", db)?,
             sync_jobs: spawn_worker("koloda-sync-host", Arc::clone(&sync))?,
             sync,
@@ -140,11 +148,16 @@ impl KolodaDb {
     }
 
     // WHY: one method for every data command (`koloda-host`, docs/decisions/HOST-COMMANDS.md). It runs on the database
-    // worker, and tells the sync engine of a product write once it has run.
+    // worker, or the media worker for `MEDIA_COMMANDS`, and tells the sync engine of a product write once it has run.
     #[napi]
     pub fn call(&self, env: Env, name: String, args: Option<serde_json::Value>) -> Result<JsObject> {
         let sync = Arc::clone(&self.sync);
-        self.run(env, move |db| {
+        let (jobs, worker) = if MEDIA_COMMANDS.contains(&name.as_str()) {
+            (&self.media_jobs, "Media")
+        } else {
+            (&self.jobs, "Database")
+        };
+        queue(env, jobs, worker, move |db: &Database| {
             let result =
                 koloda_host::dispatch(db, &name, args.unwrap_or(serde_json::Value::Null)).map_err(to_napi_error)?;
             if koloda_host::command(&name).is_some_and(|command| command.notifies_sync) {
