@@ -48,6 +48,32 @@ describe("DeckCards", () => {
     expect(screen.getAllByText(/^Due /)).toHaveLength(1);
   });
 
+  it("shows each media file as a symbol of its kind, and one with no row yet as an image", async () => {
+    const [audio, video, missing] = ["a", "b", "c"].map((char) => char.repeat(64));
+    const row = (id: string, mime: string) => ({
+      id,
+      mime,
+      size: 1,
+      width: null,
+      height: null,
+      createdAt: "2026-11-01T00:00:00.000Z",
+    });
+    const getAttachments = returning([row(audio, "audio/mpeg"), row(video, "video/mp4")]);
+    await renderWithQueries(<DeckCardsHost />, {
+      getCards: returning([
+        card("c1", `Listen ![a song](attachment:${audio}) watch ![a clip](attachment:${video})`, "Front"),
+        card("c2", `Later ![soon](attachment:${missing})`, "Back"),
+      ]),
+      getTemplate: returning(template()),
+      getAttachments,
+    });
+
+    expect(await screen.findByText("Listen 🔊 watch 🎬")).toBeTruthy();
+    expect(screen.getByText("Later 🖼️")).toBeTruthy();
+    expect(getAttachments).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(getAttachments.mock.calls[0][0] as string)).toEqual({ ids: [audio, video, missing] });
+  });
+
   it("says when the deck has no cards", async () => {
     await renderWithQueries(<DeckCardsHost />, {
       getCards: returning([]),

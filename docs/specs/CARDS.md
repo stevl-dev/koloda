@@ -224,7 +224,7 @@ The mobile app browses and changes the cards of the decks it already has.
 
 - A deck on the Decks tab opens that deck's own cards, as DECKS.md (§Mobile App) says.
 - Each card in the list shows its first two fields on one line each, as §Table View shows a field.
-  A card image shows as an image symbol.
+  A card's image, audio, or video file shows as a symbol of its kind.
 - Each card also shows its state, and its due time once it has been graded.
   A card whose template has more than one layout also shows its layout's title.
 - A deck with no cards says so.

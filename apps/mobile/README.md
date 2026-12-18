@@ -252,7 +252,8 @@ Run on each platform after a change to the app.
   deck.
   Cancel keeps the deck; Delete returns to the Decks tab without it, and the Lessons tab no longer lists it.
   Desktop loses the deck, its cards, and their reviews after it syncs.
-  Each card shows its first two fields, a markdown field without its marks and an image as 🖼️, and its state;
+  Each card shows its first two fields, a markdown field without its marks, an image as 🖼️, audio as 🔊, and video
+  as 🎬, and its state;
   a graded card shows its due time.
   A deck with no cards says so, and pulling the list down shows a card added on desktop.
 - [ ] In a deck's cards, searching for a markdown card's words finds it in any case, and its marks find nothing.

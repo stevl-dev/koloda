@@ -292,7 +292,7 @@ None.
   Commit: Show card media as alt text in the phone's assistant
   Depends on: 4
 
-- [ ] 7. Show each media kind's symbol in the phone's card list (MEDIA-8, CARD-5)
+- [x] 7. Show each media kind's symbol in the phone's card list (MEDIA-8, CARD-5)
   Goal: `deck-cards.tsx` reads the kinds of the attachments on the shown cards with one `getAttachmentsQuery`
   per list, as desktop's `useAttachmentKinds` does, and maps image, audio, and video to their own symbols; a
   reference with no row keeps the image symbol.

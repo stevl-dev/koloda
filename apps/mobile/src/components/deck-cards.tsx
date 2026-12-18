@@ -1,11 +1,11 @@
 import { formatAppError } from "@koloda/app";
 import { useTimestampFormatter, useWriteMutation } from "@koloda/core-react";
-import { splitAttachmentMarks } from "@koloda/srs";
-import type { Card, Deck, Template } from "@koloda/srs";
+import { getAttachmentKind, splitAttachmentMarks } from "@koloda/srs";
+import type { Attachment, AttachmentKind, Card, Deck, Template } from "@koloda/srs";
 import { CARD_STATES, cardFieldText, cardLayoutTitle } from "@koloda/srs-react/cards";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAppColors } from "../colors";
@@ -35,6 +35,7 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
   const templateIds = [...new Set(cards.data?.map((card) => card.templateId))];
   const templates = useQueries({ queries: templateIds.map((id) => getTemplateQuery(id)) });
   const templateMap = new Map(templates.flatMap(({ data }) => (data ? [[data.id, data] as const] : [])));
+  const attachmentKinds = useAttachmentKinds(cards.data ?? [], templateMap);
   const [search, setSearch] = useState("");
   const [filters] = useCardFilters(deck.id);
   const filterCount = countCardFilters(filters);
@@ -147,6 +148,7 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
         cards={shown}
         templateMap={templateMap}
         emptyText={isFiltered ? _(msg`mobile.cards.no-match`) : _(msg`mobile.cards.empty`)}
+        attachmentKinds={attachmentKinds}
         isRefreshing={cards.isRefetching}
         selection={selection}
         onPressCard={(id) => (selection === null ? onOpenCard(id) : toggle(id))}
@@ -170,9 +172,36 @@ function matchesSearch(card: Card, template: Template | undefined, search: strin
   );
 }
 
+// INVARIANT: one read for the list's shown fields, never one per row.
+function useAttachmentKinds(
+  cards: Card[],
+  templateMap: Map<Template["id"], Template>,
+): ReadonlyMap<Attachment["id"], AttachmentKind> {
+  const { getAttachmentsQuery } = useMobileQueries();
+  const ids = [
+    ...new Set(
+      cards.flatMap((card) =>
+        LIST_FIELDS.flatMap((index) =>
+          splitAttachmentMarks(cardFieldText(card, templateMap.get(card.templateId), index)).flatMap((part) =>
+            typeof part === "string" ? [] : [part.attachmentId],
+          ),
+        ),
+      ),
+    ),
+  ].sort();
+  // WHY: the last kinds stay while new ones load, so a symbol does not flash back to the image's.
+  const { data } = useQuery({
+    ...getAttachmentsQuery(ids),
+    enabled: ids.length > 0,
+    placeholderData: keepPreviousData,
+  });
+  return new Map((data ?? []).map((row) => [row.id, getAttachmentKind(row.mime)]));
+}
+
 type CardListProps = {
   cards: Card[];
   templateMap: Map<Template["id"], Template>;
+  attachmentKinds: ReadonlyMap<Attachment["id"], AttachmentKind>;
   emptyText: string;
   isRefreshing: boolean;
   selection: Card["id"][] | null;
@@ -184,6 +213,7 @@ type CardListProps = {
 function CardList({
   cards,
   templateMap,
+  attachmentKinds,
   emptyText,
   isRefreshing,
   selection,
@@ -205,6 +235,7 @@ function CardList({
         <CardRow
           card={item}
           template={templateMap.get(item.templateId)}
+          attachmentKinds={attachmentKinds}
           isSelected={selection?.includes(item.id)}
           onPress={() => onPressCard(item.id)}
           onLongPress={() => onLongPressCard(item.id)}
@@ -214,23 +245,35 @@ function CardList({
   );
 }
 
-// WHY: a card image reads as the object replacement character, which a native text view draws as a box.
-function listText(card: Card, template: Template | undefined, index: number): string {
+const LIST_FIELDS = [0, 1];
+
+const KIND_SYMBOLS: Record<AttachmentKind, string> = { image: "🖼️", audio: "🔊", video: "🎬" };
+
+// WHY: a card's media file reads as the object replacement character, which a native text view draws as a box, so it
+// shows as a symbol of its kind (MEDIA.md §Where Media Shows). One with no row yet, such as one sync has not brought
+// in, keeps the image's, as desktop's table does.
+function listText(
+  card: Card,
+  template: Template | undefined,
+  index: number,
+  attachmentKinds: ReadonlyMap<Attachment["id"], AttachmentKind>,
+): string {
   return splitAttachmentMarks(cardFieldText(card, template, index))
-    .map((part) => (typeof part === "string" ? part : "🖼️"))
+    .map((part) => (typeof part === "string" ? part : KIND_SYMBOLS[attachmentKinds.get(part.attachmentId) ?? "image"]))
     .join("");
 }
 
 type CardRowProps = {
   card: Card;
   template: Template | undefined;
+  attachmentKinds: ReadonlyMap<Attachment["id"], AttachmentKind>;
   // INVARIANT: undefined while not selecting.
   isSelected: boolean | undefined;
   onPress: () => void;
   onLongPress: () => void;
 };
 
-function CardRow({ card, template, isSelected, onPress, onLongPress }: CardRowProps) {
+function CardRow({ card, template, attachmentKinds, isSelected, onPress, onLongPress }: CardRowProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const formatTimestamp = useTimestampFormatter();
@@ -249,10 +292,10 @@ function CardRow({ card, template, isSelected, onPress, onLongPress }: CardRowPr
       ]}
     >
       <Text numberOfLines={1} style={[styles.first, { color: colors.text }]}>
-        {listText(card, template, 0)}
+        {listText(card, template, 0, attachmentKinds)}
       </Text>
       <Text numberOfLines={1} style={{ color: colors.muted }}>
-        {listText(card, template, 1)}
+        {listText(card, template, 1, attachmentKinds)}
       </Text>
       <View style={styles.meta}>
         {/* WHY: only a template with several layouts makes cards that need their layout named (CARDS.md §Mobile App). */}
