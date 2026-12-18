@@ -1,6 +1,6 @@
 # Media audit fixes, second round
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/MEDIA.md, docs/specs/CARDS.md, docs/decisions/MEDIA-STORAGE.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/HOST-COMMANDS.md, docs/decisions/MOBILE-HOST.md, docs/decisions/CACHE-REFRESH.md, agents/RUST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/MARKDOWN.md, apps/electron/README.md, apps/electron/IPC.md, apps/mobile/README.md, crates/koloda-host/README.md, libs/native-host/README.md
 Flow: local
 
@@ -357,3 +357,25 @@ None.
   Done when: `bun run check:docs` and `bun run check:changed` pass.
   Commit: Correct the media docs and comments
   Depends on: 2, 3, 4
+
+## Outcome
+
+Every finding is fixed, including those taken from other audits of the round: HOST-1, HOST-3, HOST-9, MOBR-1, MOBR-2,
+MOB-3, MOB-7, and CARD-5.
+Later tasks for those areas list them as fixed here.
+
+- The media folder is synced only on Unix, so card media can be added on Windows; no Windows run confirmed it.
+- The startup sweep keeps a download while its fetch is queued.
+- The desktop addon adds card files on a worker of its own, so a large copy no longer holds other windows' commands.
+- The phone reads card files through `get_attachment_file`, sweeps card media once a session, shows card media as alt
+  text in the assistant, and shows a symbol per media kind in its card list.
+- The format error names no formats; web says audio and video need the desktop app before any cap; paste sniffs
+  untyped files as drop does, so an untyped paste that is not card media now inserts nothing.
+- IPC.md, MEDIA-STORAGE.md, and the media comments and READMEs match the code.
+
+The `card-images` e2e specs passed on web and desktop at `59aa2d89`, with the desktop addon built from this branch.
+Left for later: the Windows check and the manual checks (`tasks/DEFERRED.md`).
+
+Spec: docs/specs/CARDS.md
+Review: none
+Change rounds: 0

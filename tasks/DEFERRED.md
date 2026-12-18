@@ -47,6 +47,14 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/card-svg-images.md`, question 3
   Deferred because: the human chose to land before running the checks.
+- Handoff: run the desktop checks for the second media audit's fixes, on Linux or macOS and on Windows.
+  Evidence: at `59aa2d89`, only the `card-images` e2e spec ran in `media-audit-fixes`; no Windows machine was at hand.
+  Unchecked: on Windows, adding a card image, audio, and video at all (`place` no longer syncs the folder there);
+  a second window keeps loading cards and images while a large video is added; an MKV dropped into a field shows
+  "This file format isn't supported".
+  Kind: handoff
+  Source: `tasks/archive/media-audit-fixes.md`, question 3
+  Deferred because: the human chose to land before running the checks.
 
 ## apps/mobile
 
@@ -196,12 +204,17 @@ Entries are grouped under one heading per package directory.
   the "empty" label, and the Typed answers options under Settings → Learning; none has run.
   At `590fa22f`, `reschedule-on-apply` added the checks for "Reschedule due dates" on the optimization screen and in
   the preset editor; none has run, though `bun run check:push` passed there.
+  At `59aa2d89`, `media-audit-fixes` changed the card list check to a symbol per media kind, and the phone gained the
+  card media sweep and alt text for card media in assistant replies; none has run.
+  It also needs a fresh native build: the façade lost `attachment_file`, and card files load through
+  `get_attachment_file`.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
   (`tasks/archive/mobile-lesson-parity.md`, question 4).
 - Handoff: run the phone checks for card images read from the media folder, after a fresh native build.
   Evidence: at `388b3fbd`, no device ran in `card-images-in-files`; the UniFFI façade's `attachment_file` changed.
+  At `59aa2d89`, `media-audit-fixes` dropped that export: the phone reads the path through `get_attachment_file`.
   Unchecked: a lesson stepping through several cards with large images, without memory trouble (open question 3);
   images synced from the desktop, small and over 5 MiB, arriving under the image download setting and showing.
   Kind: handoff
@@ -290,6 +303,15 @@ Entries are grouped under one heading per package directory.
   retention or maximum interval and reschedules on Save. Unchecked on web: the editor never offers it.
   Kind: handoff
   Source: `tasks/archive/reschedule-on-apply.md`
+  Deferred because: the human chose to land before running the checks.
+
+- Handoff: run the web check for pasting an untyped card file.
+  Evidence: at `59aa2d89`, no app ran in `media-audit-fixes`; `handlePaste` in `card-content-text-area.tsx` now
+  sniffs untyped files.
+  Unchecked: a PNG copied from a file manager under a name with no extension pastes as an image; an untyped file
+  that is not card media pastes nothing and shows no error.
+  Kind: handoff
+  Source: `tasks/archive/media-audit-fixes.md`
   Deferred because: the human chose to land before running the checks.
 
 - Handoff: run the web, desktop, and phone checks for nested decks.
