@@ -198,7 +198,7 @@ Entries use the reports' numbers; findings taken from other audits keep their ow
   Commit: Put the façade's sync trap comments on their calls
   Depends on: none
 
-- [ ] 2. Keep the phone's sync event pump alive past a bad event (MOBR-5)
+- [x] 2. Keep the phone's sync event pump alive past a bad event (MOBR-5)
   Goal: in `apps/mobile/src/host/start-sync.ts`, handle each event in its own `try` and `console.error` what fails, so
   one throw no longer ends the loop.
   Give `applySyncEvent` (`sync-events.ts`) an `error` case that `console.error`s the engine's message, as desktop main

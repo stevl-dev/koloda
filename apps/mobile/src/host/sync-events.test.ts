@@ -37,4 +37,13 @@ describe("applySyncEvent", () => {
     expect(isStale(client, queryKeys.attachments.file("b"))).toBe(false);
     expect(isStale(client, queryKeys.attachments.rows(["a"]))).toBe(true);
   });
+
+  it("logs an engine error", () => {
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    applySyncEvent(primedClient(), { type: "error", message: "server unreachable" });
+
+    expect(error).toHaveBeenCalledWith("[sync] server unreachable");
+    error.mockRestore();
+  });
 });

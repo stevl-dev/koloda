@@ -20,5 +20,9 @@ export function applySyncEvent(queryClient: QueryClient, event: MobileSyncEvent)
     case "status":
       queryClient.setQueryData(queryKeys.sync.status(), event.status);
       return;
+    // WHY: the status already says why sync stopped; the raw error is for whoever reads the device log.
+    case "error":
+      console.error(`[sync] ${event.message}`);
+      return;
   }
 }

@@ -34,6 +34,31 @@ describe("startSync", () => {
     expect(client.getQueryState(queryKeys.lessons.all())?.isInvalidated).toBe(true);
   });
 
+  it("logs an event that fails and applies the ones after it", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+    client.setQueryData(queryKeys.lessons.all(), "cached");
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    let askedAgain!: () => void;
+    const isAskedAgain = new Promise<void>((resolve) => (askedAgain = resolve));
+    const batches = [["not json"], [JSON.stringify({ type: "changed", kinds: ["cards"] })]];
+    const facade = fakeFacade({
+      syncStart: () => Promise.resolve(JSON.stringify({ state: { type: "idle" } })),
+      syncEvents: () => {
+        const batch = batches.shift();
+        if (batch) return Promise.resolve(batch);
+        askedAgain();
+        return new Promise(() => {});
+      },
+    });
+
+    await startSync(facade, client, t, memoryPreferences());
+    await isAskedAgain;
+
+    expect(error).toHaveBeenCalledWith("[sync] event not applied: not json", expect.any(SyntaxError));
+    expect(client.getQueryState(queryKeys.lessons.all())?.isInvalidated).toBe(true);
+    error.mockRestore();
+  });
+
   it("reports the image policy and the network before it starts the engine", async () => {
     const calls: string[] = [];
     const facade = fakeFacade({

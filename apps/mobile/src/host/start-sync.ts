@@ -37,6 +37,13 @@ export async function startSync(
 // WHY: JS asks for the engine's events instead of passing a listener; `src-rust/src/sync.rs` (`EventQueue`) says why.
 async function applySyncEvents(facade: KolodaFacade, queryClient: QueryClient) {
   for (;;) {
-    for (const event of await facade.syncEvents()) applySyncEvent(queryClient, JSON.parse(event) as MobileSyncEvent);
+    for (const event of await facade.syncEvents()) {
+      // WHY: one event that throws must not end the loop, or the UI hears of no change until the app restarts.
+      try {
+        applySyncEvent(queryClient, JSON.parse(event) as MobileSyncEvent);
+      } catch (error) {
+        console.error(`[sync] event not applied: ${event}`, error);
+      }
+    }
   }
 }
