@@ -35,7 +35,6 @@ export {
   getAttachmentBytesError,
   getAttachmentKind,
   getCardMediaSizeError,
-  getConversationAttachmentBytesError,
   sniffCardMediaMime,
   sniffConversationAttachmentMime,
   sniffImageMime,

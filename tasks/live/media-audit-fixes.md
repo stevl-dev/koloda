@@ -333,7 +333,7 @@ None.
   Commit: Sniff untyped pasted files as dropped ones are
   Depends on: 9
 
-- [ ] 11. Drop getConversationAttachmentBytesError from the srs entry (MEDIA-14)
+- [x] 11. Drop getConversationAttachmentBytesError from the srs entry (MEDIA-14)
   Goal: remove `getConversationAttachmentBytesError` from `libs/srs/src/index.ts:38`; keep the function in
   `libs/srs/src/lib/attachments.ts`, unexported if nothing else in the file's tests needs it.
   Done when: `bun run check:changed` passes.

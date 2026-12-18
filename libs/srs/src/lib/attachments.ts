@@ -96,7 +96,7 @@ export type ConversationAttachmentContent = ConversationAttachment & { bytes: Ui
 
 export const addConversationAttachmentSchema = addSchemaChecking(getConversationAttachmentBytesError);
 
-export function getConversationAttachmentBytesError(bytes: Uint8Array) {
+function getConversationAttachmentBytesError(bytes: Uint8Array) {
   const mime = sniffConversationAttachmentMime(bytes);
   if (!mime) return "validation.conversation-attachments.format";
   if (mime === "application/pdf") {
