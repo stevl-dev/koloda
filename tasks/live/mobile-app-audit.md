@@ -142,9 +142,9 @@ Out: other findings of the `templates`, `learning-settings`, and `algorithms` au
   ImageSourcePropType icon" and renders no button; `apps/mobile/src/components/header-button.tsx` passes text only.
   Introduced by `bcc9964f`; item 3 extended it to Deck details, which could save on Android before.
   Fix in this task, before landing? — yes, item 6 (the human).
-- [ ] AI-PROVIDERS.md §Mobile App does not say that the add, edit, and allowlist screens ask before leaving with
+- [x] AI-PROVIDERS.md §Mobile App does not say that the add, edit, and allowlist screens ask before leaving with
   unsaved edits; the spec is at the help corpus's 16 KB limit per topic, so the sentence needs room made first
-  (trim or split the spec) — open, needs-decision.
+  (trim or split the spec) — trim three restated sentences now, item 7 (the human).
 
 ## Plan
 
@@ -220,6 +220,18 @@ Out: other findings of the `templates`, `learning-settings`, and `algorithms` au
   disabled until something changes, and saving works; `bun run check:changed` passes.
   Commit: Draw the header button on Android (body: `Escapes: bcc9964f`)
   Depends on: none
+
+- [x] 7. Say that the phone's AI profile screens ask before leaving (MOB-1)
+  Goal: add the leave question to AI-PROVIDERS.md §Mobile App for the add, edit, and allowlist screens.
+  Make room under the help corpus's 16 KB limit per topic (`tools/docs.test.ts`) by dropping three sentences the
+  spec states twice (FUNCTIONAL-SPECIFICATIONS.md §Principles, One home per rule):
+  `:167` (covered by `:182`, whitespace-only secrets are absent), `:171` (repeats `:155`, when validation runs), and
+  `:257` (repeats `:232`, no restriction allows every catalog model).
+  Regenerate both help corpora with `bun run gen:help`.
+  Constraints: docs only; no rule changes meaning.
+  Done when: `bun run check:docs` and `bun run check:changed` pass.
+  Commit: Say that the phone's AI profile screens ask before leaving (body: `Escapes: a0ead58d`)
+  Depends on: 4
 
 ## Outcome
 

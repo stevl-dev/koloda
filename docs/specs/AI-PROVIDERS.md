@@ -164,11 +164,9 @@ The form rejects:
 - A custom header value that is empty, contains only whitespace, or spans more than one line.
 - A model ID that repeats another, comparing letter case exactly.
 
-Whitespace in an optional API key is treated as absent, not as a value.
 Each model ID line is trimmed, and blank lines are dropped.
 A field with no IDs left means the profile has no list.
 
-Validation runs on submit.
 Failed validation shows an error per field and prevents the request from being sent.
 
 On save, the app also rejects:
@@ -254,7 +252,6 @@ Saving in "selected" mode saves the checked models as the list.
 An empty selection saves an empty list, which allows no models.
 
 The model picker shows only allowlisted models.
-If there is no restriction, the picker shows every catalog model.
 If the currently selected model is not in the filtered list,
 it stays visible so a catalog change cannot strand the selection.
 A selected model that is not in the catalog at all is shown as a placeholder.
@@ -351,6 +348,7 @@ The mobile app keeps its own profiles under Settings, AI; they do not sync, so a
   A rejected field shows its error under the field and keeps the draft.
   A failed delete shows its error in the editor, which stays open.
 - Models in a profile's editor opens the allowlist on a screen of its own.
+- Leaving the add, edit, or allowlist screen with unsaved edits asks whether to discard them.
 - The chat's model picker offers a profile's allowed models, as §Allowlist says, and their levels, as §Reasoning Effort
   says.
 - A plain `http` base URL must be this phone or a private network (§Plain HTTP); the phone refuses any other.
