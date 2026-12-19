@@ -1,6 +1,6 @@
 # Mirror desync audit fixes, second round
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/FSRS-OPTIMIZER.md, crates/koloda/tests/cases/README.md, agents/TESTING.md, agents/RUST.md, libs/srs/README.md, libs/ai/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -169,8 +169,19 @@ None.
 
 ## Outcome
 
-<what shipped>
+Every open finding of the audit is fixed here; MDS-3 was fixed earlier, in `mobile-rust-host-commands-audit`.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+- The FSRS-7 memory, reschedule, and clipping pins live in `crates/koloda/tests/cases/fsrs-scheduler.json`, read by
+  the TS test and the three Rust tests; the cases README and FSRS-OPTIMIZER describe and name it.
+  The Rust clipping check compares optimizer scores, which do not tell 49 from 50, so a wrong `clipped` value fails
+  only on TS, as before.
+- Web's stored AI-settings schema checks header names and case-insensitive uniqueness, as desktop storage does; the
+  shared `stored-headers` table in `ai-secrets.json` pins it on both sides.
+- The database-image, card-media, card-media size, and conversation-attachment rows live in `attachments.json`, read
+  by both sides; the hand-copied twins are gone. A wrong row in each table failed both sides.
+
+Left for later: nothing.
+
+Spec: none — test data, and a stored-shape check the forms already enforced
+Review: not run
+Change rounds: 0
