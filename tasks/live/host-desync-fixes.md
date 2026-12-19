@@ -200,7 +200,7 @@ None.
   Commit: Pin bulk delete and reset with shared repo cases
   Depends on: 3
 
-- [ ] 6. Name the phone's starter content in First Setup (HDS-4)
+- [x] 6. Name the phone's starter content in First Setup (HDS-4)
   Goal: add a Mobile line to the starter content list in `docs/specs/INTERFACE-SETTINGS.md` (§First Setup): one
   algorithm and one template, and no decks; regenerate the help corpus (`bun run gen:help`).
   Constraints: docs only.

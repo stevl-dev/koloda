@@ -168,6 +168,7 @@ The starter content differs by platform:
 
 - Web — sample algorithms, templates, and decks with cards, so the app can be tried right away
 - Desktop — one algorithm and one template, and no decks
+- Mobile — one algorithm and one template, and no decks
 
 A setup that starts fresh then offers the intro lesson; joining a sync space does not (ONBOARDING.md).
 
