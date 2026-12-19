@@ -5,26 +5,14 @@ import type { SqlRow, SqlValue } from "./db";
 // INVARIANT: these key sets mirror how the shared V*.sql series stores each column (agents/DB.md).
 // Do not trim keys that look unused — on-disk rows depend on every branch below.
 // DATE_KEYS derives from the shared TIMESTAMP_FIELD_KEYS so both hosts convert the
-// same fields (desktop twin: apps/electron-react ipc reviver).
-// WHY: FSRS numeric columns coerce NULL to 0 because cards.stability/difficulty are
-// nullable in V1 (legacy rows); desktop loads NULL as 0.0 the same way
-// (crates/koloda/src/repo/cards.rs) — divergence would fail restored rows at schema.parse.
-// WHY: "state" is deliberately in both JSON_KEYS and ZERO_KEYS: conversations.state
-// is JSON text, cards.state/reviews.state are integers whose NULL means "new" (0).
+// same fields (native twin: `fromWire` in libs/native-host/src/lib/wire.ts).
+// WHY: a NULL column reads as null, so a card row with NULL scheduling fails its schema, as it fails the native read
+// (crates/koloda/src/repo/cards.rs). No writer stores NULL there; the V1 columns are nullable only by history.
+// WHY: "state" is in JSON_KEYS for conversations.state, which is JSON text; cards.state and reviews.state are
+// integers, which the string check below lets through.
 const DATE_KEYS: ReadonlySet<string> = new Set(TIMESTAMP_FIELD_KEYS);
 const JSON_KEYS = new Set(["content", "state", "tags"]);
 const BOOL_KEYS = new Set(["isIgnored", "isLocked", "hasTurns", "isUnread"]);
-const ZERO_KEYS = new Set([
-  "stability",
-  "stabilityFast",
-  "difficulty",
-  "scheduledDays",
-  "learningSteps",
-  "reps",
-  "lapses",
-  "time",
-  "state",
-]);
 
 function asNumber(value: SqlValue): number {
   return Number(value);
@@ -34,7 +22,7 @@ function mapSqliteRow(row: SqlRow): Record<string, unknown> {
   const mapped: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(row)) {
     if (value == null) {
-      mapped[key] = ZERO_KEYS.has(key) ? 0 : null;
+      mapped[key] = null;
       continue;
     }
     if (DATE_KEYS.has(key) && (typeof value === "number" || typeof value === "bigint")) {

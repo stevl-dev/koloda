@@ -178,7 +178,7 @@ None.
   Commit: Split web bulk delete and reset into bounded statements (body: `Escapes: 4d17aabd, dfa97bf7`)
   Depends on: none
 
-- [ ] 4. Drop the web NULL-to-0 card read and repoint the reviver comments (HDS-6, HDS-7)
+- [x] 4. Drop the web NULL-to-0 card read and repoint the reviver comments (HDS-6, HDS-7)
   Goal: remove `ZERO_KEYS` and its NULL→0 branch from `libs/db-sqlite/src/lib/parse-rows.ts`, with its WHY, and the
   test "reads a legacy NULL stability and difficulty as 0" (`cards.integration.test.ts:93`).
   Check that `state` reads stay correct without it (cards, reviews, and conversations).

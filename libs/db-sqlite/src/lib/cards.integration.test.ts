@@ -90,21 +90,6 @@ describe("cards repository integration", () => {
     expect(added.entryId).not.toBe(added.id);
   });
 
-  it("reads a legacy NULL stability and difficulty as 0", async () => {
-    const { db } = testDb;
-    const { deck, template } = await seedDeckContext(db);
-    const card = await addCard(db, {
-      deckId: deck.id,
-      templateId: template.id,
-      content: createCardContent(template),
-    });
-    await db.run("UPDATE cards SET stability = NULL, difficulty = NULL WHERE id = ?", [card.id]);
-
-    const [stored] = await getCards(db, { deckId: deck.id });
-
-    expect(stored).toMatchObject({ stability: 0, difficulty: 0 });
-  });
-
   it("clears reviews and resets scheduling fields when card progress is reset", async () => {
     const { db } = testDb;
     const { deck, template } = await seedDeckContext(db);
