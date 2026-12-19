@@ -1,6 +1,6 @@
 # Mirror desync audit fixes, second round
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/FSRS-OPTIMIZER.md, crates/koloda/tests/cases/README.md, agents/TESTING.md, agents/RUST.md, libs/srs/README.md, libs/ai/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
