@@ -1,6 +1,6 @@
 # Phone app audit fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/CACHE-REFRESH.md, docs/specs/DECKS.md, docs/specs/LEARNING-SETTINGS.md, docs/specs/ALGORITHMS.md, docs/specs/TEMPLATES.md, docs/specs/ASSISTANT-SETTINGS.md, docs/specs/AI-PROVIDERS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
