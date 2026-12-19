@@ -1,6 +1,6 @@
 # Host desync audit fixes, second round
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/DB.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/RUST.md, crates/koloda/src/repo/sync/README.md, crates/koloda/tests/repo-cases/README.md, libs/db-sqlite/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/specs/INTERFACE-SETTINGS.md, docs/specs/CARDS.md, docs/specs/ENTRIES.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -210,8 +210,22 @@ None.
 
 ## Outcome
 
-<what shipped>
+Every finding of the audit is fixed here, or in part earlier: HDS-5's TS-RUST-DOMAIN-MIRRORING line was fixed in
+`mobile-rust-host-commands-audit`, and HDS-7's Rust test comment was already gone. LSET-2 from the
+`learning-settings` audit is HDS-1 and is fixed here.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+- Desktop and the phone patch settings in one transaction, so a sync pull can no longer land between the read and the
+  write and be pushed back as a local change.
+- The phone shows its database error, with the reason, in place of the app when it cannot open or migrate; nothing
+  there clears data. `agents/DB.md` names the phone.
+- Web bulk delete and reset bind 1,000 ids per statement; before, 33,000 ids failed both with `db.update`.
+- Web reads a NULL card scheduling column as null, as native does; the reviver comments point at `fromWire`.
+- Bulk delete and reset are pinned by shared repo cases on both runners, in place of four hand-written twins.
+- INTERFACE-SETTINGS (§First Setup) names the phone's starter content.
+
+Not run on a device: the phone's error screen needs a database that fails to migrate.
+Left for later: the time zone question this audit could not cover, as a handoff in `tasks/DEFERRED.md`.
+
+Spec: docs/specs/INTERFACE-SETTINGS.md
+Review: not run
+Change rounds: 0

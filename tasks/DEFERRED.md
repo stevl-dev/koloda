@@ -227,6 +227,15 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/card-variants.md`
   Deferred because: closing it needs a rule for which replica creates the missing cards, so no two create the same one.
 
+- Handoff: check that the learning day follows the device's time zone on Android and iOS.
+  Evidence: at `ac6d759b`, `current_learning_day_range` in `crates/koloda/src/domain/learning_day.rs` takes the zone
+  from `chrono::Local`; no test or device check shows that it resolves the device zone on either phone OS.
+  Unchecked: with the phone in a zone far from UTC, cards due before the day start show in today's lesson and the
+  statistics day matches the device clock.
+  Kind: handoff
+  Source: `tasks/archive/host-desync-fixes.md`, Scope (Out)
+  Deferred because: the audit could not check it, and it is not a finding.
+
 ## crates/koloda-server
 
 - Handoff: make the header-deadline tests in `listen_tests` pass on macOS.
