@@ -26,7 +26,7 @@ import { createCards } from "./entry-cards";
 import { getDeck, getDecks } from "./decks";
 import type { DB } from "./db";
 import { parseRow, parseRowOrUndefined } from "./parse-rows";
-import { nowMs, placeholders } from "./sql";
+import { idSlices, nowMs, placeholders } from "./sql";
 import { getTemplate, getTemplatesByIds } from "./templates";
 
 // Entry SQL. Twin of Rust `repo/entries.rs`: an entry holds the content its cards study, and adding or editing one
@@ -181,11 +181,13 @@ export async function updateEntry(db: DB, { id, values }: UpdateEntryData) {
 export async function deleteEntries(db: DB, { ids }: DeleteEntriesData) {
   if (ids.length === 0) return;
   return throwKnownError("db.delete", async () => {
-    const list = placeholders(ids.length);
     await db.transaction(async (tx) => {
-      await tx.run(`DELETE FROM reviews WHERE card_id IN (SELECT id FROM cards WHERE entry_id IN (${list}))`, ids);
-      await tx.run(`DELETE FROM cards WHERE entry_id IN (${list})`, ids);
-      await tx.run(`DELETE FROM entries WHERE id IN (${list})`, ids);
+      for (const slice of idSlices(ids)) {
+        const list = placeholders(slice.length);
+        await tx.run(`DELETE FROM reviews WHERE card_id IN (SELECT id FROM cards WHERE entry_id IN (${list}))`, slice);
+        await tx.run(`DELETE FROM cards WHERE entry_id IN (${list})`, slice);
+        await tx.run(`DELETE FROM entries WHERE id IN (${list})`, slice);
+      }
     });
   });
 }

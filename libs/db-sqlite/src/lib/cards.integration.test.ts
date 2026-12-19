@@ -176,4 +176,22 @@ describe("cards repository integration", () => {
     expect(byId.get(unselected.id)).toEqual(unselected);
     expect(await getReviews(db, { cardId: unselected.id })).toHaveLength(1);
   });
+
+  // WHY: web only; native resets in cohorts of its own. SQLite binds at most 32,766 values in one statement.
+  it("bulk reset takes a selection larger than one statement can bind", async () => {
+    const { db } = testDb;
+    const { deck, template } = await seedDeckContext(db);
+    const card = await addCard(db, {
+      ...SCHEDULED_CARD,
+      state: 2,
+      deckId: deck.id,
+      templateId: template.id,
+      content: createCardContent(template),
+    });
+    const missing = Array.from({ length: 33_000 }, (_, i) => `missing-${i}`);
+
+    await resetCardsProgress(db, { ids: [...missing, card.id] });
+
+    expect((await getCards(db, { deckId: deck.id }))[0]).toMatchObject({ id: card.id, state: 0 });
+  });
 });

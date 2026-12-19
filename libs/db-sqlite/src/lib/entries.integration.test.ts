@@ -286,6 +286,19 @@ describe("entries repository integration", () => {
     expect(await getCards(db, { deckId })).toHaveLength(2);
   });
 
+  // WHY: web only; native deletes in cohorts of its own. SQLite binds at most 32,766 values in one statement.
+  it("deletes a selection larger than one statement can bind", async () => {
+    const { db } = testDb;
+    const { deckId, templateId } = await setup(db, REVERSE);
+    const id = (await addEntry(db, { deckId, templateId, content: content("first", "a") })).id;
+    const missing = Array.from({ length: 33_000 }, (_, i) => `missing-${i}`);
+
+    await deleteEntries(db, { ids: [...missing, id] });
+
+    expect(await getEntry(db, id)).toBeUndefined();
+    expect(await getCards(db, { deckId })).toEqual([]);
+  });
+
   it("lists each entry's cards together, oldest entry first", async () => {
     const { db } = testDb;
     const { deckId, templateId } = await setup(db, REVERSE);

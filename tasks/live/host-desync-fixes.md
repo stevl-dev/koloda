@@ -164,7 +164,7 @@ None.
   Commit: Show an error screen when the phone cannot open its database (body: `Escapes: 1ad31ecd`)
   Depends on: none
 
-- [ ] 3. Split web bulk delete and reset into bounded statements (HDS-3)
+- [x] 3. Split web bulk delete and reset into bounded statements (HDS-3)
   Goal: `deleteEntries` (`libs/db-sqlite/src/lib/entries.ts`) and `resetCardsProgress`
   (`libs/db-sqlite/src/lib/cards.ts`) bind at most 1,000 ids per statement, inside their existing transaction, as
   native writes in cohorts of 1,000.
@@ -173,6 +173,8 @@ None.
   If the limit cannot be reached within that time, test the split at 1,001 ids and record the unconfirmed limit.
   Done when: `bunx vitest run --config libs/db-sqlite/vitest.config.mjs --configLoader runner` and
   `bun run check:changed` pass.
+  Found while implementing: the wa-sqlite build has the limit; 33,000 ids failed both operations with `db.update`
+  before the change.
   Commit: Split web bulk delete and reset into bounded statements (body: `Escapes: 4d17aabd, dfa97bf7`)
   Depends on: none
 

@@ -5,7 +5,7 @@ import { CARD_SELECT, CARDS_WITH_ENTRIES } from "./columns";
 import { deckScopeSql } from "./decks";
 import type { DB } from "./db";
 import { parseRow, parseRowOrUndefined, parseRows } from "./parse-rows";
-import { FSRS_NEW, placeholders } from "./sql";
+import { FSRS_NEW, idSlices, placeholders } from "./sql";
 
 // Card SQL. A card is an entry studied through one layout; its reads join the entry's deck, template, and content.
 // Entries add, edit, and delete cards (`entries.ts`); this module reads them and resets their progress.
@@ -70,18 +70,20 @@ export async function resetCardsProgress(db: DB, { ids }: ResetCardsProgressData
     await db.transaction(async (tx) => {
       // INVARIANT: a missing or New card is skipped, not an error, so a selection gone stale still resets the rest
       // (CARDS.md, Resetting Progress).
-      const rows = await tx.all(`SELECT id FROM cards WHERE id IN (${placeholders(ids.length)}) AND state != ?`, [
-        ...ids,
-        FSRS_NEW,
-      ]);
-      const graded = rows.map((row) => String(row.id));
-      if (graded.length === 0) return;
+      for (const slice of idSlices(ids)) {
+        const rows = await tx.all(`SELECT id FROM cards WHERE id IN (${placeholders(slice.length)}) AND state != ?`, [
+          ...slice,
+          FSRS_NEW,
+        ]);
+        const graded = rows.map((row) => String(row.id));
+        if (graded.length === 0) continue;
 
-      await tx.run(`DELETE FROM reviews WHERE card_id IN (${placeholders(graded.length)})`, graded);
-      await tx.run(`UPDATE cards ${RESET_PROGRESS} WHERE id IN (${placeholders(graded.length)})`, [
-        FSRS_NEW,
-        ...graded,
-      ]);
+        await tx.run(`DELETE FROM reviews WHERE card_id IN (${placeholders(graded.length)})`, graded);
+        await tx.run(`UPDATE cards ${RESET_PROGRESS} WHERE id IN (${placeholders(graded.length)})`, [
+          FSRS_NEW,
+          ...graded,
+        ]);
+      }
     });
   });
 }
