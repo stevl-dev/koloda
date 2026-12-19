@@ -62,7 +62,7 @@ Out: other findings of the `templates`, `learning-settings`, and `algorithms` au
     "with Save and Discard below the form"; `ALGORITHMS.md:250` and `TEMPLATES.md:205-206` put a refused save's error
     "above Save"; `ASSISTANT-SETTINGS.md:108` says "Discard returns to the saved values, and leaving the screen
     discards unsaved edits".
-    AI-PROVIDERS.md §Mobile App does not say the profile screens ask before leaving.
+    AI-PROVIDERS.md §Mobile App does not say the profile screens ask before leaving (see Open questions).
     "Below the form" is also layout chrome (FUNCTIONAL-SPECIFICATIONS.md §Principles).
   - The phone assistant answers from these sections (`docs/help/mobile/APP-MAP.md` points at them), so it would tell
     a user to press a Discard that is not there.
@@ -136,7 +136,9 @@ Out: other findings of the `templates`, `learning-settings`, and `algorithms` au
 
 ## Open questions
 
-None.
+- [ ] AI-PROVIDERS.md §Mobile App does not say that the add, edit, and allowlist screens ask before leaving with
+  unsaved edits; the spec is at the help corpus's 16 KB limit per topic, so the sentence needs room made first
+  (trim or split the spec) — open, needs-decision.
 
 ## Plan
 
@@ -175,16 +177,21 @@ None.
   Commit: Save the phone's deck details from the header
   Depends on: none
 
-- [ ] 4. Describe the phone's header Save in the specs and device checks (MOB-1, TPL-1, LSET-1)
+- [x] 4. Describe the phone's header Save in the specs and device checks (MOB-1, TPL-1, LSET-1)
   Goal: in LEARNING-SETTINGS.md (`:165`), ALGORITHMS.md (`:243`, `:250`), TEMPLATES.md (`:188`, `:205-206`), and
   ASSISTANT-SETTINGS.md (`:108`) §Mobile App, say the screen saves as its §Editing section says, has no Discard, and
   asks whether to discard unsaved edits when left; a refused save shows its error at the top of the form.
-  Add the leave question to AI-PROVIDERS.md §Mobile App for the profile and allowlist screens.
+  Add the leave question to AI-PROVIDERS.md §Mobile App for the profile and allowlist screens (not done; see Found
+  while implementing).
   Write behavior, not layout (FUNCTIONAL-SPECIFICATIONS.md §Principles).
   In `apps/mobile/README.md`, rewrite the checks at `:205-206`, `:305`, `:309`, `:334`, and `:423` to the header Save
   and the leave question, and `:324` and `:340` to "Add is disabled while the title is blank".
   Constraints: docs only; the desktop and web parts of these specs stay as they are.
   Done when: `bun run check:docs` and `bun run check:changed` pass.
+  Found while implementing: AI-PROVIDERS.md had 14 bytes left under the help corpus's 16 KB limit per topic
+  (`tools/docs.test.ts`), so its leave sentence is not added; see Open questions.
+  The README's AI profile check covers the leave question, and the Learning settings check keeps its scroll to the
+  error and drops "above the buttons".
   Commit: Describe the phone's header Save in the specs and device checks (body: `Escapes: f7aa4ca4, 89220f6a,
   a0ead58d, bcc9964f, fcbd6ee5`)
   Depends on: 3

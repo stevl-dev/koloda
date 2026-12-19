@@ -185,7 +185,8 @@ The mobile app lists its templates on a Templates screen, opened from the More t
 
 - Tapping a template opens its editor, titled with the template.
   Pulling the list down refreshes it.
-- The editor edits the template as §Editing Templates says, with Save and Discard below the form.
+- The editor edits the template as §Editing Templates says, without Discard.
+  Save is available once something changes, and leaving with unsaved edits asks whether to discard them.
   It shows the timestamps, the title, the notes, the lock status, the fields, and the layouts.
 - Each field row edits its title, its type, and its required flag, and the field can be removed.
   "Add a field" adds a field as §Fields says.
@@ -203,7 +204,7 @@ The mobile app lists its templates on a Templates screen, opened from the More t
 - While the template is locked, the editor disables and hides controls as §Editing Templates says.
 - Each rejected part shows its error under that part.
   A save the app refuses, such as removing a field from a template that has since become locked, shows its error
-  above Save, and the template stays as it was.
+  at the top of the editor, and the template stays as it was.
 - A change synced from another device shows in a part the user has not touched yet.
   The title, the notes, and the fields and layouts together are each one part.
 - A template deleted on another device while its editor is open says it no longer exists.

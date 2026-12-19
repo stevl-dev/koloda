@@ -240,14 +240,15 @@ The mobile app lists its algorithms on a Presets screen, opened from the More ta
 
 - Tapping a preset opens its editor, titled with the preset.
   Pulling the list down refreshes it.
-- The editor edits the preset as §Editing Algorithms says, with Save and Discard below the form.
+- The editor edits the preset as §Editing Algorithms says, without Discard.
+  Save is available once something changes, and leaving with unsaved edits asks whether to discard them.
   It shows the timestamps, the title, the notes, and every parameter §Parameters lists.
 - Retention is typed as a whole number rather than chosen on a slider.
   It and the maximum interval stay at or above zero as they are typed, and retention stays at or below 99.
   A number outside its range is rejected on save, as §Parameters says.
 - Steps are added and removed as §Parameters says.
 - Each rejected part shows its error under that part.
-  A save the app refuses shows its error above Save, and the preset stays as it was.
+  A save the app refuses shows its error at the top of the editor, and the preset stays as it was.
 - A change synced from another device shows in a part the user has not touched yet.
   The title, the notes, and the parameters together are each one part.
 - A preset deleted on another device while its editor is open says it no longer exists.

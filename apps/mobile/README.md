@@ -202,10 +202,12 @@ Run on each platform after a change to the app.
 - [ ] Choosing a date or time format changes its preview and the last-sync time in Settings → Sync.
   An invalid custom date pattern shows an error on return and keeps the previous format.
 - [ ] In Settings → Learning, lower New's limit and save; the Lessons tab's today's progress shows the new limit.
-  A New limit above Total shows an error under the limits and saves nothing; Discard restores the saved values.
-  With the screen scrolled to its top, that Save scrolls down until the error shows above the buttons.
+  A New limit above Total shows an error under the limits and saves nothing.
+  With the screen scrolled to its top, that Save scrolls down until the error shows.
+  Save is disabled until something changes.
+  Back with an unsaved edit asks first: Keep Editing stays, and Discard Changes returns with nothing saved.
   Day starts at shows AM and PM under a 12-hour time format and a 24-hour clock under a 24-hour one.
-  The keyboard covers neither the field being edited nor Save.
+  The keyboard does not cover the field being edited.
   A change saved on desktop shows here while the field is untouched.
 - [ ] In Settings → Learning, choose another default preset and template and save; "New deck" on the Decks tab starts
   on them, and desktop's new deck dialog does too after a sync.
@@ -305,11 +307,12 @@ Run on each platform after a change to the app.
   interval, and save: desktop shows the changes after a sync, and a lesson on a deck that uses it grades with them.
   "Add a learning step" copies the last step, and on an empty list adds the default first step; a step's remove
   removes it.
-  Weights that are not 34 numbers show an error under them and save nothing; Discard restores the saved values.
+  Weights that are not 34 numbers show an error under them and save nothing.
+  Back with an unsaved edit asks first: Keep Editing stays, and Discard Changes returns with nothing saved.
   With the form untouched, a rename made on desktop shows in it once the phone syncs.
-  The keyboard covers neither the field being edited nor Save.
+  The keyboard does not cover the field being edited.
 - [ ] On a preset whose decks have reviews on several days, Optimize weights is disabled while the editor has an
-  unsaved change, and after Discard opens the optimization screen, which starts at once and shows its progress.
+  unsaved change, and once saved opens the optimization screen, which starts at once and shows its progress.
   Note how long a run takes and whether the app stays responsive while it trains.
   Cancel during a run returns to the editor; so does back, and starting again runs from the start.
   A finished run shows the reviews used and the two scores; Apply returns to the editor with the new weights, and
@@ -324,7 +327,7 @@ Run on each platform after a change to the app.
 - [ ] "New preset" on More → Presets opens a title form; adding opens the new preset's editor with the default
   parameters, and back returns to More → Presets, which lists it; desktop has it after a sync.
   Clone on a preset with notes opens a title form; cloning opens the clone's editor with the source's parameters and
-  no notes, and back returns to the source. A blank title shows an error under it and adds nothing.
+  no notes, and back returns to the source. Clone is disabled while the title is blank.
 - [ ] On a preset's editor, Delete preset is disabled and says why on the default preset and on the only one left.
   On a clone no deck uses, it asks first; Delete returns to More → Presets without it.
   On a clone two decks use, the editor counts them and offers the other presets, starting on the first; choose
@@ -334,13 +337,14 @@ Run on each platform after a change to the app.
   Change the title, the notes, a field's title, type, and required flag, and a layout operation, and save:
   the header shows the new title, and desktop shows the changes after a sync.
   "Add a field" adds a field and a Display layout row; removing a field removes its layout row too.
-  A blank title shows an error under it and saves nothing; Discard restores the saved values.
+  A blank title shows an error under it and saves nothing.
+  Back with an unsaved edit asks first: Keep Editing stays, and Discard Changes returns with nothing saved.
   On a template cards use, type and required are disabled and adding and removing fields are hidden.
   With the form untouched, a rename made on desktop shows in it once the phone syncs.
-  The keyboard covers neither the field being edited nor Save.
+  The keyboard does not cover the field being edited.
 - [ ] "New template" on More → Templates opens a title form; adding opens the new template's editor, with Front and
   Back fields named in the app's language, and back returns to More → Templates, which lists it.
-  Adding with a blank title shows an error under it and adds nothing; desktop has the new template after a sync.
+  Add is disabled while the title is blank; desktop has the new template after a sync.
 - [ ] Clone on a template cards use opens a title form; cloning opens the clone's editor, unlocked, with the source's
   fields and layout and no notes, and back returns to the source.
 - [ ] On a template's editor, Delete template is disabled and says why on a template cards use, on the default
@@ -364,6 +368,8 @@ Run on each platform after a change to the app.
 - [ ] Opening a profile shows its key only as "Replace the stored key"; a title-only save keeps the key working, and
   Replace with a new key saves it.
   Delete asks first; Cancel keeps the profile, and Delete returns to the list without it.
+  Back from a new profile, a profile, or its Models with an unsaved edit asks first: Keep Editing stays, and Discard
+  Changes returns with nothing saved.
 - [ ] On a profile, Models lists the provider's models; with All, the checkboxes are disabled.
   Choosing Selected, checking two models, and saving keeps only those; reopening shows them checked.
   With the network off, the list says it could not load and Try again loads it once the network is back.
@@ -423,7 +429,7 @@ Run on each platform after a change to the app.
   Custom starts from that prompt; edit it, set the temperature to 0.7, and Save: the next reply follows the prompt,
   and both hold after a force-quit.
   Default again keeps the custom text for the next switch; a temperature of 2.5 says it must be between 0 and 2.
-  Leaving the screen with unsaved edits drops them.
+  Back with an unsaved edit asks first: Keep Editing stays, and Discard Changes returns with nothing saved.
 - [ ] Ask the assistant to switch to dark mode: the app turns dark at once, and the "Change settings" row offers Undo.
   Undo turns it light again and the row says Undone, also after a force-quit.
 - [ ] Ask it to start the day at five: Settings → Learning shows the new day start without a reload.

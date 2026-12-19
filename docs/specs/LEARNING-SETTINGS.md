@@ -162,7 +162,8 @@ Validation errors are shown on the form — for example when a counted per-type 
 ## Mobile App
 
 The mobile app edits its learning settings under Settings → Learning.
-They save and sync as §Editing and Saving says, with Save and Discard below the form.
+They save and sync as §Editing and Saving says, without Discard.
+Save is available once something changes, and leaving with unsaved edits asks whether to discard them.
 
 - It edits every learning setting: the defaults, the daily limits, Day starts at, the learn-ahead limit,
   and typed answers.
