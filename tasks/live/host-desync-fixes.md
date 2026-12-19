@@ -139,7 +139,7 @@ None.
 
 ## Plan
 
-- [ ] 1. Patch settings in one transaction on desktop and the phone (HDS-1, LSET-2)
+- [x] 1. Patch settings in one transaction on desktop and the phone (HDS-1, LSET-2)
   Goal: in `crates/koloda/src/repo/settings.rs`, `patch_settings` reads the stored row, merges the patch, and writes
   inside one `db.with_transaction`, through the same body `set_settings` runs (the AI profile guard, then
   `write_settings`); then reads the result back as `set_settings` does.

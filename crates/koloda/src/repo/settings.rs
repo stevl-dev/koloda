@@ -44,28 +44,28 @@ fn get_settings_row(row: &rusqlite::Row<'_>) -> Result<Settings, rusqlite::Error
 }
 
 pub fn get_settings(db: &Database, name: SettingsName) -> Result<Option<Settings>, AppError> {
-    throw_known_error(error_codes::DB_GET, || {
-        db.with_conn(|conn| {
-            conn.query_row(
-                r#"
-                SELECT id, name, content, created_at, updated_at
-                FROM settings
-                WHERE name = ?1
-                LIMIT 1
-                "#,
-                params![name.to_string()],
-                get_settings_row,
-            )
-            .optional()
-            .map_err(AppError::from)
-            .and_then(|settings| match settings {
-                Some(mut settings) => {
-                    settings.content = name.normalize(settings.content)?;
-                    Ok(Some(settings))
-                }
-                None => Ok(None),
-            })
-        })
+    throw_known_error(error_codes::DB_GET, || db.with_conn(|conn| read_settings(conn, name)))
+}
+
+fn read_settings(conn: &Connection, name: SettingsName) -> Result<Option<Settings>, AppError> {
+    conn.query_row(
+        r#"
+        SELECT id, name, content, created_at, updated_at
+        FROM settings
+        WHERE name = ?1
+        LIMIT 1
+        "#,
+        params![name.to_string()],
+        get_settings_row,
+    )
+    .optional()
+    .map_err(AppError::from)
+    .and_then(|settings| match settings {
+        Some(mut settings) => {
+            settings.content = name.normalize(settings.content)?;
+            Ok(Some(settings))
+        }
+        None => Ok(None),
     })
 }
 
@@ -96,20 +96,22 @@ pub(crate) fn learning_defaults(conn: &Connection) -> Result<Option<LearningDefa
 
 pub fn set_settings(db: &Database, name: SettingsName, content: Value) -> Result<Settings, AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
-        db.with_transaction(|tx| {
-            // INVARIANT: a generic write never changes AI profiles. A stored key and header values are kept under the
-            // profile id alone, so a profile that changed provider or base URL here would carry them along, and one
-            // dropped here would leave them in the store (AI-PROVIDERS.md, Editing a Profile and Storage). Profiles
-            // change only through `repo/ai.rs`, which writes with `write_ai_settings`.
-            let content = match name {
-                SettingsName::Ai => with_stored_ai_profiles(tx, content)?,
-                _ => content,
-            };
-            write_settings(tx, name, content)
-        })?;
+        db.with_transaction(|tx| write_generic_settings(tx, name, content))?;
 
         get_settings(db, name)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))
     })
+}
+
+fn write_generic_settings(tx: &Connection, name: SettingsName, content: Value) -> Result<(), AppError> {
+    // INVARIANT: a generic write never changes AI profiles. A stored key and header values are kept under the
+    // profile id alone, so a profile that changed provider or base URL here would carry them along, and one
+    // dropped here would leave them in the store (AI-PROVIDERS.md, Editing a Profile and Storage). Profiles
+    // change only through `repo/ai.rs`, which writes with `write_ai_settings`.
+    let content = match name {
+        SettingsName::Ai => with_stored_ai_profiles(tx, content)?,
+        _ => content,
+    };
+    write_settings(tx, name, content)
 }
 
 pub(crate) fn write_ai_settings(db: &Database, content: Value) -> Result<(), AppError> {
@@ -229,14 +231,22 @@ pub(crate) fn learning_payloads(previous: Option<&Value>, next: &Value) -> Vec<P
 
 pub fn patch_settings(db: &Database, name: SettingsName, patch: Value) -> Result<Settings, AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
-        let existing = get_settings(db, name)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))?;
-        let mut merged = existing.content.clone();
-        // INVARIANT: patches merge per RFC 7386 — `null` deletes a key so the
-        // schema default refills it, arrays replace wholesale. This is part of
-        // the shared patch contract, not a Rust detail. Twin: mergePatch in
-        // libs/db-sqlite/src/lib/settings.ts.
-        json_patch::merge(&mut merged, &patch);
+        // INVARIANT: the read, the merge, and the write share one transaction. Sync apply writes this row from the
+        // host's sync worker; a pull landing between a separate read and write would be overwritten, then captured
+        // and pushed back as a local change, reverting the other device's edit.
+        db.with_transaction(|tx| {
+            let existing = throw_known_error(error_codes::DB_GET, || read_settings(tx, name))?
+                .ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))?;
+            let mut merged = existing.content;
+            // INVARIANT: patches merge per RFC 7386 — `null` deletes a key so the
+            // schema default refills it, arrays replace wholesale. This is part of
+            // the shared patch contract, not a Rust detail. Twin: mergePatch in
+            // libs/db-sqlite/src/lib/settings.ts.
+            json_patch::merge(&mut merged, &patch);
 
-        set_settings(db, name, merged)
+            write_generic_settings(tx, name, merged)
+        })?;
+
+        get_settings(db, name)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))
     })
 }

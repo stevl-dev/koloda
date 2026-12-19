@@ -46,7 +46,7 @@ export async function setSettings<T extends SettingsName>(db: DB, { name, conten
 export async function patchSettings<T extends SettingsName>(db: DB, { name, content }: PatchSettingsData<T>) {
   return throwKnownError("db.update", async () => {
     // WHY: the lock is per statement, so a read and a write outside one transaction let an
-    // overlapping patch read the old row and drop this one's field. Desktop serializes on its worker.
+    // overlapping patch read the old row and drop this one's field. Native patches in one transaction too.
     return db.transaction(async (tx) => {
       const original = await tx.get(`SELECT ${SETTINGS_SELECT} FROM settings WHERE name = ? LIMIT 1`, [name]);
       if (!original) throw new AppError("db.update");
