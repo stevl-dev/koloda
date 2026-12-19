@@ -1,6 +1,6 @@
 # Host desync audit fixes, second round
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/DB.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/RUST.md, crates/koloda/src/repo/sync/README.md, crates/koloda/tests/repo-cases/README.md, libs/db-sqlite/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/specs/INTERFACE-SETTINGS.md, docs/specs/CARDS.md, docs/specs/ENTRIES.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -133,9 +133,9 @@ None.
 
 ## Open questions
 
-- [ ] Item 1 has no test that forces a sync pull between the read and the write: once both share one transaction,
+- [x] Item 1 has no test that forces a sync pull between the read and the write: once both share one transaction,
   there is no seam left to interleave at, and adding one only for a test is a future-proof hook
-  (`agents/CODE-STYLE.md`, Change Discipline). Accept the structural fix without a race test? — open.
+  (`agents/CODE-STYLE.md`, Change Discipline). Accept the structural fix without a race test? — yes (the human).
 
 ## Plan
 
