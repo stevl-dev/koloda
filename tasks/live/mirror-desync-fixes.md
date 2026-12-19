@@ -137,7 +137,7 @@ None.
   Commit: Share the FSRS-7 scheduler pins between TS and Rust
   Depends on: none
 
-- [ ] 2. Check stored header names on web as desktop does (MDS-2)
+- [x] 2. Check stored header names on web as desktop does (MDS-2)
   Goal: the stored `openaiCompatible` arm of `aiSecretsValidation` checks header names and case-insensitive
   uniqueness, through the same refinement `inputHeaders` runs; values stay nullable.
   Add a `stored-headers` table to `crates/koloda/tests/cases/ai-secrets.json`, with `null` values only (desktop

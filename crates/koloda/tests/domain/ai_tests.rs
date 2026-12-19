@@ -101,6 +101,18 @@ fn test_openai_compatible_header_rules() {
     }
 }
 
+// WHY: storage refuses any stored header value, an accepted divergence from web, so these cases hold names alone.
+#[test]
+fn test_openai_compatible_stored_header_rules() {
+    for case in rule_cases("ai-secrets.json", "stored-headers") {
+        let payload =
+            json!({ "provider": "openaiCompatible", "baseUrl": "http://localhost:8000/v1", "headers": case.input });
+        let outcome = case
+            .parse_and_observe::<AISecrets>(payload, |secrets| secrets.validate_for_storage().map(|()| Value::Null));
+        assert_eq!(outcome, case.expect, "{}", case.name);
+    }
+}
+
 #[test]
 fn test_openai_compatible_model_id_rules() {
     for case in rule_cases("ai-secrets.json", "model-ids") {

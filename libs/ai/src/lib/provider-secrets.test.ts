@@ -223,6 +223,15 @@ describe("provider-secrets", () => {
     expect(observeRuleOutcome(ruleCase, result, () => undefined)).toEqual(ruleCase.expect);
   });
 
+  it.each(readRuleCases("ai-secrets.json", "stored-headers"))("stored openaiCompatible headers: $name", (ruleCase) => {
+    const result = aiSecretsValidation.safeParse({
+      provider: "openaiCompatible",
+      baseUrl: "http://localhost:8000/v1",
+      headers: ruleCase.input,
+    });
+    expect(observeRuleOutcome(ruleCase, result, () => undefined)).toEqual(ruleCase.expect);
+  });
+
   it("keeps stored header values on the wire schema", () => {
     const secrets = { provider: "openaiCompatible", baseUrl: "http://localhost:8000/v1", headers: { "X-Team": "t" } };
     expect(aiSecretsValidation.parse(secrets)).toEqual(secrets);

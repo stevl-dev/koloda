@@ -48,7 +48,7 @@ const modelIdsValidation = z.array(z.string()).superRefine((ids, ctx) => {
 });
 
 // WHY: a `null` value keeps the value stored under that name.
-const inputHeaders = z.record(z.string(), z.string().nullable()).superRefine((headers, ctx) => {
+const headersValidation = z.record(z.string(), z.string().nullable()).superRefine((headers, ctx) => {
   const seen = new Set<string>();
   for (const [name, value] of Object.entries(headers)) {
     const isValidValue = value === null || isValidHeaderValue(value);
@@ -86,7 +86,7 @@ export const lmstudioSecretsValidation = z.object({
 export const openaiCompatibleSecretsValidation = z.object({
   baseUrl: z.url("validation.settings-ai.providers.base-url"),
   apiKey: optionalApiKey,
-  headers: inputHeaders.optional(),
+  headers: headersValidation.optional(),
   modelIds: modelIdsValidation.optional(),
 });
 
@@ -146,8 +146,9 @@ export const aiSecretsValidation = z.discriminatedUnion("provider", [
     provider: z.literal("openaiCompatible"),
     baseUrl: z.url("validation.settings-ai.providers.base-url"),
     apiKey: storedApiKey.optional(),
-    // WHY: values are `null` in public reads and in desktop settings; web stores them here.
-    headers: z.record(z.string(), z.string().nullable()).optional(),
+    // WHY: values are `null` in public reads and in desktop settings; web stores them here. Names follow the input rule,
+    // as desktop storage checks them (`AISecrets::validate_for_storage`).
+    headers: headersValidation.optional(),
     modelIds: modelIdsValidation.optional(),
   }),
 ]);
