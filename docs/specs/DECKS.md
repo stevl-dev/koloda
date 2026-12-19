@@ -158,12 +158,14 @@ The mobile app lists its decks on a Decks tab, in the order §Listing and Naviga
   A rejected title shows its error under the title, and nothing is added.
   After the add, the new deck's cards open in place of the form, instead of a link to the deck.
   Going back from the form discards it without asking.
-- Details on a deck's cards edits the deck as §Editing Decks says, with Save and Discard below the form.
+- Details on a deck's cards edits the deck as §Editing Decks says, without Discard.
+  Save is available once something changes.
+  Leaving with unsaved edits asks whether to discard them; keeping them stays on Details.
   Each rejected field shows its error under that field.
 - A change synced from another device shows in a field the user has not touched yet.
 - A deck deleted on another device while its details are open says it no longer exists.
 - Details deletes the deck as §Deleting Decks says, in a dialog that counts the deck's subdecks and cards.
-  Once deleted, the app returns to the Decks tab.
+  Once deleted, the app returns to the Decks tab, without asking about unsaved edits.
   A failed delete shows its error on the details, and the deck stays.
 - A library with no decks says so.
   Pulling the list down refreshes it.

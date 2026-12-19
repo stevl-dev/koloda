@@ -85,16 +85,6 @@ describe("DeckDetails", () => {
     expect(screen.getByDisplayValue("Italian")).toBeTruthy();
   });
 
-  it("discards an edit back to the saved values", async () => {
-    await renderDetails();
-
-    await fireEvent.changeText(await screen.findByLabelText("Title"), "Italian");
-    await fireEvent.press(screen.getByRole("button", { name: "Discard" }));
-
-    expect(screen.getByDisplayValue("Spanish")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Discard" })).toBeDisabled();
-  });
-
   it("takes a change synced from desktop into an untouched field and keeps the user's edit", async () => {
     const { client } = await renderDetails();
 

@@ -659,10 +659,6 @@ msgstr "Удалить эту колоду?"
 msgid "mobile.decks.details"
 msgstr "Параметры"
 
-#: src/components/deck-details.tsx
-msgid "mobile.decks.discard"
-msgstr "Сбросить"
-
 #: src/components/decks-list.tsx
 msgid "mobile.decks.empty"
 msgstr "Колод пока нет."

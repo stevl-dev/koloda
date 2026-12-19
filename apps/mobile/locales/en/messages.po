@@ -659,10 +659,6 @@ msgstr "Delete this deck?"
 msgid "mobile.decks.details"
 msgstr "Details"
 
-#: src/components/deck-details.tsx
-msgid "mobile.decks.discard"
-msgstr "Discard"
-
 #: src/components/decks-list.tsx
 msgid "mobile.decks.empty"
 msgstr "No decks yet."

@@ -15,6 +15,8 @@ import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
 import { AlgorithmChoice, TemplateChoice } from "./deck-choices";
+import { FormHeaderActions } from "./form-header-actions";
+import { useCloseAfterSave } from "./use-close-after-save";
 
 // WHY: errors group by the first segment of their path, so each shows under its field; "form" holds the ones the save
 // itself returned.
@@ -52,6 +54,8 @@ function DeckDetailsForm({ deck, onDeleted }: DeckDetailsFormProps) {
   // WHY: deleting the deck deletes its subdecks, their cards, and the cards' reviews.
   const deletion = useWriteMutation(deleteDeckMutation(), ["decks", "cards", "reviews"]);
   const totals = useQuery(getDeckSubtreeTotalsQuery(deck.id));
+  // WHY: a delete leaves the screen while an edit may be unsaved; the leave guard is off for it.
+  const { isClosing, closeAfterSave } = useCloseAfterSave(onDeleted);
   const [errors, setErrors] = useState<ErrorsByField>({});
   const messageOf = (code: string) => formatAppError(new AppError(code as ErrorCode), _).message;
   const values = useMemo<UpdateDeckValues>(
@@ -108,7 +112,7 @@ function DeckDetailsForm({ deck, onDeleted }: DeckDetailsFormProps) {
         {
           text: _(msg`mobile.decks.delete.confirm`),
           style: "destructive",
-          onPress: () => deletion.mutate({ id: deck.id }, { onSuccess: onDeleted }),
+          onPress: () => deletion.mutate({ id: deck.id }, { onSuccess: closeAfterSave }),
         },
       ],
       { cancelable: true },
@@ -121,6 +125,7 @@ function DeckDetailsForm({ deck, onDeleted }: DeckDetailsFormProps) {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {errorText("form")}
         <View style={styles.field}>
           <Text style={{ color: colors.muted }}>{_(msg`mobile.decks.deck-title`)}</Text>
           <form.Field name="title">
@@ -177,28 +182,16 @@ function DeckDetailsForm({ deck, onDeleted }: DeckDetailsFormProps) {
           )}
         </View>
       </ScrollView>
-      <View style={styles.footer}>
-        {errorText("form")}
-        <form.Subscribe selector={(state) => [state.isDirty, state.isSubmitting] as const}>
-          {([isDirty, isSubmitting]) => (
-            <View style={styles.actions}>
-              <ActionButton
-                label={_(msg`mobile.decks.discard`)}
-                isDisabled={!isDirty || isSubmitting}
-                onPress={() => {
-                  setErrors({});
-                  form.reset();
-                }}
-              />
-              <ActionButton
-                label={_(msg`mobile.decks.save`)}
-                isDisabled={!isDirty || isSubmitting}
-                onPress={() => void form.handleSubmit()}
-              />
-            </View>
-          )}
-        </form.Subscribe>
-      </View>
+      <form.Subscribe selector={(state) => [state.isDirty, state.isSubmitting] as const}>
+        {([isDirty, isSubmitting]) => (
+          <FormHeaderActions
+            saveLabel={_(msg`mobile.decks.save`)}
+            isDirty={isDirty && !isClosing}
+            isSubmitting={isSubmitting}
+            onSave={() => void form.handleSubmit()}
+          />
+        )}
+      </form.Subscribe>
     </View>
   );
 }
@@ -210,6 +203,4 @@ const styles = StyleSheet.create({
   field: { gap: 6 },
   input: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
   notes: { minHeight: 88, textAlignVertical: "top" },
-  footer: { padding: 16, gap: 8 },
-  actions: { flexDirection: "row", gap: 12 },
 });

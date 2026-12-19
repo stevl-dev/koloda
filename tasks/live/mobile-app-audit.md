@@ -159,7 +159,7 @@ None.
   Commit: Say why sync could not start on the phone (body: `Escapes: 1b636e05`)
   Depends on: none
 
-- [ ] 3. Move the phone's Deck details to the header Save, and test the leave question (MOB-1, MOB-6)
+- [x] 3. Move the phone's Deck details to the header Save, and test the leave question (MOB-1, MOB-6)
   Goal: `deck-details.tsx` renders `FormHeaderActions` in place of its Discard and Save buttons; a refused save's
   error moves to the top of the form, as on the other header-Save screens.
   Drop `mobile.decks.discard` (and `mobile.decks.save` if the header takes another label) and re-extract the catalogs.
@@ -170,6 +170,8 @@ None.
   DECKS.md §Mobile App (`:161`) and the README's Deck details check (`:249`) ride with it.
   Constraints: the Delete deck button and its dialog stay as they are.
   Done when: `nx run @koloda/mobile:test` and `bun run check:i18n` pass.
+  Found while implementing: a delete leaves with the guard off, through `useCloseAfterSave`, as the preset and
+  template editors do; a spec edit regenerates the phone's help corpus (`bun run gen:help`).
   Commit: Save the phone's deck details from the header
   Depends on: none
 

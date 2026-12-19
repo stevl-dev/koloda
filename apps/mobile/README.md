@@ -246,12 +246,15 @@ Run on each platform after a change to the app.
   The keyboard covers neither the title nor "Add deck".
 - [ ] On a deck's cards, Details opens its title, notes, preset, and template.
   Change all four and save: the cards screen shows the new title, and desktop shows the changes after a sync.
-  A blank title shows an error under it and saves nothing; Discard restores the saved values.
+  A blank title shows an error under it and saves nothing.
+  Save is disabled until something changes.
+  Back with an unsaved edit asks first: Keep Editing stays, and Discard Changes returns with the deck unchanged.
   With the form untouched, a rename made on desktop shows in it once the phone syncs.
-  The keyboard covers neither the notes nor Save.
+  The keyboard does not cover the notes.
 - [ ] On a deck's Details, Delete deck asks first and counts the deck's cards; a deck with none asks only about the
   deck.
   Cancel keeps the deck; Delete returns to the Decks tab without it, and the Lessons tab no longer lists it.
+  After an unsaved edit, Delete returns without asking about the edit.
   Desktop loses the deck, its cards, and their reviews after it syncs.
   Each card shows its first two fields, a markdown field without its marks, an image as 🖼️, audio as 🔊, and video
   as 🎬, and its state;
