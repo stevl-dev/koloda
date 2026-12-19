@@ -1,6 +1,6 @@
 # Phone app audit fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/CACHE-REFRESH.md, docs/specs/DECKS.md, docs/specs/LEARNING-SETTINGS.md, docs/specs/ALGORITHMS.md, docs/specs/TEMPLATES.md, docs/specs/ASSISTANT-SETTINGS.md, docs/specs/AI-PROVIDERS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -235,8 +235,25 @@ Out: other findings of the `templates`, `learning-settings`, and `algorithms` au
 
 ## Outcome
 
-<what shipped>
+Every finding of the audit is fixed here or was fixed in `media-audit-fixes` (MOB-3, MOB-7) or
+`mobile-rust-host-commands-audit` (MOB-5); TPL-1, LSET-1, and the `algorithms` audit's addendum to MOB-1 are fixed
+here, and the later tasks for those areas list them as such.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+- Closing a lesson on the phone refreshes the `cards` and `reviews` kinds, so the deck's cards, review history, and
+  statistics are current after a lesson.
+- A sync that cannot start says why in words.
+- Deck details saves from the header and asks before leaving with unsaved edits, like the other edit screens; the
+  leave question has a test of the real component on iOS and Android.
+- The header button draws on Android; since `bcc9964f` it had drawn nothing there, so no header-Save screen could save
+  and the title forms could not add or clone (found on the emulator).
+- The specs' §Mobile App sections, the README device checks, and the phone's help corpus describe the header Save and
+  the leave question; AI-PROVIDERS.md dropped three restated sentences to stay under the 16 KB help topic limit.
+- The phone README says what the app does not own.
+
+Checked on the Android emulator at `fd27d200`: Save and the leave question on Deck details and Learning settings, Add
+on the New preset form, and the deck's cards after a lesson.
+Left for later: nothing new; the README's device checks on iOS stay with the existing handoffs (`tasks/DEFERRED.md`).
+
+Spec: docs/specs/AI-PROVIDERS.md, docs/specs/ALGORITHMS.md, docs/specs/ASSISTANT-SETTINGS.md, docs/specs/DECKS.md, docs/specs/LEARNING-SETTINGS.md, docs/specs/TEMPLATES.md
+Review: not run
+Change rounds: 2

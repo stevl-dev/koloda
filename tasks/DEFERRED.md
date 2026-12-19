@@ -115,13 +115,6 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/ios-port.md`, question 5
   Deferred because: the broken layouts blocked them on the iPhone.
 
-- Handoff: find why `card-markdown.test.tsx`'s alt-text test fails at random.
-  Evidence: at `14525e93`, `shows the alt text of a card image that fails to decode` in
-  `apps/mobile/src/cards/card-markdown.test.tsx` failed once inside `check:ts` ("Unable to find an element with text:
-  a broken cat", with an act warning from `CardImage`) and passed on two reruns.
-  Kind: handoff
-  Source: `tasks/archive/ios-port.md`
-  Deferred because: the test is outside the iOS port, and it did not fail again.
 - Handoff: give the Settings list's rows icons, as the More list's rows have.
   Evidence: at `6a8b6bc4`, `apps/mobile/src/components/settings-list.tsx` draws Interface, Learning, AI, and Sync as
   text alone, and desktop has no icons for these sections in `libs/ui/src/lib/icons/` to bring over.
