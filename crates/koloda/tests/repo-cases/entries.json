@@ -194,5 +194,42 @@
         "expect": { "returns": ["adverbs", "Japanese", "japanese::grammar", "verbs", "Глагол"] }
       }
     ]
+  },
+  {
+    "operation": "deleteEntries",
+    "cases": [
+      {
+        "name": "deletes the entries with their cards and reviews, and skips a missing one",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "entry", "as": "first", "deckId": "@deck", "templateId": "@basic", "cards": ["firstCard"] },
+          { "add": "entry", "as": "second", "deckId": "@deck", "templateId": "@basic", "cards": ["secondCard"] },
+          { "add": "entry", "as": "third", "deckId": "@deck", "templateId": "@basic", "cards": ["thirdCard"] },
+          { "add": "review", "cardId": "@firstCard" },
+          { "add": "review", "cardId": "@secondCard" },
+          { "add": "review", "cardId": "@thirdCard" }
+        ],
+        "input": { "data": { "ids": ["@first", "@third", "01900000-0000-7000-8000-0000000f423f"] } },
+        "expect": {
+          "returns": { "entries": ["@second"], "cards": [{ "id": "@secondCard" }], "reviews": ["@secondCard"] }
+        }
+      },
+      {
+        "name": "an empty selection deletes nothing",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "entry", "as": "first", "deckId": "@deck", "templateId": "@basic", "cards": ["firstCard"] },
+          { "add": "review", "cardId": "@firstCard" }
+        ],
+        "input": { "data": { "ids": [] } },
+        "expect": {
+          "returns": { "entries": ["@first"], "cards": [{ "id": "@firstCard" }], "reviews": ["@firstCard"] }
+        }
+      }
+    ]
   }
 ]

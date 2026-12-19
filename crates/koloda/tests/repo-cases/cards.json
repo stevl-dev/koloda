@@ -148,5 +148,62 @@
         }
       }
     ]
+  },
+  {
+    "operation": "resetCardsProgress",
+    "cases": [
+      {
+        "name": "resets the graded cards and skips New and missing ones",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "learning",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "stored": { "state": 1, "due_at": 1900000000000, "reps": 2, "lapses": 1 }
+          },
+          {
+            "add": "card",
+            "as": "review",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "stored": { "state": 2, "due_at": 1900000000000, "reps": 3, "lapses": 1 }
+          },
+          {
+            "add": "card",
+            "as": "untouched",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "stored": { "state": 0, "due_at": null, "reps": 0, "lapses": 0 }
+          },
+          {
+            "add": "card",
+            "as": "unselected",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "stored": { "state": 2, "due_at": 1900000000000, "reps": 3, "lapses": 1 }
+          },
+          { "add": "review", "cardId": "@learning" },
+          { "add": "review", "cardId": "@review" },
+          { "add": "review", "cardId": "@untouched" },
+          { "add": "review", "cardId": "@unselected" }
+        ],
+        "input": { "data": { "ids": ["@learning", "@review", "@untouched", "01900000-0000-7000-8000-0000000f423f"] } },
+        "expect": {
+          "returns": {
+            "cards": [
+              { "id": "@learning", "state": 0, "dueAt": null, "reps": 0, "lapses": 0 },
+              { "id": "@review", "state": 0, "dueAt": null, "reps": 0, "lapses": 0 },
+              { "id": "@untouched", "state": 0, "dueAt": null, "reps": 0, "lapses": 0 },
+              { "id": "@unselected", "state": 2, "dueAt": 1900000000000, "reps": 3, "lapses": 1 }
+            ],
+            "reviews": ["@untouched", "@unselected"]
+          }
+        }
+      }
+    ]
   }
 ]

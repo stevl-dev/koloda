@@ -188,7 +188,7 @@ None.
   Commit: Drop the web NULL-to-0 card read, as native did (body: `Escapes: 0ed82745`)
   Depends on: none
 
-- [ ] 5. Pin bulk delete and reset with shared repo cases (HDS-8)
+- [x] 5. Pin bulk delete and reset with shared repo cases (HDS-8)
   Goal: add `deleteEntries` and `resetCardsProgress` adapters to both repo-case runners
   (`libs/db-sqlite/src/lib/repo-cases.integration.test.ts`,
   `crates/koloda/tests/integration/repo_cases_integration_tests.rs`); each returns, after the write, what the cases

@@ -120,6 +120,14 @@ fn call(db: &Database, operation: &str, input: &Value) -> Option<Result<Value, A
                 .and_then(|()| tags_after_update(db)),
         ),
         "getTags" => Some(json(entries::get_tags(db))),
+        "deleteEntries" => Some(
+            entries::delete_entries(db, require_ok(parse(input["data"].clone()), "data"))
+                .and_then(|()| rows_after_write(db)),
+        ),
+        "resetCardsProgress" => Some(
+            cards::reset_cards_progress(db, require_ok(parse(input["data"].clone()), "data"))
+                .and_then(|()| rows_after_write(db)),
+        ),
         _ => None,
     }
 }
@@ -133,6 +141,36 @@ fn left_after_delete(db: &Database) -> Result<Value, AppError> {
         })
     };
     Ok(serde_json::json!({ "decks": decks, "cards": count("cards")?, "reviews": count("reviews")? }))
+}
+
+/// What a bulk card write left, since it returns nothing: entries, cards with their progress, and each review's card,
+/// all in id order.
+fn rows_after_write(db: &Database) -> Result<Value, AppError> {
+    db.with_conn(|conn| {
+        let column = |sql: &str| -> Result<Vec<String>, AppError> {
+            Ok(conn
+                .prepare(sql)?
+                .query_map([], |row| row.get::<_, String>(0))?
+                .collect::<Result<Vec<_>, _>>()?)
+        };
+        let cards = conn
+            .prepare("SELECT id, state, due_at, reps, lapses FROM cards ORDER BY id")?
+            .query_map([], |row| {
+                Ok(serde_json::json!({
+                    "id": row.get::<_, String>(0)?,
+                    "state": row.get::<_, i64>(1)?,
+                    "dueAt": row.get::<_, Option<i64>>(2)?,
+                    "reps": row.get::<_, i64>(3)?,
+                    "lapses": row.get::<_, i64>(4)?,
+                }))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(serde_json::json!({
+            "entries": column("SELECT id FROM entries ORDER BY id")?,
+            "cards": cards,
+            "reviews": column("SELECT card_id FROM reviews ORDER BY id")?,
+        }))
+    })
 }
 
 /// What a tag update left, since it returns nothing: each entry's tags, in id order.

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getAlgorithm, getAlgorithms } from "./algorithms";
-import { getCards } from "./cards";
+import { getCards, resetCardsProgress } from "./cards";
 import { getConversation, getConversations } from "./conversations";
 import type { DB } from "./db";
 import { addDeck, deleteDeck, getDeck, getDeckSubtreeTotals, getDecks, updateDeck } from "./decks";
-import { addEntry, getTags, updateEntriesTags, updateEntry } from "./entries";
+import { addEntry, deleteEntries, getTags, updateEntriesTags, updateEntry } from "./entries";
 import { getLessonCards, getLessons } from "./lessons";
 import { getCardReviewTotals } from "./reviews";
 import { getStatistics } from "./statistics";
@@ -43,7 +43,35 @@ const OPERATIONS: Record<string, (db: DB, input: Record<string, never>) => Promi
     return tagsAfterUpdate(db);
   },
   getTags: (db) => getTags(db),
+  deleteEntries: async (db, input) => {
+    await deleteEntries(db, input.data);
+    return rowsAfterWrite(db);
+  },
+  resetCardsProgress: async (db, input) => {
+    await resetCardsProgress(db, input.data);
+    return rowsAfterWrite(db);
+  },
 };
+
+/** What a bulk card write left, since it returns nothing: entries, cards with their progress, and each review's card,
+ * all in id order. */
+async function rowsAfterWrite(db: DB) {
+  const entries = await db.all(`SELECT id FROM entries ORDER BY id`);
+  const cards = await db.all(`SELECT id, state, due_at, reps, lapses FROM cards ORDER BY id`);
+  const reviews = await db.all(`SELECT card_id FROM reviews ORDER BY id`);
+  const optionalNumber = (value: unknown) => (value == null ? null : Number(value));
+  return {
+    entries: entries.map((row) => row["id"]),
+    cards: cards.map((row) => ({
+      id: row["id"],
+      state: Number(row["state"]),
+      dueAt: optionalNumber(row["due_at"]),
+      reps: Number(row["reps"]),
+      lapses: Number(row["lapses"]),
+    })),
+    reviews: reviews.map((row) => row["card_id"]),
+  };
+}
 
 /** What a tag update left, since it returns nothing: each entry's tags, in id order. */
 async function tagsAfterUpdate(db: DB) {

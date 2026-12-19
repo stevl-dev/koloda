@@ -3,9 +3,8 @@ import type { EntryContent, Template } from "@koloda/srs";
 import { getCards } from "./cards";
 import type { DB } from "./db";
 import { addEntries, addEntry, deleteEntries, getEntry, updateEntry } from "./entries";
-import { getReviews } from "./reviews";
 import type { TestDb } from "../test/test-helpers";
-import { createTestDb, getTestCard, insertReviewFor, MISSING_ID, seedDeck, seedTemplate } from "../test/test-helpers";
+import { createTestDb, getTestCard, MISSING_ID, seedDeck, seedTemplate } from "../test/test-helpers";
 
 // Twins of `crates/koloda/tests/integration/entries_integration_tests.rs`.
 
@@ -261,29 +260,6 @@ describe("entries repository integration", () => {
     const id = await write(db, ids, { ...content("question", "answer"), [MISSING_ID]: { text: "stray" } });
 
     expect((await getEntry(db, id))?.content).toEqual(content("question", "answer"));
-  });
-
-  it("deletes the entries with their cards and reviews only", async () => {
-    const { db } = testDb;
-    const { deckId, templateId } = await setup(db, REVERSE);
-    const add = async (front: string) => (await addEntry(db, { deckId, templateId, content: content(front, "a") })).id;
-    const [first, second, third] = [await add("first"), await add("second"), await add("third")];
-    for (const card of await getCards(db, { deckId })) await insertReviewFor(db, card.id);
-    const firstCards = await entryCards(db, deckId, first);
-
-    await deleteEntries(db, { ids: [first, third, MISSING_ID] });
-
-    for (const id of [first, third]) {
-      expect(await getEntry(db, id)).toBeUndefined();
-      expect(await entryCards(db, deckId, id)).toEqual([]);
-    }
-    for (const card of firstCards) expect(await getReviews(db, { cardId: card.id })).toEqual([]);
-    const remaining = await getCards(db, { deckId });
-    expect(remaining).toHaveLength(2);
-    expect(remaining.every((card) => card.entryId === second)).toBe(true);
-
-    await deleteEntries(db, { ids: [] });
-    expect(await getCards(db, { deckId })).toHaveLength(2);
   });
 
   // WHY: web only; native deletes in cohorts of its own. SQLite binds at most 32,766 values in one statement.
