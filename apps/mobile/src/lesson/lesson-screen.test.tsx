@@ -1,8 +1,8 @@
 import { DEFAULT_FSRS_ALGORITHM } from "@koloda/srs";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { createStore, Provider } from "jotai";
@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import { Alert, Platform, Text, TurboModuleRegistry } from "react-native";
 import LessonRoute from "../app/lesson";
 import { createMobileQueries } from "../host/queries";
-import { MobileQueriesContext } from "../host/queries-context";
+import { MobileQueriesContext, useMobileQueries } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
 import { fakeFacade } from "../test/fake-facade";
 import type { FakeFacadeOverrides } from "../test/fake-facade";
@@ -229,6 +229,40 @@ describe("LessonScreen", () => {
     expect(screen.getByText("Left 2")).toBeTruthy();
     expect(screen.getByRole("progressbar").props.accessibilityValue).toMatchObject({ max: 3, now: 1 });
     expect(await screen.findByText("Results not saved: 1")).toBeTruthy();
+  });
+});
+
+describe("Closing a lesson", () => {
+  function DeckCards() {
+    const { getCardsQuery } = useMobileQueries();
+    const { data } = useQuery(getCardsQuery({ deckId: DECK }));
+    return <Text>{data ? `${data.length} cards` : "loading"}</Text>;
+  }
+
+  it("refreshes the deck's cards once the lesson screen goes, not while it is open", async () => {
+    const getCards = jest.fn((_params: string) => Promise.resolve(JSON.stringify(CARDS)));
+    const view = await render(
+      <>
+        <LessonScreen type="total" deckId={DECK} onDone={() => {}} />
+        <DeckCards />
+      </>,
+      { wrapper: providers({ getCards, submitLessonResult: () => Promise.resolve() }) },
+    );
+    expect(await screen.findByText("3 cards")).toBeTruthy();
+    await fireEvent.press(await screen.findByText("Start"));
+    await fireEvent.press(await screen.findByText("Continue"));
+    await fireEvent.press(screen.getByText("Good"));
+    expect(await screen.findByText("dos")).toBeTruthy();
+    expect(getCards).toHaveBeenCalledTimes(1);
+
+    // WHY: the empty slot keeps the observer where it was; a remounted observer would refetch whatever the close did.
+    await view.rerender(
+      <>
+        {null}
+        <DeckCards />
+      </>,
+    );
+    await waitFor(() => expect(getCards).toHaveBeenCalledTimes(2));
   });
 });
 

@@ -140,7 +140,7 @@ None.
 
 ## Plan
 
-- [ ] 1. Refresh cards and reviews when a phone lesson closes (MOB-2)
+- [x] 1. Refresh cards and reviews when a phone lesson closes (MOB-2)
   Goal: in `apps/mobile/src/lesson/lesson-screen.tsx`, replace the two `invalidateQueries` calls in the effect's
   cleanup with `refreshKinds(queryClient, ["cards", "reviews"])` from `@koloda/core-react`, with a WHY that points at
   CACHE-REFRESH.md as `use-lesson-close.ts` does.

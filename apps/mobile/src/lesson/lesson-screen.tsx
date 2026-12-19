@@ -1,4 +1,4 @@
-import { queryKeys } from "@koloda/core-react";
+import { refreshKinds } from "@koloda/core-react";
 import type { Deck, LessonType } from "@koloda/srs";
 import {
   closeLessonStateAtom,
@@ -41,8 +41,9 @@ export function LessonScreen({ type, deckId, onDone }: LessonScreenProps) {
     open({ type, deckId });
     return () => {
       close();
-      void queryClient.invalidateQueries({ queryKey: queryKeys.lessons.all() });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.lessons.todayReviewTotals() });
+      // WHY: grades are written while the lesson is open and refreshed here, once (docs/decisions/CACHE-REFRESH.md).
+      // Not the shared `useLessonClose`: its onboarding write has nothing to do on the phone.
+      refreshKinds(queryClient, ["cards", "reviews"]);
     };
   }, [type, deckId, open, close, queryClient]);
 
