@@ -196,7 +196,7 @@ Out: other findings of the `templates`, `learning-settings`, and `algorithms` au
   a0ead58d, bcc9964f, fcbd6ee5`)
   Depends on: 3
 
-- [ ] 5. Say what the phone app does not own (MOB-8)
+- [x] 5. Say what the phone app does not own (MOB-8)
   Goal: add a `## Does NOT own` section to `apps/mobile/README.md` after §Where it sits: domain rules and query
   logic (the `libs/*` packages), data and its persistence (`koloda` through the façade's `dispatch`), sync
   (`koloda-sync` in the façade), and secrets (the platform vault; JS loads AI keys per request only).

@@ -38,6 +38,16 @@ The `expo-background-task` config plugin declares the iOS task in `Info.plist`; 
 The bundle's entry, `index.ts`, defines it before the router loads, since a background run mounts no screen.
 It runs on Android and iOS.
 
+### Does NOT own (prevent scope creep)
+
+- Domain rules and validation — `@koloda/srs`, `@koloda/app`, and `crates/koloda`;
+  `src/host` only maps payloads and errors.
+- Query keys, lesson state, settings, and the assistant engine — `@koloda/core-react`, `@koloda/srs-react`,
+  `@koloda/settings-react`, and `@koloda/assistant-react/engine`.
+- Data and its persistence — `crates/koloda`, through the data commands of `crates/koloda-host`.
+- The sync engine and the optimizer — `koloda_host::sync` and `koloda_host::optimizer`, which `src-rust` runs.
+- Secrets at rest — the platform vault in `modules/koloda-secrets`; JS holds an AI key only for one request.
+
 ## Platform setup
 
 ### Android
