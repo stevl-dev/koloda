@@ -115,7 +115,7 @@ None.
 
 ## Plan
 
-- [ ] 1. Share the FSRS-7 scheduler pins between TS and Rust (MDS-1)
+- [x] 1. Share the FSRS-7 scheduler pins between TS and Rust (MDS-1)
   Goal: move the memory, reschedule, and clipping rows, with the weight vectors they use, into
   `crates/koloda/tests/cases/fsrs-scheduler.json`, and have both sides read it.
   The file has its own shape, described in a new section of `crates/koloda/tests/cases/README.md` (like §Editor sync
@@ -131,6 +131,9 @@ None.
   Tests: the test pairs stay; only the copied data goes. Changing one expected number in the file fails both sides.
   Constraints: no change to scheduling or optimizer code; the TS reader lives beside `libs/srs/src/test/rule-cases.ts`.
   Done when: `cargo test -p koloda --test domain`, `bunx nx test @koloda/srs`, and `bun run check:changed` pass.
+  Found while implementing: clipping also raises weights 1-3 to at least weight 0, so the initial-stability case
+  keeps the Rust test's original weights (1-3 at 100). The Rust clipping check compares optimizer scores, which do
+  not tell 49 from 50, so a wrong `clipped` value there fails only on TS, as it did before the move.
   Commit: Share the FSRS-7 scheduler pins between TS and Rust
   Depends on: none
 

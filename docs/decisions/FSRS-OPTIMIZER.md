@@ -12,17 +12,17 @@
   In the apply transaction, it replays each card's reviews through the crate and stores stability, fast stability,
   and difficulty; due dates and the rest of the schedule stay as the TypeScript scheduler computed them.
   The replay must equal what grading the same history with ts-fsrs stores.
-  A test pair pins it on both sides (`replayed_memory_matches_what_the_scheduler_stores` and its TS twin).
+  A test pair pins it on both sides from one file of cases (`crates/koloda/tests/cases/fsrs-scheduler.json`).
 - A reschedule is the one place Rust sets due times (`crates/koloda/src/domain/reschedule.rs`).
   It sets a review card's due time and scheduled days from its memory, counted from its last review.
   The interval, its fuzz, and the maximum interval must equal what ts-fsrs gives for the same memory,
   as `createFSRSScheduler` configures it.
-  A test pair pins it on both sides (`rescheduled_days_match_what_ts_fsrs_gives` and its TS twin).
+  A test pair pins it on both sides from the same file.
 - The crate is pinned to an exact version, because a bump can change the fitted weights or the model it trains.
   It trains FSRS-7, and a bump must keep training the model the scheduler uses.
 - ts-fsrs is pinned to an exact version too, because a bump can change the day count, the clipping below,
   or the memory a grade stores.
-  A `libs/srs` test pins each of them, beside its Rust twin.
+  `fsrs-scheduler.json` pins each of them for both sides.
 - Time between reviews is counted the way ts-fsrs counts it for FSRS-7: fixed 24-hour days, with fractions.
   It runs from each review's time in the scheduler, not from when the row was written.
   It is not counted by UTC calendar dates or by the learning day (`dayStartsAt`).

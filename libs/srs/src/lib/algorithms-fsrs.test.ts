@@ -1,8 +1,10 @@
 import { Rating, State } from "ts-fsrs";
+import type { Grade } from "ts-fsrs";
 import { withFuzzing } from "ts-fsrs/middlewares";
 import { describe, expect, it } from "vitest";
 import { algorithmFSRSValidation, createFSRSScheduler, DEFAULT_FSRS_ALGORITHM } from "./algorithms-fsrs";
 import type { FSRSCard, FSRSScheduler } from "./algorithms-fsrs";
+import { changedWeights, readFSRSSchedulerCases } from "../test/fsrs-scheduler-cases";
 import { observeRuleOutcome, readRuleCases } from "../test/rule-cases";
 
 const NOW = new Date("2026-08-24T12:00:00.000Z");
@@ -43,84 +45,19 @@ function minutesUntil(card: FSRSCard, from: Date) {
 
 const NO_FUZZ = { ...DEFAULT_FSRS_ALGORITHM, isFuzzEnabled: false };
 
-// 1000 is past the FSRS-7 bound for the Again stability.
-const CUSTOM_WEIGHTS = [1000, 1.5, 5, 20, ...DEFAULT_FSRS_ALGORITHM.weights.split(",").map(Number).slice(4)].join(", ");
+const SCHEDULER_CASES = readFSRSSchedulerCases();
 
-/** Name, weights, grades as `[ms after NOW, rating]`, and the stability, fast stability, and difficulty stored. */
-const MEMORY_CASES = [
-  ["one Good", DEFAULT_FSRS_ALGORITHM.weights, [[0, Rating.Good]], [3.9221, 3.13768, 3.53072398]],
-  [
-    "same-day learning steps",
-    DEFAULT_FSRS_ALGORITHM.weights,
-    [
-      [0, Rating.Again],
-      [MINUTE_MS, Rating.Again],
-      [11 * MINUTE_MS, Rating.Good],
-      [DAY_MS, Rating.Good],
-    ],
-    [0.83018672, 50.08849393, 8.67121609],
-  ],
-  [
-    "a lapse days later",
-    DEFAULT_FSRS_ALGORITHM.weights,
-    [
-      [0, Rating.Good],
-      [4 * DAY_MS, Rating.Good],
-      [20 * DAY_MS, Rating.Again],
-      [20 * DAY_MS + 10 * MINUTE_MS, Rating.Good],
-      [25 * DAY_MS, Rating.Good],
-    ],
-    [7.4692048, 74.54883607, 8.65874806],
-  ],
-  [
-    "Easy first",
-    DEFAULT_FSRS_ALGORITHM.weights,
-    [
-      [0, Rating.Easy],
-      [30 * DAY_MS, Rating.Good],
-    ],
-    [32.65648178, 375.51949322, 1],
-  ],
-  [
-    "clipped custom weights",
-    CUSTOM_WEIGHTS,
-    [
-      [0, Rating.Again],
-      [10 * MINUTE_MS, Rating.Good],
-      [3 * DAY_MS, Rating.Good],
-      [12 * DAY_MS, Rating.Hard],
-    ],
-    [75.17760026, 331.12856497, 7.59131099],
-  ],
-] as const;
-
-const LAPSED_MEMORY = { stability: 7.4692048, stabilityFast: 74.54883607, difficulty: 8.65874806 };
-const MATURE_MEMORY = { stability: 120, stabilityFast: 300, difficulty: 4 };
-const FRESH_MEMORY = { stability: 0.5, stabilityFast: 0.6, difficulty: 7 };
-
-// 100 is past the FSRS-7 bound for weight 26, which shapes the forgetting curve.
-const CLIPPED_CURVE_WEIGHTS = DEFAULT_FSRS_ALGORITHM.weights
-  .split(", ")
-  .map((weight, index) => (index === 26 ? "100" : weight))
-  .join(", ");
-
-/**
- * Name, memory, algorithm changes, the fuzz seed's card id and reps, days since the last review,
- * and the scheduled days.
- */
-const RESCHEDULE_CASES = [
-  ["fuzz off keeps the fractional interval", LAPSED_MEMORY, { isFuzzEnabled: false }, ["card", 5], 1, 2.86618648],
-  ["fuzz draws a whole day", LAPSED_MEMORY, {}, ["card", 5], 1, 3],
-  ["fuzz leaves an interval under 2.5 days", FRESH_MEMORY, {}, ["card", 5], 0.5, 0.00113292],
-  ["the maximum interval caps it", MATURE_MEMORY, { maximumInterval: 30, isFuzzEnabled: false }, ["card", 5], 2, 30],
-  ["fuzz spreads below the cap", MATURE_MEMORY, { maximumInterval: 30 }, ["card", 5], 2, 22],
-  ["a higher retention brings it in", LAPSED_MEMORY, { retention: 97 }, ["card", 5], 60, 0.08948806],
-  ["a lower retention pushes it out", MATURE_MEMORY, { retention: 80 }, ["card", 5], 10, 2080],
-  ["fuzz", MATURE_MEMORY, {}, ["card", 5], 5, 362],
-  ["the days since the last review raise the fuzz floor", MATURE_MEMORY, {}, ["card", 5], 350, 367],
-  ["the seed is the card id and its reps", MATURE_MEMORY, {}, ["other", 2], 5, 343],
-  ["clipped weights", MATURE_MEMORY, { weights: CLIPPED_CURVE_WEIGHTS }, ["card", 5], 5, 2639],
-] as const;
+function sharedAlgorithm(weights: number[], changes: object = {}) {
+  const { retention, isFuzzEnabled, maximumInterval } = SCHEDULER_CASES.algorithm;
+  return {
+    ...DEFAULT_FSRS_ALGORITHM,
+    retention,
+    isFuzzEnabled,
+    maximumInterval,
+    ...changes,
+    weights: weights.join(", "),
+  };
+}
 
 function validPayload() {
   return {
@@ -169,18 +106,13 @@ describe("createFSRSScheduler", () => {
     expect(preview(scheduler, scheduler.newCard({ now: NOW }), NOW)(Rating.Good).card.stability).toBeCloseTo(3, 8);
   });
 
-  it("clips weights to the FSRS-7 bounds", () => {
-    // WHY: the optimizer's crate clips to the same bounds before it scores weights. Rust twin:
-    // `current_weights_are_scored_as_the_scheduler_clips_them` (crates/koloda/tests/domain/optimizer_tests.rs).
-    const weights = DEFAULT_FSRS_ALGORITHM.weights.split(",").map(Number);
-    weights[0] = 1000;
-    weights[25] = 0.8;
-    weights[26] = 0.6;
-    const clipped = createFSRSScheduler({ ...DEFAULT_FSRS_ALGORITHM, weights: weights.join(", ") }).model.config
-      .weights;
+  // WHY: the optimizer's crate clips to the same bounds before it scores weights. Rust twin:
+  // `current_weights_are_scored_as_the_scheduler_clips_them` (crates/koloda/tests/domain/optimizer_tests.rs).
+  it.each(SCHEDULER_CASES.clipping)("clips weights to the FSRS-7 bounds: $name", ({ weightChanges, clipped }) => {
+    const weights = changedWeights(SCHEDULER_CASES, weightChanges);
+    const scheduled = createFSRSScheduler(sharedAlgorithm(weights)).model.config.weights;
 
-    expect(clipped[0]).toBe(50);
-    expect(clipped[26]).toBe(0.8);
+    expect([...scheduled]).toEqual(changedWeights(SCHEDULER_CASES, weightChanges, clipped));
   });
 
   it("caps Hard, Good, and Easy at maximumInterval", () => {
@@ -314,33 +246,40 @@ describe("createFSRSScheduler", () => {
   // WHY: applying optimized weights replays each card's reviews in Rust and stores the result, so grading must
   // store the same memory (docs/decisions/FSRS-OPTIMIZER.md).
   // Rust twin: `replayed_memory_matches_what_the_scheduler_stores` (optimizer_replay_tests.rs).
-  it.each(MEMORY_CASES)("stores the memory the optimizer's replay recomputes: %s", (_, weights, grades, expected) => {
-    const scheduler = createFSRSScheduler({ ...DEFAULT_FSRS_ALGORITHM, weights });
-    let card = scheduler.newCard({ now: NOW, cardId: "card" });
-    for (const [offset, grade] of grades) card = scheduler.review({ card, grade, now: new Date(+NOW + offset) }).card;
+  it.each(SCHEDULER_CASES.memory)(
+    "stores the memory the optimizer's replay recomputes: $name",
+    ({ weightChanges, grades, stored }) => {
+      const scheduler = createFSRSScheduler(sharedAlgorithm(changedWeights(SCHEDULER_CASES, weightChanges)));
+      let card = scheduler.newCard({ now: NOW, cardId: "card" });
+      for (const [offset, grade] of grades) {
+        card = scheduler.review({ card, grade: grade as Grade, now: new Date(+NOW + offset) }).card;
+      }
 
-    expect([card.stability, card.stabilityFast, card.difficulty]).toEqual(
-      expected.map((value) => expect.closeTo(value, 6)),
-    );
-  });
+      expect([card.stability, card.stabilityFast, card.difficulty]).toEqual(
+        stored.map((value) => expect.closeTo(value, 6)),
+      );
+    },
+  );
 });
 
 // WHY: rescheduling sets due times in Rust from each card's memory, so it must give what ts-fsrs would: the model's
 // interval, the scheduler's fuzz, and the maximum interval (docs/decisions/FSRS-OPTIMIZER.md).
 // Rust twin: `rescheduled_days_match_what_ts_fsrs_gives` (reschedule_tests.rs).
 describe("rescheduling from memory", () => {
-  it.each(RESCHEDULE_CASES)("%s", (_, memory, changes, [cardId, reps], elapsedDays, expected) => {
-    const algorithm = { ...DEFAULT_FSRS_ALGORITHM, ...changes };
+  it.each(SCHEDULER_CASES.reschedule)("$name", (rescheduleCase) => {
+    const { memory, algorithmChanges, weightChanges, card, days, scheduledDays } = rescheduleCase;
+    const algorithm = sharedAlgorithm(changedWeights(SCHEDULER_CASES, weightChanges), algorithmChanges);
     const scheduler = createFSRSScheduler(algorithm);
-    const interval = scheduler.model.nextInterval(memory, algorithm.retention / 100);
+    const [stability, stabilityFast, difficulty] = memory;
+    const interval = scheduler.model.nextInterval({ stability, stabilityFast, difficulty }, algorithm.retention / 100);
     const fuzzed = withFuzzing(
       interval,
-      elapsedDays,
+      days,
       { enableFuzz: algorithm.isFuzzEnabled, maximumInterval: algorithm.maximumInterval, fractionalDays: true },
-      `${cardId}${reps}`,
+      `${card.id}${card.reps}`,
     );
 
-    expect(Math.min(fuzzed, algorithm.maximumInterval)).toBeCloseTo(expected, 6);
+    expect(Math.min(fuzzed, algorithm.maximumInterval)).toBeCloseTo(scheduledDays, 6);
   });
 });
 

@@ -6,6 +6,7 @@ use koloda::domain::optimizer::{
 use serde_json::json;
 
 use crate::common::fsrs_algorithm_content;
+use crate::common::fsrs_scheduler_cases::fsrs_scheduler_cases;
 
 const DAY_MS: i64 = 86_400_000;
 const START_MS: i64 = 1_767_261_600_000; // 2026-01-01T10:00:00Z
@@ -182,10 +183,14 @@ fn histories_too_short_to_train_on_are_not_enough_data() {
 fn current_weights_are_scored_as_the_scheduler_clips_them() {
     // WHY: ts-fsrs clips weights to the FSRS-7 bounds before it schedules; the crate must score them the same way, or
     // the scores the user compares would not describe the scheduler (docs/decisions/FSRS-OPTIMIZER.md).
-    // TS twin: "clips weights to the FSRS-7 bounds" (libs/srs/src/lib/algorithms-fsrs.test.ts).
-    let current = |initial: [&str; 4]| {
+    // TS twin: "clips weights to the FSRS-7 bounds" (libs/srs/src/lib/algorithms-fsrs.test.ts), on the same file.
+    let cases = fsrs_scheduler_cases();
+    let current = |weights: String| {
         let input = OptimizationInput {
-            content: with_initial_stabilities(initial),
+            content: AlgorithmFSRS {
+                weights,
+                ..fsrs_algorithm_content()
+            },
             reviews: forgetful_history(),
         };
         match optimize(&input, &new_progress()).expect("optimization should run") {
@@ -196,10 +201,14 @@ fn current_weights_are_scored_as_the_scheduler_clips_them() {
         }
     };
 
-    assert_eq!(
-        current(["1000", "100", "100", "100"]),
-        current(["50", "100", "100", "100"])
-    );
+    for case in &cases.clipping {
+        assert_eq!(
+            current(cases.weights(&[&case.weight_changes])),
+            current(cases.weights(&[&case.weight_changes, &case.clipped])),
+            "{}",
+            case.name
+        );
+    }
 }
 
 /// `cards` cards graded on each of `days`, the first from New.
