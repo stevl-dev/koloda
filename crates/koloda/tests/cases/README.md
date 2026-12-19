@@ -16,6 +16,9 @@ A case is `{ "name", "input", "expect" }`.
   A case with no `input` key tests an omitted field.
 - `{ "repeat": "<text>", "times": <n> }` anywhere in `input` stands for that text repeated `n` times.
   An optional `"separator"` goes between the copies.
+- In `attachments.json`, bytes are written as hex (whitespace ignored) or a list of hex parts.
+  `{ "hex": "<prefix>", "length": <n>, "fill": "<byte>" }` is the prefix filled out to `n` bytes, for size caps.
+  Caps are literals, not the constants, so changing a cap on one host fails a case instead of moving the boundary.
 - `expect` is one of:
   - `{ "accepted": true }`, optionally with `"stored"` for the normalized value (`null` for absent);
   - `{ "accepted": false }`, for a payload serde refuses before `validate()` runs, so no code exists to share;

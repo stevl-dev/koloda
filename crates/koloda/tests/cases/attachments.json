@@ -291,5 +291,335 @@
         "expect": { "accepted": true, "stored": "video/webm" }
       }
     ]
+  },
+  {
+    "rule": "database-image",
+    "cases": [
+      {
+        "name": "png",
+        "input": "89504e47 0d0a1a0a 0000",
+        "expect": { "accepted": true, "stored": "image/png" }
+      },
+      {
+        "name": "jpeg",
+        "input": "ffd8ffe0",
+        "expect": { "accepted": true, "stored": "image/jpeg" }
+      },
+      {
+        "name": "gif87a",
+        "input": "47494638 37610100",
+        "expect": { "accepted": true, "stored": "image/gif" }
+      },
+      {
+        "name": "gif89a",
+        "input": "47494638 39610100",
+        "expect": { "accepted": true, "stored": "image/gif" }
+      },
+      {
+        "name": "webp",
+        "input": "52494646 00000000 57454250 56503820",
+        "expect": { "accepted": true, "stored": "image/webp" }
+      },
+      {
+        "name": "avif major brand",
+        "input": "00000018 66747970 61766966 00000000 6d696631 6d696166",
+        "expect": { "accepted": true, "stored": "image/avif" }
+      },
+      {
+        "name": "avis compatible brand",
+        "input": "00000018 66747970 6d696631 00000000 6d696166 61766973",
+        "expect": { "accepted": true, "stored": "image/avif" }
+      },
+      {
+        "name": "heic",
+        "input": "00000018 66747970 68656963 00000000 6d696631 68656963",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "avif brand past the ftyp box",
+        "input": "00000014 66747970 6d696631 00000000 6d696166 61766966",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "ftyp box longer than the file",
+        "input": "00000040 66747970 61766966 00000000",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "riff wave",
+        "input": "52494646 00000000 57415645 666d7420",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "svg",
+        "input": "3c737667 20786d6c 6e733d22 68747470 3a2f2f77 77772e77 332e6f72 672f3230 30302f73 7667222f 3e",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "png signature cut short",
+        "input": "89504e47 0d0a1a",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "empty",
+        "input": "",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "png at the size cap",
+        "input": { "hex": "89504e47 0d0a1a0a", "length": 5242880, "fill": "00" },
+        "expect": { "accepted": true, "stored": "image/png" }
+      },
+      {
+        "name": "png one byte past the size cap",
+        "input": { "hex": "89504e47 0d0a1a0a", "length": 5242881, "fill": "00" },
+        "expect": { "code": "validation.attachments.too-large" }
+      }
+    ]
+  },
+  {
+    "rule": "card-media",
+    "cases": [
+      {
+        "name": "png",
+        "input": "89504e47 0d0a1a0a 0000",
+        "expect": { "accepted": true, "stored": "image/png" }
+      },
+      {
+        "name": "avif",
+        "input": "00000018 66747970 61766966 00000000 6d696631 6d696166",
+        "expect": { "accepted": true, "stored": "image/avif" }
+      },
+      {
+        "name": "mp3 with an id3 tag",
+        "input": "49443304 00000000 0000",
+        "expect": { "accepted": true, "stored": "audio/mpeg" }
+      },
+      {
+        "name": "mp3 frame",
+        "input": "fffb9064",
+        "expect": { "accepted": true, "stored": "audio/mpeg" }
+      },
+      {
+        "name": "mpeg layer ii frame",
+        "input": "fffd9064",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "mp3 frame with a reserved bitrate",
+        "input": "fffbf064",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "mp3 frame with a reserved sample rate",
+        "input": "fffb9c64",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "bare 0xff",
+        "input": "ff",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "m4a",
+        "input": "0000001c 66747970 4d344120 00000000 4d344120 6d703432 69736f6d",
+        "expect": { "accepted": true, "stored": "audio/mp4" }
+      },
+      {
+        "name": "ogg",
+        "input": "4f676753 00020000",
+        "expect": { "accepted": true, "stored": "audio/ogg" }
+      },
+      {
+        "name": "wav",
+        "input": "52494646 00000000 57415645 666d7420",
+        "expect": { "accepted": true, "stored": "audio/wav" }
+      },
+      {
+        "name": "mp4",
+        "input": "00000020 66747970 69736f6d 00000000 69736f6d 69736f32 61766331 6d703431",
+        "expect": { "accepted": true, "stored": "video/mp4" }
+      },
+      {
+        "name": "mov",
+        "input": "00000014 66747970 71742020 00000000 71742020",
+        "expect": { "accepted": true, "stored": "video/quicktime" }
+      },
+      {
+        "name": "webm",
+        "input": "1a45dfa3 8b428681 01428284 7765626d 18538067",
+        "expect": { "accepted": true, "stored": "video/webm" }
+      },
+      {
+        "name": "webm doc type padded with nul",
+        "input": "1a45dfa3 8d428681 01428286 7765626d 00001853 8067",
+        "expect": { "accepted": true, "stored": "video/webm" }
+      },
+      {
+        "name": "webm header of unknown size",
+        "input": "1a45dfa3 ff428681 01428284 7765626d 18538067",
+        "expect": { "accepted": true, "stored": "video/webm" }
+      },
+      {
+        "name": "heic",
+        "input": "00000018 66747970 68656963 00000000 6d696631 68656963",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "3gp",
+        "input": "00000014 66747970 33677034 00000000 33677034",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "riff avi",
+        "input": "52494646 00000000 41564920 4c495354",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "matroska",
+        "input": "1a45dfa3 8f428681 01428288 6d617472 6f736b61 18538067",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "webm doc type past the header",
+        "input": "1a45dfa3 84428681 01428284 7765626d 18538067",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "ebml header cut short",
+        "input": "1a45df",
+        "expect": { "code": "validation.attachments.format" }
+      },
+      {
+        "name": "empty",
+        "input": "",
+        "expect": { "code": "validation.attachments.format" }
+      }
+    ]
+  },
+  {
+    "rule": "card-media-size",
+    "cases": [
+      {
+        "name": "image/png of 104857600 bytes",
+        "input": { "mime": "image/png", "size": 104857600 },
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "image/png of 104857601 bytes",
+        "input": { "mime": "image/png", "size": 104857601 },
+        "expect": { "code": "validation.attachments.image-too-large" }
+      },
+      {
+        "name": "audio/mpeg of 104857600 bytes",
+        "input": { "mime": "audio/mpeg", "size": 104857600 },
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "audio/wav of 104857601 bytes",
+        "input": { "mime": "audio/wav", "size": 104857601 },
+        "expect": { "code": "validation.attachments.audio-too-large" }
+      },
+      {
+        "name": "video/webm of 524288000 bytes",
+        "input": { "mime": "video/webm", "size": 524288000 },
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "video/quicktime of 524288001 bytes",
+        "input": { "mime": "video/quicktime", "size": 524288001 },
+        "expect": { "code": "validation.attachments.video-too-large" }
+      }
+    ]
+  },
+  {
+    "rule": "conversation-attachment",
+    "cases": [
+      {
+        "name": "png",
+        "input": "89504e47 0d0a1a0a 0000",
+        "expect": { "accepted": true, "stored": "image/png" }
+      },
+      {
+        "name": "pdf",
+        "input": "25504446 2d312e37 0a25e2",
+        "expect": { "accepted": true, "stored": "application/pdf" }
+      },
+      {
+        "name": "pdf with a NUL byte",
+        "input": "25504446 2d312e34 0a00",
+        "expect": { "accepted": true, "stored": "application/pdf" }
+      },
+      {
+        "name": "ascii text",
+        "input": "776f7264 2c747261 6e736c61 74696f6e 0a",
+        "expect": { "accepted": true, "stored": "text/plain" }
+      },
+      {
+        "name": "multibyte utf-8",
+        "input": "d09fd180 d0b8d0b2 d0b5d182 2c20d0bc d0b8d180 0a",
+        "expect": { "accepted": true, "stored": "text/plain" }
+      },
+      {
+        "name": "utf-8 with a byte order mark",
+        "input": "efbbbf6e 6f746573",
+        "expect": { "accepted": true, "stored": "text/plain" }
+      },
+      {
+        "name": "svg is text",
+        "input": "3c737667 20786d6c 6e733d22 68747470 3a2f2f77 77772e77 332e6f72 672f3230 30302f73 7667222f 3e",
+        "expect": { "accepted": true, "stored": "text/plain" }
+      },
+      {
+        "name": "text with a NUL byte",
+        "input": "610062",
+        "expect": { "code": "validation.conversation-attachments.format" }
+      },
+      {
+        "name": "invalid utf-8",
+        "input": "61c328",
+        "expect": { "code": "validation.conversation-attachments.format" }
+      },
+      {
+        "name": "utf-8 cut mid-character",
+        "input": "61d0",
+        "expect": { "code": "validation.conversation-attachments.format" }
+      },
+      {
+        "name": "empty",
+        "input": "",
+        "expect": { "code": "validation.conversation-attachments.format" }
+      },
+      {
+        "name": "pdf at the cap",
+        "input": { "hex": "25504446 2d", "length": 20971520, "fill": "20" },
+        "expect": { "accepted": true, "stored": "application/pdf" }
+      },
+      {
+        "name": "pdf past the cap",
+        "input": { "hex": "25504446 2d", "length": 20971521, "fill": "20" },
+        "expect": { "code": "validation.conversation-attachments.pdf-too-large" }
+      },
+      {
+        "name": "text at the cap",
+        "input": { "hex": "", "length": 1048576, "fill": "61" },
+        "expect": { "accepted": true, "stored": "text/plain" }
+      },
+      {
+        "name": "text past the cap",
+        "input": { "hex": "", "length": 1048577, "fill": "61" },
+        "expect": { "code": "validation.conversation-attachments.text-too-large" }
+      },
+      {
+        "name": "image at the card cap",
+        "input": { "hex": "89504e47 0d0a1a0a", "length": 5242880, "fill": "00" },
+        "expect": { "accepted": true, "stored": "image/png" }
+      },
+      {
+        "name": "image past the card cap",
+        "input": { "hex": "89504e47 0d0a1a0a", "length": 5242881, "fill": "00" },
+        "expect": { "code": "validation.attachments.too-large" }
+      }
+    ]
   }
 ]

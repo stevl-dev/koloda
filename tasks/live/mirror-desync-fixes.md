@@ -151,7 +151,7 @@ None.
   Commit: Check stored header names on web as desktop does (body: `Escapes: ccea368e`)
   Depends on: none
 
-- [ ] 3. Share the attachment format and size rows (MDS-4)
+- [x] 3. Share the attachment format and size rows (MDS-4)
   Goal: move the image sniff, card-media sniff, card-media size, database-image cap and SVG, conversation-attachment
   sniff, and conversation-attachment cap rows into tables in `crates/koloda/tests/cases/attachments.json`, and drop
   the copied tests named under MDS-4 on both sides.
