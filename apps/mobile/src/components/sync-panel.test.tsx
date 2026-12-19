@@ -1,3 +1,4 @@
+import { AppError } from "@koloda/app";
 import type { SyncState, SyncStatus } from "@koloda/app";
 import { queryKeys } from "@koloda/core-react";
 import { i18n } from "@lingui/core";
@@ -8,7 +9,7 @@ import { createStore, Provider as JotaiProvider } from "jotai";
 import { Alert } from "react-native";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
-import { SYNC_START_KEY } from "../host/start-sync";
+import { SYNC_START_KEY, syncStartQuery } from "../host/start-sync";
 import { activateLanguage } from "../i18n";
 import { fakeFacade } from "../test/fake-facade";
 import type { FakeFacadeOverrides } from "../test/fake-facade";
@@ -32,11 +33,12 @@ function statusWith(state: SyncState, overrides: Partial<SyncStatus> = {}): Sync
   };
 }
 
-async function renderPanel(status: SyncStatus, overrides: FakeFacadeOverrides = {}) {
+async function renderPanel(status: SyncStatus, overrides: FakeFacadeOverrides = {}, startError?: AppError) {
   activateLanguage("en");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   client.setQueryData(queryKeys.sync.status(), status);
-  client.setQueryData(SYNC_START_KEY, status);
+  if (startError) await client.prefetchQuery(syncStartQuery(() => Promise.reject(startError), true));
+  else client.setQueryData(SYNC_START_KEY, status);
   const syncStatus = () => Promise.resolve(JSON.stringify(status));
   const queries = createMobileQueries(fakeFacade({ syncStatus, ...overrides }));
 
@@ -61,6 +63,12 @@ function answer(alert: jest.SpyInstance, choice: string) {
 
 describe("SyncPanel", () => {
   afterEach(() => jest.restoreAllMocks());
+
+  it("says in words why sync could not start", async () => {
+    await renderPanel(statusWith({ type: "idle" }), {}, new AppError("sync.unreachable"));
+
+    expect(await screen.findByText("Sync could not start: Couldn't reach the sync server")).toBeTruthy();
+  });
 
   it("offers joining a space to a device in none", async () => {
     await renderPanel(statusWith({ type: "notEnrolled" }));

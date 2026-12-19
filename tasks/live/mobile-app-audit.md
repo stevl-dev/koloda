@@ -151,7 +151,7 @@ None.
   Commit: Refresh cards and reviews when a phone lesson closes (body: `Escapes: eb7ebc8d`)
   Depends on: none
 
-- [ ] 2. Say why sync could not start on the phone (MOB-4)
+- [x] 2. Say why sync could not start on the phone (MOB-4)
   Goal: in `apps/mobile/src/components/sync-panel.tsx`, pass `formatAppError(start.error, _).message` to
   `mobile.sync.start-failed`, as `sync-devices.tsx` does.
   Tests: a sync panel test where starting fails with an `AppError` shows its message, not its code.

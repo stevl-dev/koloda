@@ -1,3 +1,4 @@
+import { formatAppError } from "@koloda/app";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import {
@@ -33,7 +34,7 @@ export function SyncPanel() {
   const notice = (text: string, color: string) => <Text style={[styles.notice, { color }]}>{text}</Text>;
 
   if (start.error) {
-    const { message } = start.error;
+    const { message } = formatAppError(start.error, _);
     return notice(_(msg`mobile.sync.start-failed ${message}`), colors.danger);
   }
   if (!status.data) return null;
