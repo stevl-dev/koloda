@@ -316,6 +316,7 @@ msgstr "Без названия"
 msgid "mobile.assistant.working"
 msgstr "Выполняется"
 
+#: src/app/_layout.tsx
 #: src/components/boot.tsx
 msgid "mobile.boot.error"
 msgstr "Приложению не удалось открыть базу данных."

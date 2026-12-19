@@ -316,6 +316,7 @@ msgstr "Untitled"
 msgid "mobile.assistant.working"
 msgstr "Running"
 
+#: src/app/_layout.tsx
 #: src/components/boot.tsx
 msgid "mobile.boot.error"
 msgstr "The app could not open its database."

@@ -12,9 +12,10 @@ Who owns persistence on each host, and why: `docs/decisions/TS-RUST-DOMAIN-MIRRO
   (desktop `crates/koloda/src/app/db.rs`, web `libs/db-sqlite/src/lib/migrate.ts`).
   Web records each file's name and SHA-256.
   Both stop on an applied entry that is changed, missing, or out of order:
-  desktop refuses to start, and web offers to clear the database.
-- **Rust core owns the desktop connection**.
-  `apps/electron/src-rust` consumes `koloda`; it does not define migrations.
+  desktop refuses to start, the phone shows the error in place of the app, and web offers to clear the database.
+  Neither native host clears data.
+- **Rust core owns the native connections**.
+  `apps/electron/src-rust` and `apps/mobile/src-rust` consume `koloda`; they do not define migrations.
 - **Seed ids are shared**: both hosts use the `SEED_*` constants in `libs/app/src/lib/seed-ids.ts`.
   The Rust twin `crates/koloda/src/domain/seed_ids.rs` holds the two that the desktop seed and sync use;
   `seed-ids-parity.test.ts` compares them.

@@ -151,7 +151,7 @@ None.
   Commit: Patch settings in one transaction on the native hosts (body: `Escapes: 2225640b`)
   Depends on: none
 
-- [ ] 2. Show an error screen when the phone cannot open its database (HDS-2, HDS-5 in part)
+- [x] 2. Show an error screen when the phone cannot open its database (HDS-2, HDS-5 in part)
   Goal: `RootLayout` (`apps/mobile/src/app/_layout.tsx`) catches an `openFacade` failure and renders an error screen
   in place of the app: `mobile.boot.error` with the formatted error (`formatAppError`) under it, and nothing that
   clears data.
