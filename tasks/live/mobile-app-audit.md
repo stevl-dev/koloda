@@ -136,6 +136,12 @@ Out: other findings of the `templates`, `learning-settings`, and `algorithms` au
 
 ## Open questions
 
+- [x] On Android the header button draws nothing, so Save is missing from every header-Save screen and the title
+  forms' Add and Clone are missing too.
+  Found on the emulator at `12561085`: `Stack.Toolbar.Button` logs "Stack.Toolbar.Button on Android requires an
+  ImageSourcePropType icon" and renders no button; `apps/mobile/src/components/header-button.tsx` passes text only.
+  Introduced by `bcc9964f`; item 3 extended it to Deck details, which could save on Android before.
+  Fix in this task, before landing? — yes, item 6 (the human).
 - [ ] AI-PROVIDERS.md §Mobile App does not say that the add, edit, and allowlist screens ask before leaving with
   unsaved edits; the spec is at the help corpus's 16 KB limit per topic, so the sentence needs room made first
   (trim or split the spec) — open, needs-decision.
@@ -172,7 +178,8 @@ Out: other findings of the `templates`, `learning-settings`, and `algorithms` au
   DECKS.md §Mobile App (`:161`) and the README's Deck details check (`:249`) ride with it.
   Constraints: the Delete deck button and its dialog stay as they are.
   Done when: `nx run @koloda/mobile:test` and `bun run check:i18n` pass.
-  Found while implementing: a delete leaves with the guard off, through `useCloseAfterSave`, as the preset and
+  Found while implementing: on Android, Save is missing here until item 6, as on every header-Save screen.
+  A delete leaves with the guard off, through `useCloseAfterSave`, as the preset and
   template editors do; a spec edit regenerates the phone's help corpus (`bun run gen:help`).
   Commit: Save the phone's deck details from the header
   Depends on: none
@@ -203,6 +210,15 @@ Out: other findings of the `templates`, `learning-settings`, and `algorithms` au
   Constraints: docs only.
   Done when: `bun run check:docs` passes.
   Commit: Say what the phone app does not own
+  Depends on: none
+
+- [x] 6. Draw the header button on Android
+  Goal: `apps/mobile/src/components/header-button.tsx` draws its label in a `Stack.Toolbar.View` on Android, since
+  `Stack.Toolbar.Button` there draws only an image icon and renders nothing for text; iOS keeps the toolbar button.
+  Constraints: no screen changes; the Jest stand-in stays.
+  Done when: on the Android emulator, Deck details, Learning settings, and the New preset form show Save or Add,
+  disabled until something changes, and saving works; `bun run check:changed` passes.
+  Commit: Draw the header button on Android (body: `Escapes: bcc9964f`)
   Depends on: none
 
 ## Outcome
