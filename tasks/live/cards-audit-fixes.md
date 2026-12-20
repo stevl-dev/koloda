@@ -1,6 +1,6 @@
 # Cards audit fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/CARDS.md, docs/specs/LESSON-SESSION.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/VERIFY.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, libs/e2e/README.md
 Flow: local
 
@@ -111,7 +111,7 @@ the phone's bulk-reset and skip-empty-fields device checks (the `apps/mobile` de
 ### Product decision
 
 - CARD-9. Product decision, Later: table search matches the deck and layout columns.
-  Decision: needs-decision (question 1); the proposed answer is fixed by item 4.
+  Decision: fixed by item 4; search matches card content only (the human, question 1).
   - The deck column (`libs/srs-react/src/lib/cards/cards-table.tsx:131-137`) and the layout column (`:142-148`) do not
     set `enableGlobalFilter: false`, unlike every other column that is not content (`:49`, `:153-260`), so search
     matches deck titles and layout titles.
@@ -124,11 +124,11 @@ None. Every `tasks/DEFERRED.md` entry for the cards area is a handoff that needs
 
 ## Open questions
 
-- [ ] 1. CARD-9: should table search match card content only? Proposed: yes; the deck and layout columns get
-  `enableGlobalFilter: false`, and CARDS.md §Table View says sorting uses the text the cells show and search the text
-  of the content columns. The alternative keeps both columns searchable and says so in §Table View. — open
-- [ ] 2. Item 6 adds a spec to both e2e suites. May the implementing session run it, one suite at a time as each README
-  says? Without approval, the item is done when the specs typecheck (`agents/VERIFY.md` §Suite runs). — open
+- [x] 1. CARD-9: should table search match card content only? — yes; the deck and layout columns get
+  `enableGlobalFilter: false`, and CARDS.md §Table View says so, in item 4 (the human)
+- [x] 2. Item 6 adds a spec to both e2e suites. May the implementing session run it? — yes, one suite at a time as each
+  README says (the human). On 2026-12-20 the human approved running it in that session; a later session asks again
+  before it runs it (`AGENTS.md`, Verification).
 
 ## Plan
 
@@ -167,9 +167,8 @@ None. Every `tasks/DEFERRED.md` entry for the cards area is a handoff that needs
   Depends on: none
 
 - [ ] 4. Keep table search to card content (CARD-9)
-  Goal: per question 1, the deck and layout columns set `enableGlobalFilter: false`, and CARDS.md §Table View (`:180`)
-  says sorting uses the text the cells show and search the text the content columns show; or, if the human keeps them
-  searchable, only the spec changes. Run `bun run gen:help`.
+  Goal: the deck and layout columns set `enableGlobalFilter: false` (question 1), and CARDS.md §Table View (`:180`)
+  says sorting uses the text the cells show and search the text the content columns show. Run `bun run gen:help`.
   Tests: a `cards-table.test.tsx` case that a search for a deck's title, in the subdecks list, matches no card whose
   content lacks it, and the same for a layout title.
   Done when: the `srs-react` tests, `bun run check:docs`, and `bun run check:changed` pass.
@@ -190,8 +189,7 @@ None. Every `tasks/DEFERRED.md` entry for the cards area is a handoff that needs
   deck's cards with its subdecks and see a subdeck's card with its deck column.
   Put them in `cards-table.spec.ts`, or a new spec if that one would grow past one flow per concern.
   Constraints: no sync flow.
-  Done when: both specs typecheck, pass when run alone if question 2 allows the run, and `bun run check:changed`
-  passes.
+  Done when: both specs pass, each run alone (question 2), and `bun run check:changed` passes.
   Commit: Add bulk reset and subdecks flows to both e2e suites
   Depends on: none
 
