@@ -22,7 +22,7 @@ import { AttachmentKindsContext, useAttachmentKinds } from "./cards-table-attach
 import type { CardDueFilter } from "./card-rules";
 import { CardsTableCell } from "./cards-table-cell";
 import { CardsTableColumnsVisibility } from "./cards-table-columns-visibility";
-import { CardsTableFilters } from "./cards-table-filters";
+import { CardsTableFilters, keepOfferedFilters } from "./cards-table-filters";
 import { CardsTableHeaderSelect } from "./cards-table-header-select";
 import { createCardsColumnHelper, useCardsTable } from "./cards-table-hook";
 import { CardsTableSelectionControls } from "./cards-table-selection-controls";
@@ -101,6 +101,11 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
   const layoutChoices = useMemo(() => cardLayoutChoices(templates), [templates]);
   const tagChoices = useMemo(() => cardTagChoices(cards), [cards]);
   const hasLayouts = layoutChoices.length > 0;
+  const choices = useMemo(
+    () => ({ templates, layouts: layoutChoices, tags: tagChoices }),
+    [templates, layoutChoices, tagChoices],
+  );
+  const offeredFilters = useMemo(() => keepOfferedFilters(filters, choices), [filters, choices]);
 
   const columns = useMemo(
     () =>
@@ -284,11 +289,11 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
       columnVisibility,
       columnOrder,
       columnFilters: [
-        { id: "state", value: filters.state },
-        { id: "dueAt", value: filters.dueAt },
-        { id: "templateId", value: filters.templateIds },
-        { id: "layoutId", value: filters.layoutIds },
-        { id: "tags", value: filters.tags },
+        { id: "state", value: offeredFilters.state },
+        { id: "dueAt", value: offeredFilters.dueAt },
+        { id: "templateId", value: offeredFilters.templateIds },
+        { id: "layoutId", value: offeredFilters.layoutIds },
+        { id: "tags", value: offeredFilters.tags },
       ],
       rowSelection,
     },
@@ -308,8 +313,9 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
   const lastPageIndex = Math.max(0, table.getPageCount() - 1);
   if (pagination.pageIndex > lastPageIndex) setPagination({ ...pagination, pageIndex: lastPageIndex });
 
+  // WHY: an edit starts from the offered filters, so it also drops the values whose choice went away.
   const updateFilters: typeof setFilters = (value) => {
-    setFilters(value);
+    setFilters((prev) => (typeof value === "function" ? value(keepOfferedFilters(prev, choices)) : value));
     table.setPageIndex(0);
   };
 
@@ -338,7 +344,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
         createPortal(
           <div className="grow flex flex-row items-center gap-4">
             <CardsTableFilters
-              filters={filters}
+              filters={offeredFilters}
               setFilters={updateFilters}
               templates={templates}
               layouts={layoutChoices}

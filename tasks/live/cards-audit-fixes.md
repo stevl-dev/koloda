@@ -146,7 +146,7 @@ None. Every `tasks/DEFERRED.md` entry for the cards area is a handoff that needs
   Commit: Start a card preview unanswered each time it opens (body: `Escapes: 058068cf`)
   Depends on: none
 
-- [ ] 2. Drop table filters whose choice is gone (CARD-6)
+- [x] 2. Drop table filters whose choice is gone (CARD-6)
   Goal: the cards table (`libs/srs-react/src/lib/cards/cards-table.tsx`) applies, and keeps in its filter state, only
   the template ids, layout ids, and tags that the filter dialog still offers; a value whose choice goes away is
   dropped, so the table and the dialog never disagree.

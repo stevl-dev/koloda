@@ -595,6 +595,57 @@ describe("CardsTable tags", () => {
   });
 });
 
+describe("CardsTable filters whose choice is gone", () => {
+  it("stops filtering by a template once its cards are gone", async () => {
+    const t1 = createTemplate();
+    const t2 = createQuestionTemplate();
+    const [first, second] = createCards(2);
+    const other = createCard({
+      id: testId(200),
+      templateId: t2.id,
+      content: { [testId(201)]: { text: "other question" }, [testId(202)]: { text: "other answer" } },
+    });
+    const { controls, refetchCards } = setup([first!, second!, other], { templates: [t1, t2] });
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(3));
+    toggleTemplateFilter(controls, t2.title);
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
+
+    await refetchCards([first!, second!]);
+
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+  });
+
+  it("stops filtering by a layout once its template has one layout", async () => {
+    const template = createTemplate();
+    template.content.layouts.push({ ...template.content.layouts[0]!, id: testId(300), title: "Backward" });
+    const [forward, backward] = createCards(2);
+    const cards = [forward!, { ...backward!, entryId: forward!.entryId, layoutId: testId(300) }];
+    const { controls, refetchCards, refetchTemplates } = setup(cards, { templates: [template] });
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+    toggleTemplateFilter(controls, "Backward");
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
+
+    template.content.layouts.pop();
+    await refetchTemplates();
+    await refetchCards([forward!]);
+
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
+    expect(bodyRowTexts()[0]).toContain("card 1");
+  });
+
+  it("stops filtering by a tag once no card has it", async () => {
+    const [verbs, plain] = createCards(2);
+    const { controls, refetchCards } = setup([{ ...verbs!, tags: ["verbs"] }, plain!]);
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+    toggleTemplateFilter(controls, "verbs");
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
+
+    await refetchCards([verbs!, plain!]);
+
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+  });
+});
+
 describe("CardsTable selection tags", () => {
   // Two cards of one entry, and a card of another entry left out of the selection.
   function entryCards() {

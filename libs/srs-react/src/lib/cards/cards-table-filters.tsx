@@ -21,18 +21,42 @@ export type CardsTableFilters = {
   tags: string[];
 };
 
-type CardsTableFiltersProps = {
-  filters: CardsTableFilters;
-  setFilters: (filters: CardsTableFilters | ((prev: CardsTableFilters) => CardsTableFilters)) => void;
+type FilterChoices = {
   templates?: Template[];
   layouts?: { id: string; label: string }[];
   tags?: CardTagChoice[];
 };
 
+// WHY: one template needs no filter; the dialog offers one only for several (CARDS.md §Table View).
+function isTemplateFilterShown(templates: Template[] | undefined): templates is Template[] {
+  return !!templates && templates.length > 1;
+}
+
+/**
+ * The filters with only the template, layout, and tag values the dialog still offers. A value whose choice went away,
+ * as when its last cards are deleted or its tag removed, would keep hiding rows with nothing on screen saying so.
+ */
+export function keepOfferedFilters(filters: CardsTableFilters, { templates, layouts = [], tags = [] }: FilterChoices) {
+  const templateIds = new Set(isTemplateFilterShown(templates) ? templates.map(({ id }) => id) : []);
+  const layoutIds = new Set(layouts.map(({ id }) => id));
+  const tagNames = new Set(tags.map(({ tag }) => tag));
+  return {
+    ...filters,
+    templateIds: filters.templateIds.filter((id) => templateIds.has(id)),
+    layoutIds: filters.layoutIds.filter((id) => layoutIds.has(id)),
+    tags: filters.tags.filter((tag) => tagNames.has(tag)),
+  };
+}
+
+type CardsTableFiltersProps = FilterChoices & {
+  filters: CardsTableFilters;
+  setFilters: (filters: CardsTableFilters | ((prev: CardsTableFilters) => CardsTableFilters)) => void;
+};
+
 export function CardsTableFilters({ filters, setFilters, templates, layouts = [], tags = [] }: CardsTableFiltersProps) {
   const { _ } = useLingui();
   const resetFilters = () => setFilters(INITIAL_FILTERS);
-  const showTemplateFilter = templates && templates.length > 1;
+  const showTemplateFilter = isTemplateFilterShown(templates);
 
   return (
     <Dialog.Root>
