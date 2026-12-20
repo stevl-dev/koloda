@@ -1,6 +1,6 @@
 # Lessons audit fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/LESSONS.md, docs/specs/LESSON-SESSION.md, docs/specs/LEARNING-SETTINGS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/CACHE-REFRESH.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/VERIFY.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, libs/e2e/README.md
 Flow: local
 
@@ -85,7 +85,7 @@ the device-check handoffs for lessons, which need the apps.
   - Effect: opened in the morning, the tab still shows last night's counts; rows with cards now due say nothing is
     due, and a count of zero starts nothing, so no lesson starts until the user thinks to pull the list.
 - LES-4. Spec violation, Later: a failed lesson load on the phone shows a fixed message, not the error.
-  Decision: fixed by item 5 (question 2).
+  Decision: fixed by item 5; the phone shows the error (the human, question 2).
   - LESSON-SESSION.md §Completion (`:236`): "The content area shows the load error instead of 'Done'."
     §Mobile App names no exception.
   - `apps/mobile/src/lesson/lesson-screen.tsx:57` shows `mobile.lesson.load-failed` ("The lesson could not load.")
@@ -137,7 +137,7 @@ the device-check handoffs for lessons, which need the apps.
 ### Product decision
 
 - LES-10. Product decision, Later: today's progress on the Dashboard does not follow the learning-day rollover.
-  Decision: needs-decision (question 1); the proposed answer is fixed by item 3.
+  Decision: fixed by item 3; today's totals refresh with the counts (the human, question 1).
   - The counts refetch every minute (`lessons.tsx:23-27`), but today's totals
     (`libs/srs-react/src/lib/components/learned-today.tsx:52`) refetch only on a close or a card or review write
     (`libs/core-react/src/lib/cache-refresh.ts:22-26`, through `LESSONS`).
@@ -151,14 +151,14 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
 
 ## Open questions
 
-- [ ] 1. LES-10: should today's progress refresh with the counts, every minute, on the Dashboard and the phone's
-  Lessons tab? Proposed: yes, in item 3, with LESSONS.md §Today's Progress saying so. The alternative keeps them as
-  they are and adds a sentence that they change only when a lesson closes or cards change. — open
-- [ ] 2. LES-4: show the phone's load error as desktop and web do, dropping `mobile.lesson.load-failed`, or keep the
-  fixed message and state it in LESSON-SESSION.md §Mobile App? Proposed: show the error. — open
-- [ ] 3. Item 1 adds a `toBeFocused()` step to `lesson-controls.spec.ts` in both e2e suites.
-  May the implementing session run those two specs, one at a time as each README says? Without approval, the item is
-  done when the specs typecheck (`agents/VERIFY.md` §Suite runs). — open
+- [x] 1. LES-10: should today's progress refresh with the counts, every minute, on the Dashboard and the phone's
+  Lessons tab? — yes, in item 3, with LESSONS.md §Today's Progress saying so (the human)
+- [x] 2. LES-4: show the phone's load error as desktop and web do, dropping `mobile.lesson.load-failed`, or keep the
+  fixed message and state it in LESSON-SESSION.md §Mobile App? — show the error, in item 5 (the human)
+- [x] 3. Item 1 adds a `toBeFocused()` step to `lesson-controls.spec.ts` in both e2e suites.
+  May the implementing session run those two specs? — yes, one at a time as each README says (the human).
+  On 2026-12-20 the human approved running them in that session; a later session asks again before it runs them
+  (`AGENTS.md`, Verification).
 
 ## Plan
 
@@ -172,8 +172,7 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
   Constraints: no change to how a type field takes focus.
   Tests: a component test in `libs/srs-react` only if it can mount the button after a real exit; otherwise the e2e
   step is the home (`agents/TESTING.md`, One home per behavior).
-  Done when: the `srs-react` tests, both e2e specs typecheck (and pass, if question 3 allows the run), and
-  `bun run check:changed` passes.
+  Done when: the `srs-react` tests, both e2e specs, each run alone (question 3), and `bun run check:changed` pass.
   Commit: Focus "Continue" whenever a card without a type field appears (body: `Escapes: 7785e27b`)
   Depends on: none
 
@@ -194,13 +193,12 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
   does, with the same WHY; both the counts and today's totals refetch when the app returns to the foreground
   (`AppState` `active`, as `apps/mobile/src/components/boot.tsx:77` listens), in the tab, not through a global
   `focusManager`.
-  If question 1 is yes, today's totals also refetch every minute on the Dashboard
-  (`libs/srs-react/src/lib/components/learned-today.tsx`) and the phone's tab, and LESSONS.md §Today's Progress says
-  they refresh with the counts; otherwise §Today's Progress says they change only when a lesson closes or cards
-  change. LESSONS.md §Mobile App says the tab refreshes on return to the app. Run `bun run gen:help`.
+  Today's totals also refetch every minute on the Dashboard (`libs/srs-react/src/lib/components/learned-today.tsx`)
+  and the phone's tab (question 1), and LESSONS.md §Today's Progress says they refresh with the counts.
+  LESSONS.md §Mobile App says the tab refreshes on return to the app. Run `bun run gen:help`.
   Tests: Jest cases in `apps/mobile/src/components/lessons-list.test.tsx` under fake timers: a count that comes due
-  shows after a minute, and after an `AppState` change to `active`; a Vitest case for the Dashboard's totals if
-  question 1 is yes.
+  shows after a minute, and after an `AppState` change to `active`; a Vitest case that the Dashboard's totals refetch
+  after a minute.
   Done when: the `mobile` and `srs-react` tests, `bun run check:docs`, and `bun run check:changed` pass.
   Commit: Refresh the phone's lesson counts on the clock and on return to the app (body: `Escapes: a5991e3a`)
   Depends on: none
@@ -217,9 +215,9 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
   Depends on: none
 
 - [ ] 5. Show the phone lesson's load error and describe its tap to reveal (LES-4, LES-5)
-  Goal: per question 2, `apps/mobile/src/lesson/lesson-screen.tsx` shows `formatAppError(loadError, _,
-  ERROR_MESSAGES["db.get"])` in place of `mobile.lesson.load-failed`, and the unused key leaves the en and ru
-  catalogs (`agents/I18N.md`); or, if the human keeps the fixed message, §Mobile App states it.
+  Goal: `apps/mobile/src/lesson/lesson-screen.tsx` shows `formatAppError(loadError, _, ERROR_MESSAGES["db.get"])` in
+  place of `mobile.lesson.load-failed` (question 2), and the unused key leaves the en and ru catalogs
+  (`agents/I18N.md`).
   LESSON-SESSION.md §Mobile App gains: a tap on a card without a type field reveals it, as "Continue" does; on a card
   with one, a tap only closes the keyboard. Run `bun run gen:help`.
   Tests: a case in `apps/mobile/src/lesson/lesson-screen.test.tsx` that a failed load shows the error's message.
