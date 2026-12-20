@@ -158,7 +158,7 @@ Scheduling columns also start hidden:
 - reviews: how many times the card was graded
 - difficulty
 - stability
-- interval: the time from the card's last grade to the due time that grade set
+- interval: the time from the card's last grade to its due time
 - time spent: the total time of the card's reviews, in minutes
 - average time: the time spent per review, in seconds
 

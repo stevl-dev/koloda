@@ -178,7 +178,7 @@ None. Every `tasks/DEFERRED.md` entry for the cards area is a handoff that needs
   Commit: Keep table search to card content
   Depends on: none
 
-- [ ] 5. Define a card's interval by its due time (CARD-2)
+- [x] 5. Define a card's interval by its due time (CARD-2)
   Goal: CARDS.md §Table View (`:161`) reads "interval: the time from the card's last grade to its due time".
   Run `bun run gen:help`.
   Constraints: docs only.
