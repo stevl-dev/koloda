@@ -288,7 +288,7 @@ fn moving_a_deck_out_of_a_stored_cycle_records_the_roots_parent_in_the_same_comm
 }
 
 #[test]
-fn deleting_a_deck_records_one_tombstone_for_the_whole_subtree() {
+fn deleting_a_deck_with_cards_records_one_tombstone_and_drops_the_cards_stamps() {
     let db = test_db();
     let fixture = enrolled_deck(&db);
     let card = add_card(&db, &fixture.deck, &fixture.template, "hola");

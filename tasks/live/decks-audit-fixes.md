@@ -355,7 +355,7 @@ deck tree handoff (DECK-1).
   Commit: Correct the decks spec's phone list, orphan, and cycle rules (body: `Escapes: nested-decks`)
   Depends on: none
 
-- [ ] 10. Tidy deck tests, dead deckPath, and prop types (DECK-11, DECK-12, DECK-14)
+- [x] 10. Tidy deck tests, dead deckPath, and prop types (DECK-11, DECK-12, DECK-14)
   Goal:
   - `delete-deck.test.tsx`: the no-subdeck case asserts the count (through the plural's arguments or a message the
     count changes); after item 6 it may already.
@@ -364,7 +364,10 @@ deck tree handoff (DECK-1).
   - Keep `deckPath`: item 8 uses it and aligns its separator, which settles DECK-12.
   - Add `TopLevelDropProps` and `DeckTreeChevronProps`.
   Done when: `cargo test -p koloda`, the `srs`, `srs-react`, and `ai` tests, and `bun run check:changed` pass.
-  Commit: Tidy deck tests, dead deckPath, and prop types
+  Found while implementing: the shared Lingui macro mock drops a plural's count, so `delete-deck.test.tsx` mocks
+  `plural` to keep it. The Rust test is now `deleting_a_deck_with_cards_records_one_tombstone_and_drops_the_cards_stamps`.
+  "Mirrors SRS `deckPath`" stays in `assistant-tools.ts`: since item 8 both join with `" › "`.
+  Commit: Tidy deck tests and prop types (renamed: item 8 keeps `deckPath`)
   Depends on: 6
 
 

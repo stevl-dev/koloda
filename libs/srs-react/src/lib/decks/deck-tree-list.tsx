@@ -149,7 +149,9 @@ function DeckTreeItem({ row, decks, isDraggable, onToggle, renderLink }: DeckTre
 }
 
 /** Where a dragged deck drops to move to the top level; shown only while a deck that can move there drags. */
-function TopLevelDrop({ decks }: { decks: Deck[] }) {
+type TopLevelDropProps = { decks: Deck[] };
+
+function TopLevelDrop({ decks }: TopLevelDropProps) {
   const { _ } = useLingui();
   const isDropAllowed = useIsDropAllowed(decks, null, true);
   const { ref, isDropTarget } = useDroppable({ id: TOP_LEVEL_DROP, disabled: !isDropAllowed });

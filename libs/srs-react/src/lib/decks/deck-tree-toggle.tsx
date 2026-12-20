@@ -35,8 +35,10 @@ export function DeckTreeToggle({ title, isCollapsed, onToggle, className }: Deck
   );
 }
 
+type DeckTreeChevronProps = { isExpanded: boolean };
+
 /** The toggle's chevron, pointing down while the subdecks show; for a control that is wider than the toggle. */
-export function DeckTreeChevron({ isExpanded }: { isExpanded: boolean }) {
+export function DeckTreeChevron({ isExpanded }: DeckTreeChevronProps) {
   // WHY: at 16px, the icons' usual 1.5 stroke reads too thin.
   return <ChevronRightIcon aria-hidden="true" className={toggleIcon({ isExpanded })} strokeWidth={2} />;
 }

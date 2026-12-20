@@ -10,6 +10,12 @@ import { describe, expect, it, vi } from "vitest";
 import { createQueryClient, testId } from "../../test/test-helpers";
 import { DeleteDeck } from "./delete-deck";
 
+// WHY: the shared macro mock drops a plural's count; this one keeps it, so a test can see what the question counts.
+vi.mock("@lingui/core/macro", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  plural: (count: number, forms: { other: string }) => `${forms.other} ${count}`,
+}));
+
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
 }));
@@ -45,7 +51,7 @@ describe("DeleteDeck", () => {
   it("counts the deck's cards when it has no subdecks", async () => {
     setup(async () => ({ decks: 1, cards: 3 }));
 
-    expect(await screen.findByText("delete-deck.message")).toBeTruthy();
+    expect(await screen.findByText("delete-deck.message 3")).toBeTruthy();
   });
 
   it("counts the subdecks and every card below the deck", async () => {

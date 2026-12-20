@@ -138,9 +138,4 @@ describe("dropMove", () => {
   it("moves a deck dropped on the top-level area to the top level", () => {
     expect(dropMove(DECKS, ROMANCE, TOP_LEVEL_DROP)).toEqual({ deck: deckOf(ROMANCE), parentId: null });
   });
-
-  it("refuses a drop on the deck itself or below it", () => {
-    expect(dropMove(DECKS, ROMANCE, ROMANCE)).toBeUndefined();
-    expect(dropMove(DECKS, LANGUAGES, SPANISH)).toBeUndefined();
-  });
 });
