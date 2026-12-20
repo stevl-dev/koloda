@@ -120,7 +120,7 @@ export async function addCard(page: Page, front: string, back: string) {
   await expect(addCardDialog).not.toBeVisible();
 }
 
-type CreateDeckOptions = { presetTitle?: string; templateTitle?: string };
+type CreateDeckOptions = { parentTitle?: string; presetTitle?: string; templateTitle?: string };
 
 /**
  * Follow a create dialog's link to the new entity, and return once the dialog is gone.
@@ -135,11 +135,17 @@ async function followNewEntityLink(dialog: Locator, name: string) {
   await expect(dialog).toBeHidden();
 }
 
-export async function createDeck(page: Page, title: string, { presetTitle, templateTitle }: CreateDeckOptions = {}) {
+export async function createDeck(
+  page: Page,
+  title: string,
+  { parentTitle, presetTitle, templateTitle }: CreateDeckOptions = {},
+) {
   const dialog = await openNewDeckDialog(page);
   await dialog.getByLabel("Title", { exact: true }).fill(title);
 
+  // WHY: the parent comes first, since picking it gives the deck the parent's preset and template.
   for (const [picker, option] of [
+    [/Parent deck$/, parentTitle],
     [/Preset$/, presetTitle],
     [/Template$/, templateTitle],
   ] as const) {

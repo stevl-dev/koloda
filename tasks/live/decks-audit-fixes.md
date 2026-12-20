@@ -371,7 +371,7 @@ deck tree handoff (DECK-1).
   Depends on: 6
 
 
-- [ ] 11. Add a nested-deck flow to both e2e suites (DECK-15)
+- [x] 11. Add a nested-deck flow to both e2e suites (DECK-15)
   Goal: `deck-nest.spec.ts` in `apps/web-e2e/src` and `apps/electron-e2e/src`, mirrored flow for flow and using the
   shared helpers (`libs/e2e`): add a deck under a parent and see that it takes the parent's preset and template; move
   a deck with the Details parent picker and see it under its new parent in the list; delete the parent and see the
@@ -379,6 +379,8 @@ deck tree handoff (DECK-1).
   Constraints: no drag in the specs (pointer only, covered by unit tests); no sync flow.
   Done when: both specs pass, run one spec at a time as each README says (the human's approval, question 4), and
   `bun run check:changed` passes.
+  Found while implementing: the shared `createDeck` (`libs/e2e`) takes a `parentTitle`; the specs find each row's
+  level by item 8's `aria-level`. Both specs passed on 2026-12-20, each run alone.
   Commit: Add a nested-deck flow to both e2e suites
   Depends on: 6
 
