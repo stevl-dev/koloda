@@ -1,6 +1,6 @@
 # Lessons audit fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/LESSONS.md, docs/specs/LESSON-SESSION.md, docs/specs/LEARNING-SETTINGS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/CACHE-REFRESH.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/VERIFY.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, libs/e2e/README.md
 Flow: local
 
@@ -256,8 +256,19 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
 
 ## Outcome
 
-<what shipped>
+All 10 findings are settled; nothing is left for `tasks/DEFERRED.md`.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
+- "Continue" takes focus as it mounts, so it has focus on every card without a type field (LES-1); a new
+  `lesson-controls.spec.ts` test, which failed on the second card before the fix, passed on web and desktop.
+- The narrow Dashboard shows the deck tree with the deck list's collapsed decks, sharing `LessonsDeckTitle` with the
+  table; its titles now start at the row's edge (LES-2).
+- The phone's Lessons tab refreshes its counts and today's progress every minute and on return to the app; today's
+  progress also refreshes every minute on the Dashboard (LES-3, LES-10, the human's answer).
+- The reducer caps each amount at its available count; the phone's copy of the cap is gone (LES-6).
+- The phone shows a lesson's load error, and `mobile.lesson.load-failed` is gone (LES-4); LESSON-SESSION.md describes
+  the phone's tap on a card (LES-5) and points to LEARNING-SETTINGS.md for what a typed answer counts (LES-7).
+- The missing-text mark uses `bg-lesson-diff-missing` (LES-8), and `toLessonTableRows` states its real reason (LES-9).
+
+Spec: docs/specs/LESSONS.md, docs/specs/LESSON-SESSION.md
+Review: none
 Change rounds: 0
