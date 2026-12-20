@@ -245,7 +245,7 @@ deck tree handoff (DECK-1).
   Commit: Start a new space at its creator's schemas
   Depends on: none
 
-- [ ] 2. Pin deck parent collisions between two replicas (DECK-10)
+- [x] 2. Pin deck parent collisions between two replicas (DECK-10)
   Goal: in `crates/koloda/tests/integration/sync_collision_integration_tests.rs`, two `Pair` cases with both replicas
   noted at decks schema 2 (`note_write_schemas`, as `sync_schemas_integration_tests.rs` does):
   delete P on A while B moves a deck under P, then settle both orders: the moved deck survives and reads as a root on

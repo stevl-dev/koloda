@@ -4,20 +4,24 @@
 //! `sync_reviews_integration_tests.rs`, deck delete against card writes in `sync_tombstones_integration_tests.rs`,
 //! successor and last-row deletes in `sync_repair_integration_tests.rs`. The attachment row needs transport.
 
+use std::collections::BTreeMap;
+
 use koloda::app::db::Database;
 use koloda::domain::algorithms::{DeleteAlgorithmData, UpdateAlgorithmData, UpdateAlgorithmValues};
 use koloda::domain::algorithms_fsrs::AlgorithmFSRS;
 use koloda::domain::cards::UpdateCardProgress;
-use koloda::domain::decks::{UpdateDeckData, UpdateDeckValues};
+use koloda::domain::decks::{DeleteDeckData, UpdateDeckData, UpdateDeckValues};
 use koloda::domain::lessons::LessonResultData;
 use koloda::domain::reviews::InsertReviewData;
 use koloda::domain::templates::{UpdateTemplateData, UpdateTemplateValues};
 use koloda::repo::algorithms::{delete_algorithm, get_algorithm, update_algorithm};
 use koloda::repo::cards::get_card;
-use koloda::repo::decks::{get_deck, update_deck};
+use koloda::repo::decks::{delete_deck, get_deck, get_decks, update_deck};
 use koloda::repo::lessons::submit_lesson_result;
+use koloda::repo::sync::outbox::note_write_schemas;
 use koloda::repo::templates::{get_template, update_template};
 use koloda_sync_proto::hlc::Stamp;
+use koloda_sync_proto::registry::Kind;
 use serde_json::json;
 
 use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template, edit_card_entry};
@@ -153,6 +157,41 @@ fn edit_deck(db: &Database, id: &str, title: Option<&str>, notes: Option<&str>) 
         },
     )
     .expect("deck updates");
+}
+
+fn move_deck(db: &Database, id: &str, parent: &str) {
+    let deck = get_deck(db, id).expect("deck reads").expect("deck exists");
+    update_deck(
+        db,
+        UpdateDeckData {
+            id: id.to_string(),
+            values: UpdateDeckValues {
+                title: deck.title,
+                algorithm_id: deck.algorithm_id,
+                template_id: deck.template_id,
+                notes: deck.notes,
+                parent_id: Some(Some(parent.to_string())),
+            },
+        },
+    )
+    .expect("deck moves");
+}
+
+/// Both replicas noted at decks schema 2, so their parent writes go out instead of waiting for the space.
+fn with_deck_parents(pair: &Pair) {
+    let schemas = BTreeMap::from([(Kind::Decks.as_wire().to_string(), 2)]);
+    for db in [&pair.a, &pair.b] {
+        note_write_schemas(db, &schemas).expect("the schemas are noted");
+    }
+}
+
+/// Each deck's id with its resolved parent, in list order.
+fn tree(db: &Database) -> Vec<(String, Option<String>)> {
+    get_decks(db)
+        .expect("decks read")
+        .into_iter()
+        .map(|deck| (deck.id, deck.parent_id))
+        .collect()
 }
 
 fn revisions_of(db: &Database, algorithm: &str) -> Vec<String> {
@@ -400,4 +439,67 @@ fn an_algorithm_retuned_after_a_dependent_deck_was_created_reaches_a_fresh_repli
 
     assert_eq!(get_deck(&b, &deck).unwrap().unwrap().algorithm_id, algorithm);
     assert_eq!(get_algorithm(&b, &algorithm).unwrap().unwrap().content, retention(85.0));
+}
+
+#[test]
+fn a_deck_moved_under_a_deck_deleted_on_the_other_replica_survives_as_a_root() {
+    for is_a_first in [true, false] {
+        let mut ids = (String::new(), String::new());
+        let mut pair = Pair::synced(|a| {
+            let algorithm = add_algorithm(a, "FSRS");
+            let template = add_template(a, "Basic");
+            ids = (
+                add_deck(a, &algorithm, &template, "Languages"),
+                add_deck(a, &algorithm, &template, "Spanish"),
+            );
+        });
+        let (parent, moved) = ids;
+        with_deck_parents(&pair);
+
+        delete_deck(&pair.a, DeleteDeckData { id: parent.clone() }).expect("deck deletes");
+        move_deck(&pair.b, &moved, &parent);
+        pair.settle(is_a_first);
+
+        for db in [&pair.a, &pair.b] {
+            assert!(get_deck(db, &parent).unwrap().is_none(), "A first: {is_a_first}");
+            assert_eq!(
+                tree(db),
+                vec![(moved.clone(), None)],
+                "the moved deck is kept, at the top level; A first: {is_a_first}"
+            );
+        }
+    }
+}
+
+#[test]
+fn decks_moved_under_each_other_on_two_replicas_read_as_one_tree() {
+    for is_a_first in [true, false] {
+        let mut ids = (String::new(), String::new());
+        let mut pair = Pair::synced(|a| {
+            let algorithm = add_algorithm(a, "FSRS");
+            let template = add_template(a, "Basic");
+            ids = (
+                add_deck(a, &algorithm, &template, "Romance"),
+                add_deck(a, &algorithm, &template, "Spanish"),
+            );
+        });
+        let (first, second) = ids;
+        with_deck_parents(&pair);
+
+        move_deck(&pair.a, &first, &second);
+        move_deck(&pair.b, &second, &first);
+        pair.settle(is_a_first);
+
+        let (root, below) = if first < second {
+            (&first, &second)
+        } else {
+            (&second, &first)
+        };
+        let expected = vec![(root.clone(), None), (below.clone(), Some(root.clone()))];
+        for db in [&pair.a, &pair.b] {
+            let mut read = tree(db);
+            read.sort();
+            assert_eq!(read, expected, "the lower id is the root; A first: {is_a_first}");
+        }
+    }
 }
