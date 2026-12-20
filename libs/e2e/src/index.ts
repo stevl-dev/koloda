@@ -13,6 +13,7 @@ export {
   createDeckWithCard,
   createDeckWithCards,
   createMarkdownFrontTemplate,
+  createRevealTemplate,
   createTemplate,
   deleteAIProfile,
   dispatchGracefulShutdown,

@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { createDeckWithCards, openLessonDialog, openSection, setLearnAheadLimit } from "@koloda/e2e";
+import {
+  addCard,
+  createDeck,
+  createDeckWithCards,
+  createRevealTemplate,
+  openLessonDialog,
+  openSection,
+  setLearnAheadLimit,
+} from "@koloda/e2e";
 import { setupWeb, setupPageDefaults } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -161,4 +169,28 @@ test("drives a lesson by keyboard: Space submits, a grade key grades, and Close 
   await expect(lessonDialog.getByText("Done")).toBeVisible();
   await page.keyboard.press("Alt+C");
   await expect(lessonDialog).not.toBeVisible();
+});
+
+// LESSON-SESSION.md (§Submitting a Card): with no type field, "Continue" has focus when each card appears.
+test("focuses Continue on each card without a type field, after a grade too", async ({ page }) => {
+  const templateTitle = "E2E Reveal Template";
+  const deckTitle = "E2E Reveal Deck";
+
+  await setupWeb(page);
+  await setLearnAheadLimit(page, 0, 0);
+  await createRevealTemplate(page, templateTitle);
+  await createDeck(page, deckTitle, { templateTitle });
+  await page.getByRole("tab", { name: "Cards" }).click();
+  await addCard(page, "Reveal Q1", "Reveal A1");
+  await addCard(page, "Reveal Q2", "Reveal A2");
+  const lessonDialog = await startLesson(page, deckTitle, 2);
+  const continueButton = lessonDialog.getByRole("button", { name: "Continue", exact: true });
+
+  await expect(lessonDialog.getByText("Reveal Q1")).toBeVisible({ timeout: 10_000 });
+  await expect(continueButton).toBeFocused();
+  await continueButton.click();
+  await lessonDialog.getByRole("button", { name: "Good" }).click();
+
+  await expect(lessonDialog.getByText("Reveal Q2")).toBeVisible();
+  await expect(continueButton).toBeFocused();
 });

@@ -266,6 +266,17 @@ export async function createMarkdownFrontTemplate(page: Page, title: string) {
   await expect(saveButton).not.toBeVisible();
 }
 
+// WHY: a new template types its Back field (`docs/specs/TEMPLATES.md`); revealing it leaves a card with no type field.
+export async function createRevealTemplate(page: Page, title: string) {
+  await createTemplate(page, title);
+  await page.getByRole("button", { name: /Action of row 2 of layout 1$/ }).click();
+  await page.getByRole("option", { name: "Reveal", exact: true }).click();
+  const saveButton = page.locator("form").getByRole("button", { name: "Save", exact: true });
+  await saveButton.scrollIntoViewIfNeeded();
+  await saveButton.click();
+  await expect(saveButton).not.toBeVisible();
+}
+
 export async function openInterfaceSettings(page: Page) {
   await openSection(page, "Settings");
   await page.getByRole("link", { name: "Interface", exact: true }).click();

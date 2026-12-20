@@ -162,7 +162,7 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
 
 ## Plan
 
-- [ ] 1. Focus "Continue" whenever a card without a type field appears (LES-1)
+- [x] 1. Focus "Continue" whenever a card without a type field appears (LES-1)
   Goal: in `libs/srs-react/src/lib/lessons/lesson-footer.tsx`, give the card's "Continue" button `autoFocus` when
   `firstInputFieldId` is unset, as the grade and Close buttons do, and drop the focus effect and `submitRef` if nothing
   else uses them.
@@ -173,6 +173,10 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
   Tests: a component test in `libs/srs-react` only if it can mount the button after a real exit; otherwise the e2e
   step is the home (`agents/TESTING.md`, One home per behavior).
   Done when: the `srs-react` tests, both e2e specs, each run alone (question 3), and `bun run check:changed` pass.
+  Found while implementing: the check is its own test in `lesson-controls.spec.ts`, on cards of a template whose Back
+  is revealed (`createRevealTemplate` in `libs/e2e`), since the flow's cards type their answer.
+  Without the fix it failed on the second card; with it, both suites passed on 2026-12-20.
+  No component test: jsdom runs no exit fade, so it could not see the late mount.
   Commit: Focus "Continue" whenever a card without a type field appears (body: `Escapes: 7785e27b`)
   Depends on: none
 

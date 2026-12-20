@@ -3,7 +3,6 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { AnimatePresence } from "motion/react";
-import { useEffect, useRef } from "react";
 import type { PropsWithChildren } from "react";
 import { submitLessonCardAtom, submitLessonSetupAtom } from "./lesson-actions";
 import { LessonCardGrades } from "./lesson-card-grades";
@@ -25,7 +24,6 @@ import { useLessonClose } from "./use-lesson-close";
 export function LessonFooter() {
   // INVARIANT: Do not call useLessonSession() from footer; it would remount queries/effects.
   const { _ } = useLingui();
-  const submitRef = useRef<HTMLButtonElement>(null);
   const phase = useAtomValue(lessonPhaseAtom);
   const amounts = useAtomValue(lessonAmountsAtom);
   const isSetupCurrent = useAtomValue(lessonSetupIsCurrentAtom);
@@ -41,15 +39,8 @@ export function LessonFooter() {
   const { closeLesson } = useLessonClose();
   const isSetupPhase = phase === "preparing" || phase === "configuring";
   const isStudying = phase === "studying" && hasSession;
-  const firstInputFieldId = content?.form?.firstInputFieldId;
-  const isFormSubmitted = content?.form?.isSubmitted;
+  const hasTypeField = content?.form?.firstInputFieldId !== undefined;
   const canContinueIntro = request?.introPass === "first" && loadError == null;
-
-  useEffect(() => {
-    if (!firstInputFieldId && isFormSubmitted === false) {
-      submitRef?.current?.focus();
-    }
-  }, [firstInputFieldId, isFormSubmitted]);
 
   return (
     <LessonFooterLayout>
@@ -81,7 +72,13 @@ export function LessonFooter() {
               </Fade>
             ) : (
               <Fade key="submit">
-                <Button variants={{ style: "primary" }} ref={submitRef} onClick={() => submitCard()} key="submit">
+                {/* WHY: focus on mount, since the button mounts only after the grades' exit fade ends. */}
+                <Button
+                  variants={{ style: "primary" }}
+                  onClick={() => submitCard()}
+                  autoFocus={!hasTypeField}
+                  key="submit"
+                >
                   {_(msg`lesson.content.submit`)}
                 </Button>
               </Fade>
