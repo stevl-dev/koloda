@@ -84,8 +84,10 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
         );
       case "link": {
         const { href, tokens: children } = token as Tokens.Link;
-        if (context.resolveAppLink && href.startsWith(APP_LINK_SCHEME)) {
-          const open = context.resolveAppLink(href.slice(APP_LINK_SCHEME.length));
+        // WHY: app-screen links show only in assistant replies; elsewhere such a link is its text (CARDS.md
+        // §Rendered Markdown).
+        if (href.startsWith(APP_LINK_SCHEME)) {
+          const open = context.resolveAppLink?.(href.slice(APP_LINK_SCHEME.length));
           if (!open) return renderInline(children, context);
           return (
             <Text key={i} accessibilityRole="link" style={{ color: colors.link }} onPress={open}>
@@ -277,7 +279,7 @@ function renderBlocks(tokens: Token[], context: Context): ReactNode[] {
 
 export type CardMarkdownProps = {
   text: string;
-  /** Opens a `koloda:` link's target; null shows the link as its text. Without it, such a link opens nothing. */
+  /** Opens a `koloda:` link's target; null, or no resolver, shows the link as its text. */
   resolveAppLink?: (target: string) => (() => void) | null;
   /** False shows a card image, audio, or video reference as its alt text, as assistant messages do (MEDIA.md §Where
    * Media Shows). */

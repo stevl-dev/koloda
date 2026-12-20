@@ -5,8 +5,9 @@ import type { LessonContent } from "@koloda/srs-react/lesson-state";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
-import { Keyboard, Pressable, StyleSheet } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text } from "react-native";
 import { CardMarkdown } from "../cards/card-markdown";
+import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { TypedAnswer } from "./typed-answer";
 
@@ -20,6 +21,7 @@ export type CardFieldsProps = {
 // (CARDS.md §Card Preview).
 export function CardFields({ content, onSubmit, onChange }: CardFieldsProps) {
   const { _ } = useLingui();
+  const colors = useAppColors();
   const { getSettingsQuery } = useMobileQueries();
   const { data: learningSettings } = useQuery(getSettingsQuery("learning"));
   const typedAnswer = { ...DEFAULT_LEARNING_SETTINGS.typedAnswer, ...learningSettings?.content.typedAnswer };
@@ -56,7 +58,13 @@ export function CardFields({ content, onSubmit, onChange }: CardFieldsProps) {
           );
         }
         if (operation !== "display" && !isRevealed) return null;
-        return <CardMarkdown key={field.id} text={text} />;
+        // WHY: only a markdown field is formatted; a text field shows as written (LESSON-SESSION.md §Field Operations).
+        if (field.type === "markdown") return <CardMarkdown key={field.id} text={text} />;
+        return (
+          <Text key={field.id} style={[styles.text, { color: colors.text }]}>
+            {text}
+          </Text>
+        );
       })}
     </Pressable>
   );
@@ -64,4 +72,5 @@ export function CardFields({ content, onSubmit, onChange }: CardFieldsProps) {
 
 const styles = StyleSheet.create({
   fields: { flexGrow: 1, padding: 20, gap: 16 },
+  text: { fontSize: 16, lineHeight: 24 },
 });

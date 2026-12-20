@@ -158,7 +158,7 @@ None. Every `tasks/DEFERRED.md` entry for the cards area is a handoff that needs
   Commit: Drop table filters whose choice is gone (body: `Escapes: 7d06e341, 74095516, 93663c63`)
   Depends on: none
 
-- [ ] 3. Show phone text fields and app links as desktop does (CARD-3, CARD-4)
+- [x] 3. Show phone text fields and app links as desktop does (CARD-3, CARD-4)
   Goal: `apps/mobile/src/lesson/card-fields.tsx` renders a shown `text` field as a plain `Text`, as written, and only a
   `markdown` field through `CardMarkdown`; match the card view's text style.
   `apps/mobile/src/cards/card-markdown.tsx` renders a `koloda:` link as its text, with no link color or role, when no

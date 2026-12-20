@@ -98,17 +98,18 @@ describe("CardMarkdown", () => {
     expect(screen.getByText("block code")).toBeTruthy();
   });
 
-  it("opens a web link in the system browser only when tapped, and leaves other links inert", async () => {
+  it("opens a web link in the system browser only when tapped, leaves other links inert, and shows an app link as text", async () => {
     const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     await renderCard("[site](https://example.com), [mail](mailto:a@b.c), and [decks](koloda:decks)");
 
+    expect(screen.getAllByRole("link").map((link) => link.props.children)).toEqual([["site"], ["mail"]]);
     expect(openURL).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByText("site"));
     expect(openURL).toHaveBeenCalledWith("https://example.com");
 
     await fireEvent.press(screen.getByText("mail"));
-    await fireEvent.press(screen.getByText("decks"));
     expect(openURL).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/, and decks/)).toBeTruthy();
     openURL.mockRestore();
   });
 

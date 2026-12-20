@@ -66,7 +66,7 @@ const responses = {
   getLessonData: () => lessonData("reveal"),
 };
 
-function lessonData(backOperation: "reveal" | "type", cards = CARDS) {
+function lessonData(backOperation: "reveal" | "type", cards = CARDS, frontType: "text" | "markdown" = "text") {
   return Promise.resolve(
     JSON.stringify({
       cards,
@@ -78,7 +78,7 @@ function lessonData(backOperation: "reveal" | "type", cards = CARDS) {
             {
               id: "01900000-0000-7000-8000-0000000000a1",
               items: [
-                { field: { id: FRONT, title: "Front", type: "text", isRequired: true }, operation: "display" },
+                { field: { id: FRONT, title: "Front", type: frontType, isRequired: true }, operation: "display" },
                 { field: { id: BACK, title: "Back", type: "text", isRequired: true }, operation: backOperation },
               ],
             },
@@ -175,6 +175,19 @@ describe("LessonScreen", () => {
     expect(screen.queryByText("Continue")).toBeNull();
     // WHY: an empty field renders no text to look for; the card holding only the front is what leaves no gap.
     expect(screen.getByLabelText("Card; tap to show the answer").children).toHaveLength(1);
+  });
+
+  it("shows a text field as written, and formats only a markdown field", async () => {
+    const cards = CARDS.map((card) => ({ ...card, content: { ...card.content, [FRONT]: { text: "*uno*" } } }));
+    await renderLesson({ getLessonData: () => lessonData("reveal", cards) });
+    await fireEvent.press(await screen.findByText("Start"));
+    expect(await screen.findByText("*uno*")).toBeTruthy();
+    await screen.unmount();
+
+    await renderLesson({ getLessonData: () => lessonData("reveal", cards, "markdown") });
+    await fireEvent.press(await screen.findByText("Start"));
+    expect(await screen.findByText("uno")).toBeTruthy();
+    expect(screen.queryByText("*uno*")).toBeNull();
   });
 
   it("keeps the input of an empty typed field, since typing nothing answers it", async () => {
