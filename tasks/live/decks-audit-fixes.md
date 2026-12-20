@@ -315,13 +315,16 @@ deck tree handoff (DECK-1).
   Commit: Wait for subtree totals before a deck delete can be confirmed (body: `Escapes: 9296a9bf`)
   Depends on: none
 
-- [ ] 7. Show a failed read when a deck drag cannot move (DECK-9)
+- [x] 7. Show a failed read when a deck drag cannot move (DECK-9)
   Goal: the fresh read in `handleMove` (`libs/app-react/src/lib/routes/_.decks.tsx`) runs where `move.error`
   carries its failure, for example inside the mutation's function, so a rejected read shows above the list and no
   promise is dropped. A deck deleted meanwhile stays a silent no-op, or shows the not-found error; choose by DECKS.md
   `:144` and say which in the commit.
   Tests: a rejected fresh read shows the error above the list.
   Done when: the `app-react` tests and `bun run check:changed` pass.
+  Found while implementing: the read and the save are one mutation in `useMoveDeck`
+  (`libs/app-react/src/lib/hooks/use-move-deck.ts`), tested with `renderHook`, since no route in `app-react` has a
+  test harness. A deck deleted meanwhile shows the not-found error: DECKS.md says a move that fails shows its error.
   Commit: Show a failed read when a deck drag cannot move (body: `Escapes: aaba3489`)
   Depends on: none
 

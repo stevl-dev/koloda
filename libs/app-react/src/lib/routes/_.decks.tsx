@@ -1,14 +1,15 @@
 import { ERROR_MESSAGES, formatAppError } from "@koloda/app";
-import { queriesAtom, useWriteMutation } from "@koloda/core-react";
+import { queriesAtom } from "@koloda/core-react";
 import { AddDeck, DeckTreeList } from "@koloda/srs-react";
 import { ErrorMessage, QueryState } from "@koloda/ui";
 import { Layout, layoutSidebarItemLink, Link, useMotionSetting, useRouteFocus } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { useAtomValue } from "jotai";
 import type { ComponentProps } from "react";
+import { useMoveDeck } from "../hooks/use-move-deck";
 
 export const Route = createFileRoute("/_/decks")({
   component: DecksRoute,
@@ -22,19 +23,14 @@ export const Route = createFileRoute("/_/decks")({
 function DecksRoute() {
   const ref = useRouteFocus();
   const { _ } = useLingui();
-  const queryClient = useQueryClient();
-  const { getDecksQuery, getDeckQuery, updateDeckMutation } = useAtomValue(queriesAtom);
+  const { getDecksQuery } = useAtomValue(queriesAtom);
   const isMotionOn = useMotionSetting();
   const query = useQuery(getDecksQuery());
-  const move = useWriteMutation(updateDeckMutation(), ["decks"]);
+  const move = useMoveDeck();
 
-  // WHY: the other values are read fresh, so a move never writes back a title or preset another device just changed.
-  const handleMove: NonNullable<ComponentProps<typeof DeckTreeList>["onMove"]> = async (deck, parentId) => {
+  const handleMove: NonNullable<ComponentProps<typeof DeckTreeList>["onMove"]> = (deck, parentId) => {
     move.reset();
-    const fresh = await queryClient.fetchQuery({ ...getDeckQuery(deck.id), staleTime: 0 });
-    if (!fresh) return;
-    const { title, notes, algorithmId, templateId } = fresh;
-    move.mutate({ id: deck.id, values: { title, notes, algorithmId, templateId, parentId } });
+    move.mutate({ id: deck.id, parentId });
   };
 
   return (
