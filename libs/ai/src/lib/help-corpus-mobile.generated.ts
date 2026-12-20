@@ -1621,7 +1621,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Today's Progress",
         "depth": 2,
-        "markdown": "## Today's Progress\n\nThe Dashboard shows how many cards of each type have already been studied today, against that type's daily limit.\nNew, Learn, Review, and Total are each shown.\nThe same figures are shown at lesson init; see LESSON-SESSION.md (§Init).\n\nWhat counts as today and how Total is summed are LEARNING-SETTINGS.md (§Learning Day).\nWhat unlimited and a limit of zero mean is LEARNING-SETTINGS.md (§Daily Limits).\n\nClosing a lesson refreshes these figures.\n\n"
+        "markdown": "## Today's Progress\n\nThe Dashboard shows how many cards of each type have already been studied today, against that type's daily limit.\nNew, Learn, Review, and Total are each shown.\nThe same figures are shown at lesson init; see LESSON-SESSION.md (§Init).\n\nWhat counts as today and how Total is summed are LEARNING-SETTINGS.md (§Learning Day).\nWhat unlimited and a limit of zero mean is LEARNING-SETTINGS.md (§Daily Limits).\n\nThese figures refresh with the counts, every minute while the Dashboard is open, so they start over with the\nlearning day.\nClosing a lesson refreshes them too.\n\n"
       },
       {
         "heading": "Starting a Lesson",
@@ -1636,7 +1636,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Mobile App",
         "depth": 2,
-        "markdown": "## Mobile App\n\nThe mobile app lists and starts lessons with fewer choices than the desktop and web apps.\nHow it runs a lesson is LESSON-SESSION.md (§Mobile App).\n\n- Its Lessons tab lists the same rows as the Dashboard (§Lessons Overview), with the all-decks row first.\n  Its rows are flat, by title.\n  Each count starts a lesson of its type, as a badge does; a count of zero starts nothing.\n  A row with nothing due says so instead of showing its counts.\n  The tab shows no rows, not even the all-decks row, while the library has no decks.\n  Pulling the list down refreshes the counts.\n  It does not say when the next card comes due.\n  A deck's title opens nothing there; its cards open from the Decks tab, as DECKS.md (§Mobile App) says.\n- Above the list, the Lessons tab shows today's progress (§Today's Progress).\n  Pulling the list down refreshes it too.\n- There are no lesson hotkeys.\n- A lesson cannot be narrowed to a tag.\n"
+        "markdown": "## Mobile App\n\nThe mobile app lists and starts lessons with fewer choices than the desktop and web apps.\nHow it runs a lesson is LESSON-SESSION.md (§Mobile App).\n\n- Its Lessons tab lists the same rows as the Dashboard (§Lessons Overview), with the all-decks row first.\n  Its rows are flat, by title.\n  Each count starts a lesson of its type, as a badge does; a count of zero starts nothing.\n  A row with nothing due says so instead of showing its counts.\n  The tab shows no rows, not even the all-decks row, while the library has no decks.\n  Its counts refresh every minute, as the Dashboard's do, and when the user returns to the app.\n  Pulling the list down refreshes them too.\n  It does not say when the next card comes due.\n  A deck's title opens nothing there; its cards open from the Decks tab, as DECKS.md (§Mobile App) says.\n- Above the list, the Lessons tab shows today's progress (§Today's Progress).\n  It refreshes with the counts, and when the list is pulled down.\n- There are no lesson hotkeys.\n- A lesson cannot be narrowed to a tag.\n"
       }
     ]
   },

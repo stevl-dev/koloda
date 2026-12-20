@@ -1561,7 +1561,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Today's Progress",
         "depth": 2,
-        "markdown": "## Today's Progress\n\nThe Dashboard shows how many cards of each type have already been studied today, against that type's daily limit.\nNew, Learn, Review, and Total are each shown.\nThe same figures are shown at lesson init; see LESSON-SESSION.md (§Init).\n\nWhat counts as today and how Total is summed are LEARNING-SETTINGS.md (§Learning Day).\nWhat unlimited and a limit of zero mean is LEARNING-SETTINGS.md (§Daily Limits).\n\nClosing a lesson refreshes these figures.\n\n"
+        "markdown": "## Today's Progress\n\nThe Dashboard shows how many cards of each type have already been studied today, against that type's daily limit.\nNew, Learn, Review, and Total are each shown.\nThe same figures are shown at lesson init; see LESSON-SESSION.md (§Init).\n\nWhat counts as today and how Total is summed are LEARNING-SETTINGS.md (§Learning Day).\nWhat unlimited and a limit of zero mean is LEARNING-SETTINGS.md (§Daily Limits).\n\nThese figures refresh with the counts, every minute while the Dashboard is open, so they start over with the\nlearning day.\nClosing a lesson refreshes them too.\n\n"
       },
       {
         "heading": "Starting a Lesson",

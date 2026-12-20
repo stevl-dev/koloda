@@ -1,7 +1,9 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AppState } from "react-native";
+import type { AppStateStatus } from "react-native";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
@@ -29,8 +31,10 @@ const totals = {
 
 async function renderList(result: unknown) {
   activateLanguage("en");
-  const getLessons = jest.fn((_params: string) => Promise.resolve(JSON.stringify(result)));
-  const getTodaysReviewTotals = () => Promise.resolve(JSON.stringify(totals));
+  let lessonsResult = result;
+  let totalsResult: unknown = totals;
+  const getLessons = jest.fn((_params: string) => Promise.resolve(JSON.stringify(lessonsResult)));
+  const getTodaysReviewTotals = () => Promise.resolve(JSON.stringify(totalsResult));
   const queries = createMobileQueries(fakeFacade({ getLessons, getTodaysReviewTotals }));
   const onStart = jest.fn();
 
@@ -45,8 +49,20 @@ async function renderList(result: unknown) {
       </QueryClientProvider>
     </I18nProvider>,
   );
-  return { getLessons, onStart };
+  // WHY: a later read returns what changed since, as cards coming due and a new learning day would.
+  const change = (nextLessons: unknown, nextTotals: unknown) => {
+    lessonsResult = nextLessons;
+    totalsResult = nextTotals;
+  };
+  return { getLessons, onStart, change };
 }
+
+// History's card comes due, and today's totals start over with a new learning day.
+const historyDue = {
+  ...lessons,
+  decks: lessons.decks.map((deck) => (deck.title === "History" ? { ...deck, untouched: 1, total: 1 } : deck)),
+};
+const newDayTotals = { ...totals, reviewTotals: { untouched: 0, learn: 0, review: 0, total: 0 } };
 
 describe("LessonsList", () => {
   it("starts a lesson of the pressed type, for one deck or across all decks from the first row", async () => {
@@ -96,5 +112,39 @@ describe("LessonsList", () => {
 
     expect(await screen.findByText(/^No decks yet\./)).toBeTruthy();
     expect(screen.getByText("Open sync settings")).toBeTruthy();
+  });
+
+  it("shows cards that come due and a new day's progress within a minute, with no pull", async () => {
+    jest.useFakeTimers();
+    try {
+      const { change } = await renderList(lessons);
+      expect(await screen.findByText("Nothing due")).toBeTruthy();
+      expect(screen.getByText("4 / 20")).toBeTruthy();
+
+      change(historyDue, newDayTotals);
+      await act(() => jest.advanceTimersByTimeAsync(60_000));
+
+      expect(screen.queryByText("Nothing due")).toBeNull();
+      expect(screen.getByText("0 / 20")).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("refreshes the counts and today's progress when the user returns to the app", async () => {
+    const listeners: Array<(state: AppStateStatus) => void> = [];
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+      listeners.push(listener);
+      return { remove: () => {} };
+    });
+    const { change } = await renderList(lessons);
+    expect(await screen.findByText("Nothing due")).toBeTruthy();
+
+    change(historyDue, newDayTotals);
+    await act(async () => listeners.forEach((listener) => listener("active")));
+
+    expect(await screen.findByText("0 / 20")).toBeTruthy();
+    expect(screen.queryByText("Nothing due")).toBeNull();
+    jest.restoreAllMocks();
   });
 });

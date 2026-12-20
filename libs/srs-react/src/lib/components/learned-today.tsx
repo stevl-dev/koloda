@@ -49,7 +49,11 @@ export function LearnedToday() {
   const { _ } = useLingui();
   const formatNumber = useNumberFormatter();
   const { getTodayReviewTotalsQuery } = useAtomValue(queriesAtom);
-  const query = useQuery(getTodayReviewTotalsQuery());
+  const query = useQuery({
+    ...getTodayReviewTotalsQuery(),
+    // WHY: the totals start over with the learning day, which no write invalidates; the lesson counts' interval.
+    refetchInterval: 60_000,
+  });
 
   return (
     <>

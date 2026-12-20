@@ -4,7 +4,8 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "expo-router";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect } from "react";
+import { AppState, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { LearnedToday } from "./learned-today";
@@ -18,8 +19,21 @@ export function LessonsList({ onStart }: LessonsListProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const { getLessonsQuery, getTodayReviewTotalsQuery } = useMobileQueries();
-  const { data, error, refetch, isRefetching } = useQuery(getLessonsQuery());
-  const totals = useQuery(getTodayReviewTotalsQuery());
+  // WHY: the counts are cards ready now, and today's totals start over with the learning day, so both change with the
+  // clock, which no write invalidates. Same interval as the Dashboard's.
+  const { data, error, refetch, isRefetching } = useQuery({ ...getLessonsQuery(), refetchInterval: 60_000 });
+  const totals = useQuery({ ...getTodayReviewTotalsQuery(), refetchInterval: 60_000 });
+  const refetchTotals = totals.refetch;
+
+  // WHY: the OS freezes the app in the background, interval included, so a return can be hours past the last read.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      void refetch();
+      void refetchTotals();
+    });
+    return () => subscription.remove();
+  }, [refetch, refetchTotals]);
 
   if (error) return <Text style={[styles.message, { color: colors.danger }]}>{_(msg`mobile.lessons.error`)}</Text>;
   if (!data) return null;

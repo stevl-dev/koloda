@@ -83,7 +83,9 @@ The same figures are shown at lesson init; see LESSON-SESSION.md (§Init).
 What counts as today and how Total is summed are LEARNING-SETTINGS.md (§Learning Day).
 What unlimited and a limit of zero mean is LEARNING-SETTINGS.md (§Daily Limits).
 
-Closing a lesson refreshes these figures.
+These figures refresh with the counts, every minute while the Dashboard is open, so they start over with the
+learning day.
+Closing a lesson refreshes them too.
 
 ## Starting a Lesson
 
@@ -136,10 +138,11 @@ How it runs a lesson is LESSON-SESSION.md (§Mobile App).
   Each count starts a lesson of its type, as a badge does; a count of zero starts nothing.
   A row with nothing due says so instead of showing its counts.
   The tab shows no rows, not even the all-decks row, while the library has no decks.
-  Pulling the list down refreshes the counts.
+  Its counts refresh every minute, as the Dashboard's do, and when the user returns to the app.
+  Pulling the list down refreshes them too.
   It does not say when the next card comes due.
   A deck's title opens nothing there; its cards open from the Decks tab, as DECKS.md (§Mobile App) says.
 - Above the list, the Lessons tab shows today's progress (§Today's Progress).
-  Pulling the list down refreshes it too.
+  It refreshes with the counts, and when the list is pulled down.
 - There are no lesson hotkeys.
 - A lesson cannot be narrowed to a tag.

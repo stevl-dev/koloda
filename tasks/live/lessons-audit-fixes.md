@@ -194,7 +194,7 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
   Commit: Show the narrow Dashboard's decks as a tree (body: `Escapes: nested-decks`)
   Depends on: none
 
-- [ ] 3. Refresh the phone's lesson counts every minute and on return to the app (LES-3, LES-10)
+- [x] 3. Refresh the phone's lesson counts every minute and on return to the app (LES-3, LES-10)
   Goal: in `apps/mobile/src/components/lessons-list.tsx`, the counts query refetches every minute, as the Dashboard's
   does, with the same WHY; both the counts and today's totals refetch when the app returns to the foreground
   (`AppState` `active`, as `apps/mobile/src/components/boot.tsx:77` listens), in the tab, not through a global
@@ -206,6 +206,8 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
   shows after a minute, and after an `AppState` change to `active`; a Vitest case that the Dashboard's totals refetch
   after a minute.
   Done when: the `mobile` and `srs-react` tests, `bun run check:docs`, and `bun run check:changed` pass.
+  Found while implementing: the phone's two new cases failed without the change. Today's totals on the phone refresh
+  every minute too, with the counts.
   Commit: Refresh the phone's lesson counts on the clock and on return to the app (body: `Escapes: a5991e3a`)
   Depends on: none
 
