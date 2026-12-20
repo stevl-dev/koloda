@@ -18,9 +18,11 @@ export function DeleteDeck({ id }: DeleteDeckProps) {
   const { deleteDeckMutation, getDeckSubtreeTotalsQuery } = useAtomValue(queriesAtom);
   // WHY: deleting the deck deletes its subdecks, their cards, and the cards' reviews.
   const { mutate, error, reset } = useWriteMutation(deleteDeckMutation(), ["decks", "cards", "reviews"]);
-  const { data: totals } = useQuery(getDeckSubtreeTotalsQuery(id));
+  const { data: totals, error: totalsError } = useQuery(getDeckSubtreeTotalsQuery(id));
   const subdeckCount = Math.max((totals?.decks ?? 0) - 1, 0);
   const cardCount = totals?.cards ?? 0;
+  // INVARIANT: confirmable only once the totals say what the delete removes, so the question never understates it.
+  const canConfirm = !error && totals !== undefined;
 
   const handleOpenChange = (isOpen: boolean) => {
     if (isOpen) reset();
@@ -47,17 +49,23 @@ export function DeleteDeck({ id }: DeleteDeckProps) {
             <Fade>
               <ErrorMessage {...formatAppError(error, _, ERROR_MESSAGES["db.delete"])} />
             </Fade>
-          ) : (
+          ) : totalsError ? (
             <Fade>
-              {subdeckCount > 0
-                ? _(msg`delete-deck.message-subtree ${subdeckCount} ${cardCount}`)
-                : _(msg`${plural(cardCount, { other: "delete-deck.message" })}`)}
+              <ErrorMessage {...formatAppError(totalsError, _, ERROR_MESSAGES["db.get"])} />
             </Fade>
+          ) : (
+            totals && (
+              <Fade>
+                {subdeckCount > 0
+                  ? _(msg`delete-deck.message-subtree ${subdeckCount} ${cardCount}`)
+                  : _(msg`${plural(cardCount, { other: "delete-deck.message" })}`)}
+              </Fade>
+            )
           )}
         </AnimatePresence>
         <DeleteDialog.Actions>
           <DeleteDialog.Cancel>{_(msg`delete-deck.cancel`)}</DeleteDialog.Cancel>
-          <DeleteDialog.Confirm onClick={handleConfirm} isDisabled={!!error}>
+          <DeleteDialog.Confirm onClick={handleConfirm} isDisabled={!canConfirm}>
             {_(msg`delete-deck.confirm`)}
           </DeleteDialog.Confirm>
         </DeleteDialog.Actions>

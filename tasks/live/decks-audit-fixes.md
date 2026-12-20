@@ -306,7 +306,7 @@ deck tree handoff (DECK-1).
   Commit: Order decks alphabetically in every script
   Depends on: none
 
-- [ ] 6. Wait for subtree totals before a deck delete can be confirmed (DECK-2)
+- [x] 6. Wait for subtree totals before a deck delete can be confirmed (DECK-2)
   Goal: in `libs/srs-react/src/lib/decks/delete-deck.tsx`, Confirm is disabled until `totals` is defined; a failed
   totals read shows its error in the dialog (`formatAppError`), as the phone waits for them.
   Tests: in `delete-deck.test.tsx`, a pending totals promise keeps Confirm disabled and shows no count; a rejected one

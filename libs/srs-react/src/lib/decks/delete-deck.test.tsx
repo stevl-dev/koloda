@@ -16,12 +16,12 @@ vi.mock("@tanstack/react-router", () => ({
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
 
-function setup(totals: DeckSubtreeTotals) {
+function setup(readTotals: () => Promise<DeckSubtreeTotals>) {
   const id = testId(1);
   const queries = {
     getDeckSubtreeTotalsQuery: (deckId: string) => ({
       queryKey: queryKeys.decks.subtreeTotals(deckId),
-      queryFn: async () => totals,
+      queryFn: readTotals,
     }),
     deleteDeckMutation: () => ({ mutationFn: vi.fn(async () => undefined) }),
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
@@ -43,14 +43,38 @@ function setup(totals: DeckSubtreeTotals) {
 
 describe("DeleteDeck", () => {
   it("counts the deck's cards when it has no subdecks", async () => {
-    setup({ decks: 1, cards: 3 });
+    setup(async () => ({ decks: 1, cards: 3 }));
 
     expect(await screen.findByText("delete-deck.message")).toBeTruthy();
   });
 
   it("counts the subdecks and every card below the deck", async () => {
-    setup({ decks: 3, cards: 7 });
+    setup(async () => ({ decks: 3, cards: 7 }));
 
     expect(await screen.findByText("delete-deck.message-subtree 2 7")).toBeTruthy();
+  });
+
+  it("cannot be confirmed until the totals load, and asks nothing before", async () => {
+    let resolve: (totals: DeckSubtreeTotals) => void = () => {};
+    setup(() => new Promise((done) => (resolve = done)));
+    const confirm = screen.getByRole("button", { name: "delete-deck.confirm" });
+
+    expect(confirm).toHaveProperty("disabled", true);
+    expect(screen.queryByText(/delete-deck\.message/)).toBeNull();
+
+    resolve({ decks: 3, cards: 7 });
+
+    expect(await screen.findByText("delete-deck.message-subtree 2 7")).toBeTruthy();
+    expect(confirm).toHaveProperty("disabled", false);
+  });
+
+  it("shows a failed totals read and cannot be confirmed", async () => {
+    setup(async () => {
+      throw new Error("disk I/O error");
+    });
+
+    expect(await screen.findByText("db.get")).toBeTruthy();
+    expect(screen.queryByText(/delete-deck\.message/)).toBeNull();
+    expect(screen.getByRole("button", { name: "delete-deck.confirm" })).toHaveProperty("disabled", true);
   });
 });
