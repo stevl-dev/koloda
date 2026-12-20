@@ -77,8 +77,9 @@ Entries are grouped under one heading per package directory.
   Deferred because: the human chose to land before running the checks.
 
 - Handoff: give the phone the deck tree, moving a deck, and the Cards tab's choice of this deck or its subdecks.
-  Evidence: at `24941ef7`, `docs/specs/DECKS.md` (§Mobile App) and `docs/specs/LESSONS.md` (§Mobile App) say the
-  phone lists decks flat, and `docs/specs/CARDS.md` (§Mobile App) says a deck opens its own cards only.
+  Evidence: at `24941ef7`, the phone lists decks flat (`apps/mobile/src/components/decks-list.tsx`), as
+  `docs/specs/LESSONS.md` (§Mobile App) says for lessons; `docs/specs/DECKS.md` (§Mobile App) says so since
+  `decks-audit-fixes`. `docs/specs/CARDS.md` (§Mobile App) says a deck opens its own cards only.
   Kind: handoff
   Source: `tasks/archive/nested-decks.md`, question 9
   Deferred because: the human kept the phone out of this task.

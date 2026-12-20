@@ -113,7 +113,8 @@ On success:
 - every review belonging to those cards is deleted
 - the user is returned to the decks list
 
-A deck that another device moves under the deleted one at the same time is kept, at the top level.
+A deck that another device moves under the deleted one at the same time is kept (§Listing and Navigation).
+A subdeck that another device moves out of the deleted one at the same time is deleted with it, with its cards.
 
 Delete is always available for an existing deck.
 There is no “last deck” or default-deck protection.
@@ -144,14 +145,16 @@ A drop that leaves the deck where it is changes nothing.
 A move that fails shows its error above the list.
 Dragging needs a pointer; from the keyboard, a deck moves through its parent on Details (§Editing Decks).
 
-A parent that no longer exists, for example one deleted on another device, leaves its subdecks at the top level.
-If decks synced from two devices each end up under the other, the one created first in the cycle's order shows at
-the top level, so every device shows the same tree.
+A parent that no longer exists leaves its subdecks at the top level.
+So does a parent that another device deletes while this one moves a deck under it.
+If decks synced from two devices each end up under the other, one of them shows at the top level.
+Every device picks the same one, so every device shows the same tree.
 An empty library with no decks is allowed.
 
 ## Mobile App
 
-The mobile app lists its decks on a Decks tab, in the order §Listing and Navigation gives.
+The mobile app lists every deck on a Decks tab in one flat list, alphabetically by title, ignoring case.
+Subdecks are not indented, and nothing collapses.
 
 - Tapping a deck opens its cards, as CARDS.md (§Mobile App) says.
 - "New deck" adds a deck as §Adding Decks says, with a choice of algorithm and of template.

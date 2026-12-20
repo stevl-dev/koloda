@@ -472,6 +472,7 @@ The client runs it because it must be correct against any server, and it alone s
 | Move a deck under X on A and under Y on B | Later stamp wins `decks.parent` |
 | Move X under Y on A and Y under X on B | Both apply; reads resolve the cycle, so the one with the lower id is a root |
 | Delete a deck on A, move a deck under it on B | Both win; the moved deck reads as a root, since its parent names no deck |
+| Delete a deck on A, move a subdeck out of it on B | Delete wins; the subdeck is deleted with its cards |
 | Rename an algorithm on A, change its parameters on B | Both survive; both devices' revisions are kept |
 | Two devices change the same algorithm's parameters | Later stamp wins `content`; both revisions are kept |
 | Apply optimized weights on A, grade one of its cards offline on B | As with two offline grades: `cards.scheduling` is the later stamp's, the recompute's from A's base or the grade's from B's; B's review is kept |

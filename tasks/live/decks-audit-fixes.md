@@ -341,7 +341,7 @@ deck tree handoff (DECK-1).
   Commit: Tell assistive technology each deck's level
   Depends on: none
 
-- [ ] 9. Correct DECKS.md's phone list, orphan, and cycle rules (DECK-1, DECK-4, DECK-6)
+- [x] 9. Correct DECKS.md's phone list, orphan, and cycle rules (DECK-1, DECK-4, DECK-6)
   Goal: in `docs/specs/DECKS.md`:
   - §Mobile App (`:154`): the Decks tab lists every deck flat, by title, with no tree or collapsing.
   - The orphan rule lives in §Listing and Navigation (`:147`); §Deleting Decks (`:116`) points to it.
