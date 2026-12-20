@@ -196,9 +196,21 @@ None. Every `tasks/DEFERRED.md` entry for the cards area is a handoff that needs
   Found while implementing: the flows went into `cards-table.spec.ts` on both hosts; each passed run alone, and so did
   the whole spec with `card-delete.spec.ts`.
   The table's select-all and row checkboxes have no accessible name (`cards-table-header-select.tsx`,
-  `cards-table-cell-select.tsx`), so the flow finds the select-all box by its place in `thead`; out of scope here.
+  `cards-table-cell-select.tsx`); item 7 names them.
   Commit: Add bulk reset and subdecks flows to both e2e suites
   Depends on: none
+
+- [x] 7. Name the cards table's select checkboxes
+  Goal: the select-all checkbox reads "Select all cards on this page", and each row's reads "Select card: <the card's
+  first field as the list shows it>", or "Select card" when that field is empty; English and Russian catalogs, the
+  translations approved by the human. The e2e reset flow finds select-all by its name.
+  The field goes on one line, whitespace runs made one space, and is cut to 64 characters with the ellipsis, counted
+  by code point (the human).
+  Tests: `cards-table.test.tsx` cases for the three names and for a long, multi-line field.
+  Done when: the `srs-react` tests, the reset flow on both hosts, `bun run check:i18n`, and `bun run check:changed`
+  pass.
+  Commit: Name the cards table's select checkboxes (body: `Escapes: 3eb016f9`)
+  Depends on: 6
 
 ## Outcome
 

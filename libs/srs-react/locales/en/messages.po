@@ -348,6 +348,18 @@ msgstr "Search cards"
 msgid "cards-table.search.placeholder"
 msgstr "Search"
 
+#: ../../libs/srs-react/src/lib/cards/cards-table-header-select.tsx
+msgid "cards-table.select.page"
+msgstr "Select all cards on this page"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-cell-select.tsx
+msgid "cards-table.select.row {front}"
+msgstr "Select card: {front}"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-cell-select.tsx
+msgid "cards-table.select.row-untitled"
+msgstr "Select card"
+
 #: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
 msgid "cards-table.selection.clear"
 msgstr "Clear"

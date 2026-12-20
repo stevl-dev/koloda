@@ -213,6 +213,27 @@ describe("CardsTable selection", () => {
     expect(deleteCards.mock.calls[0][0]).toEqual({ ids: [cards[0].entryId] });
   });
 
+  it("names the select-all checkbox, and each row's checkbox by the card's first field", async () => {
+    const [named, blank] = createCards(2);
+    setup([named!, { ...blank!, content: { [SEED_TEMPLATE_TYPE_FRONT_FIELD_ID]: { text: " " } } }]);
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+
+    expect(screen.getByRole("checkbox", { name: "cards-table.select.page" })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "cards-table.select.row card 1" })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "cards-table.select.row-untitled" })).toBeTruthy();
+  });
+
+  it("puts a long first field on one line and cuts it to 64 characters in its row's checkbox name", async () => {
+    const [long] = createCards(1);
+    const text = `${"a".repeat(30)}\n\n${"b".repeat(30)} 😀${"c".repeat(40)}`;
+    setup([{ ...long!, content: { [SEED_TEMPLATE_TYPE_FRONT_FIELD_ID]: { text } } }]);
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
+
+    const front = `${"a".repeat(30)} ${"b".repeat(30)} 😀…`;
+    expect(Array.from(front)).toHaveLength(64);
+    expect(screen.getByRole("checkbox", { name: `cards-table.select.row ${front}` })).toBeTruthy();
+  });
+
   it("keeps cards hidden by the template filter selected but out of the bulk delete", async () => {
     const t1 = createTemplate();
     const t2 = createQuestionTemplate();

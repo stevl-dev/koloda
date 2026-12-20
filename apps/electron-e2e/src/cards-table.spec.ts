@@ -246,7 +246,7 @@ test("resets the progress of the selected cards", async ({ page }) => {
   await expect(rows.filter({ hasText: "New" })).toHaveCount(0);
 
   // Reset goes through the host's reset write, then the table refetches
-  await page.locator("thead").getByRole("checkbox").click({ force: true });
+  await page.getByRole("checkbox", { name: "Select all cards on this page" }).click({ force: true });
   await page.getByRole("button", { name: /^Reset progress/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Reset", exact: true }).click();
 
