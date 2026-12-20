@@ -165,4 +165,26 @@ describe("decks repository integration", () => {
       templateId: template.id,
     });
   });
+
+  // WHY: the lock order interleaves the two calls' reads, so each would pass its parent check against the tree before
+  // the other's write; one transaction for the checks and the write refuses the second move.
+  it("refuses the second of two concurrent moves that would make a cycle", async () => {
+    const { db } = testDb;
+    const { deck: romance, algorithm, template } = await seedDeckContext(db, { deck: { title: "Romance" } });
+    const spanish = await addDeck(db, { title: "Spanish", algorithmId: algorithm.id, templateId: template.id });
+    const move = (id: string, parentId: string, title: string) =>
+      updateDeck(db, { id, values: { title, algorithmId: algorithm.id, templateId: template.id, parentId } });
+
+    const results = await Promise.allSettled([
+      move(romance.id, spanish.id, "Romance"),
+      move(spanish.id, romance.id, "Spanish"),
+    ]);
+
+    expect(results.map((result) => result.status)).toEqual(["fulfilled", "rejected"]);
+    expect(results[1]).toMatchObject({ reason: { code: "validation.decks.parent" } });
+    expect((await getDecks(db)).map(({ id, parentId }) => ({ id, parentId }))).toEqual([
+      { id: romance.id, parentId: spanish.id },
+      { id: spanish.id, parentId: null },
+    ]);
+  });
 });

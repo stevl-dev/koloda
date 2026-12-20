@@ -183,31 +183,33 @@ export async function updateDeck(db: DB, { id, values }: UpdateDeckData) {
   return throwKnownError("db.update", async () => {
     const payload = updateDeckSchema.parse(values);
 
-    const existing = await getDeck(db, id);
-    if (!existing) throw new AppError("not-found.decks.update.deck", `Deck id: ${id}`);
-    const algorithm = await getAlgorithm(db, payload.algorithmId);
-    if (!algorithm) throw new AppError("not-found.decks.update.algorithm", `Algorithm id: ${payload.algorithmId}`);
-    const template = await getTemplate(db, payload.templateId);
-    if (!template) throw new AppError("not-found.decks.update.template", `Template id: ${payload.templateId}`);
+    // WHY: one lock hold for the checks and the write, as `addDeck`, so two moves cannot each pass the parent check
+    // against the tree before the other and store a cycle. Rust `update_deck` checks the parent in its transaction.
+    return db.transaction(async (tx) => {
+      const existing = await getDeck(tx, id);
+      if (!existing) throw new AppError("not-found.decks.update.deck", `Deck id: ${id}`);
+      const algorithm = await getAlgorithm(tx, payload.algorithmId);
+      if (!algorithm) throw new AppError("not-found.decks.update.algorithm", `Algorithm id: ${payload.algorithmId}`);
+      const template = await getTemplate(tx, payload.templateId);
+      if (!template) throw new AppError("not-found.decks.update.template", `Template id: ${payload.templateId}`);
 
-    // WHY: compared with the resolved parent, the one the user saw; a stored parent that reads as none is left
-    // alone by a save that keeps none.
-    const isParentChanged = payload.parentId !== undefined && payload.parentId !== existing.parentId;
-    if (isParentChanged && payload.parentId) {
-      await checkParent(db, id, payload.parentId, "not-found.decks.update.parent");
-    }
+      // WHY: compared with the resolved parent, the one the user saw; a stored parent that reads as none is left
+      // alone by a save that keeps none.
+      const isParentChanged = payload.parentId !== undefined && payload.parentId !== existing.parentId;
+      if (isParentChanged && payload.parentId) {
+        await checkParent(tx, id, payload.parentId, "not-found.decks.update.parent");
+      }
 
-    // INVARIANT: a save with nothing changed writes nothing, so the update time moves only with an edit.
-    // Twin of Rust `update_deck`.
-    const isUnchanged =
-      existing.title === payload.title &&
-      (existing.notes ?? null) === (payload.notes ?? null) &&
-      existing.algorithmId === payload.algorithmId &&
-      existing.templateId === payload.templateId &&
-      !isParentChanged;
-    if (isUnchanged) return existing;
+      // INVARIANT: a save with nothing changed writes nothing, so the update time moves only with an edit.
+      // Twin of Rust `update_deck`.
+      const isUnchanged =
+        existing.title === payload.title &&
+        (existing.notes ?? null) === (payload.notes ?? null) &&
+        existing.algorithmId === payload.algorithmId &&
+        existing.templateId === payload.templateId &&
+        !isParentChanged;
+      if (isUnchanged) return existing;
 
-    await db.transaction(async (tx) => {
       // INVARIANT: a move out of a stored cycle also clears the stored parent of the deck that read as the cycle's
       // root, or the root would read below the deck the user moved out from under it. Twin of Rust `update_deck`.
       const cycleRoot = isParentChanged ? await cycleRootAbove(tx, id) : null;
@@ -220,11 +222,11 @@ export async function updateDeck(db: DB, { id, values }: UpdateDeckData) {
       if (cycleRoot) {
         await tx.run(`UPDATE decks SET parent_id = NULL, updated_at = ? WHERE id = ?`, [now, cycleRoot]);
       }
-    });
 
-    const result = await getDeck(db, id);
-    if (!result) throw new Error("no row returned");
-    return result;
+      const result = await getDeck(tx, id);
+      if (!result) throw new Error("no row returned");
+      return result;
+    });
   });
 }
 

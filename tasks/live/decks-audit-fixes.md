@@ -270,7 +270,7 @@ deck tree handoff (DECK-1).
   Commit: Clear a cycle root's stored parent when a move breaks the cycle (body: `Escapes: 63bc2061`)
   Depends on: none
 
-- [ ] 4. Check a web deck move inside its write transaction (DECK-8)
+- [x] 4. Check a web deck move inside its write transaction (DECK-8)
   Goal: move `updateDeck`'s reads, `checkParent`, and the unchanged check into its `db.transaction`
   (`libs/db-sqlite/src/lib/decks.ts`), as `addDeck` does and Rust `update_deck` does.
   Item 3's root clear stays in the same transaction.
