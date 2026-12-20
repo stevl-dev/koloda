@@ -30,6 +30,20 @@
         }
       },
       {
+        "name": "lists decks alphabetically in every script, ignoring case",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "apple", "title": "Яблоко", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "hedgehog", "title": "ёж", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "banana", "title": "банан", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "input": { "dueAt": 1000 },
+        "expect": {
+          "returns": { "decks": [{ "id": "@banana" }, { "id": "@hedgehog" }, { "id": "@apple" }] }
+        }
+      },
+      {
         "name": "a card due exactly at the cutoff is not counted",
         "seed": [
           { "add": "algorithm", "as": "fsrs" },

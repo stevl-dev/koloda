@@ -278,7 +278,7 @@ deck tree handoff (DECK-1).
   Commit: Check a web deck move inside its write transaction (body: `Escapes: 63bc2061`)
   Depends on: 3
 
-- [ ] 5. Order decks alphabetically in every script on both hosts (DECK-3)
+- [x] 5. Order decks alphabetically in every script on both hosts (DECK-3)
   Goal: decks and the lessons overview sort by title in the Unicode root collation at secondary strength (case
   ignored, accents not), then by id, on both hosts, so "ёж" sorts among the "е" titles and "Яблоко" after "банан".
   - Native: add `icu_collator` 2.4 to `crates/koloda` with `cargo add`, pinned as neighboring entries are
@@ -299,6 +299,10 @@ deck tree handoff (DECK-1).
   Constraints: no change to the SQL other than dropping the `ORDER BY`; the deck tree keeps taking siblings in list
   order (`libs/srs/src/lib/deck-tree.ts`).
   Done when: `cargo test -p koloda`, the `db-sqlite` tests, and `bun run check:changed` pass.
+  Found while implementing: `Intl.Collator("und")` resolves to the runtime's default locale (`en-US` in Node and
+  Bun), so web uses `"en"`, which CLDR leaves untailored, the root order. `new_root` (feature `unstable`) adds about
+  320 KB to the release desktop addon against 1.3 MB for `try_new`. No test pins the web collator's locale: the
+  runtime's default cannot be changed inside one test run, and checking the literal would only detect change.
   Commit: Order decks alphabetically in every script
   Depends on: none
 

@@ -22,7 +22,7 @@ import {
 } from "@koloda/srs";
 import { CARD_SELECT, CARDS_WITH_ENTRIES } from "./columns";
 import type { DB } from "./db";
-import { DECK_CLOSURE_CTE, DECK_TREE_CTES, getDecks } from "./decks";
+import { DECK_CLOSURE_CTE, DECK_TREE_CTES, getDecks, sortByTitle } from "./decks";
 import { parseRows } from "./parse-rows";
 import { getSettings } from "./settings";
 import { FSRS_LEARNING, FSRS_NEW, FSRS_RELEARNING, FSRS_REVIEW, nowMs, placeholders } from "./sql";
@@ -131,11 +131,10 @@ export async function getLessons(db: DB, dueAt: Date, filters: LessonFilters = {
       JOIN deck_closure k ON k.ancestor = d.id
       JOIN own_amounts o ON o.id = k.id
       ${deckFilter.sql}
-      GROUP BY d.id, d.title, t.parent_id
-      ORDER BY d.title COLLATE NOCASE, d.id`,
+      GROUP BY d.id, d.title, t.parent_id`,
       [dueAt.getTime(), dayStart, ...tagged.params, ...deckFilter.params],
     );
-    const lessonDecks = parseRows(lessonDeckSchema, result);
+    const lessonDecks = sortByTitle(parseRows(lessonDeckSchema, result));
 
     const totalFilter = subtreeFilter("o.id", filters.deckIds, "WHERE");
     const totals = await db.get(

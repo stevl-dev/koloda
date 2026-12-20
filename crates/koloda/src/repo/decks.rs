@@ -2,6 +2,10 @@
 //!
 //! SQL, plus each write's sync capture of the field groups it changed. Validation lives in `domain/decks`.
 
+use std::cmp::Ordering;
+
+use icu_collator::options::{CollatorOptions, Strength};
+use icu_collator::CollatorBorrowed;
 use koloda_sync_proto::payload::{self as wire, InitialProductTs, Payload};
 use koloda_sync_proto::registry::Kind;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -47,6 +51,24 @@ pub(crate) const DECK_TREE_CTES: &str = r#"
     )
 "#;
 
+// WHY: the Unicode root collation at secondary strength, so case is ignored and accents are not, in every script;
+// SQLite's `NOCASE` folds ASCII letters only. Web's `Intl.Collator("en", { sensitivity: "accent" })` is the same rule.
+static TITLE_COLLATOR: CollatorBorrowed<'static> = CollatorBorrowed::new_root({
+    let mut options = CollatorOptions::default();
+    options.strength = Some(Strength::Secondary);
+    options
+});
+
+/// Orders two rows alphabetically by title, ignoring case, then by id. Mirrors `sortByTitle` in `@koloda/db-sqlite`
+/// `lib/decks.ts`.
+pub(crate) fn by_title(a: (&str, &str), b: (&str, &str)) -> Ordering {
+    TITLE_COLLATOR.compare(a.0, b.0).then_with(|| a.1.cmp(b.1))
+}
+
+fn sort_decks(decks: &mut [Deck]) {
+    decks.sort_by(|a, b| by_title((&a.title, &a.id), (&b.title, &b.id)));
+}
+
 const DECK_COLUMNS: &str =
     "d.id, d.title, d.algorithm_id, d.template_id, d.created_at, d.updated_at, d.notes, t.parent_id";
 
@@ -70,11 +92,11 @@ pub fn get_decks(db: &Database) -> Result<Vec<Deck>, AppError> {
                 "WITH RECURSIVE {DECK_TREE_CTES}
                 SELECT {DECK_COLUMNS}
                 FROM decks d
-                JOIN deck_tree t ON t.id = d.id
-                ORDER BY d.title COLLATE NOCASE, d.id"
+                JOIN deck_tree t ON t.id = d.id"
             ))?;
 
-            let decks = stmt.query_map([], get_deck_row)?.collect::<Result<Vec<_>, _>>()?;
+            let mut decks = stmt.query_map([], get_deck_row)?.collect::<Result<Vec<_>, _>>()?;
+            sort_decks(&mut decks);
 
             Ok(decks)
         })
@@ -93,17 +115,17 @@ pub fn get_decks_by_ids(db: &Database, ids: &[String]) -> Result<Vec<Deck>, AppE
             SELECT {DECK_COLUMNS}
             FROM decks d
             JOIN deck_tree t ON t.id = d.id
-            WHERE d.id IN ({})
-            ORDER BY d.title COLLATE NOCASE, d.id",
+            WHERE d.id IN ({})",
             placeholders.join(", ")
         );
 
         db.with_conn(|conn| {
             let params: Vec<&dyn rusqlite::ToSql> = ids.iter().map(|id| id as &dyn rusqlite::ToSql).collect();
             let mut stmt = conn.prepare(&sql)?;
-            let decks = stmt
+            let mut decks = stmt
                 .query_map(params.as_slice(), get_deck_row)?
                 .collect::<Result<Vec<_>, _>>()?;
+            sort_decks(&mut decks);
 
             Ok(decks)
         })

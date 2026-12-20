@@ -68,6 +68,18 @@ export const DECK_CLOSURE_CTE = `
   )
 `;
 
+// WHY: "und" resolves to the runtime's own locale, whose tailoring would reorder some letters; English has none, so
+// "en" is the Unicode root collation on every runtime, as Rust's root collator is. "accent" ignores case only.
+const TITLE_COLLATOR = new Intl.Collator("en", { sensitivity: "accent" });
+
+/**
+ * Orders rows alphabetically by title in every script, ignoring case, then by id. Twin of Rust `sort_by_title` in
+ * `koloda` `repo/decks.rs`.
+ */
+export function sortByTitle<T extends Pick<Deck, "id" | "title">>(rows: T[]) {
+  return rows.sort((a, b) => TITLE_COLLATOR.compare(a.title, b.title) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
 const DECKS_FROM = `WITH RECURSIVE ${DECK_TREE_CTES} SELECT ${DECK_SELECT} FROM decks d JOIN deck_tree t ON t.id = d.id`;
 
 export async function getDecks(db: DB, ids?: Deck["id"][]) {
@@ -75,8 +87,8 @@ export async function getDecks(db: DB, ids?: Deck["id"][]) {
     if (ids && ids.length === 0) return [];
 
     const filter = ids?.length ? `WHERE d.id IN (${placeholders(ids.length)})` : "";
-    const result = await db.all(`${DECKS_FROM} ${filter} ORDER BY d.title COLLATE NOCASE, d.id`, ids);
-    return parseRows(deckRowSchema, result);
+    const result = await db.all(`${DECKS_FROM} ${filter}`, ids);
+    return sortByTitle(parseRows(deckRowSchema, result));
   });
 }
 

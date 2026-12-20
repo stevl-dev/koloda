@@ -4,6 +4,35 @@
     "cases": [
       { "name": "an empty database lists no decks", "expect": { "returns": [] } },
       {
+        "name": "lists decks alphabetically in every script, ignoring case but not accents, then by id",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "apple", "title": "яблоко", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "vocabLower", "title": "vocab", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "banana", "title": "Банан", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "hedgehog", "title": "ёж", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "zebra", "title": "Zebra", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "school", "title": "école", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "fir", "title": "ель", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "vocabUpper", "title": "Vocab", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "deck", "as": "schoolPlain", "title": "ecole", "algorithmId": "@fsrs", "templateId": "@basic" }
+        ],
+        "expect": {
+          "returns": [
+            { "id": "@schoolPlain" },
+            { "id": "@school" },
+            { "id": "@vocabLower" },
+            { "id": "@vocabUpper" },
+            { "id": "@zebra" },
+            { "id": "@banana" },
+            { "id": "@hedgehog" },
+            { "id": "@fir" },
+            { "id": "@apple" }
+          ]
+        }
+      },
+      {
         "name": "lists decks by title, ignoring case, with their algorithm, template, and no parent",
         "seed": [
           { "add": "algorithm", "as": "fsrs" },

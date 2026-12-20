@@ -20,7 +20,7 @@ use crate::domain::settings::SettingsName;
 use crate::domain::settings_learning::{LearningSettings, DEFAULT_DAY_STARTS_AT};
 use crate::domain::tags::{is_tag_match, library_tags};
 use crate::repo::cards::{get_card_row, scheduling_payload, select_card, CARDS_WITH_ENTRIES, CARD_COLUMNS};
-use crate::repo::decks::{DECK_CLOSURE_CTE, DECK_TREE_CTES};
+use crate::repo::decks::{by_title, DECK_CLOSURE_CTE, DECK_TREE_CTES};
 use crate::repo::fsrs_sql;
 use crate::repo::reviews;
 use crate::repo::settings as settings_repo;
@@ -67,12 +67,12 @@ pub fn get_lessons(db: &Database, params: GetLessonsParams) -> Result<LessonsRes
             JOIN own_amounts o ON o.id = k.id
             {filters}
             GROUP BY d.id, d.title, t.parent_id
-            ORDER BY d.title COLLATE NOCASE, d.id
             "#,
                 tagged_cte = tagged.cte,
                 own = own_amounts_cte("?1", "?2", &tagged.condition),
             );
-            let decks = query_rows(conn, &query, &query_params, get_lesson_deck_row)?;
+            let mut decks = query_rows(conn, &query, &query_params, get_lesson_deck_row)?;
+            decks.sort_by(|a, b| by_title((&a.title, &a.id), (&b.title, &b.id)));
 
             let mut next_param = 3;
             let (card_filters, mut total_params) = subtree_filter_sql("o.id", deck_ids, &mut next_param, "WHERE");

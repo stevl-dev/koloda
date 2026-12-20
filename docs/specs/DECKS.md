@@ -129,7 +129,7 @@ A template or algorithm that was only referenced as this deck's current choice b
 ## Listing and Navigation
 
 Decks appear in a sidebar list as a tree: each subdeck sits indented under its parent.
-Top-level decks, and the subdecks of one parent, are ordered by title, ignoring case.
+Top-level decks, and the subdecks of one parent, are ordered alphabetically by title, ignoring case.
 Decks with the same title keep a fixed order among themselves.
 Each entry opens that deck.
 

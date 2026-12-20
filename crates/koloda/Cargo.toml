@@ -34,6 +34,8 @@ fsrs = "=7.0.0"
 # WHY: `no-serde-warnings`: ts-rs warns on every `serialize_with` and `deserialize_with`; each such field on an
 # exported type has been checked, and timestamps carry an explicit `ts(type = "Date")`.
 ts-rs = { version = "12", optional = true, features = ["serde-json-impl", "no-serde-warnings"] }
+# WHY: `unstable` for `CollatorBorrowed::new_root`, which links the root collation alone, not every locale's.
+icu_collator = { version = "2.4", features = ["unstable"] }
 
 # WHY: keyring has no default store; without a platform feature it falls back to an in-memory mock and keys
 # vanish on restart. Each supported OS names its native store; other targets fail to build instead.
