@@ -137,6 +137,8 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
                 id: "deck",
                 header: _(msg`cards.table.columns.deck`),
                 enableHiding: false,
+                // WHY: search matches the card content only (CARDS.md §Table View).
+                enableGlobalFilter: false,
                 size: 14,
                 cell: renderCell,
               }),
@@ -148,6 +150,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
               columnHelper.accessor((card) => cardLayoutTitle(card, templateMapRef.current.get(card.templateId)), {
                 id: "layout",
                 header: _(msg`cards.table.columns.layout`),
+                enableGlobalFilter: false,
                 size: 10,
                 cell: renderCell,
               }),

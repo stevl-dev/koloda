@@ -177,8 +177,9 @@ The full content is in the card's preview and on its details view.
 - A card image, audio, or video file shows as MEDIA.md (§Where Media Shows) says.
   Any other image shows its alt text.
 
-Sorting and search use the text the cells show.
-Formatting marks, link addresses, and card images are not searched, nor are tags: the tag filter finds them.
+Sorting uses the text the cells show, and search the text the content columns show.
+Formatting marks, link addresses, and card images are not searched, nor are deck titles, layout titles, or tags: opening
+the subdeck, the layout filter, and the tag filter find those.
 
 When one of the shown cards' templates has more than one layout, the table adds a Layout column with each card's layout
 title.

@@ -489,6 +489,16 @@ describe("CardsTable with subdecks", () => {
     expect(await screen.findByText("Subdeck")).toBeTruthy();
   });
 
+  it("does not match a deck title in search", async () => {
+    const [own, below] = createCards(2);
+    const { controls } = setup([own!, { ...below!, deckId: testId(50) }], { withSubdecks: true });
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+
+    fireEvent.change(within(controls).getByRole("searchbox"), { target: { value: "Subdeck" } });
+
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(0));
+  });
+
   it("has no deck column for the deck's own cards", async () => {
     setup(createCards(1));
 
@@ -520,6 +530,17 @@ describe("CardsTable layouts", () => {
     toggleTemplateFilter(controls, "Backward");
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
     expect(screen.getByRole("cell", { name: "Backward" })).toBeTruthy();
+  });
+
+  it("does not match a layout title in search", async () => {
+    const template = twoLayoutTemplate();
+    const [forward, backward] = createCards(2);
+    const { controls } = setup([forward!, { ...backward!, layoutId: BACKWARD }], { templates: [template] });
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+
+    fireEvent.change(within(controls).getByRole("searchbox"), { target: { value: "Backward" } });
+
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(0));
   });
 
   it("shows no layout column or filter when every template has one layout", async () => {

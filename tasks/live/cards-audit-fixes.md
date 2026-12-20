@@ -169,7 +169,7 @@ None. Every `tasks/DEFERRED.md` entry for the cards area is a handoff that needs
   Commit: Show phone text fields and app links as desktop does (body: `Escapes: 9e3e2672, af5fe19a`)
   Depends on: none
 
-- [ ] 4. Keep table search to card content (CARD-9)
+- [x] 4. Keep table search to card content (CARD-9)
   Goal: the deck and layout columns set `enableGlobalFilter: false` (question 1), and CARDS.md §Table View (`:180`)
   says sorting uses the text the cells show and search the text the content columns show. Run `bun run gen:help`.
   Tests: a `cards-table.test.tsx` case that a search for a deck's title, in the subdecks list, matches no card whose
