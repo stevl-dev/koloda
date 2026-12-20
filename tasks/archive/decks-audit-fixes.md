@@ -1,6 +1,6 @@
 # Decks audit fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/DECKS.md, docs/specs/SYNC.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync-proto/README.md, crates/koloda-server/README.md, crates/koloda-sync/README.md, crates/koloda/src/repo/sync/README.md, crates/koloda/tests/repo-cases/README.md, agents/RUST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/MARKDOWN.md, agents/DEPENDENCIES.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, libs/e2e/README.md
 Flow: local
 
@@ -386,8 +386,20 @@ deck tree handoff (DECK-1).
 
 ## Outcome
 
-<what shipped>
+All 15 findings are settled; nothing is left for `tasks/DEFERRED.md`.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
+- A new space starts each kind at the schemas its creator's app advertises, so deck moves and tag changes no longer
+  wait in a new space (DECK-5). A space an older app created still waits for its operator (SYNC.md).
+- Deck moves: two-replica tests pin parent collisions; a move out of a stored cycle clears the cycle root's stored
+  parent on both hosts; web checks a move inside its write transaction; a failed read in a drag shows its error.
+- Deck lists and the lessons overview sort alphabetically in every script, ignoring case: `icu_collator`'s root
+  collator on native (desktop addon +326 KB, Android library +352 KB), `Intl.Collator("en")` on web.
+- The delete confirmation waits for the subtree totals; deck rows report their level and picker options their path.
+- DECKS.md now says the phone lists decks flat, keeps the orphan rule in one home, and states the cycle rule as a
+  pick every device makes the same way; PROTOCOL.md gains the delete-versus-move-out collision row.
+- Both e2e suites have `deck-nest.spec.ts`; each passed on 2026-12-20.
+- Plan changes: item 8 keeps `deckPath` (it names picker options), so item 10 does not delete it.
+
+Spec: docs/specs/DECKS.md, docs/specs/SYNC.md
+Review: nit 1 (docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, a wrong twin name; self-review, fixed)
 Change rounds: 0
