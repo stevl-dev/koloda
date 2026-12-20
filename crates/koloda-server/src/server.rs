@@ -1,6 +1,6 @@
 //! Shared state behind every handler: the active generation's `server.db`, open space databases, and the clock.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -102,7 +102,13 @@ impl Server {
         Ok(Some(space))
     }
 
-    pub(crate) fn create_space_db(&self, id: Uuid, epoch: Uuid, now_ms: u64) -> Result<(), ApiError> {
+    pub(crate) fn create_space_db(
+        &self,
+        id: Uuid,
+        epoch: Uuid,
+        now_ms: u64,
+        advertised: &BTreeMap<String, u32>,
+    ) -> Result<(), ApiError> {
         let space = SpaceDb::open(&self.space_path(id), self.storage().max_space_pages)?;
         let mut conn = lock(&space.writer)?;
         let tx = conn.transaction()?;
@@ -111,9 +117,16 @@ impl Server {
             params![id, epoch, now_ms],
         )?;
         for kind in Kind::ALL {
+            // WHY: a kind the creator did not advertise, as from an app that predates the header, starts at the first
+            // schema, where every app writes (PROTOCOL.md, Schema versions).
+            let schema = advertised
+                .get(kind.as_wire())
+                .copied()
+                .unwrap_or(FIRST_SCHEMA)
+                .max(FIRST_SCHEMA);
             tx.execute(
                 "INSERT INTO write_schema (kind, schema) VALUES (?1, ?2)",
-                params![kind.as_wire(), FIRST_SCHEMA],
+                params![kind.as_wire(), schema],
             )?;
         }
         tx.commit()?;

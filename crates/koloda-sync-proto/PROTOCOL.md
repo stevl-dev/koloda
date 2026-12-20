@@ -966,6 +966,8 @@ The error carries the restore the device must apply (§Server restore).
 Every device-token call also carries the header `koloda-schemas`: the highest payload schema the app writes, per kind
 (§Schema versions).
 A device call without it, or with one that does not decode, is `bad_request`.
+`POST /v1/spaces` carries it too, and the new space starts at it; a creation without it is accepted, and one with a
+value that does not decode is `bad_request` and creates nothing.
 The server checks it right after it reads the epoch header, so both are refused before the epoch is compared.
 It stores the value on the device record only once the call passes the epoch check.
 
@@ -2019,16 +2021,20 @@ A kind the server does not know is kept, so an older server accepts a newer app.
 The server stores the value on the device record when it differs from the stored one.
 A device that has never made a device-token call has advertised nothing.
 
+A new space starts each kind at the schema its creator advertised on `POST /v1/spaces`, so it needs no raise.
+A kind the creator did not advertise, or advertised below 1, starts at schema 1, as does every kind of a space whose
+creator sent no `koloda-schemas`.
+
 The operator raises one kind with `koloda-server write-schema --data-dir <dir> <space> <kind> <schema>`.
 It runs beside `serve` and sets `write_schema[kind]` to `<schema>`.
 It refuses a schema that is not exactly one above the current one, so lowering, staying equal, and skipping a version
 are all refused.
 It refuses while any active device of the space has not advertised at least that schema for that kind.
-A new space starts every kind at schema 1.
 Active means the same as for tombstone collection (§Pull cursor): not revoked, not `rebase_required`, and not stale.
 A device that never advertised, or whose latest value omits the kind, counts as not having advertised it.
 The refusal names the devices.
 A device left out of the check, and one that returns with an older app, has its writes held (`held { schema }`).
+So does a device that joins with an app older than the creator's.
 
 A device seals each kind at the `write_schema` its latest device record shows (`DeviceMeta.write_schema`), or the
 newest schema it writes if that is lower; before its first record, at schema 1.
@@ -2047,13 +2053,14 @@ When a device record shows a different schema, before the round pushes:
   It joins its cohort if that is still pending, and else a `fixed` one.
   A row whose commit is in flight waits for that push to settle.
 
-A raise of `decks` to 2 therefore runs: the server first, then every device's app, then the operator's
-`write-schema` for `decks`.
+A space created by an app that wrote `decks` at schema 1 raises it to 2 this way: the server first, then every
+device's app, then the operator's `write-schema` for `decks`.
 Until the raise, devices exchange deck titles, notes, and pointers at schema 1, and each keeps its parent moves
 waiting.
 A web database and a device that does not sync write parents with no limit.
 
-A raise of `entries` to 2, which carries tags, runs the same way, and is independent of the `decks` raise.
+A raise of `entries` to 2, which carries tags, runs the same way for a space created before its creator's app
+wrote it, and is independent of the `decks` raise.
 Until it, devices exchange entries, their content, and their cards at schema 1, and each keeps its tag changes
 waiting.
 

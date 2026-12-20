@@ -212,7 +212,7 @@ deck tree handoff (DECK-1).
 
 ## Plan
 
-- [ ] 1. Start a new space at its creator's schemas (DECK-5)
+- [x] 1. Start a new space at its creator's schemas (DECK-5)
   Goal: the creator's app advertises what it writes on `POST /v1/spaces`, and the server starts the space there.
   - Client: `create_space` (`crates/koloda-sync/src/engine.rs:639`) sends the `koloda-schemas` header
     (`encode_schemas(|kind| kind.spec().schema)`) on the create call, though the device has no epoch yet;
@@ -237,6 +237,11 @@ deck tree handoff (DECK-1).
   Constraints: no change to `CreateSpace`'s body (`deny_unknown_fields` would make an older server refuse it); no
   change to `write-schema` or to how a device seals.
   Done when: `cargo test -p koloda-server -p koloda-sync -p koloda-sync-proto` and `bun run check:changed` pass.
+  Found while implementing: the creator's device record does not store the header; nothing reads it before the
+  device's first call writes it. The client now sends the header on every call; the server ignores it outside device
+  calls and creation. The engine tests' raw client seals at this app's schema, as a device in a new space does, and
+  the server tests' harness creates spaces without the header, so they stay at schema 1. SYNC.md got one sentence
+  only: it sits at the 16 KB help-topic limit (16,350 bytes after).
   Commit: Start a new space at its creator's schemas
   Depends on: none
 

@@ -47,7 +47,8 @@ pub struct Request {
     pub token: Option<String>,
     /// The epoch the device last saw, sent with every device-token call (`PROTOCOL.md` §Endpoints).
     pub epoch: Option<Uuid>,
-    /// The schemas this app writes, sent with every device-token call (`PROTOCOL.md` §Schema versions).
+    /// The schemas this app writes, which device-token calls and the call that creates a space carry
+    /// (`PROTOCOL.md` §Schema versions).
     pub schemas: Option<String>,
     pub body: Option<Vec<u8>>,
     pub is_zstd: bool,

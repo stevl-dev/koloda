@@ -3,6 +3,8 @@
 //! The setup token, minted here, creates and lists spaces. A device token names one device in one space.
 //! The client mints that token and sends it on enrollment; this module only checks and hashes it.
 
+use std::collections::BTreeMap;
+
 use axum::http::header::AUTHORIZATION;
 use axum::http::{HeaderMap, StatusCode};
 use koloda_sync_proto::transport::{check_token, decode_schemas, ErrorCode, EPOCH_HEADER, SCHEMAS_HEADER};
@@ -233,6 +235,15 @@ fn requested_schemas(headers: &HeaderMap) -> Result<&str, ApiError> {
         .map_err(|_invalid| ApiError::bad_request(format!("`{SCHEMAS_HEADER}` is not text")))?;
     decode_schemas(text).map_err(|error| ApiError::bad_request(error.to_string()))?;
     Ok(text)
+}
+
+/// The schemas a setup-token call advertises in `koloda-schemas`.
+pub(crate) fn advertised_schemas(headers: &HeaderMap) -> Result<BTreeMap<String, u32>, ApiError> {
+    // WHY: an app that predates the header creates a space without it.
+    if !headers.contains_key(SCHEMAS_HEADER) {
+        return Ok(BTreeMap::new());
+    }
+    decode_schemas(requested_schemas(headers)?).map_err(|error| ApiError::bad_request(error.to_string()))
 }
 
 impl Server {

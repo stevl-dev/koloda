@@ -37,7 +37,7 @@ use koloda_sync::transport::{
 use koloda_sync_proto::envelope::Envelope;
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use koloda_sync_proto::payload::{seal, Payload, Seal};
-use koloda_sync_proto::registry::{Lane, FIRST_SCHEMA};
+use koloda_sync_proto::registry::Lane;
 use koloda_sync_proto::transport::{
     encode_schemas, ClaimPairing, Empty, Enrollment, ErrorBody, ErrorCode, IssuePairing, Meta, Outcome, Pairing,
     PairingClaim, Platform, PullPage, Push, PushItem, PushReply, Receipts, Reply, RestoreMode, Snapshot, EPOCH_HEADER,
@@ -488,7 +488,7 @@ impl Space {
                             parent,
                             stamp,
                             commit_id,
-                            schema: FIRST_SCHEMA,
+                            schema: payload.target().0.spec().schema,
                         },
                         &payload,
                     )

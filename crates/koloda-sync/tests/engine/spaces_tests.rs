@@ -1,7 +1,10 @@
+use std::collections::BTreeMap;
+
 use koloda::app::secrets::SecretStore;
 use koloda::repo::sync::join::begin_import;
 use koloda_sync::error::SyncError;
 use koloda_sync::transport::Method;
+use koloda_sync_proto::registry::Kind;
 use koloda_sync_proto::transport::{DeviceInfo, ErrorCode, SpaceList};
 use uuid::Uuid;
 
@@ -42,6 +45,39 @@ fn creating_a_space_enrolls_the_file_as_its_creator() {
     );
     assert_eq!(status, 200, "the stored token authenticates the enrolled device");
     assert_eq!(reply.meta.epoch, state.epoch, "the file stores the space's epoch");
+}
+
+#[test]
+fn a_created_space_starts_every_kind_at_the_schema_this_app_writes() {
+    let server = TestServer::new();
+    let device = server.device();
+    create(&server, &device).expect("space is created");
+
+    let state = device.state().expect("the file is enrolled");
+    let token = device
+        .secrets
+        .get(&format!("sync.token.{}", state.device_id))
+        .expect("the secret store reads")
+        .expect("the token is stored");
+    let (_, reply) = server.call::<DeviceInfo>(
+        Method::Get,
+        &format!("/v1/spaces/{}/devices/{}", state.space_id, state.device_id),
+        &token,
+    );
+
+    let expected: BTreeMap<String, u32> = Kind::ALL
+        .into_iter()
+        .map(|kind| (kind.as_wire().to_string(), kind.spec().schema))
+        .collect();
+    assert_eq!(
+        reply
+            .meta
+            .device
+            .expect("a device call carries device meta")
+            .write_schema,
+        expected,
+        "the create call advertises this app's schemas"
+    );
 }
 
 #[test]

@@ -6,11 +6,11 @@ use axum::http::{Method, StatusCode};
 use koloda_sync_proto::envelope::Header;
 use koloda_sync_proto::registry::{Group, Kind};
 use koloda_sync_proto::transport::{
-    encode_schemas, DeviceInfo, DeviceList, Empty, ErrorCode, HeldReason, Outcome, SpaceList,
+    encode_schemas, DeviceInfo, DeviceList, Empty, Enrollment, ErrorCode, HeldReason, Outcome, SpaceList,
 };
 use uuid::Uuid;
 
-use crate::common::{outcomes, stamp, uuid, write, Enrolled, Harness};
+use crate::common::{create_request, nonce, outcomes, stamp, uuid, write, Enrolled, Harness};
 
 fn space(device: &Enrolled) -> Uuid {
     Uuid::from_bytes(device.space_id)
@@ -202,4 +202,58 @@ async fn a_device_call_must_carry_a_well_formed_schemas_header() {
         .send::<SpaceList>()
         .await;
     assert_eq!(setup.status, StatusCode::OK, "only device-token calls advertise");
+}
+
+#[tokio::test]
+async fn a_new_space_starts_each_kind_at_the_schema_its_creator_advertised() {
+    let harness = Harness::new();
+    let created = harness
+        .post("/v1/spaces")
+        .token(&harness.setup_token)
+        .schemas("decks=2,entries=3,cards=0,future_kind=9")
+        .body(&create_request("Home", nonce("Home")))
+        .send::<Enrollment>()
+        .await
+        .ok();
+    let home = Enrolled::from_reply(created, create_request("Home", nonce("Home")).token);
+
+    let schemas = advertise(&harness, &home, &decks_at(2)).await;
+
+    let expected: BTreeMap<String, u32> = Kind::ALL
+        .into_iter()
+        .map(|kind| {
+            let schema = match kind {
+                Kind::Decks => 2,
+                Kind::Entries => 3,
+                _ => 1,
+            };
+            (kind.as_wire().to_string(), schema)
+        })
+        .collect();
+    assert_eq!(
+        schemas, expected,
+        "advertised kinds start where the creator writes; schema 0 and kinds it omits start at 1"
+    );
+}
+
+#[tokio::test]
+async fn a_creation_with_a_malformed_schemas_header_creates_nothing() {
+    let harness = Harness::new();
+
+    let refused = harness
+        .post("/v1/spaces")
+        .token(&harness.setup_token)
+        .schemas("decks=two")
+        .body(&create_request("Home", nonce("Home")))
+        .send::<Enrollment>()
+        .await;
+
+    assert_eq!(refused.error(), (StatusCode::BAD_REQUEST, ErrorCode::BadRequest));
+    let spaces = harness
+        .get("/v1/spaces")
+        .token(&harness.setup_token)
+        .send::<SpaceList>()
+        .await
+        .ok();
+    assert!(spaces.spaces.is_empty(), "no space is created");
 }

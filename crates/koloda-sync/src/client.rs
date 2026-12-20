@@ -53,8 +53,7 @@ pub(crate) struct Client<'a> {
     pub(crate) transport: &'a dyn Transport,
     pub(crate) skew: &'a Skew,
     pub(crate) spending: Option<&'a Mutex<Option<Spending>>>,
-    /// The session's epoch for device calls, which also advertise this app's schemas; `None` for calls made with a
-    /// pairing code or the setup token.
+    /// The session's epoch for device calls; `None` for calls made with a pairing code or the setup token.
     pub(crate) epoch: Option<Uuid>,
 }
 
@@ -111,7 +110,8 @@ impl Client<'_> {
             url: format!("{}{path}", self.base),
             token: token.map(str::to_string),
             epoch: self.epoch,
-            schemas: self.epoch.map(|_| encode_schemas(|kind| kind.spec().schema)),
+            // WHY: also on the setup-token call that creates a space, which starts at these schemas.
+            schemas: Some(encode_schemas(|kind| kind.spec().schema)),
             body: None,
             is_zstd: false,
         }

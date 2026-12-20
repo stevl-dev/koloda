@@ -196,12 +196,14 @@ impl Harness {
         self._dir.path().join("generations").join(current.trim())
     }
 
+    /// Creates a space as an app that advertises no schemas, so every kind starts at schema 1, where `write` seals.
     pub async fn create_space(&self, name: &str) -> Enrolled {
         let request = create_request(name, nonce(name));
         let token = request.token.clone();
         let enrollment = self
             .post("/v1/spaces")
             .token(&self.setup_token)
+            .without_schemas()
             .body(&request)
             .send::<Enrollment>()
             .await

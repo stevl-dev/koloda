@@ -99,6 +99,7 @@ Each name has 1 to 100 characters, without surrounding spaces.
 The setup token goes to the server once and is not kept.
 The new space holds this device only.
 Everything already on the device is uploaded to it, and the device keeps syncing from then on.
+In a space an older version created, deck moves and tag changes wait until the server's operator allows them.
 
 If the server refuses, the form stays open with what the user entered and shows why:
 

@@ -84,9 +84,11 @@ A dropped create or tombstone becomes a tombstone the server authors, so every d
 `write-schema` runs beside `serve` too: it raises a kind's `write_schema` by exactly one version.
 It refuses while an active device has not advertised that version in its `koloda-schemas` header (`PROTOCOL.md`
 §Schema versions).
-Raise `decks` to 2 once every device runs an app with nested decks: until then, devices keep moves between parent
-decks to themselves.
-Raise `entries` to 2 once every device runs an app with tags: until then, devices keep tag changes to themselves.
+A new space starts each kind at the schema its creator's app writes, so it needs no raise.
+In a space created by an app without nested decks, raise `decks` to 2 once every device runs an app with them:
+until then, devices keep moves between parent decks to themselves.
+In one created by an app without tags, raise `entries` to 2 once every device runs an app with tags:
+until then, devices keep tag changes to themselves.
 `restore` needs `serve` stopped: it takes the directory lock, also on a machine with no server yet.
 It copies the backup into a new generation and checks every copied file against the manifest.
 Each space gets a fresh epoch and a restore point; the old generation's newer points and revocations carry forward.

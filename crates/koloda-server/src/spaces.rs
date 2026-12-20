@@ -25,7 +25,7 @@ pub(crate) async fn create(State(server): State<Arc<Server>>, headers: HeaderMap
         |server, _, headers| auth::require_setup(server, headers),
         move |server, _, headers, request: Result<CreateSpace, ApiError>| {
             auth::require_setup(server, headers)?;
-            create_space(server, request?)
+            create_space(server, headers, request?)
         },
     )
     .await
@@ -39,10 +39,11 @@ pub(crate) async fn list(State(server): State<Arc<Server>>, headers: HeaderMap) 
     .await
 }
 
-fn create_space(server: &Server, request: CreateSpace) -> Result<Enrollment, ApiError> {
+fn create_space(server: &Server, headers: &HeaderMap, request: CreateSpace) -> Result<Enrollment, ApiError> {
     let name = checked_name("space name", &request.name)?;
     let device_name = checked_name("device name", &request.device_name)?;
     auth::require_token(&request.token)?;
+    let advertised = auth::advertised_schemas(headers)?;
     let hash = auth::token_hash(&request.token).to_vec();
     let now = server.now_ms();
     let mut conn = server.server_db()?;
@@ -70,7 +71,7 @@ fn create_space(server: &Server, request: CreateSpace) -> Result<Enrollment, Api
     let device_id = Uuid::new_v4();
     // INVARIANT: the space database exists before `server.db` names it, so a crash in between leaves an unreachable
     // file and never a space row without its log.
-    server.create_space_db(space_id, epoch, now)?;
+    server.create_space_db(space_id, epoch, now, &advertised)?;
     let creation = Creation {
         space_id,
         epoch,
