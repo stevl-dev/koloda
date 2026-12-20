@@ -222,7 +222,10 @@ function amountUpdated(draft: LessonReducerState, { type, value }: AmountUpdated
   if (draft.phase !== "configuring" || !draft.setup) return;
 
   // WHY: react-aria's NumberField commits a cleared field as NaN, which would make Total NaN.
-  draft.setup.amounts[type] = Number.isNaN(value) ? 0 : value;
+  const amount = Number.isNaN(value) ? 0 : value;
+  // INVARIANT: each amount stays between zero and its available count (LESSON-SESSION.md §Init), whatever a host's
+  // input lets through.
+  draft.setup.amounts[type] = Math.max(0, Math.min(amount, draft.setup.available[type]));
   const { untouched, learn, review } = draft.setup.amounts;
   draft.setup.amounts.total = Number(untouched) + Number(learn) + Number(review);
 }

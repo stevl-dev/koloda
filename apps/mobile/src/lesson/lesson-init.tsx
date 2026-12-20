@@ -42,13 +42,9 @@ export function LessonInit() {
                   value={`${amounts[type]}`}
                   autoFocus={type === focusedType}
                   selectTextOnFocus
-                  // WHY: the reducer caps nothing, so the input holds each amount between zero and its available
-                  // count, as desktop's number field does (LESSON-SESSION.md §Init); a pasted sign gets past the
-                  // number pad.
-                  // A cleared field reaches the reducer as NaN, which it stores as zero.
-                  onChangeText={(text) =>
-                    updateAmount({ type, value: Math.max(0, Math.min(Number.parseInt(text, 10), availableCount)) })
-                  }
+                  // WHY: a cleared field parses as NaN; the reducer stores it as zero and caps every amount at its
+                  // available count, a pasted sign included.
+                  onChangeText={(text) => updateAmount({ type, value: Number.parseInt(text, 10) })}
                   style={[styles.amount, styles.input, { color: colors.text, borderColor: colors.border }]}
                 />
               )}

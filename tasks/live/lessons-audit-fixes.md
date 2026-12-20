@@ -211,7 +211,7 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
   Commit: Refresh the phone's lesson counts on the clock and on return to the app (body: `Escapes: a5991e3a`)
   Depends on: none
 
-- [ ] 4. Cap lesson amounts in the reducer (LES-6)
+- [x] 4. Cap lesson amounts in the reducer (LES-6)
   Goal: `amountUpdated` (`libs/srs-react/src/lib/lessons/lesson-reducer.ts`) stores each amount between 0 and
   `setup.available[type]`, NaN as 0, with an INVARIANT comment naming LESSON-SESSION.md §Init.
   Drop the phone's clamp in `apps/mobile/src/lesson/lesson-init.tsx` and rewrite its WHY; web's `NumberField maxValue`

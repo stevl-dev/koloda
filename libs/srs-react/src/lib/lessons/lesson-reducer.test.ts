@@ -215,6 +215,17 @@ describe("lessonReducer", () => {
     expect(ignored.setup?.amounts.learn).toBe(0);
   });
 
+  it("caps an amount between zero and its available count", () => {
+    let state = startLesson();
+    const available = state.setup!.available.untouched;
+
+    state = lessonReducer(state, ["amountUpdated", { type: "untouched", value: available + 5 }]);
+    expect(state.setup?.amounts.untouched).toBe(available);
+
+    state = lessonReducer(state, ["amountUpdated", { type: "untouched", value: -2 }]);
+    expect(state.setup?.amounts).toEqual({ untouched: 0, learn: 1, review: 1, total: 2 });
+  });
+
   it("counts a cleared amount as zero, so the lesson can still start", () => {
     let state = startLesson();
     state = lessonReducer(state, ["amountUpdated", { type: "untouched", value: Number.NaN }]);
