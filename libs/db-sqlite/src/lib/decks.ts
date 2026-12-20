@@ -73,7 +73,7 @@ export const DECK_CLOSURE_CTE = `
 const TITLE_COLLATOR = new Intl.Collator("en", { sensitivity: "accent" });
 
 /**
- * Orders rows alphabetically by title in every script, ignoring case, then by id. Twin of Rust `sort_by_title` in
+ * Orders rows alphabetically by title in every script, ignoring case, then by id. Twin of Rust `by_title` in
  * `koloda` `repo/decks.rs`.
  */
 export function sortByTitle<T extends Pick<Deck, "id" | "title">>(rows: T[]) {
