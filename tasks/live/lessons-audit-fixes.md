@@ -233,7 +233,7 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
   Commit: Show the phone lesson's load error and describe its tap to reveal (body: `Escapes: eb7ebc8d`)
   Depends on: none
 
-- [ ] 6. Point the lesson spec to the learning settings for what a typed answer counts (LES-7)
+- [x] 6. Point the lesson spec to the learning settings for what a typed answer counts (LES-7)
   Goal: LESSON-SESSION.md §Field Operations keeps the marks (wrong, extra, missing, the "empty" label) and drops the
   three restated rules (`:133`, `:146`, `:147`), pointing to LEARNING-SETTINGS.md (§Typed Answers) for whitespace,
   what does not count, and the off setting. Run `bun run gen:help`.

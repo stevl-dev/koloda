@@ -130,21 +130,17 @@ The first text type field in the layout is focused automatically.
 Submitting from a type field is in §Submitting a Card.
 
 After submit, a typed text answer is compared to the real value.
-Leading and trailing whitespace never counts.
-Learning settings decide whether letter case, accents, punctuation, and inner spaces count
-(LEARNING-SETTINGS.md (§Typed Answers)).
+What counts as a difference, and how the diff setting marks it, is LEARNING-SETTINGS.md (§Typed Answers).
 
 If they match, the typed answer is shown as correct.
 If they do not match, the typed answer is shown as incorrect and the correct value is shown below it.
-The typed answer then marks where it differs, by character or by word:
+Unless the diff is off, the typed answer then marks where it differs:
 
 - a wrong part is underlined
 - an extra part is struck through
 - a missing part is inserted at its place, on a tinted background
 
 Each mark reads apart without color.
-A difference that does not count is not marked.
-With the diff turned off, the whole answer is shown as incorrect, without marks.
 
 An empty typed answer, or an empty correct value, shows a muted "empty" label in its place.
 
