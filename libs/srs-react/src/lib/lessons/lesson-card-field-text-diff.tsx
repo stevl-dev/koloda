@@ -23,7 +23,7 @@ const textDiffMark = tv({
     kind: {
       wrong: "underline decoration-2",
       extra: "line-through decoration-2",
-      missing: "no-underline bg-fg-error/15",
+      missing: "no-underline bg-lesson-diff-missing",
     },
   },
 });

@@ -106,6 +106,8 @@
   --color-fg-lesson-type-blue: var(--fg-lesson-type-blue);
   --color-fg-lesson-type-red: var(--fg-lesson-type-red);
   --color-fg-lesson-type-green: var(--fg-lesson-type-green);
+  /* lesson typed answer */
+  --color-bg-lesson-diff-missing: var(--bg-lesson-diff-missing);
   /* chart */
   --color-fg-chart-axis: var(--fg-chart-axis);
   --color-fg-chart-blue: var(--fg-chart-blue);

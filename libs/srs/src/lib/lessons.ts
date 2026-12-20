@@ -51,8 +51,7 @@ export type LessonTableRow = LessonAmounts & {
 };
 
 export function toLessonTableRows({ total, decks }: LessonsResult): LessonTableRow[] {
-  // WHY: Aggregate stays first to match the old UNION ALL … ORDER BY id NULLS FIRST shape.
-  // LessonsTable pins row "0"; do not move the total row to the end.
+  // WHY: the phone's Lessons tab lists the all-decks row first (LESSONS.md §Mobile App).
   return [{ id: null, title: null, ...total }, ...decks];
 }
 

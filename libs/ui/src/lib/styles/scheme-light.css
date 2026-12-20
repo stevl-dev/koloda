@@ -79,6 +79,8 @@
   --fg-lesson-type-blue: var(--color-blue);
   --fg-lesson-type-red: var(--color-red);
   --fg-lesson-type-green: var(--color-green);
+  /* lesson typed answer */
+  --bg-lesson-diff-missing: color-mix(in oklab, var(--fg-error) 15%, transparent);
   /* chart */
   --fg-chart-axis: var(--fg-level-3);
   --fg-chart-blue: var(--color-blue);

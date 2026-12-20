@@ -242,13 +242,15 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
   Commit: Point the lesson spec to the learning settings for what a typed answer counts
   Depends on: none
 
-- [ ] 7. Give the missing-text mark its own background and fix a stale WHY (LES-8, LES-9)
+- [x] 7. Give the missing-text mark its own background and fix a stale WHY (LES-8, LES-9)
   Goal: add a `bg-*` token for the missing-text mark, derived with `color-mix` from the error color, in both scheme
   files and the `@theme` bridge (`libs/ui/src/lib/styles/`), and use it in `lesson-card-field-text-diff.tsx` in place
   of `bg-fg-error/15`, as `agents/CSS.md` (Adding a new token) says; check whether the color themes need it too.
   In `libs/srs/src/lib/lessons.ts`, restate why `toLessonTableRows` puts the all-decks row first (LESSONS.md §Mobile
   App), without the old SQL shape or LessonsTable.
   Done when: the `srs-react` and `srs` tests and `bun run check:changed` pass.
+  Found while implementing: the token is `bg-lesson-diff-missing`, the same 15% of the error color as before, so the
+  mark looks unchanged; the color themes set the error color, not this token, so they need nothing.
   Commit: Give the missing-text mark its own background token and fix a stale WHY
   Depends on: 2
 
