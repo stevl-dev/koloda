@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { cardRows, createDeckWithCards } from "@koloda/e2e";
+import {
+  addCard,
+  cardRows,
+  createDeck,
+  createDeckWithCards,
+  gradeLessonCards,
+  openSection,
+  setLearnAheadLimit,
+  startDeckLesson,
+} from "@koloda/e2e";
 import { setupWeb, setupPageDefaults } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -211,4 +220,59 @@ test("returns to the first page when a search from a later page narrows the card
 
   await expect(rows).toHaveCount(1);
   await expect(rows.filter({ hasText: "Card 3" })).toBeVisible();
+});
+
+test("resets the progress of the selected cards", async ({ page }) => {
+  test.setTimeout(90_000);
+  const deckTitle = "E2E Reset Cards Deck";
+
+  await setupWeb(page);
+  await setLearnAheadLimit(page, 0, 0);
+  await createDeckWithCards(page, deckTitle, [
+    { front: "Reset One", back: "a" },
+    { front: "Reset Two", back: "b" },
+  ]);
+  const lessonDialog = await startDeckLesson(page, deckTitle, 2);
+  await gradeLessonCards(page, lessonDialog, ["Good", "Good"]);
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(lessonDialog).not.toBeVisible();
+
+  await openSection(page, "Decks");
+  await page.getByRole("link", { name: deckTitle, exact: true }).click();
+  await page.getByRole("tab", { name: "Cards" }).click();
+  const rows = cardRows(page);
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: "New" })).toHaveCount(0);
+
+  // Reset goes through the host's reset write, then the table refetches
+  await page.locator("thead").getByRole("checkbox").click({ force: true });
+  await page.getByRole("button", { name: /^Reset progress/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Reset", exact: true }).click();
+
+  await expect(rows.filter({ hasText: "New" })).toHaveCount(2);
+});
+
+test("lists a deck's cards with its subdecks' cards and names each card's deck", async ({ page }) => {
+  const parentTitle = "E2E Scope Parent";
+  const subdeckTitle = "E2E Scope Subdeck";
+
+  await setupWeb(page);
+  await createDeckWithCards(page, parentTitle, [{ front: "Parent Card", back: "a" }]);
+  await createDeck(page, subdeckTitle, { parentTitle });
+  await page.getByRole("tab", { name: "Cards" }).click();
+  await addCard(page, "Subdeck Card", "b");
+
+  await openSection(page, "Decks");
+  await page.getByRole("link", { name: parentTitle, exact: true }).click();
+  await page.getByRole("tab", { name: "Cards" }).click();
+  const rows = cardRows(page);
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByRole("columnheader", { name: "Deck", exact: true })).not.toBeVisible();
+
+  await page.getByText("With subdecks", { exact: true }).click();
+
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByRole("columnheader", { name: "Deck", exact: true })).toBeVisible();
+  await expect(rows.filter({ hasText: "Subdeck Card" })).toContainText(subdeckTitle);
+  await expect(rows.filter({ hasText: "Parent Card" })).toContainText(parentTitle);
 });

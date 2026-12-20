@@ -186,13 +186,17 @@ None. Every `tasks/DEFERRED.md` entry for the cards area is a handoff that needs
   Commit: Define a card's interval by its due time
   Depends on: none
 
-- [ ] 6. Add bulk reset and subdecks flows to both e2e suites (CARD-8)
+- [x] 6. Add bulk reset and subdecks flows to both e2e suites (CARD-8)
   Goal: in `apps/web-e2e/src` and `apps/electron-e2e/src`, mirrored flow for flow and using the shared helpers
   (`libs/e2e`): select graded cards in the table and reset them, and see their state go back to new; list a parent
   deck's cards with its subdecks and see a subdeck's card with its deck column.
   Put them in `cards-table.spec.ts`, or a new spec if that one would grow past one flow per concern.
   Constraints: no sync flow.
   Done when: both specs pass, each run alone (question 2), and `bun run check:changed` passes.
+  Found while implementing: the flows went into `cards-table.spec.ts` on both hosts; each passed run alone, and so did
+  the whole spec with `card-delete.spec.ts`.
+  The table's select-all and row checkboxes have no accessible name (`cards-table-header-select.tsx`,
+  `cards-table-cell-select.tsx`), so the flow finds the select-all box by its place in `thead`; out of scope here.
   Commit: Add bulk reset and subdecks flows to both e2e suites
   Depends on: none
 
