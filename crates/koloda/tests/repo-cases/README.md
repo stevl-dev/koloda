@@ -19,6 +19,8 @@ A case is `{ "name", "seed", "input", "expect" }`, and runs on a fresh, migrated
   - `{ "returns": <value> }`, for what the operation returns;
     a write that returns nothing has adapters that read back what the case checks, as `deleteDeck` returns the
     decks' ids left and how many cards and reviews are left;
+    `updateDeck` returns `{ deck, decks }`, the updated deck and every deck after it, since a move can change another
+    deck's parent;
   - `{ "code": "<error code>" }`, for the error it fails with.
 - A case the hosts answer differently on purpose has `"expect": { "ts": ..., "rust": ... }`.
   It also has a `"divergence"` string naming the entry in the decision's Accepted divergences list.

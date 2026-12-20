@@ -213,6 +213,21 @@ pub(crate) fn subtree_ids(conn: &Connection, id: &str) -> Result<Vec<String>, Ap
     Ok(ids)
 }
 
+/// The deck that reads as the root of the stored cycle deck `id` sits in, when `id` is in one and is not its root.
+/// Mirrors `cycleRootAbove` in `@koloda/db-sqlite` `lib/decks.ts`.
+fn cycle_root_above(conn: &Connection, id: &str) -> Result<Option<String>, AppError> {
+    let root: Option<String> = conn.query_row(
+        &format!(
+            "WITH RECURSIVE {DECK_TREE_CTES}
+            SELECT MIN(w.ancestor) FROM deck_walk w
+            WHERE w.id = ?1 AND EXISTS (SELECT 1 FROM deck_walk c WHERE c.id = ?1 AND c.ancestor = ?1)"
+        ),
+        params![id],
+        |row| row.get(0),
+    )?;
+    Ok(root.filter(|root| root != id))
+}
+
 /// Whether `parent_id` names a deck in the resolved tree below `id`.
 fn is_below(conn: &Connection, id: &str, parent_id: &str) -> Result<bool, AppError> {
     Ok(subtree_ids(conn, id)?
@@ -354,6 +369,13 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
                     error_codes::NOT_FOUND_DECKS_UPDATE_PARENT,
                 )?;
             }
+            // INVARIANT: a move out of a stored cycle also clears the stored parent of the deck that read as the
+            // cycle's root. Its stored parent would otherwise name a deck no longer in a cycle, and the root would
+            // read below the deck the user moved out from under it.
+            let cycle_root = match &parent {
+                Some(_) => cycle_root_above(tx, &data.id)?,
+                None => None,
+            };
             // INVARIANT: a save with nothing changed writes nothing. Sync derives `updated_at` from the field groups
             // (PROTOCOL.md, `updated_at`), so moving it without a captured change would show a time no other device has.
             if !(title_changed || notes_changed || algorithm_changed || template_changed || parent.is_some()) {
@@ -384,6 +406,12 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
                 tx.execute(
                     "UPDATE decks SET parent_id = ?1 WHERE id = ?2",
                     params![parent_id, data.id],
+                )?;
+            }
+            if let Some(root) = &cycle_root {
+                tx.execute(
+                    "UPDATE decks SET parent_id = NULL, updated_at = ?1 WHERE id = ?2",
+                    params![now, root],
                 )?;
             }
 
@@ -420,6 +448,16 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
                     &data.id,
                     None,
                     &Payload::DeckParent(wire::DeckParent { parent_id, updated_at }),
+                )?;
+            }
+            if let Some(root) = &cycle_root {
+                capture.write(
+                    root,
+                    None,
+                    &Payload::DeckParent(wire::DeckParent {
+                        parent_id: None,
+                        updated_at,
+                    }),
                 )?;
             }
 

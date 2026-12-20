@@ -234,6 +234,60 @@ fn moving_a_deck_records_only_its_parent_and_only_when_it_changed() {
 }
 
 #[test]
+fn moving_a_deck_out_of_a_stored_cycle_records_the_roots_parent_in_the_same_commit() {
+    let db = test_db();
+    let fixture = enrolled_deck(&db);
+    raise_decks(&db);
+    let root = add_deck_under(&db, &fixture, "Romance", None);
+    let moved = add_deck_under(&db, &fixture, "Spanish", None);
+    FakeSpace::default().push(&db);
+    // A cycle as two devices' moves leave it; `root` has the smaller id, so it reads as the root.
+    db.with_conn(|conn| {
+        conn.execute(
+            "UPDATE decks SET parent_id = ?2 WHERE id = ?1",
+            rusqlite::params![root, moved],
+        )?;
+        conn.execute(
+            "UPDATE decks SET parent_id = ?2 WHERE id = ?1",
+            rusqlite::params![moved, root],
+        )?;
+        Ok(())
+    })
+    .expect("the cycle is stored");
+
+    decks::update_deck(
+        &db,
+        UpdateDeckData {
+            id: moved.clone(),
+            values: UpdateDeckValues {
+                title: "Spanish".to_string(),
+                algorithm_id: fixture.algorithm.clone(),
+                template_id: fixture.template.clone(),
+                notes: None,
+                parent_id: Some(None),
+            },
+        },
+    )
+    .expect("the deck moves");
+
+    let entries = outbox(&db);
+    let parents: Vec<_> = entries
+        .iter()
+        .map(|entry| {
+            let Payload::DeckParent(parent) = &entry.payload else {
+                panic!("a move records only parents");
+            };
+            (entry.envelope.header.id.clone(), parent.parent_id.clone())
+        })
+        .collect();
+    assert_eq!(parents, [(moved, None), (root, None)]);
+    assert_eq!(
+        entries[0].envelope.header.commit_id, entries[1].envelope.header.commit_id,
+        "one commit"
+    );
+}
+
+#[test]
 fn deleting_a_deck_records_one_tombstone_for_the_whole_subtree() {
     let db = test_db();
     let fixture = enrolled_deck(&db);

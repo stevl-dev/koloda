@@ -419,7 +419,7 @@
             "values": { "title": "Spanish", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": "@music" }
           }
         },
-        "expect": { "returns": { "id": "@spanish", "parentId": "@music" } }
+        "expect": { "returns": { "deck": { "id": "@spanish", "parentId": "@music" } } }
       },
       {
         "name": "moves a deck to the root",
@@ -451,7 +451,7 @@
             "values": { "title": "Spanish", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": null }
           }
         },
-        "expect": { "returns": { "id": "@spanish", "parentId": null } }
+        "expect": { "returns": { "deck": { "id": "@spanish", "parentId": null } } }
       },
       {
         "name": "keeps the parent when the values leave it out",
@@ -483,7 +483,7 @@
             "values": { "title": "Español", "algorithmId": "@fsrs", "templateId": "@basic" }
           }
         },
-        "expect": { "returns": { "id": "@spanish", "title": "Español", "parentId": "@romance" } }
+        "expect": { "returns": { "deck": { "id": "@spanish", "title": "Español", "parentId": "@romance" } } }
       },
       {
         "name": "moves a deck with its subdecks",
@@ -515,7 +515,42 @@
             "values": { "title": "Romance", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": "@music" }
           }
         },
-        "expect": { "returns": { "id": "@romance", "parentId": "@music" } }
+        "expect": { "returns": { "deck": { "id": "@romance", "parentId": "@music" } } }
+      },
+      {
+        "name": "moving a deck out of a stored cycle puts the deck that read as its root at the top level",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          {
+            "add": "deck",
+            "as": "smaller",
+            "title": "A",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@larger" }
+          },
+          {
+            "add": "deck",
+            "as": "larger",
+            "title": "B",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "parent_id": "@smaller" }
+          }
+        ],
+        "input": {
+          "data": {
+            "id": "@larger",
+            "values": { "title": "B", "algorithmId": "@fsrs", "templateId": "@basic", "parentId": null }
+          }
+        },
+        "expect": {
+          "returns": {
+            "deck": { "id": "@larger", "parentId": null },
+            "decks": [{ "id": "@smaller", "parentId": null }, { "id": "@larger", "parentId": null }]
+          }
+        }
       },
       {
         "name": "refuses the deck itself as its parent",

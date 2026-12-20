@@ -256,7 +256,7 @@ deck tree handoff (DECK-1).
   Commit: Pin deck parent collisions between two replicas
   Depends on: none
 
-- [ ] 3. Clear a cycle root's stored parent when a move breaks the cycle (DECK-7)
+- [x] 3. Clear a cycle root's stored parent when a move breaks the cycle (DECK-7)
   Goal: when a move changes the parent of a deck that sits in a stored cycle, the same transaction writes null to the
   stored parent of the deck that read as that cycle's root, on both hosts (`update_deck` in
   `crates/koloda/src/repo/decks.rs`, `updateDeck` in `libs/db-sqlite/src/lib/decks.ts`), so the tree the user saw
@@ -265,6 +265,8 @@ deck tree handoff (DECK-1).
   top level leaves both at the top level. A Rust sync test that the commit captures both parents.
   Constraints: twins with matching INVARIANT comments; no change to how reads resolve cycles.
   Done when: `cargo test -p koloda`, the `db-sqlite` tests, and `bun run check:changed` pass.
+  Found while implementing: the `updateDeck` repo-case adapters now return `{ deck, decks }`, so a case sees the other
+  deck's parent; the four `returns` cases are wrapped in `deck`.
   Commit: Clear a cycle root's stored parent when a move breaks the cycle (body: `Escapes: 63bc2061`)
   Depends on: none
 

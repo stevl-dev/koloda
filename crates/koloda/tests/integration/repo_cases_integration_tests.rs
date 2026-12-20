@@ -74,10 +74,12 @@ fn call(db: &Database, operation: &str, input: &Value) -> Option<Result<Value, A
             db,
             require_ok(parse(input["data"].clone()), "data"),
         ))),
-        "updateDeck" => Some(json(decks::update_deck(
-            db,
-            require_ok(parse(input["data"].clone()), "data"),
-        ))),
+        // WHY: a move can change another deck's parent, so the adapter also returns every deck after it.
+        "updateDeck" => Some(
+            decks::update_deck(db, require_ok(parse(input["data"].clone()), "data")).and_then(|deck| {
+                Ok(serde_json::json!({ "deck": json(Ok(deck))?, "decks": json(decks::get_decks(db))? }))
+            }),
+        ),
         "deleteDeck" => Some(
             decks::delete_deck(db, require_ok(parse(input["data"].clone()), "data"))
                 .and_then(|()| left_after_delete(db)),

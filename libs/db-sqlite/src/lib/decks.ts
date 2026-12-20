@@ -107,6 +107,21 @@ export async function subtreeIds(db: DB, id: Deck["id"]) {
   return rows.map((row) => String(row["id"]));
 }
 
+/**
+ * The deck that reads as the root of the stored cycle deck `id` sits in, when `id` is in one and is not its root.
+ * Twin of Rust `cycle_root_above`.
+ */
+async function cycleRootAbove(db: DB, id: Deck["id"]) {
+  const row = await db.get(
+    `WITH RECURSIVE ${DECK_TREE_CTES}
+     SELECT MIN(w.ancestor) AS root FROM deck_walk w
+     WHERE w.id = ?1 AND EXISTS (SELECT 1 FROM deck_walk c WHERE c.id = ?1 AND c.ancestor = ?1)`,
+    [id],
+  );
+  const root = row?.["root"];
+  return typeof root === "string" && root !== id ? root : null;
+}
+
 /** Whether `parentId` names a deck in the resolved tree below `id`. */
 async function isBelow(db: DB, id: Deck["id"], parentId: Deck["id"]) {
   return (await subtreeIds(db, id)).some((below) => below !== id && below === parentId);
@@ -193,11 +208,18 @@ export async function updateDeck(db: DB, { id, values }: UpdateDeckData) {
     if (isUnchanged) return existing;
 
     await db.transaction(async (tx) => {
+      // INVARIANT: a move out of a stored cycle also clears the stored parent of the deck that read as the cycle's
+      // root, or the root would read below the deck the user moved out from under it. Twin of Rust `update_deck`.
+      const cycleRoot = isParentChanged ? await cycleRootAbove(tx, id) : null;
+      const now = nowMs();
       await tx.run(
         `UPDATE decks SET title = ?, algorithm_id = ?, template_id = ?, notes = ?, updated_at = ? WHERE id = ?`,
-        [payload.title, payload.algorithmId, payload.templateId, payload.notes ?? null, nowMs(), id],
+        [payload.title, payload.algorithmId, payload.templateId, payload.notes ?? null, now, id],
       );
       if (isParentChanged) await tx.run(`UPDATE decks SET parent_id = ? WHERE id = ?`, [payload.parentId ?? null, id]);
+      if (cycleRoot) {
+        await tx.run(`UPDATE decks SET parent_id = NULL, updated_at = ? WHERE id = ?`, [now, cycleRoot]);
+      }
     });
 
     const result = await getDeck(db, id);

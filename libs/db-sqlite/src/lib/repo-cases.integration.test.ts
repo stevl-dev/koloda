@@ -20,7 +20,8 @@ const OPERATIONS: Record<string, (db: DB, input: Record<string, never>) => Promi
   getDecks: (db, input) => getDecks(db, input.ids),
   getDeck: (db, input) => getDeck(db, input.id),
   addDeck: (db, input) => addDeck(db, input.data),
-  updateDeck: (db, input) => updateDeck(db, input.data),
+  // WHY: a move can change another deck's parent, so the adapter also returns every deck after it.
+  updateDeck: async (db, input) => ({ deck: await updateDeck(db, input.data), decks: await getDecks(db) }),
   deleteDeck: async (db, input) => {
     await deleteDeck(db, input.data);
     return leftAfterDelete(db);
