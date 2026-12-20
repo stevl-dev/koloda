@@ -1,14 +1,26 @@
 import type { LessonType, LessonsResult } from "@koloda/srs";
-import { LESSON_TYPE_LABELS, toLessonTableRows } from "@koloda/srs";
+import { LESSON_TYPE_LABELS } from "@koloda/srs";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
+import { useAtomValue } from "jotai";
+import { tv } from "tailwind-variants";
+import { collapsedDecksAtom } from "../decks/deck-tree-list";
 import { LessonBadge } from "./lesson-badge";
+import { toLessonTreeRows } from "./lessons-table";
+import { LessonsDeckTitle } from "./lessons-table-cell";
+
+// WHY: a collapse toggle pads itself, so a title with one leaves the row's padding to it.
+const listTitle = tv({
+  base: "flex flex-row items-center break-all",
+  variants: { hasToggle: { true: "", false: "px-2" } },
+});
 
 type LessonsListProps = { data: LessonsResult };
 
 export function LessonsList({ data }: LessonsListProps) {
   const { _ } = useLingui();
-  const rows = toLessonTableRows(data);
+  const collapsedIds = useAtomValue(collapsedDecksAtom);
+  const rows = toLessonTreeRows(data, new Set(collapsedIds));
 
   return (
     <div className="my-2">
@@ -19,12 +31,14 @@ export function LessonsList({ data }: LessonsListProps) {
           </div>
         ))}
       </div>
-      {rows.map((deck, i) => (
-        <div className="flex flex-col pt-3 border-b-2 border-main" key={i}>
+      {rows.map((deck) => (
+        <div className="flex flex-col pt-3 border-b-2 border-main" key={deck.id ?? "all"}>
           {deck.title ? (
-            <div className="px-2 text-center break-all">{deck.title}</div>
+            <div className={listTitle({ hasToggle: deck.hasChildren })}>
+              <LessonsDeckTitle row={deck} title={deck.title} />
+            </div>
           ) : (
-            <div className="px-2 text-center fg-level-4 font-semibold">{_(msg`lessons.table.columns.title.all`)}</div>
+            <div className="px-2 fg-level-4 font-semibold">{_(msg`lessons.table.columns.title.all`)}</div>
           )}
           <div className="flex">
             {(["untouched", "learn", "review", "total"] as const).map((type) => (

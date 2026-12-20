@@ -54,13 +54,32 @@ const titleChevron = [
   "opacity-50 group-hover:opacity-100 group-data-focus-visible:opacity-100 animate-opacity",
 ].join(" ");
 
-type LessonsTitleCellProps = { row: { id: string | null } & Partial<TreeFields>; title: string };
+type LessonsTitleCellProps = LessonsDeckTitleProps;
+
+function LessonsTitleCell(props: LessonsTitleCellProps) {
+  if (!props.row.hasChildren) {
+    return (
+      <Table.CellContent variants={{ class: "flex flex-row items-center" }}>
+        <LessonsDeckTitle {...props} />
+      </Table.CellContent>
+    );
+  }
+
+  return (
+    // WHY: the ring reaches past the button's vertical padding; like a lesson badge's cell, this one does not clip it.
+    <Table.CellContent variants={{ paddings: "none", class: "overflow-visible" }}>
+      <LessonsDeckTitle {...props} />
+    </Table.CellContent>
+  );
+}
+
+type LessonsDeckTitleProps = { row: { id: string | null } & Partial<TreeFields>; title: string };
 
 /**
- * A deck's title after one dot per level below the top. A deck with subdecks is a button that collapses them, named
- * by its title, with a chevron after the title.
+ * A deck's title after one dot per level below the top, for the overview's table and its narrow list. A deck with
+ * subdecks is a button that collapses them, named by its title, with a chevron after the title.
  */
-function LessonsTitleCell({ row, title }: LessonsTitleCellProps) {
+export function LessonsDeckTitle({ row, title }: LessonsDeckTitleProps) {
   const setCollapsedIds = useSetAtom(collapsedDecksAtom);
   const { id, depth = 0, hasChildren = false, isCollapsed = false } = row;
   const toggle = () => {
@@ -70,25 +89,22 @@ function LessonsTitleCell({ row, title }: LessonsTitleCellProps) {
 
   if (!hasChildren) {
     return (
-      <Table.CellContent variants={{ class: "flex flex-row items-center" }}>
+      <>
         <DeckDepthDots depth={depth} />
         <span className="flex-1 min-w-0">{title}</span>
-      </Table.CellContent>
+      </>
     );
   }
 
   return (
-    // WHY: the ring reaches past the button's vertical padding; like a lesson badge's cell, this one does not clip it.
-    <Table.CellContent variants={{ paddings: "none", class: "overflow-visible" }}>
-      <Button className={titleToggle} aria-expanded={!isCollapsed} onPress={toggle}>
-        <span className="flex flex-row flex-1 items-center min-w-0 rounded-sm group-focus-ring">
-          <DeckDepthDots depth={depth} />
-          <span className="flex-1 min-w-0">{title}</span>
-          <span className={titleChevron}>
-            <DeckTreeChevron isExpanded={!isCollapsed} />
-          </span>
+    <Button className={titleToggle} aria-expanded={!isCollapsed} onPress={toggle}>
+      <span className="flex flex-row flex-1 items-center min-w-0 rounded-sm group-focus-ring">
+        <DeckDepthDots depth={depth} />
+        <span className="flex-1 min-w-0">{title}</span>
+        <span className={titleChevron}>
+          <DeckTreeChevron isExpanded={!isCollapsed} />
         </span>
-      </Button>
-    </Table.CellContent>
+      </span>
+    </Button>
   );
 }

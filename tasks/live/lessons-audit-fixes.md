@@ -180,7 +180,7 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
   Commit: Focus "Continue" whenever a card without a type field appears (body: `Escapes: 7785e27b`)
   Depends on: none
 
-- [ ] 2. Show the narrow Dashboard's decks as a tree (LES-2)
+- [x] 2. Show the narrow Dashboard's decks as a tree (LES-2)
   Goal: `libs/srs-react/src/lib/lessons/lessons-list.tsx` builds its rows with
   `toLessonTreeRows(data, new Set(collapsedIds))` from `collapsedDecksAtom`, and each deck row shows its depth dots
   and, for a deck with subdecks, the collapse toggle, as `LessonsTitleCell` does; share the title cell's parts rather
@@ -189,6 +189,8 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
   Tests: a new `lessons-list.test.tsx`: a subdeck lists under its parent, and collapsing the parent hides it in both
   the narrow list and, through the shared atom, the deck list's state.
   Done when: the `srs-react` tests and `bun run check:changed` pass.
+  Found while implementing: the table cell and the list share `LessonsDeckTitle` (`lessons-table-cell.tsx`).
+  The narrow list's titles now start at the row's edge instead of its center, so the dots read as indentation.
   Commit: Show the narrow Dashboard's decks as a tree (body: `Escapes: nested-decks`)
   Depends on: none
 
