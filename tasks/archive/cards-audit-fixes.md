@@ -1,6 +1,6 @@
 # Cards audit fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/CARDS.md, docs/specs/LESSON-SESSION.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/VERIFY.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, libs/e2e/README.md
 Flow: local
 
@@ -214,8 +214,22 @@ None. Every `tasks/DEFERRED.md` entry for the cards area is a handoff that needs
 
 ## Outcome
 
-<what shipped>
+All 8 open findings are settled, plus one found while implementing; CARD-5 was already fixed (`be2d894b`), and nothing
+is left for `tasks/DEFERRED.md`.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: 0
+- A card preview starts unanswered each time it opens, and keeps what the user typed while the card list or the
+  template refetches; the rule lives in the shared preview reducer, so the phone has it too (CARD-1, CARD-7).
+- The cards table applies, and the filter dialog shows, only the template, layout, and tag values still offered
+  (CARD-6, with the layout and tag filters that landed after the report).
+- The phone shows a text field as written and formats only a markdown field; an app-screen link outside assistant
+  replies shows as its text (CARD-3, CARD-4).
+- Table search matches card content only, not deck or layout titles, and CARDS.md §Table View says so (CARD-9, the
+  human's answer); the interval is defined as the time from the last grade to the due time (CARD-2).
+- Both e2e suites reset a selection of cards and list a deck with its subdecks (CARD-8); each flow passed on web and
+  desktop.
+- The table's select checkboxes have names: "Select all cards on this page", and "Select card: <first field>" cut to 64
+  characters (item 7, the human's request and translations).
+
+Spec: docs/specs/CARDS.md
+Review: none
+Change rounds: 2
