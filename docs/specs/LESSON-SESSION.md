@@ -257,6 +257,8 @@ What happens to results not yet saved is in §Persisting Results.
 The mobile app runs a lesson with fewer choices than the desktop and web apps.
 
 - In a type field, the keyboard's return key submits the card.
+- A tap on a card with no type field submits it, as "Continue" does.
+  On a card with a type field, a tap beside the field only closes the keyboard.
 - While studying, the lesson shows how many cards are done and how many are left, with a bar of the share done.
   It shows these instead of the per-type amounts and the progress dots (§Progress).
   When a result fails to save, it shows how many have failed.

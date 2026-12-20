@@ -755,10 +755,6 @@ msgstr "Продолжить изучение"
 msgid "mobile.lesson.leave.end"
 msgstr "Завершить сессию"
 
-#: src/lesson/lesson-screen.tsx
-msgid "mobile.lesson.load-failed"
-msgstr "Не удалось загрузить урок."
-
 #: src/lesson/lesson-progress.tsx
 msgid "mobile.lesson.progress.done {done}"
 msgstr "Готово {done}"

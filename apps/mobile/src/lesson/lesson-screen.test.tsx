@@ -210,6 +210,16 @@ describe("LessonScreen", () => {
     expect(JSON.parse(getLessonData.mock.calls[0][0]).amounts).toEqual({ untouched: 2, learn: 0, review: 0, total: 2 });
   });
 
+  it("shows why a lesson failed to load in place of Done", async () => {
+    await renderLesson({ getLessonData: () => Promise.reject(new Error("disk I/O error")) });
+    await fireEvent.press(await screen.findByText("Start"));
+
+    // WHY: the façade turns a rejection with no code into the unknown error, keeping its message as the details.
+    expect(await screen.findByText("disk I/O error")).toBeTruthy();
+    expect(screen.getByText("An error occurred")).toBeTruthy();
+    expect(screen.queryByText("Done")).toBeNull();
+  });
+
   it("shows the cards done and left, and how many results failed to save", async () => {
     const submitLessonResult = jest
       .fn((_data: string) => Promise.resolve())

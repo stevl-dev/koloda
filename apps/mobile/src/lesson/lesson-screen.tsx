@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES, formatAppError } from "@koloda/app";
 import { refreshKinds } from "@koloda/core-react";
 import type { Deck, LessonType } from "@koloda/srs";
 import {
@@ -51,11 +52,15 @@ export function LessonScreen({ type, deckId, onDone }: LessonScreenProps) {
 
   if (phase === "finished") {
     const failed = Object.values(uploadLog).filter((status) => status === "error").length;
+    const error = loadError ? formatAppError(loadError, _, ERROR_MESSAGES["db.get"]) : null;
     return (
       <View style={styles.done}>
-        <Text style={[styles.title, { color: colors.text }]}>
-          {loadError ? _(msg`mobile.lesson.load-failed`) : _(msg`mobile.lesson.done`)}
-        </Text>
+        <Text style={[styles.title, { color: colors.text }]}>{error ? error.message : _(msg`mobile.lesson.done`)}</Text>
+        {error?.details && (
+          <Text selectable style={{ color: colors.muted }}>
+            {error.details}
+          </Text>
+        )}
         {failed > 0 && <Text style={{ color: colors.danger }}>{_(msg`mobile.lesson.save-failed ${failed}`)}</Text>}
         <Button title={_(msg`mobile.lesson.back`)} onPress={onDone} />
       </View>

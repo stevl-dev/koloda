@@ -222,7 +222,7 @@ None. The lesson entries in `tasks/DEFERRED.md` are device-check handoffs and th
   Commit: Cap lesson amounts in the reducer
   Depends on: none
 
-- [ ] 5. Show the phone lesson's load error and describe its tap to reveal (LES-4, LES-5)
+- [x] 5. Show the phone lesson's load error and describe its tap to reveal (LES-4, LES-5)
   Goal: `apps/mobile/src/lesson/lesson-screen.tsx` shows `formatAppError(loadError, _, ERROR_MESSAGES["db.get"])` in
   place of `mobile.lesson.load-failed` (question 2), and the unused key leaves the en and ru catalogs
   (`agents/I18N.md`).
