@@ -54,15 +54,18 @@ function setup(template: Template, front = "question") {
   store.set(queriesAtom, queries);
   store.set(cardMediaUrlAtom, () => (id: string) => `koloda-media://${id}`);
 
-  render(
+  const queryClient = createQueryClient();
+  const preview = (isOpen: boolean) => (
     <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={createQueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <JotaiProvider store={store}>
-          <CardPreview isOpen onOpenChange={() => {}} card={card} templateId={template.id} />
+          <CardPreview isOpen={isOpen} onOpenChange={() => {}} card={card} templateId={template.id} />
         </JotaiProvider>
       </QueryClientProvider>
-    </I18nProvider>,
+    </I18nProvider>
   );
+  const { rerender } = render(preview(true));
+  return { setIsOpen: (isOpen: boolean) => rerender(preview(isOpen)) };
 }
 
 function continueButton() {
@@ -85,6 +88,20 @@ describe("CardPreview", () => {
     await pressSpace(document.body);
 
     await waitFor(() => expect(continueButton()).toBeNull());
+  });
+
+  it("starts unanswered each time it opens", async () => {
+    const { setIsOpen } = setup(createPreviewTemplate("reveal"));
+    await waitFor(() => expect(document.activeElement).toBe(continueButton()));
+    (document.activeElement as HTMLElement).blur();
+    await pressSpace(document.body);
+    await waitFor(() => expect(continueButton()).toBeNull());
+
+    setIsOpen(false);
+    setIsOpen(true);
+
+    // Continue shows only while the card is unanswered.
+    await waitFor(() => expect(continueButton()).not.toBeNull());
   });
 
   it("submits on Space pressed in a card's audio player, and keeps the key from the player", async () => {

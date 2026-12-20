@@ -45,6 +45,11 @@ export function CardPreview({ isOpen, onOpenChange, card, templateId }: PreviewC
     dispatch(["cardUpdated", card]);
   }, [card]);
 
+  // WHY: the preview stays mounted while closed, so its state would otherwise outlive the dialog.
+  useEffect(() => {
+    if (isOpen) dispatch(["opened"]);
+  }, [isOpen]);
+
   useEffect(() => {
     if (isOpen && !firstInputFieldId && isFormSubmitted === false) submitRef.current?.focus();
   }, [isOpen, firstInputFieldId, isFormSubmitted]);

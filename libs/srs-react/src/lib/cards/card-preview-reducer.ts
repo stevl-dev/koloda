@@ -17,17 +17,33 @@ export const cardPreviewReducerDefault: CardPreviewReducerState = {};
 const actions = {
   cardUpdated,
   templateUpdated,
+  opened,
   cardFormUpdated,
   cardSubmitted,
 };
 
+type Versioned = { id: string; updatedAt: Date | null };
+
+// WHY: a refetch builds equal rows anew, since dates defeat structural sharing; only a new row or a content change,
+// which moves `updatedAt`, restarts the preview, so a refetch keeps what the user typed.
+function isSameVersion(current: Versioned | undefined, next: Versioned) {
+  return current?.id === next.id && current.updatedAt?.getTime() === next.updatedAt?.getTime();
+}
+
 function cardUpdated(draft: CardPreviewReducerState, payload: Card) {
+  if (isSameVersion(draft.card, payload)) return;
   draft.card = payload;
   setContent(draft);
 }
 
 function templateUpdated(draft: CardPreviewReducerState, payload: Template) {
+  if (isSameVersion(draft.template, payload)) return;
   draft.template = payload;
+  setContent(draft);
+}
+
+// INVARIANT: a preview starts unanswered each time it opens, as a card does in a lesson (CARDS.md §Card Preview).
+function opened(draft: CardPreviewReducerState) {
   setContent(draft);
 }
 

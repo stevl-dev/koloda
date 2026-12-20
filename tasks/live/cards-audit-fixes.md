@@ -132,7 +132,7 @@ None. Every `tasks/DEFERRED.md` entry for the cards area is a handoff that needs
 
 ## Plan
 
-- [ ] 1. Start a card preview unanswered each time it opens (CARD-1, CARD-7)
+- [x] 1. Start a card preview unanswered each time it opens (CARD-1, CARD-7)
   Goal: on desktop and web, `CardPreview` (`libs/srs-react/src/lib/cards/card-preview.tsx`) resets its reducer to the
   card when `isOpen` turns true, and otherwise only when the card's id or content changes, not on a new object with
   the same values; key the reset on `card.id` and `card.updatedAt` if `updatedAt` moves with every content write.
@@ -140,6 +140,9 @@ None. Every `tasks/DEFERRED.md` entry for the cards area is a handoff that needs
   Tests: `card-preview.test.tsx`: reveal, close, reopen, and the answer is hidden and the typed field empty; a rerender
   with an equal new card object keeps the typed text. A phone case in its preview test for the refetch rule.
   Done when: the `srs-react` and `mobile` tests and `bun run check:changed` pass.
+  Found while implementing: the rule lives in the shared reducer, which the phone's preview also uses: `cardUpdated` and
+  `templateUpdated` restart only on a new id or `updatedAt` (the template's refetch had the same reset), and a new
+  `opened` action restarts it. So the reducer tests are its one home, with no phone case.
   Commit: Start a card preview unanswered each time it opens (body: `Escapes: 058068cf`)
   Depends on: none
 
