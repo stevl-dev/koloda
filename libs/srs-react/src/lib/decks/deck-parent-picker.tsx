@@ -1,5 +1,5 @@
 import { queriesAtom } from "@koloda/core-react";
-import { buildDeckTree, deckSubtreeIds, deckTreeRows } from "@koloda/srs";
+import { buildDeckTree, deckPath, deckSubtreeIds, deckTreeRows } from "@koloda/srs";
 import type { Deck } from "@koloda/srs";
 import { Select } from "@koloda/ui";
 import type { SelectProps } from "@koloda/ui";
@@ -16,7 +16,7 @@ const TOP_LEVEL_KEY = "top-level";
 // WHY: faded, not disabled, so the choice of no parent stands apart from the decks.
 const topLevelLabel = "block truncate fg-level-3";
 
-type ParentOption = { id: string; title: string; depth: number };
+type ParentOption = { id: string; title: string; depth: number; path: string };
 
 type DeckParentPickerProps = Omit<SelectProps<ParentOption>, "value" | "onChange" | "items" | "children"> & {
   value: Deck["id"] | null | undefined;
@@ -37,8 +37,8 @@ export function DeckParentPicker({ value, onChange, deckId, ...props }: DeckPare
     const excludedIds = deckId ? deckSubtreeIds(data, deckId) : new Set<string>();
     const rows = deckTreeRows(buildDeckTree(data.filter((deck) => !excludedIds.has(deck.id))), new Set());
     return [
-      { id: TOP_LEVEL_KEY, title: topLevel, depth: 0 },
-      ...rows.map(({ deck, depth }) => ({ id: deck.id, title: deck.title, depth })),
+      { id: TOP_LEVEL_KEY, title: topLevel, depth: 0, path: topLevel },
+      ...rows.map(({ deck, depth }) => ({ id: deck.id, title: deck.title, depth, path: deckPath(data, deck.id) })),
     ];
   }, [data, deckId, topLevel]);
 
@@ -54,8 +54,10 @@ export function DeckParentPicker({ value, onChange, deckId, ...props }: DeckPare
       }}
       {...props}
     >
-      {({ id, title, depth }) => (
-        <Select.ListBoxItem textValue={title} key={id}>
+      {({ id, title, depth, path }) => (
+        // WHY: named by its path, since titles may repeat and the dots are hidden from assistive technology; typing
+        // still finds a deck by its title.
+        <Select.ListBoxItem textValue={title} aria-label={path} key={id}>
           {id === TOP_LEVEL_KEY ? (
             <span className={topLevelLabel}>{title}</span>
           ) : (

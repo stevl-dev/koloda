@@ -68,7 +68,7 @@ export function deckSubtreeIds(decks: readonly TreeDeck[], id: string): Set<stri
   return ids;
 }
 
-/** A deck's path from its root, titles joined by " / ". */
+/** A deck's path from its root, titles joined by " › " as the assistant joins them. */
 export function deckPath(decks: readonly (TreeDeck & Pick<Deck, "title">)[], id: string): string {
   const byId = new Map(decks.map((deck) => [deck.id, deck]));
   const titles: string[] = [];
@@ -79,7 +79,7 @@ export function deckPath(decks: readonly (TreeDeck & Pick<Deck, "title">)[], id:
     titles.unshift(deck.title);
     deck = deck.parentId ? byId.get(deck.parentId) : undefined;
   }
-  return titles.join(" / ");
+  return titles.join(" › ");
 }
 
 /**

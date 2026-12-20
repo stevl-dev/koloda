@@ -73,16 +73,19 @@ export function DeckTreeList({ decks, renderLink, onMove }: DeckTreeListProps) {
     >
       <div className="flex flex-col">
         {onMove && <TopLevelDrop decks={decks} />}
-        {rows.map((row) => (
-          <DeckTreeItem
-            key={row.deck.id}
-            row={row}
-            decks={decks}
-            isDraggable={!!onMove}
-            onToggle={toggle}
-            renderLink={renderLink}
-          />
-        ))}
+        {/* WHY: list items carry `aria-level`, so assistive technology hears the depth the dots show. */}
+        <div role="list" className="flex flex-col">
+          {rows.map((row) => (
+            <DeckTreeItem
+              key={row.deck.id}
+              row={row}
+              decks={decks}
+              isDraggable={!!onMove}
+              onToggle={toggle}
+              renderLink={renderLink}
+            />
+          ))}
+        </div>
       </div>
     </DragDropProvider>
   );
@@ -119,27 +122,29 @@ function DeckTreeItem({ row, decks, isDraggable, onToggle, renderLink }: DeckTre
   const { ref: dropRef, isDropTarget } = useDroppable({ id: deck.id, disabled: !isDropAllowed });
 
   return (
-    <Layout.SidebarItem>
-      <div
-        ref={(element) => {
-          dragRef(element);
-          dropRef(element);
-        }}
-        className={deckRow({ isDragging, isDropTarget })}
-      >
-        <DeckDepthDots depth={depth} variants={{ titleInset: "link" }} />
-        <div className="relative flex flex-col flex-1 min-w-0">{renderLink(deck)}</div>
-        {hasChildren && (
-          // WHY: `me-3` insets the icon by 1rem, the same as the link's padding.
-          <DeckTreeToggle
-            title={deck.title}
-            isCollapsed={isCollapsed}
-            className="me-3"
-            onToggle={() => onToggle(deck.id)}
-          />
-        )}
-      </div>
-    </Layout.SidebarItem>
+    <div role="listitem" aria-level={depth + 1}>
+      <Layout.SidebarItem>
+        <div
+          ref={(element) => {
+            dragRef(element);
+            dropRef(element);
+          }}
+          className={deckRow({ isDragging, isDropTarget })}
+        >
+          <DeckDepthDots depth={depth} variants={{ titleInset: "link" }} />
+          <div className="relative flex flex-col flex-1 min-w-0">{renderLink(deck)}</div>
+          {hasChildren && (
+            // WHY: `me-3` insets the icon by 1rem, the same as the link's padding.
+            <DeckTreeToggle
+              title={deck.title}
+              isCollapsed={isCollapsed}
+              className="me-3"
+              onToggle={() => onToggle(deck.id)}
+            />
+          )}
+        </div>
+      </Layout.SidebarItem>
+    </div>
   );
 }
 

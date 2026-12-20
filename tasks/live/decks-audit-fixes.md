@@ -328,13 +328,16 @@ deck tree handoff (DECK-1).
   Commit: Show a failed read when a deck drag cannot move (body: `Escapes: aaba3489`)
   Depends on: none
 
-- [ ] 8. Tell assistive technology each deck's level (DECK-13)
+- [x] 8. Tell assistive technology each deck's level (DECK-13)
   Goal: each parent picker option (`deck-parent-picker.tsx:58`) carries the deck's path as its `textValue`, joined
   as the assistant joins it; each row of the deck list (`deck-tree-list.tsx`, the sidebar links in `_.decks.tsx`)
   exposes its level, for example `aria-level` inside a list or tree role that React Aria and the drag rows accept.
   New strings follow `agents/I18N.md` in en and ru.
   Tests: the picker option's accessible name is the path; a subdeck row reports level 2.
   Done when: the `srs-react` and `app-react` tests and `bun run check:changed` pass.
+  Found while implementing: the path is the option's `aria-label`, not its `textValue`, so typing a title still finds
+  the deck. The picker builds it with `deckPath`, now joined with `" › "` like the assistant's, so `deckPath` is no
+  longer dead and item 10 keeps it. The rows sit in a `list` role with `aria-level` on each `listitem`; no new strings.
   Commit: Tell assistive technology each deck's level
   Depends on: none
 
@@ -358,8 +361,7 @@ deck tree handoff (DECK-1).
     count changes); after item 6 it may already.
   - Rename `deleting_a_deck_records_one_tombstone_for_the_whole_subtree` after what it pins, the cards cascade.
   - Drop the `dropMove` refusal case (`deck-tree-list.test.tsx:130-133`), keeping the `TOP_LEVEL_DROP` mapping cases.
-  - Delete `deckPath`, its export, and its test; drop "Mirrors SRS `deckPath`" from `assistant-tools.ts:876`
-    (`agents/BACKWARDS-COMPATIBILITY.md`).
+  - Keep `deckPath`: item 8 uses it and aligns its separator, which settles DECK-12.
   - Add `TopLevelDropProps` and `DeckTreeChevronProps`.
   Done when: `cargo test -p koloda`, the `srs`, `srs-react`, and `ai` tests, and `bun run check:changed` pass.
   Commit: Tidy deck tests, dead deckPath, and prop types

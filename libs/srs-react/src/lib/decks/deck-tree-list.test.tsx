@@ -43,6 +43,18 @@ describe("DeckTreeList", () => {
     expect(titles()).toEqual(["Languages", "Romance", "Spanish", "Music"]);
   });
 
+  it("tells assistive technology each deck's level", () => {
+    renderList();
+
+    const levels = screen.getAllByRole("listitem").map((item) => [item.textContent, item.getAttribute("aria-level")]);
+    expect(levels).toEqual([
+      ["Languages", "1"],
+      ["Romance", "2"],
+      ["Spanish", "3"],
+      ["Music", "1"],
+    ]);
+  });
+
   it("collapses a deck's subdecks at every depth and expands them again", () => {
     renderList();
     const collapse = screen.getByRole("button", { name: "deck-tree.collapse Languages" });

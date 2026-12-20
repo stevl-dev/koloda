@@ -58,7 +58,7 @@ describe("deckSubtreeIds", () => {
 
 describe("deckPath", () => {
   it("joins the titles from the root down", () => {
-    expect(deckPath(DECKS, "spanish")).toBe("LANGUAGES / ROMANCE / SPANISH");
+    expect(deckPath(DECKS, "spanish")).toBe("LANGUAGES › ROMANCE › SPANISH");
     expect(deckPath(DECKS, "music")).toBe("MUSIC");
   });
 });

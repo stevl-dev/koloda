@@ -118,6 +118,10 @@ describe("AddDeck", () => {
       "Languages",
       "Romance",
     ]);
+    expect(
+      options.map((option) => option.getAttribute("aria-label")),
+      "a subdeck is named by its path",
+    ).toEqual(["deck-parent-picker.top-level", "Languages", "Languages › Romance"]);
   });
 
   it("adds a subdeck with its parent's preset and template", async () => {
@@ -143,7 +147,7 @@ describe("AddDeck", () => {
     fireEvent.click(screen.getByRole("button", { name: /algorithm-picker.label/ }));
     fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: customAlgorithm.title }));
     fireEvent.click(screen.getByRole("button", { name: /deck-parent-picker.label/ }));
-    fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: "Romance" }));
+    fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: "Languages › Romance" }));
 
     submit();
 
