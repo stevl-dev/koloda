@@ -1,6 +1,6 @@
 # Recompute card memory when a card's algorithm changes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/DECKS.md, docs/specs/ALGORITHMS.md, docs/decisions/FSRS-OPTIMIZER.md, agents/RUST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/APP-ROLES.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda/src/repo/sync/README.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, apps/mobile/README.md, agents/VERIFY.md
 Flow: local
 
@@ -86,23 +86,97 @@ Out:
 
 ## Open questions
 
-- [ ] 1. Deck editor: when the algorithm changes, does the save replay only that deck's cards,
-  inside the save's transaction, without asking? — open
-- [ ] 2. Does a deck re-point offer "Reschedule due dates", as the preset editor does?
-  No deck-scoped reschedule exists; offering it means a new reschedule over one deck's review cards. — open
-- [ ] 3. Deleting a preset with a successor: replay the moved decks' cards without asking, inside the delete?
-  And offer a reschedule there? — open
-- [ ] 4. Sync pointer repair: a device that repairs a deck to another algorithm, after a remote delete it applied,
-  is the only one that knows the deck moved. Replay there, inside sync apply, or leave the memory and document it? — open
-- [ ] 5. Collision rows in PROTOCOL.md (§Collision outcomes):
+- [x] 1. Deck editor: when the algorithm changes, does the save replay only that deck's cards,
+  inside the save's transaction, without asking? — Yes (human, 2026-12-21).
+- [x] 2. Does a deck re-point offer "Reschedule due dates", as the preset editor does? — No (human, 2026-12-21).
+- [x] 3. Deleting a preset with a successor: replay the moved decks' cards without asking, inside the delete?
+  And offer a reschedule there? — Replay without asking; no reschedule offer (human, 2026-12-21).
+- [x] 4. Sync pointer repair: a device that repairs a deck to another algorithm, after a remote delete it applied,
+  is the only one that knows the deck moved. Replay there, inside sync apply, or leave the memory and document it?
+  — Replay inside apply and capture the cards in cohorts, like the other triggers (human, 2026-12-21).
+- [x] 5. Collision rows in PROTOCOL.md (§Collision outcomes):
   a deck re-pointed on A while B grades one of its cards offline (as the apply row: the later stamp wins
   `cards.scheduling`, B's review is kept);
   a deck re-pointed on A while B saves new weights for the new algorithm (A replays with the old weights;
   B's replay misses the deck it did not yet see pointing there).
-  Accept and document both? — open
+  Accept and document both? — Accept both; the cards settle at the next weights save or apply (human, 2026-12-21).
 
 ## Plan
 
-Written once the open questions are answered.
+- [ ] 1. Recompute card memory when a deck moves to another algorithm
+  Goal: On desktop and the phone, `update_deck` (`crates/koloda/src/repo/decks.rs`) replays the memory of the
+  deck's own cards with the new algorithm's weights when `algorithm_changed`, inside the save's transaction,
+  without asking (questions 1 and 2).
+  Subdecks keep their own algorithm, so only cards with `cards.deck_id` equal to the deck move.
+  Give `replay_algorithm_memories` (`crates/koloda/src/repo/algorithms.rs:295`) a deck-scoped sibling that replays
+  one deck's unignored reviews (a query beside `algorithm_reviews`, `crates/koloda/src/repo/optimizer.rs:39`),
+  sharing the `IS NOT` update loop, so the replay stays one rule.
+  Capture the moved cards with `capture_card_cohorts` (`algorithms.rs:318`), the deck's own groups in the first
+  cohort (PROTOCOL.md §Cohorts); make the two helpers `pub(crate)` where `decks.rs` needs them.
+  A save that changes anything but the algorithm writes no card.
+  On both native shells the deck editor save refreshes `cards` as well as `decks`
+  (`libs/srs-react/src/lib/decks/deck-details.tsx:23`, `apps/mobile/src/components/deck-details.tsx:53`),
+  as the preset editor does (`libs/srs-react/src/lib/algorithms/algorithm.tsx:37`); follow
+  `docs/decisions/CACHE-REFRESH.md`.
+  Mark in a comment on `update_deck` that the TS twin (`libs/db-sqlite`) does not replay, and why
+  (the web demo has no replay; `docs/decisions/APP-ROLES.md`).
+  Docs: ALGORITHMS.md §What it is says pointing a deck at another algorithm on desktop and the phone recomputes the
+  memory of its cards, and the web's does not; DECKS.md (§Editing Decks, `:92-93`) says the same where it points there;
+  FSRS-OPTIMIZER.md's memory bullet and §Applies when name `update_deck`; TS-RUST-DOMAIN-MIRRORING.md's FSRS
+  scheduling row names the re-point.
+  Per question 5, add PROTOCOL.md §Collision outcomes rows: re-point a deck on A while B grades one of its cards
+  offline (the later stamp wins `cards.scheduling`, B's review is kept); re-point a deck on A while B saves new
+  weights for its new algorithm (A's replay used the old weights and B's missed the deck; the cards settle at the
+  next weights save or apply).
+  Run `bun run gen:help`.
+  Constraints: Rust repo and its tests, the two cache-key lists, and the docs named; no change to the web's
+  `libs/db-sqlite` save.
+  Done when: integration tests in `crates/koloda/tests/integration/decks_integration_tests.rs` (and
+  `decks_sync_integration_tests.rs` for capture) show a re-point storing the replayed memory, capturing each moved
+  card once with the deck's groups in the first cohort, a subdeck's cards keeping their memory, a save of title,
+  notes, template, or parent writing no card, and a card whose history does not start at New keeping its memory;
+  `bun run check:changed` passes.
+  Commit: Recompute card memory when a deck moves to another algorithm
+  Depends on: none
+
+- [ ] 2. Recompute card memory when a deleted algorithm's decks move to its successor
+  Goal: On desktop and the phone, `delete_algorithm` (`crates/koloda/src/repo/algorithms.rs:599-625`) replays the
+  memory of the reassigned decks' cards with the successor's weights inside the delete, without asking and with no
+  reschedule offer (question 3), using item 1's deck-scoped replay.
+  Capture the moved cards in cohorts; the first joins the capture that holds the `DeckAlgorithm` writes and the
+  delete.
+  On both native shells the delete refreshes `cards` as well as `algorithms` and `decks`
+  (`libs/srs-react/src/lib/algorithms/delete-algorithm.tsx:25`, `apps/mobile/src/components/delete-preset.tsx:24`).
+  Docs: ALGORITHMS.md §Deleting Algorithms says the moved decks' cards get the successor's memory on desktop and the
+  phone; FSRS-OPTIMIZER.md names `delete_algorithm`; extend item 1's offline-grade collision row to a delete with a
+  successor.
+  Run `bun run gen:help`.
+  Constraints: Rust repo and its tests, the two cache-key lists, and the docs named.
+  Done when: tests in `crates/koloda/tests/integration/algorithms_integration_tests.rs` and
+  `algorithms_sync_integration_tests.rs` show a delete with a successor storing the replayed memory and capturing
+  the moved cards in cohorts, and a delete of an algorithm with no decks writing no card;
+  `bun run check:changed` passes.
+  Commit: Recompute card memory when a deleted algorithm's decks move to its successor
+  Depends on: 1
+
+- [ ] 3. Recompute card memory when sync repairs a deck to another algorithm
+  Goal: When sync apply repairs a deck's algorithm pointer (`write_pointer` in
+  `crates/koloda/src/repo/sync/repair.rs:180`, reached from `sweep_pointers` on an applied algorithm delete and from
+  `repoint` on an incoming pointer to a dead algorithm), the repairing device replays the deck's cards with the
+  target's weights in the same transaction and captures them in cohorts, as a local write (question 4).
+  A deck the repair creates as a placeholder (`insert_deck`, `crates/koloda/src/repo/sync/apply.rs:618`) has no
+  cards and needs no replay.
+  Mark `Kind::Cards` in `Changed` when a card moves, so the shells refresh it.
+  Applying an incoming `DeckAlgorithm` that names a live algorithm stays as it is: the sender's replay arrives as
+  `cards.scheduling`.
+  Docs: PROTOCOL.md (§Deletes, Referents are not parents) says a repaired algorithm pointer also republishes the
+  deck's replayed cards; `crates/koloda/src/repo/sync/README.md` if it lists what a repair writes;
+  extend the offline-grade collision row to a repair.
+  Constraints: sync modules and their tests, and the docs named; a template pointer repair writes no card.
+  Done when: tests in `crates/koloda/tests/integration/sync_repair_integration_tests.rs` show an applied algorithm
+  delete repairing a deck the deleter did not hold and storing and capturing the replayed memory, an incoming
+  pointer to a dead algorithm doing the same, and a template repair writing no card; `bun run check:changed` passes.
+  Commit: Recompute card memory when sync repairs a deck to another algorithm
+  Depends on: 1
 
 ## Outcome
