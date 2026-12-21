@@ -113,3 +113,8 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
 - `deck-picker-search`: Let the deck parent picker and the statistics deck select filter decks by typing.
   Area: `libs/srs-react`
   Why: In a long nested library, finding a deck by scrolling an indented list is slow.
+
+- `algorithm-switch-memory`: Recompute card memory when a card's deck moves to another algorithm.
+  Area: `crates/koloda`, `libs/srs-react`, `apps/mobile`
+  Why: Re-pointed cards keep memory fitted to the old algorithm's weights, so later grades and reschedules build on it.
+  Brief: `tasks/backlog/algorithm-switch-memory.md`
