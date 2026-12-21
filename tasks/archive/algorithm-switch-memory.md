@@ -1,6 +1,6 @@
 # Recompute card memory when a card's algorithm changes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/DECKS.md, docs/specs/ALGORITHMS.md, docs/decisions/FSRS-OPTIMIZER.md, agents/RUST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/APP-ROLES.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda/src/repo/sync/README.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, apps/mobile/README.md, agents/VERIFY.md
 Flow: local
 
@@ -180,3 +180,28 @@ Out:
   Depends on: 1
 
 ## Outcome
+
+On desktop and the phone, a card whose deck comes to use another algorithm gets the memory its reviews replay to
+under that algorithm's weights, in the transaction that moves it.
+
+- A deck editor save that changes the algorithm replays the deck's own cards, without asking and with no reschedule
+  offer; subdecks keep their own algorithm and their cards' memory.
+- Deleting an algorithm with decks replays the cards of the decks it moves to the successor, inside the delete.
+- Sync pointer repair replays the cards of a deck it moves to another algorithm, inside apply, and publishes them
+  after the pointers, as a local write; a template repair writes no card.
+- Each trigger captures the moved cards in cohorts of a thousand, the first with the trigger's own writes, through
+  the helpers `update_algorithm` and apply already used.
+- The deck editors and the delete dialogs on both shells refresh `cards`.
+- ALGORITHMS.md, DECKS.md, FSRS-OPTIMIZER.md, TS-RUST-DOMAIN-MIRRORING.md, PROTOCOL.md (§Referents are not
+  parents, §Collision outcomes, two new rows), and the sync README say so; the web demo keeps card memory.
+- The brief's third trigger, an entry moved to another deck, does not exist (`docs/decisions/FIXED-CARD-PARENTS.md`).
+- Known limit, not deferred: a sender whose clock runs ahead can stamp later card cohorts above a repairing device's
+  replay, so those cards keep the sender's memory until the next weights save or apply.
+
+Checks: `bun run check:changed` passed on the tip.
+No app ran; the desktop, web, and phone checks are added to their existing handoffs in `tasks/DEFERRED.md`,
+as is the slow-save note for the new triggers.
+
+Spec: docs/specs/ALGORITHMS.md, docs/specs/DECKS.md
+Review: none
+Change rounds: 0

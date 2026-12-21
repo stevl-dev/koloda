@@ -208,6 +208,8 @@ Entries are grouped under one heading per package directory.
   At `9833cbd1`, `algorithms-audit-fixes` made a preset editor save of changed weights recompute card memory and
   offer "Reschedule due dates", and changed that check; it has not run.
   It also needs a fresh native build: the façade's `update_algorithm` now recomputes memory.
+  At `ca6916bf`, `algorithm-switch-memory` made a deck save that changes the preset, a preset delete with a successor,
+  and sync pointer repair recompute card memory; no device check covers them, and they need a fresh native build.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
@@ -313,6 +315,8 @@ Entries are grouped under one heading per package directory.
   At `9833cbd1`, `algorithms-audit-fixes` made a desktop save of changed weights recompute card memory and turned the
   option on each time it reappears; the `algorithm-edit` and `algorithm-optimize` desktop specs passed, but no one
   checked a weights save on reviewed cards, the option after Try again, or that the web keeps card memory.
+  At `ca6916bf`, `algorithm-switch-memory` made a desktop deck save that changes the preset, and a preset delete with
+  a successor, recompute the moved cards' memory; no app ran, so neither is checked, nor that the web keeps it.
   Kind: handoff
   Source: `tasks/archive/reschedule-on-apply.md`
   Deferred because: the human chose to land before running the checks.
@@ -342,6 +346,8 @@ Entries are grouped under one heading per package directory.
   Evidence: at `9833cbd1`, `update_algorithm` (`crates/koloda/src/repo/algorithms.rs`) replays every review of the
   preset's cards inside the save; the desktop editor (`libs/srs-react/src/lib/algorithms/algorithm.tsx`) and the
   phone's (`apps/mobile/src/components/preset-editor.tsx`) only stay submitting until it ends.
+  At `ca6916bf`, `algorithm-switch-memory` added the same replay to a deck save that changes the preset and to a
+  preset delete with a successor (`update_deck`, `delete_algorithm`).
   Kind: handoff
   Source: `tasks/archive/algorithms-audit-fixes.md`, question 3
   Deferred because: the human accepted the cost, as apply has it, and left telling the user for later.
