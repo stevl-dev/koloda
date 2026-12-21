@@ -390,6 +390,19 @@ pub fn origin(db: &Database, kind: &str, id: &str, group: &str) -> Option<Origin
     .expect("origin reads")
 }
 
+/// The size of each run of entries that share a commit and a stamp: one cohort each (PROTOCOL.md, Cohorts).
+pub fn cohort_sizes(entries: &[OutboxEntry]) -> Vec<usize> {
+    let mut cohorts: Vec<((_, _), usize)> = Vec::new();
+    for header in entries.iter().map(|entry| &entry.envelope.header) {
+        let cohort = (header.commit_id, header.stamp);
+        match cohorts.last_mut() {
+            Some((last, size)) if *last == cohort => *size += 1,
+            _ => cohorts.push((cohort, 1)),
+        }
+    }
+    cohorts.into_iter().map(|(_, size)| size).collect()
+}
+
 pub fn outbox(db: &Database) -> Vec<OutboxEntry> {
     let rows: Vec<(i64, bool, Vec<u8>)> = db
         .with_conn(|conn| {

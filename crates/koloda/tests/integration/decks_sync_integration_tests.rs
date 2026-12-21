@@ -7,8 +7,11 @@ use koloda::repo::sync::outbox::note_write_schemas;
 use koloda_sync_proto::payload::{DeckParent, Delete, Payload};
 use koloda_sync_proto::registry::{Group, Kind};
 
-use crate::common::fixtures::{add_algorithm, add_card, add_template, insert_review_row};
-use crate::common::sync::{count, enroll, enrolled_deck, outbox, DeckFixture, FakeSpace};
+use crate::common::fixtures::{
+    add_algorithm, add_algorithm_with_weights, add_card, add_graded_card, add_template, insert_review_row,
+    FOUND_WEIGHTS,
+};
+use crate::common::sync::{cohort_sizes, count, enroll, enrolled_deck, outbox, DeckFixture, FakeSpace};
 use crate::common::test_db;
 
 #[test]
@@ -351,5 +354,45 @@ fn deleting_a_deck_with_subdecks_records_one_tombstone_per_deck_in_one_commit() 
     assert!(
         decks::get_deck(&db, &other).unwrap().is_some(),
         "a deck outside the subtree stays"
+    );
+}
+
+#[test]
+fn moving_a_deck_with_many_cards_to_another_algorithm_writes_a_cohort_per_thousand_cards_in_one_transaction() {
+    // WHY: one cohort past 5,000 envelopes is refused and fails the save (PROTOCOL.md, Cohorts).
+    let db = test_db();
+    let found = add_algorithm_with_weights(&db, "Found", FOUND_WEIGHTS);
+    let DeckFixture { template, deck, .. } = enrolled_deck(&db);
+    let graded_at = [1_767_261_600_000, 1_767_261_600_000 + 3 * 86_400_000];
+    for _ in 0..2_001 {
+        add_graded_card(&db, &deck, &template, &graded_at, true);
+    }
+    let first = outbox(&db).len();
+    let values = UpdateDeckValues {
+        title: "Spanish".to_string(),
+        algorithm_id: found,
+        template_id: template,
+        notes: None,
+        parent_id: None,
+    };
+
+    decks::update_deck(&db, UpdateDeckData { id: deck, values }).unwrap();
+
+    let entries = &outbox(&db)[first..];
+    assert_eq!(
+        cohort_sizes(entries),
+        [1_001, 1_000, 1],
+        "the algorithm pointer rides with the first thousand cards"
+    );
+    let targets: Vec<_> = entries[..2]
+        .iter()
+        .map(|entry| (entry.envelope.header.kind, entry.envelope.header.group))
+        .collect();
+    assert_eq!(
+        targets,
+        vec![
+            (Kind::Decks, Some(Group::Algorithm)),
+            (Kind::Cards, Some(Group::Scheduling)),
+        ]
     );
 }

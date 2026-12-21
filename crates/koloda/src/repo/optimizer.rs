@@ -37,17 +37,29 @@ pub fn get_optimization_input(db: &Database, algorithm_id: &str) -> Result<Optim
 
 /// Every non-ignored review of the cards in decks that use the algorithm now, in no order.
 pub(crate) fn algorithm_reviews(conn: &Connection, algorithm_id: &str) -> Result<Vec<ReviewRecord>, AppError> {
-    let mut statement = conn.prepare(
+    review_records(
+        conn,
+        "JOIN decks d ON d.id = c.deck_id WHERE d.algorithm_id = ?1",
+        algorithm_id,
+    )
+}
+
+/// Every non-ignored review of the deck's own cards, not its subdecks', in no order.
+pub(crate) fn deck_reviews(conn: &Connection, deck_id: &str) -> Result<Vec<ReviewRecord>, AppError> {
+    review_records(conn, "WHERE c.deck_id = ?1", deck_id)
+}
+
+fn review_records(conn: &Connection, scope: &str, id: &str) -> Result<Vec<ReviewRecord>, AppError> {
+    let mut statement = conn.prepare(&format!(
         r#"
         SELECT r.id, r.card_id, r.rating, r.state, r.reviewed_at
         FROM reviews r
         JOIN cards c ON c.id = r.card_id
-        JOIN decks d ON d.id = c.deck_id
-        WHERE d.algorithm_id = ?1 AND r.is_ignored = 0
-        "#,
-    )?;
+        {scope} AND r.is_ignored = 0
+        "#
+    ))?;
     let reviews = statement
-        .query_map(params![algorithm_id], |row| {
+        .query_map(params![id], |row| {
             Ok(ReviewRecord {
                 id: row.get(0)?,
                 card_id: row.get(1)?,

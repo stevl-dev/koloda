@@ -20,7 +20,8 @@ export function DeckDetails({ id }: DeckDetailsProps) {
   const { _ } = useLingui();
   const { getDeckQuery, updateDeckMutation } = useAtomValue(queriesAtom);
   const { data } = useQuery(getDeckQuery(id));
-  const { mutateAsync } = useWriteMutation(updateDeckMutation(), ["decks"]);
+  // WHY: on the native hosts a save that changes the algorithm recomputes card memory (ALGORITHMS.md §What it is).
+  const { mutateAsync } = useWriteMutation(updateDeckMutation(), ["decks", "cards"]);
   const form = useAppForm({
     defaultValues: data as UpdateDeckValues,
     validators: { onSubmit: schema },

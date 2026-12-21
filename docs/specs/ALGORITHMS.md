@@ -19,6 +19,10 @@ It does not rewrite existing card scheduling numbers until those cards are grade
 unless the user chooses to reschedule them; see §Rescheduling.
 Applying optimized weights also recomputes card memory; see §Optimization.
 So does saving changed weights on desktop and in the mobile app; see §Editing Algorithms.
+On desktop and in the mobile app, pointing a deck at a different algorithm recomputes the memory of the deck's cards,
+from their reviews and with the new algorithm's weights, as applying optimized weights does.
+The cards of its subdecks keep their memory, since each subdeck keeps its own algorithm.
+The web app does not recompute; there, each card keeps its memory until its next grade.
 Its weights can be fitted to the user's own reviews; see §Optimization.
 
 ## Core model

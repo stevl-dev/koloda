@@ -1,9 +1,16 @@
+use koloda::app::db::Database;
 use koloda::app::error::error_codes;
+use koloda::domain::cards::Card;
 use koloda::domain::decks::{Deck, DeleteDeckData, InsertDeckData, UpdateDeckData, UpdateDeckValues};
+use koloda::domain::optimizer::replay_card_memories;
 use koloda::domain::reviews::GetReviewsData;
+use koloda::repo::optimizer::get_optimization_input;
 use koloda::repo::{cards, decks, reviews};
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template, insert_review_row};
+use crate::common::fixtures::{
+    add_algorithm, add_algorithm_with_weights, add_card, add_deck, add_graded_card, add_template, insert_review_row,
+    FOUND_WEIGHTS,
+};
 use crate::common::test_db;
 
 #[test]
@@ -286,4 +293,113 @@ fn delete_deck_removes_deck_and_cascades_cards_and_reviews() {
         vec![other_card_id.as_str()],
         "other decks should keep their cards"
     );
+}
+
+const GRADED_AT: [i64; 3] = [
+    1_767_261_600_000,
+    1_767_261_600_000 + 3 * 86_400_000,
+    1_767_261_600_000 + 10 * 86_400_000,
+];
+
+fn card(db: &Database, id: &str) -> Card {
+    cards::get_card(db, id).expect("card reads").expect("card exists")
+}
+
+fn deck_values(db: &Database, id: &str) -> UpdateDeckValues {
+    let deck = decks::get_deck(db, id).expect("deck reads").expect("deck exists");
+    UpdateDeckValues {
+        title: deck.title,
+        algorithm_id: deck.algorithm_id,
+        template_id: deck.template_id,
+        notes: deck.notes,
+        parent_id: None,
+    }
+}
+
+#[test]
+fn moving_a_deck_to_another_algorithm_replays_its_own_cards_with_the_new_weights() {
+    let db = test_db();
+    let algorithm = add_algorithm(&db, "FSRS");
+    let found = add_algorithm_with_weights(&db, "Found", FOUND_WEIGHTS);
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let subdeck = decks::add_deck(
+        &db,
+        InsertDeckData {
+            title: "Verbs".to_string(),
+            algorithm_id: algorithm.clone(),
+            template_id: template.clone(),
+            parent_id: Some(deck.clone()),
+        },
+    )
+    .unwrap()
+    .id;
+    let graded = add_graded_card(&db, &deck, &template, &GRADED_AT, true);
+    let partial = add_graded_card(&db, &deck, &template, &GRADED_AT, false);
+    let below = add_graded_card(&db, &subdeck, &template, &GRADED_AT, true);
+    let before = [&graded, &partial, &below].map(|id| card(&db, id));
+
+    let values = UpdateDeckValues {
+        algorithm_id: found.clone(),
+        ..deck_values(&db, &deck)
+    };
+    decks::update_deck(&db, UpdateDeckData { id: deck, values }).unwrap();
+
+    let history = get_optimization_input(&db, &found).unwrap().reviews;
+    let replayed = replay_card_memories(FOUND_WEIGHTS, &history).unwrap()[&graded];
+    let [graded_before, partial_before, below_before] = before;
+    let expected = Card {
+        stability: replayed.stability,
+        stability_fast: replayed.stability_fast,
+        difficulty: replayed.difficulty,
+        ..graded_before.clone()
+    };
+    assert_ne!(expected, graded_before, "the replay moves the stored memory");
+    assert_eq!(
+        card(&db, &graded),
+        expected,
+        "only the memory changes; the schedule and update time stay"
+    );
+    assert_eq!(
+        card(&db, &partial),
+        partial_before,
+        "an incomplete history keeps its memory"
+    );
+    assert_eq!(
+        card(&db, &below),
+        below_before,
+        "a subdeck keeps its own algorithm, so its cards keep their memory"
+    );
+}
+
+#[test]
+fn saving_a_deck_without_changing_its_algorithm_keeps_card_memory() {
+    type Edit = fn(&mut UpdateDeckValues, &str, &str);
+    let cases: [(&str, Edit); 4] = [
+        ("title", |values, _, _| values.title = "Spanish verbs".to_string()),
+        ("notes", |values, _, _| values.notes = Some("irregular".to_string())),
+        ("template", |values, _, template| {
+            values.template_id = template.to_string()
+        }),
+        ("parent", |values, parent, _| {
+            values.parent_id = Some(Some(parent.to_string()))
+        }),
+    ];
+
+    for (case, edit) in cases {
+        let db = test_db();
+        let algorithm = add_algorithm(&db, "FSRS");
+        let template = add_template(&db, "Basic");
+        let other_template = add_template(&db, "Other");
+        let deck = add_deck(&db, &algorithm, &template, "Spanish");
+        let parent = add_deck(&db, &algorithm, &template, "Languages");
+        let graded = add_graded_card(&db, &deck, &template, &GRADED_AT, true);
+        let graded_before = card(&db, &graded);
+        let mut values = deck_values(&db, &deck);
+        edit(&mut values, &parent, &other_template);
+
+        decks::update_deck(&db, UpdateDeckData { id: deck, values }).expect(case);
+
+        assert_eq!(card(&db, &graded), graded_before, "{case}");
+    }
 }

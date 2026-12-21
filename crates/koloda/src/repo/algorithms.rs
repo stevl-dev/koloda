@@ -18,11 +18,11 @@ use crate::domain::algorithms::{
 use crate::domain::algorithms_fsrs::AlgorithmFSRS;
 use crate::domain::cards::Card;
 use crate::domain::common::{normalize_optional_notes, normalize_required_title};
-use crate::domain::optimizer::{replay_card_memories, ApplyAlgorithmOptimizationData};
+use crate::domain::optimizer::{replay_card_memories, ApplyAlgorithmOptimizationData, ReviewRecord};
 use crate::domain::reschedule::{RescheduleCard, Rescheduler};
 use crate::repo::cards::{scheduling_payload, select_card};
 use crate::repo::fsrs_sql;
-use crate::repo::optimizer::algorithm_reviews;
+use crate::repo::optimizer::{algorithm_reviews, deck_reviews};
 use crate::repo::settings;
 use crate::repo::sync::capture::Capture;
 
@@ -277,7 +277,7 @@ pub fn update_algorithm(db: &Database, data: UpdateAlgorithmData) -> Result<Algo
                 )?;
                 capture.write(&revision.id, None, &Payload::AlgorithmRevision(revision.payload))?;
             }
-            capture_card_cohorts(tx, capture, &recomputed)?;
+            capture_card_cohorts(tx, &mut capture, &recomputed)?;
 
             Ok(())
         })?;
@@ -297,7 +297,33 @@ fn replay_algorithm_memories(
     algorithm_id: &str,
     weights: &str,
 ) -> Result<BTreeSet<String>, AppError> {
-    let memories = replay_card_memories(weights, &algorithm_reviews(conn, algorithm_id)?)?;
+    store_replayed_memories(conn, weights, &algorithm_reviews(conn, algorithm_id)?)
+}
+
+/// Replays the memory of the deck's own cards with the weights of the algorithm the deck uses now, and stores it;
+/// returns the cards whose memory moved.
+// INVARIANT: call it after the deck's algorithm pointer is written; a deck that changes algorithm keeps no memory
+// fitted to the old weights (ALGORITHMS.md, What it is). Subdecks keep their own algorithm, so their cards stay.
+// WHY: the TS twins of the writers that call it do not replay; the web demo has no replay (docs/decisions/APP-ROLES.md).
+pub(crate) fn replay_deck_memories(conn: &Connection, deck_id: &str) -> Result<Vec<Card>, AppError> {
+    let content = conn.query_row(
+        "SELECT a.content FROM decks d JOIN algorithms a ON a.id = d.algorithm_id WHERE d.id = ?1",
+        params![deck_id],
+        |row| {
+            let content: String = row.get(0)?;
+            parse_json_column::<AlgorithmFSRS>(0, &content)
+        },
+    )?;
+    let changed = store_replayed_memories(conn, &content.weights, &deck_reviews(conn, deck_id)?)?;
+    select_cards(conn, &changed)
+}
+
+fn store_replayed_memories(
+    conn: &Connection,
+    weights: &str,
+    reviews: &[ReviewRecord],
+) -> Result<BTreeSet<String>, AppError> {
+    let memories = replay_card_memories(weights, reviews)?;
     // INVARIANT: only the memory changes; `updated_at` stays, as a grade leaves it.
     // WHY: a card already holding the replayed memory is not rewritten, so it captures nothing to sync.
     let mut changed = BTreeSet::new();
@@ -317,10 +343,10 @@ fn replay_algorithm_memories(
 }
 
 /// Captures each card's schedule, a thousand cards per cohort; the first thousand join `first`, which holds the
-/// algorithm's own writes.
-fn capture_card_cohorts(conn: &Connection, mut first: Capture<'_>, cards: &[Card]) -> Result<(), AppError> {
+/// write's own groups.
+pub(crate) fn capture_card_cohorts(conn: &Connection, first: &mut Capture<'_>, cards: &[Card]) -> Result<(), AppError> {
     let mut chunks = cards.chunks(APPLY_COHORT_CARDS);
-    capture_card_schedules(&mut first, chunks.next().unwrap_or_default())?;
+    capture_card_schedules(first, chunks.next().unwrap_or_default())?;
     for chunk in chunks {
         let mut capture = Capture::begin(conn)?;
         capture_card_schedules(&mut capture, chunk)?;
@@ -407,7 +433,7 @@ pub fn apply_algorithm_optimization(
                 }),
             )?;
             capture.write(&revision.id, None, &Payload::AlgorithmRevision(revision.payload))?;
-            capture_card_cohorts(tx, capture, &recomputed)?;
+            capture_card_cohorts(tx, &mut capture, &recomputed)?;
             Ok(())
         })?;
 

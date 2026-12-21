@@ -2,12 +2,35 @@
 
 use koloda::app::db::Database;
 use koloda::domain::algorithms::InsertAlgorithmData;
+use koloda::domain::algorithms_fsrs::AlgorithmFSRS;
 use koloda::domain::decks::InsertDeckData;
 use koloda::domain::entries::InsertEntryData;
 use koloda::domain::templates::InsertTemplateData;
 use koloda::repo::{algorithms, decks, entries, templates};
 
 use crate::common::{card_content, fsrs_algorithm_content, reverse_template_content, simple_template_content};
+
+/// FSRS-7 weights unlike the default ones, as an optimizer might fit them.
+pub const FOUND_WEIGHTS: &str = "0.1104, 2.2395, 3.9221, 11.7841, 6.1686, 0.6457, 3.6807, 1.9795, 0, 1.3826, \
+                                 0.7024, 0.5999, 0.8146, 0.6398, 1, 1.3207, 0.6707, 3.8668, 0.4416, 0.0934, 1.8631, \
+                                 0.6162, 1.0869, 0.1567, 0.0801, 0.2421, 0.9464, 0.1433, 0.7145, 0, 0.5667, 0.3734, \
+                                 0.5333, 0.3048";
+
+pub fn add_algorithm_with_weights(db: &Database, title: &str, weights: &str) -> String {
+    let algorithm = algorithms::add_algorithm(
+        db,
+        InsertAlgorithmData {
+            title: title.to_string(),
+            content: AlgorithmFSRS {
+                weights: weights.to_string(),
+                ..fsrs_algorithm_content()
+            },
+        },
+    )
+    .expect("algorithm should be created");
+
+    algorithm.id
+}
 
 pub fn add_algorithm(db: &Database, title: &str) -> String {
     let algorithm = algorithms::add_algorithm(

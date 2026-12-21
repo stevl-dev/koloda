@@ -90,7 +90,7 @@ It does not change how those cards are scheduled.
 See ASSISTANT-DATA-ACCESS.md (§Resources) for how the assistant reads notes.
 
 A changed algorithm or template applies as §Relationships describes.
-See ALGORITHMS.md (§What it is) for when existing scheduling numbers change.
+See ALGORITHMS.md (§What it is) for when existing scheduling numbers and card memory change.
 See ENTRIES.md (§Relationships) for entries that already exist.
 
 Invalid values are rejected on save.

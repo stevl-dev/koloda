@@ -476,6 +476,8 @@ The client runs it because it must be correct against any server, and it alone s
 | Rename an algorithm on A, change its parameters on B | Both survive; both devices' revisions are kept |
 | Two devices change the same algorithm's parameters | Later stamp wins `content`; both revisions are kept |
 | Apply optimized weights or save changed weights on A, grade one of its cards offline on B | As with two offline grades: `cards.scheduling` is the later stamp's, the recompute's from A's base or the grade's from B's; B's review is kept |
+| Point a deck at another algorithm on A, grade one of its cards offline on B | As above: `cards.scheduling` is the later stamp's, A's recompute or B's grade; B's review is kept |
+| Point a deck at algorithm X on A, save new weights for X on B | A recomputes with X's old weights and B's recompute misses the deck; the deck's cards keep that memory until the next weights save or apply for X |
 | Delete an algorithm on A, change its parameters on B | Delete wins; both devices' revisions survive |
 | Algorithm successor on A vs deck still pointing at the old algorithm on B | Only `decks.algorithm` is repaired or LWW'd |
 | Two devices edit template structure concurrently | Last writer wins on `structure`; orphan keys in entry content are ignored by the renderer |

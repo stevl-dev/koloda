@@ -103,7 +103,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Recompute card memory when a deck moves to another algorithm
+- [x] 1. Recompute card memory when a deck moves to another algorithm
   Goal: On desktop and the phone, `update_deck` (`crates/koloda/src/repo/decks.rs`) replays the memory of the
   deck's own cards with the new algorithm's weights when `algorithm_changed`, inside the save's transaction,
   without asking (questions 1 and 2).

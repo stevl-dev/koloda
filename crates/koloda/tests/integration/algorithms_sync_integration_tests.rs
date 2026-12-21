@@ -9,7 +9,7 @@ use koloda_sync_proto::payload::{CardScheduling, DeckAlgorithm, Delete, Payload}
 use koloda_sync_proto::registry::{Group, Kind};
 
 use crate::common::fixtures::{add_algorithm, add_deck, add_graded_card, add_template};
-use crate::common::sync::{enroll, outbox, OutboxEntry};
+use crate::common::sync::{cohort_sizes, enroll, outbox};
 use crate::common::{fsrs_algorithm_content, test_db};
 
 #[test]
@@ -308,18 +308,6 @@ fn applying_an_optimization_records_the_new_content_a_revision_and_each_recomput
     assert!(entries
         .iter()
         .all(|entry| entry.envelope.header.commit_id == entries[0].envelope.header.commit_id));
-}
-
-fn cohort_sizes(entries: &[OutboxEntry]) -> Vec<usize> {
-    let mut cohorts: Vec<((_, _), usize)> = Vec::new();
-    for header in entries.iter().map(|entry| &entry.envelope.header) {
-        let cohort = (header.commit_id, header.stamp);
-        match cohorts.last_mut() {
-            Some((last, size)) if *last == cohort => *size += 1,
-            _ => cohorts.push((cohort, 1)),
-        }
-    }
-    cohorts.into_iter().map(|(_, size)| size).collect()
 }
 
 #[test]

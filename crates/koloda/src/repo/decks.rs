@@ -15,7 +15,7 @@ use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::{get_current_timestamp, minted_uuidv7};
 use crate::domain::common::{normalize_optional_notes, normalize_required_title};
 use crate::domain::decks::{Deck, DeckSubtreeTotals, DeleteDeckData, InsertDeckData, UpdateDeckData};
-use crate::repo::algorithms::get_algorithm;
+use crate::repo::algorithms::{capture_card_cohorts, get_algorithm, replay_deck_memories};
 use crate::repo::sync::capture::Capture;
 use crate::repo::templates::get_template;
 
@@ -436,6 +436,11 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
                     params![now, root],
                 )?;
             }
+            let replayed = if algorithm_changed {
+                replay_deck_memories(tx, &data.id)?
+            } else {
+                Vec::new()
+            };
 
             let updated_at = Some(now);
             let mut capture = Capture::begin(tx)?;
@@ -482,6 +487,7 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
                     }),
                 )?;
             }
+            capture_card_cohorts(tx, &mut capture, &replayed)?;
 
             Ok(())
         })?;
