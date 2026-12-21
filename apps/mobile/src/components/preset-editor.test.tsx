@@ -8,9 +8,10 @@ const ID = DECK.algorithmId;
 type RenderOptions = {
   saved?: ReturnType<typeof algorithm> | null;
   rejection?: unknown;
+  rescheduleRejection?: unknown;
 };
 
-async function renderEditor({ saved = algorithm(), rejection }: RenderOptions = {}) {
+async function renderEditor({ saved = algorithm(), rejection, rescheduleRejection }: RenderOptions = {}) {
   const onOptimize = jest.fn();
   // WHY: the algorithm refetch after a save reads what the save wrote, as the database would.
   let stored = saved;
@@ -32,6 +33,7 @@ async function renderEditor({ saved = algorithm(), rejection }: RenderOptions = 
       getSettings: returning(null),
       rescheduleAlgorithmCards: (args: string) => {
         calls.push(`reschedule ${JSON.parse(args).id}`);
+        return rescheduleRejection ? Promise.reject(rescheduleRejection) : Promise.resolve();
       },
     },
   );
@@ -93,6 +95,22 @@ describe("PresetEditor", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(calls).toEqual(["update", `reschedule ${ID}`, "update"]));
+  });
+
+  it("shows a failed reschedule's error and keeps the save", async () => {
+    const { client, calls } = await renderEditor({
+      rescheduleRejection: { tag: "App", inner: { code: "not-found.algorithms.reschedule.algorithm" } },
+    });
+
+    await fireEvent.changeText(await screen.findByLabelText("Retention, %"), "85");
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Preset not found")).toBeOnTheScreen();
+    expect(calls).toEqual(["update", `reschedule ${ID}`]);
+    expect(screen.getByLabelText("Retention, %")).toHaveProp("value", "85");
+    expect(client.getQueryData<ReturnType<typeof algorithm>>(queryKeys.algorithms.detail(ID))?.content.retention).toBe(
+      85,
+    );
   });
 
   it("offers no reschedule for a change that does not set due times", async () => {

@@ -291,7 +291,7 @@ This reverses two earlier human decisions, on the human's ask (2026-12-21):
   Commit: Turn the reschedule switch on each time it appears
   Depends on: 3
 
-- [ ] 5. Pin that a failed reschedule keeps the save
+- [x] 5. Pin that a failed reschedule keeps the save
   Goal: In `algorithm.test.tsx` and `preset-editor.test.tsx`, make the reschedule mutation reject after a successful
   save, then assert the error shows and the saved values stay (ALGORITHMS.md `:113`, ALG-7).
   Constraints: tests only.

@@ -1,3 +1,4 @@
+import { AppError } from "@koloda/app";
 import { langAtom, optimizerQueriesAtom, queriesAtom, queryKeys } from "@koloda/core-react";
 import type { OptimizerQueries, Queries } from "@koloda/core-react";
 import type * as CoreReact from "@koloda/core-react";
@@ -82,7 +83,7 @@ function setUp(optimizer: OptimizerQueries | null) {
   }
 
   const { container } = render(<Algorithm id={ALGORITHM.id} />, { wrapper: Wrapper });
-  return { container, calls, reschedule };
+  return { container, calls, update, reschedule };
 }
 
 const OPTIMIZER: OptimizerQueries = {
@@ -122,6 +123,21 @@ describe("Algorithm", () => {
     await save(container);
 
     await waitFor(() => expect(calls).toEqual(["update", "reschedule", "update"]));
+  });
+
+  it("shows a failed reschedule's error and keeps the save", async () => {
+    const { container, update, reschedule } = setUp(OPTIMIZER);
+    reschedule.mockRejectedValueOnce(new AppError("not-found.algorithms.reschedule.algorithm"));
+
+    await changeMaximumInterval("365");
+    await save(container);
+
+    expect(await screen.findByText("not-found.algorithms.reschedule.algorithm")).toBeTruthy();
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("textbox", { name: "algorithm.inputs.maximum-interval.label" })).toHaveProperty(
+      "value",
+      "365",
+    );
   });
 
   it("offers no reschedule for a change that does not set due times", async () => {
