@@ -72,7 +72,8 @@ function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetE
   const formatTimestamp = useTimestampFormatter();
   const insets = useSafeAreaInsets();
   const { updateAlgorithmMutation } = useMobileQueries();
-  const { mutateAsync } = useWriteMutation(updateAlgorithmMutation(), ["algorithms"]);
+  // WHY: a save of new weights recomputes card memory (ALGORITHMS.md §What it is).
+  const { mutateAsync } = useWriteMutation(updateAlgorithmMutation(), ["algorithms", "cards"]);
   // INVARIANT: the phone always provides the optimizer, which reschedules; the empty mutation is only its type's
   // fallback and never runs.
   const optimizer = useAtomValue(optimizerQueriesAtom);

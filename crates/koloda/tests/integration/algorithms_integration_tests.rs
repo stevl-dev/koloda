@@ -8,6 +8,7 @@ use koloda::domain::cards::Card;
 use koloda::domain::optimizer::{replay_card_memories, ApplyAlgorithmOptimizationData, ReviewRecord};
 use koloda::domain::reschedule::{RescheduleCard, Rescheduler};
 use koloda::domain::settings::SettingsName;
+use koloda::repo::optimizer::get_optimization_input;
 use koloda::repo::{algorithms, cards};
 
 use crate::common::fixtures::{add_algorithm, add_deck, add_graded_card, add_template};
@@ -658,6 +659,95 @@ fn applying_an_optimization_is_refused_without_writing_anything() {
             .expect("algorithm stays");
         assert_eq!(stored.content, fsrs_algorithm_content(), "{case}");
         assert_eq!(revisions(&db, &algorithm_id).len(), 1, "{case}");
+        assert_eq!(card(&db, &graded), graded_before, "{case}");
+    }
+}
+
+#[test]
+fn saving_new_weights_recomputes_only_the_memory_of_its_cards() {
+    let db = test_db();
+    let algorithm_id = add_algorithm(&db, "FSRS");
+    let other_algorithm = add_algorithm(&db, "Other");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm_id, &template, "Deck");
+    let other_deck = add_deck(&db, &other_algorithm, &template, "Other");
+    let graded = add_graded_card(&db, &deck, &template, &GRADED_AT, true);
+    let partial = add_graded_card(&db, &deck, &template, &GRADED_AT, false);
+    let elsewhere = add_graded_card(&db, &other_deck, &template, &GRADED_AT, true);
+    let before = [&graded, &partial, &elsewhere].map(|id| card(&db, id));
+    let content = AlgorithmFSRS {
+        weights: FOUND_WEIGHTS.to_string(),
+        ..fsrs_algorithm_content()
+    };
+
+    algorithms::update_algorithm(
+        &db,
+        UpdateAlgorithmData {
+            id: algorithm_id.clone(),
+            values: update_values("FSRS", content.clone(), None),
+        },
+    )
+    .expect("update should succeed");
+
+    let history = get_optimization_input(&db, &algorithm_id).unwrap().reviews;
+    let replayed = replay_card_memories(FOUND_WEIGHTS, &history).unwrap()[&graded];
+    let [graded_before, partial_before, elsewhere_before] = before;
+    let expected = Card {
+        stability: replayed.stability,
+        stability_fast: replayed.stability_fast,
+        difficulty: replayed.difficulty,
+        ..graded_before.clone()
+    };
+    assert_ne!(expected, graded_before, "the replay moves the stored memory");
+    assert_eq!(
+        card(&db, &graded),
+        expected,
+        "only the memory changes; the schedule and update time stay"
+    );
+    assert_eq!(
+        card(&db, &partial),
+        partial_before,
+        "an incomplete history keeps its memory"
+    );
+    assert_eq!(
+        card(&db, &elsewhere),
+        elsewhere_before,
+        "another algorithm's card keeps its memory"
+    );
+    let revisions = revisions(&db, &algorithm_id);
+    assert_eq!(revisions.last().unwrap().content, content);
+    assert_eq!(revisions.last().unwrap().actor, r#"{"kind":"user"}"#);
+}
+
+#[test]
+fn saving_anything_but_the_weights_keeps_card_memory() {
+    type Edit = fn(&mut UpdateAlgorithmValues);
+    let cases: [(&str, Edit); 4] = [
+        ("retention", |values| values.content.retention = 85.0),
+        ("maximum interval", |values| values.content.maximum_interval = 365),
+        ("title", |values| values.title = "Gentle".to_string()),
+        ("notes", |values| values.notes = Some("for vocabulary".to_string())),
+    ];
+
+    for (case, edit) in cases {
+        let db = test_db();
+        let algorithm_id = add_algorithm(&db, "FSRS");
+        let template = add_template(&db, "Basic");
+        let deck = add_deck(&db, &algorithm_id, &template, "Deck");
+        let graded = add_graded_card(&db, &deck, &template, &GRADED_AT, true);
+        let graded_before = card(&db, &graded);
+        let mut values = update_values("FSRS", fsrs_algorithm_content(), None);
+        edit(&mut values);
+
+        algorithms::update_algorithm(
+            &db,
+            UpdateAlgorithmData {
+                id: algorithm_id,
+                values,
+            },
+        )
+        .expect(case);
+
         assert_eq!(card(&db, &graded), graded_before, "{case}");
     }
 }

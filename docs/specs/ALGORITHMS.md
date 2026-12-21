@@ -18,6 +18,7 @@ Editing an algorithm, or pointing a deck at a different algorithm, changes the p
 It does not rewrite existing card scheduling numbers until those cards are graded again,
 unless the user chooses to reschedule them; see §Rescheduling.
 Applying optimized weights also recomputes card memory; see §Optimization.
+So does saving changed weights on desktop and in the mobile app; see §Editing Algorithms.
 Its weights can be fitted to the user's own reviews; see §Optimization.
 
 ## Core model
@@ -106,6 +107,11 @@ See ASSISTANT-DATA-ACCESS.md (§Resources) for how the assistant reads notes.
 
 See §What it is for when changed parameters take effect.
 A save that changes parameters adds a revision; see §History.
+
+On desktop and in the mobile app, a save that changes the weights also recomputes card memory,
+as applying optimized weights does; see §Optimization.
+A save that changes anything else recomputes nothing.
+The web app does not recompute; there, each card keeps its memory until its next grade.
 
 When the edit changes desired retention or the maximum interval, the editor offers to reschedule due dates.
 The option is on each time it appears, and nothing remembers the last choice.

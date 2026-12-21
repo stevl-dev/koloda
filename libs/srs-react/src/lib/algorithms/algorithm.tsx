@@ -33,7 +33,8 @@ export function Algorithm({ id }: AlgorithmProps) {
   const { _ } = useLingui();
   const { getAlgorithmQuery, updateAlgorithmMutation } = useAtomValue(queriesAtom);
   const { data, isSuccess } = useQuery(getAlgorithmQuery(id));
-  const { mutateAsync } = useWriteMutation(updateAlgorithmMutation(), ["algorithms"]);
+  // WHY: on the native hosts a save of new weights recomputes card memory (ALGORITHMS.md §What it is).
+  const { mutateAsync } = useWriteMutation(updateAlgorithmMutation(), ["algorithms", "cards"]);
   // INVARIANT: only the native hosts reschedule (docs/decisions/FSRS-OPTIMIZER.md); on the web the option never shows,
   // so the empty mutation never runs.
   const optimizer = useAtomValue(optimizerQueriesAtom);

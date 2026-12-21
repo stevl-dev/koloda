@@ -231,7 +231,7 @@ This reverses two earlier human decisions, on the human's ask (2026-12-21):
   Commit: Correct the optimizer rulings, the apply contract, and stale comments
   Depends on: none
 
-- [ ] 2. Recompute card memory when a native save changes the weights
+- [x] 2. Recompute card memory when a native save changes the weights
   Goal: On desktop and the phone, `update_algorithm` (`crates/koloda/src/repo/algorithms.rs:193`) replays the memory
   of the algorithm's cards when the saved content's weights differ from the stored ones, as
   `apply_algorithm_optimization` does (`:334-388`).

@@ -241,6 +241,15 @@ pub fn update_algorithm(db: &Database, data: UpdateAlgorithmData) -> Result<Algo
                 "#,
                 params![title, content, notes, now, data.id],
             )?;
+            // INVARIANT: new weights recompute the memory of the algorithm's cards, as applying optimized weights
+            // does, so later grades and a reschedule build on memory these weights fit (FSRS-OPTIMIZER.md).
+            // WHY: the TS twin does not; the web demo has no replay (docs/decisions/APP-ROLES.md).
+            let recomputed = if existing_content.weights == data.values.content.weights {
+                Vec::new()
+            } else {
+                let changed = replay_algorithm_memories(tx, &data.id, &data.values.content.weights)?;
+                select_cards(tx, &changed)?
+            };
             let updated_at = Some(now);
             let mut capture = Capture::begin(tx)?;
             if title_changed {
@@ -268,6 +277,7 @@ pub fn update_algorithm(db: &Database, data: UpdateAlgorithmData) -> Result<Algo
                 )?;
                 capture.write(&revision.id, None, &Payload::AlgorithmRevision(revision.payload))?;
             }
+            capture_card_cohorts(tx, capture, &recomputed)?;
 
             Ok(())
         })?;
@@ -277,8 +287,46 @@ pub fn update_algorithm(db: &Database, data: UpdateAlgorithmData) -> Result<Algo
 }
 
 // WHY: a push never splits a cohort, and a cohort past one push's caps is refused (PROTOCOL.md, Cohorts). A thousand
-// cards, one envelope each, keep the first cohort's two extra envelopes inside the engine's 2,000-envelope batch.
+// cards, one envelope each, keep the first cohort's few algorithm envelopes inside the engine's 2,000-envelope batch.
 const APPLY_COHORT_CARDS: usize = 1_000;
+
+/// Replays the memory of the cards in the algorithm's decks with `weights` and stores it; returns the ids of the cards
+/// whose memory moved.
+fn replay_algorithm_memories(
+    conn: &Connection,
+    algorithm_id: &str,
+    weights: &str,
+) -> Result<BTreeSet<String>, AppError> {
+    let memories = replay_card_memories(weights, &algorithm_reviews(conn, algorithm_id)?)?;
+    // INVARIANT: only the memory changes; `updated_at` stays, as a grade leaves it.
+    // WHY: a card already holding the replayed memory is not rewritten, so it captures nothing to sync.
+    let mut changed = BTreeSet::new();
+    for (card_id, memory) in memories {
+        let rows = conn.execute(
+            r#"
+            UPDATE cards SET stability = ?1, stability_fast = ?2, difficulty = ?3
+            WHERE id = ?4 AND (stability IS NOT ?1 OR stability_fast IS NOT ?2 OR difficulty IS NOT ?3)
+            "#,
+            params![memory.stability, memory.stability_fast, memory.difficulty, card_id],
+        )?;
+        if rows > 0 {
+            changed.insert(card_id);
+        }
+    }
+    Ok(changed)
+}
+
+/// Captures each card's schedule, a thousand cards per cohort; the first thousand join `first`, which holds the
+/// algorithm's own writes.
+fn capture_card_cohorts(conn: &Connection, mut first: Capture<'_>, cards: &[Card]) -> Result<(), AppError> {
+    let mut chunks = cards.chunks(APPLY_COHORT_CARDS);
+    capture_card_schedules(&mut first, chunks.next().unwrap_or_default())?;
+    for chunk in chunks {
+        let mut capture = Capture::begin(conn)?;
+        capture_card_schedules(&mut capture, chunk)?;
+    }
+    Ok(())
+}
 
 fn capture_card_schedules(capture: &mut Capture<'_>, cards: &[Card]) -> Result<(), AppError> {
     for card in cards {
@@ -332,7 +380,6 @@ pub fn apply_algorithm_optimization(
                 return Ok(());
             }
 
-            let memories = replay_card_memories(&new_content.weights, &algorithm_reviews(tx, &data.id)?)?;
             let content = serde_json::to_string(&new_content)?;
             tx.execute(
                 "UPDATE algorithms SET content = ?1, updated_at = ?2 WHERE id = ?3",
@@ -340,22 +387,7 @@ pub fn apply_algorithm_optimization(
             )?;
             let revision = insert_algorithm_revision(tx, &data.id, &content, AlgorithmRevisionActor::Optimizer, now)?;
 
-            // INVARIANT: only the memory changes, unless the user asked to reschedule; `updated_at` stays, as a grade
-            // leaves it.
-            // WHY: a card already holding the replayed memory is not rewritten, so it captures nothing to sync.
-            let mut changed = BTreeSet::new();
-            for (card_id, memory) in memories {
-                let rows = tx.execute(
-                    r#"
-                    UPDATE cards SET stability = ?1, stability_fast = ?2, difficulty = ?3
-                    WHERE id = ?4 AND (stability IS NOT ?1 OR stability_fast IS NOT ?2 OR difficulty IS NOT ?3)
-                    "#,
-                    params![memory.stability, memory.stability_fast, memory.difficulty, card_id],
-                )?;
-                if rows > 0 {
-                    changed.insert(card_id);
-                }
-            }
+            let mut changed = replay_algorithm_memories(tx, &data.id, &new_content.weights)?;
             if data.reschedule {
                 // INVARIANT: after the memory, so each due time comes from the memory the new weights give.
                 changed.extend(reschedule_review_cards(tx, &data.id, &new_content, now)?);
@@ -365,24 +397,17 @@ pub fn apply_algorithm_optimization(
             // INVARIANT: one transaction, so the apply stays whole on this device. The weights and their revision go
             // in the first cohort, each thousand changed cards in one, so another device may show part of the
             // recompute until its next pull (PROTOCOL.md, Cohorts).
-            let mut chunks = recomputed.chunks(APPLY_COHORT_CARDS);
-            {
-                let mut capture = Capture::begin(tx)?;
-                capture.write(
-                    &data.id,
-                    None,
-                    &Payload::AlgorithmContent(wire::JsonContent {
-                        content,
-                        updated_at: Some(now),
-                    }),
-                )?;
-                capture.write(&revision.id, None, &Payload::AlgorithmRevision(revision.payload))?;
-                capture_card_schedules(&mut capture, chunks.next().unwrap_or_default())?;
-            }
-            for chunk in chunks {
-                let mut capture = Capture::begin(tx)?;
-                capture_card_schedules(&mut capture, chunk)?;
-            }
+            let mut capture = Capture::begin(tx)?;
+            capture.write(
+                &data.id,
+                None,
+                &Payload::AlgorithmContent(wire::JsonContent {
+                    content,
+                    updated_at: Some(now),
+                }),
+            )?;
+            capture.write(&revision.id, None, &Payload::AlgorithmRevision(revision.payload))?;
+            capture_card_cohorts(tx, capture, &recomputed)?;
             Ok(())
         })?;
 

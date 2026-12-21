@@ -1,6 +1,7 @@
 use koloda::domain::algorithms::{
     CloneAlgorithmData, DeleteAlgorithmData, InsertAlgorithmData, UpdateAlgorithmData, UpdateAlgorithmValues,
 };
+use koloda::domain::algorithms_fsrs::AlgorithmFSRS;
 use koloda::domain::optimizer::{replay_card_memories, ApplyAlgorithmOptimizationData};
 use koloda::repo::optimizer::get_optimization_input;
 use koloda::repo::{algorithms, cards};
@@ -176,6 +177,53 @@ fn applying_an_optimization_to_many_cards_writes_a_cohort_per_thousand_cards_in_
     );
     assert!(matches!(entries[0].payload, Payload::AlgorithmContent(_)));
     assert!(matches!(entries[1].payload, Payload::AlgorithmRevision(_)));
+}
+
+#[test]
+fn saving_new_weights_for_many_cards_writes_a_cohort_per_thousand_cards_in_one_transaction() {
+    // WHY: one cohort past 5,000 envelopes is refused and fails the save (PROTOCOL.md, Cohorts).
+    let db = test_db();
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Deck");
+    let graded_at = [1_767_261_600_000, 1_767_261_600_000 + 3 * 86_400_000];
+    for _ in 0..2_001 {
+        add_graded_card(&db, &deck, &template, &graded_at, true);
+    }
+    enroll(&db);
+    let weights = "0.2, 2.2395, 3.9221, 11.7841, 6.1686, 0.6457, 3.6807, 1.9795, 0, 1.3826, 0.7024, 0.5999, \
+                   0.8146, 0.6398, 1, 1.3207, 0.6707, 3.8668, 0.4416, 0.0934, 1.8631, 0.6162, 1.0869, 0.1567, \
+                   0.0801, 0.2421, 0.9464, 0.1433, 0.7145, 0, 0.5667, 0.3734, 0.5333, 0.3048";
+    let values = UpdateAlgorithmValues {
+        title: "Gentle".to_string(),
+        content: AlgorithmFSRS {
+            weights: weights.to_string(),
+            ..fsrs_algorithm_content()
+        },
+        notes: None,
+    };
+
+    algorithms::update_algorithm(&db, UpdateAlgorithmData { id: algorithm, values }).unwrap();
+
+    let entries = outbox(&db);
+    assert_eq!(
+        cohort_sizes(&entries),
+        [1_003, 1_000, 1],
+        "the title, the weights, and their revision ride with the first thousand cards"
+    );
+    let targets: Vec<_> = entries[..4]
+        .iter()
+        .map(|entry| (entry.envelope.header.kind, entry.envelope.header.group))
+        .collect();
+    assert_eq!(
+        targets,
+        vec![
+            (Kind::Algorithms, Some(Group::Title)),
+            (Kind::Algorithms, Some(Group::Content)),
+            (Kind::AlgorithmRevisions, Some(Group::Row)),
+            (Kind::Cards, Some(Group::Scheduling)),
+        ]
+    );
 }
 
 #[test]
