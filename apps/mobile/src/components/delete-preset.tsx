@@ -21,7 +21,8 @@ export function DeletePreset({ algorithm, onDeleted }: DeletePresetProps) {
   const colors = useAppColors();
   const { deleteAlgorithmMutation, getAlgorithmDecksQuery, getAlgorithmsQuery, getSettingsQuery } = useMobileQueries();
   // WHY: a successor delete rewrites the decks' algorithm.
-  const deletion = useWriteMutation(deleteAlgorithmMutation(), ["algorithms", "decks"]);
+  // WHY: the successor's weights recompute the moved cards' memory (ALGORITHMS.md §Deleting Algorithms).
+  const deletion = useWriteMutation(deleteAlgorithmMutation(), ["algorithms", "decks", "cards"]);
   const decks = useQuery(getAlgorithmDecksQuery(algorithm.id));
   const algorithms = useQuery(getAlgorithmsQuery());
   const settings = useQuery(getSettingsQuery("learning"));

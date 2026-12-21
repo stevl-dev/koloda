@@ -221,6 +221,8 @@ When no decks use the algorithm, confirm deletes it directly.
 
 When one or more decks use it, the user must choose a successor algorithm.
 Confirm reassigns every deck that pointed at the deleted algorithm to the successor, then deletes the algorithm.
+On desktop and in the mobile app, the memory of the reassigned decks' cards is recomputed with the successor's
+weights, as when a deck is pointed at a different algorithm; see §What it is.
 The successor picker defaults to the first other algorithm.
 If the successor is missing or invalid, delete fails and decks are left unchanged.
 

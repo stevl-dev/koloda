@@ -572,6 +572,7 @@ pub fn delete_algorithm(db: &Database, data: DeleteAlgorithmData) -> Result<(), 
 
             let mut capture = Capture::begin(tx)?;
             let mut successor: Option<String> = None;
+            let mut replayed = Vec::new();
             let has_decks: bool = tx
                 .query_row(
                     r#"
@@ -637,6 +638,7 @@ pub fn delete_algorithm(db: &Database, data: DeleteAlgorithmData) -> Result<(), 
                 // WHY: the reassignment leaves `decks.updated_at` alone, so each pointer keeps the deck's
                 // current product timestamp; it never raises the deck's `updated_at` on another device.
                 for (deck_id, updated_at) in reassigned {
+                    replayed.extend(replay_deck_memories(tx, &deck_id)?);
                     capture.write(
                         &deck_id,
                         None,
@@ -658,6 +660,7 @@ pub fn delete_algorithm(db: &Database, data: DeleteAlgorithmData) -> Result<(), 
                 capture.delete(Kind::Algorithms, &data.id, None, successor.as_deref())?;
             }
             tx.execute("DELETE FROM algorithms WHERE id = ?1", params![data.id])?;
+            capture_card_cohorts(tx, &mut capture, &replayed)?;
 
             Ok(())
         })

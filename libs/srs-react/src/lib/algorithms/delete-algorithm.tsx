@@ -22,7 +22,9 @@ export function DeleteAlgorithm({ id }: DeleteAlgorithmProps) {
   const { data: algorithms } = useQuery(getAlgorithmsQuery());
   const { data: decks } = useQuery(getAlgorithmDecksQuery(id));
   // WHY: a successor delete rewrites decks.algorithm_id in the database.
-  const { mutate, reset, error } = useWriteMutation(deleteAlgorithmMutation(), ["algorithms", "decks"]);
+  // WHY: on the native hosts the successor's weights recompute the moved cards' memory (ALGORITHMS.md §Deleting
+  // Algorithms).
+  const { mutate, reset, error } = useWriteMutation(deleteAlgorithmMutation(), ["algorithms", "decks", "cards"]);
   const [successorId, setSuccessorId] = useState<Algorithm["id"] | null>(null);
 
   const handleOpenChange = (isOpen: boolean) => {

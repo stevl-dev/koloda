@@ -139,7 +139,7 @@ Out:
   Commit: Recompute card memory when a deck moves to another algorithm
   Depends on: none
 
-- [ ] 2. Recompute card memory when a deleted algorithm's decks move to its successor
+- [x] 2. Recompute card memory when a deleted algorithm's decks move to its successor
   Goal: On desktop and the phone, `delete_algorithm` (`crates/koloda/src/repo/algorithms.rs:599-625`) replays the
   memory of the reassigned decks' cards with the successor's weights inside the delete, without asking and with no
   reschedule offer (question 3), using item 1's deck-scoped replay.

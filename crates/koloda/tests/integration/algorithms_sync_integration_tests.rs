@@ -95,6 +95,45 @@ fn editing_an_algorithm_records_changed_groups_and_a_revision_only_for_parameter
 }
 
 #[test]
+fn deleting_an_algorithm_records_its_decks_replayed_cards_after_the_delete_in_one_commit() {
+    let db = test_db();
+    let doomed = add_algorithm(&db, "Old");
+    let successor = add_algorithm(&db, "New");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &doomed, &template, "One");
+    let graded = add_graded_card(&db, &deck, &template, &[1_767_261_600_000], true);
+    enroll(&db);
+
+    algorithms::delete_algorithm(
+        &db,
+        DeleteAlgorithmData {
+            id: doomed.clone(),
+            successor_id: Some(successor),
+        },
+    )
+    .unwrap();
+
+    let entries = outbox(&db);
+    let targets: Vec<_> = entries
+        .iter()
+        .map(|entry| (entry.envelope.header.kind, entry.envelope.header.id.as_str()))
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            (Kind::Decks, deck.as_str()),
+            (Kind::Algorithms, doomed.as_str()),
+            (Kind::Cards, graded.as_str()),
+        ]
+    );
+    assert_eq!(
+        cohort_sizes(&entries),
+        [3],
+        "the pointer, the delete, and the card are one cohort"
+    );
+}
+
+#[test]
 fn deleting_an_algorithm_reassigns_its_decks_then_tombstones_it_with_the_successor() {
     let db = test_db();
     let doomed = add_algorithm(&db, "Old");

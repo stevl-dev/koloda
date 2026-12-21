@@ -11,7 +11,9 @@ use koloda::domain::settings::SettingsName;
 use koloda::repo::optimizer::get_optimization_input;
 use koloda::repo::{algorithms, cards};
 
-use crate::common::fixtures::{add_algorithm, add_deck, add_graded_card, add_template, FOUND_WEIGHTS};
+use crate::common::fixtures::{
+    add_algorithm, add_algorithm_with_weights, add_deck, add_graded_card, add_template, FOUND_WEIGHTS,
+};
 use crate::common::{fsrs_algorithm_content, invalid_learning_rows, learning_settings, store_learning_row, test_db};
 
 #[test]
@@ -891,4 +893,42 @@ fn rescheduling_a_missing_algorithm_is_refused() {
 fn review_count(db: &Database) -> i64 {
     db.with_conn(|conn| Ok(conn.query_row("SELECT COUNT(*) FROM reviews", [], |row| row.get(0))?))
         .expect("reviews count")
+}
+
+#[test]
+fn deleting_an_algorithm_replays_only_its_decks_cards_with_the_successors_weights() {
+    let db = test_db();
+    let doomed = add_algorithm(&db, "Old");
+    let successor = add_algorithm_with_weights(&db, "New", FOUND_WEIGHTS);
+    let template = add_template(&db, "Basic");
+    let moved_deck = add_deck(&db, &doomed, &template, "Moved");
+    let kept_deck = add_deck(&db, &successor, &template, "Kept");
+    let moved = add_graded_card(&db, &moved_deck, &template, &GRADED_AT, true);
+    let kept = add_graded_card(&db, &kept_deck, &template, &GRADED_AT, true);
+    let [moved_before, kept_before] = [&moved, &kept].map(|id| card(&db, id));
+
+    algorithms::delete_algorithm(
+        &db,
+        DeleteAlgorithmData {
+            id: doomed,
+            successor_id: Some(successor.clone()),
+        },
+    )
+    .expect("delete should succeed");
+
+    let history = get_optimization_input(&db, &successor).unwrap().reviews;
+    let replayed = replay_card_memories(FOUND_WEIGHTS, &history).unwrap()[&moved];
+    let expected = Card {
+        stability: replayed.stability,
+        stability_fast: replayed.stability_fast,
+        difficulty: replayed.difficulty,
+        ..moved_before.clone()
+    };
+    assert_ne!(expected, moved_before, "the replay moves the stored memory");
+    assert_eq!(card(&db, &moved), expected, "a moved card takes the successor's memory");
+    assert_eq!(
+        card(&db, &kept),
+        kept_before,
+        "a card already on the successor is not replayed"
+    );
 }

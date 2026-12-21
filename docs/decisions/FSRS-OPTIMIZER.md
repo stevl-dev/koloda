@@ -10,7 +10,8 @@
   It holds exactly `FSRS7_WEIGHT_COUNT` numbers, for FSRS-7, the model ts-fsrs schedules with.
 - Rust writes card memory when weights or a deck's algorithm change:
   applying optimized weights, a native save that changes an algorithm's weights (`update_algorithm`),
-  and a native save that points a deck at another algorithm (`update_deck`).
+  a native save that points a deck at another algorithm (`update_deck`),
+  and a native delete that moves an algorithm's decks to its successor (`delete_algorithm`).
   In that transaction, it replays each card's reviews through the crate and stores stability, fast stability,
   and difficulty.
   The replay must equal what grading the same history with ts-fsrs stores.
@@ -51,7 +52,7 @@ Another device may, until its next pull: the cards go out in cohorts of a thousa
 
 - A change touches `crates/koloda/src/domain/optimizer.rs`, `crates/koloda/src/domain/reschedule.rs`,
   `crates/koloda/src/repo/optimizer.rs`, `apply_algorithm_optimization`, the weights replay in `update_algorithm`,
-  the deck replay in `update_deck`, `reschedule_algorithm_cards`, `reschedule_review_cards`, `koloda_host::optimizer`,
+  the deck replay in `update_deck` and `delete_algorithm`, `reschedule_algorithm_cards`, `reschedule_review_cards`, `koloda_host::optimizer`,
   or the desktop and phone calls that run them.
 - A change alters how ts-fsrs stores a graded card's memory (stability, fast stability, difficulty),
   or how it turns memory into an interval: the desired retention, the fuzz, or the maximum interval.
