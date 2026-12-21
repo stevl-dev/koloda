@@ -205,6 +205,9 @@ Entries are grouped under one heading per package directory.
   At `31187e90`, `mobile-rust-host-commands-audit` registered the secret vault at boot instead of at sync's start,
   and made the sync event pump log failed events and engine errors; no check covers Settings → AI and the assistant
   before sync has started, or a sync error in the device log.
+  At `9833cbd1`, `algorithms-audit-fixes` made a preset editor save of changed weights recompute card memory and
+  offer "Reschedule due dates", and changed that check; it has not run.
+  It also needs a fresh native build: the façade's `update_algorithm` now recomputes memory.
   Kind: handoff
   Source: `tasks/archive/mobile-app.md`
   Deferred because: the human runs every device check once the planned mobile features have shipped
@@ -306,7 +309,10 @@ Entries are grouped under one heading per package directory.
   Evidence: at `590fa22f`, no app ran in `reschedule-on-apply`.
   Unchecked on desktop: Apply with "Reschedule due dates" on moves review cards' due dates and today's lesson count,
   Apply with it off keeps them, the option is on again when the dialog reopens, and the editor offers it only for
-  retention or maximum interval and reschedules on Save. Unchecked on web: the editor never offers it.
+  retention, maximum interval, or weights and reschedules on Save. Unchecked on web: the editor never offers it.
+  At `9833cbd1`, `algorithms-audit-fixes` made a desktop save of changed weights recompute card memory and turned the
+  option on each time it reappears; the `algorithm-edit` and `algorithm-optimize` desktop specs passed, but no one
+  checked a weights save on reviewed cards, the option after Try again, or that the web keeps card memory.
   Kind: handoff
   Source: `tasks/archive/reschedule-on-apply.md`
   Deferred because: the human chose to land before running the checks.
@@ -329,3 +335,13 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/nested-decks.md`
   Deferred because: the human chose to land before running the checks.
+
+## Repository
+
+- Handoff: tell the user why a save of changed weights can take a while on a large collection.
+  Evidence: at `9833cbd1`, `update_algorithm` (`crates/koloda/src/repo/algorithms.rs`) replays every review of the
+  preset's cards inside the save; the desktop editor (`libs/srs-react/src/lib/algorithms/algorithm.tsx`) and the
+  phone's (`apps/mobile/src/components/preset-editor.tsx`) only stay submitting until it ends.
+  Kind: handoff
+  Source: `tasks/archive/algorithms-audit-fixes.md`, question 3
+  Deferred because: the human accepted the cost, as apply has it, and left telling the user for later.

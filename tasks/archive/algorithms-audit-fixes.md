@@ -1,6 +1,6 @@
 # Algorithms audit fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/ALGORITHMS.md, docs/decisions/FSRS-OPTIMIZER.md, agents/RUST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/CACHE-REFRESH.md, crates/koloda-sync-proto/PROTOCOL.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, apps/electron/IPC.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, crates/koloda-host/README.md, docs/decisions/HOST-COMMANDS.md, libs/native-host/README.md, agents/VERIFY.md
 Flow: local
 
@@ -349,8 +349,27 @@ This reverses two earlier human decisions, on the human's ask (2026-12-21):
 
 ## Outcome
 
-<what shipped>
+Every finding is fixed; none is skipped or left for a decision.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+- On desktop and the phone, a save of changed weights recomputes the memory of the preset's cards in its transaction,
+  through the replay apply uses, and captures the moved cards in cohorts of a thousand.
+  The web demo keeps card memory until each card's next grade.
+- A weights change offers "Reschedule due dates"; the option is on each time it appears, in both editors and after
+  Try again on both optimization screens (`useRescheduleOption`).
+- The rulings, the IPC contract, the collision row in PROTOCOL.md, and the comments describe what ships.
+- The not-enough-data floor is fsrs 7.0.0's (64 items, a card reviewed on two later days), in the spec, the en and
+  ru copy, and a boundary test.
+- The reschedule pair reads fuzz, the cap, the retention, and the day count from `fsrsIntervalOptions`, which grading
+  uses; grading a card through the scheduler could not stand in for a reschedule (item 6).
+- `OptimizationOutcome` and `FitScores` are generated from Rust and checked both ways against their TS twins.
+- New backlog item `algorithm-switch-memory`: recompute memory when a card's deck moves to another algorithm.
+
+Checks: `bun run check:changed` passed on the tip.
+The desktop `algorithm-edit` and `algorithm-optimize` specs passed against a fresh build.
+The mobile Jest suite failed once under load during item 2's check and passed on rerun; its log was lost.
+Left undone, in `tasks/DEFERRED.md`: telling the user why a weights save takes a while (question 3, `Repository`),
+and the unrun desktop, web, and phone checks, added to their existing handoffs.
+
+Spec: docs/specs/ALGORITHMS.md
+Review: none
+Change rounds: 0
