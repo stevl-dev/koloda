@@ -113,9 +113,11 @@ as applying optimized weights does; see §Optimization.
 A save that changes anything else recomputes nothing.
 The web app does not recompute; there, each card keeps its memory until its next grade.
 
-When the edit changes desired retention or the maximum interval, the editor offers to reschedule due dates.
+When the edit changes desired retention, the maximum interval, or the weights, the editor offers to reschedule due
+dates.
 The option is on each time it appears, and nothing remembers the last choice.
 With it on, saving also reschedules the algorithm's cards, as §Rescheduling says.
+After new weights, it reschedules from the recomputed memory.
 A failed reschedule shows its error, and the saved parameters stay.
 A change to any other parameter offers no reschedule.
 The learning settings default algorithm can be edited while it remains the default.

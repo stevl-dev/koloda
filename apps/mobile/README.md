@@ -331,8 +331,8 @@ Run on each platform after a change to the app.
 - [ ] A finished run with new weights shows "Reschedule due dates", on.
   Apply with it on moves the due dates of the preset's review cards; the Lessons tab counts the cards now due.
   Apply with it off leaves every due date as it was. The option is on again the next time the screen opens.
-- [ ] In a preset's editor, a change to retention or the maximum interval shows "Reschedule due dates", on; a change to
-  any other parameter does not. Saving with it on moves the review cards' due dates, and desktop has them after a
+- [ ] In a preset's editor, a change to retention, the maximum interval, or the weights shows "Reschedule due dates",
+  on; a change to any other parameter does not. Saving with it on moves the review cards' due dates, and desktop has them after a
   sync; with it off they stay. After the save the option is gone until the next such change.
 - [ ] "New preset" on More → Presets opens a title form; adding opens the new preset's editor with the default
   parameters, and back returns to More → Presets, which lists it; desktop has it after a sync.

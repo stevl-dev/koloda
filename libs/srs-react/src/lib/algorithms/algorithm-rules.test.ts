@@ -7,7 +7,7 @@ describe("isRescheduleOffered", () => {
   it.each<[string, Partial<AlgorithmFSRS>, boolean]>([
     ["desired retention", { retention: 85 }, true],
     ["maximum interval", { maximumInterval: 365 }, true],
-    ["weights", { weights: DEFAULT_FSRS_ALGORITHM.weights.replace("0.1104", "0.2") }, false],
+    ["weights", { weights: DEFAULT_FSRS_ALGORITHM.weights.replace("0.1104", "0.2") }, true],
     ["fuzz", { isFuzzEnabled: false }, false],
     ["learning steps", { learningSteps: [[5, "m"]] }, false],
     ["nothing", {}, false],

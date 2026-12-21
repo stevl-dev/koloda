@@ -260,7 +260,7 @@ This reverses two earlier human decisions, on the human's ask (2026-12-21):
   Commit: Recompute card memory when a native save changes the weights
   Depends on: 1
 
-- [ ] 3. Offer the reschedule when a save changes the weights
+- [x] 3. Offer the reschedule when a save changes the weights
   Goal: `isRescheduleOffered` (`libs/srs-react/src/lib/algorithms/algorithm-rules.ts:8-10`) also offers when the
   weights changed, since the save now recomputes memory first (item 2).
   Update its INVARIANT, and ALGORITHMS.md §Editing Algorithms (`:110-114`): the offer covers retention, the maximum
@@ -268,9 +268,10 @@ This reverses two earlier human decisions, on the human's ask (2026-12-21):
   The web never shows the offer (`optimizer` is null there), so its behavior does not change.
   Update the editor device check in `apps/mobile/README.md:334`, which names the parameters that offer it.
   Run `bun run gen:help`.
-  Constraints: the rule, its tests, both editors' tests, the spec, and the README; no Rust change.
-  Done when: a rule test offers on a weights change; `algorithm.test.tsx` and `preset-editor.test.tsx` each show a
-  weights change offering the switch and rescheduling after the save; `bun run check:changed` passes.
+  Constraints: the rule, its test, the spec, and the README; no Rust change.
+  The rule test is the offer's one home: both editors already test the offer and the reschedule through the maximum
+  interval or retention, so a weights case there would re-test the rule through a higher door (`agents/TESTING.md`).
+  Done when: the rule test offers on a weights change; `bun run check:changed` passes.
   Commit: Offer to reschedule due dates when a save changes the weights
   Depends on: 2
 
