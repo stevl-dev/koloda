@@ -1,6 +1,6 @@
 # Algorithms audit fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/ALGORITHMS.md, docs/decisions/FSRS-OPTIMIZER.md, agents/RUST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/CACHE-REFRESH.md, crates/koloda-sync-proto/PROTOCOL.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/MARKDOWN.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, apps/electron/IPC.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, crates/koloda-host/README.md, docs/decisions/HOST-COMMANDS.md, libs/native-host/README.md, agents/VERIFY.md
 Flow: local
 
@@ -197,13 +197,14 @@ This reverses two earlier human decisions, on the human's ask (2026-12-21):
   and a weights change offers the reschedule (human, 2026-12-21).
 - [x] 2. Recompute on the other ways a card's algorithm changes (deck re-pointed, successor on delete, entry moved)?
   — No; backlog item `algorithm-switch-memory` (human, 2026-12-21).
-- [ ] 3. A weights save on a large collection now replays every review of the preset's cards inside the save, as apply
+- [x] 3. A weights save on a large collection now replays every review of the preset's cards inside the save, as apply
   does, and the editor stays submitting until it ends.
-  Accept that cost, as apply does, or show progress? — open; default: accept, as apply does.
-- [ ] 4. The recompute's collision row: a card graded offline on another device before a weights save, with an older
+  Accept that cost, as apply does, or show progress? — Accept (human, 2026-12-21).
+  Telling the user why the save takes a while is left undone: the Archive commit adds it to `tasks/DEFERRED.md`
+  as a handoff (human, 2026-12-21).
+- [x] 4. The recompute's collision row: a card graded offline on another device before a weights save, with an older
   stamp, loses that grade's scheduling to the recompute; its review is kept.
-  Extend the apply row in PROTOCOL.md (§Collision outcomes) to a weights save? — open; default: yes, as for apply
-  (`tasks/archive/fsrs-recompute-memory-states.md` accepted it for apply).
+  Extend the apply row in PROTOCOL.md (§Collision outcomes) to a weights save? — Yes (human, 2026-12-21).
 
 ## Plan
 
