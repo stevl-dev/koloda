@@ -14,8 +14,9 @@ use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::get_current_timestamp;
 use crate::domain::algorithms::InsertAlgorithmData;
+use crate::domain::cards::Card;
 use crate::domain::templates::InsertTemplateData;
-use crate::repo::algorithms::insert_algorithm;
+use crate::repo::algorithms::{capture_card_cohorts, insert_algorithm, replay_deck_memories};
 use crate::repo::settings::learning_defaults;
 use crate::repo::templates::insert_template;
 
@@ -88,8 +89,17 @@ pub(super) fn sweep_pointers(
 
     let target = repair_target(conn, kind, successor, Some(dead_id), starter, changed)?;
     let mut capture = Capture::begin(conn)?;
+    let mut replayed = Vec::new();
     for deck in decks {
-        write_pointer(conn, &mut capture, Kind::Decks, &deck, kind, &target, changed)?;
+        replayed.extend(write_pointer(
+            conn,
+            &mut capture,
+            Kind::Decks,
+            &deck,
+            kind,
+            &target,
+            changed,
+        )?);
     }
     if is_default_dead {
         write_pointer(
@@ -102,7 +112,8 @@ pub(super) fn sweep_pointers(
             changed,
         )?;
     }
-    Ok(())
+    // INVARIANT: the cards follow every pointer, so no pointer lands in a later cohort than the cards it moved.
+    capture_card_cohorts(conn, &mut capture, &replayed)
 }
 
 /// Repoints one deck or learning default whose incoming pointer named a dead referent.
@@ -117,7 +128,8 @@ pub(super) fn repoint(
 ) -> Result<(), AppError> {
     let target = repair_target(conn, kind, successor, None, starter, changed)?;
     let mut capture = Capture::begin(conn)?;
-    write_pointer(conn, &mut capture, holder, holder_id, kind, &target, changed)
+    let replayed = write_pointer(conn, &mut capture, holder, holder_id, kind, &target, changed)?;
+    capture_card_cohorts(conn, &mut capture, &replayed)
 }
 
 /// The kind's repair target: the live `successor`, else the live row with the lowest id, else a new default row.
@@ -175,6 +187,7 @@ pub(super) fn tombstone_successor(conn: &Connection, kind: Kind, id: &str) -> Re
         .flatten())
 }
 
+/// Returns the cards whose memory a deck's new algorithm replayed; the caller captures them after its pointers.
 // INVARIANT: a repair writes only the dead pointer's group, never the sibling pointer, and keeps the deck's
 // product timestamp: repairing a pointer is not an edit (PROTOCOL.md, Referents are not parents).
 fn write_pointer(
@@ -185,8 +198,9 @@ fn write_pointer(
     kind: Kind,
     target: &str,
     changed: &mut Changed,
-) -> Result<(), AppError> {
+) -> Result<Vec<Card>, AppError> {
     let target = target.to_string();
+    let mut replayed = Vec::new();
     match holder {
         Kind::Decks => {
             let column = pointer_column(kind)?;
@@ -210,6 +224,14 @@ fn write_pointer(
                 }),
             };
             capture.write(holder_id, None, &payload)?;
+            // WHY: this device alone saw the deck move, so it replays the deck's cards as a local re-point does
+            // (PROTOCOL.md, Referents are not parents).
+            if kind == Kind::Algorithms {
+                replayed = replay_deck_memories(conn, holder_id)?;
+                if !replayed.is_empty() {
+                    changed.mark(Kind::Cards);
+                }
+            }
         }
         _ => {
             let payload = match kind {
@@ -222,7 +244,7 @@ fn write_pointer(
     }
 
     changed.mark(holder);
-    Ok(())
+    Ok(replayed)
 }
 
 fn pointer_column(kind: Kind) -> Result<&'static str, AppError> {

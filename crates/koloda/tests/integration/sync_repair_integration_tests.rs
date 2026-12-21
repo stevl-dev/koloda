@@ -1,12 +1,15 @@
 use koloda::app::db::Database;
 use koloda::domain::algorithms::DeleteAlgorithmData;
+use koloda::domain::cards::Card;
 use koloda::domain::decks::{UpdateDeckData, UpdateDeckValues};
+use koloda::domain::optimizer::replay_card_memories;
 use koloda::domain::seed_ids::SEED_ALGORITHM_SIMPLE_ID;
 use koloda::domain::settings::SettingsName;
 use koloda::domain::templates::DeleteTemplateData;
 use koloda::repo::algorithms::{delete_algorithm, get_algorithm, get_algorithms};
 use koloda::repo::cards::get_card;
 use koloda::repo::decks::get_deck;
+use koloda::repo::optimizer::get_optimization_input;
 use koloda::repo::settings::get_settings;
 use koloda::repo::sync::repair::repair_dangling_defaults;
 use koloda::repo::templates::{delete_template, get_template, get_templates};
@@ -14,7 +17,9 @@ use koloda_sync_proto::payload::{DeckAlgorithm, DeckCreate, Delete, InitialProdu
 use koloda_sync_proto::registry::{Group, Kind};
 use uuid::Uuid;
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
+use crate::common::fixtures::{
+    add_algorithm, add_algorithm_with_weights, add_card, add_deck, add_graded_card, add_template, FOUND_WEIGHTS,
+};
 use crate::common::sync::{apply, count, hot_page, outbox, replica, sealed, seeded_replica, stamp, starter, FakeSpace};
 
 const OLD_MS: u64 = 1_000_000_000_000;
@@ -414,4 +419,166 @@ fn a_deck_create_with_no_live_template_gets_a_new_default_as_its_placeholder() {
     assert_eq!(get_template(&b, &template).unwrap().unwrap().title, "Starter template");
     assert!(changed.contains(&Kind::Templates));
     assert!(outbox(&b).iter().any(|entry| entry.envelope.header.id == template));
+}
+
+const GRADED_AT: [i64; 2] = [1_767_261_600_000, 1_767_261_600_000 + 3 * 86_400_000];
+
+fn card(db: &Database, id: &str) -> Card {
+    get_card(db, id).expect("card reads").expect("card exists")
+}
+
+/// The card as it was, with the memory its reviews replay to under `FOUND_WEIGHTS` in `algorithm`'s decks.
+fn replayed(db: &Database, algorithm: &str, before: &Card) -> Card {
+    let history = get_optimization_input(db, algorithm).expect("reviews read").reviews;
+    let memories = replay_card_memories(FOUND_WEIGHTS, &history).expect("replay runs");
+    let memory = memories.get(&before.id).expect("the card has a full history");
+    Card {
+        stability: memory.stability,
+        stability_fast: memory.stability_fast,
+        difficulty: memory.difficulty,
+        ..before.clone()
+    }
+}
+
+/// The ids of the pending card schedules, and whether each shares a commit with the deck's algorithm pointer.
+fn pending_cards(db: &Database, deck: &str) -> Vec<(String, bool)> {
+    let entries = outbox(db);
+    let pointer = entries
+        .iter()
+        .find(|entry| entry.envelope.header.id == deck && entry.envelope.header.group == Some(Group::Algorithm))
+        .expect("the deck pointer is pending");
+    entries
+        .iter()
+        .filter(|entry| entry.envelope.header.group == Some(Group::Scheduling))
+        .map(|entry| {
+            (
+                entry.envelope.header.id.clone(),
+                entry.envelope.header.commit_id == pointer.envelope.header.commit_id,
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn an_applied_algorithm_delete_replays_the_cards_of_each_deck_it_repairs() {
+    let b = replica();
+    let doomed = add_algorithm(&b, "Doomed");
+    let successor = add_algorithm_with_weights(&b, "Successor", FOUND_WEIGHTS);
+    let template = add_template(&b, "Basic");
+    let deck = add_deck(&b, &doomed, &template, "Spanish");
+    let graded = add_graded_card(&b, &deck, &template, &GRADED_AT, true);
+    let before = card(&b, &graded);
+    let remote = Uuid::now_v7();
+
+    let changed = apply(
+        &b,
+        &hot_page(
+            remote,
+            vec![sealed(
+                &doomed,
+                None,
+                stamp(remote, NEW_MS),
+                &algorithm_tombstone(Some(&successor)),
+            )],
+            1,
+        ),
+    )
+    .unwrap();
+
+    assert_eq!(deck_pointers(&b, &deck).0, successor);
+    let expected = replayed(&b, &successor, &before);
+    assert_ne!(expected, before, "the replay moves the stored memory");
+    assert_eq!(
+        card(&b, &graded),
+        expected,
+        "the repaired deck's card takes the successor's memory"
+    );
+    assert_eq!(
+        pending_cards(&b, &deck),
+        [(graded, true)],
+        "the card goes out with the repair"
+    );
+    assert!(changed.contains(&Kind::Cards), "the shells refresh the cards");
+}
+
+#[test]
+fn a_pointer_arriving_for_a_deleted_algorithm_replays_the_deck_with_the_repair_target() {
+    let b = replica();
+    let doomed = add_algorithm(&b, "Doomed");
+    let successor = add_algorithm_with_weights(&b, "Successor", FOUND_WEIGHTS);
+    let other = add_algorithm(&b, "Other");
+    let template = add_template(&b, "Basic");
+    let deck = add_deck(&b, &other, &template, "Spanish");
+    let graded = add_graded_card(&b, &deck, &template, &GRADED_AT, true);
+    let before = card(&b, &graded);
+    let remote = Uuid::now_v7();
+    apply(
+        &b,
+        &hot_page(
+            remote,
+            vec![sealed(
+                &doomed,
+                None,
+                stamp(remote, NEW_MS),
+                &algorithm_tombstone(Some(&successor)),
+            )],
+            1,
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        card(&b, &graded),
+        before,
+        "the deck does not use the doomed algorithm yet"
+    );
+
+    let pointer = Payload::DeckAlgorithm(DeckAlgorithm {
+        algorithm_id: doomed,
+        updated_at: None,
+    });
+    apply(
+        &b,
+        &hot_page(
+            remote,
+            vec![sealed(&deck, None, stamp(remote, NEW_MS + 10), &pointer)],
+            2,
+        ),
+    )
+    .unwrap();
+
+    assert_eq!(deck_pointers(&b, &deck).0, successor);
+    assert_eq!(card(&b, &graded), replayed(&b, &successor, &before));
+    assert_eq!(pending_cards(&b, &deck), [(graded, true)]);
+}
+
+#[test]
+fn a_template_repair_keeps_card_memory() {
+    let b = replica();
+    let algorithm = add_algorithm(&b, "FSRS");
+    let doomed = add_template(&b, "Doomed");
+    let kept = add_template(&b, "Kept");
+    let deck = add_deck(&b, &algorithm, &doomed, "Spanish");
+    let graded = add_graded_card(&b, &deck, &kept, &GRADED_AT, true);
+    let before = card(&b, &graded);
+    let remote = Uuid::now_v7();
+    let tombstone = Payload::Delete {
+        kind: Kind::Templates,
+        delete: Delete { successor: None },
+    };
+
+    apply(
+        &b,
+        &hot_page(
+            remote,
+            vec![sealed(&doomed, None, stamp(remote, NEW_MS), &tombstone)],
+            1,
+        ),
+    )
+    .unwrap();
+
+    assert_ne!(deck_pointers(&b, &deck).1, doomed, "the template pointer is repaired");
+    assert_eq!(card(&b, &graded), before);
+    assert!(outbox(&b)
+        .iter()
+        .all(|entry| entry.envelope.header.group != Some(Group::Scheduling)));
 }

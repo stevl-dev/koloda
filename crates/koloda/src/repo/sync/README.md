@@ -31,6 +31,7 @@ removes what only an earlier lease of that bootstrap delivered, sets `cold`'s cu
 - A remote write that went through one would re-enter the outbox.
 - Repairs of pointers to a dead referent are the exception.
   `repair.rs` publishes them through `Capture`, like local writes.
+  A repaired algorithm pointer also replays its deck's card memory and publishes the cards after the pointers.
 - Two-replica tests exchange outboxes through `FakeSpace` in `tests/common/sync.rs`.
 
 **Push settlement** — `push_batch` marks whole cohorts in flight; the engine sends them and reports back.

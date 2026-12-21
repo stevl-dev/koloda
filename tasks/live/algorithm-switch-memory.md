@@ -159,7 +159,7 @@ Out:
   Commit: Recompute card memory when a deleted algorithm's decks move to its successor
   Depends on: 1
 
-- [ ] 3. Recompute card memory when sync repairs a deck to another algorithm
+- [x] 3. Recompute card memory when sync repairs a deck to another algorithm
   Goal: When sync apply repairs a deck's algorithm pointer (`write_pointer` in
   `crates/koloda/src/repo/sync/repair.rs:180`, reached from `sweep_pointers` on an applied algorithm delete and from
   `repoint` on an incoming pointer to a dead algorithm), the repairing device replays the deck's cards with the
