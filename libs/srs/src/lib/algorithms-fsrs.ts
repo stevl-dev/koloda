@@ -179,22 +179,30 @@ function toStepUnit([amount, unit]: AlgorithmFSRS["learningSteps"][number]): Ste
   return unit === "s" ? `${amount / 60}m` : (`${amount}${unit}` as StepUnit);
 }
 
+// INVARIANT: how grading turns memory into an interval: the retention, the fuzz, the cap, and the day count.
+// The reschedule pair (docs/decisions/FSRS-OPTIMIZER.md) reads these, so a change here fails it.
+export function fsrsIntervalOptions(algorithm: AlgorithmFSRS) {
+  return {
+    desiredRetention: algorithm.retention / 100,
+    enableFuzz: algorithm.isFuzzEnabled,
+    maximumInterval: algorithm.maximumInterval,
+    fractionalDays: true,
+  };
+}
+
 export function createFSRSScheduler(algorithm: AlgorithmFSRS) {
   return FSRS_SCHEDULER.create({
     config: {
       // WHY: `create` builds the model with `bypass: true`, so it never clips; the bounds would go unenforced.
       // The optimizer's crate clips to the same bounds (docs/decisions/FSRS-OPTIMIZER.md).
       weights: clipFSRS7Parameters(algorithm.weights.split(",").map(Number)),
-      desiredRetention: algorithm.retention / 100,
-      enableFuzz: algorithm.isFuzzEnabled,
-      maximumInterval: algorithm.maximumInterval,
+      ...fsrsIntervalOptions(algorithm),
       // INVARIANT: steps are minimums. The model may lengthen one, or skip the rest when it predicts a day or more.
       enableShortTerm: true,
       learningSteps: algorithm.learningSteps.map(toStepUnit),
       relearningSteps: algorithm.relearningSteps.map(toStepUnit),
       graduatingInterval: 1,
       allowModelOverride: true,
-      fractionalDays: true,
       // WHY: progress reset is its own write and never calls `forget`; the v6 default would clear reps and lapses.
       clearStatsOnForget: false,
     },

@@ -2,7 +2,12 @@ import { Rating, State } from "ts-fsrs";
 import type { Grade } from "ts-fsrs";
 import { withFuzzing } from "ts-fsrs/middlewares";
 import { describe, expect, it } from "vitest";
-import { algorithmFSRSValidation, createFSRSScheduler, DEFAULT_FSRS_ALGORITHM } from "./algorithms-fsrs";
+import {
+  algorithmFSRSValidation,
+  createFSRSScheduler,
+  DEFAULT_FSRS_ALGORITHM,
+  fsrsIntervalOptions,
+} from "./algorithms-fsrs";
 import type { FSRSCard, FSRSScheduler } from "./algorithms-fsrs";
 import { changedWeights, readFSRSSchedulerCases } from "../test/fsrs-scheduler-cases";
 import { observeRuleOutcome, readRuleCases } from "../test/rule-cases";
@@ -270,16 +275,14 @@ describe("rescheduling from memory", () => {
     const { memory, algorithmChanges, weightChanges, card, days, scheduledDays } = rescheduleCase;
     const algorithm = sharedAlgorithm(changedWeights(SCHEDULER_CASES, weightChanges), algorithmChanges);
     const scheduler = createFSRSScheduler(algorithm);
+    const options = fsrsIntervalOptions(algorithm);
     const [stability, stabilityFast, difficulty] = memory;
-    const interval = scheduler.model.nextInterval({ stability, stabilityFast, difficulty }, algorithm.retention / 100);
-    const fuzzed = withFuzzing(
-      interval,
-      days,
-      { enableFuzz: algorithm.isFuzzEnabled, maximumInterval: algorithm.maximumInterval, fractionalDays: true },
-      `${card.id}${card.reps}`,
-    );
+    // WHY: a reschedule is not a grade, so the scheduler's own interval chain, which also runs learning steps and keeps
+    // the four grades' intervals apart, does not apply; the model, the options, and the fuzz are what it shares.
+    const interval = scheduler.model.nextInterval({ stability, stabilityFast, difficulty }, options.desiredRetention);
+    const fuzzed = withFuzzing(interval, days, options, `${card.id}${card.reps}`);
 
-    expect(Math.min(fuzzed, algorithm.maximumInterval)).toBeCloseTo(scheduledDays, 6);
+    expect(Math.min(fuzzed, options.maximumInterval)).toBeCloseTo(scheduledDays, 6);
   });
 });
 

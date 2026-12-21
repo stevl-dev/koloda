@@ -300,7 +300,7 @@ This reverses two earlier human decisions, on the human's ask (2026-12-21):
   Commit: Pin that a failed reschedule keeps the save
   Depends on: 4
 
-- [ ] 6. Take the reschedule pair's fuzz and cap from the grading scheduler
+- [x] 6. Take the reschedule pair's fuzz and cap from the grading scheduler
   Goal: The TS half of the reschedule test pair (`libs/srs/src/lib/algorithms-fsrs.test.ts:268-284`) gets its
   expected interval from the configuration grading uses, not options written into the test (ALG-3).
   Prefer grading: build a review-state card with the case's memory, `reps`, and last review, grade it through
@@ -309,6 +309,10 @@ This reverses two earlier human decisions, on the human's ask (2026-12-21):
   `fsrsSchedulingOptions(algorithm)` from `algorithms-fsrs.ts`, used by `createFSRSScheduler`, and build the test's
   `withFuzzing` call and cap from it.
   Keep the rows in `crates/koloda/tests/cases/fsrs-scheduler.json`.
+  Implemented by the fallback, as `fsrsIntervalOptions`.
+  Grading does not fit: ts-fsrs 6.0.0's `scheduler.nextInterval` also runs the learning-steps and monotonic-interval
+  middleware, which the reschedule leaves out on purpose, and 7 of the 11 shared rows then differ.
+  The order the middleware applies the cap in stays outside the pair; the options cover the values.
   Constraints: `libs/srs` only; the Rust half and the rows stay.
   Done when: `bunx nx test srs` passes, and changing `fractionalDays` or `enableFuzz` handling in
   `createFSRSScheduler` fails the pair (checked by hand, then reverted); `bun run check:changed` passes.
