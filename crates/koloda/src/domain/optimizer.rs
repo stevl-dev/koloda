@@ -196,6 +196,7 @@ const DAY_MS: f64 = 86_400_000.0;
 
 /// How well weights predict the reviews they were scored on; lower is better.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct FitScores {
     pub log_loss: f64,
@@ -206,6 +207,7 @@ pub struct FitScores {
 ///
 /// `based_on` is the saved content the run read; applying is refused once the stored content differs from it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "status", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum OptimizationOutcome {
     NotEnoughData {

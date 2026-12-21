@@ -334,7 +334,7 @@ This reverses two earlier human decisions, on the human's ask (2026-12-21):
   Commit: State the optimizer's real training floor
   Depends on: none
 
-- [ ] 8. Generate the optimization result's TS type
+- [x] 8. Generate the optimization result's TS type
   Goal: Derive `ts_rs::TS` under the `ts` feature for `OptimizationOutcome` and `FitScores`
   (`crates/koloda/src/domain/optimizer.rs:198-228`), run `bun run gen:host-types`, and add two-way assignability lines
   against `AlgorithmOptimization` and `AlgorithmFitScores` in `libs/native-host/src/lib/generated-types.test.ts`

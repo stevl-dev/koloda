@@ -24,6 +24,7 @@ The web app has no Rust core and does not use it.
 - `src/lib/base64.ts` — `bytesToBase64`/`base64ToBytes`: how attachment bytes cross both Rust façades' JSON.
 - `src/generated/` — the data commands, generated from `crates/koloda-host` by ts-rs: `HostCommands` (each name to
   `{ args; result }`), `HOST_COMMANDS` (each name with its sync flag and exposure), and every type they reach.
+  It also holds `OptimizationOutcome`, the result of the optimizer calls, which are not data commands.
   Nothing edits them by hand: `bun run gen:host-types` rewrites them, and `bun run check:host-types`, in the push
   gate, fails when they differ from Rust.
   A timestamp is a `Date`, as JS code holds it on either side of `toWire` and `fromWire`.

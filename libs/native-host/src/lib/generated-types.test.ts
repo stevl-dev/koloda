@@ -23,7 +23,9 @@ import type {
 import type { SettingsName as ZSettingsName } from "@koloda/settings";
 import type {
   Algorithm as ZAlgorithm,
+  AlgorithmFitScores as ZAlgorithmFitScores,
   AlgorithmFSRS as ZAlgorithmFSRS,
+  AlgorithmOptimization as ZAlgorithmOptimization,
   ApplyAlgorithmOptimizationData as ZApplyAlgorithmOptimizationData,
   Attachment as ZAttachment,
   Card as ZCard,
@@ -98,6 +100,8 @@ import type { CloneTemplateData as GCloneTemplateData } from "../generated/Clone
 import type { CountNewCardsData as GCountNewCardsData } from "../generated/CountNewCardsData";
 import type { Conversation as GConversation } from "../generated/Conversation";
 import type { Deck as GDeck } from "../generated/Deck";
+import type { FitScores as GFitScores } from "../generated/FitScores";
+import type { OptimizationOutcome as GOptimizationOutcome } from "../generated/OptimizationOutcome";
 import type { DeleteAlgorithmData as GDeleteAlgorithmData } from "../generated/DeleteAlgorithmData";
 import type { DeleteEntriesData as GDeleteEntriesData } from "../generated/DeleteEntriesData";
 import type { Entry as GEntry } from "../generated/Entry";
@@ -220,6 +224,10 @@ assignable<Json<GAlgorithmFSRS>, Json<ZAlgorithmFSRS>>();
 assignable<Json<ZAlgorithmFSRS>, Json<GAlgorithmFSRS>>();
 assignable<Json<GApplyAlgorithmOptimizationData>, Json<ZApplyAlgorithmOptimizationData>>();
 assignable<Json<ZApplyAlgorithmOptimizationData>, Json<GApplyAlgorithmOptimizationData>>();
+assignable<Json<GFitScores>, Json<ZAlgorithmFitScores>>();
+assignable<Json<ZAlgorithmFitScores>, Json<GFitScores>>();
+assignable<Json<GOptimizationOutcome>, Json<ZAlgorithmOptimization>>();
+assignable<Json<ZAlgorithmOptimization>, Json<GOptimizationOutcome>>();
 assignable<Json<GAttachment>, Json<ZAttachment>>();
 assignable<Json<ZAttachment>, Json<GAttachment>>();
 assignable<Json<GCard>, Json<ZCard>>();

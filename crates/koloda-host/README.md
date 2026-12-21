@@ -28,8 +28,9 @@ The ruling is `docs/decisions/HOST-COMMANDS.md`.
 - `src/worker.rs` — the worker thread each host queues its calls on, one job at a time in order.
 - `src/wire.rs` — argument and result types that exist only at the host boundary (`IdArgs`, settings arguments,
   attachment bytes as base64).
-- `examples/export_ts.rs` — writes `HostCommands`, every type it reaches, and `HOST_COMMANDS` to
-  `libs/native-host/src/generated/` (`bun run gen:host-types`); `bun run check:host-types` fails when they differ.
+- `examples/export_ts.rs` — writes `HostCommands`, every type it reaches, `HOST_COMMANDS`, and the optimizer's
+  `OptimizationOutcome` to `libs/native-host/src/generated/` (`bun run gen:host-types`);
+  `bun run check:host-types` fails when they differ.
   Only the exporter enables the `ts` feature.
 - `tests/dispatch.rs` — one test binary: dispatch over an in-memory database, and the command flags.
 
