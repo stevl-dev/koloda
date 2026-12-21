@@ -58,7 +58,7 @@ impl Rescheduler {
         let fuzzed = if self.is_fuzz_enabled && interval >= 2.5 {
             let (min, max) = fuzz_range(interval, elapsed_days, self.maximum_interval);
             // WHY: ts-fsrs seeds fuzz with the card id and its reps after the grade, which the card stores, so an
-            // unchanged memory draws the same day its last grade drew.
+            // unchanged memory draws from the same seed its last grade drew from.
             (fuzz_factor(&format!("{}{}", card.id, card.reps)) * (max - min + 1.0) + min).floor()
         } else {
             interval

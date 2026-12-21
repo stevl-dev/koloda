@@ -208,7 +208,7 @@ This reverses two earlier human decisions, on the human's ask (2026-12-21):
 
 ## Plan
 
-- [ ] 1. Correct the optimizer rulings, the apply IPC contract, and stale comments
+- [x] 1. Correct the optimizer rulings, the apply IPC contract, and stale comments
   Goal: Make the docs and comments describe what ships today (ALG-1, ALG-2, ALG-8).
   In `docs/decisions/FSRS-OPTIMIZER.md` §Ruling, end the memory bullet (`:11-15`) at storing stability, fast stability,
   and difficulty; the reschedule bullet (`:16-20`) owns due times.

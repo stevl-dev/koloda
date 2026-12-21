@@ -177,8 +177,10 @@ Runs queue on that thread in call order.
   - Closing that window cancels the run.
 - `cmd_cancel_algorithm_optimization` `{ requestId }` — flags the run and returns at once; the run resolves as
   `cancelled`. An unknown or finished `requestId` is ignored.
-- `apply_algorithm_optimization` `{ id, basedOn, weights }` — a data command: replaces only the weights,
+- `apply_algorithm_optimization` `{ id, basedOn, weights, reschedule }` — a data command: replaces only the weights,
   records a revision by the optimizer, and recomputes the memory of the cards in the algorithm's decks.
+  With `reschedule`, it also reschedules the algorithm's review cards from their recomputed memory
+  (`docs/specs/ALGORITHMS.md` §Rescheduling).
   It fails with `algorithms.optimizer.stale` when the stored parameters no longer equal `basedOn`.
 
 ## Window and Lifecycle

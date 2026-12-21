@@ -1,5 +1,5 @@
-//! FSRS weight optimization, and the card memory replay that applying its weights runs — Rust-only and desktop-only,
-//! with no TS twin.
+//! FSRS weight optimization, and the card memory replay that applying its weights runs — Rust-only, on the native
+//! hosts (desktop and the phone), with no TS twin.
 //!
 //! Fitting lives here; scheduling stays in `@koloda/srs` (ts-fsrs). What the two must agree on, the model, the weight
 //! count, and how days between reviews are counted, is `docs/decisions/FSRS-OPTIMIZER.md`.

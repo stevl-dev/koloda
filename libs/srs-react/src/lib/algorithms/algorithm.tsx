@@ -34,7 +34,7 @@ export function Algorithm({ id }: AlgorithmProps) {
   const { getAlgorithmQuery, updateAlgorithmMutation } = useAtomValue(queriesAtom);
   const { data, isSuccess } = useQuery(getAlgorithmQuery(id));
   const { mutateAsync } = useWriteMutation(updateAlgorithmMutation(), ["algorithms"]);
-  // INVARIANT: only the desktop reschedules (docs/decisions/FSRS-OPTIMIZER.md); on the web the option never shows,
+  // INVARIANT: only the native hosts reschedule (docs/decisions/FSRS-OPTIMIZER.md); on the web the option never shows,
   // so the empty mutation never runs.
   const optimizer = useAtomValue(optimizerQueriesAtom);
   const reschedule = useWriteMutation(optimizer?.rescheduleAlgorithmCardsMutation() ?? {}, ["cards"]);

@@ -19,6 +19,7 @@ export type OptimizerQueries = {
   rescheduleAlgorithmCardsMutation: () => UseMutationOptions<void, AppError, Algorithm["id"]>;
 };
 
-// INVARIANT: set only by the desktop app, which runs the FSRS optimizer (docs/decisions/FSRS-OPTIMIZER.md).
+// INVARIANT: set only by the native hosts, desktop and the phone, which run the FSRS optimizer
+// (docs/decisions/FSRS-OPTIMIZER.md).
 // The web demo leaves it null, so it offers no optimization. Not a `Queries` method on purpose.
 export const optimizerQueriesAtom = atom<OptimizerQueries | null>(null);

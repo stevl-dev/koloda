@@ -41,7 +41,8 @@ export const cloneAlgorithmSchema = insertAlgorithmSchema.pick({ title: true }).
 export type AlgorithmFitScores = { logLoss: number; rmse: number };
 
 /**
- * One optimization run's result (Rust twin: `OptimizationOutcome`, desktop only; docs/decisions/FSRS-OPTIMIZER.md).
+ * One optimization run's result, from the native hosts (Rust twin: `OptimizationOutcome`;
+ * docs/decisions/FSRS-OPTIMIZER.md).
  * `basedOn` is the saved content the run read; applying is refused once the stored content differs from it.
  */
 export type AlgorithmOptimization =

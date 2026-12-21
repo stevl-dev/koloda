@@ -276,8 +276,6 @@ pub fn update_algorithm(db: &Database, data: UpdateAlgorithmData) -> Result<Algo
     })
 }
 
-/// Replaces only the weights, as a revision by the optimizer, and recomputes the memory of the cards that use them.
-/// Rust-only; see `docs/decisions/FSRS-OPTIMIZER.md`.
 // WHY: a push never splits a cohort, and a cohort past one push's caps is refused (PROTOCOL.md, Cohorts). A thousand
 // cards, one envelope each, keep the first cohort's two extra envelopes inside the engine's 2,000-envelope batch.
 const APPLY_COHORT_CARDS: usize = 1_000;
@@ -293,6 +291,9 @@ fn capture_card_schedules(capture: &mut Capture<'_>, cards: &[Card]) -> Result<(
     Ok(())
 }
 
+/// Replaces only the weights, as a revision by the optimizer, and recomputes the memory of the cards that use them.
+/// With `reschedule`, it also reschedules their review cards from that memory.
+/// Rust-only; see `docs/decisions/FSRS-OPTIMIZER.md`.
 pub fn apply_algorithm_optimization(
     db: &Database,
     data: ApplyAlgorithmOptimizationData,

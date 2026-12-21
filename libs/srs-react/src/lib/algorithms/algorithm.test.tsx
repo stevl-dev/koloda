@@ -132,7 +132,7 @@ describe("Algorithm", () => {
     expect(screen.queryByRole("switch", RESCHEDULE)).toBeNull();
   });
 
-  it("offers no reschedule without the desktop optimizer", async () => {
+  it("offers no reschedule without the native optimizer", async () => {
     setUp(null);
 
     await changeMaximumInterval("365");
