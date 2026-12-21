@@ -149,7 +149,9 @@ An optimization ends with one of these results:
 - **Already the best fit** — the current weights predict the reviews at least as well as the weights it found
 - **New weights** — the weights it found predict the reviews better than the current ones
 
-With few reviews to learn from, or none a day or more after the card's previous review, it reports Not enough reviews.
+With few reviews to learn from, it reports Not enough reviews.
+It also reports it until some card has been reviewed on at least two later days,
+each a day or more after the review before it.
 It does not offer weights it could not fit.
 
 The last two results show how many reviews were used.

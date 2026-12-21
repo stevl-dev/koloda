@@ -319,7 +319,7 @@ This reverses two earlier human decisions, on the human's ask (2026-12-21):
   Commit: Take the reschedule pair's fuzz and cap from the grading scheduler
   Depends on: none
 
-- [ ] 7. State the optimizer's real training floor
+- [x] 7. State the optimizer's real training floor
   Goal: Say what fsrs 7.0.0 requires (ALG-5): at least 64 training items, and some card reviewed on at least two
   later days, each a day or more after the review before it.
   Correct the code comment (`crates/koloda/src/domain/optimizer.rs:281-282`) and the test label

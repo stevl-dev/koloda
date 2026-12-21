@@ -870,7 +870,7 @@ msgstr "The current weights already fit your reviews best."
 
 #: ../../libs/srs-react/src/lib/algorithms/optimize-algorithm.tsx
 msgid "optimize-algorithm.not-enough-data"
-msgstr "Not enough reviews yet. Weights are learned from cards reviewed again on a later day."
+msgstr "Not enough reviews yet. Weights are learned from cards reviewed again on at least two later days."
 
 #: ../../libs/srs-react/src/lib/algorithms/optimize-algorithm.tsx
 msgid "optimize-algorithm.reschedule"

@@ -279,7 +279,8 @@ pub fn optimize(input: &OptimizationInput, progress: &OptimizationProgress) -> R
         ));
     }
     // WHY: on a small set the pinned crate does not train (fsrs 7.0.0, `compute_parameters`).
-    // Below 64 training items, or when no item has two reviews a day or more apart, it returns `DEFAULT_PARAMETERS`.
+    // Below 64 training items, or when no item has two reviews that each come a day or more after the one before it
+    // (no card reviewed on two later days), it returns `DEFAULT_PARAMETERS`.
     // Training moves the weights off that constant, so equal weights mean nothing was learned.
     // A crate bump revisits this (docs/decisions/FSRS-OPTIMIZER.md).
     if trained.as_slice() == DEFAULT_PARAMETERS.as_slice() {

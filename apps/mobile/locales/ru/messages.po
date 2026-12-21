@@ -932,7 +932,7 @@ msgstr "Текущие веса уже лучше всего подходят к
 
 #: src/components/optimize-preset.tsx
 msgid "mobile.presets.optimize.not-enough-data"
-msgstr "Пока недостаточно повторений. Веса подбираются по карточкам, которые повторяли снова в другой день."
+msgstr "Пока недостаточно повторений. Веса подбираются по карточкам, которые повторяли ещё хотя бы в два других дня."
 
 #: src/components/optimize-preset.tsx
 msgid "mobile.presets.optimize.retry"

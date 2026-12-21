@@ -932,7 +932,7 @@ msgstr "The current weights already fit your reviews best."
 
 #: src/components/optimize-preset.tsx
 msgid "mobile.presets.optimize.not-enough-data"
-msgstr "Not enough reviews yet. Weights are learned from cards reviewed again on a later day."
+msgstr "Not enough reviews yet. Weights are learned from cards reviewed again on at least two later days."
 
 #: src/components/optimize-preset.tsx
 msgid "mobile.presets.optimize.retry"

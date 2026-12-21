@@ -870,7 +870,7 @@ msgstr "Текущие веса уже лучше всего подходят к
 
 #: ../../libs/srs-react/src/lib/algorithms/optimize-algorithm.tsx
 msgid "optimize-algorithm.not-enough-data"
-msgstr "Пока недостаточно повторений. Веса подбираются по карточкам, которые повторяли снова в другой день."
+msgstr "Пока недостаточно повторений. Веса подбираются по карточкам, которые повторяли ещё хотя бы в два других дня."
 
 #: ../../libs/srs-react/src/lib/algorithms/optimize-algorithm.tsx
 msgid "optimize-algorithm.reschedule"

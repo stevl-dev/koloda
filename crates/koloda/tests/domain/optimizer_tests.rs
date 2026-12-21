@@ -245,7 +245,7 @@ fn histories_the_crate_does_not_train_on_are_not_enough_data() {
             short_history(20, &[0, 2, 6], false),
         ),
         (
-            "70 cards, 2 reviews each: no item with two reviews a day or more apart",
+            "70 cards, 2 reviews each: no card reviewed on two later days",
             short_history(70, &[0, 3], false),
         ),
     ];
@@ -264,6 +264,26 @@ fn histories_the_crate_does_not_train_on_are_not_enough_data() {
             "{case}"
         );
     }
+}
+
+#[test]
+fn a_card_reviewed_on_two_later_days_lifts_the_floor() {
+    // WHY: the row above, with one more later day per card; the crate trains once some item has two reviews that each
+    // follow the previous one by a day or more.
+    let input = OptimizationInput {
+        content: fsrs_algorithm_content(),
+        reviews: short_history(70, &[0, 3, 9], false),
+    };
+
+    let outcome = optimize(&input, &new_progress()).expect("optimization should run");
+
+    assert!(
+        matches!(
+            outcome,
+            OptimizationOutcome::Improved { .. } | OptimizationOutcome::NoImprovement { .. }
+        ),
+        "expected a trained outcome, got {outcome:?}"
+    );
 }
 
 #[test]
