@@ -131,20 +131,27 @@ describe("OptimizePreset", () => {
     expect(JSON.parse(applyAlgorithmOptimization.mock.calls[0][0]).reschedule).toBe(false);
   });
 
-  it("shows a refused apply's error and stays", async () => {
+  it("shows a refused apply's error and stays; Try again runs again with rescheduling on", async () => {
+    const optimizeAlgorithm = jest.fn(() =>
+      Promise.resolve(
+        JSON.stringify({ status: "improved", reviewCount: 9, basedOn: BASED_ON, weights: FOUND_WEIGHTS, ...SCORES }),
+      ),
+    );
     const { onDone } = await renderScreen({
-      optimizeAlgorithm: () =>
-        Promise.resolve(
-          JSON.stringify({ status: "improved", reviewCount: 9, basedOn: BASED_ON, weights: FOUND_WEIGHTS, ...SCORES }),
-        ),
+      optimizeAlgorithm,
       applyAlgorithmOptimization: () => Promise.reject({ tag: "App", inner: { code: "algorithms.optimizer.stale" } }),
     });
 
-    await waitFor(() => expect(screen.getByRole("button", { name: "Apply" })).toBeOnTheScreen());
+    await fireEvent(await screen.findByLabelText("Reschedule due dates"), "valueChange", false);
     await fireEvent.press(screen.getByRole("button", { name: "Apply" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/parameters changed after the optimization started/);
     expect(onDone).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+
+    expect(optimizeAlgorithm).toHaveBeenCalledTimes(2);
+    expect(await screen.findByLabelText("Reschedule due dates")).toHaveProp("value", true);
   });
 
   it("discards new weights without applying them", async () => {

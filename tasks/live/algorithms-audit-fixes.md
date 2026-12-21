@@ -275,15 +275,17 @@ This reverses two earlier human decisions, on the human's ask (2026-12-21):
   Commit: Offer to reschedule due dates when a save changes the weights
   Depends on: 2
 
-- [ ] 4. Turn the reschedule switch on each time it appears
+- [x] 4. Turn the reschedule switch on each time it appears
   Goal: Reset `isRescheduling` to on when the editor's offer appears (the `isRescheduleOffered` edge from false to
   true) in `libs/srs-react/src/lib/algorithms/algorithm.tsx` and `apps/mobile/src/components/preset-editor.tsx`,
   and when new weights are shown after Try again in `optimize-algorithm.tsx` and
   `apps/mobile/src/components/optimize-preset.tsx` (ALG-4).
   Correct the phone INVARIANT (`optimize-preset.tsx:43`) to the spec's "each time new weights are shown".
   Add the phone's Try-again test, porting `optimize-algorithm.test.tsx:167` (ALG-7).
-  Constraints: the four screens and their tests; the spec already says this.
-  Done when: each editor test turns the switch off, hides it by reverting, shows it again, and finds it on;
+  The rule is one hook, `useRescheduleOption` in `libs/srs-react/src/lib/algorithms/algorithm-rules.ts`, that all four
+  screens use with what each offers; its test is the rule's one home (`agents/TESTING.md`).
+  Constraints: the four screens, the hook, and their tests; the spec already says this.
+  Done when: the hook test turns the option off, keeps it off while offered, and finds it on after the offer returns;
   each optimizer test turns it off, has the apply refused, presses Try again, and finds it on;
   `bun run check:changed` passes.
   Commit: Turn the reschedule switch on each time it appears

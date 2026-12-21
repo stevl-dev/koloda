@@ -9,6 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useEffect, useRef, useState } from "react";
 import { progressBarTrack } from "../components/progress-bar-track";
+import { useRescheduleOption } from "./algorithm-rules";
 
 type OptimizeAlgorithmProps = {
   id: Algorithm["id"];
@@ -38,7 +39,9 @@ function OptimizeAlgorithmDialog({ id, isDisabled, onApplied, optimizer }: Optim
   const { mutate, isPending } = useWriteMutation(optimizer.applyOptimizationMutation(), ["algorithms", "cards"]);
   const [isOpen, setIsOpen] = useState(false);
   const [state, setState] = useState<OptimizationState>({ phase: "running", progress: null });
-  const [isRescheduling, setIsRescheduling] = useState(true);
+  const [isRescheduling, setIsRescheduling] = useRescheduleOption(
+    state.phase === "done" && state.result.status === "improved",
+  );
   const runRef = useRef<AbortController | null>(null);
 
   const stop = () => {
@@ -73,11 +76,8 @@ function OptimizeAlgorithmDialog({ id, isDisabled, onApplied, optimizer }: Optim
 
   const handleOpenChange = (isNextOpen: boolean) => {
     setIsOpen(isNextOpen);
-    if (isNextOpen) {
-      // INVARIANT: rescheduling is on each time the dialog opens; the choice is not remembered (ALGORITHMS.md).
-      setIsRescheduling(true);
-      start();
-    } else stop();
+    if (isNextOpen) start();
+    else stop();
   };
 
   const handleApply = ({ basedOn, weights }: ImprovedOptimization) => {

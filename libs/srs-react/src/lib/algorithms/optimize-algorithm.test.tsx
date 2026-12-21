@@ -164,7 +164,7 @@ describe("OptimizeAlgorithm", () => {
     expect(screen.queryByRole("button", { name: "optimize-algorithm.apply" })).toBeNull();
   });
 
-  it("shows a refused apply with Try again, which starts a new run", async () => {
+  it("shows a refused apply with Try again, which starts a new run with rescheduling on again", async () => {
     const optimizer = optimizerResolving({
       status: "improved",
       reviewCount: 120,
@@ -177,6 +177,7 @@ describe("OptimizeAlgorithm", () => {
     renderWith(<OptimizeAlgorithm id={ALGORITHM.id} isDisabled={false} onApplied={onApplied} />, optimizer);
 
     await openDialog();
+    fireEvent.click(await screen.findByRole("switch", { name: "optimize-algorithm.reschedule" }));
     await act(async () => {
       fireEvent.click(await screen.findByRole("button", { name: "optimize-algorithm.apply" }));
     });
@@ -191,6 +192,10 @@ describe("OptimizeAlgorithm", () => {
     });
 
     expect(optimizer.runs).toHaveLength(2);
+    expect(await screen.findByRole("switch", { name: "optimize-algorithm.reschedule" })).toHaveProperty(
+      "checked",
+      true,
+    );
   });
 
   it("ignores the late result of a run closed before it ended", async () => {

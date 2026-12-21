@@ -3,11 +3,11 @@ import type { ErrorCode } from "@koloda/app";
 import { optimizerQueriesAtom, useTimestampFormatter, useWriteMutation } from "@koloda/core-react";
 import { DEFAULT_FSRS_ALGORITHM, LEARNING_STEPS_UNITS, updateAlgorithmSchema } from "@koloda/srs";
 import type { Algorithm, UpdateAlgorithmValues } from "@koloda/srs";
-import { ALGORITHM_SYNC_GROUPS, isRescheduleOffered } from "@koloda/srs-react/algorithms";
+import { ALGORITHM_SYNC_GROUPS, isRescheduleOffered, useRescheduleOption } from "@koloda/srs-react/algorithms";
 import { useRefreshPristineFields } from "@koloda/ui/form-state";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useMemo, useState } from "react";
@@ -78,7 +78,6 @@ function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetE
   // fallback and never runs.
   const optimizer = useAtomValue(optimizerQueriesAtom);
   const reschedule = useWriteMutation(optimizer?.rescheduleAlgorithmCardsMutation() ?? {}, ["cards"]);
-  const [isRescheduling, setIsRescheduling] = useState(true);
   const [errors, setErrors] = useState<ErrorsByPart>({});
   // WHY: a delete leaves the screen while an edit may be unsaved; the leave guard is off for it.
   const { isClosing, closeAfterSave } = useCloseAfterSave(onDeleted);
@@ -113,7 +112,6 @@ function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetE
       setErrors({});
       // WHY: reset must receive the saved values; a bare reset() restores the values from before the save.
       formApi.reset({ title: saved.title, notes: saved.notes, content: saved.content });
-      setIsRescheduling(true);
       // WHY: after the save, so the reschedule reads the saved parameters. A failed reschedule keeps the save.
       if (isRescheduleRequested) {
         try {
@@ -125,6 +123,11 @@ function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetE
     },
   });
   useRefreshPristineFields(form, values, ALGORITHM_SYNC_GROUPS);
+  const isRescheduleShown = useStore(
+    form.store,
+    (state) => optimizer !== null && isRescheduleOffered(algorithm.content, state.values.content),
+  );
+  const [isRescheduling, setIsRescheduling] = useRescheduleOption(isRescheduleShown);
 
   const errorFooter = (...keys: Part[]) => {
     const messages = keys.flatMap((key) => errors[key] ?? []);
@@ -324,20 +327,14 @@ function PresetEditorForm({ algorithm, onClone, onOptimize, onDeleted }: PresetE
             )}
           </form.Subscribe>
         </SettingsSection>
-        {optimizer && (
-          <form.Subscribe selector={(state) => isRescheduleOffered(algorithm.content, state.values.content)}>
-            {(isOffered) =>
-              isOffered && (
-                <SettingsSection>
-                  <SettingsSwitchRow
-                    label={_(msg`mobile.presets.reschedule`)}
-                    value={isRescheduling}
-                    onChange={setIsRescheduling}
-                  />
-                </SettingsSection>
-              )
-            }
-          </form.Subscribe>
+        {isRescheduleShown && (
+          <SettingsSection>
+            <SettingsSwitchRow
+              label={_(msg`mobile.presets.reschedule`)}
+              value={isRescheduling}
+              onChange={setIsRescheduling}
+            />
+          </SettingsSection>
         )}
         {/* WHY: the dates only inform, so they read as footnote text, not as rows in a group that look tappable. */}
         <View style={styles.dates}>

@@ -5,6 +5,7 @@ import type { Algorithm, AlgorithmFitScores, AlgorithmOptimization } from "@kolo
 import { msg, plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useRescheduleOption } from "@koloda/srs-react/algorithms";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
@@ -40,8 +41,9 @@ function OptimizePresetRun({ algorithmId, onDone, optimizer }: OptimizePresetRun
   const insets = useSafeAreaInsets();
   const { mutate, isPending } = useWriteMutation(optimizer.applyOptimizationMutation(), ["algorithms", "cards"]);
   const [state, setState] = useState<OptimizationState>({ phase: "running", progress: null });
-  // INVARIANT: on each time the screen opens; the choice is not remembered (ALGORITHMS.md §Optimization).
-  const [isRescheduling, setIsRescheduling] = useState(true);
+  const [isRescheduling, setIsRescheduling] = useRescheduleOption(
+    state.phase === "done" && state.result.status === "improved",
+  );
   const runRef = useRef<AbortController | null>(null);
 
   const stop = () => {

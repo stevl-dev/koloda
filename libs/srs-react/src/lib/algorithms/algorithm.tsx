@@ -17,11 +17,11 @@ import {
 } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
+import { useStore } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
-import { useState } from "react";
 import { AlgorithmLearningSteps } from "./algorithm-learning-steps";
-import { ALGORITHM_SYNC_GROUPS, isRescheduleOffered } from "./algorithm-rules";
+import { ALGORITHM_SYNC_GROUPS, isRescheduleOffered, useRescheduleOption } from "./algorithm-rules";
 import { CloneAlgorithm } from "./clone-algorithm";
 import { DeleteAlgorithm } from "./delete-algorithm";
 import { OptimizeAlgorithm } from "./optimize-algorithm";
@@ -39,7 +39,6 @@ export function Algorithm({ id }: AlgorithmProps) {
   // so the empty mutation never runs.
   const optimizer = useAtomValue(optimizerQueriesAtom);
   const reschedule = useWriteMutation(optimizer?.rescheduleAlgorithmCardsMutation() ?? {}, ["cards"]);
-  const [isRescheduling, setIsRescheduling] = useState(true);
   const form = useAppForm({
     defaultValues: data as UpdateAlgorithmValues,
     validators: { onSubmit: schema },
@@ -57,7 +56,6 @@ export function Algorithm({ id }: AlgorithmProps) {
       }
       queryClient.setQueryData(queryKeys.algorithms.detail(id), returning);
       formApi.reset(returning);
-      setIsRescheduling(true);
       // WHY: after the save, so the reschedule reads the saved parameters. A failed reschedule keeps the save.
       if (isRescheduleRequested) {
         try {
@@ -69,6 +67,11 @@ export function Algorithm({ id }: AlgorithmProps) {
     },
   });
   useRefreshPristineFields(form, data, ALGORITHM_SYNC_GROUPS);
+  const isRescheduleShown = useStore(
+    form.store,
+    (state) => optimizer !== null && !!data && isRescheduleOffered(data.content, state.values.content),
+  );
+  const [isRescheduling, setIsRescheduling] = useRescheduleOption(isRescheduleShown);
 
   if (isSuccess && data === null) return <NotFound />;
 
@@ -169,22 +172,16 @@ export function Algorithm({ id }: AlgorithmProps) {
           </NumberField>
         )}
       </form.Field>
-      {optimizer && (
-        <form.Subscribe selector={(state) => isRescheduleOffered(data.content, state.values.content)}>
-          {(isOffered) =>
-            isOffered && (
-              <FormLayout.Section>
-                <FormLayout.Section.Term />
-                <FormLayout.Section.Content>
-                  <Switch isSelected={isRescheduling} onChange={setIsRescheduling}>
-                    <Switch.Indicator />
-                    <Switch.Label>{_(msg`algorithm.reschedule.label`)}</Switch.Label>
-                  </Switch>
-                </FormLayout.Section.Content>
-              </FormLayout.Section>
-            )
-          }
-        </form.Subscribe>
+      {isRescheduleShown && (
+        <FormLayout.Section>
+          <FormLayout.Section.Term />
+          <FormLayout.Section.Content>
+            <Switch isSelected={isRescheduling} onChange={setIsRescheduling}>
+              <Switch.Indicator />
+              <Switch.Label>{_(msg`algorithm.reschedule.label`)}</Switch.Label>
+            </Switch>
+          </FormLayout.Section.Content>
+        </FormLayout.Section>
       )}
       <FormLayout.Section term={_(msg`algorithm.actions.label`)}>
         <div className="flex flex-row flex-wrap items-center gap-2">
