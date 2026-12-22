@@ -1246,6 +1246,7 @@ value that is not JSON or daily limits past their total; applied, it would break
 It is also a value this app's readers refuse, so that, applied, it would break every read of its kind:
 
 - entry, template, or algorithm content that does not parse as that document;
+- entry tags that are not a JSON array of strings;
 - a card scheduling number past the 32-bit integer the app reads it as;
 - a stability, fast stability, difficulty, or scheduled-days number that is not finite;
 - a timestamp outside the range the app can show, whether a creation time, a due or review time, or an update time.

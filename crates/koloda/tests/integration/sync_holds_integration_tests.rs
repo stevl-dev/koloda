@@ -14,6 +14,7 @@ use koloda::domain::settings::SettingsName;
 use koloda::repo::algorithms::get_algorithms;
 use koloda::repo::cards::{get_card, get_cards};
 use koloda::repo::decks::{get_deck, get_decks, update_deck};
+use koloda::repo::entries::get_tags;
 use koloda::repo::lessons::submit_lesson_result;
 use koloda::repo::reviews::get_todays_review_totals;
 use koloda::repo::settings::get_settings;
@@ -21,7 +22,8 @@ use koloda::repo::sync::apply::{apply_page, apply_snapshot_page, Applied, Hold, 
 use koloda::repo::templates::get_templates;
 use koloda_sync_proto::envelope::Envelope;
 use koloda_sync_proto::payload::{
-    CardReset, CardScheduling, DefaultAlgorithm, Delete, EntryContent, JsonContent, Payload, Review, SettingValue,
+    CardReset, CardScheduling, DefaultAlgorithm, Delete, EntryContent, EntryTags, JsonContent, Payload, Review,
+    SettingValue,
 };
 use koloda_sync_proto::registry::{Kind, Lane};
 use uuid::Uuid;
@@ -672,6 +674,10 @@ fn replaced(envelope: &Envelope, id: &str, parent: Option<&str>, payload: &Paylo
     sealed(id, parent, envelope.header.stamp, payload)
 }
 
+fn tags(json: &str) -> Payload {
+    Payload::EntryTags(EntryTags { tags: json.to_string() })
+}
+
 fn scheduling(edit: impl Fn(&mut CardScheduling)) -> Payload {
     let mut scheduling = CardScheduling {
         state: 2,
@@ -695,7 +701,7 @@ fn a_value_the_readers_refuse_holds_and_every_list_still_reads() {
     // the app could not repair it, since its own update reads the row first.
     type Case = (&'static str, Target, fn(&Ids, &Envelope) -> Vec<u8>);
     let at_rename: Target = |written| (Kind::Decks, written.deck.clone(), "title");
-    let cases: [Case; 11] = [
+    let cases: [Case; 13] = [
         (
             "entry content that does not parse",
             |written| (Kind::Entries, written.first_entry.clone(), "create"),
@@ -717,6 +723,12 @@ fn a_value_the_readers_refuse_holds_and_every_list_still_reads() {
                 replaced(envelope, &ids.entry, Some(&ids.deck), &content)
             },
         ),
+        ("entry tags that are not JSON", at_rename, |ids, envelope| {
+            replaced(envelope, &ids.entry, Some(&ids.deck), &tags("verbs"))
+        }),
+        ("entry tags that are not all strings", at_rename, |ids, envelope| {
+            replaced(envelope, &ids.entry, Some(&ids.deck), &tags(r#"["verbs",7]"#))
+        }),
         ("a scheduling state past i32", at_rename, |ids, envelope| {
             let payload = scheduling(|scheduling| scheduling.state = 9_000_000_000);
             replaced(envelope, &ids.card, Some(&ids.entry), &payload)
@@ -818,6 +830,7 @@ fn a_value_the_readers_refuse_holds_and_every_list_still_reads() {
             serde_json::to_value(
                 get_cards(&reader, &written.deck, false).unwrap_or_else(|error| panic!("{case}: {error:?}")),
             ),
+            serde_json::to_value(get_tags(&reader).unwrap_or_else(|error| panic!("{case}: {error:?}"))),
         ];
         for list in lists {
             list.unwrap_or_else(|error| panic!("{case}: a list serializes: {error}"));

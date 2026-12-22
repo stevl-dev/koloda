@@ -246,6 +246,7 @@ fn breaks_domain_rule(payload: &Payload) -> bool {
                 is_unreadable::<CardContentValues>(&create.content) || is_bad_timestamp(create.created_at)
             }
             Payload::EntryContent(group) => is_unreadable::<CardContentValues>(&group.content),
+            Payload::EntryTags(group) => is_unreadable::<Vec<String>>(&group.tags),
             Payload::CardCreate(create) => {
                 is_unreadable_scheduling(&create.scheduling) || is_bad_timestamp(create.created_at)
             }

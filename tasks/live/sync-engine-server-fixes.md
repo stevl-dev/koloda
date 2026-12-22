@@ -197,7 +197,7 @@ None. The report listed none for this area, and this task does not change what t
   Commit: Release a held write whenever its reason is gone (body: `Escapes: 1832b305, bc836585`)
   Depends on: none
 
-- [ ] 3. Hold a remote tag list the app cannot read (SYNE-3)
+- [x] 3. Hold a remote tag list the app cannot read (SYNE-3)
   Goal: `breaks_domain_rule` in `crates/koloda/src/repo/sync/apply.rs` refuses an `EntryTags` payload whose text does
   not parse as `Vec<String>`, so the lane holds as corrupt.
   - PROTOCOL.md §Corrupt envelopes adds tags to its list of unreadable values.
