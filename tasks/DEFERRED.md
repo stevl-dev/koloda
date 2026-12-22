@@ -327,6 +327,16 @@ Entries are grouped under one heading per package directory.
 
 ## libs/srs-react
 
+- Handoff: run the web checks for the hotkeys fixes, and the desktop lesson keyboard step.
+  Evidence: at `f895c4c4`, component tests cover the first five; the web `lesson-controls.spec.ts` passed, and its twin
+  in `apps/electron-e2e` was only typechecked.
+  Unchecked: with a tag typed and no space, `Ctrl+E` in the add dialog and `Ctrl+S` in card details save it; `Alt+C`
+  closes the tag suggestions, then the dialog; with Close popover on `Q`, "q" types in a select's search; `Ctrl+E`
+  submits a typed answer in a card preview; the desktop `lesson-controls.spec.ts` passes.
+  Kind: handoff
+  Source: `tasks/archive/hotkeys-fixes.md`, items 1 to 4 and 6
+  Deferred because: the human landed without reporting these checks.
+
 - Handoff: run the web and desktop checks for the cards table's scheduling columns.
   Evidence: at `354217c5`, no app ran in `cards-table-scheduling-columns`.
   Unchecked: showing the columns from the columns menu, sorting by lapses with untouched cards last,

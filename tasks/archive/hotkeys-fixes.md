@@ -1,6 +1,6 @@
 # Hotkeys fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/HOTKEYS.md, docs/specs/ENTRIES.md, docs/specs/CARDS.md, docs/specs/LESSONS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, libs/e2e/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -206,8 +206,26 @@ Items 1 to 4 fix bugs already on `main`, so their commits carry `Escapes:`: `8cd
 
 ## Outcome
 
-<what shipped>
+All seven findings are settled.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+- The submit and save hotkeys save a tag that is still being typed. Other chords leave the typed text alone.
+- Close popover closes the tag suggestions first, and the dialog around them on the next press.
+- A letter bound to Close popover types in a select's search.
+  The check reads the focus: the event's target, which the report proposed, does not work, since Autocomplete
+  dispatches each key of the search again on the list.
+- A card preview takes Submit text field for a typed answer, as a lesson does.
+- HOTKEYS.md names the lesson setup form, the card preview, and the tag suggestions, says that a desktop history key
+  wins over a hotkey, and says that the phone has no hotkeys.
+- Tests press all seven navigation hotkeys, run the text-field rule on a contenteditable, and drive a lesson card by
+  keyboard while Continue has focus.
+
+Checks: the new tests for items 1 to 4 failed on the old code, and the navigation cases failed with the `S` and `A`
+registrations dropped.
+`bun run check:changed` passed on the tip before Archive.
+The web `lesson-controls.spec.ts` passed; its desktop twin was only typechecked.
+The agent's self-review found nothing to change; no independent review ran.
+The web checks by hand and the desktop spec are a handoff in `tasks/DEFERRED.md`.
+
+Spec: docs/specs/HOTKEYS.md
+Review: not run
+Change rounds: 0
