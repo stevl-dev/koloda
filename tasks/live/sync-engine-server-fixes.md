@@ -1,6 +1,6 @@
 # Sync engine and server fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync-proto/README.md, crates/koloda-server/README.md, crates/koloda-sync/README.md, crates/koloda/src/repo/sync/README.md, agents/RUST.md, docs/specs/SYNC.md, docs/specs/ASSISTANT-DATA-ACCESS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, crates/koloda-host/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -147,16 +147,16 @@ None. The report listed none for this area, and this task does not change what t
 
 ## Open questions
 
-- [ ] 1. SYNC-1: show the reason in the status, or only document it? `decks-audit-fixes` left a status line out,
+- [x] 1. SYNC-1: show the reason in the status, or only document it? `decks-audit-fixes` left a status line out,
   because new spaces no longer need one. But every later schema raise makes existing spaces wait again, and backlog
   items such as `deck-description` and `card-suspend` are likely to need one.
-  Proposed: show it, as item 6 says — open
-- [ ] 2. SYNP-2: rulings change only by a new decision. May ruling 27 name `typedAnswer` beside template layouts as an
-  in-place change? Proposed: yes, since it records what already happened — open
-- [ ] 3. SYNE-1: item 1 stops new collisions. A file that already switched with rows in `sync_held` can still hold
-  colliding numbers. Repair those files too? Proposed: no, while the project is pre-release — open
-- [ ] 4. Fix TRI-1 and TRI-2 here, though the audit did not report them? Proposed: yes; each shares the code, and the
-  commit, of an audited finding — open
+  — Show it, as item 6 says.
+- [x] 2. SYNP-2: rulings change only by a new decision. May ruling 27 name `typedAnswer` beside template layouts as an
+  in-place change? — Yes, since it records what already happened.
+- [x] 3. SYNE-1: item 1 stops new collisions. A file that already switched with rows in `sync_held` can still hold
+  colliding numbers. Repair those files too? — No, while the project is pre-release.
+- [x] 4. Fix TRI-1 and TRI-2 here, though the audit did not report them? — Yes; each shares the code, and the commit,
+  of an audited finding.
 
 ## Plan
 
@@ -250,7 +250,6 @@ None. The report listed none for this area, and this task does not change what t
   - Correct the two WHY comments the finding cites.
   - Tests: the counts by reason in `koloda`, the lines in `settings-sync.test.tsx`, and the assistant's output.
   Constraints: no server address or operator command in the copy.
-  If the answer to question 1 is "only document it", this item is the SYNC.md bullets and the WHY comments.
   Done when: `cargo test -p koloda -p koloda-sync -p koloda-host`, the `settings-react`, `ai`, and `mobile` tests, and
   `bun run check:changed` pass.
   Commit: Say why a change waits to upload
