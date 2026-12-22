@@ -194,4 +194,10 @@ test("focuses Continue on each card without a type field, after a grade too", as
 
   await expect(lessonDialog.getByText("Reveal Q2")).toBeVisible();
   await expect(continueButton).toBeFocused();
+
+  // With "Continue" focused, Space submits once and the "Good" key grades (LESSONS.md §Hotkeys)
+  await page.keyboard.press("Space");
+  await expect(lessonDialog.getByRole("button", { name: "Good" })).toBeVisible();
+  await page.keyboard.press("3");
+  await expect(lessonDialog.getByText("Done")).toBeVisible();
 });

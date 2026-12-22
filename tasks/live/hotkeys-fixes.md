@@ -187,7 +187,7 @@ None. The report listed none for this area.
   Commit: Bring the hotkeys spec up to date with the apps
   Depends on: 3, 4
 
-- [ ] 6. Test the hotkeys no test pressed (HK-7)
+- [x] 6. Test the hotkeys no test pressed (HK-7)
   Goal:
   - `use-app-hotkeys.test.tsx`: one table case per navigation hotkey, all seven, that presses its default key and
     checks the route.

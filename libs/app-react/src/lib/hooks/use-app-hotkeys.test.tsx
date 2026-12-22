@@ -1,5 +1,6 @@
+import { DEFAULT_HOTKEYS_SETTINGS } from "@koloda/app";
 import type { Scheme } from "@koloda/app";
-import { langAtom, queriesAtom, schemeAtom } from "@koloda/core-react";
+import { langAtom, queriesAtom, schemeAtom, useHotkeyScope } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
@@ -9,19 +10,21 @@ import { describe, expect, it } from "vitest";
 import { useAppHotkeys } from "./use-app-hotkeys";
 
 function Probe() {
+  useHotkeyScope("navigation", "enable", true);
   useAppHotkeys();
   return <p>ready</p>;
 }
 
 type Patch = { name: string; content: Record<string, string> };
 
-async function renderAppHotkeys(scheme: Scheme, lang: string) {
+const TOGGLE_HOTKEYS = { ui: { toggleColorScheme: ["Q"], toggleLanguage: ["W"] } };
+
+async function renderAppHotkeys(scheme: Scheme, lang: string, hotkeys: object = TOGGLE_HOTKEYS) {
   const patches: Patch[] = [];
   const queries = {
     getSettingsQuery: (name: string) => ({
       queryKey: ["settings", name],
-      queryFn: async () =>
-        name === "hotkeys" ? { name, content: { ui: { toggleColorScheme: ["Q"], toggleLanguage: ["W"] } } } : null,
+      queryFn: async () => (name === "hotkeys" ? { name, content: hotkeys } : null),
     }),
     patchSettingsMutation: () => ({
       mutationFn: async (data: Patch) => {
@@ -53,18 +56,18 @@ async function renderAppHotkeys(scheme: Scheme, lang: string) {
   // The bindings arrive with the hotkeys row
   await waitFor(() => expect(queryClient.getQueryData(["settings", "hotkeys"])).toBeTruthy());
 
-  return { store, patches };
+  return { store, patches, router };
+}
+
+function pressKey(init: KeyboardEventInit) {
+  act(() => {
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true }));
+    document.body.dispatchEvent(new KeyboardEvent("keyup", { ...init, bubbles: true }));
+  });
 }
 
 function press(key: string) {
-  act(() => {
-    document.body.dispatchEvent(
-      new KeyboardEvent("keydown", { key: key.toLowerCase(), code: `Key${key}`, bubbles: true }),
-    );
-    document.body.dispatchEvent(
-      new KeyboardEvent("keyup", { key: key.toLowerCase(), code: `Key${key}`, bubbles: true }),
-    );
-  });
+  pressKey({ key: key.toLowerCase(), code: `Key${key}` });
 }
 
 describe("useAppHotkeys toggles", () => {
@@ -96,5 +99,30 @@ describe("useAppHotkeys toggles", () => {
       { name: "interface", content: { language: "en" } },
     ]);
     expect(store.get(schemeAtom)).toBe("light");
+  });
+});
+
+describe("useAppHotkeys navigation", () => {
+  it.each([
+    { key: "H", path: "/dashboard" },
+    { key: "S", path: "/statistics" },
+    { key: "D", path: "/decks" },
+    { key: "P", path: "/algorithms" },
+    { key: "T", path: "/templates" },
+    { key: "A", path: "/ai" },
+  ])("opens $path with $key by default", async ({ key, path }) => {
+    const { router } = await renderAppHotkeys("light", "en", DEFAULT_HOTKEYS_SETTINGS);
+
+    press(key);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(path));
+  });
+
+  it("opens /settings with Mod+, by default", async () => {
+    const { router } = await renderAppHotkeys("light", "en", DEFAULT_HOTKEYS_SETTINGS);
+
+    pressKey({ key: ",", code: "Comma", ctrlKey: true });
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/settings"));
   });
 });

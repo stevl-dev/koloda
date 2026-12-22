@@ -93,19 +93,34 @@ describe("useAppHotkey with scope holds", () => {
   });
 });
 
-describe("useAppHotkey in a text field", () => {
-  function pressInTextarea(init: KeyboardEventInit) {
-    const textarea = document.createElement("textarea");
-    document.body.append(textarea);
-    textarea.focus();
+function createTextarea() {
+  return document.createElement("textarea");
+}
+
+// The assistant's prompt is one of these.
+function createContentEditable() {
+  const element = document.createElement("div");
+  element.contentEditable = "true";
+  element.tabIndex = 0;
+  // WORKAROUND: jsdom does not implement `isContentEditable`, which the hotkey library reads.
+  Object.defineProperty(element, "isContentEditable", { value: true });
+  return element;
+}
+
+describe.each([
+  { name: "textarea", createField: createTextarea },
+  { name: "contenteditable", createField: createContentEditable },
+])("useAppHotkey in a $name", ({ createField }) => {
+  function pressInField(init: KeyboardEventInit) {
+    const field = createField();
+    document.body.append(field);
+    field.focus();
     let isNotPrevented = true;
     act(() => {
-      isNotPrevented = textarea.dispatchEvent(
-        new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }),
-      );
-      textarea.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, cancelable: true, ...init }));
+      isNotPrevented = field.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+      field.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, cancelable: true, ...init }));
     });
-    textarea.remove();
+    field.remove();
     return isNotPrevented;
   }
 
@@ -123,7 +138,7 @@ describe("useAppHotkey in a text field", () => {
     const options = ignoreInputs === undefined ? undefined : { ignoreInputs };
     renderHook(() => useAppHotkey([binding], callback, "", options));
 
-    const isNotPrevented = pressInTextarea(init);
+    const isNotPrevented = pressInField(init);
 
     expect(callback).toHaveBeenCalledTimes(fires ? 1 : 0);
     // A hotkey that does not fire leaves the key to the text field.
