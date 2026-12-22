@@ -56,6 +56,9 @@ function SettingsAssistantForm({ assistant }: SettingsAssistantFormProps) {
   const { patchSettingsMutation } = useMobileQueries();
   const { mutateAsync } = useMutation(patchSettingsMutation<"ai">());
   const [errors, setErrors] = useState<ErrorsByField>({});
+  // WHY: the text as typed, such as "0.", which is no number yet; null shows the value Save writes. It lives here, since
+  // Save keeps the field focused and no blur clears it.
+  const [temperatureDraft, setTemperatureDraft] = useState<string | null>(null);
   const messageOf = (code: string) => formatAppError(new AppError(code as ErrorCode), _).message;
 
   const form = useForm({
@@ -82,6 +85,7 @@ function SettingsAssistantForm({ assistant }: SettingsAssistantFormProps) {
         return;
       }
       setErrors({});
+      setTemperatureDraft(null);
       // WHY: reset must receive the saved values; a bare reset() restores the values from before the save.
       formApi.reset(value);
     },
@@ -108,6 +112,8 @@ function SettingsAssistantForm({ assistant }: SettingsAssistantFormProps) {
                 <TemperatureInput
                   label={_(msg`mobile.settings.assistant.temperature`)}
                   value={field.state.value}
+                  draft={temperatureDraft}
+                  onDraftChange={setTemperatureDraft}
                   onChange={field.handleChange}
                 />
               </SettingsRow>
@@ -176,21 +182,23 @@ function parseTemperature(text: string): number | null {
 type TemperatureInputProps = {
   label: string;
   value: number;
+  draft: string | null;
+  onDraftChange: (draft: string | null) => void;
   onChange: (value: number) => void;
 };
 
-function TemperatureInput({ label, value, onChange }: TemperatureInputProps) {
+function TemperatureInput({ label, value, draft, onDraftChange, onChange }: TemperatureInputProps) {
   const colors = useAppColors();
-  const [text, setText] = useState(`${value}`);
 
   return (
     <TextInput
       accessibilityLabel={label}
       keyboardType="decimal-pad"
       selectTextOnFocus
-      value={text}
+      value={draft ?? `${value}`}
+      onBlur={() => onDraftChange(null)}
       onChangeText={(next) => {
-        setText(next);
+        onDraftChange(next);
         // WHY: a cleared or unreadable field keeps the last number, as the phone's other number fields do; the
         // value keeps the desktop slider's 0.1 steps (ASSISTANT-SETTINGS.md §Temperature).
         const parsed = parseTemperature(next);

@@ -99,6 +99,32 @@ describe("SettingsAssistant", () => {
     expect(settings.patchSettings).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { typed: "0.25", shown: "0.3" },
+    { typed: "abc", shown: "1" },
+  ])("shows $shown, the value Save writes, once $typed is typed and the field is left", async ({ typed, shown }) => {
+    await setup(aiSettings({ chatPromptMode: "default", chatPromptTemplate: null, temperature: 1 }))();
+    const field = await screen.findByLabelText("Temperature");
+
+    await fireEvent.changeText(field, typed);
+    expect(field).toHaveDisplayValue(typed);
+    await fireEvent(field, "blur");
+
+    expect(field).toHaveDisplayValue(shown);
+  });
+
+  // WHY: Save leaves the field focused, so no blur brings the saved value in.
+  it("shows the saved temperature after Save", async () => {
+    const settings = aiSettings({ chatPromptMode: "default", chatPromptTemplate: null, temperature: 1 });
+    await setup(settings)();
+
+    await fireEvent.changeText(await screen.findByLabelText("Temperature"), "0.25");
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(screen.getByLabelText("Temperature")).toHaveDisplayValue("0.3"));
+    expect(savedAssistant(settings.patchSettings).temperature).toBe(0.3);
+  });
+
   it("drops unsaved edits when the screen is left", async () => {
     const settings = aiSettings({ chatPromptMode: "default", chatPromptTemplate: null, temperature: 1 });
     const renderScreen = setup(settings);

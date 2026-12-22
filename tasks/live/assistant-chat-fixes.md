@@ -247,7 +247,7 @@ None. The report listed none for this area.
   Commit: Keep the deck title of a shortened figures row
   Depends on: none
 
-- [ ] 7. Show the temperature the phone will save (ASET-1)
+- [x] 7. Show the temperature the phone will save (ASET-1)
   Goal: `TemperatureInput` shows the typed text only while the user edits it. On blur, and once Save succeeds, it shows
   the field's value: `0.25` becomes `0.3`, and `abc` the last number.
   Save does not blur the field, since the screen's ScrollView keeps the keyboard on taps.

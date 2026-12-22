@@ -104,6 +104,7 @@ They are a screen of their own, opened from the Assistant row at the top of Sett
   Default shows the built-in prompt as text the user can select and copy.
 - The temperature is a number field.
   A typed value is rounded to a tenth, and a value outside 0–2 cannot be saved, as §Temperature says.
+  The field shows the rounded value once the user leaves it or saves.
 - A rejected value shows its error under its field and keeps the edits.
 - The screen has no Discard.
   Save is available once something changes, and leaving the screen with unsaved edits asks whether to discard them.

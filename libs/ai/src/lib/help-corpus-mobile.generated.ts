@@ -858,7 +858,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Mobile App",
         "depth": 2,
-        "markdown": "## Mobile App\n\nThe mobile app keeps its own assistant settings; like its AI profiles, they stay on the phone.\nThey are a screen of their own, opened from the Assistant row at the top of Settings, AI.\n\n- The prompt source, the prompt, and saving follow §Prompt Template.\n  Default shows the built-in prompt as text the user can select and copy.\n- The temperature is a number field.\n  A typed value is rounded to a tenth, and a value outside 0–2 cannot be saved, as §Temperature says.\n- A rejected value shows its error under its field and keeps the edits.\n- The screen has no Discard.\n  Save is available once something changes, and leaving the screen with unsaved edits asks whether to discard them.\n"
+        "markdown": "## Mobile App\n\nThe mobile app keeps its own assistant settings; like its AI profiles, they stay on the phone.\nThey are a screen of their own, opened from the Assistant row at the top of Settings, AI.\n\n- The prompt source, the prompt, and saving follow §Prompt Template.\n  Default shows the built-in prompt as text the user can select and copy.\n- The temperature is a number field.\n  A typed value is rounded to a tenth, and a value outside 0–2 cannot be saved, as §Temperature says.\n  The field shows the rounded value once the user leaves it or saves.\n- A rejected value shows its error under its field and keeps the edits.\n- The screen has no Discard.\n  Save is available once something changes, and leaving the screen with unsaved edits asks whether to discard them.\n"
       }
     ]
   },
