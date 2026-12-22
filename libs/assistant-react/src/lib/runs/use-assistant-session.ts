@@ -2,10 +2,10 @@ import type { ModelParameter } from "@koloda/ai";
 import { useSetAtom } from "jotai";
 import { useAtomCallback } from "jotai/utils";
 import { useCallback } from "react";
+import { aiProfileStateAtom } from "../state/ai-profile-state";
 import type { ConversationReducerAction } from "../state/conversation-reducer";
 import { assistantConversationStateAtom, touchAtom } from "../state/conversation-store";
 import { useAssistantRuntimeConfig } from "../use-assistant-runtime-config";
-import { useRememberLastUsedAIProfile } from "../use-global-ai-profile-state";
 import type { RunController } from "./run-controller";
 import { useConversationRuns } from "./use-conversation-runs";
 import { useRunOrchestration } from "./use-run-orchestration";
@@ -31,7 +31,7 @@ export function useAssistantSession({
 }: UseAssistantSessionOptions): UseAssistantSessionReturn {
   const setConversationReducerAction = useSetAtom(assistantConversationStateAtom);
   const touch = useSetAtom(touchAtom);
-  const rememberLastUsedAIProfile = useRememberLastUsedAIProfile();
+  const rememberLastUsedAIProfile = useSetAtom(aiProfileStateAtom);
 
   const reasoningEffort = modelParameters.find((p) => p.type === "reasoning_effort")?.value ?? "";
 

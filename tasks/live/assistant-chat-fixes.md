@@ -211,17 +211,17 @@ None. The report listed none for this area.
   Commit: Commit a revert only once the engine accepts the run
   Depends on: none
 
-- [ ] 4. Record a run's own model parameters as last used (APROF-1)
+- [x] 4. Record a run's own model parameters as last used (APROF-1)
   Goal: a run start replaces the global record with the run's profile, model, and the conversation's stored
   parameters, instead of keeping the parameters the record had.
   - Take the parameters from the conversation's state, not from the resolved reasoning effort in the run config: that
     one is the model's default when the user chose none, and would be recorded as a choice.
-  - `lastUsedOnRunStart` returns a whole `AIProfileState`, and `useRememberLastUsedAIProfile` replaces the record as a
-    profile or model change does. Rewrite the WHY comment.
+  - `lastUsedOnRunStart` returns a whole `AIProfileState`, which the session writes to `aiProfileStateAtom`, as a
+    profile or model change does. `useRememberLastUsedAIProfile` and its test go away. Rewrite the WHY comment.
   - ASSISTANT-AI-PROFILE-STATE.md §Global AI Profile State: cases 1 and 3 say that a run start writes the run's
     profile, model, and parameters. Run `bun run gen:help`.
-  - Tests: `use-global-ai-profile-state.test.ts` expects the run's parameters, and none left from another model.
-    Submit and Retry in `use-run-orchestration.test.ts` pass them.
+  - Tests in `use-run-orchestration.test.ts`: a submit records the conversation's parameters, and none left from another
+    model; a retry passes them too.
   Constraints: the picker's own writes to the record do not change.
   Done when: the scenario in APROF-1 ends with X at `high`; the `assistant-react` tests and `bun run check:changed`
   pass.

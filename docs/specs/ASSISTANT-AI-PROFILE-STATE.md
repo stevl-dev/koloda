@@ -60,9 +60,10 @@ the first available model for that profile is used once the list loads.
 **When it is updated** — the global record is updated in three cases:
 
 1. When the user starts a run by submitting a prompt in any conversation.
+   It takes that conversation's profile, model, and model parameters.
 2. When the user changes any of the three AI profile state values
    (profile, model, or model parameters) in any conversation.
-3. When the user retries a run in any conversation.
+3. When the user retries a run in any conversation, as when a run starts.
 
 ## Empty Chat With No Profiles
 

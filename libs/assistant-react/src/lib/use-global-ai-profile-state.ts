@@ -2,7 +2,6 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback } from "react";
 import { aiProfileStateAtom } from "./state/ai-profile-state";
 import type { AIProfileStateUpdater } from "./state/ai-profile-state";
-import { lastUsedOnRunStart } from "./state/ai-profile-sync";
 
 export function useSetGlobalAIProfileState(): (updater: AIProfileStateUpdater) => void {
   const stored = useAtomValue(aiProfileStateAtom);
@@ -28,18 +27,5 @@ export function useSetGlobalAIProfileState(): (updater: AIProfileStateUpdater) =
       });
     },
     [setStored, stored],
-  );
-}
-
-/**
- * Submit/retry path: persist last-used profile/model without touching params.
- */
-export function useRememberLastUsedAIProfile(): (profileId: string, modelId: string) => void {
-  const setGlobal = useSetGlobalAIProfileState();
-  return useCallback(
-    (profileId: string, modelId: string) => {
-      setGlobal(lastUsedOnRunStart(profileId, modelId));
-    },
-    [setGlobal],
   );
 }

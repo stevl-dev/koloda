@@ -4,6 +4,8 @@ import { AssistantDuplicateRunError, AssistantEngineClosedError } from "@koloda/
 import type { AssistantCommand } from "@koloda/assistant";
 import type { RefObject } from "react";
 import { useCallback, useRef } from "react";
+import { lastUsedOnRunStart } from "../state/ai-profile-sync";
+import type { AIProfileState } from "../state/ai-profile-state";
 import type { AssistantConversationConfig } from "../state/assistant-conversation-config";
 import { assistantMessageId, getMessagePromptAttachments, userMessageId } from "../state/assistant-messages";
 import type { ConversationReducerAction } from "../state/conversation-reducer";
@@ -31,7 +33,7 @@ type UseRunOrchestrationOptions = {
   // WHY: Revert is visual/in-memory only and must not touch()
   // (`toPersistedState` omits revertState).
   dispatchLocal: (action: ConversationReducerAction) => void;
-  rememberLastUsedAIProfile: (profileId: string, modelId: string) => void;
+  rememberLastUsedAIProfile: (state: AIProfileState) => void;
   cancelActiveRun: () => void;
   /** Sole engine ingress — submit/retry go through typed commands. */
   dispatchCommand: (command: AssistantCommand) => void | Promise<void>;
@@ -87,7 +89,7 @@ export function useRunOrchestration(options: UseRunOrchestrationOptions): UseRun
         });
         if (!prepared) return;
 
-        rememberLastUsedAIProfile(cfg.profileId, cfg.modelId);
+        rememberLastUsedAIProfile(lastUsedOnRunStart(cfg.profileId, cfg.modelId, currentState.modelParameters));
 
         // WHY: Capture conversation id at request time so a later UI switch
         // cannot retarget restart/stream ownership while retry is queued.
@@ -147,7 +149,7 @@ export function useRunOrchestration(options: UseRunOrchestrationOptions): UseRun
       try {
         const runId = generateUUID();
 
-        rememberLastUsedAIProfile(cfg.profileId, cfg.modelId);
+        rememberLastUsedAIProfile(lastUsedOnRunStart(cfg.profileId, cfg.modelId, currentState.modelParameters));
 
         // WHY: Accept the engine command first. A sync reject (duplicate/closed)
         // must not leave a streaming placeholder in the document.

@@ -4,6 +4,8 @@ import type { AssistantCommand } from "@koloda/assistant";
 import { act, renderHook } from "@testing-library/react";
 import { createStore } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { aiProfileStateAtom } from "../state/ai-profile-state";
+import type { AIProfileState } from "../state/ai-profile-state";
 import type { AssistantConversationConfig } from "../state/assistant-conversation-config";
 import { userMessageId } from "../state/assistant-messages";
 import type { ConversationReducerAction } from "../state/conversation-reducer";
@@ -60,7 +62,7 @@ function orchestrate(
 describe("useRunOrchestration — handleRetry ordering", () => {
   let calls: Array<{ fn: string; args: unknown[] }>;
   let dispatchCommand: ReturnType<typeof vi.fn<DispatchCommand>>;
-  let rememberLastUsedAIProfile: ReturnType<typeof vi.fn<(profileId: string, modelId: string) => void>>;
+  let rememberLastUsedAIProfile: ReturnType<typeof vi.fn<(state: AIProfileState) => void>>;
   let dispatch: (action: ConversationReducerAction) => void;
   let store: ReturnType<typeof createStore>;
   let readState: () => ConversationReducerState;
@@ -70,8 +72,8 @@ describe("useRunOrchestration — handleRetry ordering", () => {
     dispatchCommand = vi.fn<DispatchCommand>(async (command) => {
       calls.push({ fn: command.type, args: [command] });
     });
-    rememberLastUsedAIProfile = vi.fn<(profileId: string, modelId: string) => void>((profileId, modelId) => {
-      calls.push({ fn: "rememberLastUsedAIProfile", args: [profileId, modelId] });
+    rememberLastUsedAIProfile = vi.fn<(state: AIProfileState) => void>((state) => {
+      calls.push({ fn: "rememberLastUsedAIProfile", args: [state] });
     });
 
     store = createStore();
@@ -161,6 +163,7 @@ describe("useRunOrchestration — handleRetry ordering", () => {
     seedConversation("conv-1");
     addChatRun("run-1");
     dispatch(["runFailed", { runId: "run-1", error: { message: "boom" } }]);
+    store.set(upsertConversationAtom, { ...readState(), modelParameters: { reasoning_effort: "high" } });
     const cfg = makeConfig();
 
     const { result } = orchestrate(store, { config: cfg, rememberLastUsedAIProfile, dispatchCommand });
@@ -172,7 +175,11 @@ describe("useRunOrchestration — handleRetry ordering", () => {
     expect(order.indexOf("rememberLastUsedAIProfile")).toBeGreaterThanOrEqual(0);
     expect(order.indexOf("retry")).toBeGreaterThan(order.indexOf("rememberLastUsedAIProfile"));
 
-    expect(rememberLastUsedAIProfile).toHaveBeenCalledWith(cfg.profileId, cfg.modelId);
+    expect(rememberLastUsedAIProfile).toHaveBeenCalledWith({
+      profileId: cfg.profileId,
+      modelId: cfg.modelId,
+      modelParameters: { reasoning_effort: "high" },
+    });
 
     expect(dispatchCommand).toHaveBeenCalledTimes(1);
     const command = dispatchCommand.mock.calls[0]![0] as Extract<AssistantCommand, { type: "retry" }>;
@@ -264,6 +271,37 @@ describe("useRunOrchestration — atomic submitTurn", () => {
       content: [{ type: "file", attachmentId: "b".repeat(64), filename: "a.pdf" }],
     });
     expect(readState().messages[0]?.parts).toStrictEqual([{ type: "file", ...pdf }]);
+  });
+
+  it.each([
+    { label: "the level chosen for its model", modelParameters: { reasoning_effort: "high" } },
+    { label: "no level while its model's default applies", modelParameters: {} },
+  ])("records the run's model with $label, not another model's", async ({ modelParameters }) => {
+    store.set(aiProfileStateAtom, {
+      profileId: "prof-1",
+      modelId: "model-2",
+      modelParameters: { reasoning_effort: "low" },
+    });
+    store.set(upsertConversationAtom, {
+      ...initialConversationState,
+      id: "conv-1",
+      createdAt: new Date(1),
+      modelParameters,
+    });
+    store.set(currentConversationIdAtom, "conv-1");
+    const { result } = orchestrate(store, {
+      // The picker resolves an unset level to the model's default, which the run sends.
+      config: makeConfig({ reasoningEffort: "medium" }),
+      dispatch,
+      dispatchCommand,
+      rememberLastUsedAIProfile: (state) => store.set(aiProfileStateAtom, state),
+    });
+
+    await act(async () => {
+      await result.current.handleGenerate("Hello");
+    });
+
+    expect(store.get(aiProfileStateAtom)).toEqual({ profileId: "prof-1", modelId: "model-1", modelParameters });
   });
 
   it("handleGenerate dispatches a single submitTurn (not three separate actions)", async () => {
