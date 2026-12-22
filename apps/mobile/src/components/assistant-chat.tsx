@@ -38,8 +38,9 @@ import type { UIMessage } from "ai";
 import * as Clipboard from "expo-clipboard";
 import type { Href } from "expo-router";
 import { useAtomValue, useSetAtom } from "jotai";
-import { useEffect, useMemo } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import type { ListRenderItem } from "react-native";
 import { CardMarkdown } from "../cards/card-markdown";
 import type { CardMarkdownProps } from "../cards/card-markdown";
 import { useAppColors } from "../colors";
@@ -129,26 +130,59 @@ export function AssistantChat({
   const newestFirst = useMemo(() => [...messages].reverse(), [messages]);
   const tailMessageId = messages.at(-1)?.id;
 
-  const resolveAppLink = (target: string) => {
-    const href = appLinkHref(target);
-    return href ? () => onOpenAppLink(href) : null;
-  };
+  const resolveAppLink = useCallback(
+    (target: string) => {
+      const href = appLinkHref(target);
+      return href ? () => onOpenAppLink(href) : null;
+    },
+    [onOpenAppLink],
+  );
 
-  const setPromptInput = (text: string) => {
-    const mintedId = applyPromptInput(text);
-    if (mintedId) onConversationIdChange(mintedId);
-  };
+  const setPromptInput = useCallback(
+    (text: string) => {
+      const mintedId = applyPromptInput(text);
+      if (mintedId) onConversationIdChange(mintedId);
+    },
+    [applyPromptInput, onConversationIdChange],
+  );
   const mentionPrompt = useMentionPrompt({
     value: promptInput,
     onChange: setPromptInput,
     mentions: useMentionables(),
   });
 
+  // WHY: revert needs the prompt as it is when pressed. Closing over it would give every turn a new handler on each
+  // keystroke, so it is read through a ref.
+  const promptInputRef = useRef(promptInput);
+  promptInputRef.current = promptInput;
+
   // WHY: revert and restore return the prompt text the input adopts; the controller does not own the input.
-  const revert = (userMessageId: string) => {
-    const text = controller.revert(userMessageId, promptInput);
-    if (text != null) setPromptInput(text);
-  };
+  const { retry, revert: revertTo } = controller;
+  const revert = useCallback(
+    (userMessageId: string) => {
+      const text = revertTo(userMessageId, promptInputRef.current);
+      if (text != null) setPromptInput(text);
+    },
+    [revertTo, setPromptInput],
+  );
+
+  const canRetryTail = !isProcessing && blockedReasons.length === 0;
+  const renderItem = useCallback<ListRenderItem<UIMessage>>(
+    ({ item }) => {
+      const runId = getMessageRunId(item);
+      return (
+        <ChatMessage
+          message={item}
+          run={runId ? runs[runId] : undefined}
+          canRetry={item.id === tailMessageId && canRetryTail}
+          onRetry={retry}
+          onRevert={revert}
+          resolveAppLink={resolveAppLink}
+        />
+      );
+    },
+    [runs, tailMessageId, canRetryTail, retry, revert, resolveAppLink],
+  );
 
   // WHY: a picker that fails to open attaches nothing; the attach button stays for another try.
   const attachFiles = () => {
@@ -199,20 +233,7 @@ export function AssistantChat({
           keyboardShouldPersistTaps="handled"
           data={newestFirst}
           keyExtractor={(message) => message.id}
-          renderItem={({ item }) => {
-            const runId = getMessageRunId(item);
-            return (
-              <ChatMessage
-                message={item}
-                run={runId ? runs[runId] : undefined}
-                timestamp={item.role === "user" ? getUserMessageTimestamp(item, runs) : null}
-                canRetry={item.id === tailMessageId && !isProcessing && blockedReasons.length === 0}
-                onRetry={(id) => void controller.retry(id)}
-                onRevert={revert}
-                resolveAppLink={resolveAppLink}
-              />
-            );
-          }}
+          renderItem={renderItem}
         />
       )}
       {showMissingSecretsWarning && (
@@ -289,20 +310,31 @@ export function AssistantChat({
 type ChatMessageProps = {
   message: UIMessage;
   run: AssistantRun | undefined;
-  timestamp: Date | null;
   canRetry: boolean;
-  onRetry: (runId: string) => void;
+  onRetry: (runId: string) => Promise<void>;
   onRevert: (userMessageId: string) => void;
   resolveAppLink: CardMarkdownProps["resolveAppLink"];
 };
 
-function ChatMessage({ message, run, timestamp, canRetry, onRetry, onRevert, resolveAppLink }: ChatMessageProps) {
+// WHY: memoized so a keystroke or a chunk streamed into the last turn skips the finished turns, whose markdown is slow to
+// render; immer keeps their message and run objects stable.
+// INVARIANT: every prop keeps its identity while its turn does not change. The timestamp is therefore read in here, since
+// each read makes a new Date.
+const ChatMessage = memo(function ChatMessage({
+  message,
+  run,
+  canRetry,
+  onRetry,
+  onRevert,
+  resolveAppLink,
+}: ChatMessageProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const text = getTextMessageContent(message);
 
   if (message.role === "user") {
     const shownText = replaceMentionsWithTitles(text);
+    const timestamp = getUserMessageTimestamp(message, run ? { [run.id]: run } : {});
     const files = getMessageFiles(message).map(({ attachmentId, ...file }) => ({
       ...file,
       url: conversationAttachmentUrl(attachmentId),
@@ -349,12 +381,12 @@ function ChatMessage({ message, run, timestamp, canRetry, onRetry, onRevert, res
           hasText={text !== ""}
           copyText={getAssistantTurnCopyText(run, text)}
           canRetry={canRetry}
-          onRetry={() => onRetry(run.id)}
+          onRetry={() => void onRetry(run.id)}
         />
       )}
     </View>
   );
-}
+});
 
 type MessageTimeProps = {
   timestamp: Date;

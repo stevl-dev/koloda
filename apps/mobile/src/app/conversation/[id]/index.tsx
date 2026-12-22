@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import type { Href } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useAtomValue } from "jotai";
 import { useCallback } from "react";
@@ -23,6 +24,9 @@ export default function ConversationRoute() {
   const loadedIds = useAtomValue(loadedConversationIdsAtom);
   const turnIds = useAtomValue(turnConversationIdsAtom);
   const leave = useCallback(() => router.back(), [router]);
+  // WHY: the same screen takes the minted id, so the input keeps its focus and the keyboard stays up.
+  const showMinted = useCallback((mintedId: string) => router.setParams({ id: mintedId }), [router]);
+  const openAppLink = useCallback((href: Href) => router.push(href), [router]);
 
   return (
     // WHY: Android draws edge to edge, so the window does not resize for the keyboard; the screen pads itself.
@@ -52,11 +56,10 @@ export default function ConversationRoute() {
       />
       <AssistantChat
         conversationId={conversationId}
-        // WHY: the same screen takes the minted id, so the input keeps its focus and the keyboard stays up.
-        onConversationIdChange={(mintedId) => router.setParams({ id: mintedId })}
+        onConversationIdChange={showMinted}
         onOpenAISettings={() => router.push("/settings/ai")}
         onOpenModelPicker={() => router.push({ pathname: "/conversation/[id]/model", params: { id } })}
-        onOpenAppLink={(href) => router.push(href)}
+        onOpenAppLink={openAppLink}
         onDeleted={leave}
       />
     </KeyboardAvoidingView>

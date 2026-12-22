@@ -257,7 +257,7 @@ None. The report listed none for this area.
   Commit: Show the temperature the phone will save
   Depends on: none
 
-- [ ] 8. Render only the turns that changed on the phone (AMSG-4, per question 1)
+- [x] 8. Render only the turns that changed on the phone (AMSG-4, per question 1)
   Goal: in `apps/mobile/src/components/assistant-chat.tsx`, `ChatMessage` is wrapped in `memo`, and every prop it takes
   keeps its identity while its turn does not change.
   - `revert` reads the prompt when it runs instead of closing over it; `renderItem`, `resolveAppLink`, and the retry
@@ -266,6 +266,9 @@ None. The report listed none for this area.
   - Test: typing in the prompt, and a chunk streamed into the last turn, do not render a finished reply again.
   Constraints: no change to what the chat shows. Keep the Retry rule of item 2.
   Done when: the new test fails on the old code and passes; the mobile tests and `bun run check:changed` pass.
+  Found on the way: `useAssistantSession` gave `retry` and `revert` a new identity on every render, so web's memoized
+  turns never skipped a render in the app either. Fixed first, for both, in its own commit:
+  "Keep the assistant session's callbacks stable" (Escapes: 6e425782).
   Commit: Render only the turns that changed on the phone
   Depends on: 2
 

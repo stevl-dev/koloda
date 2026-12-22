@@ -2,12 +2,24 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { Alert } from "react-native";
+import { CardMarkdown } from "../cards/card-markdown";
+import type * as CardMarkdownModule from "../cards/card-markdown";
 import { conversationRows, holding, promptText, renderAssistant, replying, send } from "../test/assistant";
 import type { Chat } from "../test/assistant";
 
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 
+// WHY: a turn's text is what costs to render, so its renders are counted here.
+jest.mock("../cards/card-markdown", () => {
+  const actual = jest.requireActual<typeof CardMarkdownModule>("../cards/card-markdown");
+  return { ...actual, CardMarkdown: jest.fn(actual.CardMarkdown) };
+});
+
 const HOUR = 3_600_000;
+
+function rendersOf(text: string) {
+  return jest.mocked(CardMarkdown).mock.calls.filter(([props]) => props.text === text).length;
+}
 
 describe("AssistantChat", () => {
   it("sends a prompt and shows the reply with its markdown rendered", async () => {
@@ -19,6 +31,30 @@ describe("AssistantChat", () => {
     expect(await screen.findByText("spaced")).toBeTruthy();
     expect(screen.queryByText(/\*\*/)).toBeNull();
     expect(promptText()).toBe("");
+  });
+
+  it("does not render a finished reply again while the user types or the next reply streams", async () => {
+    let stream: (text: string) => void = () => {};
+    const gated: Chat = (onChunk) => {
+      stream = (text) => onChunk({ kind: "text", text });
+      stream("Second");
+      return new Promise(() => {});
+    };
+    await renderAssistant({ chats: [replying("First reply"), gated], initialUrl: "/conversation/new" });
+    await send("One");
+    await screen.findByText("First reply");
+
+    jest.mocked(CardMarkdown).mockClear();
+    await fireEvent.changeText(screen.getByLabelText("Message"), "Tw");
+    expect(promptText()).toBe("Tw");
+    expect(rendersOf("First reply")).toBe(0);
+
+    await send("Two");
+    await screen.findByText("Second");
+    jest.mocked(CardMarkdown).mockClear();
+    await act(async () => stream(" reply"));
+    expect(await screen.findByText("Second reply")).toBeTruthy();
+    expect(rendersOf("First reply")).toBe(0);
   });
 
   it("stops a streaming run and keeps what it streamed", async () => {
