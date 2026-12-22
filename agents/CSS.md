@@ -16,7 +16,7 @@ Pick a styling approach by following these steps in order:
 
 ## Color and design tokens
 
-Class names like `bg-button-primary`, `fg-level-1`, `border-input`, `shadow-button-pressed`,
+Class names like `bg-button-primary`, `text-level-1`, `border-input`, `shadow-button-pressed`,
 `outline-focus-ring` are **tokens**, not arbitrary Tailwind palettes.
 Reach for them; do not reach for Tailwind's built-in colors.
 
@@ -25,7 +25,7 @@ Reach for them; do not reach for Tailwind's built-in colors.
 <button className="bg-gray-200 text-zinc-600 border-slate-300" />
 
 // ✅ GOOD — semantic tokens render correctly in every theme
-<button className="bg-button-primary fg-level-1 border-button-bordered" />
+<button className="bg-button-primary text-level-1 border-button-bordered" />
 ```
 
 Tokens cover more than colors — borders, shadows, focus rings, fonts (`font-sans`),
@@ -47,19 +47,34 @@ If no existing token fits, add one end-to-end. All three layers are required, or
    ```
 2. **The `@theme` bridge** in `global.css`. This is what turns the variable into a usable class:
    ```css
-   --color-bg-widget: var(--bg-widget);
+   --background-color-widget: var(--bg-widget);
    ```
 3. Use it: `bg-widget`.
-   Per-prefix conventions: `bg-*`, `fg-*`, `border-*`, `outline-*`
-   map to background / foreground / border-color / outline-color;
-   `--shadow-*` maps to `shadow-*`; pair `--color-*` with the matching prefix.
+
+The bridge name picks the utility.
+These are Tailwind's own per-utility namespaces, which it reads before `--color-*`:
+
+| Scheme variable | Bridge | Class |
+| --- | --- | --- |
+| `--bg-widget` | `--background-color-widget` | `bg-widget` |
+| `--bg-widget`, a gradient | `--background-image-widget` | `bg-widget` |
+| `--fg-widget` | `--text-color-widget` | `text-widget` |
+| `--border-widget` | `--border-color-widget` | `border-widget` |
+| `--outline-widget` | `--outline-color-widget` | `outline-widget` |
+| `--shadow-widget` | `--shadow-widget` | `shadow-widget` |
+
+- A token that is a gradient in one scheme must be a gradient in both.
+  Write the plain color as a one-color gradient, as `--bg-overlay` does in `scheme-dark.css`.
+- A class that paints one role with another role's token needs its own bridge.
+  For example, `fill-bg-body` reads `--fill-bg-body`.
+  These bridges are grouped under "borrowed roles" in `global.css`.
 
 Never declare a one-off CSS variable inside a component. Token classes are the only sanctioned way to color things.
 
 ### Opacity modifiers
 
-Token utilities support `/50`-style opacity via `color-mix`,
-not Tailwind's alpha channel — so `bg-button-hover/40` works on custom tokens the same as on built-in colors.
+Token utilities are Tailwind's own, so `/50`-style opacity works on every color token: `bg-button-hover/40`.
+`bg-overlay` is a background image and takes no opacity modifier.
 
 ### Light/dark is automatic
 
@@ -80,7 +95,7 @@ Prefer these over hand-rolled equivalents. Defined in `libs/ui/src/lib/styles/ut
   Put it in a recipe's `base` so hover/press shifts stay consistent; don't write ad-hoc transitions.
 - `animate-shimmer` — no-repeat mask sweep. It slides off the content it covers for most of each cycle,
   so do not put it on a row, an icon, or a label's ancestor.
-  Use `animate-shimmer-text--fg-level-4/fg-level-1` on a running label (pending labels, and the name of a running row).
+  Use `animate-shimmer-text--level-4/level-1` on a running label (pending labels, and the name of a running row).
   Use `animate-shimmer-icon` on a second copy of an icon stacked on a solid base for a running icon.
   The shimmers run only under `motion`; elsewhere gate movement and loops with the `motion:` variant
   (`motion:transition-transform`, `motion:animate-spin`), as INTERFACE-SETTINGS.md (§Motion) requires.
@@ -136,7 +151,7 @@ export const tableHeadCellContent = tv({
   export const tableCellContent = tv({
     base: "overflow-hidden break-all",
     variants: {
-      type: { head: "fg-table-head font-semibold tracking-tight" },
+      type: { head: "text-table-head font-semibold tracking-tight" },
       paddings: { none: "p-0", default: "py-1 px-2" },
     },
     defaultVariants: { paddings: "default" },
@@ -169,12 +184,12 @@ and do not extract a single class string into a variable just to combine it with
   // ❌ BAD — joined alongside the recipe
 
   function SliderLabel({ children }: PropsWithChildren) {
-    return <span className={[label(), "group-disabled:fg-disabled"].join(" ")}>{children}</span>;
+    return <span className={[label(), "group-disabled:text-disabled"].join(" ")}>{children}</span>;
   }
 
   // ✅ GOOD — passed through `class`, merged by tailwind-variants
   function SliderLabel({ children }: PropsWithChildren) {
-    return <span className={label({ class: "group-disabled:fg-disabled" })}>{children}</span>;
+    return <span className={label({ class: "group-disabled:text-disabled" })}>{children}</span>;
   }
   ```
 

@@ -41,7 +41,7 @@ const layoutNavLink = tv({
   base: [
     "flex flex-row items-center shrink-0 gap-2 min-w-10 min-h-10 px-2 rounded-xl focus-ring animate-colors",
     "current:bg-nav-active border-2 border-transparent current:border-nav-active current:shadow-nav-active",
-    "fg-nav-item hover:fg-nav-active current:fg-nav-active font-medium tracking-wide",
+    "text-nav-item hover:text-nav-active current:text-nav-active font-medium tracking-wide",
   ],
 });
 
@@ -61,7 +61,7 @@ export function LayoutNavLink({ to, msg, icon: Icon }: LayoutNavLinkProps) {
 
   return (
     <Tooltip
-      content={<div className="fg-level-1 font-medium">{_(msg)}</div>}
+      content={<div className="text-level-1 font-medium">{_(msg)}</div>}
       isDisabled={isTextVisible}
       placement="right"
     >

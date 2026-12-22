@@ -11,8 +11,8 @@ export function NotFound() {
   return (
     <div className="grow flex items-center justify-center">
       <div className="flex flex-col items-center gap-6">
-        <h1 className="fg-level-4">{_(msg`not-found.title`)}</h1>
-        <p className="fg-level-4">{_(msg`not-found.message`)}</p>
+        <h1 className="text-level-4">{_(msg`not-found.title`)}</h1>
+        <p className="text-level-4">{_(msg`not-found.message`)}</p>
         {canGoBack && (
           <Button variants={{ style: "ghost" }} onClick={() => router.history.back()}>
             {_(msg`not-found.back`)}

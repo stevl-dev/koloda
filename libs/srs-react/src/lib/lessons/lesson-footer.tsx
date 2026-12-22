@@ -68,7 +68,7 @@ export function LessonFooter() {
             {content?.form.isSubmitted ? (
               <Fade key="grades" className="flex flex-col items-center gap-2">
                 <LessonCardGrades grades={content.grades} />
-                {isGradeHintShown && <p className="text-sm fg-level-2">{_(msg`lesson.hint.grades`)}</p>}
+                {isGradeHintShown && <p className="text-sm text-level-2">{_(msg`lesson.hint.grades`)}</p>}
               </Fade>
             ) : (
               <Fade key="submit">

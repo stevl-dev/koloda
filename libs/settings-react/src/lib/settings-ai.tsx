@@ -23,9 +23,9 @@ export function SettingsAi({ data }: SettingsAiProps) {
         <h2 className="text-lg font-semibold">{_(msg`settings.ai.profiles.title`)}</h2>
         <SettingsAIAddProfile />
       </div>
-      {showBrowserCorsNote ? <p className="fg-level-3">{_(msg`settings.ai.browser-cors.note`)}</p> : null}
+      {showBrowserCorsNote ? <p className="text-level-3">{_(msg`settings.ai.browser-cors.note`)}</p> : null}
       {data.length === 0 ? (
-        <p className="text-center py-8 fg-level-3">{_(msg`settings.ai.profiles.empty`)}</p>
+        <p className="text-center py-8 text-level-3">{_(msg`settings.ai.profiles.empty`)}</p>
       ) : (
         <div className="flex flex-col gap-2">
           {data.map((profile) => {
@@ -35,8 +35,8 @@ export function SettingsAi({ data }: SettingsAiProps) {
             return (
               <div className="flex flex-col gap-1" key={profile.id} role="group" aria-label={title}>
                 <div className="flex flex-row items-center gap-4">
-                  <div className={profile.title ? undefined : "fg-disabled"}>{title}</div>
-                  <div className="fg-level-2">{AI_PROVIDER_LABELS[provider]}</div>
+                  <div className={profile.title ? undefined : "text-disabled"}>{title}</div>
+                  <div className="text-level-2">{AI_PROVIDER_LABELS[provider]}</div>
                   <div className="flex flex-row gap-1">
                     <div>
                       <SettingsAIEditProfile profile={profile} />
@@ -50,10 +50,10 @@ export function SettingsAi({ data }: SettingsAiProps) {
                   </div>
                 </div>
                 {isUnsupported ? (
-                  <p className="fg-level-3 text-sm">{_(msg`settings.ai.browser-cors.profile`)}</p>
+                  <p className="text-level-3 text-sm">{_(msg`settings.ai.browser-cors.profile`)}</p>
                 ) : null}
                 {isStoredSecretSentOverPlainHttp(profile) ? (
-                  <p className="fg-level-3 text-sm">{_(msg`settings.ai.profiles.plain-http.profile`)}</p>
+                  <p className="text-level-3 text-sm">{_(msg`settings.ai.profiles.plain-http.profile`)}</p>
                 ) : null}
               </div>
             );

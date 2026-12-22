@@ -53,6 +53,6 @@ export function CardsTableCell({ cell }: CardsTableCellProps) {
   }
 
   return (
-    <Table.CellContent variants={isDateValue ? { class: "fg-level-4" } : undefined}>{formatted}</Table.CellContent>
+    <Table.CellContent variants={isDateValue ? { class: "text-level-4" } : undefined}>{formatted}</Table.CellContent>
   );
 }

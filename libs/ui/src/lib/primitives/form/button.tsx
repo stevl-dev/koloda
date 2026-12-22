@@ -12,32 +12,32 @@ export const button = tv({
   variants: {
     style: {
       inline: [
-        "inline-flex bg-transparent fg-link",
-        "hover:bg-transparent hover:fg-link-hover",
-        "data-pressed:bg-transparent data-pressed:fg-link-hover",
-        "disabled:fg-disabled",
+        "inline-flex bg-transparent text-link",
+        "hover:bg-transparent hover:text-link-hover",
+        "data-pressed:bg-transparent data-pressed:text-link-hover",
+        "disabled:text-disabled",
       ],
       ghost: [
-        "bg-transparent fg-level-2",
+        "bg-transparent text-level-2",
         "hover:bg-button-hover",
         "data-pressed:bg-button-pressed data-pressed:shadow-button-pressed",
-        "disabled:fg-disabled",
+        "disabled:text-disabled",
       ],
       bordered: [
-        "bg-transparent fg-level-2 border-2 border-button-bordered",
+        "bg-transparent text-level-2 border-2 border-button-bordered",
         "hover:bg-button-hover disabled:opacity-25 animate-opacity",
         "data-pressed:bg-button-pressed data-pressed:shadow-button-pressed",
       ],
       primary: [
         "bg-button-primary border-2 border-button-primary shadow-button-primary",
-        "fg-level-2 font-semibold",
+        "text-level-2 font-semibold",
         "hover:bg-button-primary-hover",
         "data-pressed:bg-button-pressed data-pressed:shadow-button-pressed",
-        "disabled:bg-button-primary-disabled disabled:fg-disabled",
+        "disabled:bg-button-primary-disabled disabled:text-disabled",
       ],
       dashed: [
-        "bg-transparent hover:bg-button-hover border-2 border-button-bordered border-dashed fg-level-2",
-        "hover:bg-button-hover disabled:fg-disabled",
+        "bg-transparent hover:bg-button-hover border-2 border-button-bordered border-dashed text-level-2",
+        "hover:bg-button-hover disabled:text-disabled",
         "data-pressed:bg-button-pressed data-pressed:shadow-button-pressed",
       ],
     },

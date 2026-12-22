@@ -12,7 +12,7 @@ export function AssistantNoProfiles({ onAddProfile }: AssistantNoProfilesProps) 
 
   return (
     <div className="grow flex flex-col items-center justify-center gap-6 py-12">
-      <p className="text-xl/6 font-bold fg-level-4 text-center">{_(msg`ai.chat.no-profiles`)}</p>
+      <p className="text-xl/6 font-bold text-level-4 text-center">{_(msg`ai.chat.no-profiles`)}</p>
       <Button variants={{ style: "primary" }} aria-label={label} onPress={onAddProfile}>
         <AddIcon className="size-5 min-w-5" strokeWidth={1.75} aria-hidden="true" />
         {label}

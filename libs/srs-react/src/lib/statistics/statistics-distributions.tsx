@@ -27,7 +27,7 @@ export function StatisticsDistributions({ statistics }: StatisticsDistributionsP
   return (
     <StatisticsSection title={_(msg`statistics.distributions.title`)}>
       {statistics.reviewCards.length === 0 ? (
-        <p className="fg-level-3">{_(msg`statistics.distributions.empty`)}</p>
+        <p className="text-level-3">{_(msg`statistics.distributions.empty`)}</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <StatisticsHistogram

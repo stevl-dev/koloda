@@ -21,7 +21,7 @@ export function LessonInitLearnedToday({ variants, learned, limit }: LessonInitL
   return (
     <div className={lessonInitLearnedToday(variants)}>
       <span>{learned}</span>
-      <span className="fg-level-4 text-xs leading-6 font-normal">/</span>
+      <span className="text-level-4 text-xs leading-6 font-normal">/</span>
       {showInfinity ? <span className="pb-1 text-3xl font-normal">∞</span> : <span>{limit}</span>}
     </div>
   );

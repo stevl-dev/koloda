@@ -16,7 +16,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
     : { message: _(msg`route-error.message`), details: error.message };
 
   return (
-    <div className="grow flex flex-col items-center justify-center gap-6 bg-level-1 px-4 fg-level-2">
+    <div className="grow flex flex-col items-center justify-center gap-6 bg-level-1 px-4 text-level-2">
       <AlertIcon className="size-8 min-w-8" strokeWidth={1.5} aria-hidden="true" />
       <ErrorMessage color="inherit" message={message} details={details} />
       <div className="flex flex-row items-center gap-4">

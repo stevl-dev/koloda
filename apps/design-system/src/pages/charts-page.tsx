@@ -48,7 +48,7 @@ export function ChartsPage() {
       <Layout.Container>
         <div className="flex flex-col gap-8 p-4">
           <section className="flex flex-col gap-2">
-            <h2 className="fg-level-1 font-semibold">Stacked bars</h2>
+            <h2 className="text-level-1 font-semibold">Stacked bars</h2>
             <StackedBarChart
               ariaLabel="Reviews per day"
               rows={STACKED_ROWS}
@@ -58,7 +58,7 @@ export function ChartsPage() {
             />
           </section>
           <section className="flex flex-col gap-2">
-            <h2 className="fg-level-1 font-semibold">Calendar heatmap</h2>
+            <h2 className="text-level-1 font-semibold">Calendar heatmap</h2>
             <div className="overflow-x-auto">
               <CalendarHeatmap
                 ariaLabel="Reviews in the last year"
@@ -69,7 +69,7 @@ export function ChartsPage() {
             </div>
           </section>
           <section className="flex flex-col gap-2">
-            <h2 className="fg-level-1 font-semibold">Bars</h2>
+            <h2 className="text-level-1 font-semibold">Bars</h2>
             <BarChart
               ariaLabel="Cards due per day"
               rows={FORECAST_ROWS}

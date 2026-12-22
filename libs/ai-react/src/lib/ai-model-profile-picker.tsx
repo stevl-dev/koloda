@@ -143,7 +143,7 @@ export function AIModelProfilePicker({
             <Select.Header>
               <div className="flex flex-row items-center gap-2 min-w-0">
                 {section.title && <span className="truncate">{section.title}</span>}
-                {section.providerLabel && <span className="fg-level-3 shrink-0">{section.providerLabel}</span>}
+                {section.providerLabel && <span className="text-level-3 shrink-0">{section.providerLabel}</span>}
               </div>
             </Select.Header>
             {section.status === "ready" ? (
@@ -156,7 +156,7 @@ export function AIModelProfilePicker({
                   textValue={_(msg`ai.model-picker.empty-models`)}
                   isDisabled
                 >
-                  <span className="fg-level-3">{_(msg`ai.model-picker.empty-models`)}</span>
+                  <span className="text-level-3">{_(msg`ai.model-picker.empty-models`)}</span>
                 </Select.ListBoxItem>
               ) : (
                 <Select.Collection items={section.models}>
@@ -201,7 +201,7 @@ export function AIModelProfilePicker({
                         </Fade>
                       ) : (
                         <Fade key="error">
-                          <span className="truncate fg-error">{_(msg`ai.model-picker.error.label`)}</span>
+                          <span className="truncate text-error">{_(msg`ai.model-picker.error.label`)}</span>
                         </Fade>
                       )}
                     </AnimatePresence>
@@ -225,7 +225,7 @@ type ModelPickerNoProfilesProps = {
 function ModelPickerNoProfiles({ message, addLabel, onActivate }: ModelPickerNoProfilesProps) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 h-full p-4">
-      <p className="fg-level-3 text-center">{message}</p>
+      <p className="text-level-3 text-center">{message}</p>
       <Button variants={{ style: "primary" }} aria-label={addLabel} onPress={onActivate} autoFocus>
         <AddIcon className="size-5 min-w-5" strokeWidth={1.75} aria-hidden="true" />
         {addLabel}

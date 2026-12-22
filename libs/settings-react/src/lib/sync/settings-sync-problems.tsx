@@ -46,7 +46,7 @@ export function SyncHoldMessage({ hold }: SyncHoldMessageProps) {
     <div className="flex flex-col gap-1">
       <p>{_(msg`settings.sync.hold.corrupt ${lane} ${seq}`)}</p>
       <code className="font-mono text-sm break-all">{`koloda-server drop-envelope --data-dir <data-dir> <space> ${lane} ${seq}`}</code>
-      <p className="fg-level-2 text-sm">{_(msg`settings.sync.hold.corrupt.spaces`)}</p>
+      <p className="text-level-2 text-sm">{_(msg`settings.sync.hold.corrupt.spaces`)}</p>
     </div>
   );
 }

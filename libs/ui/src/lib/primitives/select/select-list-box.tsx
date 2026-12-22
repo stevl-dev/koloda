@@ -42,7 +42,7 @@ const selectListBoxItem = tv({
     "flex flex-row items-center justify-between gap-2 mx-1 py-2 px-2",
     "outline-none rounded-lg cursor-default select-none truncate",
     "focus:bg-picker-item-hover",
-    "disabled:fg-disabled disabled:focus:bg-transparent",
+    "disabled:text-disabled disabled:focus:bg-transparent",
   ],
 });
 

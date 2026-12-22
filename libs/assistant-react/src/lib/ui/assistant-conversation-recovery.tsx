@@ -69,7 +69,7 @@ export function AssistantConversationRecovery({
   return (
     <div className="grow flex flex-col items-center justify-center gap-6 py-12 px-4">
       <div className="flex flex-col items-center gap-4 text-center max-w-md">
-        <p className="text-xl/6 font-bold fg-level-4">{_(msg`ai.conversation.recovery.title`)}</p>
+        <p className="text-xl/6 font-bold text-level-4">{_(msg`ai.conversation.recovery.title`)}</p>
         {/* WHY: Raw zod issue text is English-only diagnostics; keep it behind
             the details toggle so the recovery headline stays translated. */}
         {blocked.status === "unsupportedVersion" ? (
@@ -139,5 +139,5 @@ type UnsupportedVersionMessageProps = { found: number; supported: number };
 function UnsupportedVersionMessage({ found, supported }: UnsupportedVersionMessageProps) {
   const { _ } = useLingui();
 
-  return <p className="fg-level-2">{_(msg`ai.conversation.recovery.unsupported ${found} ${supported}`)}</p>;
+  return <p className="text-level-2">{_(msg`ai.conversation.recovery.unsupported ${found} ${supported}`)}</p>;
 }

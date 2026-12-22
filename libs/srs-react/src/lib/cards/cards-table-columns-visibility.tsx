@@ -60,7 +60,7 @@ export function CardsTableColumnsVisibility({
       </Button>
       <Dialog.Popover>
         <Dialog.Content variants={{ class: "gap-4 w-60" }}>
-          <h3 className="fg-level-1 leading-10 font-semibold tracking-wide">
+          <h3 className="text-level-1 leading-10 font-semibold tracking-wide">
             {_(msg`cards-table.columns-menu.title`)}
           </h3>
           <DragDropProvider

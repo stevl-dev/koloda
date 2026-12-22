@@ -18,7 +18,7 @@ export function WebIncompatibleData() {
 
   return (
     <div className="grow flex items-center justify-center my-12 px-4">
-      <div className="flex flex-col items-center gap-4 max-w-md text-center fg-level-2">
+      <div className="flex flex-col items-center gap-4 max-w-md text-center text-level-2">
         <AlertIcon className="size-8 min-w-8" strokeWidth={1.5} aria-hidden="true" />
         <p className="text-pretty">{_(msg`web.incompatible-data.message`)}</p>
         {clearError && <ErrorMessage message={clearError.message} details={clearError.details} />}

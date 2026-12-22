@@ -16,7 +16,7 @@ export function AIChatSettingsToggle({ isOpen, onOpenChange }: AIChatSettingsTog
         variants={{
           style: "ghost",
           size: "icon",
-          class: "data-is-active:bg-button-pressed data-is-active:fg-level-1",
+          class: "data-is-active:bg-button-pressed data-is-active:text-level-1",
         }}
         aria-label={_(msg`ai.chat.settings.toggle`)}
         aria-pressed={isOpen}

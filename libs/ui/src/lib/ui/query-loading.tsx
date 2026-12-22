@@ -6,7 +6,7 @@ export function QueryLoading() {
 
   return (
     <div className="flex items-center justify-center py-4">
-      <p className="fg-level-4">{_(msg`query-loading.message`)}</p>
+      <p className="text-level-4">{_(msg`query-loading.message`)}</p>
     </div>
   );
 }

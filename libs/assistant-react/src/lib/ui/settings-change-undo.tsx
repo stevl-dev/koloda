@@ -15,7 +15,7 @@ export function SettingsChangeUndo({ runId, call }: SettingsChangeUndoProps) {
   const { changes, isUndone, isPending, error, undo } = useUndoSettingsChange(runId, call);
 
   if (changes === null) return null;
-  if (isUndone) return <span className="px-1 fg-level-4">{_(msg`ai.chat.settings-change.undone`)}</span>;
+  if (isUndone) return <span className="px-1 text-level-4">{_(msg`ai.chat.settings-change.undone`)}</span>;
 
   const errorProps = error ? formatAppError(error, _, ERROR_MESSAGES["db.update"]) : null;
 

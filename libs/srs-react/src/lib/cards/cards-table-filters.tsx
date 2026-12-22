@@ -68,7 +68,7 @@ export function CardsTableFilters({ filters, setFilters, templates, layouts = []
         <Dialog.Content variants={{ class: "gap-4 w-60" }}>
           {showTemplateFilter && (
             <div>
-              <h3 className="fg-level-1 leading-10 font-semibold tracking-wide">
+              <h3 className="text-level-1 leading-10 font-semibold tracking-wide">
                 {_(msg`cards-table.filters.template`)}
               </h3>
               {templates.map((template) => (
@@ -92,7 +92,7 @@ export function CardsTableFilters({ filters, setFilters, templates, layouts = []
           )}
           {layouts.length > 0 && (
             <div>
-              <h3 className="fg-level-1 leading-10 font-semibold tracking-wide">
+              <h3 className="text-level-1 leading-10 font-semibold tracking-wide">
                 {_(msg`cards-table.filters.layout`)}
               </h3>
               {layouts.map((layout) => (
@@ -116,7 +116,9 @@ export function CardsTableFilters({ filters, setFilters, templates, layouts = []
           )}
           {tags.length > 0 && (
             <div>
-              <h3 className="fg-level-1 leading-10 font-semibold tracking-wide">{_(msg`cards-table.filters.tags`)}</h3>
+              <h3 className="text-level-1 leading-10 font-semibold tracking-wide">
+                {_(msg`cards-table.filters.tags`)}
+              </h3>
               <div className="max-h-60 overflow-y-auto">
                 {tags.map(({ tag, label, depth }) => (
                   <Checkbox
@@ -140,7 +142,7 @@ export function CardsTableFilters({ filters, setFilters, templates, layouts = []
             </div>
           )}
           <div>
-            <h3 className="fg-level-1 leading-10 font-semibold tracking-wide">{_(msg`card.labels.state`)}</h3>
+            <h3 className="text-level-1 leading-10 font-semibold tracking-wide">{_(msg`card.labels.state`)}</h3>
             {CARD_STATES.map((value, i) => (
               <Checkbox
                 isSelected={filters.state.includes(i)}
@@ -158,7 +160,7 @@ export function CardsTableFilters({ filters, setFilters, templates, layouts = []
             ))}
           </div>
           <div>
-            <h3 className="fg-level-1 leading-10 font-semibold tracking-wide">{_(msg`card.labels.due-at`)}</h3>
+            <h3 className="text-level-1 leading-10 font-semibold tracking-wide">{_(msg`card.labels.due-at`)}</h3>
             <Checkbox
               isSelected={filters.dueAt.isOverdue}
               onChange={(isSelected) =>

@@ -209,10 +209,10 @@ export function AIChatPromptInput({ value, onChange, onSubmit, mentions = [] }: 
                   className={mentionMenuItem}
                   onAction={() => pickMention(mention)}
                 >
-                  <Text slot="label" className="truncate fg-level-1">
+                  <Text slot="label" className="truncate text-level-1">
                     {mention.title}
                   </Text>
-                  <Text slot="description" className="shrink-0 text-sm fg-level-3">
+                  <Text slot="description" className="shrink-0 text-sm text-level-3">
                     {_(MENTION_KIND_LABELS[mention.kind])}
                   </Text>
                 </MenuItem>

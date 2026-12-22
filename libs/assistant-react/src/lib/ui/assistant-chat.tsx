@@ -247,7 +247,7 @@ function AssistantChatContent({
         })}
       <AnimatePresence mode="wait">
         {isRestoring ? (
-          <Fade key="restoring" className="grow flex items-center justify-center fg-level-2">
+          <Fade key="restoring" className="grow flex items-center justify-center text-level-2">
             {_(msg`ai.chat.restoring`)}
           </Fade>
         ) : loadError ? (

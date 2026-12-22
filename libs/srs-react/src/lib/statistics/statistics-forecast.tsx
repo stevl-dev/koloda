@@ -48,7 +48,7 @@ export function StatisticsForecast({ statistics }: StatisticsForecastProps) {
         ))}
       </ToggleGroup>
       {dueTotal === 0 ? (
-        <p className="fg-level-3">{_(msg`statistics.forecast.empty`)}</p>
+        <p className="text-level-3">{_(msg`statistics.forecast.empty`)}</p>
       ) : (
         <>
           <div className="flex flex-row flex-wrap gap-8">

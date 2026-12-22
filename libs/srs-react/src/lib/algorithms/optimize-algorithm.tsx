@@ -174,7 +174,7 @@ function OptimizationRunning({ progress }: OptimizationRunningProps) {
             style={{ width: `${percentage}%` }}
           />
         </div>
-        <span className="min-w-10 text-right fg-level-3 text-sm">{`${percentage}%`}</span>
+        <span className="min-w-10 text-right text-level-3 text-sm">{`${percentage}%`}</span>
       </div>
     </>
   );
@@ -201,7 +201,7 @@ function OptimizationResult({ result }: OptimizationResultProps) {
               ? _(msg`optimize-algorithm.improved`)
               : _(msg`optimize-algorithm.no-improvement`)}
           </p>
-          <p className="fg-level-3">{_(msg`${plural(reviewCount, { other: "optimize-algorithm.review-count" })}`)}</p>
+          <p className="text-level-3">{_(msg`${plural(reviewCount, { other: "optimize-algorithm.review-count" })}`)}</p>
           <FitScoresTable current={result.current} optimized={result.optimized} />
         </>
       );
@@ -221,9 +221,9 @@ function FitScoresTable({ current, optimized }: FitScoresTableProps) {
 
   return (
     <table className="text-sm">
-      <caption className="text-left fg-level-3 pb-1">{_(msg`optimize-algorithm.scores.caption`)}</caption>
+      <caption className="text-left text-level-3 pb-1">{_(msg`optimize-algorithm.scores.caption`)}</caption>
       <thead>
-        <tr className="fg-level-3">
+        <tr className="text-level-3">
           <th />
           <th className="text-right font-medium px-2">{_(msg`optimize-algorithm.scores.log-loss`)}</th>
           <th className="text-right font-medium px-2">{_(msg`optimize-algorithm.scores.rmse`)}</th>

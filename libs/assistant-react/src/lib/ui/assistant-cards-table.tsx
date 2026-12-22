@@ -51,7 +51,7 @@ export function AssistantCardsTable({
         </Table.Root>
       </div>
       {unavailableTarget ? (
-        <p className="self-center flex items-center justify-center gap-2 min-w-60 fg-level-3">
+        <p className="self-center flex items-center justify-center gap-2 min-w-60 text-level-3">
           <AlertIcon className="size-5 min-w-5" strokeWidth={1.75} aria-hidden="true" />
           {unavailableTarget === "deck" ? _(msg`assistant.deck-unavailable`) : _(msg`assistant.template-unavailable`)}
         </p>

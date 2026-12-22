@@ -52,9 +52,9 @@ export function CardsStack({ deckId, withSubdecks = false, controlsNode }: Cards
             </div>
             {cards.length > 0 && (
               <div className="flex flex-row items-center gap-1">
-                <AnimatedNumber className="fg-level-2 numbers-text tabular-nums" value={position + 1} />
-                <span className="text-sm fg-level-4">/</span>
-                <AnimatedNumber className="fg-level-2 numbers-text tabular-nums" value={cards.length} />
+                <AnimatedNumber className="text-level-2 numbers-text tabular-nums" value={position + 1} />
+                <span className="text-sm text-level-4">/</span>
+                <AnimatedNumber className="text-level-2 numbers-text tabular-nums" value={cards.length} />
               </div>
             )}
           </div>,
@@ -64,7 +64,7 @@ export function CardsStack({ deckId, withSubdecks = false, controlsNode }: Cards
         <AnimatePresence mode="popLayout">
           <Fade key={card?.id}>
             {card && withSubdecks && (
-              <div className="px-2 pb-2 text-sm fg-level-3">{decks?.find(({ id }) => id === card.deckId)?.title}</div>
+              <div className="px-2 pb-2 text-sm text-level-3">{decks?.find(({ id }) => id === card.deckId)?.title}</div>
             )}
             {card && <CardDetails card={card} key={card?.id} />}
           </Fade>

@@ -52,5 +52,5 @@ function LessonsNextDue({ data }: LessonsNextDueProps) {
   if (data.total.total || !data.nextDueAt) return null;
 
   const distance = formatDistanceStrict(data.nextDueAt, Date.now(), { locale: dateFnsLocale(lang) });
-  return <p className="mb-4 text-center fg-level-2">{_(msg`lessons.next-due ${distance}`)}</p>;
+  return <p className="mb-4 text-center text-level-2">{_(msg`lessons.next-due ${distance}`)}</p>;
 }

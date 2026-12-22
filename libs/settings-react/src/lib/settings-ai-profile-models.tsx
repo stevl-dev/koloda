@@ -122,12 +122,12 @@ export function SettingsAIProfileModels({ profile }: SettingsAIProfileModelsProp
               </ToggleGroup>
               <div className="flex flex-col grow min-h-0 overflow-y-auto">
                 {isLoading ? (
-                  <p className="grow flex items-center justify-center fg-level-3 text-center">
+                  <p className="grow flex items-center justify-center text-level-3 text-center">
                     {_(msg`settings.ai.models.loading`)}
                   </p>
                 ) : isError ? (
                   <div className="grow flex flex-col items-center justify-center gap-3">
-                    <p className="fg-error">{_(msg`settings.ai.models.error`)}</p>
+                    <p className="text-error">{_(msg`settings.ai.models.error`)}</p>
                     <Button
                       variants={{ style: "ghost" }}
                       aria-label={_(msg`settings.ai.models.retry`)}
@@ -138,7 +138,7 @@ export function SettingsAIProfileModels({ profile }: SettingsAIProfileModelsProp
                     </Button>
                   </div>
                 ) : rows.length === 0 ? (
-                  <p className="grow flex items-center justify-center fg-level-3 text-center">
+                  <p className="grow flex items-center justify-center text-level-3 text-center">
                     {_(msg`settings.ai.models.empty`)}
                   </p>
                 ) : (
@@ -153,7 +153,7 @@ export function SettingsAIProfileModels({ profile }: SettingsAIProfileModelsProp
                         }
                       >
                         <Checkbox.Indicator />
-                        <Checkbox.Label variants={{ class: "truncate group-disabled:fg-level-2" }}>
+                        <Checkbox.Label variants={{ class: "truncate group-disabled:text-level-2" }}>
                           {name}
                         </Checkbox.Label>
                       </Checkbox>

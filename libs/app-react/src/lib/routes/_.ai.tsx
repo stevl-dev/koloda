@@ -37,7 +37,7 @@ export const Route = createFileRoute("/_/ai")({
 const conversationTitle = tv({
   base: "min-w-0",
   variants: {
-    isUntitled: { true: "fg-disabled" },
+    isUntitled: { true: "text-disabled" },
   },
   defaultVariants: { isUntitled: false },
 });

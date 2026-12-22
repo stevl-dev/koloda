@@ -36,7 +36,7 @@ export function StatisticsHours({ statistics, period }: StatisticsHoursProps) {
     <StatisticsSection title={_(msg`statistics.hours.title`)}>
       {hasReviews ? (
         <>
-          <h3 className="fg-level-3 text-sm">{_(msg`statistics.hours.reviews`)}</h3>
+          <h3 className="text-level-3 text-sm">{_(msg`statistics.hours.reviews`)}</h3>
           <BarChart
             ariaLabel={_(msg`statistics.hours.reviews`)}
             rows={reviewRows}
@@ -46,7 +46,7 @@ export function StatisticsHours({ statistics, period }: StatisticsHoursProps) {
           />
           {retentionRows.length > 0 && (
             <>
-              <h3 className="fg-level-3 text-sm">{_(msg`statistics.hours.retention`)}</h3>
+              <h3 className="text-level-3 text-sm">{_(msg`statistics.hours.retention`)}</h3>
               <BarChart
                 ariaLabel={_(msg`statistics.hours.retention`)}
                 rows={retentionRows}
@@ -58,7 +58,7 @@ export function StatisticsHours({ statistics, period }: StatisticsHoursProps) {
           )}
         </>
       ) : (
-        <p className="fg-level-3">{_(msg`statistics.hours.empty`)}</p>
+        <p className="text-level-3">{_(msg`statistics.hours.empty`)}</p>
       )}
     </StatisticsSection>
   );

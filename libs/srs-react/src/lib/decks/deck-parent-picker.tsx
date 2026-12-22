@@ -14,7 +14,7 @@ import { DeckDepthDots } from "./deck-depth-dots";
 const TOP_LEVEL_KEY = "top-level";
 
 // WHY: faded, not disabled, so the choice of no parent stands apart from the decks.
-const topLevelLabel = "block truncate fg-level-3";
+const topLevelLabel = "block truncate text-level-3";
 
 type ParentOption = { id: string; title: string; depth: number; path: string };
 

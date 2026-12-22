@@ -25,7 +25,7 @@ export function CardsTableCellEditCard({ card }: CardsTableCellEditCardProps) {
         <Dialog.Modal variants={{ size: "main" }}>
           <Dialog.Body>
             <Dialog.Content>
-              <div className="relative fg-level-1">
+              <div className="relative text-level-1">
                 <Dialog.Close variants={{ class: "absolute top-0 right-0" }} slot="close" />
                 <CardDetails card={card} key={card.id} />
               </div>

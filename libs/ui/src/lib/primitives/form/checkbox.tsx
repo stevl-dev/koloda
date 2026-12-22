@@ -26,10 +26,10 @@ const checkboxIndicator = [
 ].join(" ");
 
 const checkboxIndicatorCheck =
-  "absolute size-3 min-w-3 fg-checkbox-check opacity-0 group-selected:opacity-100 animate-opacity";
+  "absolute size-3 min-w-3 text-checkbox-check opacity-0 group-selected:opacity-100 animate-opacity";
 
 const checkboxIndicatorMinus =
-  "absolute size-3 min-w-3 fg-checkbox-check opacity-0 group-indeterminate:opacity-100 animate-opacity";
+  "absolute size-3 min-w-3 text-checkbox-check opacity-0 group-indeterminate:opacity-100 animate-opacity";
 
 function CheckboxIndicator() {
   return (
@@ -40,7 +40,7 @@ function CheckboxIndicator() {
   );
 }
 
-const checkboxLabel = tv({ extend: label, base: "group-disabled:fg-disabled" });
+const checkboxLabel = tv({ extend: label, base: "group-disabled:text-disabled" });
 
 type CheckboxLabelProps = TWVProps<typeof checkboxLabel> & PropsWithChildren;
 

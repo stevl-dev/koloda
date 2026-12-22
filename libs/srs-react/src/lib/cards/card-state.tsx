@@ -6,10 +6,10 @@ const cardState = tv({
   base: "inline-flex px-1 rounded-md border-2 font-bold tracking-tighter whitespace-nowrap",
   variants: {
     state: {
-      untouched: "border-fg-lesson-type-blue bg-lesson-type-blue/25 fg-lesson-type-blue",
-      learn: "border-fg-lesson-type-red bg-lesson-type-red/10 fg-lesson-type-red",
-      review: "border-fg-lesson-type-green bg-lesson-type-green/10 fg-lesson-type-green",
-      relearn: "border-fg-lesson-type-red bg-lesson-type-red/10 fg-lesson-type-red",
+      untouched: "border-fg-lesson-type-blue bg-lesson-type-blue/25 text-lesson-type-blue",
+      learn: "border-fg-lesson-type-red bg-lesson-type-red/10 text-lesson-type-red",
+      review: "border-fg-lesson-type-green bg-lesson-type-green/10 text-lesson-type-green",
+      relearn: "border-fg-lesson-type-red bg-lesson-type-red/10 text-lesson-type-red",
     },
   },
 });

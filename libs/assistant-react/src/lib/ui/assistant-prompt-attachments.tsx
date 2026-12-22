@@ -74,7 +74,7 @@ export function AssistantAttachFiles({ inputs, isAttaching, onSelect }: Assistan
 
 const fileChip = [
   "flex flex-row items-center gap-2 h-16 max-w-48 px-3",
-  "rounded-lg border-2 border-input fg-level-2",
+  "rounded-lg border-2 border-input text-level-2",
 ].join(" ");
 
 export type AssistantPromptAttachmentsProps = { feedback: AttachFeedback; blockedReasons: MessageDescriptor[] };

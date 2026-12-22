@@ -24,7 +24,7 @@ export function SettingsSync({ status, sync }: SettingsSyncProps) {
     <div className="self-center flex flex-col gap-4 w-full max-w-main p-4">
       {state.type === "notEnrolled" && (
         <>
-          <p className="fg-level-2">{_(msg`settings.sync.not-in-space`)}</p>
+          <p className="text-level-2">{_(msg`settings.sync.not-in-space`)}</p>
           <div className="flex flex-row gap-2">
             <SettingsSyncCreateSpace sync={sync} />
             <SettingsSyncJoin sync={sync} />
@@ -33,7 +33,7 @@ export function SettingsSync({ status, sync }: SettingsSyncProps) {
       )}
       {hasLeft && (
         <>
-          <p className="fg-level-2">{stopMessage}</p>
+          <p className="text-level-2">{stopMessage}</p>
           <div className="flex flex-row gap-2">
             <SettingsSyncJoin sync={sync} />
           </div>
@@ -41,7 +41,7 @@ export function SettingsSync({ status, sync }: SettingsSyncProps) {
       )}
       {isUnknown && (
         <>
-          <p className="fg-level-2">{stopMessage}</p>
+          <p className="text-level-2">{stopMessage}</p>
           <div>
             <SyncLeaveSpace sync={sync} />
           </div>

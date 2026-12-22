@@ -5,7 +5,7 @@ import { useFocusRing } from "react-aria";
 import { tv } from "tailwind-variants";
 
 export const link = tv({
-  base: "fg-link hover:fg-link-hover focus-ring animate-colors",
+  base: "text-link hover:text-link-hover focus-ring animate-colors",
   variants: { type: { added: "p-2 rounded-lg font-medium" } },
 });
 

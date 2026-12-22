@@ -31,8 +31,8 @@ const deckRow = tv({
 });
 
 const topLevelDrop = tv({
-  base: "m-2 p-3 rounded-lg border-2 border-dashed border-button-bordered fg-level-3 text-center animate-colors",
-  variants: { isDropTarget: { true: "bg-button-hover fg-level-1" } },
+  base: "m-2 p-3 rounded-lg border-2 border-dashed border-button-bordered text-level-3 text-center animate-colors",
+  variants: { isDropTarget: { true: "bg-button-hover" } },
 });
 
 // WHY: dragging is pointer only, so the defaults minus Accessibility, which would make each row a tab stop and tell

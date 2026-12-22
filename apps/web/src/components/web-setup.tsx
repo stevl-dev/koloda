@@ -91,12 +91,12 @@ export function WebSetup() {
       <section className={setupCard} aria-labelledby="setup-title" data-setup-screen>
         <div className="flex flex-row items-center justify-between mb-10">
           <KolodaLogo className="h-6 w-auto" />
-          <span className="fg-level-2 text-sm font-bold tracking-widest">{_(msg`web.setup.demo`)}</span>
+          <span className="text-level-2 text-sm font-bold tracking-widest">{_(msg`web.setup.demo`)}</span>
         </div>
         <h1 id="setup-title" className="sr-only">
           {_(msg`web.setup.title`)}
         </h1>
-        <div className="flex flex-col gap-1 mt-3 fg-level-2 text-pretty">
+        <div className="flex flex-col gap-1 mt-3 text-level-2 text-pretty">
           <p className="flex flex-row gap-3">{_(msg`web.setup.storage`)}</p>
           <Dialog.Root>
             <p>{_(msg`web.setup.diff.trigger`)}</p>
@@ -118,8 +118,8 @@ export function WebSetup() {
                     <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-4 leading-normal">
                       {DIFFS.map(({ id, term, detail }) => (
                         <Fragment key={id}>
-                          <dt className="fg-level-1 font-semibold">{_(term)}</dt>
-                          <dd className="fg-level-2 text-pretty">{_(detail)}</dd>
+                          <dt className="text-level-1 font-semibold">{_(term)}</dt>
+                          <dd className="text-level-2 text-pretty">{_(detail)}</dd>
                         </Fragment>
                       ))}
                     </dl>
@@ -147,7 +147,7 @@ export function WebSetup() {
             )}
             {isPending ? _(msg`web.setup.loading`) : _(msg`web.setup.submit`)}
           </Button>
-          {!isChromiumBased && <p className="mt-3 fg-level-3 text-center text-sm">{_(msg`web.setup.browser`)}</p>}
+          {!isChromiumBased && <p className="mt-3 text-level-3 text-center text-sm">{_(msg`web.setup.browser`)}</p>}
         </div>
       </section>
       <div className={setupPrefs({ isDisabled: isPending })}>

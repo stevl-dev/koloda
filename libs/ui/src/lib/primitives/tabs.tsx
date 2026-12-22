@@ -37,7 +37,7 @@ const tab = tv({
   base: [
     "group relative self-stretch flex items-center justify-center h-full",
     "no-focus-ring cursor-pointer animate-colors",
-    "fg-tabs-item hover:fg-tabs-item-active selected:fg-tabs-item-active",
+    "text-tabs-item hover:text-tabs-item-active selected:text-tabs-item-active",
   ],
 });
 

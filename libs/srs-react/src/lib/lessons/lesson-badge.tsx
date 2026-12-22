@@ -12,13 +12,13 @@ const lessonBadge = [
 const lessonBadgeContent = tv({
   base: [
     "w-full px-1 rounded-sm max-wd:text-center group-focus-ring",
-    "numbers-text leading-6 group-disabled:fg-level-4",
+    "numbers-text leading-6 group-disabled:text-level-4",
   ],
   variants: {
     type: {
-      untouched: "fg-lesson-type-blue",
-      learn: "fg-lesson-type-red",
-      review: "fg-lesson-type-green",
+      untouched: "text-lesson-type-blue",
+      learn: "text-lesson-type-red",
+      review: "text-lesson-type-green",
       total: "",
     },
   },

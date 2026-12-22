@@ -14,7 +14,7 @@ export function AIProfilePlainHttpWarning({ form, hasStoredKey }: AIProfilePlain
   return (
     <form.Subscribe selector={(state) => isSecretSentOverPlainHttp(state.values, hasStoredKey)}>
       {(isShown) =>
-        isShown ? <p className="fg-level-3 text-sm">{_(msg`settings.ai.profiles.plain-http.warning`)}</p> : null
+        isShown ? <p className="text-level-3 text-sm">{_(msg`settings.ai.profiles.plain-http.warning`)}</p> : null
       }
     </form.Subscribe>
   );

@@ -131,7 +131,7 @@ describe("AssistantConversationsList", () => {
 
     const title = await screen.findByText("soon");
     expect(title.getAttribute("data-has-turns")).toBe("true");
-    expect(title.className).not.toContain("fg-level-4");
+    expect(title.className).not.toContain("text-level-4");
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "ai.conversation.delete.trigger" }));

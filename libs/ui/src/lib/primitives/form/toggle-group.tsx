@@ -17,7 +17,7 @@ export function ToggleGroup({ variants, ...props }: ToggleGroupProps) {
 
 const toggleGroupItem = tv({
   extend: button,
-  base: "relative fg-level-3 aria-checked:fg-level-1 hover:fg-level-1 focus:z-2",
+  base: "relative text-level-3 aria-checked:text-level-1 hover:text-level-1 focus:z-2",
 });
 
 const toggleGroupIndicator = [

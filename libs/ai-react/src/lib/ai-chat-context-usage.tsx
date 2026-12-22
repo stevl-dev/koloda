@@ -27,9 +27,9 @@ export function AIChatContextUsage({ usage, contextLength }: AIChatContextUsageP
         <span className="flex flex-row gap-4">
           <span className="flex flex-row items-center gap-1">
             <span>{formattedTotal}</span>
-            <span className="fg-level-4 text-xs">/</span>
+            <span className="text-level-4 text-xs">/</span>
             <span>{formattedContext}</span>
-            <span className="fg-level-3">{_(msg`ai.chat.context-usage.tokens`)}</span>
+            <span className="text-level-3">{_(msg`ai.chat.context-usage.tokens`)}</span>
           </span>
           <span className="flex flex-row gap-0.5">
             <span>{formatNumber(clampedPercentage, 1)}</span>
@@ -39,7 +39,7 @@ export function AIChatContextUsage({ usage, contextLength }: AIChatContextUsageP
       ) : (
         <span className="flex flex-row items-center gap-1">
           <span>{formattedTotal}</span>
-          <span className="fg-level-3">{_(msg`ai.chat.context-usage.tokens`)}</span>
+          <span className="text-level-3">{_(msg`ai.chat.context-usage.tokens`)}</span>
         </span>
       )}
     </div>

@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import type { LessonProgress } from "./lesson-reducer";
 import { lessonProgressAtom } from "./lesson-selectors";
 
-const lessonProgressAmountSign = "pb-0.5 fg-level-3 text-sm";
+const lessonProgressAmountSign = "pb-0.5 text-level-3 text-sm";
 
 export function LessonProgressAmounts() {
   const progress = useAtomValue(lessonProgressAtom);
@@ -28,11 +28,11 @@ export function LessonProgressAmountsView({ done, pending }: LessonProgressAmoun
         transition={isMotionOn ? { duration: 0.25 } : { duration: 0 }}
         key="done"
       >
-        <div className="fg-lesson-type-blue">{done.untouched}</div>
+        <div className="text-lesson-type-blue">{done.untouched}</div>
         <div className={lessonProgressAmountSign}>+</div>
-        <div className="fg-lesson-type-red">{done.learn}</div>
+        <div className="text-lesson-type-red">{done.learn}</div>
         <div className={lessonProgressAmountSign}>+</div>
-        <div className="fg-lesson-type-green">{done.review}</div>
+        <div className="text-lesson-type-green">{done.review}</div>
         <div className={lessonProgressAmountSign}>=</div>
         <div className="">{done.total}</div>
       </motion.div>
@@ -46,11 +46,11 @@ export function LessonProgressAmountsView({ done, pending }: LessonProgressAmoun
       >
         <div className="">{pending.total}</div>
         <div className={lessonProgressAmountSign}>=</div>
-        <div className="fg-lesson-type-blue">{pending.untouched}</div>
+        <div className="text-lesson-type-blue">{pending.untouched}</div>
         <div className={lessonProgressAmountSign}>+</div>
-        <div className="fg-lesson-type-red">{pending.learn}</div>
+        <div className="text-lesson-type-red">{pending.learn}</div>
         <div className={lessonProgressAmountSign}>+</div>
-        <div className="fg-lesson-type-green">{pending.review}</div>
+        <div className="text-lesson-type-green">{pending.review}</div>
       </motion.div>
     </motion.div>
   );

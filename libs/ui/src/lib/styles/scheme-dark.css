@@ -56,7 +56,10 @@
   --border-toggle-group-active: color-mix(in oklab, var(--fg-level-1) 12%, var(--bg-toggle-group-active));
   --shadow-toggle-group-active: inset 0 0.25rem 0.25rem oklch(100% 0 0 / 2%);
   /* overlay */
-  --bg-overlay: color-mix(in oklab, var(--fg-level-1) 2%, transparent);
+  --bg-overlay: linear-gradient(
+    color-mix(in oklab, var(--fg-level-1) 2%, transparent),
+    color-mix(in oklab, var(--fg-level-1) 2%, transparent)
+  );
   --shadow-overlay-frame: none;
   /* main */
   --border-main: color-mix(in oklab, var(--fg-level-1) 10%, var(--bg-level-1));

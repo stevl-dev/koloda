@@ -89,7 +89,7 @@ export function Template({ id }: TemplateProps) {
       <FormLayout.Section>
         <FormLayout.Section.Term>{_(msg`template.status.title`)}</FormLayout.Section.Term>
         <FormLayout.Section.Content>
-          <div className="flex flex-row gap-2 fg-level-2 font-medium tracking-wide">
+          <div className="flex flex-row gap-2 text-level-2 font-medium tracking-wide">
             {data?.isLocked ? (
               <LockIcon className="size-5 min-w-5" strokeWidth={2} />
             ) : (

@@ -12,7 +12,7 @@ import { lessonRequestAtom, lessonSetupAtom } from "./lesson-selectors";
 const NO_TAG_KEY = " none";
 
 // WHY: faded, so the choice of every card stands apart from the tags.
-const noTagLabel = "block truncate fg-level-3";
+const noTagLabel = "block truncate text-level-3";
 
 type TagOption = { id: string; label: string; depth: number };
 

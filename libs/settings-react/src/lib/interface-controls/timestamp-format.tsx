@@ -92,7 +92,7 @@ export function TimestampFormatSection({
             </div>
           )}
         </div>
-        <p className="fg-level-4 text-sm">{preview(previewValue)}</p>
+        <p className="text-level-4 text-sm">{preview(previewValue)}</p>
       </div>
     </FormLayout.Section>
   );

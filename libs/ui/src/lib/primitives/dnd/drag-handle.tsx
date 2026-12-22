@@ -20,7 +20,7 @@ export function DragHandle(props: DragHandleProps) {
       aria-roledescription={_(msg`drag-handle.description`)}
       {...props}
     >
-      <DragIcon className="size-5 min-w-5 fg-level-3 rotate-90" strokeWidth={1.75} aria-hidden="true" />
+      <DragIcon className="size-5 min-w-5 text-level-3 rotate-90" strokeWidth={1.75} aria-hidden="true" />
     </Button>
   );
 }

@@ -24,12 +24,12 @@ export function SettingsSyncStatus({ status, sync }: SettingsSyncStatusProps) {
       </div>
       <SettingsSyncProblems status={status} sync={sync} />
       {downloadLeft && <p>{downloadLeft}</p>}
-      <p className="fg-level-2">{lastSync}</p>
-      {pending && <p className="fg-level-2">{pending}</p>}
-      {heldForSpace && <p className="fg-level-2">{heldForSpace}</p>}
-      {heldForApp && <p className="fg-level-2">{heldForApp}</p>}
-      {uploads && <p className="fg-level-2">{uploads}</p>}
-      {fetches && <p className="fg-level-2">{fetches}</p>}
+      <p className="text-level-2">{lastSync}</p>
+      {pending && <p className="text-level-2">{pending}</p>}
+      {heldForSpace && <p className="text-level-2">{heldForSpace}</p>}
+      {heldForApp && <p className="text-level-2">{heldForApp}</p>}
+      {uploads && <p className="text-level-2">{uploads}</p>}
+      {fetches && <p className="text-level-2">{fetches}</p>}
     </div>
   );
 }

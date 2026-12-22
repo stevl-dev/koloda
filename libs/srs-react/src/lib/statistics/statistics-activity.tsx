@@ -51,7 +51,7 @@ export function StatisticsActivity({ statistics, period }: StatisticsActivityPro
   return (
     <StatisticsSection title={_(msg`statistics.activity.title`)}>
       {days.every((day) => reviewCount(day) === 0) ? (
-        <p className="fg-level-3">{_(msg`statistics.activity.empty`)}</p>
+        <p className="text-level-3">{_(msg`statistics.activity.empty`)}</p>
       ) : (
         <>
           <div className="flex flex-row flex-wrap gap-8">

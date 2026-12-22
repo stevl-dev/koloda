@@ -31,7 +31,7 @@ const toolActivityHeadline = "flex flex-row items-center gap-2";
 const activityLabel = tv({
   base: "font-medium",
   variants: {
-    isRunning: { true: "animate-shimmer-text--fg-level-4/fg-level-1" },
+    isRunning: { true: "animate-shimmer-text--level-4/level-1" },
   },
   defaultVariants: { isRunning: false },
 });
@@ -39,17 +39,17 @@ const activityLabel = tv({
 const activityIcon = tv({
   base: "col-start-1 row-start-1 size-6 min-w-6",
   variants: {
-    isRunning: { true: "fg-level-4" },
+    isRunning: { true: "text-level-4" },
   },
   defaultVariants: { isRunning: false },
 });
 
-const activityIconHighlightClass = "col-start-1 row-start-1 size-6 min-w-6 fg-level-1 animate-shimmer-icon";
+const activityIconHighlightClass = "col-start-1 row-start-1 size-6 min-w-6 text-level-1 animate-shimmer-icon";
 
 const toolActivityTriggerClass = [
   "group/tool justify-start px-1 -mx-1 whitespace-normal font-normal animate-colors",
   "hover:bg-transparent data-pressed:bg-transparent data-pressed:shadow-none",
-  "fg-level-3 hover:fg-level-2 data-pressed:fg-level-2",
+  "text-level-3 hover:text-level-2 data-pressed:text-level-2",
 ];
 
 // WHY: the fold sits in the chat flow, so an uncapped JSON dump would shove the
@@ -130,7 +130,7 @@ function ReasoningActivityRow({ item, renderText }: ReasoningActivityRowProps) {
   const displayName = reasoningLabel(isRunning, _);
 
   return (
-    <li className="fg-level-4">
+    <li className="text-level-4">
       <Button
         variants={{ style: "ghost", class: toolActivityTriggerClass }}
         aria-expanded={isOpen}
@@ -153,7 +153,7 @@ function ReasoningActivityRow({ item, renderText }: ReasoningActivityRowProps) {
         renderText ? (
           <div className="py-3">{renderText(item.text)}</div>
         ) : (
-          <p className="py-3 whitespace-pre-wrap leading-6 fg-level-3">{item.text}</p>
+          <p className="py-3 whitespace-pre-wrap leading-6 text-level-3">{item.text}</p>
         )
       ) : null}
     </li>
@@ -171,7 +171,7 @@ function ToolActivityRow({ call, action }: ToolActivityRowProps) {
   const summaries = toolCallSummaries(call, _);
 
   return (
-    <li className="fg-level-4">
+    <li className="text-level-4">
       <Button
         variants={{ style: "ghost", class: toolActivityTriggerClass }}
         aria-expanded={isOpen}

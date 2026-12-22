@@ -34,7 +34,7 @@ export function AssistantCardsTableSelectCell({ row }: AssistantCardsTableSelect
       {status === "pending" && (
         <Fade className={tableCellContent()} key="pending">
           <PendingIcon
-            className="size-4 min-w-4 fg-level-4 motion:animate-spin"
+            className="size-4 min-w-4 text-level-4 motion:animate-spin"
             aria-label={_(msg`assistant.table.columns.status.pending`)}
             strokeWidth={1.75}
           />
@@ -43,7 +43,7 @@ export function AssistantCardsTableSelectCell({ row }: AssistantCardsTableSelect
       {status === "success" && (
         <Fade className={tableCellContent()} key="success">
           <SuccessIcon
-            className="size-5 min-w-5 fg-success"
+            className="size-5 min-w-5 text-success"
             aria-label={_(msg`assistant.table.columns.status.success`)}
             strokeWidth={1.75}
           />
@@ -52,7 +52,7 @@ export function AssistantCardsTableSelectCell({ row }: AssistantCardsTableSelect
       {status === "error" && (
         <Fade className={tableCellContent()} key="error">
           <ErrorIcon
-            className="size-5 min-w-5 fg-error"
+            className="size-5 min-w-5 text-error"
             aria-label={_(msg`assistant.table.columns.status.error`)}
             strokeWidth={1.75}
           />

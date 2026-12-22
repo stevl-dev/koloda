@@ -13,7 +13,7 @@ import { ErrorMessage } from "./error-message";
 const RETRY_DELAY_MS = 125;
 
 const queryErrorRetryButton = tv({
-  base: "fg-link",
+  base: "text-link",
   variants: {
     isPending: { true: "pointer-events-none opacity-50" },
   },
@@ -54,7 +54,7 @@ export function QueryError({ error, onRetry }: QueryErrorProps) {
 
   return (
     <div className="grow flex items-center justify-center my-12">
-      <div className="flex flex-col items-center gap-4 fg-level-2">
+      <div className="flex flex-col items-center gap-4 text-level-2">
         <AlertIcon className="size-8 min-w-8" strokeWidth={1.5} aria-hidden="true" />
         <ErrorMessage color="inherit" message={message} details={details} />
         {onRetry && (

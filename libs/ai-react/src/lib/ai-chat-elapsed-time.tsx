@@ -43,7 +43,7 @@ export function AIChatElapsedTimeDisplay({ seconds: totalSeconds }: AIChatElapse
   const s = totalSeconds % 60;
 
   return (
-    <span className="flex flex-row gap-1 fg-level-4">
+    <span className="flex flex-row gap-1 text-level-4">
       {h > 0 && (
         <span className={period}>
           <span>{h}</span>

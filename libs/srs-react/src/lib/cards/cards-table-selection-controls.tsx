@@ -52,7 +52,7 @@ export function CardsTableSelectionControls({ selectedCards, onClearSelection }:
       <div className="flex flex-row items-center gap-4 py-2 px-4 rounded-xl border-2 border-main bg-level-1">
         <div className="flex flex-row items-center gap-2">
           <AnimatedNumber value={selectedCount} />
-          <span className="fg-level-1">
+          <span className="text-level-1">
             {_(msg`${plural(selectedCount, { other: "cards-table.selection.label" })}`)}
           </span>
         </div>

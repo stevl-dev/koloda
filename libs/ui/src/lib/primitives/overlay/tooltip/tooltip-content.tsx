@@ -8,7 +8,7 @@ import { getTooltipArrowPlacement, TooltipSurface } from "./tooltip-surface";
 const tooltipContent = tv({
   base: [
     "relative isolate flex flex-col overflow-visible py-2 px-3 border-0",
-    "rounded-md bg-transparent fg-level-2 shadow-overlay-frame",
+    "rounded-md bg-transparent text-level-2 shadow-overlay-frame",
     "placement-top:mb-[13px] placement-bottom:mt-[13px] placement-left:mr-[13px] placement-right:ml-[13px]",
     "entering:animate-in exiting:animate-out",
     "entering:fade-in-0 exiting:fade-out-0",

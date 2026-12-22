@@ -8,8 +8,8 @@ import { tv } from "tailwind-variants";
 const textDiffText = tv({
   variants: {
     type: {
-      success: "fg-success",
-      error: "fg-error",
+      success: "text-success",
+      error: "text-error",
       marked: "",
     },
   },
@@ -18,7 +18,7 @@ const textDiffText = tv({
 // WHY: each mark has its own decoration, so the three kinds read apart without color
 // (LESSON-SESSION.md §Field Operations).
 const textDiffMark = tv({
-  base: "fg-error",
+  base: "text-error",
   variants: {
     kind: {
       wrong: "underline decoration-2",
@@ -28,7 +28,7 @@ const textDiffMark = tv({
   },
 });
 
-const textDiffEmpty = "fg-level-3 italic";
+const textDiffEmpty = "text-level-3 italic";
 
 type LessonCardFieldTextDiffProps = {
   userValue: string;

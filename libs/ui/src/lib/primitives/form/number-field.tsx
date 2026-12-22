@@ -113,7 +113,7 @@ function NumberFieldInput(props: NumberFieldInputProps) {
 const numberFieldButton = button({
   size: "none",
   style: "ghost",
-  class: "h-full px-2 rounded-none hover:bg-transparent hover:fg-level-1",
+  class: "h-full px-2 rounded-none hover:bg-transparent hover:text-level-1",
 });
 
 function NumberFieldIncrement(props: ButtonProps) {

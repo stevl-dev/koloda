@@ -61,7 +61,7 @@ export const TemplateFieldsItem = withForm({
               onChange={field.handleChange}
             >
               <Checkbox.Indicator />
-              <Checkbox.Label variants={{ class: "fg-level-2 truncate" }}>
+              <Checkbox.Label variants={{ class: "text-level-2 truncate" }}>
                 {_(msg`template.fields.inputs.is-required.label`)}
               </Checkbox.Label>
             </Checkbox>

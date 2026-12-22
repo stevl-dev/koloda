@@ -37,7 +37,7 @@ function RetryAction({ canRetry, onRetry, label }: RetryActionProps) {
   if (!canRetry) return null;
 
   return (
-    <Button variants={{ style: "ghost", size: "small", class: "fg-link hover:fg-link-hover" }} onPress={onRetry}>
+    <Button variants={{ style: "ghost", size: "small", class: "text-link hover:text-link-hover" }} onPress={onRetry}>
       {label}
     </Button>
   );
@@ -61,12 +61,12 @@ function TerminalDurationStatus({
   return (
     <div className="flex flex-row flex-wrap items-center gap-2 px-3">
       {typeof elapsedSeconds === "number" ? (
-        <p className="fg-level-4 flex flex-row items-center gap-1">
+        <p className="text-level-4 flex flex-row items-center gap-1">
           {withTimeLabel}
           <AIChatElapsedTimeDisplay seconds={elapsedSeconds} />
         </p>
       ) : (
-        <p className="fg-level-4">{withoutTimeLabel}</p>
+        <p className="text-level-4">{withoutTimeLabel}</p>
       )}
       {retry}
       {actions}
@@ -88,7 +88,7 @@ export function AIChatMessageStatus(props: AIChatMessageStatusProps) {
     const statusLine = (
       <div className="flex flex-row items-center gap-2 px-3">
         {(modelName || hasTime) && (
-          <p className="fg-level-4 flex flex-row items-center gap-1">
+          <p className="text-level-4 flex flex-row items-center gap-1">
             {modelName}
             {modelName && hasTime && <span aria-hidden="true">·</span>}
             {hasTime && <AIChatElapsedTimeDisplay seconds={elapsedSeconds} />}
@@ -102,7 +102,7 @@ export function AIChatMessageStatus(props: AIChatMessageStatusProps) {
     return (
       <div className="flex flex-col gap-1">
         {statusLine}
-        <p className="fg-level-4 px-3">{_(msg`ai.chat.message.status.step-budget`)}</p>
+        <p className="text-level-4 px-3">{_(msg`ai.chat.message.status.step-budget`)}</p>
       </div>
     );
   }
@@ -133,7 +133,7 @@ export function AIChatMessageStatus(props: AIChatMessageStatusProps) {
 
   return (
     <div className="flex flex-row flex-wrap items-center gap-2 px-3">
-      <p className="fg-level-4">{_(msg`ai.chat.message.status.failed`)}</p>
+      <p className="text-level-4">{_(msg`ai.chat.message.status.failed`)}</p>
       <RetryAction canRetry={canRetry} onRetry={onRetry} label={retryLabel} />
       {actions}
     </div>

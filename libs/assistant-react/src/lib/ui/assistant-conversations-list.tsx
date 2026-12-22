@@ -62,8 +62,8 @@ export function AssistantConversationsList({ activeId, onActiveDeleted }: Assist
 }
 
 const conversationLink = [
-  "group flex min-w-0 items-center gap-2 rounded-lg p-1 fg-level-2 text-base animate-colors focus-ring",
-  "hover:bg-main-sidebar-link-active data-current:bg-main-sidebar-link-active data-current:fg-level-1",
+  "group flex min-w-0 items-center gap-2 rounded-lg p-1 text-level-2 text-base animate-colors focus-ring",
+  "hover:bg-main-sidebar-link-active data-current:bg-main-sidebar-link-active data-current:text-level-1",
 ].join(" ");
 
 const conversationMenuReveal = [
@@ -75,7 +75,7 @@ const conversationMenuReveal = [
 ].join(" ");
 
 const conversationTimestamp = [
-  "col-start-1 row-start-1 fg-level-4 text-sm font-medium text-end",
+  "col-start-1 row-start-1 text-level-4 text-sm font-medium text-end",
   "select-none pointer-events-none",
   "group-hover:opacity-0 group-focus-within:opacity-0",
   "animate-opacity",
@@ -84,7 +84,7 @@ const conversationTimestamp = [
 const conversationTitle = tv({
   base: "flex-1 min-w-0 truncate",
   variants: {
-    isDraft: { true: "fg-level-4" },
+    isDraft: { true: "text-level-4" },
   },
   defaultVariants: { isDraft: false },
 });

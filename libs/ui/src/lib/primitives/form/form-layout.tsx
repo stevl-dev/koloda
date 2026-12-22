@@ -34,7 +34,7 @@ function FormLayoutSection({ variants, term, children, ...props }: FormLayoutSec
   );
 }
 
-export const formLayoutSectionTerm = "flex wd:basis-60 shrink-0 py-2 font-semibold fg-level-2";
+export const formLayoutSectionTerm = "flex wd:basis-60 shrink-0 py-2 font-semibold text-level-2";
 
 type FormLayoutSectionTermProps = ComponentProps<"div">;
 

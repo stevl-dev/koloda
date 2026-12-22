@@ -125,7 +125,7 @@ function resolveSliderThumbChildren(
 const sliderThumbValue = [
   "isolate absolute bottom-full left-1/2 -translate-x-1/2",
   "flex flex-col mb-3 py-1 px-2 overflow-visible",
-  "rounded-md bg-transparent fg-level-2 shadow-overlay-frame",
+  "rounded-md bg-transparent text-level-2 shadow-overlay-frame",
   "numbers-text pointer-events-none select-none",
 ].join(" ");
 

@@ -7,8 +7,8 @@ export const fieldGroup = tv({
   base: "flex flex-row items-center min-w-0 rounded-lg",
   variants: {
     style: {
-      input: "bg-input fg-level-1 border-input border-2 shadow-input",
-      button: "bg-button-primary fg-level-1 border-button-primary border-2 shadow-button-primary",
+      input: "bg-input text-level-1 border-input border-2 shadow-input",
+      button: "bg-button-primary text-level-1 border-button-primary border-2 shadow-button-primary",
       ghost: "",
     },
     isFocusable: {

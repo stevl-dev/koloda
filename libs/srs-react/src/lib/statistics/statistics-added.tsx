@@ -24,7 +24,7 @@ export function StatisticsAdded({ statistics, period }: StatisticsAddedProps) {
   return (
     <StatisticsSection title={_(msg`statistics.added.title`)}>
       {total === 0 ? (
-        <p className="fg-level-3">{_(msg`statistics.added.empty`)}</p>
+        <p className="text-level-3">{_(msg`statistics.added.empty`)}</p>
       ) : (
         <>
           <StatisticsFigure label={_(msg`statistics.added.total`)} value={formatNumber(total)} />

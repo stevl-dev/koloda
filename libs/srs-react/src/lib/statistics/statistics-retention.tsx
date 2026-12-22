@@ -54,9 +54,9 @@ export function StatisticsRetention({ statistics, period }: StatisticsRetentionP
         ))}
       </div>
       <table className="text-sm">
-        <caption className="text-left fg-level-3 pb-1">{_(msg`statistics.retention.by-state`)}</caption>
+        <caption className="text-left text-level-3 pb-1">{_(msg`statistics.retention.by-state`)}</caption>
         <thead>
-          <tr className="fg-level-3">
+          <tr className="text-level-3">
             <th />
             {GRADES.map((grade, index) => (
               <th key={grade} className="text-right font-medium px-2">
@@ -75,7 +75,7 @@ export function StatisticsRetention({ statistics, period }: StatisticsRetentionP
                 {GRADES.map((grade) => (
                   <td key={grade} className="text-right px-2 tabular-nums">
                     {formatNumber(row[grade])}
-                    {rowTotal > 0 && <span className="fg-level-3"> {percent(row[grade] / rowTotal)}</span>}
+                    {rowTotal > 0 && <span className="text-level-3"> {percent(row[grade] / rowTotal)}</span>}
                   </td>
                 ))}
               </tr>

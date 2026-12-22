@@ -44,7 +44,7 @@ function SearchFieldInput({ variants, ...props }: SearchFieldInputProps) {
   return <Input className={searchFieldInput(variants)} {...props} />;
 }
 
-const searchFieldIcon = "size-4 min-w-4 fg-inactive pointer-events-none";
+const searchFieldIcon = "size-4 min-w-4 text-inactive pointer-events-none";
 
 function SearchFieldIcon() {
   return <SearchIcon className={searchFieldIcon} strokeWidth={2} aria-hidden="true" />;

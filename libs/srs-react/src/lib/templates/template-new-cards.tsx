@@ -32,7 +32,7 @@ export const TemplateNewCards = withForm({
     if (!count) return null;
 
     return (
-      <p className="fg-level-2" role="status">
+      <p className="text-level-2" role="status">
         {_(msg`${plural(count, { other: "template.layout.new-cards" })}`)}
       </p>
     );

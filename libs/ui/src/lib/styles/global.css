@@ -26,117 +26,134 @@
   --font-sans: "Inter Variable", sans-serif;
   /* colors */
   --color-\*: initial;
-  --color-bg-body: var(--bg-body);
-  --color-bg-level-1: var(--bg-level-1);
-  --color-fg-level-1: var(--fg-level-1);
-  --color-fg-level-2: var(--fg-level-2);
-  --color-fg-level-3: var(--fg-level-3);
-  --color-fg-level-4: var(--fg-level-4);
-  --color-fg-inactive: var(--fg-inactive);
-  --color-fg-disabled: var(--fg-disabled);
-  --color-fg-link: var(--fg-link);
-  --color-fg-link-hover: var(--fg-link-hover);
-  --color-fg-error: var(--fg-error);
-  --color-fg-success: var(--fg-success);
-  --color-outline-focus-ring: var(--outline-focus-ring);
-  --color-outline-error-ring: var(--outline-error-ring);
+  --background-color-body: var(--bg-body);
+  --background-color-level-1: var(--bg-level-1);
+  --text-color-level-1: var(--fg-level-1);
+  --text-color-level-2: var(--fg-level-2);
+  --text-color-level-3: var(--fg-level-3);
+  --text-color-level-4: var(--fg-level-4);
+  --text-color-inactive: var(--fg-inactive);
+  --text-color-disabled: var(--fg-disabled);
+  --text-color-link: var(--fg-link);
+  --text-color-link-hover: var(--fg-link-hover);
+  --text-color-error: var(--fg-error);
+  --text-color-success: var(--fg-success);
+  --outline-color-focus-ring: var(--outline-focus-ring);
+  --outline-color-error-ring: var(--outline-error-ring);
   /* input */
-  --color-bg-input: var(--bg-input);
-  --color-fg-input-placeholder: var(--fg-input-placeholder);
+  --background-color-input: var(--bg-input);
+  --text-color-input-placeholder: var(--fg-input-placeholder);
   --shadow-input: var(--shadow-input);
-  --color-border-input: var(--border-input);
+  --border-color-input: var(--border-input);
   /* button */
-  --color-bg-button-hover: var(--bg-button-hover);
-  --color-bg-button-pressed: var(--bg-button-pressed);
+  --background-color-button-hover: var(--bg-button-hover);
+  --background-color-button-pressed: var(--bg-button-pressed);
   --shadow-button-pressed: var(--shadow-button-pressed);
-  --color-border-button-bordered: var(--border-button-bordered);
-  --color-bg-button-primary: var(--bg-button-primary);
-  --color-bg-button-primary-hover: var(--bg-button-primary-hover);
-  --color-border-button-primary: var(--border-button-primary);
+  --border-color-button-bordered: var(--border-button-bordered);
+  --background-color-button-primary: var(--bg-button-primary);
+  --background-color-button-primary-hover: var(--bg-button-primary-hover);
+  --border-color-button-primary: var(--border-button-primary);
   --shadow-button-primary: var(--shadow-button-primary);
   /* switch */
-  --color-bg-switch: var(--bg-switch);
-  --color-bg-switch-selected: var(--bg-switch-selected);
+  --background-color-switch: var(--bg-switch);
+  --background-color-switch-selected: var(--bg-switch-selected);
   --shadow-switch: var(--shadow-switch);
-  --color-border-switch: var(--border-switch);
-  --color-border-switch-selected: var(--border-switch-selected);
-  --color-bg-switch-bullet: var(--bg-switch-bullet);
+  --border-color-switch: var(--border-switch);
+  --border-color-switch-selected: var(--border-switch-selected);
+  --background-color-switch-bullet: var(--bg-switch-bullet);
   /* slider */
-  --color-bg-slider-track: var(--bg-slider-track);
-  --color-bg-slider-thumb: var(--bg-slider-thumb);
-  --color-border-slider-thumb: var(--border-slider-thumb);
+  --background-color-slider-track: var(--bg-slider-track);
+  --background-color-slider-thumb: var(--bg-slider-thumb);
+  --border-color-slider-thumb: var(--border-slider-thumb);
   --shadow-slider-thumb: var(--shadow-slider-thumb);
   /* checkbox */
-  --color-bg-checkbox: var(--bg-checkbox);
-  --color-bg-checkbox-selected: var(--bg-checkbox-selected);
+  --background-color-checkbox: var(--bg-checkbox);
+  --background-color-checkbox-selected: var(--bg-checkbox-selected);
   --shadow-checkbox: var(--shadow-checkbox);
-  --color-border-checkbox: var(--border-checkbox);
-  --color-border-checkbox-selected: var(--border-checkbox-selected);
-  --color-fg-checkbox-check: var(--fg-checkbox-check);
+  --border-color-checkbox: var(--border-checkbox);
+  --border-color-checkbox-selected: var(--border-checkbox-selected);
+  --text-color-checkbox-check: var(--fg-checkbox-check);
   /* pickers */
-  --color-bg-picker-item-hover: var(--bg-picker-item-hover);
+  --background-color-picker-item-hover: var(--bg-picker-item-hover);
   /* toggle group */
-  --color-bg-toggle-group: var(--bg-toggle-group);
-  --color-bg-toggle-group-active: var(--bg-toggle-group-active);
-  --color-border-toggle-group-active: var(--border-toggle-group-active);
+  --background-color-toggle-group: var(--bg-toggle-group);
+  --background-color-toggle-group-active: var(--bg-toggle-group-active);
+  --border-color-toggle-group-active: var(--border-toggle-group-active);
   --shadow-toggle-group-active: var(--shadow-toggle-group-active);
   /* overlays */
-  --color-bg-overlay: var(--bg-overlay);
-  --color-border-overlay-frame: var(--border-main);
+  --background-image-overlay: var(--bg-overlay);
+  --border-color-overlay-frame: var(--border-main);
   --shadow-overlay-frame: var(--shadow-overlay-frame);
   /* main */
-  --color-border-main: var(--border-main);
-  --color-bg-main-sidebar-link-active: var(--bg-main-sidebar-link-active);
+  --border-color-main: var(--border-main);
+  --background-color-main-sidebar-link-active: var(--bg-main-sidebar-link-active);
   /* table */
-  --color-border-table: var(--border-table);
-  --color-bg-table-head: var(--bg-table-head);
-  --color-fg-table-head: var(--fg-table-head);
+  --border-color-table: var(--border-table);
+  --background-color-table-head: var(--bg-table-head);
+  --text-color-table-head: var(--fg-table-head);
   /* tabs */
-  --color-fg-tabs-item: var(--fg-tabs-item);
-  --color-fg-tabs-item-active: var(--fg-tabs-item-active);
+  --text-color-tabs-item: var(--fg-tabs-item);
+  --text-color-tabs-item-active: var(--fg-tabs-item-active);
   /* progress bar */
-  --color-bg-progress-bar: var(--bg-progress-bar);
-  --color-bg-progress-bar-fill: var(--bg-progress-bar-fill);
+  --background-color-progress-bar: var(--bg-progress-bar);
+  --background-color-progress-bar-fill: var(--bg-progress-bar-fill);
   --shadow-progress-bar: var(--shadow-progress-bar);
   --shadow-progress-bar-fill: var(--shadow-progress-bar-fill);
   /* lesson type */
-  --color-bg-lesson-type-blue: var(--bg-lesson-type-blue);
-  --color-bg-lesson-type-red: var(--bg-lesson-type-red);
-  --color-bg-lesson-type-green: var(--bg-lesson-type-green);
-  --color-fg-lesson-type-blue: var(--fg-lesson-type-blue);
-  --color-fg-lesson-type-red: var(--fg-lesson-type-red);
-  --color-fg-lesson-type-green: var(--fg-lesson-type-green);
+  --background-color-lesson-type-blue: var(--bg-lesson-type-blue);
+  --background-color-lesson-type-red: var(--bg-lesson-type-red);
+  --background-color-lesson-type-green: var(--bg-lesson-type-green);
+  --text-color-lesson-type-blue: var(--fg-lesson-type-blue);
+  --text-color-lesson-type-red: var(--fg-lesson-type-red);
+  --text-color-lesson-type-green: var(--fg-lesson-type-green);
   /* lesson typed answer */
-  --color-bg-lesson-diff-missing: var(--bg-lesson-diff-missing);
+  --background-color-lesson-diff-missing: var(--bg-lesson-diff-missing);
   /* chart */
-  --color-fg-chart-axis: var(--fg-chart-axis);
-  --color-fg-chart-blue: var(--fg-chart-blue);
-  --color-fg-chart-red: var(--fg-chart-red);
-  --color-fg-chart-green: var(--fg-chart-green);
-  --color-fg-chart-orange: var(--fg-chart-orange);
-  --color-fg-chart-purple: var(--fg-chart-purple);
-  --color-fg-chart-cyan: var(--fg-chart-cyan);
-  --color-bg-chart-heat-0: var(--bg-chart-heat-0);
-  --color-bg-chart-heat-1: var(--bg-chart-heat-1);
-  --color-bg-chart-heat-2: var(--bg-chart-heat-2);
-  --color-bg-chart-heat-3: var(--bg-chart-heat-3);
-  --color-bg-chart-heat-4: var(--bg-chart-heat-4);
+  --text-color-chart-axis: var(--fg-chart-axis);
+  --text-color-chart-blue: var(--fg-chart-blue);
+  --text-color-chart-red: var(--fg-chart-red);
+  --text-color-chart-green: var(--fg-chart-green);
+  --text-color-chart-orange: var(--fg-chart-orange);
+  --text-color-chart-purple: var(--fg-chart-purple);
+  --text-color-chart-cyan: var(--fg-chart-cyan);
+  --background-color-chart-heat-0: var(--bg-chart-heat-0);
+  --background-color-chart-heat-1: var(--bg-chart-heat-1);
+  --background-color-chart-heat-2: var(--bg-chart-heat-2);
+  --background-color-chart-heat-3: var(--bg-chart-heat-3);
+  --background-color-chart-heat-4: var(--bg-chart-heat-4);
   /* nav */
-  --color-bg-nav-active: var(--bg-nav-active);
-  --color-border-nav-active: var(--border-nav-active);
+  --background-color-nav-active: var(--bg-nav-active);
+  --border-color-nav-active: var(--border-nav-active);
   --shadow-nav-active: var(--shadow-nav-active);
-  --color-fg-nav-item: var(--fg-nav-item);
-  --color-fg-nav-active: var(--fg-nav-active);
+  --text-color-nav-item: var(--fg-nav-item);
+  --text-color-nav-active: var(--fg-nav-active);
   /* chat */
-  --color-bg-chat-message: var(--bg-level-2);
-  --color-border-chat-message: var(--border-chat-message);
+  --background-color-chat-message: var(--bg-level-2);
+  --border-color-chat-message: var(--border-chat-message);
   /* token field */
-  --color-bg-token: var(--bg-token);
-  --color-fg-token: var(--fg-token);
+  --background-color-token: var(--bg-token);
+  --text-color-token: var(--fg-token);
   /* logo and setup background */
   --color-logo-accent: var(--logo-accent);
   --color-pile-shadow: var(--pile-shadow);
   --shadow-setup-card: var(--shadow-setup-card);
+  /* borrowed roles: classes that paint one role with another role's token, such as `bg-fg-link` */
+  --background-color-fg-level-4: var(--fg-level-4);
+  --background-color-fg-link: var(--fg-link);
+  --background-color-fg-tabs-item-active: var(--fg-tabs-item-active);
+  --background-color-fg-lesson-type-blue: var(--fg-lesson-type-blue);
+  --background-color-fg-lesson-type-red: var(--fg-lesson-type-red);
+  --background-color-fg-lesson-type-green: var(--fg-lesson-type-green);
+  --border-color-fg-lesson-type-blue: var(--fg-lesson-type-blue);
+  --border-color-fg-lesson-type-red: var(--fg-lesson-type-red);
+  --border-color-fg-lesson-type-green: var(--fg-lesson-type-green);
+  --caret-color-fg-level-1: var(--fg-level-1);
+  --fill-bg-body: var(--bg-body);
+  --fill-bg-level-1: var(--bg-level-1);
+  --fill-fg-level-1: var(--fg-level-1);
+  --stroke-border-main: var(--border-main);
+  --stroke-fg-level-2: var(--fg-level-2);
+  --stroke-fg-disabled: var(--fg-disabled);
 }
 
 @custom-variant dark (&:where(.dark, .dark *));

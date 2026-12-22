@@ -29,7 +29,7 @@ const tokenFieldInput = tv({
   base: [
     "h-auto box-content min-h-[1lh] overflow-y-auto cursor-text",
     "whitespace-pre-wrap break-words",
-    "empty:before:content-[attr(data-placeholder)] empty:before:fg-input-placeholder",
+    "empty:before:content-[attr(data-placeholder)] empty:before:text-input-placeholder",
   ],
 });
 
@@ -58,7 +58,7 @@ function TokenFieldInput<T extends TokenFieldValue>({
 }
 
 export const tokenFieldToken = tv({
-  base: "rounded-md px-1 bg-token fg-token font-medium whitespace-nowrap",
+  base: "rounded-md px-1 bg-token text-token font-medium whitespace-nowrap",
   variants: {
     isSelected: { true: "outline-2 outline-focus-ring" },
   },

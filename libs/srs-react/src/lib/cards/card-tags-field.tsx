@@ -38,7 +38,7 @@ const cardTagsBox = tv({
   },
 });
 
-const cardTagsInput = "grow min-w-24 h-6 px-1 bg-transparent focus:outline-none placeholder:fg-input-placeholder";
+const cardTagsInput = "grow min-w-24 h-6 px-1 bg-transparent focus:outline-none placeholder:text-input-placeholder";
 
 const cardTagsSuggestion = [
   "mx-1 py-2 px-2 outline-none rounded-lg cursor-default select-none truncate",

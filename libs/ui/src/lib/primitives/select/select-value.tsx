@@ -4,7 +4,7 @@ import { tv } from "tailwind-variants";
 
 const selectValue = tv({
   base: "flex flex-row items-center gap-2 min-w-0 truncate",
-  variants: { isPlaceholder: { true: "fg-disabled" } },
+  variants: { isPlaceholder: { true: "text-disabled" } },
 });
 
 export function SelectValue<T extends object>(props: ReactAriaSelectValueProps<T>) {

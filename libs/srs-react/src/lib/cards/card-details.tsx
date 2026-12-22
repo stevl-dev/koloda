@@ -115,7 +115,7 @@ export function CardDetails({ card }: CardDetailsProps) {
             </FormLayout.Section>
           )}
           {entryCardCount > 1 && (
-            <p className="fg-level-3">{_(msg`${plural(entryCardCount, { other: "card.edit.entry-cards" })}`)}</p>
+            <p className="text-level-3">{_(msg`${plural(entryCardCount, { other: "card.edit.entry-cards" })}`)}</p>
           )}
           {data.content.fields.map(({ id, title, type }) => (
             <form.AppField name={`content.${id}.text`} key={id}>
@@ -153,7 +153,7 @@ export function CardDetails({ card }: CardDetailsProps) {
           </FormLayout.Section>
           {!!card.state && !!card.dueAt && (
             <FormLayout.Section term={_(msg`card.labels.due-at`)}>
-              <FormLayout.Section.Content variants={{ class: "fg-level-3" }}>
+              <FormLayout.Section.Content variants={{ class: "text-level-3" }}>
                 {formatTimestamp(card.dueAt, "datetime")}
               </FormLayout.Section.Content>
             </FormLayout.Section>

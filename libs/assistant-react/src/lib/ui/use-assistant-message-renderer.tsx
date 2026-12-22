@@ -74,7 +74,7 @@ export function useAssistantMessageRenderer({
 
 const messageFileChip = [
   "flex flex-row items-center gap-2 h-12 max-w-60 px-3",
-  "rounded-xl border-2 border-chat-message fg-level-2",
+  "rounded-xl border-2 border-chat-message text-level-2",
 ].join(" ");
 
 function renderUserMessage(

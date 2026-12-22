@@ -28,7 +28,7 @@ export function AIChatError({ message, details, isDismissed, onDismiss, onRetry 
           </div>
           {onRetry && (
             <Button
-              variants={{ style: "ghost", size: "small", class: "fg-link hover:fg-link-hover shrink-0" }}
+              variants={{ style: "ghost", size: "small", class: "text-link hover:text-link-hover shrink-0" }}
               onPress={onRetry}
             >
               <RefreshIcon className="size-4 min-w-4" strokeWidth={1.75} aria-hidden="true" />

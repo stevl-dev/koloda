@@ -16,13 +16,13 @@ const learnedTodayAmount = tv({
     content: {
       title: "max-wd:hidden wd:text-lg leading-6",
       value: "text-xl leading-none",
-      limit: "fg-level-3 leading-none",
+      limit: "text-level-3 leading-none",
     },
     type: {
       total: "",
-      review: "fg-lesson-type-green",
-      learn: "fg-lesson-type-red",
-      untouched: "fg-lesson-type-blue",
+      review: "text-lesson-type-green",
+      learn: "text-lesson-type-red",
+      untouched: "text-lesson-type-blue",
     },
     isInfinity: { true: "pb-0.5 text-2xl font-medium" },
   },
@@ -41,7 +41,7 @@ const learnedTodayProgressBar = tv({
 });
 
 const learnedTodayProgressPercentage = tv({
-  base: "fg-level-3 min-w-10 text-right text-sm",
+  base: "text-level-3 min-w-10 text-right text-sm",
   variants: { isInfinity: { true: "pr-2" } },
 });
 
@@ -79,7 +79,7 @@ export function LearnedToday() {
                         <span className={learnedTodayAmount({ content: "value", type })}>
                           {`${data.reviewTotals[type]}`}
                         </span>
-                        <span className="fg-level-4 font-normal text-xs leading-8">/</span>
+                        <span className="text-level-4 font-normal text-xs leading-8">/</span>
                         <span className={learnedTodayAmount({ content: "limit", isInfinity })}>
                           {isInfinity ? "∞" : `${limit}`}
                         </span>

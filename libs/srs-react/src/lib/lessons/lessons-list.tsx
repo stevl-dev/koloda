@@ -26,7 +26,7 @@ export function LessonsList({ data }: LessonsListProps) {
     <div className="my-2">
       <div className="sticky top-0 flex flex-row p-2 border-b-2 border-main bg-level-1">
         {(["untouched", "learn", "review", "total"] as const).map((type) => (
-          <div className="w-1/4 text-center fg-table-head font-semibold" key={type}>
+          <div className="w-1/4 text-center text-table-head font-semibold" key={type}>
             {_(LESSON_TYPE_LABELS[type])}
           </div>
         ))}
@@ -38,7 +38,7 @@ export function LessonsList({ data }: LessonsListProps) {
               <LessonsDeckTitle row={deck} title={deck.title} />
             </div>
           ) : (
-            <div className="px-2 fg-level-4 font-semibold">{_(msg`lessons.table.columns.title.all`)}</div>
+            <div className="px-2 text-level-4 font-semibold">{_(msg`lessons.table.columns.title.all`)}</div>
           )}
           <div className="flex">
             {(["untouched", "learn", "review", "total"] as const).map((type) => (

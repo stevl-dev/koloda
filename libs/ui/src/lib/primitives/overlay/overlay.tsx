@@ -13,7 +13,7 @@ export const overlay = tv({
 });
 
 export const overlayFrame = tv({
-  base: ["flex flex-col overflow-auto", "bg-level-1 fg-level-2 border-2 border-overlay-frame shadow-overlay-frame"],
+  base: ["flex flex-col overflow-auto", "bg-level-1 text-level-2 border-2 border-overlay-frame shadow-overlay-frame"],
 });
 
 const overlayFrameHeader = tv({ base: "flex flex-row items-center min-h-14 p-2 wd:px-4 border-b-2 border-main" });
@@ -25,7 +25,7 @@ export function OverlayFrameHeader({ variants, ...props }: OverlayFrameHeaderPro
 }
 
 export function OverlayFrameTitle(props: ComponentProps<"h1">) {
-  return <Heading className="fg-level-1 font-semibold" slot="title" {...props} />;
+  return <Heading className="text-level-1 font-semibold" slot="title" {...props} />;
 }
 
 export const overlayFrameContent = tv({ base: "grow min-h-0 flex flex-col py-2 px-4" });

@@ -29,7 +29,7 @@ export function CardsTableCellContent({ value }: CardsTableCellContentProps) {
           if (typeof part === "string") return <Fragment key={i}>{part}</Fragment>;
           const { Icon, label } = KIND_ICONS[kinds.get(part.attachmentId) ?? "image"];
           return (
-            <Icon key={i} className="inline size-4 align-text-bottom fg-level-3" role="img" aria-label={_(label)} />
+            <Icon key={i} className="inline size-4 align-text-bottom text-level-3" role="img" aria-label={_(label)} />
           );
         })}
       </span>

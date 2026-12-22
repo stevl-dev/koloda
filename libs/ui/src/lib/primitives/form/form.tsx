@@ -20,7 +20,7 @@ function Timestamps(props: PropsWithChildren) {
 type FormTimestampProps = { timestamp?: Date | null };
 
 function Timestamp({ children }: PropsWithChildren) {
-  return <span className="fg-level-4">{children}</span>;
+  return <span className="text-level-4">{children}</span>;
 }
 
 function CreatedAt({ timestamp }: FormTimestampProps) {

@@ -49,13 +49,13 @@ export function TablePagination({ table, pageSizes }: TablePaginationProps) {
 
   return (
     <div className="grow flex items-center justify-between">
-      <div className="flex flex-row items-center gap-2 fg-level-2">
+      <div className="flex flex-row items-center gap-2 text-level-2">
         <div className="flex flex-row gap-0.5">
           <span className="numbers-text text-base">{startIndex}</span>
-          <span className="fg-level-4">-</span>
+          <span className="text-level-4">-</span>
           <span className="numbers-text text-base">{endIndex}</span>
         </div>
-        <span className="fg-level-4">{_(msg`table.pagination.records.label`)}</span>
+        <span className="text-level-4">{_(msg`table.pagination.records.label`)}</span>
         <span className="numbers-text text-base">{filteredCount}</span>
       </div>
       <div className="flex flex-row items-center gap-8">
@@ -75,7 +75,7 @@ export function TablePagination({ table, pageSizes }: TablePaginationProps) {
             >
               <ArrowLeftIcon className="size-5 min-w-5" strokeWidth={2} aria-hidden="true" />
             </TablePaginationButton>
-            <div className="w-8 numbers-text text-center fg-level-2">{currentPage}</div>
+            <div className="w-8 numbers-text text-center text-level-2">{currentPage}</div>
             <TablePaginationButton
               aria-label={_(msg`table.pagination.buttons.next`)}
               onClick={() => table.nextPage()}
@@ -97,7 +97,7 @@ export function TablePagination({ table, pageSizes }: TablePaginationProps) {
           value={pagination.pageSize}
           onChange={handlePageSizeChange}
         >
-          <Label variants={{ class: "font-semibold fg-level-2 whitespace-nowrap" }}>
+          <Label variants={{ class: "font-semibold text-level-2 whitespace-nowrap" }}>
             {_(msg`table.pagination.page-size.label`)}
           </Label>
           <Select.Button />
@@ -122,7 +122,7 @@ function TablePaginationButton(props: ButtonProps) {
       variants={{
         style: "bordered",
         size: "icon",
-        class: "numbers-text fg-level-3",
+        class: "numbers-text text-level-3",
       }}
       {...props}
     />

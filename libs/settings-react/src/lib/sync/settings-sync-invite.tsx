@@ -61,7 +61,7 @@ function Pairing({ pairing, onNewCode, isPending }: PairingProps) {
   if (secondsLeft === 0) {
     return (
       <>
-        <p className="fg-level-2">{_(msg`settings.sync.invite.expired`)}</p>
+        <p className="text-level-2">{_(msg`settings.sync.invite.expired`)}</p>
         <Button variants={{ style: "primary" }} onPress={onNewCode} isDisabled={isPending}>
           {_(msg`settings.sync.invite.new-code`)}
         </Button>
@@ -73,7 +73,7 @@ function Pairing({ pairing, onNewCode, isPending }: PairingProps) {
 
   return (
     <>
-      <p className="fg-level-2">{_(msg`settings.sync.invite.message`)}</p>
+      <p className="text-level-2">{_(msg`settings.sync.invite.message`)}</p>
       <CopyRow
         label={_(msg`settings.sync.invite.code`)}
         value={formatPairingCode(pairing.code)}
@@ -84,7 +84,7 @@ function Pairing({ pairing, onNewCode, isPending }: PairingProps) {
         value={pairing.serverUrl}
         copyLabel={_(msg`settings.sync.invite.copy-server-url`)}
       />
-      <p className="fg-level-2">{_(msg`settings.sync.invite.expires-in ${timeLeft}`)}</p>
+      <p className="text-level-2">{_(msg`settings.sync.invite.expires-in ${timeLeft}`)}</p>
     </>
   );
 }
@@ -94,7 +94,7 @@ type CopyRowProps = { label: string; value: string; copyLabel: string };
 function CopyRow({ label, value, copyLabel }: CopyRowProps) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="fg-level-2 text-sm">{label}</span>
+      <span className="text-level-2 text-sm">{label}</span>
       <div className="flex items-center gap-2">
         <span className="font-mono text-lg break-all">{value}</span>
         <Button

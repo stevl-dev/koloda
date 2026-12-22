@@ -23,7 +23,7 @@ const errorMessageText = tv({
       inline: "min-w-0",
     },
     color: {
-      error: "fg-error",
+      error: "text-error",
       inherit: "",
     },
   },
@@ -51,7 +51,7 @@ export function ErrorMessage({ message, details, layout = "stack", color = "erro
           <Button variants={{ style: "inline", size: "inline", class: "font-medium" }}>{detailsLabel}</Button>
           <Dialog.Popover variants={{ class: "max-h-96 max-w-md" }}>
             <Dialog.Body aria-label={detailsLabel}>
-              <pre className={"py-2 px-4 whitespace-pre-wrap break-all text-sm fg-level-3"}>{trimmedDetails}</pre>
+              <pre className={"py-2 px-4 whitespace-pre-wrap break-all text-sm text-level-3"}>{trimmedDetails}</pre>
             </Dialog.Body>
           </Dialog.Popover>
         </Dialog.Root>

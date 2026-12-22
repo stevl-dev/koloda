@@ -191,7 +191,7 @@ function PreviewStep({ preview, onBack, onJoin, isPending, error }: PreviewStepP
         <p>{_(msg`${plural(decks, { other: "settings.sync.join.preview.decks" })}`)}</p>
         <p>{_(msg`${plural(cards, { other: "settings.sync.join.preview.cards" })}`)}</p>
         <p>{_(msg`${plural(reviews, { other: "settings.sync.join.preview.reviews" })}`)}</p>
-        <p className="fg-level-2">{_(msg`settings.sync.join.preview.size ${size}`)}</p>
+        <p className="text-level-2">{_(msg`settings.sync.join.preview.size ${size}`)}</p>
         {error && <ErrorMessage {...formatAppError(error, _)} layout="inline" />}
       </Dialog.Content>
       <Dialog.Footer>

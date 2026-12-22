@@ -135,10 +135,10 @@ function SetupOption({ title, description, onPress, isDisabled, isPending }: Set
       aria-describedby={descriptionId}
     >
       <span className="flex flex-col gap-1">
-        <span id={titleId} className="fg-level-1 group-disabled:fg-disabled">
+        <span id={titleId} className="text-level-1 group-disabled:text-disabled">
           {title}
         </span>
-        <span id={descriptionId} className="font-normal fg-level-3 group-disabled:fg-disabled">
+        <span id={descriptionId} className="font-normal text-level-3 group-disabled:text-disabled">
           {description}
         </span>
       </span>
