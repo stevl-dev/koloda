@@ -41,6 +41,7 @@ A new conversation starts as the AI route with no conversation id.
 The composer is empty.
 No list row exists yet.
 The first change to the prompt that is not only whitespace assigns an identity and creates the conversation.
+So does the first file attached to it.
 Whitespace-only edits do not assign an identity.
 The composer may hold whitespace until that first non-empty change.
 Creating a conversation sets its timestamp to that moment.

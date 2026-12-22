@@ -122,7 +122,7 @@ The user can attach files to a prompt in three ways:
 
 These files are accepted:
 
-- Images, in the formats and up to the size of card images; see MEDIA.md (§Formats and Size).
+- Images: PNG, JPEG, GIF, WebP, and AVIF, up to 5 MB.
 - PDF files, up to 20 MB.
 - Text files: `.txt`, `.md`, `.markdown`, and `.csv`, or any file the system marks as text, up to 1 MB.
   The text must be UTF-8.
@@ -147,7 +147,8 @@ A message above the prompt says why; nothing is sent without its files.
 Text files never block submit.
 A model reads a text file as its text, preceded by the file name.
 
-Attaching a file to a new chat gives it an identity, as typing does.
+Attaching a file to a new chat gives it an identity, as typing does;
+see ASSISTANT-CONVERSATION-LIST.md (§Creating a Conversation).
 A file goes to the conversation it was attached in, even if the user switches conversations while it is stored.
 Attached files stay on this device and never sync.
 
@@ -268,7 +269,6 @@ In the web app the browser handles that click, for example by opening the screen
 A link to a screen this app does not have, such as Sync in the web app, shows as plain text.
 So does a link the app does not recognize.
 A link to a deck, template, or preset that was deleted still opens; that screen says it was not found.
-User messages are displayed as paragraphs.
 Reasoning is shown as an activity row on the same assistant message.
 It sits in the same activity list as tool calls, in the order they arrived.
 The reasoning text is displayed as rendered markdown, under the same rules as assistant text.
@@ -286,7 +286,6 @@ Empty reasoning is not shown.
 Reasoning is not included in conversation history.
 See ASSISTANT-CONVERSATIONS.md (§Conversation History).
 Tool calls expand and collapse the same way; see ASSISTANT-TOOL-ACTIVITY.md (§Visibility).
-Other non-text content is shown as metadata lines.
 Proposed cards stay in the review table; leftover markdown does not become cards.
 
 Separate text segments of a response read as separate paragraphs, on screen and in the history sent to the AI.

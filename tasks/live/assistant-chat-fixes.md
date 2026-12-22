@@ -272,7 +272,7 @@ None. The report listed none for this area.
   Commit: Render only the turns that changed on the phone
   Depends on: 2
 
-- [ ] 9. Bring the assistant specs up to date with the apps (AIM-1, ALIST-2, AMSG-2, AMSG-3, ATOOL-1)
+- [x] 9. Bring the assistant specs up to date with the apps (AIM-1, ALIST-2, AMSG-2, AMSG-3, ATOOL-1)
   Goal:
   - ASSISTANT-MESSAGES.md §Attaching Files names the assistant's own image formats (PNG, JPEG, GIF, WebP, AVIF) and
     their 5 MB limit instead of pointing at card images.

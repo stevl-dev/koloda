@@ -8,7 +8,7 @@ A tap on a link opens its screen over the chat, and Back returns to the chat.
 
 The tab bar lists Lessons, Decks, Assistant, Settings, and More.
 More holds Presets and Templates.
-The phone has no hotkeys, so they have no link.
+The phone has no Statistics page and no hotkeys, so they have no link.
 
 ## Lessons
 

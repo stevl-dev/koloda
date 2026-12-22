@@ -279,7 +279,7 @@ Its conversations stay on the phone, as its AI profiles do.
 - A stream error and a save error each show with Dismiss; a save error also offers Try again.
 - The model picker and the chat with no AI profile are in ASSISTANT-AI-PROFILE-STATE.md (§Mobile App).
 - A link in a reply opens its screen over the chat; see ASSISTANT-MESSAGES.md (§Message Content).
-  A link to Hotkeys, absent on the phone, shows as text.
+  A link to Statistics or Hotkeys, absent on the phone, shows as text.
 - Sending the app to the background interrupts every streaming run and saves it, as closing the app does.
   The assistant takes a new prompt when the app returns.
 - A conversation whose restore is blocked shows the recovery screen, as §Restore says; Delete stays in its header.

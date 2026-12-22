@@ -67,6 +67,7 @@ A successful call also shows a short summary next to its label:
 An input or output longer than 2,000 characters is kept shortened on its row.
 Expanding the row shows its first 400 characters, labeled as a truncated input or output.
 The summary next to the label still shows the count or title.
+The output of a settings change is kept whole, since Undo needs it; see ASSISTANT-SETTINGS-CHANGES.md (§Undo).
 
 ## Persistence
 
