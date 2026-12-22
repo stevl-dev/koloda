@@ -2,8 +2,10 @@ import type { AIModel } from "@koloda/ai";
 import type { AttachableFile, ConversationFileKind } from "@koloda/assistant-react/engine";
 import { AppError } from "@koloda/app";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
 import { pickConversationFiles } from "../host/conversation-files";
 import { conversationRows, PROFILE, promptText, renderAssistant, replying, send } from "../test/assistant";
+import type { Chat } from "../test/assistant";
 
 jest.mock("../host/conversation-files", () => ({ pickConversationFiles: jest.fn() }));
 
@@ -216,5 +218,26 @@ describe("attaching files in the phone's assistant", () => {
 
     expect(screen.getByText(/the selected model does not accept them/)).toBeTruthy();
     await waitFor(() => expect(screen.getByRole("button", { name: "Send" })).toBeDisabled());
+  });
+
+  it("offers Retry only while the model takes the conversation's files", async () => {
+    const failing: Chat = () => Promise.reject(new Error("boom"));
+    await renderAssistant({
+      chats: [failing],
+      models: { [PROFILE.id]: [READER, PLAIN] },
+      facade: storedFiles(),
+      initialUrl: "/conversation/new",
+    });
+    await attach(IMAGE);
+    await screen.findByTestId("conversation-image");
+    await send("Look");
+    expect(await screen.findByRole("button", { name: "Retry" })).toBeTruthy();
+
+    await fireEvent.press(screen.getByText(/Reader/));
+    await fireEvent.press(await screen.findByText("Plain"));
+    await act(() => router.back());
+
+    expect(await screen.findByText(/the selected model does not accept them/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
 });

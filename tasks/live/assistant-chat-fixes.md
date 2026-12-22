@@ -188,7 +188,7 @@ None. The report listed none for this area.
   Commit: Ask before deleting an unloaded conversation on the phone
   Depends on: none
 
-- [ ] 2. Hide Retry on the phone while files block submit (AMSG-1)
+- [x] 2. Hide Retry on the phone while files block submit (AMSG-1)
   Goal: the phone's `canRetry` (`apps/mobile/src/components/assistant-chat.tsx`) is also false while `blockedReasons`
   is not empty.
   - Test beside the phone's other file cases (`assistant-attachments.test.tsx`), mirroring web's in

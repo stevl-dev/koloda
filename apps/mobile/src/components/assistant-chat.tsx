@@ -206,7 +206,7 @@ export function AssistantChat({
                 message={item}
                 run={runId ? runs[runId] : undefined}
                 timestamp={item.role === "user" ? getUserMessageTimestamp(item, runs) : null}
-                canRetry={item.id === tailMessageId && !isProcessing}
+                canRetry={item.id === tailMessageId && !isProcessing && blockedReasons.length === 0}
                 onRetry={(id) => void controller.retry(id)}
                 onRevert={revert}
                 resolveAppLink={resolveAppLink}
