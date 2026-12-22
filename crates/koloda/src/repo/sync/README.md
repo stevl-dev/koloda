@@ -87,8 +87,9 @@ included. `finish_rebase` and `finish_bootstrap` remove what the finishing lease
 
 - `settle_push` sets `sync_cohorts.has_consumed`; only such a cohort stays `fixed` across a switch.
 - The caller stores the new token before the fork call, under `sync.pending_token.{nonce}`, and copies it to
-  `sync.token.{device}` before `switch_device`. The id swap, renumbering, re-stamp, and a re-attach's server URL
-  and pending claim are one transaction.
+  `sync.token.{device}` before `switch_device`. The id swap, the pending rows' new sender, the re-stamp, and a
+  re-attach's server URL and pending claim are one transaction.
+- Pending rows keep their seqs, which `sync_held` rows share a sequence with.
 
 **Heal** — `begin_heal` stores a restore's cutoffs and restarts the scan; `heal_batch` enqueues the next batch.
 

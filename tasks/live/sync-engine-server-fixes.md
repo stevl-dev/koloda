@@ -160,7 +160,7 @@ None. The report listed none for this area, and this task does not change what t
 
 ## Plan
 
-- [ ] 1. Keep pending seqs when a file switches devices (SYNE-1)
+- [x] 1. Keep pending seqs when a file switches devices (SYNE-1)
   Goal: a switch to a new device id never gives a write a seq that a `sync_held` row has.
   - In `crates/koloda/src/repo/sync/switch.rs`, `renumber` keeps each outbox row's seq and `next_sender_seq`.
     It still takes rows out of flight, and moves the sender of the register, origin, or tombstone each row wrote to
@@ -173,7 +173,7 @@ None. The report listed none for this area, and this task does not change what t
   - Tests in `sync_switch_integration_tests.rs`: `registers_and_origins_follow_the_new_numbers_and_held_rows_stay`
     follows the new rule. New cases, each with a held row before the switch: a capture that waits for its schema
     succeeds; a write that comes back `held` settles; replacing a pending row leaves the held one.
-    One engine case in `crates/koloda-sync/tests/engine/fork_tests.rs`: a fork whose first seq is above 1 pushes.
+    The fork cases in `crates/koloda-sync/tests/engine/fork_tests.rs` already push a first seq above 1.
   Constraints: no change to receipts, classification, or re-stamping.
   Done when: `cargo test -p koloda -p koloda-sync` and `bun run check:changed` pass.
   Commit: Keep pending seqs when a file switches devices (body: `Escapes: 725db8b9`)

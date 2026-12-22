@@ -884,7 +884,7 @@ A file that is behind:
    Different digest or no receipt: that envelope was never accepted.
 2. Classifies by cohort, never by envelope.
    A cohort with **any** accepted member is `fixed`.
-   Its remaining members keep their original `(hlc, stamp_device)` and are only renumbered.
+   Its remaining members keep their original `(hlc, stamp_device)` and only change sender.
    The trust model lets the new sender push them.
    A cohort with no accepted member returns to `local`.
    Splitting a cohort here would let a reset's blank scheduling take a newer stamp than its reset.
@@ -905,11 +905,12 @@ A file that is behind:
    The old record keeps working for the other copy, if there is one.
    A forked-from record that makes no request for 24 hours is marked stale.
    A rolled-back file's old record then does not pin GC for 90 days; a live copy syncs far more often.
-4. Re-stamps every `local` cohort with the new device id and renumbers every pending row at the new sender's
-   sequence.
+4. Re-stamps every `local` cohort with the new device id and moves every pending row to the new sender.
    Re-stamping is required: two copies that adopted the same remote stamp mint identical HLCs next.
-   Renumbering starts at 1 in the old order and moves the sender and seq of the register, origin, or tombstone each
-   row wrote; rows in `sync_held` keep the seqs they were consumed at.
+   A moved row keeps its seq, so the new sender's first seq may be above 1 (§Sender sequence).
+   The register, origin, or tombstone it wrote takes the new sender.
+   Rows in `sync_held` stay as they are.
+   They and the pending rows share one sequence, so numbering the pending rows anew could give two writes one seq.
    Steps 1, 2, and 4 and the swap of the device id are one local transaction. The new token is already in the secret
    store before the call, and copied to the new device's key before the transaction, so a crash leaves the file as
    it was or fully switched.
@@ -1745,8 +1746,8 @@ That covers the lookup of the old device and the receipt reads.
 A call that fails otherwise leaves the claim pending (§Pairing).
 The next join with the code gets the same device and resumes from the lookup.
 It then follows steps 1, 2, and 4 of the "behind" procedure (§Devices) with the old device id.
-It reads the old sender's receipts for its pending seqs, classifies by cohort, renumbers, and re-stamps the cohorts
-with no accepted member under the new id, in one local transaction.
+It reads the old sender's receipts for its pending seqs, classifies by cohort, moves the pending rows to the new
+sender, and re-stamps the cohorts with no accepted member under the new id, in one local transaction.
 A restored space that has no record of the old device consumed none of its seqs.
 The same transaction records the server URL the code was redeemed through, which may differ from the stored one.
 It also ends the pending claim.

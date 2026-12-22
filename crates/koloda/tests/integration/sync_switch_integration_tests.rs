@@ -114,8 +114,8 @@ fn only_a_receipt_with_the_rows_digest_settles_it() {
     assert!(rows_for(&rows, &accepted).is_empty(), "the accepted write is settled");
     assert_eq!(
         rows.iter().map(|row| row.sender_seq).collect::<Vec<_>>(),
-        vec![1, 2],
-        "the rest renumber from 1"
+        vec![2, 3],
+        "the rest keep their seqs"
     );
     for id in [&other, &unsent] {
         let row = rows_for(&rows, id)[0];
@@ -133,7 +133,7 @@ fn only_a_receipt_with_the_rows_digest_settles_it() {
     );
     assert_eq!(cohort_states(&db), vec!["local", "local"]);
     assert_eq!(device(&db), new_device);
-    assert_eq!(count(&db, "SELECT next_sender_seq FROM sync_state"), 3);
+    assert_eq!(count(&db, "SELECT next_sender_seq FROM sync_state"), 4);
 }
 
 #[test]
@@ -151,7 +151,10 @@ fn a_cohort_with_one_accepted_member_keeps_its_stamp() {
     let new_device = switch(&db, &[receipt(&db, before[0].sender_seq, true, Outcome::Applied)]);
 
     let rows = outbox(&db);
-    assert_eq!(rows.iter().map(|row| row.sender_seq).collect::<Vec<_>>(), vec![1, 2]);
+    assert_eq!(
+        rows.iter().map(|row| row.sender_seq).collect::<Vec<_>>(),
+        vec![before[1].sender_seq, before[2].sender_seq]
+    );
     for row in rows_for(&rows, &deck) {
         assert_eq!(
             row.envelope.header.stamp, stamp,
@@ -160,7 +163,7 @@ fn a_cohort_with_one_accepted_member_keeps_its_stamp() {
     }
     assert_eq!(cohort_states(&db), vec!["fixed"]);
     let pointer = register(&db, "decks", &deck, "algorithm").expect("pointer register");
-    assert_eq!(pointer.sender, new_device, "renumbered under the new sender");
+    assert_eq!(pointer.sender, new_device, "moved to the new sender");
     assert_ne!(pointer.sender, old);
 }
 
@@ -251,25 +254,30 @@ fn a_member_consumed_earlier_keeps_its_cohort_fixed_and_a_lost_reply_does_not() 
     assert_eq!(cohort_states(&db), vec!["fixed", "local"]);
 }
 
-#[test]
-fn registers_and_origins_follow_the_new_numbers_and_held_rows_stay() {
-    let db = replica();
-    let old = device(&db);
-    let held = add_template(&db, "Held");
-    let batch = push_batch(&db, 1000, usize::MAX).expect("batch picks");
+/// Pushes the whole outbox, every write of which the space holds for `quota`.
+fn push_and_hold(db: &Database) {
+    let batch = push_batch(db, 1000, usize::MAX).expect("batch picks");
     let outcomes: Vec<PushOutcome> = batch
         .items
         .iter()
         .map(|item| PushOutcome {
             sender_seq: item.sender_seq,
             outcome: Outcome::Held {
-                reason: HeldReason::Schema,
+                reason: HeldReason::Quota,
             },
             replayed: false,
             missing_attachments: Vec::new(),
         })
         .collect();
-    settle_push(&db, &batch, &outcomes, &starter()).expect("reply settles");
+    settle_push(db, &batch, &outcomes, &starter()).expect("reply settles");
+}
+
+#[test]
+fn registers_and_origins_follow_the_new_sender_and_held_rows_stay() {
+    let db = replica();
+    let old = device(&db);
+    let held = add_template(&db, "Held");
+    push_and_hold(&db);
     let algorithm = add_algorithm(&db, "FSRS");
     let template = add_template(&db, "Basic");
 
@@ -298,6 +306,65 @@ fn registers_and_origins_follow_the_new_numbers_and_held_rows_stay() {
     );
     let held_origin = origin(&db, "templates", &held, "create").expect("held origin");
     assert_eq!((held_origin.sender, held_origin.sender_seq), (old, 1));
+}
+
+#[test]
+fn a_write_after_a_switch_never_meets_a_held_writes_seq() {
+    type Write = fn(&Database, &str, &str);
+    let cases: [(&str, Write); 3] = [
+        ("a move that waits for its schema", |db, deck, parent| {
+            let current = get_deck(db, deck).expect("deck reads").expect("deck exists");
+            update_deck(
+                db,
+                UpdateDeckData {
+                    id: deck.to_string(),
+                    values: UpdateDeckValues {
+                        title: current.title,
+                        algorithm_id: current.algorithm_id,
+                        template_id: current.template_id,
+                        notes: current.notes,
+                        parent_id: Some(Some(parent.to_string())),
+                    },
+                },
+            )
+            .expect("the deck moves");
+            assert_eq!(count(db, "SELECT COUNT(*) FROM sync_held"), 2);
+        }),
+        ("a write the space holds too", |db, deck, _| {
+            retitle(db, deck, "Renamed");
+            push_and_hold(db);
+            assert_eq!(count(db, "SELECT COUNT(*) FROM sync_held"), 2);
+        }),
+        ("a write a later one replaces", |db, deck, _| {
+            retitle(db, deck, "Renamed");
+            retitle(db, deck, "Renamed again");
+            assert_eq!(outbox(db).len(), 1);
+        }),
+    ];
+
+    for (name, write) in cases {
+        let db = replica();
+        // The held write takes seq 1, where a sequence started over would meet it first.
+        let held = add_template(&db, "Held");
+        push_and_hold(&db);
+        let algorithm = add_algorithm(&db, "FSRS");
+        let template = add_template(&db, "Basic");
+        let deck = add_deck(&db, &algorithm, &template, "Spanish");
+        let parent = add_deck(&db, &algorithm, &template, "Languages");
+        FakeSpace::default().push(&db);
+
+        switch(&db, &[]);
+        write(&db, &deck, &parent);
+
+        assert_eq!(
+            count(
+                &db,
+                &format!("SELECT COUNT(*) FROM sync_held WHERE sender_seq = 1 AND id = '{held}'")
+            ),
+            1,
+            "{name}: the write held before the switch still waits"
+        );
+    }
 }
 
 #[test]

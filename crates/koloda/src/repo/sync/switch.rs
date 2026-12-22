@@ -1,8 +1,8 @@
 //! Switching a file to a new device id: after a fork, or when a detached file re-attaches
 //! (`crates/koloda-sync-proto/PROTOCOL.md` §Behind its own record, §Re-attach).
 //!
-//! Receipts of the old sender tell which pending writes the server already took; everything else is renumbered at
-//! the new sender's sequence, and cohorts no receipt touched take new stamps.
+//! Receipts of the old sender tell which pending writes the server already took; everything else moves to the new
+//! sender at the seq it has, and cohorts no receipt touched take new stamps.
 
 use std::collections::HashSet;
 
@@ -44,15 +44,15 @@ pub fn switch_device(
 
             let accepted = settle_accepted(tx, receipts, old, starter, &mut changed)?;
             classify(tx, &accepted)?;
-            let next_sender_seq = renumber(tx, old, new_device)?;
+            move_pending(tx, old, new_device)?;
             tx.execute(
                 r#"
                 UPDATE sync_state
-                SET device_id = ?1, next_sender_seq = ?2, last_observed_server_seq = 0, detached_at = NULL,
-                    detach_reason = NULL, fork_nonce = NULL, server_url = COALESCE(?3, server_url)
+                SET device_id = ?1, last_observed_server_seq = 0, detached_at = NULL, detach_reason = NULL,
+                    fork_nonce = NULL, server_url = COALESCE(?2, server_url)
                 WHERE id = 1
                 "#,
-                params![new_device.as_bytes().as_slice(), next_sender_seq, server_url],
+                params![new_device.as_bytes().as_slice(), server_url],
             )?;
             // INVARIANT: only a re-attach passes a server URL. A fork leaves alone a claim pending for another space.
             if server_url.is_some() {
@@ -148,29 +148,25 @@ fn classify(conn: &Connection, accepted: &HashSet<Vec<u8>>) -> Result<(), AppErr
     Ok(())
 }
 
-/// Renumbers every pending row from 1 in its old order under `new_device`, out of flight, with the register, origin,
-/// or tombstone it wrote; returns the next free seq. `sync_held` rows were consumed under the old sender and stay.
-fn renumber(conn: &Connection, old: DeviceId, new_device: Uuid) -> Result<i64, AppError> {
+/// Moves every pending row to `new_device`, out of flight, with the register, origin, or tombstone it wrote.
+///
+/// INVARIANT: a row keeps its seq, and `next_sender_seq` stays. `sync_outbox` and `sync_held` never share a seq, since
+/// a held row moves between them by its seq; numbering the outbox anew would give its rows the seqs of held ones. A
+/// new sender has consumed nothing and its seqs only have to increase, so its first may be above 1.
+fn move_pending(conn: &Connection, old: DeviceId, new_device: Uuid) -> Result<(), AppError> {
     let rows: Vec<(i64, String, String)> = conn
-        .prepare("SELECT sender_seq, kind, id FROM sync_outbox ORDER BY sender_seq")?
+        .prepare("SELECT sender_seq, kind, id FROM sync_outbox")?
         .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
         .collect::<Result<_, _>>()?;
-
-    let mut next = 1;
-    for (old_seq, kind, id) in rows {
-        // WHY: rows move down in ascending order, so the seq a row takes is its own or one a moved row left free.
-        conn.execute(
-            "UPDATE sync_outbox SET sender_seq = ?2, in_flight = 0 WHERE sender_seq = ?1",
-            params![old_seq, next],
-        )?;
+    for (seq, kind, id) in rows {
         renumber_row(
             conn,
             &kind,
             &id,
-            (old.0.as_slice(), old_seq),
-            (new_device.as_bytes().as_slice(), next),
+            (old.0.as_slice(), seq),
+            (new_device.as_bytes().as_slice(), seq),
         )?;
-        next += 1;
     }
-    Ok(next)
+    conn.execute("UPDATE sync_outbox SET in_flight = 0", [])?;
+    Ok(())
 }
