@@ -255,7 +255,7 @@ None. The report listed none for this area, and this task does not change what t
   Commit: Say why a change waits to upload
   Depends on: 2, 4
 
-- [ ] 7. Count a dropped create's cascade the way a delete selects it (SYNP-6)
+- [x] 7. Count a dropped create's cascade the way a delete selects it (SYNP-6)
   Goal: `cascade_counts` and `remove_descendants` in `crates/koloda-server/src/log.rs` fill `temp.cascade` through one
   function, and the counts are read from that table by kind.
   - The counts run on the space's reader, which is opened read-only. SQLite allows temp tables there; confirm it with

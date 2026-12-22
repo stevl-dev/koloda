@@ -21,10 +21,6 @@ pub(crate) const TOMBSTONE: &str = "";
 // INVARIANT: compaction and deletes keep every version a bootstrap lease pins; `end_lease` removes it later.
 const UNPINNED: &str = "NOT EXISTS (SELECT 1 FROM lease_items i WHERE i.lane = versions.lane AND i.seq = versions.seq)";
 
-pub(crate) const LIVE_REVIEW_COUNT: &str =
-    "SELECT count(*) FROM versions v JOIN heads h ON h.lane = v.lane AND h.seq = v.seq
-     WHERE v.kind = 'reviews' AND v.grp = 'row' AND v.parent = ?1";
-
 pub(crate) const LIVE_DECK_ENTRIES: &str =
     "SELECT v.id FROM versions v JOIN heads h ON h.lane = v.lane AND h.seq = v.seq
      WHERE v.kind = 'entries' AND v.grp = 'create' AND v.parent = ?1";
@@ -32,10 +28,6 @@ pub(crate) const LIVE_DECK_ENTRIES: &str =
 pub(crate) const LIVE_TEMPLATE_ENTRIES: &str =
     "SELECT v.id FROM versions v JOIN heads h ON h.lane = v.lane AND h.seq = v.seq
      WHERE v.kind = 'entries' AND v.grp = 'create' AND v.template_ref = ?1";
-
-pub(crate) const LIVE_ENTRY_CARDS: &str =
-    "SELECT v.id FROM versions v JOIN heads h ON h.lane = v.lane AND h.seq = v.seq
-     WHERE v.kind = 'cards' AND v.grp = 'create' AND v.parent = ?1";
 
 pub(crate) const HIGHEST_COLLECTED: &str = "SELECT max(seq) FROM heads WHERE lane = 'hot' AND grp = ?1 AND seq <= ?2";
 
@@ -125,31 +117,24 @@ pub(crate) fn append_tombstone(tx: &Connection, entry: &Entry<'_>) -> Result<(),
 
 /// How many live entries, cards, and reviews a tombstone of `(kind, id)` would remove with it.
 pub(crate) fn cascade_counts(conn: &Connection, kind: Kind, id: &str) -> Result<CascadeCounts, ApiError> {
-    let entries = match kind {
-        Kind::Decks => live_children(conn, LIVE_DECK_ENTRIES, id)?,
-        Kind::Templates => live_children(conn, LIVE_TEMPLATE_ENTRIES, id)?,
-        Kind::Entries => vec![id.to_string()],
-        Kind::Cards | Kind::Algorithms | Kind::Reviews | Kind::AlgorithmRevisions | Kind::SettingsLearning => {
-            Vec::new()
-        }
-    };
-    let mut cards = Vec::new();
-    for entry in &entries {
-        cards.extend(live_children(conn, LIVE_ENTRY_CARDS, entry)?);
+    if !fill_cascade(conn, kind, id)? {
+        return Ok(CascadeCounts::default());
     }
-    if kind == Kind::Cards {
-        cards.push(id.to_string());
-    }
-    let mut reviews = 0;
-    for card in &cards {
-        reviews += conn.query_row(LIVE_REVIEW_COUNT, params![card], |row| row.get::<_, u64>(0))?;
-    }
-    let count = |len: usize| u64::try_from(len).map_err(|error| ApiError::internal(error.to_string()));
-    Ok(CascadeCounts {
-        entries: count(entries.len())?,
-        cards: count(cards.len())?,
-        reviews,
-    })
+    let counts = conn.query_row(
+        "SELECT COUNT(*) FILTER (WHERE kind = 'entries'), COUNT(*) FILTER (WHERE kind = 'cards'),
+             COUNT(*) FILTER (WHERE kind = 'reviews')
+         FROM temp.cascade",
+        [],
+        |row| {
+            Ok(CascadeCounts {
+                entries: row.get(0)?,
+                cards: row.get(1)?,
+                reviews: row.get(2)?,
+            })
+        },
+    )?;
+    conn.execute("DELETE FROM temp.cascade", [])?;
+    Ok(counts)
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -446,12 +431,9 @@ pub(crate) fn cascade_versions() -> String {
     )
 }
 
-/// Removes the live entries and cards a tombstone of `(kind, id)` takes with it and their reviews, and fences the
-/// entries and cards.
-///
-/// WHY: a set of statements over the whole cascade, not a few per row: a deck of a million reviews took about 50
-/// seconds under the space writer lock one review at a time.
-fn remove_descendants(tx: &Connection, kind: Kind, id: &str, now_ms: u64) -> Result<(), ApiError> {
+/// Lists in `temp.cascade` the live entries, cards, and reviews a tombstone of `(kind, id)` takes with it, or returns
+/// false for a kind that takes none.
+fn fill_cascade(conn: &Connection, kind: Kind, id: &str) -> Result<bool, ApiError> {
     // WHY: an entry's own delete lists the entry, so its cards are found as a deck's are; `remove` then finds nothing
     // left of it.
     let (cascaded_kind, rows) = match kind {
@@ -459,16 +441,28 @@ fn remove_descendants(tx: &Connection, kind: Kind, id: &str, now_ms: u64) -> Res
         Kind::Templates => ("entries", LIVE_TEMPLATE_ENTRIES),
         Kind::Entries => ("entries", "SELECT ?1 AS id"),
         Kind::Cards => ("cards", "SELECT ?1 AS id"),
-        Kind::Algorithms | Kind::Reviews | Kind::AlgorithmRevisions | Kind::SettingsLearning => return Ok(()),
+        Kind::Algorithms | Kind::Reviews | Kind::AlgorithmRevisions | Kind::SettingsLearning => return Ok(false),
     };
-    tx.execute(CASCADE_TABLE, [])?;
-    tx.execute("DELETE FROM temp.cascade", [])?;
-    tx.execute(
+    conn.execute(CASCADE_TABLE, [])?;
+    conn.execute("DELETE FROM temp.cascade", [])?;
+    conn.execute(
         &format!("INSERT OR IGNORE INTO temp.cascade (kind, id) SELECT '{cascaded_kind}', id FROM ({rows})"),
         params![id],
     )?;
-    tx.execute(CASCADE_CARDS, [])?;
-    tx.execute(CASCADE_REVIEWS, [])?;
+    conn.execute(CASCADE_CARDS, [])?;
+    conn.execute(CASCADE_REVIEWS, [])?;
+    Ok(true)
+}
+
+/// Removes the live entries and cards a tombstone of `(kind, id)` takes with it and their reviews, and fences the
+/// entries and cards.
+///
+/// WHY: a set of statements over the whole cascade, not a few per row: a deck of a million reviews took about 50
+/// seconds under the space writer lock one review at a time.
+fn remove_descendants(tx: &Connection, kind: Kind, id: &str, now_ms: u64) -> Result<(), ApiError> {
+    if !fill_cascade(tx, kind, id)? {
+        return Ok(());
+    }
     attachments::unlink_entries(tx, "SELECT id FROM temp.cascade WHERE kind = 'entries'", now_ms)?;
     tx.execute(&cascade_versions(), [])?;
     tx.execute(CASCADE_HEADS, [])?;
@@ -481,15 +475,6 @@ fn remove_descendants(tx: &Connection, kind: Kind, id: &str, now_ms: u64) -> Res
     )?;
     tx.execute("DELETE FROM temp.cascade", [])?;
     Ok(())
-}
-
-/// Live entries or cards whose create names `id` as their parent or template, as `query` asks.
-fn live_children(conn: &Connection, query: &str, id: &str) -> Result<Vec<String>, ApiError> {
-    let mut statement = conn.prepare(query)?;
-    let rows = statement
-        .query_map(params![id], |row| row.get::<_, String>(0))?
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(rows)
 }
 
 /// Removes every head of the entity and the versions they reference, except versions a lease pins, and an entry's

@@ -56,6 +56,20 @@ fn drop_version(harness: &Harness, device: &Enrolled, (lane, seq): (Lane, u64)) 
         .expect("the version is dropped");
 }
 
+/// How many live entries, cards, and reviews the space holds.
+fn live(harness: &Harness, device: &Enrolled) -> (u64, u64, u64) {
+    space_db(harness, device)
+        .query_row(
+            "SELECT COUNT(*) FILTER (WHERE kind = 'entries' AND grp = 'create'),
+                 COUNT(*) FILTER (WHERE kind = 'cards' AND grp = 'create'),
+                 COUNT(*) FILTER (WHERE kind = 'reviews' AND grp = 'row')
+             FROM heads",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .expect("the heads count")
+}
+
 /// A deck with an entry on a template, two cards of it, three reviews of the first card, and a deck rename, all from
 /// `writer`.
 async fn library(harness: &Harness, writer: &Enrolled) {
@@ -207,6 +221,42 @@ async fn a_dropped_create_becomes_a_server_tombstone_that_cascades() {
             (12, Outcome::Fenced, false)
         ]
     );
+}
+
+#[tokio::test]
+async fn a_dropped_create_is_described_with_what_its_tombstone_removes() {
+    let cases = [
+        (Kind::Decks, DECK, (1, 2, 3)),
+        (Kind::Templates, TEMPLATE, (1, 2, 3)),
+        (Kind::Entries, ENTRY, (1, 2, 3)),
+        (Kind::Cards, FIRST, (0, 1, 3)),
+        (Kind::Cards, SECOND, (0, 1, 0)),
+    ];
+    for (kind, id, counts) in cases {
+        let name = format!("{} {id}", kind.as_wire());
+        let harness = Harness::new();
+        let writer = harness.create_space("Study").await;
+        library(&harness, &writer).await;
+        let before = live(&harness, &writer);
+        let (lane, seq) = version(&harness, &writer, kind, id, "create");
+
+        let dropping = harness
+            .server
+            .describe_drop(space(&writer), lane, seq)
+            .expect("the create is described");
+        assert_eq!((dropping.entries, dropping.cards, dropping.reviews), counts, "{name}");
+
+        harness
+            .server
+            .drop_envelope(space(&writer), &dropping)
+            .expect("the create is dropped");
+        let after = live(&harness, &writer);
+        assert_eq!(
+            (before.0 - after.0, before.1 - after.1, before.2 - after.2),
+            counts,
+            "{name}: the drop removes what was described"
+        );
+    }
 }
 
 #[tokio::test]
