@@ -2052,6 +2052,7 @@ A group newer than that schema, such as `decks.parent` before `decks` reaches 2,
 `sync_held` with the reason `space_schema`, sealed at the app's schema.
 Its seq is never sent: a skipped seq pushed later would be `seq_reused`, so it takes a new seq when it goes out.
 A newer write of the same group replaces it, and a restamp of its cohort moves its stamp with the cohort's.
+A delete of its entity or of an ancestor, local or applied, drops it.
 Before a round pushes, it compares its rows with the schemas the device record shows:
 
 - when a schema changed, every unsent outbox row is sealed again at its kind's new schema, in place;

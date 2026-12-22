@@ -2,16 +2,21 @@ use std::collections::BTreeMap;
 
 use koloda::app::db::Database;
 use koloda::domain::decks::{DeleteDeckData, InsertDeckData, UpdateDeckData, UpdateDeckValues};
+use koloda::domain::entries::UpdateEntriesTagsData;
 use koloda::repo::decks;
+use koloda::repo::entries::update_entries_tags;
 use koloda::repo::sync::outbox::note_write_schemas;
 use koloda_sync_proto::payload::{DeckParent, Delete, Payload};
 use koloda_sync_proto::registry::{Group, Kind};
+use uuid::Uuid;
 
 use crate::common::fixtures::{
-    add_algorithm, add_algorithm_with_weights, add_card, add_graded_card, add_template, insert_review_row,
+    add_algorithm, add_algorithm_with_weights, add_card, add_entry, add_graded_card, add_template, insert_review_row,
     FOUND_WEIGHTS,
 };
-use crate::common::sync::{cohort_sizes, count, enroll, enrolled_deck, outbox, DeckFixture, FakeSpace};
+use crate::common::sync::{
+    apply, cohort_sizes, count, enroll, enrolled_deck, hot_page, outbox, sealed, stamp, DeckFixture, FakeSpace,
+};
 use crate::common::test_db;
 
 #[test]
@@ -318,6 +323,47 @@ fn deleting_a_deck_with_cards_records_one_tombstone_and_drops_the_cards_stamps()
         }
     );
     assert_eq!(count(&db, "SELECT COUNT(*) FROM sync_stamps WHERE kind = 'cards'"), 0);
+}
+
+#[test]
+fn a_deleted_decks_writes_that_wait_for_a_schema_go_with_it() {
+    type Remove = fn(&Database, &str);
+    let cases: [(&str, Remove); 2] = [
+        ("a local delete", |db, deck| {
+            decks::delete_deck(db, DeleteDeckData { id: deck.to_string() }).expect("the deck deletes");
+        }),
+        ("a remote tombstone", |db, deck| {
+            let writer = Uuid::now_v7();
+            let delete = Payload::Delete {
+                kind: Kind::Decks,
+                delete: Delete { successor: None },
+            };
+            let tombstone = sealed(deck, None, stamp(writer, 4_000_000_000_000), &delete);
+            apply(db, &hot_page(writer, vec![tombstone], 1)).expect("the tombstone applies");
+        }),
+    ];
+
+    for (name, remove) in cases {
+        let db = test_db();
+        let fixture = enrolled_deck(&db);
+        let deck = add_deck_under(&db, &fixture, "Verbs", Some(&fixture.deck));
+        let entry = add_entry(&db, &deck, &fixture.template, "hablar");
+        let other = add_entry(&db, &fixture.deck, &fixture.template, "hola");
+        update_entries_tags(
+            &db,
+            UpdateEntriesTagsData {
+                ids: vec![entry, other],
+                add: vec!["verbs".to_string()],
+                remove: Vec::new(),
+            },
+        )
+        .expect("the entries are tagged");
+        assert_eq!(held_groups(&db), ["parent", "tags", "tags"], "{name}");
+
+        remove(&db, &deck);
+
+        assert_eq!(held_groups(&db), ["tags"], "{name}: the other deck's entry still waits");
+    }
 }
 
 #[test]

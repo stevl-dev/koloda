@@ -18,7 +18,7 @@ use uuid::Uuid;
 
 use super::attachments;
 use super::repair::{self, tombstone_successor, Starter};
-use super::{delete_empty_cohort, forget_entity, protocol_error, Changed, StampValues, ROW_GROUP};
+use super::{delete_empty_cohort, forget_entity, protocol_error, subtree_scope, Changed, StampValues, ROW_GROUP};
 use crate::app::db::{parse_json_column, Database};
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::domain::algorithms_fsrs::AlgorithmFSRS;
@@ -1014,29 +1014,7 @@ pub(super) fn drop_entity(conn: &Connection, kind: Kind, id: &str, changed: &mut
 // WHY: pending local writes of a dead entity or its descendants would only come back fenced, so they are dropped
 // with their cohorts in the transaction that kills them (PROTOCOL.md, Outbox). In-flight rows wait for their outcome.
 fn drop_pending_subtree(conn: &Connection, kind: Kind, id: &str) -> Result<(), AppError> {
-    let descendants = match kind {
-        Kind::Decks => {
-            r#"
-            OR (kind = 'entries' AND id IN (SELECT id FROM entries WHERE deck_id = ?1))
-            OR (kind = 'cards' AND id IN (SELECT id FROM cards WHERE deck_id = ?1))
-            OR (kind = 'reviews' AND id IN (SELECT r.id FROM reviews r JOIN cards c ON c.id = r.card_id WHERE c.deck_id = ?1))
-            "#
-        }
-        Kind::Entries => {
-            r#"
-            OR (kind = 'cards' AND id IN (SELECT id FROM cards WHERE entry_id = ?1))
-            OR (kind = 'reviews' AND id IN (
-                SELECT r.id FROM reviews r JOIN cards c ON c.id = r.card_id WHERE c.entry_id = ?1
-            ))
-            "#
-        }
-        Kind::Cards => "OR (kind = 'reviews' AND id IN (SELECT id FROM reviews WHERE card_id = ?1))",
-        _ => "",
-    };
-    let scope = format!(
-        "in_flight = 0 AND ((kind = '{}' AND id = ?1) {descendants})",
-        kind.as_wire()
-    );
+    let scope = format!("in_flight = 0 AND ({})", subtree_scope(kind));
 
     let commits: Vec<Vec<u8>> = conn
         .prepare(&format!("SELECT DISTINCT commit_id FROM sync_outbox WHERE {scope}"))?

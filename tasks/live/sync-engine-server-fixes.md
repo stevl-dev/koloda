@@ -208,7 +208,7 @@ None. The report listed none for this area, and this task does not change what t
   Commit: Hold a remote tag list the app cannot read (body: `Escapes: 727fd9c7`)
   Depends on: none
 
-- [ ] 4. Drop a deleted entity's waiting writes (SYNE-4)
+- [x] 4. Drop a deleted entity's waiting writes (SYNE-4)
   Goal: a delete, local or applied, removes the `space_schema` rows of the entity and its descendants from `sync_held`.
   - Share the descendant scope of `drop_pending_subtree` (`apply.rs`), and call it from `Capture::delete`
     (`capture.rs`) before the product rows go.

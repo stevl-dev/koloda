@@ -527,9 +527,43 @@ impl StampValues {
     }
 }
 
+/// The condition that picks the rows of a sync table about entity `?1` of `kind` and its descendants, read from product
+/// rows that still exist.
+fn subtree_scope(kind: Kind) -> String {
+    let descendants = match kind {
+        Kind::Decks => {
+            r#"
+            OR (kind = 'entries' AND id IN (SELECT id FROM entries WHERE deck_id = ?1))
+            OR (kind = 'cards' AND id IN (SELECT id FROM cards WHERE deck_id = ?1))
+            OR (kind = 'reviews' AND id IN (SELECT r.id FROM reviews r JOIN cards c ON c.id = r.card_id WHERE c.deck_id = ?1))
+            "#
+        }
+        Kind::Entries => {
+            r#"
+            OR (kind = 'cards' AND id IN (SELECT id FROM cards WHERE entry_id = ?1))
+            OR (kind = 'reviews' AND id IN (
+                SELECT r.id FROM reviews r JOIN cards c ON c.id = r.card_id WHERE c.entry_id = ?1
+            ))
+            "#
+        }
+        Kind::Cards => "OR (kind = 'reviews' AND id IN (SELECT id FROM reviews WHERE card_id = ?1))",
+        _ => "",
+    };
+    format!("(kind = '{}' AND id = ?1) {descendants}", kind.as_wire())
+}
+
 // WHY: the tombstone fences the entity and its descendants, so their registers and origins describe rows
-// that are about to be deleted; descendant ids are read from product rows that still exist.
+// that are about to be deleted; descendant ids are read from product rows that still exist. Writes that wait for their
+// space's schema go too: they were never sent, and only a raise would find them dead. Holds the server consumed stay
+// for their release to drop.
 fn forget_entity(conn: &Connection, kind: Kind, id: &str) -> Result<(), AppError> {
+    conn.execute(
+        &format!(
+            "DELETE FROM sync_held WHERE reason = '{SPACE_SCHEMA_REASON}' AND ({})",
+            subtree_scope(kind)
+        ),
+        params![id],
+    )?;
     conn.execute(
         "DELETE FROM sync_stamps WHERE kind = ?1 AND id = ?2",
         params![kind.as_wire(), id],
