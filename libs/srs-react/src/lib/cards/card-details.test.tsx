@@ -90,6 +90,21 @@ function save() {
   fireEvent.submit(field("Front").closest("form")!);
 }
 
+// Presses a key where the focus is, on the real hotkey engine.
+function press(init: KeyboardEventInit) {
+  const target = document.activeElement ?? document.body;
+  act(() => {
+    target.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }));
+    target.dispatchEvent(new KeyboardEvent("keyup", { ...init, bubbles: true, cancelable: true }));
+  });
+}
+
+function typeTag(text: string) {
+  const input = screen.getByRole("combobox", { name: "card.tags.label" });
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: text } });
+}
+
 describe("CardDetails form", () => {
   it("keeps typed text when the card changes underneath (SYNC.md, an open edit form)", async () => {
     const { arrive } = await renderDeckCard();
@@ -145,6 +160,15 @@ describe("CardDetails form", () => {
     expect(updateCard.mock.calls[0][0].values).toEqual({ content: CARD.content, tags: ["verbs"] });
     await waitFor(() => expect(screen.queryByRole("button", { name: "form.save" })).toBeNull());
     expect(screen.getByRole("row", { name: "verbs" })).toBeTruthy();
+  });
+
+  it("saves a tag still being typed when the save hotkey is pressed", async () => {
+    const { updateCard } = await renderDeckCard();
+    typeTag("nouns");
+    press({ key: "s", code: "KeyS", ctrlKey: true });
+
+    await waitFor(() => expect(updateCard).toHaveBeenCalledTimes(1));
+    expect(updateCard.mock.calls[0][0].values.tags).toEqual(["nouns"]);
   });
 
   it("shows synced tags while none are being changed", async () => {

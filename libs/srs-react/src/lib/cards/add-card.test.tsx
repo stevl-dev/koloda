@@ -88,6 +88,21 @@ function submit() {
   fireEvent.click(screen.getByRole("button", { name: "add-card.submit" }));
 }
 
+// Presses a key where the focus is, on the real hotkey engine.
+function press(init: KeyboardEventInit) {
+  const target = document.activeElement ?? document.body;
+  act(() => {
+    target.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }));
+    target.dispatchEvent(new KeyboardEvent("keyup", { ...init, bubbles: true, cancelable: true }));
+  });
+}
+
+function typeTag(text: string) {
+  const input = screen.getByRole("combobox", { name: "card.tags.label" });
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: text } });
+}
+
 describe("AddCard", () => {
   it("refreshes the deck after an add that settles once the dialog is closed", async () => {
     const { addCard, resolveAdd, isDeckStale } = setup();
@@ -158,6 +173,16 @@ describe("AddCard", () => {
 
     await waitFor(() => expect(addCard).toHaveBeenCalledTimes(2));
     expect(addCard.mock.calls.map(([data]) => data.tags)).toEqual([["verbs"], ["verbs"]]);
+  });
+
+  it("adds the card with the tag still being typed when the submit hotkey is pressed", async () => {
+    const { addCard } = setup();
+    await openAndFill();
+    typeTag("nouns");
+    press({ key: "e", code: "KeyE", ctrlKey: true });
+
+    await waitFor(() => expect(addCard).toHaveBeenCalledTimes(1));
+    expect(addCard.mock.calls[0][0].tags).toEqual(["nouns"]);
   });
 
   it("clears the tags when the dialog closes", async () => {

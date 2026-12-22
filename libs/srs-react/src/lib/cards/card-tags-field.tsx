@@ -1,5 +1,15 @@
+import { useHotkeysSettings } from "@koloda/core-react";
 import { normalizeTags } from "@koloda/srs";
-import { Button, CloseIcon, FieldGroup, formLayoutSection, Label, Popover, tokenFieldToken } from "@koloda/ui";
+import {
+  Button,
+  CloseIcon,
+  FieldGroup,
+  formLayoutSection,
+  Label,
+  matchesAnyTextFieldHotkey,
+  Popover,
+  tokenFieldToken,
+} from "@koloda/ui";
 import type { TWVProps } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -52,6 +62,7 @@ type CardTagsFieldProps = TWVProps<typeof cardTagsField> & {
  */
 export function CardTagsField({ value, onChange, suggestions = [], label, variants }: CardTagsFieldProps) {
   const { _ } = useLingui();
+  const { form, ui } = useHotkeysSettings();
   const labelId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [inputValue, setInputValue] = useState("");
@@ -87,13 +98,16 @@ export function CardTagsField({ value, onChange, suggestions = [], label, varian
 
   // WHY: a capture handler, so Enter commits before the ComboBox or a form sees it. With a suggestion highlighted,
   // the ComboBox picks it instead; a plain Enter with text typed adds it and does not submit the form.
-  // With a modifier the key still reaches the app, whose submit hotkey then sees the committed tag.
+  // The app's submit and save hotkeys fire after this handler, so they commit here too and then see the tag. Other
+  // chords do not: Ctrl+A or Ctrl+V edits the text still being typed.
   const handleKeyDownCapture = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.target !== inputRef.current) return;
     if (e.key === "Enter" && !inputRef.current.hasAttribute("aria-activedescendant")) {
       const hasText = !!inputValue.trim();
       commit();
       if (hasText && !e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault();
+    } else if (matchesAnyTextFieldHotkey(e.nativeEvent, [...ui.submit, ...form.submit])) {
+      commit();
     }
     if (e.key === "Backspace" && !inputValue && value.length > 0) {
       e.preventDefault();

@@ -1,8 +1,13 @@
+import { queriesAtom, queryKeys } from "@koloda/core-react";
+import type { Queries } from "@koloda/core-react";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { createStore, Provider as JotaiProvider } from "jotai";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { createQueryClient } from "../../test/test-helpers";
 import { CardTagsField } from "./card-tags-field";
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
@@ -26,9 +31,18 @@ function Harness({ initial, onSubmit }: { initial: string[]; onSubmit: () => voi
 
 function setup(initial: string[] = []) {
   const onSubmit = vi.fn();
+  const queries = {
+    getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
+  } as unknown as Queries;
+  const store = createStore();
+  store.set(queriesAtom, queries);
   render(
     <I18nProvider i18n={i18n}>
-      <Harness initial={initial} onSubmit={onSubmit} />
+      <QueryClientProvider client={createQueryClient()}>
+        <JotaiProvider store={store}>
+          <Harness initial={initial} onSubmit={onSubmit} />
+        </JotaiProvider>
+      </QueryClientProvider>
     </I18nProvider>,
   );
   return { onSubmit, input: screen.getByRole("combobox", { name: "card.tags.label" }) };
@@ -66,6 +80,15 @@ describe("CardTagsField", () => {
 
     expect(shown()).toEqual(["nouns"]);
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("leaves the typed text alone on a chord that does not submit", () => {
+    const { input } = setup();
+    type(input, "nouns");
+    fireEvent.keyDown(input, { key: "a", code: "KeyA", ctrlKey: true });
+
+    expect(shown()).toEqual([]);
+    expect(input).toHaveProperty("value", "nouns");
   });
 
   it("adds the typed tag when the input loses focus", () => {

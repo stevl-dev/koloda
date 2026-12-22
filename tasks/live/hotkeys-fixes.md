@@ -138,7 +138,7 @@ None. The report listed none for this area.
   Commit: Type a letter bound to Close in a select's search
   Depends on: none
 
-- [ ] 2. Save the tag being typed when a hotkey submits (HK-1)
+- [x] 2. Save the tag being typed when a hotkey submits (HK-1)
   Goal: `handleKeyDownCapture` (`card-tags-field.tsx`) also commits the typed text on a key that matches `ui.submit` or
   `form.submit` through item 1's matcher. The key still reaches the app, whose hotkey then reads the committed tag.
   - Correct the WHY comment.
