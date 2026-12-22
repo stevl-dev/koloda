@@ -17,6 +17,7 @@ Lesson dialog keys (`Escape`, `Enter`, `Space`) also live outside this system:
 they are not configurable and are not checked for conflicts.
 They are gated to the open lesson dialog; see LESSONS.md (§Hotkeys).
 When a configurable hotkey and a lesson system key share the same binding, both actions fire.
+An open card preview takes `Enter` and `Space` the same way; see CARDS.md (§Card Preview).
 
 ## What it is
 
@@ -75,12 +76,12 @@ No runtime scope gates these hotkeys.
 
 | Action | Default | Effect |
 | --- | --- | --- |
-| Submit text field | `Mod+E` | Submits the add-card dialog, sends the assistant prompt, or submits a typed lesson answer. |
+| Submit text field | `Mod+E` | Submits the add-card dialog or the lesson setup, sends the assistant prompt, or submits a typed answer in a lesson or a card preview. |
 | Focus forward | `Alt+J` | Moves focus to the next control, or to the next option in an open select or mention list. |
 | Focus backward | `Alt+K` | Moves focus to the previous control, or to the previous option in an open select or mention list. |
 | Go to next tab | `J` | Moves to the next tab or radio option while focus is on a tab or radio group. |
 | Go to previous tab | `K` | Moves to the previous tab or radio option while focus is on a tab or radio group. |
-| Close popover | `Alt+C` | Closes the open dialog, popover, or mention list, the same as Escape. |
+| Close popover | `Alt+C` | Closes the open dialog, popover, select, mention list, or tag suggestions, the same as Escape. |
 | Toggle sidebar | `Mod+B` | On a wide window, collapses or expands the navigation. On a narrow window, opens or closes the drawer that holds the navigation and sidebar. |
 | Toggle color scheme | none | Cycles Light, Dark, and System, and saves the choice. |
 | Toggle language | none | Cycles the offered languages and saves the choice. |
@@ -146,6 +147,11 @@ These keys are not configurable, not scope-gated, and fire while text inputs are
 They act like the titlebar back and forward buttons.
 With no screen to go back or forward to, the key does nothing.
 In the browser the browser's own history keys apply instead.
+
+On the desktop a history key wins over a configurable hotkey with the same binding: the user moves through the visited
+screens, and the hotkey does not fire.
+The hotkeys settings on the desktop cannot record a history key, and validation does not warn about one that was set
+elsewhere.
 
 ## Runtime Scopes
 
@@ -268,3 +274,7 @@ Only missing settings use the default bindings.
 When stored settings contain unknown action names (for example a retired hotkey), those names are dropped.
 Known actions and their bindings are kept.
 Missing known actions are filled with no bindings.
+
+## Mobile App
+
+The mobile app has no hotkeys and no hotkeys settings.

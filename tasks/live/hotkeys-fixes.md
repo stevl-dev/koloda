@@ -172,10 +172,10 @@ None. The report listed none for this area.
   Commit: Submit a typed preview answer with Submit text field
   Depends on: none
 
-- [ ] 5. Bring the hotkeys spec up to date with the apps (HK-4, HK-5, HK-6)
+- [x] 5. Bring the hotkeys spec up to date with the apps (HK-4, HK-5, HK-6)
   Goal: in HOTKEYS.md:
   - §Interface: the Submit text field row names the lesson setup form and the card preview.
-    The Close popover row names the tag suggestions.
+    The Close popover row names the select list and the tag suggestions.
   - §Scope: a card preview's Enter and Space are fixed keys too, pointing at CARDS.md §Card Preview.
   - §Desktop History Keys: on the desktop the history key wins, so a hotkey bound to the same key does not fire there
     and cannot be recorded there. Validation does not warn, per question 1.
