@@ -1,6 +1,6 @@
 # Hotkeys fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/HOTKEYS.md, docs/specs/ENTRIES.md, docs/specs/CARDS.md, docs/specs/LESSONS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, libs/e2e/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -117,12 +117,10 @@ None. The report listed none for this area.
 
 ## Open questions
 
-- [ ] 1. HK-4: should the hotkeys settings warn about a binding on a desktop history key? Recommended: no. The spec says
-  that the history key wins. The settings do not warn about zoom or lesson keys either, and the desktop cannot record
-  the key. — open
-- [ ] 2. HK-5: should a card preview take Submit text field (`Mod+E`) for a typed answer? Recommended: yes. CARDS.md
-  already promises the lesson's behavior, and the change is one registration. If no, item 4 goes away and CARDS.md
-  states the exception. — open
+- [x] 1. HK-4: should the hotkeys settings warn about a binding on a desktop history key? — No. The spec says that the
+  history key wins. The settings do not warn about zoom or lesson keys either, and the desktop cannot record the key.
+- [x] 2. HK-5: should a card preview take Submit text field (`Mod+E`) for a typed answer? — Yes. CARDS.md already
+  promises the lesson's behavior, and the change is one registration.
 
 ## Plan
 
