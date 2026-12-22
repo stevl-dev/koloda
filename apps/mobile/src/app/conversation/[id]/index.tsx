@@ -1,4 +1,4 @@
-import { assistantRunsAtom } from "@koloda/assistant-react/engine";
+import { loadedConversationIdsAtom, turnConversationIdsAtom } from "@koloda/assistant-react/engine";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
@@ -20,7 +20,8 @@ export default function ConversationRoute() {
   const conversationId = id === NEW_CONVERSATION ? undefined : id;
   const { getConversationsQuery } = useMobileQueries();
   const listed = useQuery(getConversationsQuery()).data?.find((conversation) => conversation.id === conversationId);
-  const hasTurns = Object.keys(useAtomValue(assistantRunsAtom)).length > 0;
+  const loadedIds = useAtomValue(loadedConversationIdsAtom);
+  const turnIds = useAtomValue(turnConversationIdsAtom);
   const leave = useCallback(() => router.back(), [router]);
 
   return (
@@ -37,7 +38,13 @@ export default function ConversationRoute() {
                     // WHY: replace, so Back from the clone returns to the list, not to its source.
                     onCloned={(cloneId) => router.replace({ pathname: "/conversation/[id]", params: { id: cloneId } })}
                   />
-                  <DeleteConversation conversationId={conversationId} hasTurns={hasTurns} onDeleted={leave} />
+                  <DeleteConversation
+                    conversationId={conversationId}
+                    // WHY: a conversation still restoring, or one that cannot be opened, has no live state; its saved
+                    // row says whether a run was submitted, and Delete asks when that is not known yet either.
+                    hasTurns={loadedIds.has(conversationId) ? turnIds.has(conversationId) : (listed?.hasTurns ?? true)}
+                    onDeleted={leave}
+                  />
                 </View>
               )
             : undefined,

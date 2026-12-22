@@ -177,7 +177,7 @@ None. The report listed none for this area.
 
 ## Plan
 
-- [ ] 1. Ask before deleting an unloaded conversation on the phone (ALIST-1)
+- [x] 1. Ask before deleting an unloaded conversation on the phone (ALIST-1)
   Goal: in `apps/mobile/src/app/conversation/[id]/index.tsx`, `hasTurns` comes from the live runs only when
   `loadedConversationIdsAtom` holds the conversation, else from the saved row (`listed?.hasTurns`), and is true when
   neither is known, so Delete asks.

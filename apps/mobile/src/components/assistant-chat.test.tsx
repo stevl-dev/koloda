@@ -336,6 +336,33 @@ describe("AssistantChat", () => {
     });
   });
 
+  it("asks before deleting a conversation it could not open that had a run", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const conversations = conversationRows(
+      new Map([
+        [
+          "c1",
+          {
+            id: "c1",
+            title: "From the future",
+            state: { schemaVersion: 2 },
+            createdAt: "2026-01-01T00:00:00.000Z",
+            hasTurns: true,
+          },
+        ],
+      ]),
+    );
+    await renderAssistant({ conversations });
+    await fireEvent.press(await screen.findByText("From the future"));
+    await screen.findByText("Can't open this conversation");
+
+    await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
+
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(conversations.deleteConversation).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
   it("deletes a conversation after asking, and goes back to the list", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.style === "destructive")?.onPress?.();

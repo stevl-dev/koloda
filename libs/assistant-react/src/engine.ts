@@ -36,6 +36,7 @@ export {
   assistantRevertStateAtom,
   assistantRunsAtom,
   loadedConversationIdsAtom,
+  turnConversationIdsAtom,
   unreadConversationIdsAtom,
 } from "./lib/state/conversation-selectors";
 export { closeConversationAtom, saveStatusAtom } from "./lib/state/conversation-store";
