@@ -234,7 +234,7 @@ None. The report listed none for this area, and this task does not change what t
   Commit: Keep a space's schemas within what its server reads (body: `Escapes: 52551085, 026cac52`)
   Depends on: none
 
-- [ ] 6. Say why a change waits to upload (SYNC-1, per question 1)
+- [x] 6. Say why a change waits to upload (SYNC-1, per question 1)
   Goal: the sync status separates changes that wait for the space's operator, and for an app update, from the others.
   - Engine: `held_count` (`outbox.rs`) returns counts by reason. `Status` (`crates/koloda-sync/src/status.rs`),
     `StatusWire` (`crates/koloda-host/src/sync.rs`), and `SyncStatus` (`libs/app/src/lib/sync.ts`) carry

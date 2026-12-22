@@ -8,7 +8,7 @@ use koloda::app::db::Database;
 use koloda::repo::decks::get_deck;
 use koloda::repo::entries::get_entry;
 use koloda::repo::sync::backfill::{backfill_batch, Backfill};
-use koloda::repo::sync::outbox::{note_write_schemas, push_batch, push_lost, settle_push};
+use koloda::repo::sync::outbox::{held_counts, note_write_schemas, push_batch, push_lost, settle_push};
 use koloda::repo::sync::SpaceRole;
 use koloda_sync_proto::envelope::Envelope;
 use koloda_sync_proto::payload::{DeckParent, EntryTags, Payload};
@@ -106,6 +106,7 @@ fn a_deck_parent_waits_until_its_space_writes_schema_2() {
 
     let waiting = held(&db);
     assert_eq!(waiting.len(), 1);
+    assert_eq!(held_counts(&db).expect("the holds count").for_space, 1);
     let (reason, envelope) = &waiting[0];
     assert_eq!(reason, "space_schema");
     assert_eq!(

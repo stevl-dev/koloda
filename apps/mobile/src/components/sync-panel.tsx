@@ -62,7 +62,7 @@ export function SyncPanel() {
 
   // WHY: the engine's text is a developer's English diagnostic, shown under the message as details, as on desktop.
   const stopDetails = state.type === "stopped" && state.stop.reason === "error" ? state.stop.message : null;
-  const { downloadLeft, lastSync, pending, uploads, fetches } = statusLines(status.data);
+  const { downloadLeft, lastSync, pending, heldForSpace, heldForApp, uploads, fetches } = statusLines(status.data);
   const muted = [styles.line, { color: colors.muted }];
   return (
     <>
@@ -76,6 +76,8 @@ export function SyncPanel() {
               {downloadLeft && <Text style={[styles.line, { color: colors.text }]}>{downloadLeft}</Text>}
               <Text style={muted}>{lastSync}</Text>
               {pending && <Text style={muted}>{pending}</Text>}
+              {heldForSpace && <Text style={muted}>{heldForSpace}</Text>}
+              {heldForApp && <Text style={muted}>{heldForApp}</Text>}
               {uploads && <Text style={muted}>{uploads}</Text>}
               {fetches && <Text style={muted}>{fetches}</Text>}
             </View>

@@ -25,6 +25,14 @@ msgstr "{decks, plural, one {# deck} other {# decks}}"
 msgid "{fetches, plural, other {settings.sync.fetches}}"
 msgstr "{fetches, plural, one {# image waits to download} other {# images wait to download}}"
 
+#: ../../libs/settings-react/src/lib/sync/sync-messages.ts
+msgid "{heldForApp, plural, other {settings.sync.held-for-app}}"
+msgstr "{heldForApp, plural, one {# change waits until this app is updated} other {# changes wait until this app is updated}}"
+
+#: ../../libs/settings-react/src/lib/sync/sync-messages.ts
+msgid "{heldForSpace, plural, other {settings.sync.held-for-space}}"
+msgstr "{heldForSpace, plural, one {# change waits until whoever runs the sync server allows it} other {# changes wait until whoever runs the sync server allows them}}"
+
 #: ../../libs/settings-react/src/lib/sync/sync-first-run-join.tsx
 #: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "{left, plural, other {settings.sync.download-left}}"

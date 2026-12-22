@@ -17,6 +17,8 @@ function status(state: SyncStatus["state"], overrides: Partial<SyncStatus> = {})
     lastSuccessAt: null,
     pending: 0,
     held: 0,
+    heldForSpace: 0,
+    heldForApp: 0,
     uploads: 0,
     fetches: 0,
     lagHot: null,
@@ -144,6 +146,17 @@ describe("SettingsSync", () => {
 
     expect(screen.getByText("settings.sync.pending")).not.toBeNull();
     expect(plural).toHaveBeenCalledWith(waiting, { other: "settings.sync.pending" });
+  });
+
+  it("counts changes that wait for the operator or an app update apart from the ones waiting to upload", () => {
+    const plural = vi.spyOn(macro, "plural");
+    renderSync(status({ type: "idle" }, { pending: 1, heldForSpace: 2, heldForApp: 3 }), syncQueries(vi.fn()));
+
+    expect(plural).toHaveBeenCalledWith(1, { other: "settings.sync.pending" });
+    expect(plural).toHaveBeenCalledWith(2, { other: "settings.sync.held-for-space" });
+    expect(plural).toHaveBeenCalledWith(3, { other: "settings.sync.held-for-app" });
+    expect(screen.getByText("settings.sync.held-for-space")).not.toBeNull();
+    expect(screen.getByText("settings.sync.held-for-app")).not.toBeNull();
   });
 
   it("shows no changes waiting when none wait", () => {

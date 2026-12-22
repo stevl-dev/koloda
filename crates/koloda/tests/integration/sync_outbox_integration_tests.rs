@@ -1,7 +1,9 @@
 use koloda::app::db::Database;
 use koloda::domain::decks::{UpdateDeckData, UpdateDeckValues};
 use koloda::repo::decks::{get_deck, update_deck};
-use koloda::repo::sync::outbox::{push_batch, push_lost, release_held, settle_push, unfix_unconsumed};
+use koloda::repo::sync::outbox::{
+    held_counts, push_batch, push_lost, release_held, settle_push, unfix_unconsumed, HeldCounts,
+};
 use koloda_sync_proto::envelope::{Envelope, Header};
 use koloda_sync_proto::hlc::Hlc;
 use koloda_sync_proto::registry::Kind;
@@ -487,6 +489,14 @@ fn a_dependent_waits_while_its_create_is_held() {
     let released = release_held(&db).expect("the release runs");
 
     assert_eq!(released, 3, "the algorithm and the template wait for nothing");
+    assert_eq!(
+        held_counts(&db).expect("the holds count"),
+        HeldCounts {
+            for_room: 2,
+            for_space: 0,
+            for_app: 1,
+        }
+    );
     assert_eq!(
         count(
             &db,

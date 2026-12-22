@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use koloda::repo::sync::apply::Hold;
 use koloda::repo::sync::attachments::transfer_counts;
-use koloda::repo::sync::outbox::{held_count, pending_count};
+use koloda::repo::sync::outbox::{held_counts, pending_count, HeldCounts};
 use koloda::repo::sync::{sync_state, DetachReason};
 use koloda_sync_proto::transport::ErrorCode;
 
@@ -18,7 +18,8 @@ pub struct Status {
     /// Local time of the last cycle that finished, in unix milliseconds.
     pub last_success_ms: Option<i64>,
     pub pending: usize,
-    pub held: usize,
+    /// Writes that wait although nothing stops the push, apart from `pending`.
+    pub held: HeldCounts,
     /// Images waiting to go up or come down.
     pub uploads: usize,
     pub fetches: usize,
@@ -118,7 +119,7 @@ impl Shared {
                 Ok((
                     sync_state(&shared.db)?,
                     pending_count(&shared.db)?,
-                    held_count(&shared.db)?,
+                    held_counts(&shared.db)?,
                     transfer_counts(&shared.db)?,
                 ))
             })

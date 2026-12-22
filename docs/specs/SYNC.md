@@ -73,12 +73,11 @@ It sits under Settings → Sync, as on desktop.
   - When shown: an image downloads when a card that shows it opens, on any network.
   The setting holds back only image downloads; cards, reviews, and settings sync on any network, and images still
   upload.
-  Images that wait count among the downloads the status shows, and sync does not need attention for them.
 - Beside it, "Download audio and video" has the same three choices for the audio and video in cards, and applies to
   this phone only.
   Not on mobile data is its default, since one video can cost what many images do.
-  The two settings are apart: images can download on mobile data while audio and video wait, or the other way round.
-  Audio and video that wait count among the downloads the status shows, as images do.
+  Files that wait under either setting count among the downloads the status shows, and sync does not need attention
+  for them.
 
 ## Servers
 
@@ -99,7 +98,6 @@ Each name has 1 to 100 characters, without surrounding spaces.
 The setup token goes to the server once and is not kept.
 The new space holds this device only.
 Everything already on the device is uploaded to it, and the device keeps syncing from then on.
-In a space an older version created, deck moves and tag changes wait until the server's operator allows them.
 
 If the server refuses, the form stays open with what the user entered and shows why:
 
@@ -234,7 +232,7 @@ Settings → Sync shows, for a device in a space:
 
 - the state: up to date, syncing, downloading the space, waiting for the user's choice, or stopped;
 - when it last synced since the app started;
-- how many changes wait to upload;
+- how many changes wait to upload, for the server's operator, or for an app update;
 - how many images wait to upload, and how many wait to download;
 - while the space downloads, how many changes are left.
 
@@ -296,6 +294,9 @@ Some problems leave the rest of sync running:
   A damaged review holds up only other reviews; any other damaged change holds up every download.
   Uploads go on.
 - The space is full: new changes wait to upload, and deletions still upload, which frees room.
+- The space does not take a newer kind of change yet, such as deck moves or tags in one an older version created.
+  Those changes wait until the server's operator allows them.
+- The space takes some changes only from a newer app: this device's wait until the app is updated.
 - This device made changes while its clock was ahead of the server's: they wait to upload until the server's clock
   passes them, and the message says when.
   Downloads go on.

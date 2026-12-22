@@ -628,6 +628,8 @@ describe("createAssistantToolExecutor", () => {
     lastSuccessAt: Date.UTC(2026, 10, 16, 9, 30),
     pending: 3,
     held: 0,
+    heldForSpace: 0,
+    heldForApp: 0,
     uploads: 1,
     fetches: 2,
     hold: null,
@@ -671,6 +673,18 @@ describe("createAssistantToolExecutor", () => {
         ],
         ...counts,
         changesWaitingToUpload: 7,
+      },
+    },
+    {
+      status: syncStatus({ heldForSpace: 2, heldForApp: 1 }),
+      sync: {
+        state: "up to date",
+        problems: [
+          "changes wait for the sync server's operator to allow them: 2",
+          "changes wait for an update of this app: 1",
+        ],
+        ...counts,
+        changesWaitingToUpload: 6,
       },
     },
   ])("get_app_info reports the desktop sync state as $sync.state", async ({ status, sync }) => {

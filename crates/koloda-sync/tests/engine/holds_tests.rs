@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use koloda::domain::cards::ResetCardProgressData;
 use koloda::domain::decks::DeleteDeckData;
 use koloda::repo::sync::apply::{Hold, HoldReason};
+use koloda::repo::sync::outbox::HeldCounts;
 use koloda::repo::{cards, decks};
 use koloda_sync::error::SyncError;
 use koloda_sync::status::State;
@@ -350,7 +351,7 @@ fn writes_held_over_the_quota_go_out_at_their_stamps_once_the_space_has_room() {
 
     let status = a.engine.status().expect("status reads");
     assert!(status.is_over_quota);
-    assert!(status.held > 0);
+    assert!(status.held.for_room > 0);
     decks::delete_deck(
         &a.db,
         DeleteDeckData {
@@ -372,7 +373,7 @@ fn writes_held_over_the_quota_go_out_at_their_stamps_once_the_space_has_room() {
     a.engine.sync_now().expect_err("the push is refused");
     assert_eq!(
         a.engine.status().expect("status reads").held,
-        0,
+        HeldCounts::default(),
         "the release is stored"
     );
     let a = space.server.relaunch(a);
@@ -381,7 +382,7 @@ fn writes_held_over_the_quota_go_out_at_their_stamps_once_the_space_has_room() {
 
     let status = a.engine.status().expect("status reads");
     assert!(!status.is_over_quota);
-    assert_eq!(status.held, 0);
+    assert_eq!(status.held, HeldCounts::default());
     assert!(b.deck(&deck).is_some());
     assert!(b.has_card(&card));
     assert_eq!(
@@ -413,7 +414,11 @@ fn deleting_a_deck_held_over_the_quota_leaves_nothing_waiting_once_there_is_room
     }
 
     let status = a.engine.status().expect("status reads");
-    assert_eq!((status.held, status.pending), (0, 0), "nothing waits");
+    assert_eq!(
+        (status.held, status.pending),
+        (HeldCounts::default(), 0),
+        "nothing waits"
+    );
     assert!(a.deck(&deck).is_none());
 }
 

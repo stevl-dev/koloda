@@ -237,6 +237,8 @@ export type AssistantToolSyncStatus = {
   lastSuccessAt: number | null;
   pending: number;
   held: number;
+  heldForSpace: number;
+  heldForApp: number;
   uploads: number;
   fetches: number;
   hold: { reason: "corruptEnvelope" | "updateRequired" } | null;
@@ -707,11 +709,14 @@ export function shapeAppInfoOutput(info: AssistantToolAppInfo): AppInfoOutput {
     };
   }
   const { app } = info;
-  const { state, lastSuccessAt, pending, held, uploads, fetches, hold, isOverQuota } = info.syncStatus;
+  const { state, lastSuccessAt, pending, held, heldForSpace, heldForApp, uploads, fetches, hold, isOverQuota } =
+    info.syncStatus;
   if (state.type === "notEnrolled") return { app, sync: { state: "not set up" } };
 
   const problems = [
     ...(isOverQuota ? ["the space is full; new changes wait to upload"] : []),
+    ...(heldForSpace > 0 ? [`changes wait for the sync server's operator to allow them: ${heldForSpace}`] : []),
+    ...(heldForApp > 0 ? [`changes wait for an update of this app: ${heldForApp}`] : []),
     ...(hold?.reason === "updateRequired" ? ["downloads wait at a change this version of the app cannot read"] : []),
     ...(hold?.reason === "corruptEnvelope" ? ["downloads wait at a damaged change"] : []),
   ];
@@ -722,8 +727,8 @@ export function shapeAppInfoOutput(info: AssistantToolAppInfo): AppInfoOutput {
       ...(state.type === "stopped" ? { stoppedBecause: syncStopReason(state.stop) } : {}),
       ...(problems.length > 0 ? { problems } : {}),
       lastSyncedAt: lastSuccessAt === null ? null : new Date(lastSuccessAt).toISOString(),
-      // WHY: changes a full space refused wait in a hold of their own; Settings → Sync counts them as waiting too.
-      changesWaitingToUpload: pending + held,
+      // WHY: held changes are counted apart by what they wait for; none of them has reached the space.
+      changesWaitingToUpload: pending + held + heldForSpace + heldForApp,
       imagesWaitingToUpload: uploads,
       imagesWaitingToDownload: fetches,
     },

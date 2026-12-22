@@ -18,6 +18,8 @@ export type SyncStatusLines = {
   downloadLeft: string | null;
   lastSync: string;
   pending: string | null;
+  heldForSpace: string | null;
+  heldForApp: string | null;
   uploads: string | null;
   fetches: string | null;
 };
@@ -28,8 +30,9 @@ export function useSyncStatusLines() {
 
   return useCallback(
     (status: SyncStatus): SyncStatusLines => {
-      const { state, lastSuccessAt, uploads, fetches } = status;
+      const { state, lastSuccessAt, heldForSpace, heldForApp, uploads, fetches } = status;
       // WHY: changes the full space refused wait in a hold of their own; to the user they wait to upload all the same.
+      // The other two holds need the operator or an app update, so each says so on a line of its own.
       const pending = status.pending + status.held;
       // WHY: the two lanes are an engine detail; the user sees one download.
       const left = (status.lagHot ?? 0) + (status.lagCold ?? 0);
@@ -42,6 +45,9 @@ export function useSyncStatusLines() {
         lastSync:
           lastSync === null ? _(msg`settings.sync.last-sync.none`) : _(msg`settings.sync.last-sync ${lastSync}`),
         pending: pending > 0 ? _(msg`${plural(pending, { other: "settings.sync.pending" })}`) : null,
+        heldForSpace:
+          heldForSpace > 0 ? _(msg`${plural(heldForSpace, { other: "settings.sync.held-for-space" })}`) : null,
+        heldForApp: heldForApp > 0 ? _(msg`${plural(heldForApp, { other: "settings.sync.held-for-app" })}`) : null,
         uploads: uploads > 0 ? _(msg`${plural(uploads, { other: "settings.sync.uploads" })}`) : null,
         fetches: fetches > 0 ? _(msg`${plural(fetches, { other: "settings.sync.fetches" })}`) : null,
       };

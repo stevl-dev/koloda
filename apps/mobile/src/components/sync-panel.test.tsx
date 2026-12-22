@@ -21,6 +21,8 @@ function statusWith(state: SyncState, overrides: Partial<SyncStatus> = {}): Sync
     lastSuccessAt: null,
     pending: 0,
     held: 0,
+    heldForSpace: 0,
+    heldForApp: 0,
     uploads: 0,
     fetches: 0,
     lagHot: null,
@@ -82,6 +84,14 @@ describe("SyncPanel", () => {
     expect(await screen.findByText("Up to date")).toBeTruthy();
     expect(screen.getByText("Not synced since the app started")).toBeTruthy();
     expect(screen.getByText("3 changes wait to upload")).toBeTruthy();
+  });
+
+  it("says apart which changes wait for the server's operator and which for an app update", async () => {
+    await renderPanel(statusWith({ type: "idle" }, { pending: 1, heldForSpace: 2, heldForApp: 1 }));
+
+    expect(await screen.findByText("1 change waits to upload")).toBeTruthy();
+    expect(screen.getByText("2 changes wait until whoever runs the sync server allows them")).toBeTruthy();
+    expect(screen.getByText("1 change waits until this app is updated")).toBeTruthy();
   });
 
   it("syncs at once when the user asks", async () => {

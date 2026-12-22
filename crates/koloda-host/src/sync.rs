@@ -494,6 +494,8 @@ pub struct StatusWire {
     last_success_at: Option<i64>,
     pending: usize,
     held: usize,
+    held_for_space: usize,
+    held_for_app: usize,
     uploads: usize,
     fetches: usize,
     lag_hot: Option<u64>,
@@ -511,7 +513,9 @@ impl From<Status> for StatusWire {
             state: status.state.into(),
             last_success_at: status.last_success_ms,
             pending: status.pending,
-            held: status.held,
+            held: status.held.for_room,
+            held_for_space: status.held.for_space,
+            held_for_app: status.held.for_app,
             uploads: status.uploads,
             fetches: status.fetches,
             lag_hot: status.lag_hot,
@@ -639,6 +643,7 @@ fn lock_images(images: &Mutex<ImageDownloads>) -> Result<std::sync::MutexGuard<'
 #[cfg(test)]
 mod tests {
     use koloda::repo::sync::apply::{Hold, HoldReason};
+    use koloda::repo::sync::outbox::HeldCounts;
     use koloda_sync_proto::registry::{Kind, Lane};
     use serde_json::json;
 
@@ -649,7 +654,11 @@ mod tests {
             state,
             last_success_ms: Some(1_760_000_000_000),
             pending: 3,
-            held: 0,
+            held: HeldCounts {
+                for_room: 4,
+                for_space: 5,
+                for_app: 6,
+            },
             uploads: 1,
             fetches: 2,
             lag_hot: Some(40),
@@ -676,7 +685,9 @@ mod tests {
                 "state": { "type": "syncing" },
                 "lastSuccessAt": 1_760_000_000_000_i64,
                 "pending": 3,
-                "held": 0,
+                "held": 4,
+                "heldForSpace": 5,
+                "heldForApp": 6,
                 "uploads": 1,
                 "fetches": 2,
                 "lagHot": 40,

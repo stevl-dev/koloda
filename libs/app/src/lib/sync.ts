@@ -81,7 +81,12 @@ export type SyncStatus = {
   state: SyncState;
   lastSuccessAt: number | null;
   pending: number;
+  /** Waiting for room in the space. */
   held: number;
+  /** Waiting until the server's operator raises the space to the schema they need. */
+  heldForSpace: number;
+  /** Waiting for an app update: the space takes a newer schema than this app writes. */
+  heldForApp: number;
   uploads: number;
   fetches: number;
   lagHot: number | null;

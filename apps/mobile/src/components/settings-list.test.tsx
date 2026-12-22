@@ -25,6 +25,8 @@ function statusWith(state: SyncState, overrides: Partial<SyncStatus> = {}): Sync
     lastSuccessAt: null,
     pending: 0,
     held: 0,
+    heldForSpace: 0,
+    heldForApp: 0,
     uploads: 0,
     fetches: 0,
     lagHot: null,

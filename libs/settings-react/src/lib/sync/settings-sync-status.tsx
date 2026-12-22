@@ -11,7 +11,7 @@ export type SettingsSyncStatusProps = { status: SyncStatus; sync: SyncQueries };
 
 export function SettingsSyncStatus({ status, sync }: SettingsSyncStatusProps) {
   const { _ } = useLingui();
-  const { downloadLeft, lastSync, pending, uploads, fetches } = useSyncStatusLines()(status);
+  const { downloadLeft, lastSync, pending, heldForSpace, heldForApp, uploads, fetches } = useSyncStatusLines()(status);
 
   return (
     <div className="flex flex-col gap-2">
@@ -26,6 +26,8 @@ export function SettingsSyncStatus({ status, sync }: SettingsSyncStatusProps) {
       {downloadLeft && <p>{downloadLeft}</p>}
       <p className="fg-level-2">{lastSync}</p>
       {pending && <p className="fg-level-2">{pending}</p>}
+      {heldForSpace && <p className="fg-level-2">{heldForSpace}</p>}
+      {heldForApp && <p className="fg-level-2">{heldForApp}</p>}
       {uploads && <p className="fg-level-2">{uploads}</p>}
       {fetches && <p className="fg-level-2">{fetches}</p>}
     </div>

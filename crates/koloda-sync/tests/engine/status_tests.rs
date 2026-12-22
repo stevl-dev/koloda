@@ -1,5 +1,6 @@
 use koloda::app::init::seed_db;
 use koloda::app::secrets::SecretStore;
+use koloda::repo::sync::outbox::HeldCounts;
 use koloda_sync::status::{State, Stop};
 use koloda_sync_proto::registry::Kind;
 use koloda_sync_proto::transport::ErrorCode;
@@ -63,7 +64,15 @@ fn status_after_a_cycle_reports_success_and_what_is_left() {
 
     assert_eq!(status.state, State::Idle);
     assert!(status.last_success_ms.is_some(), "the cycle finished");
-    assert_eq!((status.pending, status.held), (0, 1), "the held rename is counted");
+    assert_eq!(status.pending, 0);
+    assert_eq!(
+        status.held,
+        HeldCounts {
+            for_app: 1,
+            ..HeldCounts::default()
+        },
+        "the rename waits for an app that writes the space's schema"
+    );
     assert_eq!(
         (status.lag_hot, status.lag_cold),
         (Some(0), Some(0)),

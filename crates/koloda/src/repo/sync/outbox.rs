@@ -298,12 +298,37 @@ pub fn lowest_pending_seq(db: &Database) -> Result<Option<u64>, AppError> {
     })
 }
 
-/// Writes the server consumed as `held`, waiting for their reason to clear.
-pub fn held_count(db: &Database) -> Result<usize, AppError> {
+/// The writes in `sync_held`, by what clears their reason.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HeldCounts {
+    /// Waiting for room in the space, or for a create that still waits.
+    pub for_room: usize,
+    /// Waiting for the operator to raise the space to the schema their group needs.
+    pub for_space: usize,
+    /// Refused as below the space's schema, which only a newer app writes.
+    pub for_app: usize,
+}
+
+pub fn held_counts(db: &Database) -> Result<HeldCounts, AppError> {
     throw_known_error(error_codes::DB_GET, || {
         db.with_conn(|conn| {
-            let count = conn.query_row("SELECT COUNT(*) FROM sync_held", [], |row| row.get(0))?;
-            Ok(count)
+            let counts = conn.query_row(
+                r#"
+                SELECT COUNT(*) FILTER (WHERE reason NOT IN (?1, 'schema')),
+                    COUNT(*) FILTER (WHERE reason = ?1),
+                    COUNT(*) FILTER (WHERE reason = 'schema')
+                FROM sync_held
+                "#,
+                params![SPACE_SCHEMA_REASON],
+                |row| {
+                    Ok(HeldCounts {
+                        for_room: row.get(0)?,
+                        for_space: row.get(1)?,
+                        for_app: row.get(2)?,
+                    })
+                },
+            )?;
+            Ok(counts)
         })
     })
 }
