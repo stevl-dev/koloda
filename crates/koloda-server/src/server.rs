@@ -118,12 +118,13 @@ impl Server {
         )?;
         for kind in Kind::ALL {
             // WHY: a kind the creator did not advertise, as from an app that predates the header, starts at the first
-            // schema, where every app writes (PROTOCOL.md, Schema versions).
+            // schema, where every app writes (PROTOCOL.md, Schema versions). A newer app's schema stops at this
+            // server's own, since the server reads headers by its registry; the app then writes at the lower one.
             let schema = advertised
                 .get(kind.as_wire())
                 .copied()
                 .unwrap_or(FIRST_SCHEMA)
-                .max(FIRST_SCHEMA);
+                .clamp(FIRST_SCHEMA, kind.spec().schema);
             tx.execute(
                 "INSERT INTO write_schema (kind, schema) VALUES (?1, ?2)",
                 params![kind.as_wire(), schema],
@@ -145,7 +146,8 @@ impl Server {
         Ok(())
     }
 
-    /// Raises the space's `write_schema` for `kind` by one version, once every active device has advertised it;
+    /// Raises the space's `write_schema` for `kind` by one version, once this server reads it and every active device
+    /// has advertised it;
     /// `koloda-server write-schema` runs it beside `serve` (`PROTOCOL.md` §Schema versions).
     pub fn raise_write_schema(&self, space: Uuid, kind: Kind, schema: u32) -> Result<(), ApiError> {
         let db = self.space(space)?.ok_or_else(ApiError::unknown_space)?;
@@ -159,6 +161,13 @@ impl Server {
                 "`{}` is at schema {current}; a raise goes to {} only",
                 kind.as_wire(),
                 u64::from(current) + 1
+            )));
+        }
+        let newest = kind.spec().schema;
+        if schema > newest {
+            return Err(ApiError::bad_request(format!(
+                "this server reads `{}` up to schema {newest}; upgrade the server first",
+                kind.as_wire()
             )));
         }
         let behind: Vec<String> = devices::active(&*self.server_db()?, space, self.now_ms())?

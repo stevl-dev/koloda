@@ -220,7 +220,7 @@ None. The report listed none for this area, and this task does not change what t
   Commit: Drop a deleted entity's waiting writes (body: `Escapes: 1832b305`)
   Depends on: none
 
-- [ ] 5. Keep a space's schemas within what its server reads (SYNP-1, TRI-2)
+- [x] 5. Keep a space's schemas within what its server reads (SYNP-1, TRI-2)
   Goal: no `write_schema` goes above `kind.spec().schema` of the server binary.
   - `raise_write_schema` (`crates/koloda-server/src/server.rs`) refuses a higher schema, and the message says to
     upgrade the server first.

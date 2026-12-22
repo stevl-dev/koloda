@@ -82,9 +82,11 @@ Rotate a token that leaked, since it creates spaces and pairs into every one.
 reports it, and asks first unless `--yes`.
 A dropped create or tombstone becomes a tombstone the server authors, so every device ends with the entity deleted.
 `write-schema` runs beside `serve` too: it raises a kind's `write_schema` by exactly one version.
+It refuses a version this server does not read; upgrade the server first.
 It refuses while an active device has not advertised that version in its `koloda-schemas` header (`PROTOCOL.md`
 §Schema versions).
 A new space starts each kind at the schema its creator's app writes, so it needs no raise.
+When that app is newer than the server, the space starts at the server's schema, and needs a raise after an upgrade.
 In a space created by an app without nested decks, raise `decks` to 2 once every device runs an app with them:
 until then, devices keep moves between parent decks to themselves.
 In one created by an app without tags, raise `entries` to 2 once every device runs an app with tags:

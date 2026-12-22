@@ -2033,11 +2033,13 @@ A device that has never made a device-token call has advertised nothing.
 A new space starts each kind at the schema its creator advertised on `POST /v1/spaces`, so it needs no raise.
 A kind the creator did not advertise, or advertised below 1, starts at schema 1, as does every kind of a space whose
 creator sent no `koloda-schemas`.
+A kind advertised above the server's own schema starts at the server's, and the creator writes it there.
 
 The operator raises one kind with `koloda-server write-schema --data-dir <dir> <space> <kind> <schema>`.
 It runs beside `serve` and sets `write_schema[kind]` to `<schema>`.
 It refuses a schema that is not exactly one above the current one, so lowering, staying equal, and skipping a version
 are all refused.
+It refuses a schema above the server's own, which means the server has to be upgraded first.
 It refuses while any active device of the space has not advertised at least that schema for that kind.
 Active means the same as for tombstone collection (§Pull cursor): not revoked, not `rebase_required`, and not stale.
 A device that never advertised, or whose latest value omits the kind, counts as not having advertised it.

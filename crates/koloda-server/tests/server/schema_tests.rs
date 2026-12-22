@@ -110,7 +110,7 @@ async fn a_raise_waits_for_every_active_device_to_advertise_the_schema() {
 }
 
 #[tokio::test]
-async fn a_raise_goes_up_by_exactly_one_version() {
+async fn a_raise_goes_up_by_one_version_to_the_newest_the_server_reads() {
     let harness = Harness::new();
     let home = harness.create_space("Home").await;
     advertise(&harness, &home, &decks_at(3)).await;
@@ -122,7 +122,11 @@ async fn a_raise_goes_up_by_exactly_one_version() {
     for (name, schema) in [("equal", 2), ("lowering", 1), ("jump by two", 4)] {
         assert_eq!(raise(&harness, &home, schema), Err(ErrorCode::BadRequest), "{name}");
     }
-    assert_eq!(raise(&harness, &home, 3), Ok(()));
+    assert_eq!(
+        raise(&harness, &home, Kind::Decks.spec().schema + 1),
+        Err(ErrorCode::BadRequest),
+        "every device writes it, but this server does not read it"
+    );
 
     let unknown = harness
         .server
@@ -205,12 +209,12 @@ async fn a_device_call_must_carry_a_well_formed_schemas_header() {
 }
 
 #[tokio::test]
-async fn a_new_space_starts_each_kind_at_the_schema_its_creator_advertised() {
+async fn a_new_space_starts_each_kind_at_the_schema_its_creator_advertised_or_the_servers_newest() {
     let harness = Harness::new();
     let created = harness
         .post("/v1/spaces")
         .token(&harness.setup_token)
-        .schemas("decks=2,entries=3,cards=0,future_kind=9")
+        .schemas("decks=2,entries=9,cards=0,future_kind=9")
         .body(&create_request("Home", nonce("Home")))
         .send::<Enrollment>()
         .await
@@ -224,7 +228,7 @@ async fn a_new_space_starts_each_kind_at_the_schema_its_creator_advertised() {
         .map(|kind| {
             let schema = match kind {
                 Kind::Decks => 2,
-                Kind::Entries => 3,
+                Kind::Entries => Kind::Entries.spec().schema,
                 _ => 1,
             };
             (kind.as_wire().to_string(), schema)
@@ -232,7 +236,8 @@ async fn a_new_space_starts_each_kind_at_the_schema_its_creator_advertised() {
         .collect();
     assert_eq!(
         schemas, expected,
-        "advertised kinds start where the creator writes; schema 0 and kinds it omits start at 1"
+        "advertised kinds start where the creator writes, but no higher than this server reads; schema 0 and kinds it \
+         omits start at 1"
     );
 }
 
