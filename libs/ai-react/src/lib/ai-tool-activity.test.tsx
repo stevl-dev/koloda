@@ -223,6 +223,11 @@ describe("AIToolActivity", () => {
       output: { deck: { title: "Spanish" } },
       summary: "Spanish",
     },
+    {
+      input: { deckId: "01900000-0000-7000-8000-000000000001" },
+      output: { isTruncated: true, itemCount: 4, title: "Spanish", preview: '{"deck":{' },
+      summary: "Spanish",
+    },
     { input: {}, output: { reviews: { total: 4 } }, summary: null },
   ])("renders a get_statistics success row naming the asked deck ($summary)", ({ input, output, summary }) => {
     render(<AIToolActivity calls={[call({ id: "c1", name: "get_statistics", status: "success", input, output })]} />);

@@ -91,7 +91,8 @@ export function toolCallSummaries(call: AIToolCallRecord, translate: I18n["_"]):
   }
   if (call.name === "get_lessons_today" || call.name === "get_statistics") {
     const deck = (call.output as { deck?: unknown } | null | undefined)?.deck;
-    const title = namedString(deck, "title");
+    // WHY: a shortened output keeps the deck's title at its top level.
+    const title = namedString(deck, "title") ?? namedString(call.output, "title");
     return title === null ? [] : [title];
   }
   if (call.name === "add_deck") {

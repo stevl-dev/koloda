@@ -236,7 +236,7 @@ None. The report listed none for this area.
   Commit: Choose the default AI profile in one place
   Depends on: 4
 
-- [ ] 6. Keep the deck title of a shortened figures row (ATOOL-2)
+- [x] 6. Keep the deck title of a shortened figures row (ATOOL-2)
   Goal: `boundToolOutput` (`libs/assistant-react`, `state/conversation-run-tools.ts`) keeps `deck.title` as `title`
   when the output has a `deck` object and no `title` of its own. The summary for `get_lessons_today` and
   `get_statistics` (`libs/ai-react/src/lib/ai-tool-activity-text.ts`) falls back to that `title`.

@@ -92,12 +92,13 @@ function boundToolOutput(output: unknown): unknown {
   const totalCards = record.totalCards;
   const rejectedCount = record.rejectedCount;
   const cards = record.cards;
-  const title = record.title;
+  const title = record.title ?? (record.deck as { title?: unknown } | null | undefined)?.title;
   const list = LIST_OUTPUT_KEYS.map((key) => record[key]).find(Array.isArray);
   return {
     isTruncated: true,
-    // WHY: tool rows headline a list tool's count and a get/add tool's title
-    // (spec Visibility), so the bounded record keeps both. The list is named, not
+    // WHY: tool rows headline a list tool's count and a get/add tool's title, or
+    // the title of the deck a figures tool covers (spec Visibility), so the
+    // bounded record keeps both. The list is named, not
     // found by key order; without one, the key count only marks the shape.
     itemCount: Array.isArray(output) ? output.length : (list?.length ?? Object.keys(output).length),
     ...(typeof title === "string" ? { title } : {}),
