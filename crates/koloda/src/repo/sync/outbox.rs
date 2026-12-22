@@ -309,7 +309,8 @@ pub fn held_count(db: &Database) -> Result<usize, AppError> {
 }
 
 /// Moves the writes held for `quota`, and every write held for `dependency`, back to the outbox once the space has room;
-/// returns how many went back (`PROTOCOL.md` §Push outcomes). Nothing moves while no write is held for `quota`.
+/// returns how many went back (`PROTOCOL.md` §Push outcomes). While no write is held for `quota`, only the `dependency`
+/// writes whose create no longer waits go back.
 pub fn release_held(db: &Database) -> Result<usize, AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
         db.with_transaction(|tx| {
@@ -318,24 +319,68 @@ pub fn release_held(db: &Database) -> Result<usize, AppError> {
                 [],
                 |row| row.get(0),
             )?;
-            if !has_quota {
-                return Ok(0);
-            }
-            let held = held_rows(tx, "reason IN ('quota', 'dependency')")?
-                .into_iter()
-                .map(|row| (row, None))
-                .collect();
-            requeue(tx, held, Vec::new())
+            let held = if has_quota {
+                held_rows(tx, "reason IN ('quota', 'dependency')")?
+            } else {
+                settled_dependents(tx)?
+            };
+            requeue(tx, held.into_iter().map(|row| (row, None)).collect(), Vec::new())
         })
     })
+}
+
+/// The writes held for `dependency` that name no entity whose create still waits in `sync_held` or `sync_outbox`.
+///
+/// WHY: a dependent in flight when its create was released comes back `held` after it, with no other hold left to
+/// release it beside.
+fn settled_dependents(tx: &Connection) -> Result<Vec<HeldRow>, AppError> {
+    let dependents = held_rows(tx, "reason = 'dependency'")?;
+    if dependents.is_empty() {
+        return Ok(dependents);
+    }
+    let mut waiting: HashSet<(String, String)> = tx
+        .prepare(
+            r#"
+            SELECT kind, id FROM sync_outbox WHERE group_name = 'create'
+            UNION ALL
+            SELECT kind, id FROM sync_held WHERE group_name = 'create' AND reason != 'dependency'
+            "#,
+        )?
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+
+    let mut settled = Vec::new();
+    // INVARIANT: in seq order, which capture made topological, so a create that keeps waiting is known before the
+    // writes that name it.
+    for row in dependents {
+        let header = Envelope::decode(&row.envelope).map_err(protocol_error)?.header;
+        let is_create = header.group == Some(Group::Create);
+        let own = (!is_create && header.group.is_some()).then_some((header.kind, header.id.as_str()));
+        let named = [
+            own,
+            header.kind.spec().parent.zip(header.parent.as_deref()),
+            header.refs.algorithm_id.as_deref().map(|id| (Kind::Algorithms, id)),
+            header.refs.template_id.as_deref().map(|id| (Kind::Templates, id)),
+        ];
+        let is_waiting = named
+            .into_iter()
+            .flatten()
+            .any(|(kind, id)| waiting.contains(&(kind.as_wire().to_string(), id.to_string())));
+        if !is_waiting {
+            settled.push(row);
+        } else if is_create {
+            waiting.insert((header.kind.as_wire().to_string(), header.id.clone()));
+        }
+    }
+    Ok(settled)
 }
 
 /// Records the schemas the space writes each kind at, from a device record, and moves every write they affect;
 /// returns how many held writes went back to the outbox (`PROTOCOL.md` §Schema versions).
 ///
-/// When the schemas changed, a write not yet sent is sealed again at its kind's new schema, in place, and a write held
-/// for `schema` goes back at the tail sealed at the new one, with every write held for `dependency` behind it, since
-/// those name a create the space held. A write waiting for its group goes out once the space writes the group.
+/// When the schemas changed, a write not yet sent is sealed again at its kind's new schema, in place. A write held for
+/// `schema` at another one goes back at the tail sealed at the current one, with every write held for `dependency` behind
+/// it, since those name a create the space held. A write waiting for its group goes out once the space writes the group.
 pub fn note_write_schemas(db: &Database, schemas: &BTreeMap<String, u32>) -> Result<usize, AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
         db.with_transaction(|tx| {
@@ -354,28 +399,32 @@ pub fn note_write_schemas(db: &Database, schemas: &BTreeMap<String, u32>) -> Res
                 params![text],
             )?;
             let schemas = WriteSchemas::read(tx)?;
-            let mut held = Vec::new();
             if changed > 0 {
                 reseal_unsent(tx, &schemas)?;
-                for row in held_rows(tx, "reason = 'schema'")? {
-                    let header = Envelope::decode(&row.envelope).map_err(protocol_error)?.header;
-                    let schema = schemas.of(header.kind);
-                    if header.schema != schema && schemas.admits(header.kind, header.group) {
-                        held.push((row, Some(schema)));
-                    }
-                }
-                if !held.is_empty() {
-                    held.extend(
-                        held_rows(tx, "reason = 'dependency'")?
-                            .into_iter()
-                            .map(|row| (row, None)),
-                    );
-                    held.sort_by_key(|(row, _)| row.sender_seq);
-                }
             }
 
-            // WHY: checked on every record, not only on a change: a write whose commit is still in flight waits for
-            // that push to settle, since a cohort a push took must not grow before its outcome arrives.
+            // WHY: checked on every record, not only on a change: a row in flight at the change goes out again with
+            // its old bytes and may come back `held` afterwards. One already sealed at the current schema stays, so a
+            // hold the space repeats is not released again.
+            let mut held = Vec::new();
+            for row in held_rows(tx, "reason = 'schema'")? {
+                let header = Envelope::decode(&row.envelope).map_err(protocol_error)?.header;
+                let schema = schemas.of(header.kind);
+                if header.schema != schema && schemas.admits(header.kind, header.group) {
+                    held.push((row, Some(schema)));
+                }
+            }
+            if !held.is_empty() {
+                held.extend(
+                    held_rows(tx, "reason = 'dependency'")?
+                        .into_iter()
+                        .map(|row| (row, None)),
+                );
+                held.sort_by_key(|(row, _)| row.sender_seq);
+            }
+
+            // WHY: checked on every record too: a write whose commit is still in flight waits for that push to settle,
+            // since a cohort a push took must not grow before its outcome arrives.
             let mut waiting = Vec::new();
             let filter =
                 "reason = 'space_schema' AND commit_id NOT IN (SELECT commit_id FROM sync_outbox WHERE in_flight = 1)";

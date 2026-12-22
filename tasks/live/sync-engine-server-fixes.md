@@ -179,7 +179,7 @@ None. The report listed none for this area, and this task does not change what t
   Commit: Keep pending seqs when a file switches devices (body: `Escapes: 725db8b9`)
   Depends on: none
 
-- [ ] 2. Release a held write whenever its reason is gone (SYNE-2, TRI-1)
+- [x] 2. Release a held write whenever its reason is gone (SYNE-2, TRI-1)
   Goal: a hold that arrives late is released like one that arrived in time.
   - `note_write_schemas` in `crates/koloda/src/repo/sync/outbox.rs` checks `schema` rows on every record, as it does
     `space_schema` rows, and releases each whose header schema is not the one the app now seals at.
@@ -194,7 +194,7 @@ None. The report listed none for this area, and this task does not change what t
     narrows to a dependent whose create is still held.
   Constraints: a write the space would hold again for the same reason must not be released on every record.
   Done when: `cargo test -p koloda -p koloda-sync` and `bun run check:changed` pass.
-  Commit: Release a held write whenever its reason is gone (body: `Escapes: 288a2392`)
+  Commit: Release a held write whenever its reason is gone (body: `Escapes: 1832b305, bc836585`)
   Depends on: none
 
 - [ ] 3. Hold a remote tag list the app cannot read (SYNE-3)

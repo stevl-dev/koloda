@@ -7,8 +7,8 @@ use koloda_sync_proto::hlc::Hlc;
 use koloda_sync_proto::registry::Kind;
 use koloda_sync_proto::transport::{HeldReason, Outcome, PushOutcome};
 
-use crate::common::fixtures::{add_algorithm, add_deck, add_template};
-use crate::common::sync::{count, origin, register, replica, starter};
+use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
+use crate::common::sync::{count, origin, register, replica, starter, FakeSpace};
 
 /// One commit's outbox rows: its seqs and their total envelope bytes.
 struct Commit {
@@ -474,13 +474,72 @@ fn a_held_update_overwritten_since_is_dropped_and_schema_holds_stay() {
 }
 
 #[test]
-fn nothing_is_released_while_no_write_is_held_for_quota() {
+fn a_dependent_waits_while_its_create_is_held() {
     let (db, _) = three_commits();
-    push_and_hold(&db, |_| HeldReason::Dependency);
+    push_and_hold(&db, |header| {
+        if header.kind == Kind::Decks && header.group.map(|group| group.as_wire()) == Some("create") {
+            HeldReason::Schema
+        } else {
+            HeldReason::Dependency
+        }
+    });
 
     let released = release_held(&db).expect("the release runs");
 
-    assert_eq!(released, 0);
-    assert_eq!(count(&db, "SELECT COUNT(*) FROM sync_held"), 6);
-    assert_eq!(count(&db, "SELECT COUNT(*) FROM sync_outbox"), 0);
+    assert_eq!(released, 3, "the algorithm and the template wait for nothing");
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM sync_held WHERE kind = 'decks' AND reason = 'dependency'"
+        ),
+        2,
+        "the deck's pointers name its held create"
+    );
+}
+
+#[test]
+fn a_dependent_held_after_its_create_was_released_goes_out_once_the_create_landed() {
+    let db = replica();
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    FakeSpace::default().push(&db);
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    push_and_hold(&db, |_| HeldReason::Quota);
+    add_card(&db, &deck, &template, "hola");
+    let lost = push_batch(&db, 1000, usize::MAX).expect("a batch is picked");
+    push_lost(&db, &lost).expect("the reply is lost");
+    assert_eq!(release_held(&db).expect("the space has room"), 3);
+
+    // The lost rows go first, so the space still holds the deck's create when it answers them.
+    let batch = push_batch(&db, lost.items.len(), usize::MAX).expect("a batch is picked");
+    let outcomes: Vec<PushOutcome> = batch
+        .items
+        .iter()
+        .map(|item| PushOutcome {
+            sender_seq: item.sender_seq,
+            outcome: Outcome::Held {
+                reason: HeldReason::Dependency,
+            },
+            replayed: true,
+            missing_attachments: Vec::new(),
+        })
+        .collect();
+    settle_push(&db, &batch, &outcomes, &starter()).expect("the reply settles");
+    let dependents = held_envelopes(&db);
+    assert_eq!(dependents.len(), 2, "the entry's and the card's creates");
+
+    assert_eq!(
+        release_held(&db).expect("the release runs"),
+        0,
+        "the deck's create has not gone out yet"
+    );
+    FakeSpace::default().push(&db);
+
+    assert_eq!(release_held(&db).expect("the release runs"), 2);
+    let rows = outbox_rows(&db);
+    assert_eq!(
+        rows.into_iter().map(|(_, envelope)| envelope).collect::<Vec<_>>(),
+        dependents,
+        "the entry goes out before its card"
+    );
 }

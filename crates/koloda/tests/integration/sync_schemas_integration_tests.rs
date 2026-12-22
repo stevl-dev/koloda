@@ -8,7 +8,7 @@ use koloda::app::db::Database;
 use koloda::repo::decks::get_deck;
 use koloda::repo::entries::get_entry;
 use koloda::repo::sync::backfill::{backfill_batch, Backfill};
-use koloda::repo::sync::outbox::{note_write_schemas, push_batch, settle_push};
+use koloda::repo::sync::outbox::{note_write_schemas, push_batch, push_lost, settle_push};
 use koloda::repo::sync::SpaceRole;
 use koloda_sync_proto::envelope::Envelope;
 use koloda_sync_proto::payload::{DeckParent, EntryTags, Payload};
@@ -259,6 +259,51 @@ fn a_write_the_space_held_for_schema_goes_out_again_at_the_raised_schema() {
             "and keeps its stamp, commit, and payload bytes"
         );
     }
+}
+
+#[test]
+fn a_write_held_for_schema_after_the_raise_was_noted_goes_out_at_the_next_record() {
+    let db = replica();
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    FakeSpace::default().push(&db);
+    add_deck(&db, &algorithm, &template, "Spanish");
+    let lost = push_batch(&db, 1000, usize::MAX).expect("a batch is picked");
+    push_lost(&db, &lost).expect("the reply is lost");
+    assert_eq!(
+        note_write_schemas(&db, &decks_at(2)).expect("the raise is noted"),
+        0,
+        "rows in flight keep their bytes"
+    );
+    let hold_all = |seqs: Vec<u64>| -> Vec<PushOutcome> {
+        seqs.into_iter()
+            .map(|sender_seq| PushOutcome {
+                sender_seq,
+                outcome: Outcome::Held {
+                    reason: HeldReason::Schema,
+                },
+                replayed: false,
+                missing_attachments: Vec::new(),
+            })
+            .collect()
+    };
+    let batch = push_batch(&db, 1000, usize::MAX).expect("the rows go out again");
+    let outcomes = hold_all(batch.items.iter().map(|item| item.sender_seq).collect());
+    settle_push(&db, &batch, &outcomes, &starter()).expect("the reply settles");
+
+    let released = note_write_schemas(&db, &decks_at(2)).expect("the same schemas are noted");
+
+    assert_eq!(released, 3, "the deck's create and pointers");
+    assert!(outbox(&db).iter().all(|row| row.envelope.header.schema == 2));
+
+    let batch = push_batch(&db, 1000, usize::MAX).expect("the released rows go out");
+    let outcomes = hold_all(batch.items.iter().map(|item| item.sender_seq).collect());
+    settle_push(&db, &batch, &outcomes, &starter()).expect("the reply settles");
+    assert_eq!(
+        note_write_schemas(&db, &decks_at(2)).expect("the same schemas are noted"),
+        0,
+        "a hold at the current schema is not released again"
+    );
 }
 
 #[test]

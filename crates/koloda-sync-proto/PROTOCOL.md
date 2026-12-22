@@ -1165,7 +1165,9 @@ A `quota` release, at the start of a round whose device record shows room, moves
 back to the outbox in its original seq order, which capture already made topological.
 A `dependency` row waits behind a held create, so it goes back with the `quota` rows; one whose create stays held
 comes back `held` again.
-Nothing moves while no row is held for `quota`.
+While no row is held for `quota`, only a `dependency` row moves, once no entity it names has a create in `sync_held`
+or `sync_outbox`.
+Such a row was in flight when its create was released, so it came back held after it.
 A released row keeps its bytes (its schema has not changed), stamp, and `commit_id`, and takes a new seq in a `fixed`
 cohort marked consumed; the register, origin, or tombstone it lives in takes that seq, as a heal re-push does.
 A held update whose register has moved to another stamp since is dropped instead: it would only come back `stale`.
@@ -2049,11 +2051,12 @@ A group newer than that schema, such as `decks.parent` before `decks` reaches 2,
 `sync_held` with the reason `space_schema`, sealed at the app's schema.
 Its seq is never sent: a skipped seq pushed later would be `seq_reused`, so it takes a new seq when it goes out.
 A newer write of the same group replaces it, and a restamp of its cohort moves its stamp with the cohort's.
-When a device record shows a different schema, before the round pushes:
+Before a round pushes, it compares its rows with the schemas the device record shows:
 
-- every unsent outbox row is sealed again at its kind's new schema, in place;
-- every `held { schema }` row the new schema clears goes back at the tail, sealed at it, followed by every
-  `dependency` row, then the rows still pending, as a `quota` release does (§Push outcomes);
+- when a schema changed, every unsent outbox row is sealed again at its kind's new schema, in place;
+- every `held { schema }` row sealed at another schema than its kind's current one goes back at the tail, sealed at it,
+  followed by every `dependency` row, then the rows still pending, as a `quota` release does (§Push outcomes).
+  A row in flight at the change comes back held after it, so this runs on every record;
 - a waiting row whose group the space now writes goes back right after the last pending row of its commit, or at the
   tail when none is left, so a push never splits its cohort around other rows.
   It joins its cohort if that is still pending, and else a `fixed` one.
