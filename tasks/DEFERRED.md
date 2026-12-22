@@ -240,6 +240,14 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/card-images-in-files.md`
   Deferred because: the human chose to land before running the checks.
 
+- Handoff: check on a real phone that typing in a long assistant chat stays smooth while a reply streams.
+  Evidence: at `c24e1cb4`, `assistant-chat.tsx` memoizes each turn, and a Jest test counts that a finished reply does
+  not render again; no device measured it.
+  Unchecked: in a conversation with many long replies, typing while a reply streams keeps up.
+  Kind: handoff
+  Source: `tasks/archive/assistant-chat-fixes.md`, question 1
+  Deferred because: the emulator does not show a phone's frame rate, and the human landed without reporting this check.
+
 ## crates/koloda
 
 - Handoff: give an entry synced in before a template's new layout the card of that layout.
@@ -292,6 +300,17 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/onboarding.md`, question 3
   Deferred because: the human chose not to ship a replay entry yet.
+
+## libs/assistant-react
+
+- Handoff: run the web checks for the assistant chat fixes.
+  Evidence: at `c24e1cb4`, no web app ran in `assistant-chat-fixes`; unit tests cover the first two.
+  Unchecked: with a reasoning level picked in chat A and another model in chat B, a send in A gives a new chat A's model
+  and level; a new prompt after a revert replaces the hidden messages; typing in a long chat stays smooth while a reply
+  streams.
+  Kind: handoff
+  Source: `tasks/archive/assistant-chat-fixes.md`, items 3, 4, and 8
+  Deferred because: the human landed without reporting these checks.
 
 ## libs/db-sqlite
 

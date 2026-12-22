@@ -1,6 +1,6 @@
 # Assistant chat fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/ASSISTANT-AI-PROFILE-STATE.md, docs/specs/ASSISTANT-TOOL-ACTIVITY.md, docs/specs/ASSISTANT-SETTINGS.md, docs/specs/ASSISTANT-SETTINGS-CHANGES.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/STORAGE-BUCKETS.md, agents/DECISIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/CSS.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -308,8 +308,36 @@ None. The report listed none for this area.
 
 ## Outcome
 
-<what shipped>
+All fifteen findings are settled, and one more defect found on the way is fixed.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
+- The phone asks before deleting a conversation it has not loaded, or cannot open, unless its row says no run was
+  submitted.
+- Retry on the phone hides while the model does not take the conversation's files, as on web.
+- A revert is committed only once the engine accepts the new run, so a refused submit no longer deletes the hidden
+  messages.
+- A run records its conversation's own model parameters as last used, and none left from another model.
+- The default AI profile is chosen in one place.
+- A shortened "Lessons today" or "Statistics" row keeps its deck's title.
+- The phone's temperature field shows the rounded value once the user leaves it or saves.
+- The phone renders only the turns that changed.
+- `useAssistantSession` keeps `retry` and `revert` stable.
+  They changed on every render, so web's memoized turns had never skipped one in the app.
+- The specs, the phone's app map, and the wording for conversation and card files match the code; the unused error style
+  of tool rows is gone.
+- Known limit, not deferred: a memoized turn's "Today" label stays past midnight until that turn renders again.
+- Android's Back hides the keyboard without leaving the temperature field, so the typed text stays until the field loses
+  focus or is saved.
+
+Checks: the new tests for items 1, 2, 3, 7, and 8, item 6's reducer test, and the session test failed on the old code;
+item 4's tests and item 6's row label case were not run against it.
+`bun run check:changed` passed on the tip before Archive.
+On the Android emulator, with a debug build and a mock provider, Delete on a conversation that cannot be opened, Retry
+with an image, and the temperature field behaved as specified.
+In a debug build, the first Send after the file picker reloads the app: the picker drops Metro's connection, and Expo
+reloads when a lazy import then runs.
+The agent's self-review found nothing to change; no independent review ran.
+The web checks and typing in a long chat on a real phone are handoffs in `tasks/DEFERRED.md`.
+
+Spec: docs/specs/ASSISTANT-AI-PROFILE-STATE.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/ASSISTANT-SETTINGS.md, docs/specs/ASSISTANT-TOOL-ACTIVITY.md
+Review: not run
 Change rounds: 0
