@@ -23,7 +23,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function setup() {
+function setup(libraryTags: string[] = []) {
   const template = createTemplate({ content: { fields: [{}, { type: "markdown" }] } });
   const deck = createDeck({ templateId: template.id });
   let resolveAdd: () => void = () => {};
@@ -42,7 +42,7 @@ function setup() {
   );
   const queries = {
     getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => template }),
-    getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => [] }),
+    getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => libraryTags }),
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     addEntryMutation: () => ({ mutationFn: addCard }),
     addAttachmentMutation: () => ({ mutationFn: addAttachment }),
@@ -183,6 +183,21 @@ describe("AddCard", () => {
 
     await waitFor(() => expect(addCard).toHaveBeenCalledTimes(1));
     expect(addCard.mock.calls[0][0].tags).toEqual(["nouns"]);
+  });
+
+  it("closes the tag suggestions with Close popover first, then the dialog", async () => {
+    setup(["verbs"]);
+    await openAndFill();
+    typeTag("ver");
+    expect(screen.getByRole("listbox")).toBeTruthy();
+
+    press({ key: "c", code: "KeyC", altKey: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(screen.getByRole("combobox", { name: "card.tags.label" })).toHaveProperty("value", "ver");
+    expect(screen.getByRole("textbox", { name: "Front" })).toHaveProperty("value", "Front text");
+
+    press({ key: "c", code: "KeyC", altKey: true });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("clears the tags when the dialog closes", async () => {

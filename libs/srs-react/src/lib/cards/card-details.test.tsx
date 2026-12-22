@@ -33,7 +33,7 @@ function DeckCard() {
   return card ? <CardDetails card={card} /> : null;
 }
 
-async function renderDeckCard() {
+async function renderDeckCard(libraryTags: string[] = []) {
   let stored = CARD;
   const updateCard = vi.fn(async ({ values }: { values: Pick<Card, "content"> & Partial<Pick<Card, "tags">> }) => {
     stored = { ...stored, content: values.content, tags: values.tags ?? stored.tags, updatedAt: LATER };
@@ -45,7 +45,7 @@ async function renderDeckCard() {
       queryFn: async () => [stored],
     }),
     getTemplateQuery: (id: string) => ({ queryKey: queryKeys.templates.detail(id), queryFn: async () => TEMPLATE }),
-    getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => [] }),
+    getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => libraryTags }),
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     updateEntryMutation: () => ({ mutationFn: updateCard }),
     resetCardProgressMutation: () => ({ mutationFn: async () => undefined }),
@@ -169,6 +169,16 @@ describe("CardDetails form", () => {
 
     await waitFor(() => expect(updateCard).toHaveBeenCalledTimes(1));
     expect(updateCard.mock.calls[0][0].values.tags).toEqual(["nouns"]);
+  });
+
+  it("closes the tag suggestions with Close popover", async () => {
+    await renderDeckCard(["verbs"]);
+    typeTag("ver");
+    expect(screen.getByRole("listbox")).toBeTruthy();
+
+    press({ key: "c", code: "KeyC", altKey: true });
+
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   });
 
   it("shows synced tags while none are being changed", async () => {

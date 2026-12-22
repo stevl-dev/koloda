@@ -3,6 +3,7 @@ import { normalizeTags } from "@koloda/srs";
 import {
   Button,
   CloseIcon,
+  dispatchKey,
   FieldGroup,
   formLayoutSection,
   Label,
@@ -108,6 +109,14 @@ export function CardTagsField({ value, onChange, suggestions = [], label, varian
       if (hasText && !e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault();
     } else if (matchesAnyTextFieldHotkey(e.nativeEvent, [...ui.submit, ...form.submit])) {
       commit();
+    }
+    // WHY: the suggestions close as on Escape, which the ComboBox handles by itself. Stopped here, the key does not
+    // reach the app's Close popover, which would close the dialog around the field instead.
+    const isListOpen = inputRef.current.getAttribute("aria-expanded") === "true";
+    if (isListOpen && e.key !== "Escape" && matchesAnyTextFieldHotkey(e.nativeEvent, ui.close)) {
+      e.preventDefault();
+      e.stopPropagation();
+      dispatchKey(inputRef, "Escape");
     }
     if (e.key === "Backspace" && !inputValue && value.length > 0) {
       e.preventDefault();

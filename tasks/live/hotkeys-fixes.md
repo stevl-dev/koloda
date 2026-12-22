@@ -151,7 +151,7 @@ None. The report listed none for this area.
   Commit: Save the tag being typed when a hotkey submits
   Depends on: 1
 
-- [ ] 3. Close the tag suggestions with Close popover (HK-3)
+- [x] 3. Close the tag suggestions with Close popover (HK-3)
   Goal: while the suggestions are open, a Close popover chord in the tags input closes them, keeps the typed text, and
   stops there, so the dialog around it stays open. With the list closed, the key acts as before.
   - Tests in `add-card.test.tsx`: `Alt+C` closes the list and keeps the dialog and its draft; a second `Alt+C` closes
