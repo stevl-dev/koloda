@@ -290,7 +290,7 @@ None. The report listed none for this area.
   Commit: Bring the assistant specs up to date with the apps
   Depends on: 4
 
-- [ ] 10. Drop the unused error style of tool rows (ATOOL-3, per question 2)
+- [x] 10. Drop the unused error style of tool rows (ATOOL-3, per question 2)
   Goal: `toolActivityHeadline` (`libs/ai-react/src/lib/ai-tool-activity.tsx`) becomes a plain class string.
   Constraints: no visual change.
   Done when: the `ai-react` tests and `bun run check:changed` pass.

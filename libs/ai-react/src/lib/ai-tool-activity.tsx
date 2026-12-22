@@ -26,13 +26,7 @@ import type { AIToolCallRecord } from "./ai-tool-activity-text";
  * No conversation store and no tool execution. `@koloda/assistant-react` owns those.
  */
 
-const toolActivityHeadline = tv({
-  base: "flex flex-row items-center gap-2",
-  variants: {
-    isError: { true: "fg-error" },
-  },
-  defaultVariants: { isError: false },
-});
+const toolActivityHeadline = "flex flex-row items-center gap-2";
 
 const activityLabel = tv({
   base: "font-medium",
@@ -142,7 +136,7 @@ function ReasoningActivityRow({ item, renderText }: ReasoningActivityRowProps) {
         aria-expanded={isOpen}
         onPress={() => setIsOpen(!isOpen)}
       >
-        <span className={toolActivityHeadline()}>
+        <span className={toolActivityHeadline}>
           <ActivityStatusIcon
             icon={BrainIcon}
             isRunning={isRunning}
@@ -183,7 +177,7 @@ function ToolActivityRow({ call, action }: ToolActivityRowProps) {
         aria-expanded={isOpen}
         onPress={() => setIsOpen(!isOpen)}
       >
-        <span className={toolActivityHeadline()}>
+        <span className={toolActivityHeadline}>
           <ToolCallStatusIcon name={call.name} status={call.status} />
           <span className="flex flex-row items-center gap-1">
             <span className={activityLabel({ isRunning: call.status === "running" })}>{displayName}</span>
