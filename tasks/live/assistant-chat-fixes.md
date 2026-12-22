@@ -1,6 +1,6 @@
 # Assistant chat fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/ASSISTANT-AI-PROFILE-STATE.md, docs/specs/ASSISTANT-TOOL-ACTIVITY.md, docs/specs/ASSISTANT-SETTINGS.md, docs/specs/ASSISTANT-SETTINGS-CHANGES.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/STORAGE-BUCKETS.md, agents/DECISIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/CSS.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -170,10 +170,10 @@ None. The report listed none for this area.
 
 ## Open questions
 
-- [ ] 1. AMSG-4: memoize the phone's turns now, though no device profile shows a slowdown? Recommended: yes. Web already
-  does it, the change is small, and a test can count renders without a device. — open
-- [ ] 2. ATOOL-3: drop the unused red headline, or use it on failed tool rows? Recommended: drop it, since a failed row
-  already shows an error icon and "Failed". — open
+- [x] 1. AMSG-4: memoize the phone's turns now, though no device profile shows a slowdown? — Yes. Web already does it,
+  the change is small, and a test can count renders without a device.
+- [x] 2. ATOOL-3: drop the unused red headline, or use it on failed tool rows? — Drop it, since a failed row already
+  shows an error icon and "Failed".
 
 ## Plan
 
