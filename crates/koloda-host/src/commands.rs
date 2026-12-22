@@ -40,7 +40,7 @@ use crate::Exposure;
 pub struct HostCommand {
     pub name: &'static str,
     // INVARIANT: true for a product write. The engine syncs a write only once it hears of it; conversations,
-    // conversation images, AI profiles, and attachments are not product writes.
+    // conversation files, AI profiles, and attachments are not product writes.
     pub notifies_sync: bool,
     pub exposure: Exposure,
 }

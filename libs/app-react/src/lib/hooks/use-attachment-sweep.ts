@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useEffect } from "react";
 
-// WHY: an image pasted into a card or a conversation that is not saved yet (here or in another web tab)
+// WHY: a file added to a card or a conversation that is not saved yet (here or in another web tab)
 // has no ref so far; the grace window keeps it until that card or conversation can be saved.
 const SWEEP_GRACE_MS = 24 * 60 * 60 * 1000;
 
@@ -18,7 +18,7 @@ export function useAttachmentSweep() {
   });
   const { mutate: mutateConversations } = useMutation({
     ...sweepConversationAttachmentsMutation(),
-    onError: (error) => console.error("Failed to sweep unreferenced conversation images", error),
+    onError: (error) => console.error("Failed to sweep unreferenced conversation files", error),
   });
 
   useEffect(() => {

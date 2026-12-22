@@ -1,4 +1,4 @@
-//! Conversation image SQL — mirrors `@koloda/db-sqlite` `lib/conversation-attachments.ts`.
+//! Conversation file SQL — mirrors `@koloda/db-sqlite` `lib/conversation-attachments.ts`.
 //!
 //! The device-local twin of `repo::attachments`: the same validation and hash ids in tables of its own.
 //! Only conversation state keeps a row alive (`docs/decisions/MEDIA-STORAGE.md`). Nothing here syncs.

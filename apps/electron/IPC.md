@@ -124,7 +124,7 @@ Not a channel: the renderer shows a card's stored images and plays its audio and
 The `koloda-sync` engine runs inside the addon on the app's database (`koloda_host::sync`, in `crates/koloda-host`).
 Its host calls wait on the network, so they run on a sync thread of their own, never on the database thread.
 `cmd_sync_status` only reads, so it runs on the database thread; `cmd_sync_nudge` waits on neither.
-Every product write command tells the engine a local commit happened; conversations, conversation images,
+Every product write command tells the engine a local commit happened; conversations, conversation files,
 AI profiles, and attachment writes capture nothing and do not.
 
 - `cmd_sync_start` `{ starter }` — starts the engine on the first call and returns the status.

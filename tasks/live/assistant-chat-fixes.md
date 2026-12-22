@@ -297,7 +297,7 @@ None. The report listed none for this area.
   Commit: Drop the unused error style of tool rows
   Depends on: none
 
-- [ ] 11. Call conversation and card files files (ACONV-2)
+- [x] 11. Call conversation and card files files (ACONV-2)
   Goal: each line ACONV-2 cites says files where it says images; `fetchedAttachmentsAtom` is described as the card
   media the engine downloaded.
   Constraints: comments, docs, and one log message only. Leave `V19__conversation_attachments.sql` alone.

@@ -34,6 +34,6 @@ export type SyncQueries = {
 // so it shows no Sync settings. Not a `Queries` method on purpose.
 export const syncQueriesAtom = atom<SyncQueries | null>(null);
 
-// INVARIANT: the ids of the latest batch of images sync downloaded, a new array per batch, so watchers see every
+// INVARIANT: the ids of the latest batch of card media sync downloaded, a new array per batch, so watchers see every
 // batch. Set only by the desktop app.
 export const fetchedAttachmentsAtom = atom<readonly Attachment["id"][]>([]);
