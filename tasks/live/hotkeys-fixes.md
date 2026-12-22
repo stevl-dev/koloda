@@ -162,10 +162,11 @@ None. The report listed none for this area.
   Commit: Close the tag suggestions with Close popover
   Depends on: 1, 2
 
-- [ ] 4. Submit a typed preview answer with Submit text field (HK-5, per question 2)
+- [x] 4. Submit a typed preview answer with Submit text field (HK-5, per question 2)
   Goal: `CardPreview` registers `ui.submit` as `lesson-studying.tsx` does, only while it is open and a text field has
   focus.
-  - Test in `card-preview.test.tsx`: `Mod+E` in the type field submits, and does nothing in a closed preview.
+  - Test in `card-preview.test.tsx`: `Mod+E` in the type field submits, and a closed preview does not take the
+    key.
   Constraints: Enter and Space do not change.
   Done when: the new test fails on the old code and passes; the `srs-react` tests and `bun run check:changed` pass.
   Commit: Submit a typed preview answer with Submit text field

@@ -1,5 +1,5 @@
 import type { HotkeyEntry } from "@koloda/app";
-import { queriesAtom, useAppHotkey } from "@koloda/core-react";
+import { queriesAtom, useAppHotkey, useHotkeysSettings } from "@koloda/core-react";
 import { getLessonLayoutItems } from "@koloda/srs";
 import type { Card, Template } from "@koloda/srs";
 import { Button, Dialog, Fade } from "@koloda/ui";
@@ -27,6 +27,7 @@ type PreviewCardProps = {
 
 export function CardPreview({ isOpen, onOpenChange, card, templateId }: PreviewCardProps) {
   const { _ } = useLingui();
+  const { ui } = useHotkeysSettings();
   const [state, dispatch] = useReducer(cardPreviewReducer, cardPreviewReducerDefault);
   const { getTemplateQuery } = useAtomValue(queriesAtom);
   const query = useQuery(getTemplateQuery(templateId));
@@ -40,6 +41,14 @@ export function CardPreview({ isOpen, onOpenChange, card, templateId }: PreviewC
     conflictBehavior: "allow",
     enabled: isOpen,
   });
+  useAppHotkey(
+    ui.submit,
+    () => {
+      if (["TEXTAREA", "INPUT"].includes(document.activeElement?.tagName || "")) dispatch(["cardSubmitted"]);
+    },
+    "",
+    { ignoreInputs: false, conflictBehavior: "allow", enabled: isOpen },
+  );
 
   useEffect(() => {
     dispatch(["cardUpdated", card]);

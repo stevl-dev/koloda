@@ -130,4 +130,26 @@ describe("CardPreview", () => {
 
     expect(continueButton()).not.toBeNull();
   });
+
+  it("submits a typed answer with the submit hotkey, and leaves the key alone while closed", async () => {
+    const { setIsOpen } = setup(createPreviewTemplate("type"));
+    const field = await screen.findByRole("textbox", { name: "Back" });
+    act(() => field.focus());
+
+    let isKeyLeft = true;
+    const pressSubmit = (target: Element) =>
+      act(async () => {
+        isKeyLeft = fireEvent.keyDown(target, { key: "e", code: "KeyE", ctrlKey: true });
+      });
+    await pressSubmit(field);
+
+    expect(isKeyLeft).toBe(false);
+    await waitFor(() => expect(continueButton()).toBeNull());
+
+    // Every row of the cards table keeps a closed preview mounted.
+    setIsOpen(false);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await pressSubmit(document.body);
+    expect(isKeyLeft).toBe(true);
+  });
 });
