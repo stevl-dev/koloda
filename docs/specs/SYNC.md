@@ -48,7 +48,7 @@ It sits under Settings → Sync, as on desktop.
 - Joining works as §Joining a Space says, and a phone with data of its own chooses as §Add or Replace says.
   A phone adds no data itself, so it has data of its own only after it left a space.
 - The status shows the state, why sync stopped, the last sync, and what waits to upload or download, as §Status says.
-  It does not show held changes, a full space, or changes waiting for the server's clock.
+  It does not show unreadable changes, a full space, or changes waiting for the server's clock.
 - Inviting a device works as §Inviting a Device says; the code shows in place of a dialog, and hiding it does not
   cancel it.
 - The device list and removing a device work as §Devices says.
@@ -295,7 +295,7 @@ Some problems leave the rest of sync running:
   Uploads go on.
 - The space is full: new changes wait to upload, and deletions still upload, which frees room.
 - The space does not take a newer kind of change yet, such as deck moves or tags in one an older version created.
-  Those changes wait until the server's operator allows them.
+  They wait until the server's operator allows them.
 - The space takes some changes only from a newer app: this device's wait until the app is updated.
 - This device made changes while its clock was ahead of the server's: they wait to upload until the server's clock
   passes them, and the message says when.

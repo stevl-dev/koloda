@@ -147,8 +147,7 @@ impl Server {
     }
 
     /// Raises the space's `write_schema` for `kind` by one version, once this server reads it and every active device
-    /// has advertised it;
-    /// `koloda-server write-schema` runs it beside `serve` (`PROTOCOL.md` §Schema versions).
+    /// has advertised it; `koloda-server write-schema` runs it beside `serve` (`PROTOCOL.md` §Schema versions).
     pub fn raise_write_schema(&self, space: Uuid, kind: Kind, schema: u32) -> Result<(), ApiError> {
         let db = self.space(space)?.ok_or_else(ApiError::unknown_space)?;
         let current: u32 = lock(&db.reader)?.query_row(
