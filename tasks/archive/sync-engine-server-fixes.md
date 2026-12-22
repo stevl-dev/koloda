@@ -1,6 +1,6 @@
 # Sync engine and server fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync-proto/README.md, crates/koloda-server/README.md, crates/koloda-sync/README.md, crates/koloda/src/repo/sync/README.md, agents/RUST.md, docs/specs/SYNC.md, docs/specs/ASSISTANT-DATA-ACCESS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, crates/koloda-host/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/I18N.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -284,8 +284,27 @@ None. The report listed none for this area, and this task does not change what t
 
 ## Outcome
 
-<what shipped>
+All thirteen findings are fixed, in the engine, the server, the sync status, or the protocol text.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
+- A file that forks or re-attaches keeps its pending rows' seqs, so they never meet a held row's seq.
+- A held write goes out once its reason is gone: a dependent held after its create was released, and a write held
+  for `schema` after the raise was noted, no longer stay in `sync_held`.
+- A remote tag list that is not a JSON array of strings holds the lane as a corrupt envelope.
+- Deleting an entity, locally or by a remote tombstone, drops its and its descendants' `space_schema` rows.
+- The server refuses a raise above the schema it reads, and starts a new space no higher than that.
+- The sync status counts changes that wait for the server's operator, and for an app update, apart from the others, on
+  desktop and the phone; `get_app_info` names both waits. The indicator is unchanged.
+- `drop-envelope` counts its cascade through the same `temp.cascade` query a delete uses.
+- PROTOCOL.md covers the `typedAnswer` payload, the `408` and media `too_large` replies, and an upload resumed over
+  quota; ruling 27 names `typedAnswer`.
+- Known limit, not deferred (question 3): a file that switched devices before this change with rows in `sync_held`
+  is not repaired.
+
+Checks: the new tests for items 1 to 5 failed on the old code, and `bun run check:changed` passed on the tip before
+Archive.
+The agent's self-review found two problems, both fixed in the last commit before Archive; no independent review ran.
+No app ran; the checks of the new status lines are handoffs in `tasks/DEFERRED.md`.
+
+Spec: docs/specs/SYNC.md
+Review: not run
 Change rounds: 0

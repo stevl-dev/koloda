@@ -14,6 +14,15 @@ Entries are grouped under one heading per package directory.
 
 ## apps/electron
 
+- Handoff: run the desktop checks for the sync status lines about changes that wait for the operator or an app update.
+  Evidence: at `416ced0e`, no app ran in `sync-engine-server-fixes`; new spaces do not reach either state, so set the
+  kind's row in the `write_schema` table of a throwaway space's database while the server is stopped.
+  Unchecked: with `decks` at 1, moving a deck shows the operator line and leaves the indicator as it was, and deleting
+  that deck clears the line; with `decks` at 3, renaming a deck shows the app update line; both read well in Russian.
+  Kind: handoff
+  Source: `tasks/archive/sync-engine-server-fixes.md`, question 1
+  Deferred because: no app ran in the task, and the human landed without reporting these checks.
+
 - Handoff: run the desktop checks for FLAC, AAC, and audio-only WebM card audio.
   Evidence: at `bc1d46bc`, no app ran in `card-audio-formats`; the picker's accepted types come from
   `CARD_MEDIA_MIMES` in `libs/srs/src/lib/attachments.ts`.
@@ -57,6 +66,14 @@ Entries are grouped under one heading per package directory.
   Deferred because: the human chose to land before running the checks.
 
 ## apps/mobile
+
+- Handoff: run the phone checks for the sync status lines about changes that wait for the operator or an app update.
+  Evidence: at `416ced0e`, no app ran in `sync-engine-server-fixes`; the desktop handoff from the same task says how to
+  reach both states.
+  Unchecked: Settings → Sync shows each line apart from "changes wait to upload", in English and Russian.
+  Kind: handoff
+  Source: `tasks/archive/sync-engine-server-fixes.md`, question 1
+  Deferred because: no app ran in the task, and the human landed without reporting these checks.
 
 - Handoff: run the phone checks for FLAC, AAC, and audio-only WebM card audio synced from desktop.
   Evidence: at `bc1d46bc`, no app ran in `card-audio-formats`; `expo-audio` plays through Media3 1.9.1 on Android
