@@ -5,7 +5,7 @@ import type { RefObject } from "react";
 import { useContext, useEffect } from "react";
 import { SelectStateContext } from "react-aria-components";
 import type { SelectState as ReactAriaSelectState } from "react-stately";
-import { dispatchKey, matchesAnyHotkey } from "../../core/hotkeys";
+import { dispatchKey, matchesAnyHotkey, matchesAnyTextFieldHotkey } from "../../core/hotkeys";
 
 export type SelectState = ReactAriaSelectState<unknown, "single" | "multiple"> | null;
 
@@ -66,7 +66,11 @@ export function useSelectHotkeys(ref: RefObject<HTMLDivElement | null>) {
     if (!state?.isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (matchesAnyHotkey(e, ui.close)) {
+      // WHY: the focus, not the event's target: Autocomplete dispatches each key of the search again on the list,
+      // so a typed letter also arrives here from an option.
+      const isInSearch = document.activeElement?.tagName === "INPUT";
+      const matchesClose = isInSearch ? matchesAnyTextFieldHotkey : matchesAnyHotkey;
+      if (matchesClose(e, ui.close)) {
         e.preventDefault();
         e.stopPropagation();
         state.close();

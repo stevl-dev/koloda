@@ -12,7 +12,7 @@ vi.mock("@koloda/core-react", async (importOriginal) => {
   const actual = await importOriginal<typeof CoreReact>();
   return {
     ...actual,
-    useHotkeysSettings: () => ({ ui: { close: ["Escape"], focusNext: ["Alt+J"], focusPrev: ["Alt+K"] } }),
+    useHotkeysSettings: () => ({ ui: { close: ["Escape", "Alt+C", "Q"], focusNext: ["Alt+J"], focusPrev: ["Alt+K"] } }),
   };
 });
 
@@ -49,12 +49,27 @@ function Screen({ onNavigate }: ProbesProps) {
   );
 }
 
+function SearchableSelect() {
+  return (
+    <Select aria-label="Test select" searchLabel="Find" items={ITEMS} onChange={() => {}} isVirtualized={false}>
+      {(item) => (
+        <Select.ListBoxItem id={item.id} textValue={item.name}>
+          {item.name}
+        </Select.ListBoxItem>
+      )}
+    </Select>
+  );
+}
+
+// Returns whether the key was left to its target.
 function press(init: KeyboardEventInit) {
   const target = document.activeElement ?? document.body;
+  let isNotPrevented = true;
   act(() => {
-    target.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }));
+    isNotPrevented = target.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }));
     target.dispatchEvent(new KeyboardEvent("keyup", { ...init, bubbles: true, cancelable: true }));
   });
+  return isNotPrevented;
 }
 
 function openSelect() {
@@ -91,5 +106,32 @@ describe("Select hotkeys", () => {
     expect(screen.getByRole("listbox")).toBe(listbox);
     expect(within(listbox).getByRole("option", { name: "Beta" }).getAttribute("data-focused")).toBe("true");
     expect(listbox.contains(document.activeElement)).toBe(true);
+  });
+
+  it("types a letter bound to Close in the search, and closes on it without a search", () => {
+    const { unmount } = render(<SearchableSelect />);
+    openSelect();
+    act(() => screen.getByRole("searchbox").focus());
+    expect(press({ key: "q", code: "KeyQ" })).toBe(true);
+    expect(screen.queryByRole("listbox")).not.toBeNull();
+    unmount();
+
+    render(<Screen onNavigate={() => {}} />);
+    openSelect();
+    press({ key: "q", code: "KeyQ" });
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it.each([
+    { binding: "Escape", init: { key: "Escape", code: "Escape" } },
+    { binding: "Alt+C", init: { key: "c", code: "KeyC", altKey: true } },
+  ])("closes on $binding from the search", ({ init }) => {
+    render(<SearchableSelect />);
+
+    openSelect();
+    act(() => screen.getByRole("searchbox").focus());
+    press(init);
+
+    expect(screen.queryByRole("listbox")).toBeNull();
   });
 });

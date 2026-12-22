@@ -6,6 +6,15 @@ export function matchesAnyHotkey(event: KeyboardEvent, hotkeys: RegisterableHotk
   return hotkeys.some((hotkey) => matchesKeyboardEvent(event, toMatchableHotkey(hotkey)));
 }
 
+/**
+ * Like `matchesAnyHotkey`, for a key pressed in a text field: only a chord or Escape counts there, so a hotkey bound to
+ * a letter leaves the letter to the field (HOTKEYS.md (§Key Bindings)). `useAppHotkey` applies the same rule itself.
+ */
+export function matchesAnyTextFieldHotkey(event: KeyboardEvent, hotkeys: RegisterableHotkey[]) {
+  const isChord = event.ctrlKey || event.altKey || event.metaKey || event.key === "Escape";
+  return isChord && matchesAnyHotkey(event, hotkeys);
+}
+
 export function dispatchKey(ref: RefObject<HTMLElement | null>, key: string) {
   const target = ref.current;
   if (!target) return;

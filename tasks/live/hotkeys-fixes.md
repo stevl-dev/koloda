@@ -124,14 +124,15 @@ None. The report listed none for this area.
 
 ## Plan
 
-- [ ] 1. Type a letter bound to Close in a select's search (HK-2)
+- [x] 1. Type a letter bound to Close in a select's search (HK-2)
   Goal: the select's close listener follows the text-field rule.
   - `libs/ui/src/lib/core/hotkeys.ts` gains a matcher that is true for a key that matches a binding and holds Ctrl, Alt,
     or Meta, or is Escape. It is the rule of `isChord` in `use-app-hotkey.ts`, for a listener outside `useAppHotkey`.
-  - `useSelectHotkeys` uses it when the event's target is the search input, and `matchesAnyHotkey` elsewhere, so a
-    letter still closes the list from its options.
-  - Test in `select-hotkeys.test.tsx`: with Close on a letter, the letter in the search keeps the list open, and on an
-    option closes it. Escape and a chord close it from the search.
+  - `useSelectHotkeys` uses it while the search input has focus, and `matchesAnyHotkey` elsewhere, so a letter still
+    closes the list from its options. The event's target does not tell: Autocomplete dispatches each key of the search
+    again on the list.
+  - Test in `select-hotkeys.test.tsx`: with Close on a letter, the letter in the search keeps the list open, and in a
+    select without a search closes it. Escape and a chord close it from the search.
   Constraints: `ai-chat-prompt-input.tsx` keeps its own check.
   Done when: the new test fails on the old code and passes; the `ui` tests and `bun run check:changed` pass.
   Commit: Type a letter bound to Close in a select's search
