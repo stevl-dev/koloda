@@ -17,7 +17,8 @@ The server links only this crate, never `koloda`, so nothing here may depend on 
 - `src/envelope.rs` — envelope frame and header codec, header validation, the key a newer writer added, digest, and
   size limits.
 - `src/hlc.rs` — hybrid logical clock, stamp order, and skew guards; callers pass time in.
-- `src/payload.rs` — schema-1 payloads for every group, and sealing: header from payload, then a round-trip check.
+- `src/payload.rs` — payloads for every group at every schema this app reads, sealing (header from payload, then a
+  round-trip check), and resealing at another schema.
 - `src/registry.rs` — kinds, field groups, classes, lanes, parents, refs, and the header allowlist.
 - `src/transport.rs` — endpoint bodies, the reply envelope, error codes, the epoch and schemas headers, and the request
   limits both sides enforce.

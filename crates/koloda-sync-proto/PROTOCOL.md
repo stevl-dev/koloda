@@ -193,7 +193,7 @@ a revision's actor, and each learning-settings value.
 | `algorithm_revisions` / `row` | `algorithm_id`, `content`, `actor`, `created_at` |
 | `settings.learning` / `defaults.algorithm` | `algorithm_id` |
 | `settings.learning` / `defaults.template` | `template_id` |
-| `settings.learning` / `dailyLimits`, `dayStartsAt`, `learnAheadLimit` | `value` |
+| `settings.learning` / `dailyLimits`, `dayStartsAt`, `learnAheadLimit`, `typedAnswer` | `value` |
 | any kind / delete | `successor` (algorithms only) |
 
 `updated_at` in a payload is that group's product timestamp; the receiver stores it as the register's `product_ts`.
@@ -1098,10 +1098,10 @@ A socket that delivers nothing for 75 seconds counts as closed, and losing the s
 | `cursor_too_old` | 409 | A push from a device that must re-bootstrap first, or a pull from below a GC horizon (§Devices, §Pull cursor) |
 | `epoch_changed` | 409 | A device call that names an epoch other than the space's (§Server restore) |
 | `lease_expired` | 410 | A bootstrap lease that expired, was released, or belongs to another device (§Bootstrap) |
-| `too_large` | 413 | A body past its size or expansion cap, or a push of more than 5000 items or a probe of more than 1000 ids |
+| `too_large` | 413 | A body past its size or expansion cap, a push of more than 5000 items, a probe of more than 1000 ids, a media file past its kind's cap, or a media chunk past 8 MiB (§Media routes) |
 | `insufficient_storage` | 507 | A push below the disk reserve, or a bootstrap or upload while the space is over its quota (§Quotas) |
 | `rate_limited` | 429 | Too many wrong pairing codes (§Pairing), or too many open bootstrap leases (§Bootstrap) |
-| `internal` | 500 | A server fault |
+| `internal` | 500, 408 | A server fault; `408` when a body does not arrive before its deadline, so the device sends it again |
 
 A code this table lacks reaches an older app as a reply it cannot read, so that app stops until it is updated
 (§Bodies).
@@ -1199,6 +1199,7 @@ While a space is over:
 - opening a bootstrap lease is `507 insufficient_storage`, since a lease pins versions compaction would free;
 - an attachment upload, a media upload's start, and each of its chunks are `507` too, unless the space already
   stores those bytes;
+  a start that finds the upload under way still answers its offset, and the next chunk is `507`;
 - every device call's `meta.device.is_over_quota` is `true`;
 - a device adds no backfill or heal batch to its outbox once a device record or push reply shows it over, so a hold
   holds only what the outbox had then and the writes made meanwhile.
@@ -2158,6 +2159,8 @@ Change one only by a new decision, not by editing rules in passing.
     The app migration that ships such a change empties the sync tables, so every file is in no space.
     The operator deletes the old spaces; the user creates a new space, and the other devices join it with Replace.
     Template layouts did this.
+    So did the learning settings' `typedAnswer` group, added at schema 1 without a migration of its own; every space
+    was set up again after it.
 
 ## Rejected designs
 

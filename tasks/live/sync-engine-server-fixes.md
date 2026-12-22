@@ -268,7 +268,7 @@ None. The report listed none for this area, and this task does not change what t
   Commit: Count a dropped create's cascade the way a delete selects it
   Depends on: none
 
-- [ ] 8. Bring the protocol's tables up to date with the code (SYNP-2, SYNP-3, SYNP-4, SYNP-5)
+- [x] 8. Bring the protocol's tables up to date with the code (SYNP-2, SYNP-3, SYNP-4, SYNP-5)
   Goal: in `crates/koloda-sync-proto/PROTOCOL.md`:
   - §Payloads: `typedAnswer` joins the learning groups whose payload is `value`.
   - §Rulings, per question 2: ruling 27 names the `typedAnswer` group beside template layouts.
