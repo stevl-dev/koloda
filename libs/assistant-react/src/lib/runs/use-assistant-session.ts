@@ -1,5 +1,6 @@
 import type { ModelParameter } from "@koloda/ai";
 import { useSetAtom } from "jotai";
+import type { Getter } from "jotai";
 import { useAtomCallback } from "jotai/utils";
 import { useCallback } from "react";
 import { aiProfileStateAtom } from "../state/ai-profile-state";
@@ -9,6 +10,10 @@ import { useAssistantRuntimeConfig } from "../use-assistant-runtime-config";
 import type { RunController } from "./run-controller";
 import { useConversationRuns } from "./use-conversation-runs";
 import { useRunOrchestration } from "./use-run-orchestration";
+
+// INVARIANT: outside the hook. `useAtomCallback` returns a new callback when it gets a new function, which would give
+// the controller's callbacks a new identity on every render and defeat the memoized turns of both chats.
+const readConversationState = (get: Getter) => get(assistantConversationStateAtom);
 
 export type UseAssistantSessionOptions = {
   onStartNewConversation: () => void;
@@ -42,7 +47,7 @@ export function useAssistantSession({
     reasoningEffort,
   });
 
-  const readState = useAtomCallback((get) => get(assistantConversationStateAtom));
+  const readState = useAtomCallback(readConversationState);
 
   // WHY: Keep three named helpers (dispatch / by-id / local) instead of
   // one options-bag. Collapsing them makes it easy to touch on stream
