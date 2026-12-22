@@ -538,8 +538,8 @@ describe("useRunOrchestration — submit in-flight guard", () => {
         await result.current.handleGenerate(prompt);
       });
 
-      // INVARIANT: every early return precedes commitRevert - the hidden pair
-      // survives a submit that starts no replacement run.
+      // INVARIANT: a submit that starts no run never commits the revert, so the hidden pair
+      // survives it.
       const state = readState();
       expect(state.revertState).not.toBeNull();
       expect(state.runs["run-1"]).toBeDefined();
@@ -547,6 +547,32 @@ describe("useRunOrchestration — submit in-flight guard", () => {
       expect(dispatchCommand).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    { label: "a duplicate run", error: new AssistantDuplicateRunError("conv-1", "run-new", "run-1") },
+    { label: "a closed engine", error: new AssistantEngineClosedError("closed") },
+  ])("a submit the engine refuses for $label keeps the hidden messages and revert state", async ({ error }) => {
+    seedConversation("conv-1");
+    dispatch(["submitTurn", { runId: "run-1", text: "make cards", kind: "chat-text", assistantText: "reply" }]);
+    dispatch(["completeRun", { runId: "run-1" }]);
+    dispatch([
+      "setRevertState",
+      { revertedToUserMessageId: userMessageId("run-1"), preRevertInputText: "draft", preRevertAttachments: [] },
+    ]);
+    const dispatchCommand = vi.fn<DispatchCommand>(() => {
+      throw error;
+    });
+    const { result } = orchestrate(store, { dispatchCommand });
+
+    await act(async () => {
+      await result.current.handleGenerate("new prompt");
+    });
+
+    const state = readState();
+    expect(state.revertState).not.toBeNull();
+    expect(state.runs["run-1"]).toBeDefined();
+    expect(state.messages).toHaveLength(2);
+  });
 
   it("revert while submit in-flight: resubmit does not commitRevert until guard clears", async () => {
     seedConversation("conv-1");

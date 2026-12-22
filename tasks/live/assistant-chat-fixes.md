@@ -199,7 +199,7 @@ None. The report listed none for this area.
   Commit: Hide Retry on the phone while files block submit
   Depends on: none
 
-- [ ] 3. Commit a revert only once the engine accepts the run (ACONV-1)
+- [x] 3. Commit a revert only once the engine accepts the run (ACONV-1)
   Goal: in `handleGenerate` (`libs/assistant-react`, `runs/use-run-orchestration.ts`), dispatch `commitRevert` after
   `dispatchCommand` returned and before `submitTurn`, in the same tick.
   The run's body starts one microtask after acceptance, so no event of the run can arrive in between.

@@ -114,18 +114,13 @@ export function useRunOrchestration(options: UseRunOrchestrationOptions): UseRun
       // WHY: Use the state's id, not the route's: the URL can lag a
       // conversation that the prompt just minted.
       const activeConversationId = currentState.id;
-      // WHY: Guard before commitRevert. After revert cancels an active stream,
-      // the aborted execute* may still hold this conversation in the in-flight
-      // set until it settles. Committing revert then early-returning would
-      // permanently drop messages with no replacement run.
+      // WHY: After revert cancels an active stream, the aborted execute* may
+      // still hold this conversation in the in-flight set until it settles, and
+      // the engine would refuse the run.
       if (isSubmitInFlightByConversationRef.current.has(activeConversationId)) return;
 
       const promptText = (value ?? "").trim();
       const promptAttachments = currentState.promptAttachments;
-      // INVARIANT: Every early return comes BEFORE commitRevert — a submit
-      // in a reverted state that starts no run would otherwise permanently
-      // delete the hidden messages. That covers an empty prompt and a
-      // missing profile or model.
       if (!promptText && promptAttachments.length === 0) return;
 
       // WHY: Submit is always chat+tools. Cards injection is not resolved
@@ -146,12 +141,6 @@ export function useRunOrchestration(options: UseRunOrchestrationOptions): UseRun
       );
       if (!prepared) return;
 
-      // WHY: Revert is visual until the user submits a new prompt. Commit
-      // it now so the hidden messages and their runs are actually
-      // removed; the prompt then becomes the latest user message and
-      // starts a fresh run.
-      if (currentState.revertState) dispatch(["commitRevert"]);
-
       isSubmitInFlightByConversationRef.current.add(activeConversationId);
       let submittedRunId: string | null = null;
       let submittedText: string | null = null;
@@ -163,6 +152,13 @@ export function useRunOrchestration(options: UseRunOrchestrationOptions): UseRun
         // WHY: Accept the engine command first. A sync reject (duplicate/closed)
         // must not leave a streaming placeholder in the document.
         const pending = dispatchCommand(toSubmitCommand(activeConversationId, runId, prepared));
+        // WHY: Revert is visual until the user submits a new prompt. Commit
+        // it now so the hidden messages and their runs are actually
+        // removed; the prompt then becomes the latest user message and
+        // starts a fresh run.
+        // INVARIANT: only after the engine accepted the run. A refused submit
+        // would otherwise delete the hidden messages with no run to replace them.
+        if (currentState.revertState) dispatch(["commitRevert"]);
         // WHY: Atomic submit — one action so the store never briefly holds a
         // user message without its run, or a run without an assistant placeholder.
         dispatch([
