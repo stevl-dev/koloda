@@ -228,7 +228,7 @@ None. The report listed none for this area.
   Commit: Record a run's own model parameters as last used
   Depends on: 3
 
-- [ ] 5. Choose the default AI profile in one place (APROF-2)
+- [x] 5. Choose the default AI profile in one place (APROF-2)
   Goal: `reconcileAIProfileState` takes the default profile id that `useAIProfiles` computed, and `pickDefaultProfile`
   goes away.
   Constraints: no behavior change.

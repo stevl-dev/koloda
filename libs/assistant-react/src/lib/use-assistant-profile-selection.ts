@@ -91,7 +91,7 @@ export function useAssistantProfileSelection(): UseAssistantProfileSelectionRetu
     // newest profile, no model, and empty parameters (ASSISTANT-AI-PROFILE-STATE.md
     // §Global AI Profile State). Write only when the profile changes, so an
     // empty profile list does not rewrite the record again.
-    const reconciled = reconcileAIProfileState(globalAIProfileState, profiles);
+    const reconciled = reconcileAIProfileState(globalAIProfileState, profiles, defaultProfileId);
     if (!globalAIProfileState || globalAIProfileState.profileId !== reconciled.profileId) {
       replaceGlobalAIProfileState(reconciled);
     }

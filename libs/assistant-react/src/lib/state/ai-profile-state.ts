@@ -92,35 +92,13 @@ export const aiProfileStateAtom = atom(
   },
 );
 
-function pickDefaultProfile(profiles: AIProfile[]): AIProfile | null {
-  if (profiles.length === 0) return null;
-  const sorted = [...profiles].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-
-  return sorted[0] ?? null;
-}
-
-export function reconcileAIProfileState(stored: AIProfileState | null, profiles: AIProfile[]): AIProfileState {
-  if (!stored) {
-    const fallback = pickDefaultProfile(profiles);
-
-    return {
-      profileId: fallback?.id ?? null,
-      modelId: null,
-      modelParameters: {},
-    };
-  }
-
-  const profile = stored.profileId ? (profiles.find((p) => p.id === stored.profileId) ?? null) : null;
-
-  if (!profile) {
-    const fallback = pickDefaultProfile(profiles);
-
-    return {
-      profileId: fallback?.id ?? null,
-      modelId: null,
-      modelParameters: {},
-    };
-  }
+export function reconcileAIProfileState(
+  stored: AIProfileState | null,
+  profiles: AIProfile[],
+  defaultProfileId: string | null,
+): AIProfileState {
+  const profile = stored?.profileId ? profiles.find((p) => p.id === stored.profileId) : undefined;
+  if (!stored || !profile) return { profileId: defaultProfileId, modelId: null, modelParameters: {} };
 
   return {
     profileId: profile.id,
