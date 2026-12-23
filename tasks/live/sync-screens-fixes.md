@@ -1,6 +1,6 @@
 # Sync screens and "only the desktop syncs" fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/SYNC.md, docs/specs/ASSISTANT-DATA-ACCESS.md, agents/ASSISTANT-MAP.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/MOBILE-HOST.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, crates/koloda-sync-proto/PROTOCOL.md, apps/mobile/README.md, libs/settings-react/README.md, libs/native-host/README.md, agents/RUST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/I18N.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -105,11 +105,11 @@ Out:
 
 ## Open questions
 
-- [ ] 1. SYNC-2: show the held change and the full space on the phone's Sync screen, or leave them out of its attention
-  dot? — open. Recommended: show them, in the desktop's words. Without the dot, a phone that has stopped getting
-  changes until the app is updated would say nothing at all.
-- [ ] 2. SYNC-2: also show on the phone that changes wait for the server's clock? — open. Recommended: yes. It is one
-  more line from the same place, and the phone's status then has no gaps left to document.
+- [x] 1. SYNC-2: show the held change and the full space on the phone's Sync screen, or leave them out of its attention
+  dot? — Show them, in the desktop's words. Without the dot, a phone that has stopped getting changes until the app is
+  updated would say nothing at all.
+- [x] 2. SYNC-2: also show on the phone that changes wait for the server's clock? — Yes. It is one more line from the
+  same place, and the phone's status then has no gaps left to document.
 
 ## Plan
 
