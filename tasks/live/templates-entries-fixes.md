@@ -205,7 +205,7 @@ None. The report listed none for this area.
   Commit: Point the template spec at the lesson's operation rules
   Depends on: none
 
-- [ ] 8. Classify entries as global in the storage decision (KOL-2)
+- [x] 8. Classify entries as global in the storage decision (KOL-2)
   Goal: the Global row of `docs/decisions/STORAGE-BUCKETS.md` lists `entries`, content and tags.
   Constraints: that row only.
   Done when: `bun run check:docs` passes.

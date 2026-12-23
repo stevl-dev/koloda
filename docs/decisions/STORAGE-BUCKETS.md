@@ -11,7 +11,7 @@
 
 | Item | Bucket |
 | --- | --- |
-| `templates`, `algorithms`, `algorithm_revisions`, `decks`, `cards`, `reviews` | Global |
+| `templates`, `algorithms`, `algorithm_revisions`, `decks`, `entries` (content and tags), `cards`, `reviews` | Global |
 | `settings.learning`, all of it | Global |
 | Attachment bytes and metadata | Global, synced outside the envelope log |
 | `settings.interface` | Device-local, except a one-shot pairing hint to a new device |
