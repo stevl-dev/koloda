@@ -30,6 +30,7 @@ export type { AIModel, ModelParameter, StreamUsage } from "./lib/models";
 export { DEFAULT_CHAT_PROMPT_TEMPLATE, GENERATION_TEMPERATURE } from "./lib/prompts";
 export {
   applySettingsValues,
+  assertSettingsDefaultsExist,
   parseSettingsChanges,
   saveSettingsRows,
   SETTINGS_CHANGE_ROWS,

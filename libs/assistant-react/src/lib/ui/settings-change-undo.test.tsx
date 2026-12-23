@@ -1,7 +1,7 @@
 import { queriesAtom, queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import type { PropsWithChildren } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -29,7 +29,13 @@ describe("undoSettingsChange", () => {
     };
     const saveRow = vi.fn(async () => undefined);
 
-    await undoSettingsChange({ changes, readRow: async (row) => rows[row], saveRow });
+    await undoSettingsChange({
+      changes,
+      readRow: async (row) => rows[row],
+      saveRow,
+      getAlgorithms: async () => [],
+      getTemplates: async () => [],
+    });
 
     expect(saveRow.mock.calls).toEqual([
       ["learning", { dayStartsAt: "05:00", learnAheadLimit: [0, 30] }],
@@ -53,6 +59,9 @@ describe("SettingsChangeUndo", () => {
     elapsedSeconds: 1,
   };
 
+  const PRESET = "01900000-0000-7000-8000-000000000301";
+  const TEMPLATE = "01900000-0000-7000-8000-000000000201";
+
   function renderUndo(toolCall: RunToolCall, saveSettings: (data: unknown) => Promise<unknown>) {
     const store = createStore();
     store.set(queriesAtom, {
@@ -63,6 +72,8 @@ describe("SettingsChangeUndo", () => {
         }),
       }),
       setSettingsMutation: () => ({ mutationFn: saveSettings }),
+      getAlgorithmsQuery: () => ({ queryKey: queryKeys.algorithms.all(), queryFn: async () => [{ id: PRESET }] }),
+      getTemplatesQuery: () => ({ queryKey: queryKeys.templates.all(), queryFn: async () => [{ id: TEMPLATE }] }),
     } as unknown as Queries);
     store.set(
       upsertConversationAtom,
@@ -134,6 +145,29 @@ describe("SettingsChangeUndo", () => {
     expect(await screen.findByRole("button", { name: "error.details" })).toBeTruthy();
     expect(storedCall().undone).toBeUndefined();
     expect(shown).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["learning.defaults.algorithm", PRESET],
+    ["learning.defaults.template", TEMPLATE],
+  ])("restores %s while it still exists, and refuses once it was deleted", async (field, existing) => {
+    const deleted = "01900000-0000-7000-8000-0000000003e7";
+    const undoOf = (from: string): RunToolCall => ({
+      ...call,
+      output: { changes: [{ field, from, to: existing }, changes[1]] },
+    });
+    const saveSettings = vi.fn(async (data: unknown) => data);
+
+    const refused = renderUndo(undoOf(deleted), saveSettings);
+    fireEvent.click(screen.getByRole("button", { name: "ai.chat.settings-change.undo" }));
+    expect(await screen.findByRole("button", { name: "error.details" })).toBeTruthy();
+    expect(saveSettings).not.toHaveBeenCalled();
+    expect(refused.storedCall().undone).toBeUndefined();
+    cleanup();
+
+    const restored = renderUndo(undoOf(existing), saveSettings);
+    fireEvent.click(screen.getByRole("button", { name: "ai.chat.settings-change.undo" }));
+    await waitFor(() => expect(restored.storedCall().undone).toBe(true));
   });
 
   it("shows an undone change as undone, with no Undo", () => {

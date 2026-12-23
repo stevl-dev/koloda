@@ -93,6 +93,27 @@ export function applySettingsValues(
   return next;
 }
 
+type SettingsDefaultsSource = {
+  getAlgorithms: () => Promise<Array<{ id: string }>>;
+  getTemplates: () => Promise<Array<{ id: string }>>;
+};
+
+// WHY: the host's settings save checks only the shape of a default's id, so a change and its Undo both check here that
+// the preset or template still exists.
+export async function assertSettingsDefaultsExist(
+  values: Array<{ field: SettingsChangeField; value: unknown }>,
+  { getAlgorithms, getTemplates }: SettingsDefaultsSource,
+): Promise<void> {
+  const algorithm = values.find(({ field }) => field === "learning.defaults.algorithm");
+  if (algorithm && !(await getAlgorithms()).some(({ id }) => id === algorithm.value)) {
+    throw new Error(`Algorithm not found: ${algorithm.value}`);
+  }
+  const template = values.find(({ field }) => field === "learning.defaults.template");
+  if (template && !(await getTemplates()).some(({ id }) => id === template.value)) {
+    throw new Error(`Template not found: ${template.value}`);
+  }
+}
+
 export async function saveSettingsRows(
   rows: SettingsRowContents,
   next: SettingsRowContents,

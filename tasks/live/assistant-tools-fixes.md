@@ -126,7 +126,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Refuse an Undo that restores a deleted default (ACHG-1)
+- [x] 1. Refuse an Undo that restores a deleted default (ACHG-1)
   Goal: one function in `libs/ai/src/lib/settings-changes.ts` checks that the default preset and template in a list of
   values exist. The `change_settings` executor and `undoSettingsChange` both call it before they save.
   - Undo reads the presets and templates fresh, and only when the change touched that default.

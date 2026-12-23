@@ -1,5 +1,6 @@
 import {
   applySettingsValues,
+  assertSettingsDefaultsExist,
   parseSettingsChanges,
   saveSettingsRows,
   SETTINGS_CHANGE_ROWS,
@@ -19,27 +20,34 @@ type UndoSettingsChangeOptions = {
   changes: SettingsChange[];
   readRow: (row: SettingsChangeRow) => Promise<Record<string, unknown>>;
   saveRow: (row: SettingsChangeRow, content: Record<string, unknown>) => Promise<unknown>;
+  getAlgorithms: () => Promise<Array<{ id: string }>>;
+  getTemplates: () => Promise<Array<{ id: string }>>;
 };
 
 /**
  * Write each changed setting's old value back, reading the rows fresh.
  * A setting changed since the change is overwritten (ASSISTANT-SETTINGS-CHANGES.md §Undo).
  */
-export async function undoSettingsChange({ changes, readRow, saveRow }: UndoSettingsChangeOptions): Promise<void> {
+export async function undoSettingsChange({
+  changes,
+  readRow,
+  saveRow,
+  getAlgorithms,
+  getTemplates,
+}: UndoSettingsChangeOptions): Promise<void> {
+  const values = changes.map(({ field, from }) => ({ field, value: from }));
+  await assertSettingsDefaultsExist(values, { getAlgorithms, getTemplates });
   const rows: SettingsRowContents = {};
   for (const row of SETTINGS_CHANGE_ROWS) {
     if (changes.some(({ field }) => splitSettingsChangeField(field).row === row)) rows[row] = await readRow(row);
   }
-  const next = applySettingsValues(
-    rows,
-    changes.map(({ field, from }) => ({ field, value: from })),
-  );
+  const next = applySettingsValues(rows, values);
   await saveSettingsRows(rows, next, saveRow);
 }
 
 export function useUndoSettingsChange(runId: string, call: RunToolCall) {
   const conversationId = useAtomValue(currentConversationIdAtom);
-  const { getSettingsQuery, setSettingsMutation } = useAtomValue(queriesAtom);
+  const { getSettingsQuery, setSettingsMutation, getAlgorithmsQuery, getTemplatesQuery } = useAtomValue(queriesAtom);
   const queryClient = useQueryClient();
   const { mutateAsync: saveSettings } = useMutation(setSettingsMutation());
   const markUndone = useSetAtom(markSettingsChangeUndoneAtom);
@@ -61,6 +69,8 @@ export function useUndoSettingsChange(runId: string, call: RunToolCall) {
           if (saved == null) throw new Error(`No ${row} settings are saved`);
           return saved.content as Record<string, unknown>;
         },
+        getAlgorithms: () => queryClient.fetchQuery({ ...getAlgorithmsQuery(), staleTime: 0 }),
+        getTemplates: () => queryClient.fetchQuery({ ...getTemplatesQuery(), staleTime: 0 }),
         // WHY: the content is a row read back with one field set per change; the save checks it whole.
         saveRow: (name, content) => saveSettings({ name, content } as Parameters<typeof saveSettings>[0]),
       });

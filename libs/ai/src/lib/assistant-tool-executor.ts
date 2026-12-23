@@ -31,6 +31,7 @@ import type { HelpCorpus } from "./help-corpus";
 import type { AIProfile } from "./settings";
 import {
   applySettingsValues,
+  assertSettingsDefaultsExist,
   readSettingsValue,
   saveSettingsRows,
   SETTINGS_CHANGE_FIELDS,
@@ -258,18 +259,9 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
         .map(({ field, value }) => ({ field, from: readSettingsValue(rows, field), to: value }))
         .filter(({ from, to }) => JSON.stringify(from) !== JSON.stringify(to));
       if (applied.length === 0) return shapeChangeSettingsOutput([]);
-      const algorithmId = applied.find(({ field }) => field === "learning.defaults.algorithm")?.to;
-      if (algorithmId !== undefined && !(await data.getAlgorithms()).some((row) => row.id === algorithmId)) {
-        throw new Error(`Algorithm not found: ${algorithmId}`);
-      }
-      const templateId = applied.find(({ field }) => field === "learning.defaults.template")?.to;
-      if (templateId !== undefined && !(await data.getTemplates()).some((row) => row.id === templateId)) {
-        throw new Error(`Template not found: ${templateId}`);
-      }
-      const next = applySettingsValues(
-        rows,
-        applied.map(({ field, to }) => ({ field, value: to })),
-      );
+      const values = applied.map(({ field, to }) => ({ field, value: to }));
+      await assertSettingsDefaultsExist(values, data);
+      const next = applySettingsValues(rows, values);
       // WHY: as in add_deck, never start a write for a run the user canceled during the reads.
       abortSignal?.throwIfAborted();
       await saveSettingsRows(rows, next, data.setSettings);
