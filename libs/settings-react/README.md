@@ -24,8 +24,8 @@ The Zod registry stays in `@koloda/settings`; this package owns the forms that e
 - Hotkeys: `settings-hotkeys.tsx`, `settings-hotkeys-hotkey.tsx` — scoped hotkey editor.
 - AI profiles: `settings-ai.tsx` plus add/edit/delete/models dialogs;
   `ai-providers/` per-provider forms; `ai-profile-models-allowlist.ts`.
-- Sync: `sync/` — the desktop's screens, over the host's `syncQueriesAtom`: Settings → Sync (create, join with Add or Replace,
-  invite, devices, status, and why sync stopped), the first-run join `SyncFirstRunJoin`, and the title bar's
+- Sync: `sync/` — the desktop's screens, over the host's `syncQueriesAtom`: Settings → Sync (create, join with Add or
+  Replace, invite, devices, status, and why sync stopped), the first-run join `SyncFirstRunJoin`, and the title bar's
   `SyncIndicator`.
   `SYNC_JOIN_MUTATION_KEY` marks the join call, so the host's setup screen can lock its pickers while it runs.
   The mobile app has its own screens and takes the wording and rules from the DOM-free `sync-status` entry.
