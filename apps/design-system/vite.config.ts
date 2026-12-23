@@ -1,4 +1,3 @@
-/// <reference types='vitest' />
 import { lingui } from "@lingui/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react-swc";

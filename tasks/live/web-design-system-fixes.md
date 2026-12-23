@@ -183,7 +183,7 @@ None. `tasks/DEFERRED.md` and `tasks/BACKLOG.md` hold no entry for `apps/web` or
   Commit: Drop the design system's unused links without a page
   Depends on: none
 
-- [ ] 7. Clean up the demo and design system configuration (WEB-6, WEB-7)
+- [x] 7. Clean up the demo and design system configuration (WEB-6, WEB-7)
   Goal: the design system's README gives port 3000 for the dev server; `apps/web/.env.development` and the `vitest`
   reference in the design system's `vite.config.ts` are gone.
   Constraints: no port changes.

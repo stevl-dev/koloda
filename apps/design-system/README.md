@@ -11,7 +11,7 @@ Nothing in `apps/web`, `apps/electron`, or `apps/electron-react` imports it.
 
 ## How to run
 
-- `nx run @koloda/design-system:serve` — dev server at `localhost:3100`
+- `nx run @koloda/design-system:serve` — dev server at `localhost:3000`
 - Pages: `/` is the dashboard, `/statistics` the statistics, `/decks` a deck with its cards,
   `/algorithms` and `/templates` the editors,
   `/ai` the assistant, and `/settings` with its `/settings/interface`, `/settings/learning`, and
