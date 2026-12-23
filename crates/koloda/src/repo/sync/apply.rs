@@ -22,7 +22,8 @@ use super::{delete_empty_cohort, forget_entity, protocol_error, subtree_scope, C
 use crate::app::db::{parse_json_column, Database};
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::domain::algorithms_fsrs::AlgorithmFSRS;
-use crate::domain::cards::{CardContent as CardContentValues, CardState};
+use crate::domain::cards::CardState;
+use crate::domain::entries::EntryContent;
 use crate::domain::reviews::InsertReviewData;
 use crate::domain::seed_ids::{SEED_ALGORITHM_SIMPLE_ID, SEED_TEMPLATE_TYPE_ID};
 use crate::domain::settings_learning::{
@@ -243,9 +244,9 @@ fn breaks_domain_rule(payload: &Payload) -> bool {
                     || review_data(review).and_then(|data| data.validate()).is_err()
             }
             Payload::EntryCreate(create) => {
-                is_unreadable::<CardContentValues>(&create.content) || is_bad_timestamp(create.created_at)
+                is_unreadable::<EntryContent>(&create.content) || is_bad_timestamp(create.created_at)
             }
-            Payload::EntryContent(group) => is_unreadable::<CardContentValues>(&group.content),
+            Payload::EntryContent(group) => is_unreadable::<EntryContent>(&group.content),
             Payload::EntryTags(group) => is_unreadable::<Vec<String>>(&group.tags),
             Payload::CardCreate(create) => {
                 is_unreadable_scheduling(&create.scheduling) || is_bad_timestamp(create.created_at)

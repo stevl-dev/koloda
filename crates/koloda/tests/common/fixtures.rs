@@ -130,7 +130,7 @@ pub fn card_entry_id(db: &Database, card_id: &str) -> String {
 }
 
 /// Edits the content of card `card_id`'s entry, as editing a card in the app does.
-pub fn edit_card_entry(db: &Database, card_id: &str, content: koloda::domain::cards::CardContent) {
+pub fn edit_card_entry(db: &Database, card_id: &str, content: koloda::domain::entries::EntryContent) {
     entries::update_entry(
         db,
         koloda::domain::entries::UpdateEntryData {

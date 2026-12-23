@@ -3,9 +3,9 @@
 //! `CardState` ints map to lesson/review SQL buckets (see `CardState` below).
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 
 use crate::app::error::{error_codes, AppError};
+use crate::domain::entries::EntryContent;
 use crate::domain::progress::{
     validate_difficulty, validate_lapses, validate_learning_steps, validate_reps, validate_scheduled_days,
     validate_stability, validate_state,
@@ -14,8 +14,6 @@ use crate::domain::time::{
     default_now, deserialize_optional_timestamp, deserialize_timestamp, serialize_optional_timestamp,
     serialize_timestamp,
 };
-
-pub type CardContent = HashMap<String, CardContentField>;
 
 /// FSRS card/review state integers stored in SQLite (mirrors `ts-fsrs` `State`).
 ///
@@ -45,13 +43,6 @@ impl CardState {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
-pub struct CardContentField {
-    pub text: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
 pub struct Card {
     pub id: String,
     pub entry_id: String,
@@ -59,7 +50,7 @@ pub struct Card {
     // WHY: a card row carries its entry's deck, template, and content, joined, so views and lessons read one row.
     pub deck_id: String,
     pub template_id: String,
-    pub content: CardContent,
+    pub content: EntryContent,
     pub tags: Vec<String>,
     pub state: i32,
     #[serde(

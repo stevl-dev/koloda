@@ -12,10 +12,9 @@ use std::collections::HashMap;
 use crate::app::db::{parse_json_column, Database};
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::{get_current_timestamp, minted_uuidv7};
-use crate::domain::cards::CardContent;
 use crate::domain::entries::{
     card_layouts, template_content, AddEntriesItemError, AddEntriesItemResult, AddEntriesResponse, DeleteEntriesData,
-    Entry, InsertEntryData, UpdateEntriesTagsData, UpdateEntryData,
+    Entry, EntryContent, InsertEntryData, UpdateEntriesTagsData, UpdateEntryData,
 };
 use crate::domain::tags::{change_tags, library_tags, normalize_tags, respell_tags};
 use crate::domain::templates::{Template, TemplateLayout};
@@ -28,7 +27,7 @@ const ENTRY_COLUMNS: &str = "id, deck_id, template_id, source_id, content, tags,
 
 fn get_entry_row(row: &rusqlite::Row<'_>) -> Result<Entry, rusqlite::Error> {
     let content_str: String = row.get(4)?;
-    let content: CardContent = parse_json_column(4, &content_str)?;
+    let content: EntryContent = parse_json_column(4, &content_str)?;
     let tags_str: String = row.get(5)?;
     let tags: Vec<String> = parse_json_column(5, &tags_str)?;
 
@@ -273,7 +272,7 @@ pub(crate) fn missing_template_cards<'t>(
     let mut card_layouts_of = conn.prepare("SELECT layout_id FROM cards WHERE entry_id = ?1")?;
     let rows = entries.query_map(params![template_id], |row| {
         let content_str: String = row.get(2)?;
-        let content: CardContent = parse_json_column(2, &content_str)?;
+        let content: EntryContent = parse_json_column(2, &content_str)?;
         Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, content))
     })?;
     let mut missing = Vec::new();

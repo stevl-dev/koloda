@@ -4,15 +4,24 @@
 //! (ENTRIES.md).
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 use crate::app::error::{error_codes, AppError};
-use crate::domain::cards::CardContent;
 use crate::domain::common::trim_js_whitespace;
 use crate::domain::templates::{TemplateContent, TemplateField, TemplateLayout};
 use crate::domain::time::{
     default_now, deserialize_optional_timestamp, deserialize_timestamp, serialize_optional_timestamp,
     serialize_timestamp,
 };
+
+pub type EntryContent = HashMap<String, EntryContentField>;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct EntryContentField {
+    pub text: String,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -22,7 +31,7 @@ pub struct Entry {
     pub deck_id: String,
     pub template_id: String,
     pub source_id: Option<String>,
-    pub content: CardContent,
+    pub content: EntryContent,
     pub tags: Vec<String>,
     #[serde(
         default = "default_now",
@@ -46,7 +55,7 @@ pub struct Entry {
 pub struct InsertEntryData {
     pub deck_id: String,
     pub template_id: String,
-    pub content: CardContent,
+    pub content: EntryContent,
     /// Where an imported entry came from, so a second import finds it (`tasks/backlog/anki-import.md`).
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -60,7 +69,7 @@ pub struct InsertEntryData {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateEntryValues {
-    pub content: CardContent,
+    pub content: EntryContent,
     // WHY: absent keeps the entry's tags, so a host that does not show them (the phone) edits the content alone.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -139,7 +148,7 @@ impl UpdateEntryValues {
 }
 
 /// Every template field is present and every required one has text, and the content makes at least one card.
-pub fn validate_entry_content(content: &CardContent, template: &TemplateContent) -> Result<(), AppError> {
+pub fn validate_entry_content(content: &EntryContent, template: &TemplateContent) -> Result<(), AppError> {
     validate_fields(content, &template.fields)?;
     if card_layouts(&template.layouts, content).is_empty() {
         return Err(AppError::new(error_codes::VALIDATION_ENTRIES_CONTENT_NO_CARDS, None));
@@ -147,7 +156,7 @@ pub fn validate_entry_content(content: &CardContent, template: &TemplateContent)
     Ok(())
 }
 
-fn validate_fields(content: &CardContent, template_fields: &[TemplateField]) -> Result<(), AppError> {
+fn validate_fields(content: &EntryContent, template_fields: &[TemplateField]) -> Result<(), AppError> {
     // ENTRIES.md §Content: every template field must be present; optional fields may be empty.
     // WHY: Twin of `@koloda/srs` `getEntryContentValidation` (`z.object` rejects absent keys); missing
     // keys reuse field-empty because the UI catalog translates only that code.
@@ -172,7 +181,7 @@ fn validate_fields(content: &CardContent, template_fields: &[TemplateField]) -> 
 
 /// The layouts that make a card for `content`, in template order: those with a display item whose field has text
 /// other than whitespace (ENTRIES.md §Cards of an Entry).
-pub fn card_layouts<'t>(layouts: &'t [TemplateLayout], content: &CardContent) -> Vec<&'t TemplateLayout> {
+pub fn card_layouts<'t>(layouts: &'t [TemplateLayout], content: &EntryContent) -> Vec<&'t TemplateLayout> {
     layouts
         .iter()
         .filter(|layout| {
@@ -188,7 +197,7 @@ pub fn card_layouts<'t>(layouts: &'t [TemplateLayout], content: &CardContent) ->
 
 // WHY: twin of `@koloda/srs` `getEntryContentValidation`, whose `z.object` strips keys it does not list.
 // Values for fields outside the entry's template are not stored (ENTRIES.md §Content).
-pub fn template_content(content: &CardContent, template_fields: &[TemplateField]) -> CardContent {
+pub fn template_content(content: &EntryContent, template_fields: &[TemplateField]) -> EntryContent {
     content
         .iter()
         .filter(|(key, _)| template_fields.iter().any(|field| field.id == **key))

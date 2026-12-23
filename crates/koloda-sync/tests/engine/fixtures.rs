@@ -5,9 +5,11 @@ use std::collections::HashMap;
 use koloda::app::init::{SeedData, SeedSettings};
 use koloda::domain::algorithms::InsertAlgorithmData;
 use koloda::domain::attachments::AddAttachmentData;
-use koloda::domain::cards::{CardContent, CardContentField, UpdateCardProgress};
+use koloda::domain::cards::UpdateCardProgress;
 use koloda::domain::decks::{Deck, InsertDeckData, UpdateDeckData, UpdateDeckValues};
-use koloda::domain::entries::{DeleteEntriesData, InsertEntryData, UpdateEntryData, UpdateEntryValues};
+use koloda::domain::entries::{
+    DeleteEntriesData, EntryContent, EntryContentField, InsertEntryData, UpdateEntryData, UpdateEntryValues,
+};
 use koloda::domain::lessons::LessonResultData;
 use koloda::domain::reviews::InsertReviewData;
 use koloda::domain::templates::{
@@ -28,17 +30,17 @@ pub const BACK: &str = "01900000-0000-7000-8000-000000000002";
 pub const LAYOUT: &str = "01900000-0000-7000-8000-0000000000a1";
 
 /// The content of an entry with `front` on its front and "answer" on its back.
-pub fn entry_content(front: &str) -> CardContent {
+pub fn entry_content(front: &str) -> EntryContent {
     HashMap::from([
         (
             FRONT.to_string(),
-            CardContentField {
+            EntryContentField {
                 text: front.to_string(),
             },
         ),
         (
             BACK.to_string(),
-            CardContentField {
+            EntryContentField {
                 text: "answer".to_string(),
             },
         ),

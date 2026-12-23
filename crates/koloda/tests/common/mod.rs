@@ -36,17 +36,17 @@ pub fn fsrs_algorithm_content() -> koloda::domain::algorithms_fsrs::AlgorithmFSR
 pub fn card_content(
     front: &str,
     back: &str,
-) -> std::collections::HashMap<String, koloda::domain::cards::CardContentField> {
+) -> std::collections::HashMap<String, koloda::domain::entries::EntryContentField> {
     std::collections::HashMap::from([
         (
             "01900000-0000-7000-8000-000000000001".to_string(),
-            koloda::domain::cards::CardContentField {
+            koloda::domain::entries::EntryContentField {
                 text: front.to_string(),
             },
         ),
         (
             "01900000-0000-7000-8000-000000000002".to_string(),
-            koloda::domain::cards::CardContentField { text: back.to_string() },
+            koloda::domain::entries::EntryContentField { text: back.to_string() },
         ),
     ])
 }

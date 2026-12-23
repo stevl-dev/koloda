@@ -212,7 +212,7 @@ None. The report listed none for this area.
   Commit: Classify entries in the storage-bucket decision
   Depends on: none
 
-- [ ] 9. Move the entry content type to the entries domain (KOL-5)
+- [x] 9. Move the entry content type to the entries domain (KOL-5)
   Goal: `EntryContent` and `EntryContentField` live in `crates/koloda/src/domain/entries.rs`, and callers use them.
   - Regenerate the host types with `bun run gen:host-types`; `CardContentField.ts` becomes `EntryContentField.ts`.
   - The domain list in `crates/koloda/README.md` names entries and tags.

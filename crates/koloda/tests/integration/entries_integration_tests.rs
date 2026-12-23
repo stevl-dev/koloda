@@ -1,7 +1,8 @@
 use koloda::app::db::Database;
 use koloda::app::error::error_codes;
-use koloda::domain::cards::{CardContent, CardContentField};
-use koloda::domain::entries::{DeleteEntriesData, Entry, InsertEntryData, UpdateEntryData, UpdateEntryValues};
+use koloda::domain::entries::{
+    DeleteEntriesData, Entry, EntryContent, EntryContentField, InsertEntryData, UpdateEntryData, UpdateEntryValues,
+};
 use koloda::domain::reviews::GetReviewsData;
 use koloda::repo::{cards, entries, reviews};
 
@@ -12,7 +13,7 @@ use crate::common::{card_content, test_db, FIRST_LAYOUT_ID, SECOND_LAYOUT_ID};
 
 const MISSING_ID: &str = "01900000-0000-7000-8000-0000000f423f";
 
-fn insert_data(deck_id: &str, template_id: &str, content: CardContent) -> InsertEntryData {
+fn insert_data(deck_id: &str, template_id: &str, content: EntryContent) -> InsertEntryData {
     InsertEntryData {
         deck_id: deck_id.to_string(),
         template_id: template_id.to_string(),
@@ -22,7 +23,7 @@ fn insert_data(deck_id: &str, template_id: &str, content: CardContent) -> Insert
     }
 }
 
-fn update(db: &Database, id: &str, content: CardContent) -> Result<Entry, koloda::app::error::AppError> {
+fn update(db: &Database, id: &str, content: EntryContent) -> Result<Entry, koloda::app::error::AppError> {
     entries::update_entry(
         db,
         UpdateEntryData {
@@ -345,7 +346,7 @@ fn add_entries_reports_each_item_and_keeps_the_ones_that_succeed() {
 
 #[test]
 fn entry_writes_store_only_the_template_fields() {
-    type Write = fn(&Database, &str, &str, CardContent) -> String;
+    type Write = fn(&Database, &str, &str, EntryContent) -> String;
     let cases: [(&str, Write); 3] = [
         ("add", |db, deck_id, template_id, content| {
             entries::add_entry(db, insert_data(deck_id, template_id, content))
@@ -375,7 +376,7 @@ fn entry_writes_store_only_the_template_fields() {
         let mut content = card_content("question", "answer");
         content.insert(
             MISSING_ID.to_string(),
-            CardContentField {
+            EntryContentField {
                 text: "stray".to_string(),
             },
         );

@@ -1,6 +1,6 @@
-use koloda::domain::cards::CardContentField;
 use koloda::domain::entries::{
-    AddEntriesItemError, AddEntriesItemResult, Entry, InsertEntryData, UpdateEntryData, UpdateEntryValues,
+    AddEntriesItemError, AddEntriesItemResult, Entry, EntryContentField, InsertEntryData, UpdateEntryData,
+    UpdateEntryValues,
 };
 use serde_json::{json, Value};
 
@@ -12,7 +12,7 @@ fn entry_fixture() -> Entry {
         source_id: Some("anki:1234567890".to_string()),
         content: [(
             "1".to_string(),
-            CardContentField {
+            EntryContentField {
                 text: "front".to_string(),
             },
         )]

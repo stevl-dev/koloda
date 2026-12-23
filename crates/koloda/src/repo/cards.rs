@@ -9,7 +9,8 @@ use rusqlite::{params, Connection, OptionalExtension};
 use crate::app::db::{parse_json_column, Database};
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::get_current_timestamp;
-use crate::domain::cards::{Card, CardContent, CardCount, CardState, ResetCardProgressData, ResetCardsProgressData};
+use crate::domain::cards::{Card, CardCount, CardState, ResetCardProgressData, ResetCardsProgressData};
+use crate::domain::entries::EntryContent;
 use std::collections::HashSet;
 
 use crate::repo::fsrs_sql;
@@ -26,7 +27,7 @@ pub(crate) const CARDS_WITH_ENTRIES: &str = "cards c JOIN entries e ON e.id = c.
 
 pub fn get_card_row(row: &rusqlite::Row<'_>) -> Result<Card, rusqlite::Error> {
     let content_str: String = row.get(5)?;
-    let content: CardContent = parse_json_column(5, &content_str)?;
+    let content: EntryContent = parse_json_column(5, &content_str)?;
     let tags_str: String = row.get(6)?;
     let tags: Vec<String> = parse_json_column(6, &tags_str)?;
 

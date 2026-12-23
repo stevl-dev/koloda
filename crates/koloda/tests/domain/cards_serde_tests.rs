@@ -1,4 +1,5 @@
-use koloda::domain::cards::{Card, CardContentField};
+use koloda::domain::cards::Card;
+use koloda::domain::entries::EntryContentField;
 use serde_json::{json, Value};
 
 /// Full-field card used as the base for wire-shape and round-trip pins.
@@ -12,13 +13,13 @@ fn card_fixture() -> Card {
         content: [
             (
                 "1".to_string(),
-                CardContentField {
+                EntryContentField {
                     text: "front".to_string(),
                 },
             ),
             (
                 "2".to_string(),
-                CardContentField {
+                EntryContentField {
                     text: "back".to_string(),
                 },
             ),
