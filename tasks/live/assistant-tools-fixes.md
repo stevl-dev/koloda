@@ -138,7 +138,7 @@ Out:
   Commit: Refuse an Undo that restores a deleted default
   Depends on: none
 
-- [ ] 2. Tell the assistant what a deck's subdecks hold (ADATA-1, ADATA-4)
+- [x] 2. Tell the assistant what a deck's subdecks hold (ADATA-1, ADATA-4)
   Goal: `list_decks` and `get_deck` keep a deck's own card and entry counts. A deck with decks below it also carries both
   counts for itself with all of them.
   - The executor sums them from the decks and counts it already reads.

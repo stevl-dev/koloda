@@ -1,6 +1,7 @@
 import type { ResolvedLearningSettings } from "@koloda/app";
 import {
   assistantDeckPaths,
+  assistantSubtreeCounts,
   ASSISTANT_TOOL_SPECS,
   shapeAddDeckOutput,
   shapeAppInfoOutput,
@@ -68,7 +69,10 @@ type AssistantToolDataSource = {
     deckId?: string;
     period: AssistantToolStatisticsSummary["period"];
   }) => Promise<AssistantToolStatisticsSummary>;
-  /** The host kind, and on the desktop the sync status; the web demo has no sync (`SYNC.md` (§Platform Availability)). */
+  /**
+   * The host kind, and on the desktop and the phone the sync status; the web demo has no sync
+   * (`SYNC.md` (§Platform Availability)).
+   */
   getAppInfo: () => Promise<AssistantToolAppInfo>;
   /** The host's help corpus; the same one the host's chat request carries as `helpCorpus`. */
   help: HelpCorpus;
@@ -124,6 +128,7 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
         data.getCardCounts(),
       ]);
       const paths = assistantDeckPaths(decks);
+      const subtreeCounts = assistantSubtreeCounts(decks, counts);
       return shapeListDecksOutput(
         decks.map((deck) => ({
           id: deck.id,
@@ -133,6 +138,7 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
           templateId: deck.templateId,
           cardCount: counts[deck.id]?.cards ?? 0,
           entryCount: counts[deck.id]?.entries ?? 0,
+          withSubdecks: subtreeCounts.get(deck.id),
           notes: deck.notes,
         })),
         templates,
@@ -164,6 +170,7 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
           templateId: deck.templateId,
           cardCount: counts[deck.id]?.cards ?? 0,
           entryCount: counts[deck.id]?.entries ?? 0,
+          withSubdecks: assistantSubtreeCounts(decks, counts).get(deck.id),
           notes: deck.notes,
         },
         templates,

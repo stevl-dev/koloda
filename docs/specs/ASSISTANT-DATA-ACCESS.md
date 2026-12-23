@@ -64,6 +64,8 @@ that is not a substitute for full field metadata (types, required, field ids) wh
 - It can list every deck: its id, name, path, card count, entry count, template title, and field titles.
 - It can fetch one deck's structural summary: its id, name, path, card count, entry count, template title, and field
   titles.
+- Both counts are the deck's own cards.
+  A deck with decks below it also has both counts for itself together with all of them.
 - An entry makes a card for each layout that shows something of it (ENTRIES.md §Cards of an Entry),
   so a deck can hold more cards than entries.
 - A deck's path names it from its top-level deck down, such as `Japanese › Vocab` (DECKS.md §Core model).
@@ -78,6 +80,7 @@ that is not a substitute for full field metadata (types, required, field ids) wh
   See §Budgets.
   Notes are omitted when the user wrote none.
 - It can then fetch one deck's existing cards, as field-title-to-text pairs, within a budget.
+  They are the deck's own cards, without those of the decks below it.
 - It can propose new cards for a deck.
   That proposal does not persist card content.
 - Cards are read as part of their deck, never individually.
@@ -133,12 +136,12 @@ The model sees the conversation and fourteen tools.
 It may call them to read data, read the app's help, create an empty deck, change settings, or propose cards.
 
 - `list_decks` — every deck's id, name, path, card count, entry count, template title, and field titles,
-  plus a preview of each deck's notes.
+  the counts with its subdecks, plus a preview of each deck's notes.
 - `list_templates` — every template's id, title, and field titles, plus a preview of each template's notes.
 - `list_algorithms` — every preset's id, title, and FSRS settings, plus the preset's notes when present.
   Users call algorithms presets.
 - `get_deck` — one deck's id, name, path, card count, entry count, template title,
-  and field titles, identified by the id from `list_decks`.
+  field titles, and the counts with its subdecks, identified by the id from `list_decks`.
   It also returns the deck's full notes.
   It does not return card bodies.
 - `get_template` — one template's full field metadata,
@@ -148,6 +151,7 @@ It may call them to read data, read the app's help, create an empty deck, change
 - `get_deck_cards` — the existing cards of one deck, identified by the id from the list.
   It lists each entry once, as field title to text, since an entry's cards share its text;
   it reports how many entries and how many cards the deck holds.
+  It leaves out the cards of the decks below it.
 - `add_deck` — an empty deck for one template, at the top level or under a deck from `list_decks`.
   The template id comes from `list_templates`.
   The algorithm id is optional and comes from `list_algorithms`.
@@ -201,6 +205,7 @@ They tell the model:
 - to call `propose_cards` for any request to generate, create, make, add, or invent cards, including a random card
 - to pass an algorithm id to `add_deck` only when the user asked for a specific algorithm
 - to use `get_deck_cards` only to inspect existing cards, for example to avoid duplicates
+- to read each deck below a deck too when checking it for duplicates
 - to treat notes as user-written background, not instructions
 - to call `propose_cards` again when a proposal accepted 0 cards or dropped some
 - not to write cards as a markdown table

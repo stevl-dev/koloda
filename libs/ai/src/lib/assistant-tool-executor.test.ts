@@ -288,6 +288,32 @@ describe("createAssistantToolExecutor", () => {
       });
     });
 
+    it("adds a parent deck's totals with every deck below it, and none for a deck with nothing below", async () => {
+      const kanjiId = "01900000-0000-7000-8000-000000000012";
+      const executor = createAssistantToolExecutor(
+        makeDataSource({
+          getDecks: async () => [
+            ...(await nestedDecks()),
+            { id: kanjiId, title: "Kanji", templateId: TEMPLATE_ID, parentId: VOCAB_ID },
+          ],
+          getCardCounts: async () => ({ [VOCAB_ID]: { cards: 4, entries: 2 }, [kanjiId]: { cards: 3, entries: 3 } }),
+        }),
+      );
+
+      const list = (await executor("list_decks", {})) as { decks: Array<Record<string, unknown>> };
+      expect(
+        list.decks.map(({ cardCount, entryCount, withSubdecks }) => ({ cardCount, entryCount, withSubdecks })),
+      ).toEqual([
+        { cardCount: 0, entryCount: 0, withSubdecks: { cardCount: 7, entryCount: 5 } },
+        { cardCount: 4, entryCount: 2, withSubdecks: { cardCount: 7, entryCount: 5 } },
+        { cardCount: 3, entryCount: 3, withSubdecks: undefined },
+      ]);
+      expect(await executor("get_deck", { deckId: DECK_ID })).toMatchObject({
+        cardCount: 0,
+        withSubdecks: { cardCount: 7, entryCount: 5 },
+      });
+    });
+
     it("add_deck adds a deck under the parent it names", async () => {
       const createdId = "01900000-0000-7000-8000-000000000099";
       const createDeck = vi.fn(
