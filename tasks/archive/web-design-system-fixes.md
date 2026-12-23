@@ -1,6 +1,6 @@
 # Web demo and design system fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/decisions/APP-ROLES.md, apps/web/README.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, libs/e2e/README.md, apps/design-system/README.md, docs/specs/MEDIA.md, docs/specs/ALGORITHMS.md, agents/CSS.md, agents/I18N.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -198,8 +198,26 @@ Item 1's is `2019ba20`, which added the deploy.
 
 ## Outcome
 
-<what shipped>
+All eight findings are settled.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+- The Pages deploy publishes its `index.html` as `404.html` too, so every route of the demo can open from its own URL.
+  Pages still sends status 404 with it.
+- The deploy sets `VITE_BASE` for the web suite and the build alike, so the suite runs at the published base path.
+  Local and nightly runs stay at `/`.
+  Both suites build route URLs with `appUrl` (`libs/e2e`).
+- The setup's list of differences has a Media row for audio, video, SVG, pasted links, and the 5 MB image limit, and
+  its Optimization row names rescheduling.
+- The design system's cards table has sample review counts and times, and its attachment queries stay unset.
+- The design system's unused links without a page, `apps/web/.env.development`, and a leftover types reference are gone.
+  Its README gives port 3000.
+
+Checks: the steps of `bun run check:changed` passed on the tip before Archive.
+The full web suite passed with `CI=1 VITE_BASE=/koloda` (103 tests, four workers), and so did the desktop
+`deck-edit.spec.ts` (2 tests).
+`vite preview` has a fallback of its own, so no run covers `404.html`.
+The agent's self-review found nothing to change; no independent review ran.
+The checks by hand and the one on the live demo are handoffs in `tasks/DEFERRED.md`.
+
+Spec: none — no spec owns the demo's setup list or its hosting, and the design system is a dev tool
+Review: not run
+Change rounds: 0

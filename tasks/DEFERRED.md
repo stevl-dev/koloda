@@ -12,6 +12,16 @@ An entry leaves when a change resolves it, when it moves to the backlog, or when
 Entries are grouped under one heading per package directory.
 `agents/TASKS.md` (§Deferred work) holds the rules for the entry shape and for adding, reading, and removing entries.
 
+## apps/design-system
+
+- Handoff: look at the review columns of the design system's cards table.
+  Evidence: at `989bf52c`, the design system app did not run in `web-design-system-fixes`.
+  Unchecked: on `/decks`, in the sample deck's cards table, the reviews, time, and average time columns, once turned on,
+  show values for studied cards.
+  Kind: handoff
+  Source: `tasks/archive/web-design-system-fixes.md`, item 4
+  Deferred because: the human landed without reporting this check.
+
 ## apps/electron
 
 - Handoff: run the desktop checks for the sync status lines about changes that wait for the operator or an app update.
@@ -247,6 +257,17 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/assistant-chat-fixes.md`, question 1
   Deferred because: the emulator does not show a phone's frame rate, and the human landed without reporting this check.
+
+## apps/web
+
+- Handoff: reload the demo's pages after the next deploy, and read the setup's list of differences.
+  Evidence: at `989bf52c`, `.github/workflows/web-github-pages.yml` copies `index.html` to `404.html`; no suite covers
+  the copy, since `vite preview` has a fallback of its own.
+  Unchecked: on the live demo, reloading `/koloda/dashboard` and a deck page reopens the same page; on a blank browser
+  profile, the Media and Optimization rows read well in English and Russian.
+  Kind: handoff
+  Source: `tasks/archive/web-design-system-fixes.md`, items 1 and 3
+  Deferred because: only the human starts a deploy, and the human landed without reporting the setup check.
 
 ## crates/koloda
 
