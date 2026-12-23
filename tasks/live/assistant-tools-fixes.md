@@ -1,6 +1,6 @@
 # Assistant tools and settings changes fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/ASSISTANT-SETTINGS-CHANGES.md, docs/specs/ASSISTANT-CARD-GENERATION.md, docs/specs/ASSISTANT-TOOL-ACTIVITY.md, docs/specs/ENTRIES.md, docs/specs/INTERFACE-SETTINGS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/MOBILE-HOST.md, apps/mobile/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/I18N.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -27,10 +27,11 @@ Done when:
 
 ## Scope
 
-In: every finding below but LSET-3, which waits for question 3.
+In: every finding below but LSET-3.
 Out:
 
 - the other areas of the audit round;
+- a settings write that sync cannot land inside (LSET-3), per question 3;
 - the assistant reading or setting tags, which goes to the backlog, per question 2;
 - a saved time format outside the presets (ISET-2), which belongs to the settings area of the round.
 
@@ -66,7 +67,7 @@ Out:
 ### Later
 
 - LSET-3. Risk, Later: the assistant's change and its undo write the whole learning row from an earlier read.
-  Decision: open, question 3.
+  Decision: skipped, deferred by the human (question 3).
   - Both read the row, then save it whole (`assistant-tool-executor.ts:247-275`, `saveSettingsRows` in
     `libs/ai/src/lib/settings-changes.ts`, `use-undo-settings-change.ts`). A sync apply that lands in between is
     overwritten, and the old value is then sent to the other devices as a local change.
@@ -120,9 +121,8 @@ Out:
 
 - [x] 1. ADATA-1: only say that deck counts leave out subdecks, or report subtree totals too? — Both.
 - [x] 2. ADATA-2: put "the assistant reads and sets tags" on the backlog, or drop it? — On the backlog.
-- [ ] 3. LSET-3: skip it and record it in `tasks/DEFERRED.md`? — open.
-  Recommended: yes. The window is milliseconds, and a safe fix needs a new settings write that can set `null`, on all
-  three hosts. The settings form has the same shape by an accepted choice.
+- [x] 3. LSET-3: skip it and record it in `tasks/DEFERRED.md`? — Yes. The window is milliseconds, and a safe fix needs a
+  new settings write that can set `null`, on all three hosts. The settings form has the same shape by an accepted choice.
 
 ## Plan
 
@@ -131,8 +131,8 @@ Out:
   values exist. The `change_settings` executor and `undoSettingsChange` both call it before they save.
   - Undo reads the presets and templates fresh, and only when the change touched that default.
   - On a missing one nothing is saved, the row shows the error, and Undo stays, as §Undo says.
-  - Tests in `settings-change-undo.test.tsx`: a deleted preset and a deleted template each refuse the Undo, and neither
-    the learning nor the interface row is saved. The executor's own tests keep passing.
+  - Tests in `settings-change-undo.test.tsx`: a deleted preset and a deleted template each refuse the Undo, and
+    neither the learning nor the interface row is saved. The executor's own tests keep passing.
   Constraints: the executor's error texts do not change. No host save changes.
   Done when: the new tests fail on the old code and pass; `bun run check:changed` passes.
   Commit: Refuse an Undo that restores a deleted default
