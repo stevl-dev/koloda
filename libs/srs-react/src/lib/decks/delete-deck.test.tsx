@@ -4,7 +4,7 @@ import type { DeckSubtreeTotals } from "@koloda/srs";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import { describe, expect, it, vi } from "vitest";
 import { createQueryClient, testId } from "../../test/test-helpers";
@@ -34,10 +34,11 @@ function setup(readTotals: () => Promise<DeckSubtreeTotals>) {
   } as unknown as Queries;
   const store = createStore();
   store.set(queriesAtom, queries);
+  const queryClient = createQueryClient();
 
   render(
     <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={createQueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <JotaiProvider store={store}>
           <DeleteDeck id={id} />
         </JotaiProvider>
@@ -45,6 +46,7 @@ function setup(readTotals: () => Promise<DeckSubtreeTotals>) {
     </I18nProvider>,
   );
   fireEvent.click(screen.getByRole("button", { name: "delete-deck.trigger" }));
+  return { queryClient };
 }
 
 describe("DeleteDeck", () => {
@@ -58,6 +60,17 @@ describe("DeleteDeck", () => {
     setup(async () => ({ decks: 3, cards: 7 }));
 
     expect(await screen.findByText("delete-deck.message-subtree 2 7")).toBeTruthy();
+  });
+
+  // WHY: a tag no entry carries any more leaves the library (ENTRIES.md §Tags).
+  it("refreshes the tag library after the delete", async () => {
+    const { queryClient } = setup(async () => ({ decks: 1, cards: 3 }));
+    queryClient.setQueryData(queryKeys.tags.all(), ["verbs"]);
+    await screen.findByText("delete-deck.message 3");
+
+    fireEvent.click(screen.getByRole("button", { name: "delete-deck.confirm" }));
+
+    await waitFor(() => expect(queryClient.getQueryState(queryKeys.tags.all())?.isInvalidated).toBe(true));
   });
 
   it("cannot be confirmed until the totals load, and asks nothing before", async () => {

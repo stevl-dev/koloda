@@ -95,7 +95,16 @@ function setup(
 
   const refetchTemplates = () => act(() => queryClient.invalidateQueries({ queryKey: queryKeys.templates.all() }));
 
-  return { controls, refetchCards, refetchTemplates, deleteCards, resetCards, updateTags, readAttachments };
+  return {
+    controls,
+    refetchCards,
+    refetchTemplates,
+    deleteCards,
+    resetCards,
+    updateTags,
+    readAttachments,
+    queryClient,
+  };
 }
 
 function attachment(id: Attachment["id"], mime: CardMediaMime): Attachment {
@@ -211,6 +220,19 @@ describe("CardsTable selection", () => {
 
     await waitFor(() => expect(deleteCards).toHaveBeenCalledTimes(1));
     expect(deleteCards.mock.calls[0][0]).toEqual({ ids: [cards[0].entryId] });
+  });
+
+  // WHY: a tag no entry carries any more leaves the library (ENTRIES.md §Tags).
+  it("refreshes the tag library after a delete", async () => {
+    const { deleteCards, queryClient } = setup(createCards(1));
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
+    selectAll();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+
+    await bulkDelete();
+
+    await waitFor(() => expect(deleteCards).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.tags.all() }));
   });
 
   it("names the select-all checkbox, and each row's checkbox by the card's first field", async () => {

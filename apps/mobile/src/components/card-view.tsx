@@ -25,7 +25,7 @@ export function CardView({ deckId, cardId, onPreview, onEdit, onDeleted }: CardV
   const { _ } = useLingui();
   const colors = useAppColors();
   const { getCardsQuery, deleteEntriesMutation, resetCardProgressMutation } = useMobileQueries();
-  const deletion = useWriteMutation(deleteEntriesMutation(), ["cards", "reviews"]);
+  const deletion = useWriteMutation(deleteEntriesMutation(), ["entries", "reviews"]);
   const reset = useWriteMutation(resetCardProgressMutation(), ["cards", "reviews"]);
   // WHY: a card has no detail entry; the view reads it from its deck's list, which every card write refreshes.
   const cards = useQuery(getCardsQuery({ deckId }));

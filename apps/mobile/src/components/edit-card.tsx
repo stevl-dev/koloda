@@ -22,7 +22,7 @@ export function EditCard({ deckId, cardId, onSaved }: EditCardProps) {
   const cards = useQuery(getCardsQuery({ deckId }));
   const card = cards.data?.find((candidate) => candidate.id === cardId);
   const template = useQuery({ ...getTemplateQuery(card?.templateId ?? ""), enabled: !!card });
-  const { mutateAsync } = useWriteMutation(updateEntryMutation(), ["cards"]);
+  const { mutateAsync } = useWriteMutation(updateEntryMutation(), ["entries"]);
   const message = (text: string, color: string) => <Text style={[styles.message, { color }]}>{text}</Text>;
 
   if (cards.error) return message(_(msg`mobile.cards.error`), colors.danger);

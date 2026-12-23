@@ -35,7 +35,7 @@ function AddCardForm({ deck, template }: AddCardFormProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const { addEntryMutation } = useMobileQueries();
-  const { mutateAsync } = useWriteMutation(addEntryMutation(), ["cards"]);
+  const { mutateAsync } = useWriteMutation(addEntryMutation(), ["entries"]);
   const [addedCount, setAddedCount] = useState(0);
   const empty = useMemo<Card["content"]>(
     () => Object.fromEntries(template.content.fields.map(({ id }) => [id, { text: "" }])),

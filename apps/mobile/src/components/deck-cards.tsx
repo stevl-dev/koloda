@@ -28,7 +28,7 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
   const { _ } = useLingui();
   const colors = useAppColors();
   const { getCardsQuery, getTemplateQuery, deleteEntriesMutation, resetCardsProgressMutation } = useMobileQueries();
-  const deletion = useWriteMutation(deleteEntriesMutation(), ["cards", "reviews"]);
+  const deletion = useWriteMutation(deleteEntriesMutation(), ["entries", "reviews"]);
   const reset = useWriteMutation(resetCardsProgressMutation(), ["cards", "reviews"]);
   const cards = useQuery(getCardsQuery({ deckId: deck.id }));
   const deckTemplate = useQuery(getTemplateQuery(deck.templateId));

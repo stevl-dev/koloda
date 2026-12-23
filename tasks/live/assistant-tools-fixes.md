@@ -173,7 +173,7 @@ Out:
   Commit: Count entries as entries in the tool rows
   Depends on: none
 
-- [ ] 5. Refresh the tags when entries are added, edited, or deleted (AGEN-2, FOUND-1)
+- [x] 5. Refresh the tags when entries are added, edited, or deleted (AGEN-2, FOUND-1)
   Goal: every write of an entry names `entries`: the three in AGEN-2, and the seven deletes in FOUND-1 in place of
   `cards`.
   - One test each for deleting a card and a deck on web: the tag library is refreshed.

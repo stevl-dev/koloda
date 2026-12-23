@@ -28,7 +28,7 @@ type CardsTableSelectionControlsProps = {
 export function CardsTableSelectionControls({ selectedCards, onClearSelection }: CardsTableSelectionControlsProps) {
   const { _ } = useLingui();
   const { deleteEntriesMutation, resetCardsProgressMutation } = useAtomValue(queriesAtom);
-  const deletion = useWriteMutation(deleteEntriesMutation(), ["cards", "reviews"]);
+  const deletion = useWriteMutation(deleteEntriesMutation(), ["entries", "reviews"]);
   const reset = useWriteMutation(resetCardsProgressMutation(), ["cards", "reviews"]);
   const [openAction, setOpenAction] = useState<"delete" | "reset" | null>(null);
 

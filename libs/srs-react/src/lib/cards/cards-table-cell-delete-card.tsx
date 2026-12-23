@@ -16,7 +16,7 @@ type CardsTableCellDeleteCardProps = {
 export function CardsTableCellDeleteCard({ entryId }: CardsTableCellDeleteCardProps) {
   const { _ } = useLingui();
   const { deleteEntriesMutation } = useAtomValue(queriesAtom);
-  const { mutate, error, reset } = useWriteMutation(deleteEntriesMutation(), ["cards", "reviews"]);
+  const { mutate, error, reset } = useWriteMutation(deleteEntriesMutation(), ["entries", "reviews"]);
   const [isOpen, setIsOpen] = useState(false);
 
   const handleOpenChange = (value: boolean) => {

@@ -19,7 +19,7 @@ type UseAddProposedCardsOptions = {
 
 export function useAddProposedCards({ runId, cards, deckId, templateId }: UseAddProposedCardsOptions) {
   const { addEntriesMutation } = useAtomValue(queriesAtom);
-  const mutation = useWriteMutation(addEntriesMutation(), ["cards"]);
+  const mutation = useWriteMutation(addEntriesMutation(), ["entries"]);
   const setCardStatus = useSetAtom(setAssistantCardStatusAtom);
   const conversationId = useAtomValue(currentConversationIdAtom);
   const store = useStore();

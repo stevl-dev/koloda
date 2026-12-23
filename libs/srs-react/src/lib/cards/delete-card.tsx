@@ -15,7 +15,7 @@ type DeleteCardProps = {
 export function DeleteCard({ entryId }: DeleteCardProps) {
   const { _ } = useLingui();
   const { deleteEntriesMutation } = useAtomValue(queriesAtom);
-  const { mutate, error, reset } = useWriteMutation(deleteEntriesMutation(), ["cards", "reviews"]);
+  const { mutate, error, reset } = useWriteMutation(deleteEntriesMutation(), ["entries", "reviews"]);
 
   const handleOpenChange = (isOpen: boolean) => {
     if (isOpen) reset();

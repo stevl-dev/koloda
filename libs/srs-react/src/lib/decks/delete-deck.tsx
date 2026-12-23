@@ -17,7 +17,7 @@ export function DeleteDeck({ id }: DeleteDeckProps) {
   const navigate = useNavigate({ from: "/decks/$deckId" });
   const { deleteDeckMutation, getDeckSubtreeTotalsQuery } = useAtomValue(queriesAtom);
   // WHY: deleting the deck deletes its subdecks, their cards, and the cards' reviews.
-  const { mutate, error, reset } = useWriteMutation(deleteDeckMutation(), ["decks", "cards", "reviews"]);
+  const { mutate, error, reset } = useWriteMutation(deleteDeckMutation(), ["decks", "entries", "reviews"]);
   const { data: totals, error: totalsError } = useQuery(getDeckSubtreeTotalsQuery(id));
   const subdeckCount = Math.max((totals?.decks ?? 0) - 1, 0);
   const cardCount = totals?.cards ?? 0;

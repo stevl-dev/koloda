@@ -53,7 +53,7 @@ function DeckDetailsForm({ deck, onDeleted }: DeckDetailsFormProps) {
   // WHY: a save that changes the algorithm recomputes card memory (ALGORITHMS.md §What it is).
   const { mutateAsync } = useWriteMutation(updateDeckMutation(), ["decks", "cards"]);
   // WHY: deleting the deck deletes its subdecks, their cards, and the cards' reviews.
-  const deletion = useWriteMutation(deleteDeckMutation(), ["decks", "cards", "reviews"]);
+  const deletion = useWriteMutation(deleteDeckMutation(), ["decks", "entries", "reviews"]);
   const totals = useQuery(getDeckSubtreeTotalsQuery(deck.id));
   // WHY: a delete leaves the screen while an edit may be unsaved; the leave guard is off for it.
   const { isClosing, closeAfterSave } = useCloseAfterSave(onDeleted);
