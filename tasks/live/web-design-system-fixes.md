@@ -111,7 +111,7 @@ None. `tasks/DEFERRED.md` and `tasks/BACKLOG.md` hold no entry for `apps/web` or
 
 ## Plan
 
-- [ ] 1. Open the demo's pages from their own URLs (WEB-1)
+- [x] 1. Open the demo's pages from their own URLs (WEB-1)
   Goal: Pages answers a path it has no file for with the app, which then routes to that path.
   - In `web-github-pages.yml`, after Build, copy `dist/apps/web/index.html` to `dist/apps/web/404.html`, with a comment
     that says why: Pages has no rewrite, and serves `404.html` for a missing file.

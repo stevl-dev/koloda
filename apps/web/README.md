@@ -15,7 +15,8 @@ See `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md` (§Persistence owners).
 
 - `nx run @koloda/web:serve` — dev server at `localhost:3000`
 - `nx run @koloda/web:build` — production build to `dist/apps/web`; `VITE_BASE` sets the base path
-  (`/` is appended if missing)
+  (`/` is appended if missing).
+  The Pages deploy copies its `index.html` to `404.html`, which Pages serves for every app route.
 - `nx run @koloda/web:preview` — serve the production build
 - `nx run @koloda/web:test-unit` — unit tests
 - `nx run @koloda/web:test` — Playwright e2e (config lives in `apps/web-e2e`)

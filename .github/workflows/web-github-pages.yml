@@ -43,6 +43,11 @@ jobs:
         env:
           VITE_BASE: /${{ github.event.repository.name }}
 
+      # WHY: the app routes by path, and Pages has no rewrite to index.html.
+      # It serves 404.html for a path without a file, so that copy opens the app there.
+      - name: Add the page fallback
+        run: cp dist/apps/web/index.html dist/apps/web/404.html
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
         with:
