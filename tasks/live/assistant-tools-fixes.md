@@ -182,7 +182,7 @@ Out:
   Commit: Refresh the tags when entries are deleted
   Depends on: none
 
-- [ ] 6. Tell the assistant how to restore the default date format (ACHG-2)
+- [x] 6. Tell the assistant how to restore the default date format (ACHG-2)
   Goal: the `change_settings` description says that `locale` is the Default of the date and time formats, which follows
   the interface language.
   Constraints: that line of the description only.

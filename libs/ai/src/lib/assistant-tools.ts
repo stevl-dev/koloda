@@ -512,7 +512,7 @@ export const ASSISTANT_TOOL_SPECS = {
       `- interface.scheme: ${INTERFACE_SCHEMES.join(", ")}.`,
       `- interface.lightTheme: ${INTERFACE_LIGHT_THEMES.join(", ")}. interface.darkTheme: ${INTERFACE_DARK_THEMES.join(", ")}.`,
       `- interface.motion: ${INTERFACE_MOTION.join(", ")}.`,
-      "- interface.dateFormat, interface.timeFormat: date-fns format patterns, such as dd.MM.yyyy or HH:mm.",
+      "- interface.dateFormat, interface.timeFormat: date-fns format patterns, such as dd.MM.yyyy or HH:mm, or locale for the Default, which follows the interface language.",
       "Values are checked as the settings screens check them; for example a counted type's limit cannot exceed Total. A call with any value that fails changes nothing, and the error says why.",
       "Hotkeys and AI settings cannot be changed here; say where the user changes them and link to that screen (the app-map help topic).",
     ].join("\n"),
