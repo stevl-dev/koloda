@@ -155,7 +155,7 @@ None. `tasks/DEFERRED.md` and `tasks/BACKLOG.md` hold no entry for `apps/web` or
   Commit: List the web demo's media limits at setup
   Depends on: none
 
-- [ ] 4. Show review counts and times in the design system's cards table (WEB-2)
+- [x] 4. Show review counts and times in the design system's cards table (WEB-2)
   Goal: a `getCardReviewTotalsQuery` stub counts `SAMPLE_REVIEWS` per card and adds up their time, for the cards of the
   requested deck, under `queryKeys.reviews.deckTotals`. Like the product query, it leaves out ignored reviews and cards
   without a review.

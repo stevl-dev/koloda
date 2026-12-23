@@ -3,7 +3,7 @@ import { queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import type { AllowedSettings, PatchSettingsData, SetSettingsData, SettingsName } from "@koloda/settings";
 import { calculateTodaysReviewTotals, libraryTags } from "@koloda/srs";
-import type { LessonFilters, LessonsResult } from "@koloda/srs";
+import type { CardReviewTotals, Deck, LessonFilters, LessonsResult } from "@koloda/srs";
 import { SAMPLE_ALGORITHM } from "./algorithm-samples";
 import { SAMPLE_AI_PROFILE, SAMPLE_CONVERSATIONS } from "./assistant-samples";
 import { SAMPLE_CARDS, SAMPLE_DECK, SAMPLE_NEW_DECK, SAMPLE_REVIEWS } from "./deck-samples";
@@ -53,6 +53,17 @@ let sampleTemplate = SAMPLE_TEMPLATE;
 let sampleDeck = SAMPLE_DECK;
 let sampleCards = SAMPLE_CARDS;
 
+// WHY: like `getCardReviewTotals` in `@koloda/db-sqlite`, it leaves out ignored reviews and cards without a review.
+function sampleReviewTotals(deckId: Deck["id"]): CardReviewTotals[] {
+  return sampleCards
+    .filter((card) => card.deckId === deckId)
+    .map((card) => {
+      const reviews = SAMPLE_REVIEWS.filter((review) => review.cardId === card.id && !review.isIgnored);
+      return { cardId: card.id, count: reviews.length, time: reviews.reduce((sum, { time }) => sum + time, 0) };
+    })
+    .filter(({ count }) => count > 0);
+}
+
 // WHY: settings start unset, so the forms and `useHotkeysSettings` use the defaults. Learning starts with the sample
 // algorithm and template as its defaults, so their pickers show them. A save keeps its row in memory.
 const sampleSettings: Partial<Record<SettingsName, AllowedSettings<SettingsName>>> = {
@@ -99,6 +110,7 @@ const stubs: Pick<
   | "getTagsQuery"
   | "updateEntryMutation"
   | "getReviewsQuery"
+  | "getCardReviewTotalsQuery"
 > = {
   // WHY: rows are kept per name, so each stub asserts the requested `T`, as the desktop adapter does.
   getSettingsQuery: <T extends SettingsName>(name: T) => ({
@@ -224,11 +236,15 @@ const stubs: Pick<
     queryKey: queryKeys.reviews.card(data),
     queryFn: () => SAMPLE_REVIEWS.filter((review) => review.cardId === data.cardId),
   }),
+  getCardReviewTotalsQuery: (params) => ({
+    queryKey: queryKeys.reviews.deckTotals(params),
+    queryFn: () => sampleReviewTotals(params.deckId),
+  }),
 };
 
 // WHY: the app has no database. Settings start null, except learning; `useHotkeysSettings` falls back to the defaults,
 // and saves keep them in memory. Lessons, today's totals, conversations, AI profiles, algorithms, templates, decks,
-// cards, and reviews are sample data.
+// cards, reviews, and their totals are sample data.
 // Every other query or mutation rejects with its name when it runs, not when it is built:
 // `useLessonSession` builds a disabled lesson-data query on every render.
 // Only `*Query` and `*Mutation` keys become methods, because jotai probes a stored value for `then`.
