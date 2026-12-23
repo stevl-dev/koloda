@@ -1,6 +1,6 @@
 # Assistant tools and settings changes fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/ASSISTANT-SETTINGS-CHANGES.md, docs/specs/ASSISTANT-CARD-GENERATION.md, docs/specs/ASSISTANT-TOOL-ACTIVITY.md, docs/specs/ENTRIES.md, docs/specs/INTERFACE-SETTINGS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/MOBILE-HOST.md, apps/mobile/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/I18N.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -217,8 +217,25 @@ Their commits carry `Escapes:`.
 
 ## Outcome
 
-<what shipped>
+Eleven of the twelve findings are fixed; LSET-3 is in `tasks/DEFERRED.md`.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+- Undo refuses to restore a default preset or template that was deleted since, and saves nothing.
+- A deck with decks below it also reports both counts for itself with all of them, and the tool descriptions tell the
+  assistant to read each deck below when it checks for duplicates.
+- `propose_cards` drops a card that no layout shows, and its message names the fields the layouts display.
+- The tool rows count entries, in English and Russian.
+- Adding, editing, and deleting entries, and deleting a deck, refresh the tags on every host.
+- The assistant is told that `locale` restores the default date and time formats, and that it cannot read or set tags.
+  `assistant-tags` is in `tasks/BACKLOG.md`.
+- The shell and the phone share `useSettingsChangeHandler` from `@koloda/assistant-react`.
+
+Checks: the steps of `bun run check:changed` passed on the tip before Archive.
+The new tests for items 1, 3, and 5 failed on the old code; those of items 2 and 4 were not run against it.
+Item 5's tests cover a bulk delete in the cards table and a deck delete on web and desktop; the phone has none.
+`use-assistant-session.test.tsx` failed once in item 8 because of the order the test files ran in, and passed on a rerun.
+No app, e2e suite, or phone ran; those checks and the flaky test are handoffs in `tasks/DEFERRED.md`.
+The agent's self-review found nothing to fix; no independent review ran.
+
+Spec: docs/specs/ASSISTANT-CARD-GENERATION.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/ASSISTANT-TOOL-ACTIVITY.md
+Review: not run
+Change rounds: 0
