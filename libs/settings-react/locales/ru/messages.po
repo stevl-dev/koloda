@@ -23,7 +23,7 @@ msgstr "{decks, plural, one {# колода} few {# колоды} many {# кол
 
 #: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "{fetches, plural, other {settings.sync.fetches}}"
-msgstr "{fetches, plural, one {# изображение ждёт загрузки} few {# изображения ждут загрузки} many {# изображений ждут загрузки} other {# изображения ждут загрузки}}"
+msgstr "{fetches, plural, one {# файл ждёт загрузки} few {# файла ждут загрузки} many {# файлов ждут загрузки} other {# файла ждут загрузки}}"
 
 #: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "{heldForApp, plural, other {settings.sync.held-for-app}}"
@@ -52,7 +52,7 @@ msgstr "{reviews, plural, one {# повторение} few {# повторени
 
 #: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "{uploads, plural, other {settings.sync.uploads}}"
-msgstr "{uploads, plural, one {# изображение ждёт отправки} few {# изображения ждут отправки} many {# изображений ждут отправки} other {# изображения ждут отправки}}"
+msgstr "{uploads, plural, one {# файл ждёт отправки} few {# файла ждут отправки} many {# файлов ждут отправки} other {# файла ждут отправки}}"
 
 #: ../../libs/settings-react/src/lib/interface-controls/color-scheme-picker.tsx
 msgid "color-scheme-picker.label"

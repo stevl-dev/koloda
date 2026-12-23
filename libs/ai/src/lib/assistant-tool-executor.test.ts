@@ -665,8 +665,8 @@ describe("createAssistantToolExecutor", () => {
   const counts = {
     lastSyncedAt: "2026-11-16T09:30:00.000Z",
     changesWaitingToUpload: 3,
-    imagesWaitingToUpload: 1,
-    imagesWaitingToDownload: 2,
+    filesWaitingToUpload: 1,
+    filesWaitingToDownload: 2,
   };
 
   it.each([

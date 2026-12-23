@@ -88,6 +88,13 @@ describe("SyncPanel", () => {
     expect(screen.getByText("3 changes wait to upload")).toBeTruthy();
   });
 
+  it("counts what waits to transfer as files, since audio and video wait beside images", async () => {
+    await renderPanel(statusWith({ type: "idle" }, { uploads: 1, fetches: 2 }));
+
+    expect(await screen.findByText("1 file waits to upload")).toBeTruthy();
+    expect(screen.getByText("2 files wait to download")).toBeTruthy();
+  });
+
   it("says apart which changes wait for the server's operator and which for an app update", async () => {
     await renderPanel(statusWith({ type: "idle" }, { pending: 1, heldForSpace: 2, heldForApp: 1 }));
 

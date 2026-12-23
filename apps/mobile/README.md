@@ -510,7 +510,7 @@ Run on each platform after a change to the app.
   An image added to a card on desktop downloads as soon as the card arrives.
 - [ ] Choose "Not on mobile data", then turn Wi-Fi off so the phone is on mobile data (on the emulator, or mark the
   Wi-Fi network metered: `adb shell cmd netpolicy set metered-network <ssid> true`).
-  A card with a new image arrives, the image shows its alt text, and the status counts it among the images that wait
+  A card with a new image arrives, the image shows its alt text, and the status counts it among the files that wait
   without saying sync needs attention.
   Once the phone is on Wi-Fi again, the image downloads and replaces the alt text.
   The choice is still selected after a force-quit.

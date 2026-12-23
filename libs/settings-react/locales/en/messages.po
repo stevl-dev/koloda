@@ -23,7 +23,7 @@ msgstr "{decks, plural, one {# deck} other {# decks}}"
 
 #: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "{fetches, plural, other {settings.sync.fetches}}"
-msgstr "{fetches, plural, one {# image waits to download} other {# images wait to download}}"
+msgstr "{fetches, plural, one {# file waits to download} other {# files wait to download}}"
 
 #: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "{heldForApp, plural, other {settings.sync.held-for-app}}"
@@ -52,7 +52,7 @@ msgstr "{reviews, plural, one {# review} other {# reviews}}"
 
 #: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "{uploads, plural, other {settings.sync.uploads}}"
-msgstr "{uploads, plural, one {# image waits to upload} other {# images wait to upload}}"
+msgstr "{uploads, plural, one {# file waits to upload} other {# files wait to upload}}"
 
 #: ../../libs/settings-react/src/lib/interface-controls/color-scheme-picker.tsx
 msgid "color-scheme-picker.label"

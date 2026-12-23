@@ -12,8 +12,8 @@ How two devices' edits to the same thing merge is the sync protocol's rule, not 
 
 ## What it is
 
-Sync keeps decks, cards, study progress, templates, algorithms, learning settings, and images the same on every
-desktop and mobile device of one person.
+Sync keeps decks, cards, study progress, templates, algorithms, learning settings, and the images, audio,
+and video in cards the same on every desktop and mobile device of one person.
 The devices exchange changes through a sync server the person runs themselves.
 There are no accounts.
 
@@ -34,7 +34,7 @@ Changes made offline sync once the device can reach the server again.
 - A device is in at most one space at a time.
 - Every device in a space belongs to the same person and can read and change all of the space's data.
 - These sync: decks, cards, reviews and study progress, templates, algorithms and their history, learning settings,
-  and images.
+  and the images, audio, and video in cards.
 - These stay on each device: interface settings, hotkeys, AI profiles and their keys, and assistant conversations.
 
 ## Platform Availability
@@ -232,7 +232,7 @@ Settings → Sync shows, for a device in a space:
 - the state: up to date, syncing, downloading the space, waiting for the user's choice, or stopped;
 - when it last synced since the app started;
 - how many changes wait to upload, for the server's operator, or for an app update;
-- how many images wait to upload, and how many wait to download;
+- how many files, which are images, audio, and video, wait to upload, and how many wait to download;
 - while the space downloads, how many changes are left.
 
 A stopped sync shows why it stopped (§When Sync Stops).

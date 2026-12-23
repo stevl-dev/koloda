@@ -130,7 +130,7 @@ Out:
   Commit: Show on the phone why sync needs attention
   Depends on: none
 
-- [ ] 2. Count files that wait to sync as files (I18N-2, SYNC-8, FOUND-1)
+- [x] 2. Count files that wait to sync as files (I18N-2, SYNC-8, FOUND-1)
   Goal: `settings.sync.uploads` and `settings.sync.fetches` say "file" and "files", and "файл" in Russian.
   - `get_app_info` returns `filesWaitingToUpload` and `filesWaitingToDownload`, and its description says that files are
     images, audio, and video.

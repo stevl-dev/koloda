@@ -271,8 +271,8 @@ type AppInfoOutput =
         problems?: string[];
         lastSyncedAt: string | null;
         changesWaitingToUpload: number;
-        imagesWaitingToUpload: number;
-        imagesWaitingToDownload: number;
+        filesWaitingToUpload: number;
+        filesWaitingToDownload: number;
       };
     }
   | { app: "web demo"; sync: { state: "not available"; message: string } };
@@ -558,7 +558,7 @@ export const ASSISTANT_TOOL_SPECS = {
     name: "get_app_info",
     description: [
       "Read which app the user is in, the desktop app, the mobile app, or the web demo, and the state of sync. Call this when the user asks which app they use or whether sync works, instead of guessing; do not ask the user.",
-      "In the desktop and mobile apps it returns the sync state, when sync last succeeded since the app started (UTC), how many changes and images wait, and why sync stopped. The sync help topic explains each state and stop reason; Settings → Sync shows the details.",
+      "In the desktop and mobile apps it returns the sync state, when sync last succeeded since the app started (UTC), how many changes and files (images, audio, and video) wait, and why sync stopped. The sync help topic explains each state and stop reason; Settings → Sync shows the details.",
       "The web demo has no sync. Server addresses, space and device ids, and tokens are never returned. This tool does not start or change sync.",
     ].join("\n"),
     inputSchema: z.object({}),
@@ -745,8 +745,8 @@ export function shapeAppInfoOutput(info: AssistantToolAppInfo): AppInfoOutput {
       lastSyncedAt: lastSuccessAt === null ? null : new Date(lastSuccessAt).toISOString(),
       // WHY: held changes are counted apart by what they wait for; none of them has reached the space.
       changesWaitingToUpload: pending + held + heldForSpace + heldForApp,
-      imagesWaitingToUpload: uploads,
-      imagesWaitingToDownload: fetches,
+      filesWaitingToUpload: uploads,
+      filesWaitingToDownload: fetches,
     },
   };
 }

@@ -20,7 +20,7 @@ pub struct Status {
     pub pending: usize,
     /// Writes that wait although nothing stops the push, apart from `pending`.
     pub held: HeldCounts,
-    /// Images waiting to go up or come down.
+    /// Card files, which are images, audio, and video, waiting to go up or come down.
     pub uploads: usize,
     pub fetches: usize,
     /// How far each lane's cursor is below the last head the server reported.
