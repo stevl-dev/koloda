@@ -264,16 +264,16 @@ describe("AIToolActivity", () => {
     );
 
     expect(screen.getByText("ai.chat.tool-activity.get-deck-cards")).toBeTruthy();
-    const expectedCalls = count === null ? [] : [[count, { other: "ai.chat.tool-activity.cards" }]];
+    const expectedCalls = count === null ? [] : [[count, { other: "ai.chat.tool-activity.entries" }]];
     expect(plural.mock.calls).toEqual(expectedCalls);
-    expect(screen.queryByText("ai.chat.tool-activity.cards") !== null).toBe(count !== null);
+    expect(screen.queryByText("ai.chat.tool-activity.entries") !== null).toBe(count !== null);
   });
 
   it.each([
     {
       scenario: "the cards array length",
       output: { cards: [{ fields: {} }, { fields: {} }, { fields: {} }] },
-      pluralCalls: [[3, { other: "ai.chat.tool-activity.cards" }]],
+      pluralCalls: [[3, { other: "ai.chat.tool-activity.entries" }]],
       showsSkipped: false,
       dots: 1,
     },
@@ -281,7 +281,7 @@ describe("AIToolActivity", () => {
       scenario: "dropped cards",
       output: { cards: [{ fields: {} }, { fields: {} }, { fields: {} }], rejectedCount: 2 },
       pluralCalls: [
-        [3, { other: "ai.chat.tool-activity.cards" }],
+        [3, { other: "ai.chat.tool-activity.entries" }],
         [2, { other: "ai.chat.tool-activity.skipped" }],
       ],
       showsSkipped: true,
@@ -290,7 +290,7 @@ describe("AIToolActivity", () => {
     {
       scenario: "rejectedCount zero",
       output: { cards: [{ fields: {} }], rejectedCount: 0 },
-      pluralCalls: [[1, { other: "ai.chat.tool-activity.cards" }]],
+      pluralCalls: [[1, { other: "ai.chat.tool-activity.entries" }]],
       showsSkipped: false,
       dots: 1,
     },
@@ -298,7 +298,7 @@ describe("AIToolActivity", () => {
       scenario: "a truncated output",
       output: { isTruncated: true, itemCount: 7, acceptedCount: 8, rejectedCount: 2, preview: '{"cards":[' },
       pluralCalls: [
-        [8, { other: "ai.chat.tool-activity.cards" }],
+        [8, { other: "ai.chat.tool-activity.entries" }],
         [2, { other: "ai.chat.tool-activity.skipped" }],
       ],
       showsSkipped: true,
@@ -322,7 +322,7 @@ describe("AIToolActivity", () => {
 
     const trigger = screen.getByRole("button", { name: /ai\.chat\.tool-activity\.propose-cards/ });
     expect(screen.getByText("ai.chat.tool-activity.propose-cards")).toBeTruthy();
-    expect(screen.getByText("ai.chat.tool-activity.cards")).toBeTruthy();
+    expect(screen.getByText("ai.chat.tool-activity.entries")).toBeTruthy();
     expect(plural.mock.calls).toEqual(pluralCalls);
     expect(screen.queryByText("ai.chat.tool-activity.skipped") !== null).toBe(showsSkipped);
     expect(activityDots(trigger)).toHaveLength(dots);

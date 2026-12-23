@@ -165,7 +165,7 @@ Out:
   Commit: Reject a proposed card that no layout shows
   Depends on: none
 
-- [ ] 4. Count entries as entries in the tool rows (ADATA-3, AGEN-3)
+- [x] 4. Count entries as entries in the tool rows (ADATA-3, AGEN-3)
   Goal: the `get_deck_cards` and `propose_cards` rows say "10 entries", in Russian "10 записей", the word the card
   screens use. ASSISTANT-TOOL-ACTIVITY.md §Summaries says the same. Run `bun run gen:help`.
   Constraints: the catalogs are extracted and compiled for all three apps; the cards label goes if nothing uses it.

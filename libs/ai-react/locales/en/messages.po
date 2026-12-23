@@ -18,13 +18,13 @@ msgid "{algorithmCount, plural, other {ai.chat.tool-activity.algorithms}}"
 msgstr "{algorithmCount, plural, one {# preset} other {# presets}}"
 
 #: ../../libs/ai-react/src/lib/ai-tool-activity-text.ts
-#: ../../libs/ai-react/src/lib/ai-tool-activity-text.ts
-msgid "{cardCount, plural, other {ai.chat.tool-activity.cards}}"
-msgstr "{cardCount, plural, one {# card} other {# cards}}"
-
-#: ../../libs/ai-react/src/lib/ai-tool-activity-text.ts
 msgid "{deckCount, plural, other {ai.chat.tool-activity.decks}}"
 msgstr "{deckCount, plural, one {# deck} other {# decks}}"
+
+#: ../../libs/ai-react/src/lib/ai-tool-activity-text.ts
+#: ../../libs/ai-react/src/lib/ai-tool-activity-text.ts
+msgid "{entryCount, plural, other {ai.chat.tool-activity.entries}}"
+msgstr "{entryCount, plural, one {# entry} other {# entries}}"
 
 #: ../../libs/ai-react/src/lib/ai-tool-activity-text.ts
 msgid "{rejectedCount, plural, other {ai.chat.tool-activity.skipped}}"

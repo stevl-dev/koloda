@@ -57,8 +57,8 @@ A successful call also shows a short summary next to its label:
 - `get_lessons_today` — the deck title when one deck was asked for, or nothing for all decks
 - `get_statistics` — the deck title when one deck was asked for, or nothing for all decks
 - `read_help_topic` — the topic title
-- `get_deck_cards` — how many cards came back
-- `propose_cards` — how many cards were accepted, and how many were skipped when any were dropped
+- `get_deck_cards` — how many entries came back
+- `propose_cards` — how many entries were accepted, and how many were skipped when any were dropped
 
 `get_app_info` shows its label alone.
 

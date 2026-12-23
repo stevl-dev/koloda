@@ -100,14 +100,14 @@ export function toolCallSummaries(call: AIToolCallRecord, translate: I18n["_"]):
     if (title !== null) return [title];
   }
   if (call.name === "get_deck_cards") {
-    const cardCount = namedArrayLength(call.output, "cards") ?? namedInteger(call.output, "acceptedCount");
-    if (cardCount !== null) return [translate(msg`${plural(cardCount, { other: "ai.chat.tool-activity.cards" })}`)];
+    const entryCount = namedArrayLength(call.output, "cards") ?? namedInteger(call.output, "acceptedCount");
+    if (entryCount !== null) return [translate(msg`${plural(entryCount, { other: "ai.chat.tool-activity.entries" })}`)];
   }
   if (call.name === "propose_cards") {
     const summaries: string[] = [];
-    const cardCount = namedArrayLength(call.output, "cards") ?? namedInteger(call.output, "acceptedCount");
-    if (cardCount !== null) {
-      summaries.push(translate(msg`${plural(cardCount, { other: "ai.chat.tool-activity.cards" })}`));
+    const entryCount = namedArrayLength(call.output, "cards") ?? namedInteger(call.output, "acceptedCount");
+    if (entryCount !== null) {
+      summaries.push(translate(msg`${plural(entryCount, { other: "ai.chat.tool-activity.entries" })}`));
     }
     const rejectedCount = namedInteger(call.output, "rejectedCount");
     if (rejectedCount !== null && rejectedCount > 0) {
