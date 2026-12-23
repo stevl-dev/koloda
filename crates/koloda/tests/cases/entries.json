@@ -191,6 +191,77 @@
         "expect": { "accepted": true, "stored": ["01900000-0000-7000-8000-0000000000a1"] }
       },
       {
+        "name": "a byte-order mark shows nothing",
+        "input": {
+          "template": {
+            "fields": [
+              { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+              { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "text", "isRequired": false }
+            ],
+            "layouts": [
+              {
+                "id": "01900000-0000-7000-8000-0000000000a1",
+                "title": "Card 1",
+                "items": [
+                  { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                  { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+                ]
+              },
+              {
+                "id": "01900000-0000-7000-8000-0000000000a2",
+                "title": "Card 2",
+                "items": [
+                  { "field": "01900000-0000-7000-8000-000000000002", "operation": "display" },
+                  { "field": "01900000-0000-7000-8000-000000000001", "operation": "reveal" }
+                ]
+              }
+            ]
+          },
+          "content": {
+            "01900000-0000-7000-8000-000000000001": { "text": "Front text" },
+            "01900000-0000-7000-8000-000000000002": { "text": "\ufeff" }
+          }
+        },
+        "expect": { "accepted": true, "stored": ["01900000-0000-7000-8000-0000000000a1"] }
+      },
+      {
+        "name": "a next-line character shows something",
+        "input": {
+          "template": {
+            "fields": [
+              { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+              { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "text", "isRequired": false }
+            ],
+            "layouts": [
+              {
+                "id": "01900000-0000-7000-8000-0000000000a1",
+                "title": "Card 1",
+                "items": [
+                  { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                  { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+                ]
+              },
+              {
+                "id": "01900000-0000-7000-8000-0000000000a2",
+                "title": "Card 2",
+                "items": [
+                  { "field": "01900000-0000-7000-8000-000000000002", "operation": "display" },
+                  { "field": "01900000-0000-7000-8000-000000000001", "operation": "reveal" }
+                ]
+              }
+            ]
+          },
+          "content": {
+            "01900000-0000-7000-8000-000000000001": { "text": "Front text" },
+            "01900000-0000-7000-8000-000000000002": { "text": "\u0085" }
+          }
+        },
+        "expect": {
+          "accepted": true,
+          "stored": ["01900000-0000-7000-8000-0000000000a1", "01900000-0000-7000-8000-0000000000a2"]
+        }
+      },
+      {
         "name": "a layout with no display item shows nothing",
         "input": {
           "template": {

@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::app::error::{error_codes, AppError};
-use crate::domain::common::{trim_title_value, validate_notes, validate_title, validate_uuid};
+use crate::domain::common::{trim_js_whitespace, validate_notes, validate_title, validate_uuid};
 use crate::domain::time::{
     deserialize_optional_timestamp, deserialize_timestamp, serialize_optional_timestamp, serialize_timestamp,
 };
@@ -149,7 +149,7 @@ impl TemplateContent {
                 .layouts
                 .iter()
                 .map(|layout| TemplateLayout {
-                    title: trim_title_value(&layout.title).to_string(),
+                    title: trim_js_whitespace(&layout.title).to_string(),
                     ..layout.clone()
                 })
                 .collect(),

@@ -145,7 +145,7 @@ None. The report listed none for this area.
   Commit: Refresh card counts after a template save
   Depends on: none
 
-- [ ] 2. Test for a blank value the same way on every host (KOL-1)
+- [x] 2. Test for a blank value the same way on every host (KOL-1)
   Goal: `card_layouts` trims the JS whitespace set.
   - `trim_title_value` (`domain/common.rs`) already does. Rename it for what it now serves, titles, notes, and entry
     values, and update its callers and its WHY.

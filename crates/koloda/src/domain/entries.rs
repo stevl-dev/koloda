@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::app::error::{error_codes, AppError};
 use crate::domain::cards::CardContent;
+use crate::domain::common::trim_js_whitespace;
 use crate::domain::templates::{TemplateContent, TemplateField, TemplateLayout};
 use crate::domain::time::{
     default_now, deserialize_optional_timestamp, deserialize_timestamp, serialize_optional_timestamp,
@@ -179,7 +180,7 @@ pub fn card_layouts<'t>(layouts: &'t [TemplateLayout], content: &CardContent) ->
                 item.operation == "display"
                     && content
                         .get(item.field.as_str())
-                        .is_some_and(|value| !value.text.trim().is_empty())
+                        .is_some_and(|value| !trim_js_whitespace(&value.text).is_empty())
             })
         })
         .collect()

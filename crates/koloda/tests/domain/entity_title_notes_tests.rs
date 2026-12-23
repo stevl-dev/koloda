@@ -38,7 +38,7 @@ fn template() -> Value {
 fn test_title_rules_on_every_entity() {
     // WHY: the limit counts UTF-16 units, as JS `.length` does on the Zod side: 255 Cyrillic chars are 510 UTF-8 bytes,
     // so byte counting would reject them; 128 emoji are 256 UTF-16 units, so char counting would accept them.
-    // Trimming uses JS's whitespace set (`trim_title_value`), which `str::trim` would not.
+    // Trimming uses JS's whitespace set (`trim_js_whitespace`), which `str::trim` would not.
     for case in rule_cases("titles.json", "title") {
         let fields = Map::from_iter([("title".to_string(), json!(case.input_str()))]);
         let stored = || json!(normalize_required_title(case.input_str()));
