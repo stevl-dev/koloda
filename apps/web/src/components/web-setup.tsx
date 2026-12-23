@@ -54,7 +54,7 @@ const DIFFS = [
   { id: "sync", term: msg`web.setup.diff.sync.term`, detail: msg`web.setup.diff.sync.detail` },
   { id: "ai", term: msg`web.setup.diff.ai.term`, detail: msg`web.setup.diff.ai.detail` },
   { id: "optimization", term: msg`web.setup.diff.optimization.term`, detail: msg`web.setup.diff.optimization.detail` },
-  { id: "images", term: msg`web.setup.diff.images.term`, detail: msg`web.setup.diff.images.detail` },
+  { id: "media", term: msg`web.setup.diff.media.term`, detail: msg`web.setup.diff.media.detail` },
   { id: "hotkeys", term: msg`web.setup.diff.hotkeys.term`, detail: msg`web.setup.diff.hotkeys.detail` },
 ];
 

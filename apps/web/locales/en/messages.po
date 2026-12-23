@@ -51,20 +51,20 @@ msgid "web.setup.diff.hotkeys.term"
 msgstr "Hotkeys"
 
 #: src/components/web-setup.tsx
-msgid "web.setup.diff.images.detail"
-msgstr "Saving an image from a pasted link is desktop only."
-
-#: src/components/web-setup.tsx
-msgid "web.setup.diff.images.term"
-msgstr "Images"
-
-#: src/components/web-setup.tsx
 msgid "web.setup.diff.link"
 msgstr "See what’s different"
 
 #: src/components/web-setup.tsx
+msgid "web.setup.diff.media.detail"
+msgstr "Audio, video, SVG, and saving an image from a pasted link are desktop only. Images can be up to 5 MB here."
+
+#: src/components/web-setup.tsx
+msgid "web.setup.diff.media.term"
+msgstr "Media"
+
+#: src/components/web-setup.tsx
 msgid "web.setup.diff.optimization.detail"
-msgstr "Fitting an algorithm to your reviews is desktop only."
+msgstr "Fitting an algorithm to your reviews and rescheduling cards are desktop only."
 
 #: src/components/web-setup.tsx
 msgid "web.setup.diff.optimization.term"

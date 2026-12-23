@@ -51,20 +51,20 @@ msgid "web.setup.diff.hotkeys.term"
 msgstr "Горячие клавиши"
 
 #: src/components/web-setup.tsx
-msgid "web.setup.diff.images.detail"
-msgstr "Сохранение изображения по ссылке доступно только в настольном приложении."
-
-#: src/components/web-setup.tsx
-msgid "web.setup.diff.images.term"
-msgstr "Изображения"
-
-#: src/components/web-setup.tsx
 msgid "web.setup.diff.link"
 msgstr "Что отличается"
 
 #: src/components/web-setup.tsx
+msgid "web.setup.diff.media.detail"
+msgstr "Аудио, видео, SVG и сохранение изображения по ссылке доступны только в настольном приложении. Изображения здесь могут быть размером до 5 МБ."
+
+#: src/components/web-setup.tsx
+msgid "web.setup.diff.media.term"
+msgstr "Медиа"
+
+#: src/components/web-setup.tsx
 msgid "web.setup.diff.optimization.detail"
-msgstr "Подгонка алгоритма под ваши повторения доступна только в настольном приложении."
+msgstr "Подгонка алгоритма под ваши повторения и перепланирование карточек доступны только в настольном приложении."
 
 #: src/components/web-setup.tsx
 msgid "web.setup.diff.optimization.term"

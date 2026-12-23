@@ -142,7 +142,7 @@ None. `tasks/DEFERRED.md` and `tasks/BACKLOG.md` hold no entry for `apps/web` or
   Commit: Run the deploy's web suite at the published base path
   Depends on: 1
 
-- [ ] 3. List the demo's media limits at setup (WEB-4)
+- [x] 3. List the demo's media limits at setup (WEB-4)
   Goal: the setup's list of differences covers what a visitor hits today.
   - The Images row becomes Media (`web.setup.diff.media.*`):
     "Audio, video, SVG, and saving an image from a pasted link are desktop only. Images can be up to 5 MB here."
