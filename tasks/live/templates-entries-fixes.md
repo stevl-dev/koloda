@@ -197,7 +197,7 @@ None. The report listed none for this area.
   Commit: Test the template repos' not-found paths on both hosts
   Depends on: none
 
-- [ ] 7. Point the template spec at the lesson's operation rules (TPL-2)
+- [x] 7. Point the template spec at the lesson's operation rules (TPL-2)
   Goal: TEMPLATES.md §Layout keeps the three operation names, as the editor's choices, and drops their study behavior
   for a pointer to LESSON-SESSION.md (§Field Operations). Run `bun run gen:help`.
   Constraints: docs and the generated help only.

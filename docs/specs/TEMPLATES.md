@@ -63,11 +63,8 @@ The editor lists every layout, in order, and edits each one.
   The last layout cannot be removed.
 
 A layout is an ordered list of items.
-Each item shows its field with an operation:
-
-- **display** — visible immediately during study
-- **reveal** — hidden until the card is submitted
-- **type** — the user types an answer before submit
+Each item shows its field with an operation the user chooses: **display**, **reveal**, or **type**.
+What each operation does during study is in LESSON-SESSION.md (§Field Operations).
 
 Layout order is independent of field order.
 Reordering fields does not reorder layout items, and the reverse is also true.
@@ -78,8 +75,6 @@ An item can be removed from one layout, and a field the layout leaves out can be
 the end.
 A layout's last item cannot be removed.
 An item cannot move to another field.
-
-How operations behave during study is covered by LESSON-SESSION.md.
 
 ## Locking
 
