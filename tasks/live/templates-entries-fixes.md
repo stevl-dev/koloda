@@ -157,7 +157,7 @@ None. The report listed none for this area.
   Commit: Test for a blank value the same way on every host
   Depends on: none
 
-- [ ] 3. Say why Delete is off when a read failed on the phone (TPL-5)
+- [x] 3. Say why Delete is off when a read failed on the phone (TPL-5)
   Goal: when a read that Delete waits for fails, the footer shows that error as it shows a failed delete, in
   `delete-template.tsx` and `delete-preset.tsx`. A failed delete's error comes first.
   - A test in each component's test file: a failed settings read shows its error and keeps Delete off.

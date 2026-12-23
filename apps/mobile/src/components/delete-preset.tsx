@@ -31,6 +31,8 @@ export function DeletePreset({ algorithm, onDeleted }: DeletePresetProps) {
   // WHY: the delete waits for the decks, the other presets, and the default, so it is never offered before they
   // are known.
   const isKnown = decks.isSuccess && algorithms.isSuccess && settings.isSuccess;
+  // WHY: after a failed read delete stays off, so its error stands in for the reason.
+  const error = deletion.error ?? decks.error ?? algorithms.error ?? settings.error;
   const { defaults } = learningSettingsValidation.parse(settings.data?.content ?? DEFAULT_LEARNING_SETTINGS);
   const others = (algorithms.data ?? []).filter((other) => other.id !== algorithm.id);
   const deckCount = decks.data?.length ?? 0;
@@ -61,9 +63,9 @@ export function DeletePreset({ algorithm, onDeleted }: DeletePresetProps) {
   return (
     <SettingsSection
       footer={
-        deletion.error ? (
+        error ? (
           <Text accessibilityRole="alert" style={[styles.footer, { color: colors.danger }]}>
-            {formatAppError(deletion.error, _).message}
+            {formatAppError(error, _).message}
           </Text>
         ) : (
           isKnown && reason && <Text style={[styles.footer, { color: colors.muted }]}>{reason}</Text>

@@ -24,6 +24,8 @@ export function DeleteTemplate({ template, onDeleted }: DeleteTemplateProps) {
 
   // WHY: the reasons wait for the decks and the default, so delete is never offered before they are known.
   const isKnown = decks.isSuccess && settings.isSuccess;
+  // WHY: after a failed read delete stays off, so its error stands in for the reason.
+  const error = deletion.error ?? decks.error ?? settings.error;
   const { defaults } = learningSettingsValidation.parse(settings.data?.content ?? DEFAULT_LEARNING_SETTINGS);
   // INVARIANT: the reasons in desktop's order (TEMPLATES.md §Deleting Templates); `koloda` refuses each one too.
   const reason = template.isLocked
@@ -52,9 +54,9 @@ export function DeleteTemplate({ template, onDeleted }: DeleteTemplateProps) {
   return (
     <SettingsSection
       footer={
-        deletion.error ? (
+        error ? (
           <Text accessibilityRole="alert" style={[styles.footer, { color: colors.danger }]}>
-            {formatAppError(deletion.error, _).message}
+            {formatAppError(error, _).message}
           </Text>
         ) : (
           isKnown && reason && <Text style={[styles.footer, { color: colors.muted }]}>{reason}</Text>

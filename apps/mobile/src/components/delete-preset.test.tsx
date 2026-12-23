@@ -12,6 +12,7 @@ type RenderOptions = {
   decks?: unknown[];
   algorithms?: unknown[];
   defaultAlgorithm?: string;
+  getSettings?: () => Promise<string>;
   deleteAlgorithm?: jest.Mock;
 };
 
@@ -19,6 +20,7 @@ async function renderDelete({
   decks = [],
   algorithms = [FIRST_OTHER, DELETED, SECOND_OTHER],
   defaultAlgorithm = FIRST_OTHER.id,
+  getSettings = returning(learningSettings({ algorithm: defaultAlgorithm, template: TEMPLATE_ID })),
   deleteAlgorithm = jest.fn((_data: string) => Promise.resolve()),
 }: RenderOptions = {}) {
   const onDeleted = jest.fn();
@@ -27,7 +29,7 @@ async function renderDelete({
   await renderWithQueries(<DeletePreset algorithm={revived} onDeleted={onDeleted} />, {
     getAlgorithmDecks: returning(decks),
     getAlgorithms: returning(algorithms),
-    getSettings: returning(learningSettings({ algorithm: defaultAlgorithm, template: TEMPLATE_ID })),
+    getSettings,
     deleteAlgorithm,
   });
   return { onDeleted, deleteAlgorithm };
@@ -100,6 +102,13 @@ describe("DeletePreset", () => {
     await renderDelete(options);
 
     expect(await screen.findByText(reason)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete preset" })).toBeDisabled();
+  });
+
+  it("shows a failed read's error and offers no delete", async () => {
+    await renderDelete({ getSettings: () => Promise.reject({ tag: "App", inner: { code: "db.get" } }) });
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Delete preset" })).toBeDisabled();
   });
 

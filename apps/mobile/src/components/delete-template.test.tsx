@@ -11,6 +11,7 @@ type RenderOptions = {
   saved?: ReturnType<typeof template>;
   decks?: unknown[];
   defaultTemplate?: string;
+  getSettings?: () => Promise<string>;
   deleteTemplate?: jest.Mock;
 };
 
@@ -18,6 +19,7 @@ async function renderDelete({
   saved = UNLOCKED,
   decks = [],
   defaultTemplate = OTHER_TEMPLATE,
+  getSettings = returning(learningSettings({ algorithm: DECK.algorithmId, template: defaultTemplate })),
   deleteTemplate = jest.fn((_data: string) => Promise.resolve()),
 }: RenderOptions = {}) {
   const onDeleted = jest.fn();
@@ -25,7 +27,7 @@ async function renderDelete({
   const revived = { ...saved, createdAt: new Date(saved.createdAt) } as unknown as Template;
   await renderWithQueries(<DeleteTemplate template={revived} onDeleted={onDeleted} />, {
     getTemplateDecks: returning(decks),
-    getSettings: returning(learningSettings({ algorithm: DECK.algorithmId, template: defaultTemplate })),
+    getSettings,
     deleteTemplate,
   });
   return { onDeleted, deleteTemplate };
@@ -76,6 +78,13 @@ describe("DeleteTemplate", () => {
     await renderDelete(options);
 
     expect(await screen.findByText(reason)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete template" })).toBeDisabled();
+  });
+
+  it("shows a failed read's error and offers no delete", async () => {
+    await renderDelete({ getSettings: () => Promise.reject({ tag: "App", inner: { code: "db.get" } }) });
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Delete template" })).toBeDisabled();
   });
 
