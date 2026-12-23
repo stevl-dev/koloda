@@ -54,7 +54,6 @@ Nothing in `apps/web`, `apps/electron`, or `apps/electron-react` imports it.
 - Strings: `src/app/i18n.ts` — imports the English and Russian catalogs of the libs on screen, and of
   `@koloda/app-react`, as `.po` files. The nav, page titles, and settings labels use its ids.
 - Shell: `src/components/shell.tsx` — the product layout and the assistant engine and save hosts.
-  Nav links without a page render as in the product but do not navigate.
 - Dashboard: `src/pages/dashboard-page.tsx` — `LearnedToday` in the sidebar and `Lessons` in the content.
 - Assistant: `src/pages/assistant-page.tsx` — the AI route's conversation list and the real `AssistantChat`.
 - Decks: `src/pages/decks-page.tsx` and `deck-page.tsx` — the deck list and the real cards and details tabs.

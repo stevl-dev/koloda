@@ -13,45 +13,24 @@ import type { IconComponent } from "@koloda/ui";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Outlet } from "@tanstack/react-router";
-import type { MouseEvent } from "react";
 import { Titlebar } from "./titlebar";
 
-type NavItemProps = {
+type NavItem = {
   to: string;
   label: MessageDescriptor;
   icon: IconComponent;
-  hasPage: boolean;
 };
 
-const appMenu: NavItemProps[] = [
-  { to: "/", label: msg`nav.home`, icon: HomeIcon, hasPage: true },
-  { to: "/statistics", label: msg`nav.statistics`, icon: StatisticsIcon, hasPage: true },
-  { to: "/decks", label: msg`nav.decks`, icon: DecksIcon, hasPage: true },
-  { to: "/algorithms", label: msg`nav.algorithms`, icon: AlgorithmsIcon, hasPage: true },
-  { to: "/templates", label: msg`nav.templates`, icon: TemplatesIcon, hasPage: true },
-  { to: "/ai", label: msg`nav.ai`, icon: AiIcon, hasPage: true },
+const appMenu: NavItem[] = [
+  { to: "/", label: msg`nav.home`, icon: HomeIcon },
+  { to: "/statistics", label: msg`nav.statistics`, icon: StatisticsIcon },
+  { to: "/decks", label: msg`nav.decks`, icon: DecksIcon },
+  { to: "/algorithms", label: msg`nav.algorithms`, icon: AlgorithmsIcon },
+  { to: "/templates", label: msg`nav.templates`, icon: TemplatesIcon },
+  { to: "/ai", label: msg`nav.ai`, icon: AiIcon },
 ];
 
-const secondaryMenu: NavItemProps[] = [
-  { to: "/settings", label: msg`nav.settings`, icon: SettingsIcon, hasPage: true },
-];
-
-// WHY: nothing sits behind a link without a page. Preventing the click in the capture phase stops `Link`
-// before it navigates, so those links look and focus as in the product but go nowhere.
-function preventNavigation(event: MouseEvent) {
-  event.preventDefault();
-}
-
-function NavItem({ to, label, icon, hasPage }: NavItemProps) {
-  const link = <Layout.NavLink to={to} msg={label} icon={icon} />;
-  if (hasPage) return link;
-
-  return (
-    <div className="contents" onClickCapture={preventNavigation}>
-      {link}
-    </div>
-  );
-}
+const secondaryMenu: NavItem[] = [{ to: "/settings", label: msg`nav.settings`, icon: SettingsIcon }];
 
 export function Shell() {
   // WHY: application-shell hosts, as `App` in `@koloda/app-react` mounts them.
@@ -63,11 +42,11 @@ export function Shell() {
     <Layout titlebar={<Titlebar />}>
       <Layout.Nav>
         {appMenu.map((item) => (
-          <NavItem {...item} key={item.to} />
+          <Layout.NavLink to={item.to} msg={item.label} icon={item.icon} key={item.to} />
         ))}
         <div className="grow" />
         {secondaryMenu.map((item) => (
-          <NavItem {...item} key={item.to} />
+          <Layout.NavLink to={item.to} msg={item.label} icon={item.icon} key={item.to} />
         ))}
       </Layout.Nav>
       <Outlet />

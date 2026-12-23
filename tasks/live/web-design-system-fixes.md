@@ -175,7 +175,7 @@ None. `tasks/DEFERRED.md` and `tasks/BACKLOG.md` hold no entry for `apps/web` or
   Commit: Leave the attachment queries unset in the design system
   Depends on: 4
 
-- [ ] 6. Drop the design system's links without a page (WEB-5)
+- [x] 6. Drop the design system's links without a page (WEB-5)
   Goal: `shell.tsx` renders `Layout.NavLink` for each item; `hasPage`, `preventNavigation`, and the wrapper go, and so
   does the README line about links without a page.
   Constraints: the nav looks and works as before.
