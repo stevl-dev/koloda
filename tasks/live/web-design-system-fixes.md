@@ -1,6 +1,6 @@
 # Web demo and design system fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/decisions/APP-ROLES.md, apps/web/README.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, libs/e2e/README.md, apps/design-system/README.md, docs/specs/MEDIA.md, docs/specs/ALGORITHMS.md, agents/CSS.md, agents/I18N.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -106,8 +106,8 @@ None. `tasks/DEFERRED.md` and `tasks/BACKLOG.md` hold no entry for `apps/web` or
 
 ## Open questions
 
-- [ ] 1. WEB-4: should the setup's list say that rescheduling is desktop only? — open.
-  Item 3 assumes yes, inside the Optimization row, since both belong to tuning an algorithm.
+- [x] 1. WEB-4: should the setup's list say that rescheduling is desktop only? — Yes, inside the Optimization row,
+  since both belong to tuning an algorithm.
 
 ## Plan
 
