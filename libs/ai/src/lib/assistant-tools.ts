@@ -168,7 +168,10 @@ type AssistantDeckSummarySource = {
 export type AssistantToolTemplate = {
   id: string;
   title: string;
-  content: { fields: Array<{ id: string; title: string; type: AssistantToolFieldType; isRequired: boolean }> };
+  content: {
+    fields: Array<{ id: string; title: string; type: AssistantToolFieldType; isRequired: boolean }>;
+    layouts: Array<{ items: Array<{ field: string; operation: string }> }>;
+  };
   /** User-written context about the template — read-only for the model, absent when empty. */
   notes?: string | null;
 };
@@ -392,20 +395,26 @@ export const PROPOSE_CARDS_RETRY_MESSAGE =
 
 export function proposeCardsRejectedMessage(rejectedCount: number): string {
   const noun = rejectedCount === 1 ? "card was" : "cards were";
-  return `${rejectedCount} ${noun} not accepted (empty, missing a required field, unmappable, or over the ${ASSISTANT_TOOL_MAX_CARDS_PER_DECK}-card cap). Call propose_cards again for those cards with cards[].fields keyed by the exact titles in templateFields. Do not write the cards as markdown.`;
+  return `${rejectedCount} ${noun} not accepted (empty, missing a required field, shown by no layout, unmappable, or over the ${ASSISTANT_TOOL_MAX_CARDS_PER_DECK}-card cap). Call propose_cards again for those cards with cards[].fields keyed by the exact titles in templateFields. Do not write the cards as markdown.`;
 }
 
 function proposeCardsOutputMessage(
   acceptedCount: number,
   rejectedCount: number,
   emptyRequiredTitles: string[],
+  emptyDisplayedTitles: string[],
 ): string | undefined {
   if (rejectedCount === 0) return undefined;
-  const message = acceptedCount === 0 ? PROPOSE_CARDS_RETRY_MESSAGE : proposeCardsRejectedMessage(rejectedCount);
-  // WHY: titles alone cannot explain this drop — the model keyed them right but
-  // left a required field empty, so name the fields it has to fill.
-  if (emptyRequiredTitles.length === 0) return message;
-  return `${message} Required fields left empty: ${emptyRequiredTitles.join(", ")}. Fill them in every card.`;
+  let message = acceptedCount === 0 ? PROPOSE_CARDS_RETRY_MESSAGE : proposeCardsRejectedMessage(rejectedCount);
+  // WHY: titles alone cannot explain these drops — the model keyed them right but
+  // left a field empty, so name the fields it has to fill.
+  if (emptyRequiredTitles.length > 0) {
+    message += ` Required fields left empty: ${emptyRequiredTitles.join(", ")}. Fill them in every card.`;
+  }
+  if (emptyDisplayedTitles.length > 0) {
+    message += ` No layout shows a card with all of these fields empty: ${emptyDisplayedTitles.join(", ")}. Fill at least one of them in every card.`;
+  }
+  return message;
 }
 
 export const ASSISTANT_TOOL_SPECS = {
@@ -1081,15 +1090,22 @@ export function shapeProposeCardsOutput(
   deck: AssistantDeckCardsSource,
   cards: Array<{ fields: Record<string, string> }>,
 ): ProposeCardsOutput {
-  const templateFields = deck.template.content.fields;
+  const { fields: templateFields, layouts } = deck.template.content;
+  const displayedIds = new Set(
+    layouts.flatMap(({ items }) => items.filter(({ operation }) => operation === "display").map(({ field }) => field)),
+  );
   const accepted: ProposeCardsOutput["cards"] = [];
   const emptyRequiredTitles = new Set<string>();
+  let hasUnshownCard = false;
   let rejectedCount = 0;
   for (const card of cards) {
-    const shaped = shapeProposedCardFields(card.fields, templateFields);
-    if (shaped == null || "emptyRequiredTitles" in shaped) {
+    const shaped = shapeProposedCardFields(card.fields, templateFields, displayedIds);
+    if (shaped == null || !("fields" in shaped)) {
       rejectedCount += 1;
-      for (const title of shaped?.emptyRequiredTitles ?? []) emptyRequiredTitles.add(title);
+      if (shaped && "isUnshown" in shaped) hasUnshownCard = true;
+      if (shaped && "emptyRequiredTitles" in shaped) {
+        for (const title of shaped.emptyRequiredTitles) emptyRequiredTitles.add(title);
+      }
       continue;
     }
     // WHY: extras past the per-deck cap count as rejected so the model sees how
@@ -1105,6 +1121,7 @@ export function shapeProposeCardsOutput(
     accepted.length,
     rejectedCount,
     templateFields.filter((field) => emptyRequiredTitles.has(field.title)).map((field) => field.title),
+    hasUnshownCard ? templateFields.filter((field) => displayedIds.has(field.id)).map((field) => field.title) : [],
   );
   return {
     deckId: deck.id,
@@ -1143,22 +1160,27 @@ function lookupProposedFieldText(inputFields: Record<string, string>, field: { i
 function shapeProposedCardFields(
   inputFields: Record<string, string>,
   fields: AssistantToolTemplate["content"]["fields"],
-): { fields: Record<string, string> } | { emptyRequiredTitles: string[] } | null {
+  displayedIds: ReadonlySet<string>,
+): { fields: Record<string, string> } | { emptyRequiredTitles: string[] } | { isUnshown: true } | null {
   const mapped: Record<string, string> = {};
   const emptyRequiredTitles: string[] = [];
   let hasNonEmpty = false;
+  let isShown = false;
   for (const field of fields) {
     // WHY: models often send lowercase titles or field ids instead of the exact
     // titles from list_decks; exact match still wins so colliding titles stay stable.
     const text = lookupProposedFieldText(inputFields, field);
     mapped[field.title] = text;
-    if (text.length > 0) hasNonEmpty = true;
-    else if (field.isRequired) emptyRequiredTitles.push(field.title);
+    if (text.length > 0) {
+      hasNonEmpty = true;
+      if (displayedIds.has(field.id)) isShown = true;
+    } else if (field.isRequired) emptyRequiredTitles.push(field.title);
   }
   if (!hasNonEmpty) return null;
-  // WHY: Add would fail such a card on its required field, so it is rejected here
-  // while the model can still fill it in the same turn.
+  // WHY: Add would fail such a card on its required field, or because no layout shows it (ENTRIES.md §Cards of an
+  // Entry), so it is rejected here while the model can still fill it in the same turn.
   if (emptyRequiredTitles.length > 0) return { emptyRequiredTitles };
+  if (!isShown) return { isUnshown: true };
   return { fields: mapped };
 }
 

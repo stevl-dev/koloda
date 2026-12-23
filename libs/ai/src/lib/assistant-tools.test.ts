@@ -542,6 +542,7 @@ describe("tool output shaping", () => {
           { id: "01900000-0000-7000-8000-00000000000a", title: "Front", type: "text", isRequired: true },
           { id: "01900000-0000-7000-8000-00000000000b", title: "Back", type: "text", isRequired: true },
         ],
+        layouts: [{ items: [{ field: "01900000-0000-7000-8000-00000000000a", operation: "display" }] }],
       },
     },
     {
@@ -549,6 +550,7 @@ describe("tool output shaping", () => {
       title: "Cloze",
       content: {
         fields: [{ id: "01900000-0000-7000-8000-000000000014", title: "Text", type: "text", isRequired: true }],
+        layouts: [{ items: [{ field: "01900000-0000-7000-8000-000000000014", operation: "display" }] }],
       },
     },
   ];
@@ -667,6 +669,7 @@ describe("tool output shaping", () => {
             { id: "01900000-0000-7000-8000-00000000000d", title: "Notes", type: "markdown", isRequired: false },
             { id: "01900000-0000-7000-8000-00000000000e", title: "Hint", type: "text", isRequired: false },
           ],
+          layouts: [{ items: [{ field: "01900000-0000-7000-8000-00000000000a", operation: "display" }] }],
         },
       }),
     ).toEqual({
@@ -808,6 +811,15 @@ const proposeDeck: { id: string; title: string; template: AssistantToolTemplate 
         { id: "01900000-0000-7000-8000-00000000000b", title: "Back", type: "text", isRequired: true },
         { id: "01900000-0000-7000-8000-00000000000c", title: "Hint", type: "text", isRequired: false },
       ],
+      layouts: [
+        {
+          items: [
+            { field: "01900000-0000-7000-8000-00000000000a", operation: "display" },
+            { field: "01900000-0000-7000-8000-00000000000b", operation: "reveal" },
+            { field: "01900000-0000-7000-8000-00000000000c", operation: "reveal" },
+          ],
+        },
+      ],
     },
   },
 };
@@ -920,19 +932,40 @@ describe("propose_cards output shaping", () => {
     expect(output.message).toBe(PROPOSE_CARDS_RETRY_MESSAGE);
   });
 
-  it("keeps a card with one value when the template requires no field", () => {
-    const optionalDeck = {
+  describe("when the template requires no field", () => {
+    const { fields, layouts } = proposeDeck.template.content;
+    const optionalDeck = (extraLayouts: typeof layouts = []) => ({
       ...proposeDeck,
       template: {
         ...proposeDeck.template,
-        content: { fields: proposeDeck.template.content.fields.map((field) => ({ ...field, isRequired: false })) },
+        content: {
+          fields: fields.map((field) => ({ ...field, isRequired: false })),
+          layouts: [...layouts, ...extraLayouts],
+        },
       },
-    };
-    const output = shapeProposeCardsOutput(optionalDeck, [{ fields: { Hint: "only optional" } }]);
+    });
 
-    expect(output.cards).toEqual([{ fields: { Front: "", Back: "", Hint: "only optional" } }]);
-    expect(output.rejectedCount).toBe(0);
-    expect(output.message).toBeUndefined();
+    it("rejects a card that no layout shows, and names the fields that would show it", () => {
+      const output = shapeProposeCardsOutput(optionalDeck(), [
+        { fields: { Hint: "only revealed" } },
+        { fields: { Front: "hola" } },
+      ]);
+
+      expect(output.cards).toEqual([{ fields: { Front: "hola", Back: "", Hint: "" } }]);
+      expect(output.rejectedCount).toBe(1);
+      expect(output.message).toBe(
+        `${proposeCardsRejectedMessage(1)} No layout shows a card with all of these fields empty: Front. Fill at least one of them in every card.`,
+      );
+    });
+
+    it("keeps a card that any one layout shows", () => {
+      const showsHint = { items: [{ field: fields[2]!.id, operation: "display" }] };
+      const output = shapeProposeCardsOutput(optionalDeck([showsHint]), [{ fields: { Hint: "only this" } }]);
+
+      expect(output.cards).toEqual([{ fields: { Front: "", Back: "", Hint: "only this" } }]);
+      expect(output.rejectedCount).toBe(0);
+      expect(output.message).toBeUndefined();
+    });
   });
 
   it("ignores unknown field titles", () => {
@@ -989,6 +1022,7 @@ describe("propose_cards output shaping", () => {
             { id: "01900000-0000-7000-8000-00000000000a", title: "Front", type: "text" as const, isRequired: true },
             { id: "01900000-0000-7000-8000-00000000000b", title: "Back", type: "markdown" as const, isRequired: true },
           ],
+          layouts: [{ items: [{ field: "01900000-0000-7000-8000-00000000000a", operation: "display" }] }],
         },
       },
     };
@@ -1104,6 +1138,7 @@ describe("entity notes in tool output", () => {
     title: "Basic",
     content: {
       fields: [{ id: "01900000-0000-7000-8000-00000000000a", title: "Front", type: "text", isRequired: true }],
+      layouts: [{ items: [{ field: "01900000-0000-7000-8000-00000000000a", operation: "display" }] }],
     },
     notes: "Source: chapter 3 exercises",
   };

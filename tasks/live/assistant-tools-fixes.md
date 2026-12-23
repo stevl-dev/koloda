@@ -154,7 +154,7 @@ Out:
   Commit: Tell the assistant what a deck's subdecks hold
   Depends on: none
 
-- [ ] 3. Reject a proposed card that no layout shows (AGEN-1)
+- [x] 3. Reject a proposed card that no layout shows (AGEN-1)
   Goal: `AssistantToolTemplate` carries the layouts, and `propose_cards` drops a card none of them shows, counted in
   `rejectedCount`. The message names the displayed fields, so the model can fill one in the same turn.
   - §How Cards Are Proposed in ASSISTANT-CARD-GENERATION.md lists the case as invalid. Run `bun run gen:help`.

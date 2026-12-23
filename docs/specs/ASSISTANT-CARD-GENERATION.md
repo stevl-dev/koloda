@@ -68,12 +68,14 @@ The write target is the deck id and template id on that tool call.
 An empty proposal does not create a review table.
 An accepted list of 0 cards does not set a write target.
 Invalid cards and cards past the proposal cap are dropped from the accepted list.
-A card is invalid when every field is empty, or when a required field is empty.
-So no card reaches the review table with a required field empty.
+A card is invalid when every field is empty, when a required field is empty, or when no layout shows something of it
+(ENTRIES.md §Cards of an Entry).
+So no card reaches the review table that Add would refuse for its content.
 Dropped cards do not fail the tool call and are never silently omitted.
 The result reports how many were dropped and includes a message whenever any were dropped.
 It also carries the deck's field titles, so the model can retry those cards with them.
 When a required field was left empty, the message names it, so the model can fill it and propose again in the same turn.
+When no layout shows a card, it names the fields that the layouts display.
 See ASSISTANT-DATA-ACCESS.md (§Budgets) for the cap.
 If the tool accepts 0 cards, that message asks the model to call `propose_cards` again with those titles.
 The run itself is not failed by an empty or invalid proposal.
