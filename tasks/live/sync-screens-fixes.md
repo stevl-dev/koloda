@@ -172,7 +172,7 @@ Out:
   Commit: Say that a phone can have data of its own before it joins
   Depends on: 1
 
-- [ ] 6. Add entries to the sync kinds in TypeScript (SYNC-4)
+- [x] 6. Add entries to the sync kinds in TypeScript (SYNC-4)
   Goal: `SyncKind` lists `entries`, so it names every kind `Kind::as_wire` does.
   Constraints: `libs/native-host/src/lib/sync-events.ts` only; behavior does not change.
   Done when: `bun run check:changed` passes.

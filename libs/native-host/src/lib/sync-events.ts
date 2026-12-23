@@ -2,6 +2,7 @@ import type { SyncStatus } from "@koloda/app";
 
 /** Wire name of a synced kind (mirrors `Kind::as_wire` in `koloda-sync-proto`). */
 export type SyncKind =
+  | "entries"
   | "cards"
   | "reviews"
   | "decks"
