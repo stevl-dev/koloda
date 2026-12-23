@@ -6,6 +6,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # WHY: on the job, so the web suite in Check tests the base path that Build publishes.
+    env:
+      VITE_BASE: /${{ github.event.repository.name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,8 +43,6 @@ jobs:
 
       - name: Build
         run: bunx nx build @koloda/web
-        env:
-          VITE_BASE: /${{ github.event.repository.name }}
 
       # WHY: the app routes by path, and Pages has no rewrite to index.html.
       # It serves 404.html for a path without a file, so that copy opens the app there.

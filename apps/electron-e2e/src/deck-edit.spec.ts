@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "./fixtures";
-import { createAlgorithm, createDeck, createTemplate, openSection } from "@koloda/e2e";
+import { appUrl, createAlgorithm, createDeck, createTemplate, openSection } from "@koloda/e2e";
 import { setupApp, setupPageDefaults } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -98,9 +98,7 @@ test("edits deck title, notes, algorithm, and template via the Details tab and k
 test("shows not found for a missing deck link", async ({ page }) => {
   await setupApp(page);
 
-  // WHY: resolve against the current origin; the Electron context has no `baseURL`.
-  const origin = new URL(page.url()).origin;
-  await page.goto(`${origin}/decks/01900000-0000-7000-8000-0000000f423f`);
+  await page.goto(await appUrl(page, "decks/01900000-0000-7000-8000-0000000f423f"));
 
   await expect(page.getByRole("heading", { name: "Not found", exact: true })).toBeVisible();
 });

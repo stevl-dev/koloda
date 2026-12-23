@@ -124,7 +124,7 @@ None. `tasks/DEFERRED.md` and `tasks/BACKLOG.md` hold no entry for `apps/web` or
   Commit: Serve the web demo from every URL on GitHub Pages
   Depends on: none
 
-- [ ] 2. Run the deploy's web suite at the published base path (GCE-4)
+- [x] 2. Run the deploy's web suite at the published base path (GCE-4)
   Goal: the suite takes its base from `VITE_BASE`, and the deploy sets it for the suite and for the build alike.
   - `playwright.config.ts` derives `baseURL` and `webServer.url` from `VITE_BASE`, `/` when unset, with a trailing
     slash. Its WHY no longer says that the base path is untested.

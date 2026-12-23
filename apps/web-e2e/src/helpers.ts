@@ -7,7 +7,8 @@ export async function setupPageDefaults(page: Page) {
 }
 
 export async function setupWeb(page: Page) {
-  await page.goto("/");
+  // WHY: `./` keeps the base path of `baseURL`; `/` would drop it.
+  await page.goto("./");
   await expect(page.locator("[data-setup-screen]")).toBeVisible();
 
   const startButton = page.locator("[data-setup-submit]");

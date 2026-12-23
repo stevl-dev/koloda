@@ -607,21 +607,23 @@ export async function waitForConversationIdFromUrl(page: Page): Promise<string> 
   return getConversationIdFromUrl(page);
 }
 
+/** The URL of an app route, such as `decks/<id>`. Call it after the app has loaded. */
+export async function appUrl(page: Page, route: string): Promise<string> {
+  // WHY: a relative `goto` needs a `baseURL`, which the Electron context does not have.
+  // `<base href>` holds the web app's base path. It resolves against the origin, not the current URL: desktop's is
+  // `./`, which would keep the current route.
+  const base = await page.locator("base").getAttribute("href");
+  return new URL(route, new URL(base ?? "/", new URL(page.url()).origin)).href;
+}
+
 export async function openAssistantWithConversation(page: Page, conversationId: string) {
-  // WHY: Resolve against the current page URL rather than a relative path —
-  // relative gotos need a `baseURL` (web sets one, the Electron context does not).
-  // Every spec calls this after the app has loaded, so the current origin is
-  // always the app origin in both suites.
-  const origin = new URL(page.url()).origin;
-  await page.goto(`${origin}/ai?conversationId=${encodeURIComponent(conversationId)}`);
+  await page.goto(await appUrl(page, `ai?conversationId=${encodeURIComponent(conversationId)}`));
   await expect(page).toHaveURL(new RegExp(`/ai\\?conversationId=${encodeURIComponent(conversationId)}`));
   await expect(page.getByRole("textbox", { name: "Prompt input" })).toBeVisible();
 }
 
 export async function openAssistantWithDeck(page: Page) {
-  // WHY: See openAssistantWithConversation — resolve against the current origin.
-  const origin = new URL(page.url()).origin;
-  await page.goto(`${origin}/ai`);
+  await page.goto(await appUrl(page, "ai"));
   await expect(page.getByRole("textbox", { name: "Prompt input" })).toBeVisible();
 }
 

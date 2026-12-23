@@ -2,6 +2,7 @@ export {
   addCard,
   addLmStudioProfile,
   applyPageDefaults,
+  appUrl,
   cardRows,
   changeInterfaceThemeMotionAndDateFormat,
   clickSwitch,

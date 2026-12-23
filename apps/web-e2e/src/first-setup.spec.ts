@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("keeps the language and scheme picked at first setup", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await expect(page.locator("[data-setup-screen]")).toBeVisible();
 
   await page.getByRole("radio", { name: "Dark", exact: true }).click();
