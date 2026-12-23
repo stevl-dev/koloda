@@ -3,11 +3,11 @@
 export { useConversationPersistence } from "./lib/persistence/use-conversation-persistence";
 export { useConversationSaveHost } from "./lib/persistence/use-conversation-save-host";
 export { resetAssistantEngineForTests } from "./lib/runs/assistant-persistence-host";
-export { registerSettingsChangeHandler } from "./lib/runs/settings-change-notification";
 export type { RunController } from "./lib/runs/run-controller";
 export { useAssistantSession } from "./lib/runs/use-assistant-session";
 export { useAssistantEngineHost } from "./lib/runs/use-assistant-engine-host";
 export type { AssistantHostSignals, HostSignalSubscription } from "./lib/runs/use-assistant-engine-host";
+export { useSettingsChangeHandler } from "./lib/runs/use-settings-change-handler";
 export { getAssistantTurnCopyText, getMessageRunId, getUserMessageTimestamp } from "./lib/state/assistant-messages";
 export {
   cloneConversationAtom,

@@ -28,8 +28,8 @@ Each app must set `appEntryAtom` before routes render and inject its `Queries` i
   feature scopes live in feature components.
 - Page title: `hooks/use-title.ts` — joins the matched routes' loader titles; the root route calls it.
 - Assistant app links: `hooks/use-assistant-app-links.ts` — maps a `koloda:` link target to its route for the AI route.
-- Assistant settings changes: `hooks/use-assistant-settings-changes.ts` — registers `showSavedSettings` from
-  `@koloda/settings-react` as how the open app shows a setting the assistant saved.
+- Assistant settings changes: `components/app.tsx` passes `showSavedSettings` from `@koloda/settings-react` to
+  `useSettingsChangeHandler` from `@koloda/assistant-react`, so the open app shows a setting the assistant saved.
 - Locales: `locales/` — Lingui `.po` catalogs for the shell.
 
 ### Does NOT own (prevent scope creep)

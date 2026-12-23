@@ -200,7 +200,7 @@ Out:
   Commit: Say that the assistant does not read tags
   Depends on: 2
 
-- [ ] 8. Share the hook that shows a saved settings change (ACHG-3)
+- [x] 8. Share the hook that shows a saved settings change (ACHG-3)
   Goal: `libs/assistant-react` exports one hook from its main and its DOM-free entry. It registers the function it is
   given as the settings change handler, with the current store and query client. The shell and the phone both pass it
   `showSavedSettings`, and their own copies are gone.
