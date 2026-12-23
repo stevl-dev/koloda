@@ -1,8 +1,9 @@
-import { formatAppError } from "@koloda/app";
+import { ERROR_MESSAGES, formatAppError } from "@koloda/app";
+import type { ErrorCode, JoinData } from "@koloda/app";
 import { queryKeys } from "@koloda/core-react";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
-import { syncKnownIdsAtom } from "@koloda/settings-react/sync-status";
+import { joinSchema, syncKnownIdsAtom } from "@koloda/settings-react/sync-status";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSetAtom } from "jotai";
 import { useState } from "react";
@@ -29,6 +30,8 @@ export function JoinSpace() {
   const [serverUrl, setServerUrl] = useState("");
   const [code, setCode] = useState("");
   const [deviceName, setDeviceName] = useState(defaultDeviceName);
+  const [request, setRequest] = useState<JoinData | null>(null);
+  const [invalid, setInvalid] = useState<string[]>([]);
   const preview = useMutation(sync.previewMutation());
   const join = useMutation({
     ...sync.joinMutation(),
@@ -41,14 +44,33 @@ export function JoinSpace() {
     },
   });
 
-  const failure = preview.error ?? join.error;
-  const error = failure ? (
-    <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
-      {formatAppError(failure, _).message}
-    </Text>
-  ) : null;
+  const handlePreview = () => {
+    const parsed = joinSchema.safeParse({ serverUrl, code, deviceName });
+    if (!parsed.success) {
+      preview.reset();
+      setInvalid(
+        parsed.error.issues.map((issue) => {
+          // WHY: the catalog renders the name's limit from the issue; an `AppError` would drop it.
+          const content = ERROR_MESSAGES[issue.message as ErrorCode] ?? ERROR_MESSAGES.unknown;
+          return typeof content === "function" ? _(content(issue as never)) : _(content);
+        }),
+      );
+      return;
+    }
+    setInvalid([]);
+    setRequest(parsed.data);
+    preview.mutate({ serverUrl: parsed.data.serverUrl, code: parsed.data.code });
+  };
 
-  if (preview.data) {
+  const failure = preview.error ?? join.error;
+  const messages = failure ? [formatAppError(failure, _).message] : invalid;
+  const errors = messages.map((message) => (
+    <Text key={message} accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
+      {message}
+    </Text>
+  ));
+
+  if (preview.data && request) {
     const { spaceName, counts, bytes } = preview.data;
     const decks = counts.decks ?? 0;
     const cards = counts.cards ?? 0;
@@ -57,7 +79,7 @@ export function JoinSpace() {
     const muted = [styles.detail, { color: colors.muted }];
     return (
       <>
-        <SettingsSection footer={error}>
+        <SettingsSection footer={errors.length > 0 && errors}>
           <SettingsRow
             label={spaceName}
             below={
@@ -75,7 +97,7 @@ export function JoinSpace() {
             label={_(msg`mobile.sync.join`)}
             isAction
             isDisabled={join.isPending}
-            onPress={() => join.mutate({ serverUrl, code, deviceName })}
+            onPress={() => join.mutate(request)}
           />
           <SettingsLinkRow
             label={_(msg`mobile.sync.back`)}
@@ -99,7 +121,7 @@ export function JoinSpace() {
   const required = _(msg`mobile.sync.required`);
   return (
     <>
-      <SettingsSection footer={error}>
+      <SettingsSection footer={errors.length > 0 && errors}>
         <SettingsRow label={serverLabel}>
           <TextInput
             accessibilityLabel={serverLabel}
@@ -141,7 +163,7 @@ export function JoinSpace() {
           label={_(msg`mobile.sync.preview`)}
           isAction
           isDisabled={!isFilled || preview.isPending}
-          onPress={() => preview.mutate({ serverUrl: serverUrl.trim(), code: code.trim() })}
+          onPress={handlePreview}
         />
       </SettingsSection>
     </>

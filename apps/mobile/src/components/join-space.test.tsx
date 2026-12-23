@@ -27,10 +27,10 @@ async function renderJoin(overrides: FakeFacadeOverrides) {
   );
 }
 
-async function fillAndPreview() {
+async function fillAndPreview(deviceName = "Test phone") {
   await fireEvent.changeText(await screen.findByLabelText("Server address"), "https://sync.example");
   await fireEvent.changeText(screen.getByLabelText("Pairing code"), "ABCD-1234");
-  await fireEvent.changeText(screen.getByLabelText("Device name"), "Test phone");
+  await fireEvent.changeText(screen.getByLabelText("Device name"), deviceName);
   await fireEvent.press(screen.getByText("Show the space"));
 }
 
@@ -57,6 +57,34 @@ describe("JoinSpace", () => {
     expect(joined).toMatchObject({ serverUrl: "https://sync.example", code: "ABCD-1234", deviceName: "Test phone" });
     expect(joined.settings.interface.language).toBe("ru");
     expect(joined.settings.learning).toBeTruthy();
+  });
+
+  it("refuses a name the server would refuse, saying the limit, before the server sees the code", async () => {
+    const syncPreview = jest.fn((_data: string) => Promise.resolve(JSON.stringify(SPACE)));
+    await renderJoin({ syncPreview });
+
+    await fillAndPreview("n".repeat(101));
+
+    expect(await screen.findByText("Name can't be longer than 100 characters")).toBeTruthy();
+    expect(syncPreview).not.toHaveBeenCalled();
+
+    await fillAndPreview("n".repeat(100));
+
+    expect(await screen.findByText("Home")).toBeTruthy();
+  });
+
+  it("joins without the spaces around what was entered", async () => {
+    const syncJoin = jest.fn((_data: string) => Promise.resolve(JSON.stringify({ mode: "untouchedSeed" })));
+    await renderJoin({
+      getSettings: () => Promise.resolve("null"),
+      syncPreview: () => Promise.resolve(JSON.stringify(SPACE)),
+      syncJoin,
+    });
+
+    await fillAndPreview("  Test phone ");
+    await fireEvent.press(await screen.findByText("Join"));
+
+    expect(JSON.parse(syncJoin.mock.calls[0][0]).deviceName).toBe("Test phone");
   });
 
   it("names an iPhone after its kind, as iOS does", async () => {

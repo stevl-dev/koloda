@@ -144,7 +144,7 @@ Out:
   Commit: Count files that wait to sync as files
   Depends on: 1
 
-- [ ] 3. Check the device name before joining on the phone (SYNC-6)
+- [x] 3. Check the device name before joining on the phone (SYNC-6)
   Goal: `JoinSpace` checks its fields with `joinSchema` before the preview, shows the message for each field that fails,
   the limit included, and sends the parsed values to the preview and the join.
   - The `sync-status` entry exports `joinSchema`.
