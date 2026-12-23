@@ -479,6 +479,8 @@ Run on each platform after a change to the app.
   On a fresh install, neither shows.
 - [ ] Grade a card on desktop, then press "Sync now" in Settings → Sync; the status shows syncing, then up to date,
   and the phone shows the change.
+- [ ] Set the space's quota below its size (`koloda-server quota`), then change a card on the phone: the Settings tab
+  shows a dot, and Settings → Sync says the space is full.
 - [ ] Force-quit and reopen the phone app; it is still in the space, and the status is in sync.
 - [ ] Enter a wrong code; the screen says the code is wrong.
 - [ ] In Settings → Sync, "Invite a device" shows a code and the server address with a countdown.

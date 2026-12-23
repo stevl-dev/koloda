@@ -56,6 +56,49 @@ export function useSyncStatusLines() {
   );
 }
 
+export type SyncHoldText = {
+  message: string;
+  /** For a damaged change: the server operator's command that drops it, and where its space id comes from. */
+  drop: { command: string; hint: string } | null;
+};
+
+export type SyncProblems = {
+  hold: SyncHoldText | null;
+  overQuota: string | null;
+  pushWaits: string | null;
+};
+
+/** What leaves part of sync waiting while the rest runs (SYNC.md §When Sync Stops). */
+export function useSyncProblems() {
+  const { _ } = useLingui();
+  const formatTimestamp = useTimestampFormatter();
+
+  return useCallback(
+    ({ hold, isOverQuota, pushResumesAt }: SyncStatus): SyncProblems => {
+      const resumesAt = pushResumesAt === null ? null : formatTimestamp(new Date(pushResumesAt), "time");
+      let holdText: SyncHoldText | null = null;
+      if (hold?.reason === "updateRequired") {
+        holdText = { message: _(msg`settings.sync.hold.update-required`), drop: null };
+      } else if (hold) {
+        const { lane, seq } = hold;
+        holdText = {
+          message: _(msg`settings.sync.hold.corrupt ${lane} ${seq}`),
+          drop: {
+            command: `koloda-server drop-envelope --data-dir <data-dir> <space> ${lane} ${seq}`,
+            hint: _(msg`settings.sync.hold.corrupt.spaces`),
+          },
+        };
+      }
+      return {
+        hold: holdText,
+        overQuota: isOverQuota ? _(msg`settings.sync.over-quota`) : null,
+        pushWaits: resumesAt === null ? null : _(msg`settings.sync.push-waits ${resumesAt}`),
+      };
+    },
+    [_, formatTimestamp],
+  );
+}
+
 const MB = 1_000_000;
 const GB = 1_000 * MB;
 

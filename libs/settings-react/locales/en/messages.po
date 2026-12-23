@@ -503,15 +503,15 @@ msgstr "Downloading the space. The app opens when it's done."
 msgid "settings.sync.first-run.safe-to-close"
 msgstr "Closing the app is safe. The download picks up next time."
 
-#: ../../libs/settings-react/src/lib/sync/settings-sync-problems.tsx
+#: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "settings.sync.hold.corrupt {lane} {seq}"
 msgstr "The space holds a damaged change this app can't read ({lane} {seq}), so downloads wait at it. Uploads go on. To drop the change, run on the sync server:"
 
-#: ../../libs/settings-react/src/lib/sync/settings-sync-problems.tsx
+#: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "settings.sync.hold.corrupt.spaces"
 msgstr "koloda-server spaces lists the server's space ids."
 
-#: ../../libs/settings-react/src/lib/sync/settings-sync-problems.tsx
+#: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "settings.sync.hold.update-required"
 msgstr "Another device synced a change this version of the app can't read, so downloads wait at it. Update the app, and sync resumes from there. Uploads go on."
 
@@ -642,12 +642,12 @@ msgstr "This device is in no space: it left its space, or another device removed
 msgid "settings.sync.not-in-space"
 msgstr "This device doesn't sync. Create a space on your sync server, or join a space another device created."
 
-#: ../../libs/settings-react/src/lib/sync/settings-sync-problems.tsx
 #: ../../libs/settings-react/src/lib/sync/sync-indicator.tsx
+#: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "settings.sync.over-quota"
 msgstr "The space is full, so new changes wait to upload. Deleting decks or cards frees room."
 
-#: ../../libs/settings-react/src/lib/sync/settings-sync-problems.tsx
+#: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "settings.sync.push-waits {resumesAt}"
 msgstr "This device's clock was ahead of the server's, so its changes wait to upload until {resumesAt}."
 

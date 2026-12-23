@@ -503,15 +503,15 @@ msgstr "Загружаем пространство. Приложение отк
 msgid "settings.sync.first-run.safe-to-close"
 msgstr "Закрыть приложение можно безопасно. Загрузка продолжится при следующем запуске."
 
-#: ../../libs/settings-react/src/lib/sync/settings-sync-problems.tsx
+#: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "settings.sync.hold.corrupt {lane} {seq}"
 msgstr "В пространстве есть повреждённое изменение, которое приложение не может прочитать ({lane} {seq}), поэтому загрузка остановилась на нём. Отправка продолжается. Чтобы удалить изменение, выполните на сервере синхронизации:"
 
-#: ../../libs/settings-react/src/lib/sync/settings-sync-problems.tsx
+#: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "settings.sync.hold.corrupt.spaces"
 msgstr "koloda-server spaces показывает идентификаторы пространств сервера."
 
-#: ../../libs/settings-react/src/lib/sync/settings-sync-problems.tsx
+#: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "settings.sync.hold.update-required"
 msgstr "Другое устройство синхронизировало изменение, которое эта версия приложения не может прочитать, поэтому загрузка остановилась на нём. Обновите приложение, и синхронизация продолжится с этого места. Отправка продолжается."
 
@@ -642,12 +642,12 @@ msgstr "Это устройство не в пространстве: оно в�
 msgid "settings.sync.not-in-space"
 msgstr "Это устройство не синхронизируется. Создайте пространство на своём сервере синхронизации или подключитесь к пространству, созданному на другом устройстве."
 
-#: ../../libs/settings-react/src/lib/sync/settings-sync-problems.tsx
 #: ../../libs/settings-react/src/lib/sync/sync-indicator.tsx
+#: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "settings.sync.over-quota"
 msgstr "Пространство заполнено, поэтому новые изменения ждут отправки. Удаление колод или карточек освобождает место."
 
-#: ../../libs/settings-react/src/lib/sync/settings-sync-problems.tsx
+#: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "settings.sync.push-waits {resumesAt}"
 msgstr "Часы этого устройства спешили относительно сервера, поэтому его изменения ждут отправки до {resumesAt}."
 

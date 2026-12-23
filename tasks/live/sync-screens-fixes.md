@@ -113,7 +113,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Show on the phone why sync needs attention (SYNC-2)
+- [x] 1. Show on the phone why sync needs attention (SYNC-2)
   Goal: the phone's Sync screen shows a held change, a full space, and changes that wait for the server's clock, in the
   desktop's words.
   - One hook in `libs/settings-react/src/lib/sync/sync-messages.ts` gives the texts from a `SyncStatus`, and

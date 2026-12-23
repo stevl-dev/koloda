@@ -5,11 +5,12 @@ import {
   hasLeftSpace,
   isUnknownDevice,
   SYNC_STATE_LABELS,
+  useSyncProblems,
   useSyncStatusLines,
   useSyncStopMessage,
 } from "@koloda/settings-react/sync-status";
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { SYNC_START_KEY } from "../host/start-sync";
@@ -29,6 +30,7 @@ export function SyncPanel() {
   const start = useQuery({ queryKey: SYNC_START_KEY, queryFn: skipToken });
   const status = useQuery({ ...sync.getStatusQuery(), enabled: start.isSuccess });
   const statusLines = useSyncStatusLines();
+  const problems = useSyncProblems();
   const stopMessage = useSyncStopMessage();
 
   const notice = (text: string, color: string) => <Text style={[styles.notice, { color }]}>{text}</Text>;
@@ -63,6 +65,8 @@ export function SyncPanel() {
   // WHY: the engine's text is a developer's English diagnostic, shown under the message as details, as on desktop.
   const stopDetails = state.type === "stopped" && state.stop.reason === "error" ? state.stop.message : null;
   const { downloadLeft, lastSync, pending, heldForSpace, heldForApp, uploads, fetches } = statusLines(status.data);
+  const { hold, overQuota, pushWaits } = problems(status.data);
+  const plain = [styles.line, { color: colors.text }];
   const muted = [styles.line, { color: colors.muted }];
   return (
     <>
@@ -73,7 +77,18 @@ export function SyncPanel() {
             <View style={styles.lines}>
               {stop && <Text style={[styles.line, { color: colors.danger }]}>{stop}</Text>}
               {stopDetails && <Text style={muted}>{stopDetails}</Text>}
-              {downloadLeft && <Text style={[styles.line, { color: colors.text }]}>{downloadLeft}</Text>}
+              {hold && <Text style={plain}>{hold.message}</Text>}
+              {hold?.drop && (
+                <>
+                  <Text selectable style={[plain, styles.command]}>
+                    {hold.drop.command}
+                  </Text>
+                  <Text style={muted}>{hold.drop.hint}</Text>
+                </>
+              )}
+              {overQuota && <Text style={plain}>{overQuota}</Text>}
+              {pushWaits && <Text style={plain}>{pushWaits}</Text>}
+              {downloadLeft && <Text style={plain}>{downloadLeft}</Text>}
               <Text style={muted}>{lastSync}</Text>
               {pending && <Text style={muted}>{pending}</Text>}
               {heldForSpace && <Text style={muted}>{heldForSpace}</Text>}
@@ -99,4 +114,6 @@ const styles = StyleSheet.create({
   notice: { fontSize: 15, paddingHorizontal: 16 },
   lines: { gap: 2 },
   line: { fontSize: 15 },
+  // WHY: iOS has no font family named "monospace"; Menlo is its built-in monospaced face.
+  command: { fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }) },
 });

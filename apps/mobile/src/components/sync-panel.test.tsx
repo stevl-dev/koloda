@@ -1,6 +1,6 @@
 import { AppError } from "@koloda/app";
 import type { SyncState, SyncStatus } from "@koloda/app";
-import { queryKeys } from "@koloda/core-react";
+import { langAtom, queryKeys } from "@koloda/core-react";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -45,9 +45,11 @@ async function renderPanel(status: SyncStatus, overrides: FakeFacadeOverrides = 
   const queries = createMobileQueries(fakeFacade({ syncStatus, ...overrides }));
 
   // WHY: a store per test, so the count a join leaves for the choice does not reach the next test.
+  const store = createStore();
+  store.set(langAtom, "en");
   return render(
     <I18nProvider i18n={i18n}>
-      <JotaiProvider store={createStore()}>
+      <JotaiProvider store={store}>
         <QueryClientProvider client={client}>
           <MobileQueriesContext.Provider value={queries}>
             <SyncPanel />
@@ -92,6 +94,26 @@ describe("SyncPanel", () => {
     expect(await screen.findByText("1 change waits to upload")).toBeTruthy();
     expect(screen.getByText("2 changes wait until whoever runs the sync server allows them")).toBeTruthy();
     expect(screen.getByText("1 change waits until this app is updated")).toBeTruthy();
+  });
+
+  it.each<[string, Partial<SyncStatus>, RegExp[]]>([
+    [
+      "a change only a newer app can read",
+      { hold: { lane: "hot", seq: 5, reason: "updateRequired" } },
+      [/Update the app, and sync resumes from there/],
+    ],
+    [
+      "a damaged change, with the command that drops it",
+      { hold: { lane: "cold", seq: 17, reason: "corruptEnvelope" } },
+      [/damaged change this app can't read \(cold 17\)/, /^koloda-server drop-envelope .* cold 17$/, /space ids/],
+    ],
+    ["a full space", { isOverQuota: true }, [/The space is full/]],
+    ["changes that wait for the server's clock", { pushResumesAt: Date.UTC(2026, 9, 10) }, [/wait to upload until/]],
+  ])("names %s while sync is otherwise up to date", async (_case, overrides, texts) => {
+    await renderPanel(statusWith({ type: "idle" }, overrides));
+
+    expect(await screen.findByText("Up to date")).toBeTruthy();
+    for (const text of texts) expect(screen.getByText(text)).toBeTruthy();
   });
 
   it("syncs at once when the user asks", async () => {

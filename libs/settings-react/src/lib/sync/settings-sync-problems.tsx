@@ -1,24 +1,23 @@
 import { formatAppError } from "@koloda/app";
-import type { SyncHold, SyncStatus } from "@koloda/app";
-import { queryKeys, useTimestampFormatter } from "@koloda/core-react";
+import type { SyncStatus } from "@koloda/app";
+import { queryKeys } from "@koloda/core-react";
 import type { SyncQueries } from "@koloda/core-react";
 import { Button, Dialog, ErrorMessage } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useSyncStopMessage } from "./sync-messages";
+import { useSyncProblems, useSyncStopMessage } from "./sync-messages";
+import type { SyncHoldText } from "./sync-messages";
 
 export type SettingsSyncProblemsProps = { status: SyncStatus; sync: SyncQueries };
 
 export function SettingsSyncProblems({ status, sync }: SettingsSyncProblemsProps) {
-  const { _ } = useLingui();
-  const formatTimestamp = useTimestampFormatter();
   const stopMessage = useSyncStopMessage()(status);
-  const { state, hold, isOverQuota, pushResumesAt } = status;
+  const { hold, overQuota, pushWaits } = useSyncProblems()(status);
+  const { state } = status;
   const isRestoreHeld = state.type === "stopped" && state.stop.reason === "authoritativeRestore";
   const stopDetails = state.type === "stopped" && state.stop.reason === "error" ? state.stop.message : undefined;
-  const resumesAt = pushResumesAt === null ? null : formatTimestamp(new Date(pushResumesAt), "time");
 
   return (
     <>
@@ -29,24 +28,21 @@ export function SettingsSyncProblems({ status, sync }: SettingsSyncProblemsProps
         </div>
       )}
       {hold && <SyncHoldMessage hold={hold} />}
-      {isOverQuota && <p>{_(msg`settings.sync.over-quota`)}</p>}
-      {resumesAt && <p>{_(msg`settings.sync.push-waits ${resumesAt}`)}</p>}
+      {overQuota && <p>{overQuota}</p>}
+      {pushWaits && <p>{pushWaits}</p>}
     </>
   );
 }
 
-export type SyncHoldMessageProps = { hold: SyncHold };
+export type SyncHoldMessageProps = { hold: SyncHoldText };
 
-export function SyncHoldMessage({ hold }: SyncHoldMessageProps) {
-  const { _ } = useLingui();
-  const { lane, seq } = hold;
-
-  if (hold.reason === "updateRequired") return <p>{_(msg`settings.sync.hold.update-required`)}</p>;
+export function SyncHoldMessage({ hold: { message, drop } }: SyncHoldMessageProps) {
+  if (!drop) return <p>{message}</p>;
   return (
     <div className="flex flex-col gap-1">
-      <p>{_(msg`settings.sync.hold.corrupt ${lane} ${seq}`)}</p>
-      <code className="font-mono text-sm break-all">{`koloda-server drop-envelope --data-dir <data-dir> <space> ${lane} ${seq}`}</code>
-      <p className="text-level-2 text-sm">{_(msg`settings.sync.hold.corrupt.spaces`)}</p>
+      <p>{message}</p>
+      <code className="font-mono text-sm break-all">{drop.command}</code>
+      <p className="text-level-2 text-sm">{drop.hint}</p>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { SyncHoldMessage } from "./settings-sync-problems";
 import { JoinFlow } from "./settings-sync-join";
-import { useSyncStopMessage } from "./sync-messages";
+import { useSyncProblems, useSyncStopMessage } from "./sync-messages";
 
 export type SyncFirstRunJoinProps = {
   sync: SyncQueries;
@@ -35,6 +35,8 @@ function FirstDownload({ sync, onReady }: FirstDownloadProps) {
   const { _ } = useLingui();
   const { data: status } = useQuery(sync.getStatusQuery());
   const stopMessage = useSyncStopMessage();
+  const problems = useSyncProblems();
+  const hold = status ? problems(status).hold : null;
   const state = status?.state;
   const isReady = state?.type === "idle" || state?.type === "syncing";
   const left = (status?.lagHot ?? 0) + (status?.lagCold ?? 0);
@@ -50,7 +52,7 @@ function FirstDownload({ sync, onReady }: FirstDownloadProps) {
       <p className="text-level-2">{_(msg`settings.sync.first-run.safe-to-close`)}</p>
       {left > 0 && <p className="text-level-2">{_(msg`${plural(left, { other: "settings.sync.download-left" })}`)}</p>}
       {status && state?.type === "stopped" && <p className="text-level-2">{stopMessage(status)}</p>}
-      {status?.hold && <SyncHoldMessage hold={status.hold} />}
+      {hold && <SyncHoldMessage hold={hold} />}
     </Dialog.Content>
   );
 }
