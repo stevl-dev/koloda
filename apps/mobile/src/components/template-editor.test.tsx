@@ -1,6 +1,6 @@
 import { queryKeys } from "@koloda/core-react";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
-import { BACK, FRONT, renderWithQueries, returning, template, TEMPLATE_ID } from "../test/cards";
+import { BACK, DECK, FRONT, renderWithQueries, returning, template, TEMPLATE_ID } from "../test/cards";
 import type { Template } from "@koloda/srs";
 import { TemplateEditor } from "./template-editor";
 
@@ -345,16 +345,20 @@ describe("TemplateEditor", () => {
   });
 
   // WHY: a locked save creates cards, and these screens count them.
-  it("refreshes lesson and statistics counts after a save", async () => {
+  it("refreshes deck, lesson, and statistics counts after a save", async () => {
     const { client, updateTemplate } = await renderEditor({ saved: template({ isLocked: true }), newCards: 3 });
-    const counts = [queryKeys.lessons.todayReviewTotals(), queryKeys.statistics.all()];
+    const counts = [
+      queryKeys.decks.subtreeTotals(DECK.id),
+      queryKeys.lessons.todayReviewTotals(),
+      queryKeys.statistics.all(),
+    ];
     for (const queryKey of counts) client.setQueryData(queryKey, []);
 
     await fireEvent.changeText(await screen.findByLabelText("Title"), "Words");
     await save(updateTemplate);
 
     await waitFor(() =>
-      expect(counts.map((queryKey) => client.getQueryState(queryKey)?.isInvalidated)).toEqual([true, true]),
+      expect(counts.map((queryKey) => client.getQueryState(queryKey)?.isInvalidated)).toEqual([true, true, true]),
     );
   });
 
