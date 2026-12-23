@@ -166,7 +166,7 @@ None. The report listed none for this area.
   Commit: Say why Delete is off after a failed read on the phone
   Depends on: none
 
-- [ ] 4. Name each template row's Delete and drag handle (TPL-3)
+- [x] 4. Name each template row's Delete and drag handle (TPL-3)
   Goal: on web and desktop, "Delete field 2", "Drag handle of field 2", and "Drag handle of row 2 of layout 1".
   - `Draggable` takes an optional label for its handle and passes it on; the cards table's columns menu keeps the
     default.

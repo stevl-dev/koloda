@@ -69,7 +69,7 @@ export const TemplateFieldsItem = withForm({
         </form.Field>
         {isRemovable && (
           <Button
-            aria-label={_(msg`template.fields.delete-item.label`)}
+            aria-label={_(msg`template.fields.delete-item.label.${fieldNumber}`)}
             variants={{ style: "ghost", size: "icon" }}
             onClick={onDelete}
           >

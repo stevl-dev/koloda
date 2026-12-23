@@ -72,6 +72,21 @@ function twoLayoutTemplate(isLocked: boolean) {
   return template;
 }
 
+describe("Template fields", () => {
+  it("names each row's delete button and drag handle by its place", async () => {
+    renderTemplate(twoLayoutTemplate(false));
+    await screen.findByRole("region", { name: "template.layout.group.label.2" });
+
+    for (const name of [
+      "template.fields.delete-item.label.2",
+      "template.fields.drag-handle.label.2",
+      "template.layout.drag-handle.label.2.1",
+    ]) {
+      expect(screen.getByRole("button", { name })).toBeTruthy();
+    }
+  });
+});
+
 describe("Template layouts", () => {
   it("adds a layout with every field, the first displayed and the rest revealed", async () => {
     const template = createTemplate();

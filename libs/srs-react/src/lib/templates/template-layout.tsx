@@ -157,7 +157,12 @@ const TemplateLayoutItems = withForm({
               {field.state.value.map((item, i) => {
                 const rowNumber = i + 1;
                 return (
-                  <Draggable id={`${layoutIndex}-${item.field}`} index={i} key={item.field}>
+                  <Draggable
+                    id={`${layoutIndex}-${item.field}`}
+                    index={i}
+                    handleLabel={_(msg`template.layout.drag-handle.label.${layoutNumber}.${rowNumber}`)}
+                    key={item.field}
+                  >
                     <div className="flex flex-row flex-wrap">
                       <TextField
                         aria-label={_(msg`template.layout.inputs.field.label.${layoutNumber}.${rowNumber}`)}

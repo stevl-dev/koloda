@@ -12,14 +12,15 @@ type DraggableProps = PropsWithChildren &
   TWVProps<typeof draggable> & {
     id: number | string;
     index: number;
+    handleLabel?: string;
   };
 
-export function Draggable({ variants, id, index, children }: DraggableProps) {
+export function Draggable({ variants, id, index, handleLabel, children }: DraggableProps) {
   const { ref, handleRef, isDragging } = useSortable({ id, index });
 
   return (
     <div className={draggable(variants)} ref={ref}>
-      <DragHandle data-is-dragging={isDragging || undefined} ref={handleRef} />
+      <DragHandle aria-label={handleLabel} data-is-dragging={isDragging || undefined} ref={handleRef} />
       {children}
     </div>
   );

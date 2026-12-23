@@ -40,28 +40,36 @@ export const TemplateFields = withForm({
             }}
           >
             <div className="flex flex-col gap-2">
-              {field.state.value.map((item, i) => (
-                <Draggable id={item.id} index={i} key={item.id}>
-                  <div className="flex flex-row flex-wrap">
-                    <TemplateFieldsItem
-                      index={i}
-                      isLocked={isLocked}
-                      isRemovable={!isLocked && field.state.value.length > 1}
-                      form={form}
-                      onDelete={() => {
-                        field.removeValue(i);
-                        form.setFieldValue(
-                          "content.layouts",
-                          layoutsValue.map((layout) => ({
-                            ...layout,
-                            items: layout.items.filter((x) => x.field !== item.id),
-                          })),
-                        );
-                      }}
-                    />
-                  </div>
-                </Draggable>
-              ))}
+              {field.state.value.map((item, i) => {
+                const fieldNumber = i + 1;
+                return (
+                  <Draggable
+                    id={item.id}
+                    index={i}
+                    handleLabel={_(msg`template.fields.drag-handle.label.${fieldNumber}`)}
+                    key={item.id}
+                  >
+                    <div className="flex flex-row flex-wrap">
+                      <TemplateFieldsItem
+                        index={i}
+                        isLocked={isLocked}
+                        isRemovable={!isLocked && field.state.value.length > 1}
+                        form={form}
+                        onDelete={() => {
+                          field.removeValue(i);
+                          form.setFieldValue(
+                            "content.layouts",
+                            layoutsValue.map((layout) => ({
+                              ...layout,
+                              items: layout.items.filter((x) => x.field !== item.id),
+                            })),
+                          );
+                        }}
+                      />
+                    </div>
+                  </Draggable>
+                );
+              })}
               {!isLocked && (
                 <div>
                   <Button

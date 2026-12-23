@@ -1178,8 +1178,12 @@ msgid "template.fields.add-item"
 msgstr "Add field"
 
 #: ../../libs/srs-react/src/lib/templates/template-fields-item.tsx
-msgid "template.fields.delete-item.label"
-msgstr "Delete field"
+msgid "template.fields.delete-item.label.{fieldNumber}"
+msgstr "Delete field {fieldNumber}"
+
+#: ../../libs/srs-react/src/lib/templates/template-fields.tsx
+msgid "template.fields.drag-handle.label.{fieldNumber}"
+msgstr "Drag handle of field {fieldNumber}"
 
 #: ../../libs/srs-react/src/lib/templates/template-fields-item.tsx
 msgid "template.fields.inputs.is-required.label"
@@ -1229,6 +1233,10 @@ msgstr "Remove row {rowNumber} of layout {layoutNumber}"
 #: ../../libs/srs-react/src/lib/templates/template-layout.tsx
 msgid "template.layout.delete.label.{layoutNumber}"
 msgstr "Delete layout {layoutNumber}"
+
+#: ../../libs/srs-react/src/lib/templates/template-layout.tsx
+msgid "template.layout.drag-handle.label.{layoutNumber}.{rowNumber}"
+msgstr "Drag handle of row {rowNumber} of layout {layoutNumber}"
 
 #: ../../libs/srs-react/src/lib/templates/template-layout.tsx
 msgid "template.layout.group.label.{layoutNumber}"
