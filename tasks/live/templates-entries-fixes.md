@@ -1,6 +1,6 @@
 # Templates and entries fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/TEMPLATES.md, docs/specs/ENTRIES.md, docs/specs/LESSON-SESSION.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/STORAGE-BUCKETS.md, agents/DECISIONS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/RUST.md, crates/koloda-host/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/CSS.md, agents/I18N.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -22,17 +22,16 @@ Done when:
 - the desktop, the phone, and the web agree on which field values are blank, so they make the same cards;
 - the phone says why Delete is off when it cannot read the decks or the settings, for a template and for a preset;
 - a screen reader tells one template row's Delete and drag handle from another's;
-- the template editor says that a markdown field set to Type is not typed (per question 1);
 - the specs, decisions, and comments about templates and entries match the code.
 
 ## Scope
 
-In: every finding below but KOL-3.
+In: every finding below but KOL-3 and TPL-7.
 Out:
 
 - the other areas of the audit round;
 - which replica creates a missing card (KOL-3 and the `crates/koloda` handoff in `tasks/DEFERRED.md`), per question 2;
-- refusing Type for markdown fields: it would change the shared rule cases and reject stored templates.
+- what the editors say or offer for a markdown field set to Type (TPL-7), per question 1.
 
 ### Should-fix
 
@@ -97,7 +96,7 @@ Out:
   Decision: fixed by item 5.
   - `template.tsx` returns when `!data`, then reads `data?.` five times and passes `data?.isLocked || false`.
 - TPL-7. Product decision, Later: the editors offer "Type" for a markdown field, which then acts as reveal.
-  Decision: fixed by item 7, per question 1.
+  Decision: skipped, deferred by the human (question 1).
   - Every layout row offers all three operations, whatever the field's type (`template-layout.tsx`, and
     `template-editor.tsx` on the phone).
   - A new template's Back is typed. A user who turns it into a markdown field, to add images, loses the typing box in
@@ -129,11 +128,11 @@ None. The report listed none for this area.
 
 ## Open questions
 
-- [ ] 1. TPL-7: should the template editor say that a markdown field set to Type is not typed? Recommended: yes, as a
-  short note under the row, on every host. The choice itself stays, so no stored template breaks.
-- [ ] 2. KOL-3: settle the one-card-per-layout rule here? Recommended: no, as a task of its own. It needs a sync rule,
-  a change to PROTOCOL.md, and a repair for spaces that already hold two cards. It would also close the `card-variants`
-  handoff.
+- [x] 1. TPL-7: should the template editor say that a markdown field set to Type is not typed? — Not in this task; it
+  goes to `tasks/DEFERRED.md`. The idea there is a short note under the row, on every host. Refusing the choice would
+  change the shared rule cases and reject stored templates.
+- [x] 2. KOL-3: settle the one-card-per-layout rule here? — No, it is a task of its own. It needs a sync rule, a change
+  to PROTOCOL.md, and a repair for spaces that already hold two cards. It would also close the `card-variants` handoff.
 
 ## Plan
 
@@ -198,22 +197,13 @@ None. The report listed none for this area.
   Commit: Test the template repos' not-found paths on both hosts
   Depends on: none
 
-- [ ] 7. Say that a markdown field is not typed (TPL-7, TPL-2, per question 1)
-  Goal: under a layout row whose field is markdown and whose operation is Type, both editors show a note:
-  "A markdown field is not typed. It stays hidden until you submit the card."
-  - The note follows the form's current values, so it comes and goes as the user changes the field's type or the
-    operation. It is tied to the operation picker for assistive technology.
-  - Strings in the `srs-react` and phone catalogs, English and Russian.
-  - TEMPLATES.md §Layout keeps the three operation names, drops their study behavior for a pointer to LESSON-SESSION.md
-    (§Field Operations), and says that the editor shows this note. Run `bun run gen:help`.
-  - A test per editor: the note shows for a typed markdown field, and not for a typed text field.
-  Constraints: the operations on offer, both validators, and lessons do not change.
-  If question 1 is answered no, only the TEMPLATES.md pointer remains, as "Point the template spec at the lesson's
-  operation rules".
-  Done when: the new tests, `bun run check:docs`, and `bun run check:changed` pass.
-  Manual verify: the note's look, on web and the phone.
-  Commit: Say that a markdown field is not typed in a lesson
-  Depends on: 5
+- [ ] 7. Point the template spec at the lesson's operation rules (TPL-2)
+  Goal: TEMPLATES.md §Layout keeps the three operation names, as the editor's choices, and drops their study behavior
+  for a pointer to LESSON-SESSION.md (§Field Operations). Run `bun run gen:help`.
+  Constraints: docs and the generated help only.
+  Done when: `bun run check:docs` and `bun run check:changed` pass.
+  Commit: Point the template spec at the lesson's operation rules
+  Depends on: none
 
 - [ ] 8. Classify entries as global in the storage decision (KOL-2)
   Goal: the Global row of `docs/decisions/STORAGE-BUCKETS.md` lists `entries`, content and tags.
