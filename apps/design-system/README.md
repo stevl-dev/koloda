@@ -43,7 +43,7 @@ Nothing in `apps/web`, `apps/electron`, or `apps/electron-react` imports it.
   The algorithm and the template come from `src/app/algorithm-samples.ts` and `src/app/template-samples.ts`.
   The deck, its cards, and their reviews come from `src/app/deck-samples.ts`, with one card in each state.
   Saving the algorithm, the template, the deck, or a card replaces it in memory until a reload.
-  Every other query or mutation fails with its name when it runs.
+  The optional attachment queries stay unset; every other query or mutation fails with its name when it runs.
 - Assistant samples: `src/app/assistant-samples.ts` — a plain chat, a card proposal with tool calls,
   an in-progress run with a running tool call and a Thinking row, and one corrupt row, in the stored shape that
   assistant restore validates.

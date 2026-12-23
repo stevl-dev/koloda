@@ -167,7 +167,7 @@ None. `tasks/DEFERRED.md` and `tasks/BACKLOG.md` hold no entry for `apps/web` or
   Commit: Show review counts in the design system's cards table
   Depends on: none
 
-- [ ] 5. Leave the attachment queries unset in the design system (WEB-3)
+- [x] 5. Leave the attachment queries unset in the design system (WEB-3)
   Goal: the stubs hold `getAttachmentQuery` and `addAttachmentMutation` as `undefined`, so the proxy finds the keys and
   returns that. A WHY points at the INVARIANT in `Queries`.
   Constraints: `apps/design-system/src/app/queries.ts` only.

@@ -111,6 +111,8 @@ const stubs: Pick<
   | "updateEntryMutation"
   | "getReviewsQuery"
   | "getCardReviewTotalsQuery"
+  | "getAttachmentQuery"
+  | "addAttachmentMutation"
 > = {
   // WHY: rows are kept per name, so each stub asserts the requested `T`, as the desktop adapter does.
   getSettingsQuery: <T extends SettingsName>(name: T) => ({
@@ -240,6 +242,10 @@ const stubs: Pick<
     queryKey: queryKeys.reviews.deckTotals(params),
     queryFn: () => sampleReviewTotals(params.deckId),
   }),
+  // WHY: listed as unset, so the proxy below does not answer them with a failing function. Only the web demo sets
+  // them (`Queries`), and the feature libs branch on their presence.
+  getAttachmentQuery: undefined,
+  addAttachmentMutation: undefined,
 };
 
 // WHY: the app has no database. Settings start null, except learning; `useHotkeysSettings` falls back to the defaults,
