@@ -67,8 +67,8 @@ export function Template({ id }: TemplateProps) {
     >
       <FormLayout.Section>
         <form.Timestamps>
-          <form.CreatedAt timestamp={data?.createdAt} />
-          <form.UpdatedAt timestamp={data?.updatedAt} />
+          <form.CreatedAt timestamp={data.createdAt} />
+          <form.UpdatedAt timestamp={data.updatedAt} />
         </form.Timestamps>
       </FormLayout.Section>
       <form.Field name="title">
@@ -91,19 +91,19 @@ export function Template({ id }: TemplateProps) {
         <FormLayout.Section.Term>{_(msg`template.status.title`)}</FormLayout.Section.Term>
         <FormLayout.Section.Content>
           <div className="flex flex-row gap-2 text-level-2 font-medium tracking-wide">
-            {data?.isLocked ? (
+            {data.isLocked ? (
               <LockIcon className="size-5 min-w-5" strokeWidth={2} />
             ) : (
               <UnlockIcon className="size-5 min-w-5" strokeWidth={2} />
             )}
-            {data?.isLocked ? _(msg`template.status.locked`) : _(msg`template.status.unlocked`)}
+            {data.isLocked ? _(msg`template.status.locked`) : _(msg`template.status.unlocked`)}
           </div>
         </FormLayout.Section.Content>
       </FormLayout.Section>
       <FormLayout.Section>
         <FormLayout.Section.Term>{_(msg`template.fields.label`)}</FormLayout.Section.Term>
         <FormLayout.Section.Content variants={{ class: "w-full" }}>
-          <TemplateFields form={form} isLocked={data?.isLocked || false} />
+          <TemplateFields form={form} isLocked={data.isLocked} />
         </FormLayout.Section.Content>
       </FormLayout.Section>
       <FormLayout.Section>

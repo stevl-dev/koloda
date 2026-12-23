@@ -179,7 +179,7 @@ None. The report listed none for this area.
   Commit: Name each template row's Delete and drag handle
   Depends on: none
 
-- [ ] 5. Drop needless null checks in the template editor (TPL-6)
+- [x] 5. Drop needless null checks in the template editor (TPL-6)
   Goal: after the guard, `template.tsx` reads `data.` and passes `data.isLocked`.
   Constraints: no behavior change.
   Done when: `bun run check:changed` passes.
