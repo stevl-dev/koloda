@@ -279,6 +279,17 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/card-variants.md`
   Deferred because: closing it needs a rule for which replica creates the missing cards, so no two create the same one.
 
+- Risk, Later: nothing outside one device's code keeps an entry to one card per layout.
+  Evidence: at `50bf9a57`, `create_cards` in `crates/koloda/src/repo/entries.rs` skips only a layout whose card this
+  device already holds, the schema has no unique index on the entry and layout, and `insert_card` in
+  `crates/koloda/src/repo/sync/apply.rs` does not check for one.
+  Two devices that each make the same layout show something of an entry before they sync give it two cards of that
+  layout, with separate schedules. Unconfirmed: it needs a two-device sync test.
+  Kind: needs-decision
+  Source: `tasks/archive/templates-entries-fixes.md`, finding KOL-3
+  Deferred because: it needs a sync rule, a change to PROTOCOL.md, and a repair for spaces that already hold two cards;
+  the rule would also close the entry above.
+
 - Handoff: check that the learning day follows the device's time zone on Android and iOS.
   Evidence: at `ac6d759b`, `current_learning_day_range` in `crates/koloda/src/domain/learning_day.rs` takes the zone
   from `chrono::Local`; no test or device check shows that it resolves the device zone on either phone OS.
@@ -347,6 +358,26 @@ Entries are grouped under one heading per package directory.
   Rule disagreements are covered by the shared rule cases.
 
 ## libs/srs-react
+
+- Product decision, Later: the template editors offer "Type" for a markdown field, which then acts as reveal.
+  Evidence: at `50bf9a57`, every layout row offers all three operations whatever the field's type
+  (`libs/srs-react/src/lib/templates/template-layout.tsx`, `apps/mobile/src/components/template-editor.tsx`), so a user
+  who turns a typed field into markdown loses the typing box in lessons with no word why.
+  Kind: skipped
+  Source: `tasks/archive/templates-entries-fixes.md`, finding TPL-7
+  Deferred because: the human deferred it. The idea is a short note under the row, on every host; refusing the choice
+  would change the shared rule cases and reject stored templates.
+
+- Handoff: run the web, desktop, and phone checks for the template and preset editor fixes.
+  Evidence: at `50bf9a57`, no app ran in `templates-entries-fixes`; component tests cover the refresh, the row names,
+  and the failed reads. The e2e specs find the row buttons by the start of their names, which did not change.
+  Unchecked: on web and on the phone, saving a new layout on a template with entries shows its cards in the counts at
+  once; a screen reader reads the row names well in Russian; on the phone, the default template still says why Delete
+  is off; the `template-reorder`, `template-edit`, `template-clone`, `template-lock`, and `template-reset` specs pass
+  in `apps/web-e2e` and `apps/electron-e2e`.
+  Kind: handoff
+  Source: `tasks/archive/templates-entries-fixes.md`, items 1, 3, and 4
+  Deferred because: the human landed without reporting these checks.
 
 - Handoff: run the web checks for the hotkeys fixes, and the desktop lesson keyboard step.
   Evidence: at `f895c4c4`, component tests cover the first five; the web `lesson-controls.spec.ts` passed, and its twin

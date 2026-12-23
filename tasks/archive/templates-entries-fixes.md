@@ -1,6 +1,6 @@
 # Templates and entries fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/TEMPLATES.md, docs/specs/ENTRIES.md, docs/specs/LESSON-SESSION.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/STORAGE-BUCKETS.md, agents/DECISIONS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/RUST.md, crates/koloda-host/README.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/CSS.md, agents/I18N.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -227,8 +227,24 @@ Item 3's are `cf83bbca` for the template and `fd927714` for the preset.
 
 ## Outcome
 
-<what shipped>
+Ten of the twelve findings are fixed; TPL-7 and KOL-3 are in `tasks/DEFERRED.md`.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+- Saving a template in either editor refreshes the deck counts, lessons, and statistics at once, on every host.
+- Rust tests an entry's value for blank with JS's whitespace set, so every host makes the same cards.
+  `trim_title_value` is now `trim_js_whitespace`, and two shared rule cases pin the characters that differed.
+- On the phone, the template and preset editors show a failed read's error while it keeps Delete off.
+- On web and desktop, each template row's Delete and drag handle has a name of its own, in English and Russian.
+- The web template editor has no null checks left after its guard.
+- Both hosts test updating a missing template and cloning a missing source.
+- TEMPLATES.md points at LESSON-SESSION.md for what the operations do, the storage-bucket decision lists `entries`, and
+  the entry content type is `EntryContent` in `domain/entries.rs`.
+
+Checks: the steps of `bun run check:changed` passed on the tip before Archive.
+The new tests for items 1 to 4 failed on the old code, except the phone's deck-count assertion, which was added after
+the fix.
+No app, e2e suite, or phone ran; those checks are a handoff in `tasks/DEFERRED.md`.
+The agent's self-review found that one missing assertion; no independent review ran.
+
+Spec: docs/specs/TEMPLATES.md
+Review: not run
+Change rounds: 0
