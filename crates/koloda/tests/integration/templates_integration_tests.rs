@@ -156,7 +156,24 @@ fn clone_template_copies_fields_and_layout_without_notes_or_lock() {
     assert!(is_locked(&db, &source_id));
 }
 
-// Twin of the web `lists each template with its own lock` case.
+// Twin of the web `rejects cloning when the source template is missing` case.
+#[test]
+fn clone_template_fails_with_not_found_when_the_source_is_missing() {
+    let db = test_db();
+
+    let err = templates::clone_template(
+        &db,
+        CloneTemplateData {
+            title: "Clone".to_string(),
+            source_id: "01900000-0000-7000-8000-0000000f423f".to_string(),
+        },
+    )
+    .expect_err("cloning a missing template should fail");
+
+    assert_eq!(err.code, error_codes::NOT_FOUND_TEMPLATES_CLONE_SOURCE);
+}
+
+// Twin of the web `rejects updating a missing template` case.
 #[test]
 fn update_template_fails_with_not_found_when_template_is_missing() {
     let db = test_db();
@@ -168,10 +185,7 @@ fn update_template_fails_with_not_found_when_template_is_missing() {
             values: UpdateTemplateValues {
                 title: "Renamed".to_string(),
                 notes: None,
-                content: TemplateContent {
-                    fields: Vec::new(),
-                    layouts: Vec::new(),
-                },
+                content: simple_template_content(),
             },
         },
     )

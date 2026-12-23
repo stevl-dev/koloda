@@ -243,8 +243,9 @@ pub fn update_template(db: &Database, data: UpdateTemplateData) -> Result<Templa
 
         let content = serde_json::to_string(&data.values.content.normalized())?;
 
-        // WHY: the lock check runs inside the transaction (twin of web `updateTemplate`, like `delete_template` below)
-        // so a card the sync worker applies on its own connection cannot land between the check and the update.
+        // WHY: the lock check runs inside the transaction (twin of web `updateTemplate`, like `delete_template` below).
+        // Sync applies remote entries over this same connection whenever its lock is free, so between two lock
+        // acquisitions an entry could land and lock the template after the check.
         db.with_transaction(|tx| {
             let stored = select_stored_template(tx, &data.id)?.ok_or_else(|| {
                 AppError::new(

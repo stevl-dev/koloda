@@ -32,6 +32,8 @@ function editedContent(template: Template) {
   };
 }
 
+const MISSING_ID = "01900000-0000-7000-8000-0000000f423f";
+
 describe("templates repository integration", () => {
   let testDb: TestDb;
 
@@ -109,6 +111,27 @@ describe("templates repository integration", () => {
     expect(clone).toMatchObject({ title: "Clone", content, isLocked: false });
     expect(clone.notes).toBeUndefined();
     expect((await getTemplate(db, source.id))?.isLocked).toBe(true);
+  });
+
+  // Twin of `clone_template_fails_with_not_found_when_the_source_is_missing`
+  // in `crates/koloda/tests/integration/templates_integration_tests.rs`.
+  it("rejects cloning when the source template is missing", async () => {
+    const { db } = testDb;
+
+    await expect(cloneTemplate(db, { title: "Clone", sourceId: MISSING_ID })).rejects.toMatchObject({
+      code: "not-found.templates.clone.source",
+    });
+  });
+
+  // Twin of `update_template_fails_with_not_found_when_template_is_missing`
+  // in `crates/koloda/tests/integration/templates_integration_tests.rs`.
+  it("rejects updating a missing template", async () => {
+    const { db } = testDb;
+    const { content } = await seedTemplate(db);
+
+    await expect(updateTemplate(db, { id: MISSING_ID, values: { title: "Renamed", content } })).rejects.toMatchObject({
+      code: "not-found.templates.update.template",
+    });
   });
 
   it("allows safe updates like title changes on locked templates", async () => {

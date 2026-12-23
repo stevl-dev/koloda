@@ -186,7 +186,7 @@ None. The report listed none for this area.
   Commit: Drop needless null checks in the template editor
   Depends on: 1
 
-- [ ] 6. Test the template repos' not-found paths on both hosts (TPL-4, KOL-4)
+- [x] 6. Test the template repos' not-found paths on both hosts (TPL-4, KOL-4)
   Goal:
   - The Rust not-found update test sends valid content and loses the stale twin comment; the web gains its twin.
   - Each host gains a test that cloning a missing source fails with `not-found.templates.clone.source`.
