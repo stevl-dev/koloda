@@ -66,7 +66,7 @@ These numeric/serde edges are deliberately not mirrored; do not re-flag them as 
 - FSRS learning-step amounts are `i64` in Rust vs the safe-integer bound (2^53) in Zod
   (`learningStepValidation` in `libs/srs/src/lib/algorithms-fsrs.ts`).
   Step durations can never approach either limit.
-- Desktop repos write sync bookkeeping (`sync_*` tables) in the same transaction as each product write.
+- Rust repos write sync bookkeeping (`sync_*` tables) in the same transaction as each product write.
   Web repos do not, because the web host does not sync (`docs/decisions/APP-ROLES.md`).
   The `sync_*` tables still exist on both hosts through the shared migration series.
   What the bookkeeping covers is in `crates/koloda/README.md`.

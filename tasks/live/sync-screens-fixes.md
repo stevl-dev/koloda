@@ -179,7 +179,7 @@ Out:
   Commit: Add entries to the sync kinds in TypeScript
   Depends on: none
 
-- [ ] 7. Say that the phone syncs too in the guides (GCE-1, SYNC-5)
+- [x] 7. Say that the phone syncs too in the guides (GCE-1, SYNC-5)
   Goal: the nine lines GCE-1 lists say "native hosts", or name the desktop and the phone.
   - The `agents/INDEX.md` row for sync screens drops "(desktop only)" and adds `apps/mobile/README.md` and
     `docs/decisions/MOBILE-HOST.md` for the phone's screen.

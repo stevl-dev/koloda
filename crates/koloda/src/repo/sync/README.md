@@ -1,6 +1,6 @@
 # Sync modules (`src/repo/sync/`)
 
-How each sync path in the desktop crate captures, applies, pushes, and recovers.
+How each sync path in `koloda` captures, applies, pushes, and recovers.
 The module map is the `mod.rs` rustdoc.
 The wire rules, field-group merge, and clocks are in `crates/koloda-sync-proto/PROTOCOL.md`.
 Cite its sections from here.

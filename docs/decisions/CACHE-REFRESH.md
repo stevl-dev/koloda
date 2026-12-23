@@ -8,7 +8,7 @@
 - A local write names the kinds it changes and refreshes through that table.
   A write made with a mutation uses `useWriteMutation`, which refreshes when the write succeeds,
   whether or not its component is still mounted.
-- Desktop sync refreshes through the same table, with the kinds the engine reports.
+- Sync, on desktop and phone, refreshes through the same table, with the kinds the engine reports.
 - A component does not list query keys for a write.
   It may put the row it wrote into the cache or remove it: the row's detail entry,
   or its place in a list when the row has no detail entry, as a card has none.

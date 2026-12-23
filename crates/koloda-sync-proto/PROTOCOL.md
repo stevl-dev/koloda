@@ -4,7 +4,7 @@ The contract between the sync engine on native devices and the sync server.
 Update this file in the same change as any code that implements it.
 This crate implements the wire half: the registry, the clock, and the codecs.
 
-Clients are native only: the desktop app now, React Native later.
+Clients are native only: the desktop and mobile apps.
 The web host does not sync.
 
 ## Constraints

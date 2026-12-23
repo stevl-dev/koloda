@@ -78,7 +78,7 @@ read those, and stay out of the rest.
 | Sync server (`crates/koloda-server`: routes, envelope log, pairing, quotas, backup, restore, CLI) | `crates/koloda-server/README.md`, `crates/koloda-sync-proto/PROTOCOL.md` |
 | Sync server database (`crates/koloda-server/src/migrations/server/`, `space/`; not the desktop series, so not `DB.md`) | `crates/koloda-server/README.md` (§Data directory); add `crates/koloda-sync-proto/PROTOCOL.md` when devices see the change |
 | Docker image or compose example (`crates/koloda-server/Dockerfile`, `deploy/`, `.dockerignore`) | `crates/koloda-server/README.md` (§Docker) |
-| Sync screens, sync status, joining and leaving a space (desktop only) | `docs/specs/SYNC.md`, `agents/I18N.md` |
+| Sync screens, sync status, joining and leaving a space (desktop and phone) | `docs/specs/SYNC.md`, `agents/I18N.md`; add `apps/mobile/README.md` and `docs/decisions/MOBILE-HOST.md` for the phone's screen |
 | Add a color theme | `agents/ADD-COLOR-THEME.md`, `docs/specs/INTERFACE-SETTINGS.md` |
 | Design system app (`apps/design-system`: theme switcher, layout shell, catalog pages) | `apps/design-system/README.md`, `agents/CSS.md` |
 | Interface settings change (language, scheme, themes, motion) | `docs/specs/INTERFACE-SETTINGS.md`, `agents/I18N.md` |

@@ -31,7 +31,7 @@ Desktop mirrors live in `crates/koloda/src/domain/` (settings, hotkeys, conversa
 - Shared shapes: `db.ts` (`Timestamps`), `utility.ts` (`DeepPartial`, `deepMerge`, form helpers, id helpers).
   `deepMerge` is the test fixtures' merge: it overlays overrides on a fixture's base.
   It is not the settings patch merge, which follows RFC 7386 to match desktop.
-- Sync: `sync.ts` — `SyncStatus` as the desktop sync engine reports it; only the desktop syncs.
+- Sync: `sync.ts` — `SyncStatus` as the native hosts' sync engine reports it; the web demo does not sync.
 
 Subpath exports `@koloda/app/titles`, `@koloda/app/daily-limits`, and `@koloda/app/db` skip the root barrel.
 The barrel pulls in Lingui macros through `error.ts`, and Electron main loads modules without the macro transform.
