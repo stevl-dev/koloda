@@ -344,6 +344,20 @@ describe("TemplateEditor", () => {
     });
   });
 
+  // WHY: a locked save creates cards, and these screens count them.
+  it("refreshes lesson and statistics counts after a save", async () => {
+    const { client, updateTemplate } = await renderEditor({ saved: template({ isLocked: true }), newCards: 3 });
+    const counts = [queryKeys.lessons.todayReviewTotals(), queryKeys.statistics.all()];
+    for (const queryKey of counts) client.setQueryData(queryKey, []);
+
+    await fireEvent.changeText(await screen.findByLabelText("Title"), "Words");
+    await save(updateTemplate);
+
+    await waitFor(() =>
+      expect(counts.map((queryKey) => client.getQueryState(queryKey)?.isInvalidated)).toEqual([true, true]),
+    );
+  });
+
   it("says a template deleted elsewhere no longer exists", async () => {
     await renderEditor({ saved: null });
 

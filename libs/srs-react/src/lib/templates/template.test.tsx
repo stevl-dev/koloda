@@ -56,7 +56,7 @@ function renderTemplate(template: TemplateType, newCards = 0) {
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     return save.mock.calls[0]![0].values.content.layouts;
   };
-  return { save, countNewCards, submit };
+  return { queryClient, save, countNewCards, submit };
 }
 
 function layoutGroup(number: number) {
@@ -151,6 +151,25 @@ describe("Template layouts", () => {
     renderTemplate(createTemplate({ isLocked: true }), 3);
 
     expect(await screen.findByText(/template\.layout\.new-cards/)).toBeTruthy();
+  });
+
+  // WHY: a locked save creates cards, and these screens count them.
+  it("refreshes deck, lesson, and statistics counts after a save", async () => {
+    const template = createTemplate({ isLocked: true });
+    const { queryClient, submit } = renderTemplate(template, 3);
+    await screen.findByRole("region", { name: "template.layout.group.label.1" });
+    const counts = [
+      queryKeys.decks.subtreeTotals(template.id),
+      queryKeys.lessons.todayReviewTotals(),
+      queryKeys.statistics.detail({}),
+    ];
+    for (const queryKey of counts) queryClient.setQueryData(queryKey, []);
+
+    await submit();
+
+    await waitFor(() =>
+      expect(counts.map((queryKey) => queryClient.getQueryState(queryKey)?.isInvalidated)).toEqual([true, true, true]),
+    );
   });
 
   it("says nothing when the save creates no card", async () => {

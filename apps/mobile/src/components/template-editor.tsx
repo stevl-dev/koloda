@@ -70,7 +70,8 @@ function TemplateEditorForm({ template, onClone, onDeleted }: TemplateEditorForm
   const formatTimestamp = useTimestampFormatter();
   const insets = useSafeAreaInsets();
   const { updateTemplateMutation, newId } = useMobileQueries();
-  const { mutateAsync } = useWriteMutation(updateTemplateMutation(), ["templates"]);
+  // WHY: saving a locked template creates the cards its layouts now make (TEMPLATES.md §Locking).
+  const { mutateAsync } = useWriteMutation(updateTemplateMutation(), ["templates", "cards"]);
   const [errors, setErrors] = useState<ErrorsByPart>({});
   // WHY: a delete leaves the screen while an edit may be unsaved; the leave guard is off for it.
   const { isClosing, closeAfterSave } = useCloseAfterSave(onDeleted);

@@ -136,7 +136,7 @@ None. The report listed none for this area.
 
 ## Plan
 
-- [ ] 1. Refresh card counts after a template save (UIL-1)
+- [x] 1. Refresh card counts after a template save (UIL-1)
   Goal: both template editors save with `useWriteMutation(…, ["templates", "cards"])`.
   - Tests in `template.test.tsx` and the phone's `template-editor.test.tsx`: after a save, the deck subtree totals,
     today's totals, and the statistics are invalidated.
