@@ -1,6 +1,6 @@
 # Sync screens and "only the desktop syncs" fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/SYNC.md, docs/specs/ASSISTANT-DATA-ACCESS.md, agents/ASSISTANT-MAP.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/MOBILE-HOST.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, crates/koloda-sync-proto/PROTOCOL.md, apps/mobile/README.md, libs/settings-react/README.md, libs/native-host/README.md, agents/RUST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/I18N.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -196,8 +196,24 @@ Their commits carry `Escapes:`.
 
 ## Outcome
 
-<what shipped>
+All ten findings are fixed.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+- The phone's Sync screen shows a change the app cannot read, a full space, and changes that wait for the server's
+  clock, in the desktop's words, from `useSyncProblems` in `libs/settings-react/src/lib/sync/sync-messages.ts`.
+  For a damaged change it also shows the command that drops it, as text the user can select.
+- The status on desktop and phone, and the assistant's `get_app_info`, count waiting files, not images.
+- The phone's join form checks `joinSchema` before the preview, says the name's limit, and sends trimmed values.
+- The phone's join preview formats the size with `useFormatBytes`.
+- SYNC.md no longer says that a phone adds no data itself.
+- `SyncKind` in `@koloda/native-host` lists `entries`.
+- The guides, READMEs, and decisions that said or implied that only the desktop syncs now name the phone or the native
+  hosts.
+
+Checks: the steps of `bun run check:changed` passed on the tip before Archive.
+The new or changed tests for items 1 to 4 failed on the old code; items 5 to 7 have no tests of their own.
+No app, e2e suite, or phone ran; those checks are a handoff in `tasks/DEFERRED.md`.
+The agent's self-review found one overlong README line, now wrapped; no independent review ran.
+
+Spec: docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/SYNC.md
+Review: not run
+Change rounds: 0

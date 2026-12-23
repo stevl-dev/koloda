@@ -77,6 +77,16 @@ Entries are grouped under one heading per package directory.
 
 ## apps/mobile
 
+- Handoff: run the phone and desktop checks for the sync screens fixes.
+  Evidence: at `1a8df1a2`, no app ran in `sync-screens-fixes`; component tests cover each text and the name check.
+  Unchecked on the phone: with the space's quota set below its size, a changed card brings the Settings tab's dot, and
+  Settings → Sync says the space is full; a 101-character device name is refused with the limit; the join preview shows
+  the size with its unit, also in Russian; a video held back on mobile data shows as "1 file waits to download".
+  Unchecked on desktop: a video that uploads shows as "1 file waits to upload".
+  Kind: handoff
+  Source: `tasks/archive/sync-screens-fixes.md`, items 1 to 4
+  Deferred because: the human landed without reporting these checks.
+
 - Handoff: run the phone checks for the sync status lines about changes that wait for the operator or an app update.
   Evidence: at `416ced0e`, no app ran in `sync-engine-server-fixes`; the desktop handoff from the same task says how to
   reach both states.
