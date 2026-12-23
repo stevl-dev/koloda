@@ -113,3 +113,7 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
 - `deck-picker-search`: Let the deck parent picker and the statistics deck select filter decks by typing.
   Area: `libs/srs-react`
   Why: In a long nested library, finding a deck by scrolling an indented list is slow.
+
+- `assistant-tags`: Let the assistant read and set entry tags, and read today's lessons by tag.
+  Area: `libs/ai`, `libs/assistant-react`, `apps/web`, `apps/electron`, `apps/mobile`
+  Why: Tags are how users group entries across decks, and the assistant can neither see nor help with them.

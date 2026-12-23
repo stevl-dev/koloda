@@ -84,6 +84,8 @@ that is not a substitute for full field metadata (types, required, field ids) wh
 - It can propose new cards for a deck.
   That proposal does not persist card content.
 - Cards are read as part of their deck, never individually.
+- It does not read or set tags (ENTRIES.md §Tags).
+  No result names an entry's tags, and no read or lesson figure can be narrowed to a tag.
 
 - It can read the user's current settings: learning, interface, hotkeys, and AI.
   These are this installation's values, not the first-setup defaults.

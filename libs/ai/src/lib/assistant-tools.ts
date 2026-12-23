@@ -455,7 +455,7 @@ export const ASSISTANT_TOOL_SPECS = {
   get_deck_cards: {
     name: "get_deck_cards",
     description:
-      "Get the existing cards of one deck by deck id (as reported by list_decks), as field-title-to-text pairs. Each item is one entry: the cards an entry makes share its text, so it is listed once; totalEntries and totalCards count both. Large decks are capped. It leaves out the cards of the decks below this one. Use this only to inspect existing cards, for example to avoid duplicates; to check a deck that has decks below it, read each of those decks too. Field titles come from list_decks, not from this tool. This cannot pick a single random card, cannot fetch one card by id, and cannot create cards.",
+      "Get the existing cards of one deck by deck id (as reported by list_decks), as field-title-to-text pairs. Each item is one entry: the cards an entry makes share its text, so it is listed once; totalEntries and totalCards count both. Large decks are capped. It leaves out the cards of the decks below this one. Use this only to inspect existing cards, for example to avoid duplicates; to check a deck that has decks below it, read each of those decks too. Field titles come from list_decks, not from this tool. Entries can have tags, but this does not return them, and no tool reads or sets them. This cannot pick a single random card, cannot fetch one card by id, and cannot create cards.",
     inputSchema: z.object({
       deckId: z.uuid(),
     }),

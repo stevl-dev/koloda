@@ -190,7 +190,7 @@ Out:
   Commit: Tell the assistant how to restore the default date format
   Depends on: none
 
-- [ ] 7. Say that the assistant does not read tags (ADATA-2)
+- [x] 7. Say that the assistant does not read tags (ADATA-2)
   Goal: §Resources of ASSISTANT-DATA-ACCESS.md and the `get_deck_cards` description say that tags are not read or set.
   Run `bun run gen:help`.
   - `tasks/BACKLOG.md` gains `assistant-tags` at the bottom, with no brief: let the assistant read and set entry tags,
