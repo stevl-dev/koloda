@@ -3,7 +3,7 @@ import type { ErrorCode, JoinData } from "@koloda/app";
 import { queryKeys } from "@koloda/core-react";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
-import { joinSchema, syncKnownIdsAtom } from "@koloda/settings-react/sync-status";
+import { joinSchema, syncKnownIdsAtom, useFormatBytes } from "@koloda/settings-react/sync-status";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSetAtom } from "jotai";
 import { useState } from "react";
@@ -30,6 +30,7 @@ export function JoinSpace() {
   const [serverUrl, setServerUrl] = useState("");
   const [code, setCode] = useState("");
   const [deviceName, setDeviceName] = useState(defaultDeviceName);
+  const formatBytes = useFormatBytes();
   const [request, setRequest] = useState<JoinData | null>(null);
   const [invalid, setInvalid] = useState<string[]>([]);
   const preview = useMutation(sync.previewMutation());
@@ -75,7 +76,7 @@ export function JoinSpace() {
     const decks = counts.decks ?? 0;
     const cards = counts.cards ?? 0;
     const reviews = counts.reviews ?? 0;
-    const megabytes = (bytes / 1_000_000).toFixed(1);
+    const size = formatBytes(bytes);
     const muted = [styles.detail, { color: colors.muted }];
     return (
       <>
@@ -85,7 +86,7 @@ export function JoinSpace() {
             below={
               <>
                 <Text style={muted}>{_(msg`mobile.sync.preview-counts ${decks} ${cards} ${reviews}`)}</Text>
-                <Text style={muted}>{_(msg`mobile.sync.preview-size ${megabytes}`)}</Text>
+                <Text style={muted}>{_(msg`mobile.sync.preview-size ${size}`)}</Text>
               </>
             }
           >

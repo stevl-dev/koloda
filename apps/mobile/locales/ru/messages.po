@@ -1647,8 +1647,8 @@ msgid "mobile.sync.preview-counts {decks} {cards} {reviews}"
 msgstr "Колоды {decks} · Карточки {cards} · Повторения {reviews}"
 
 #: src/components/join-space.tsx
-msgid "mobile.sync.preview-size {megabytes}"
-msgstr "Размер: {megabytes} МБ"
+msgid "mobile.sync.preview-size {size}"
+msgstr "Размер: {size}"
 
 #: src/components/join-space.tsx
 msgid "mobile.sync.required"

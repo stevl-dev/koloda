@@ -1,7 +1,9 @@
+import { langAtom } from "@koloda/core-react";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { createStore, Provider as JotaiProvider } from "jotai";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
@@ -16,13 +18,17 @@ async function renderJoin(overrides: FakeFacadeOverrides) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } },
   });
+  const store = createStore();
+  store.set(langAtom, "en");
   await render(
     <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={client}>
-        <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade(overrides))}>
-          <JoinSpace />
-        </MobileQueriesContext.Provider>
-      </QueryClientProvider>
+      <JotaiProvider store={store}>
+        <QueryClientProvider client={client}>
+          <MobileQueriesContext.Provider value={createMobileQueries(fakeFacade(overrides))}>
+            <JoinSpace />
+          </MobileQueriesContext.Provider>
+        </QueryClientProvider>
+      </JotaiProvider>
     </I18nProvider>,
   );
 }
@@ -57,6 +63,14 @@ describe("JoinSpace", () => {
     expect(joined).toMatchObject({ serverUrl: "https://sync.example", code: "ABCD-1234", deviceName: "Test phone" });
     expect(joined.settings.interface.language).toBe("ru");
     expect(joined.settings.learning).toBeTruthy();
+  });
+
+  it("shows a large space's size in gigabytes", async () => {
+    await renderJoin({ syncPreview: () => Promise.resolve(JSON.stringify({ ...SPACE, bytes: 2_500_000_000 })) });
+
+    await fillAndPreview();
+
+    expect(await screen.findByText("Size: 2.5 GB")).toBeTruthy();
   });
 
   it("refuses a name the server would refuse, saying the limit, before the server sees the code", async () => {

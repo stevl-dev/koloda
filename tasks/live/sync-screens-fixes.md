@@ -155,7 +155,7 @@ Out:
   Commit: Check the device name before joining on the phone
   Depends on: none
 
-- [ ] 4. Show a space's size on the phone as the desktop does (SYNC-7)
+- [x] 4. Show a space's size on the phone as the desktop does (SYNC-7)
   Goal: the join preview formats the size with `useFormatBytes`, and `mobile.sync.preview-size` takes the formatted
   size in place of megabytes, in English and Russian.
   - Test in `join-space.test.tsx`: a 2.5 GB space reads in gigabytes.
