@@ -164,7 +164,7 @@ Out:
   Commit: Show a space's size on the phone as the desktop does
   Depends on: 3
 
-- [ ] 5. Say that a phone can have data of its own before it joins (SYNC-3)
+- [x] 5. Say that a phone can have data of its own before it joins (SYNC-3)
   Goal: SYNC.md §Platform Availability keeps "a phone with data of its own chooses as §Add or Replace says" and drops
   the sentence after it. Run `bun run gen:help`.
   Constraints: no code changes; joining already offers the choice.
