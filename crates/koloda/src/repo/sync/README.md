@@ -92,6 +92,7 @@ included. `finish_rebase` and `finish_bootstrap` remove what the finishing lease
 
 **Device switch** — `switch_device` settles accepted rows through `settle_item`, the path a push reply takes.
 
+- A receipt matches a row at any schema of its group (`is_same_write`), since a raise seals waiting rows again.
 - `settle_push` sets `sync_cohorts.has_consumed`; only such a cohort stays `fixed` across a switch.
 - The caller stores the new token before the fork call, under `sync.pending_token.{nonce}`, and copies it to
   `sync.token.{device}` before `switch_device`. The id swap, the pending rows' new sender and stamps, and a

@@ -194,7 +194,7 @@ devices, random edits and faults, the real server), and the existing sync suites
   Commit: Leave a reset that lost to a later grade at its old stamp (body: `Escapes: fe9df4f2`)
   Depends on: none
 
-- [ ] 3. Recognize an accepted write that a raise sealed again (REPO-8)
+- [x] 3. Recognize an accepted write that a raise sealed again (REPO-8)
   Goal: `settle_accepted` compares a receipt's digest with the row as it is, and with the row sealed at each schema from
   its group's first one to this app's highest.
   - Engine test in `fork_tests.rs`: a card held for room before a raise reaches the space from a rolled-back file.

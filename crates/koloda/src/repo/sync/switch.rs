@@ -6,8 +6,10 @@
 
 use std::collections::HashSet;
 
+use koloda_sync_proto::envelope::{digest, Envelope};
 use koloda_sync_proto::hlc::DeviceId;
-use koloda_sync_proto::registry::Kind;
+use koloda_sync_proto::payload::reseal;
+use koloda_sync_proto::registry::{allow, Kind, FIRST_SCHEMA};
 use koloda_sync_proto::transport::Receipt;
 use rusqlite::{params, Connection, OptionalExtension};
 use uuid::Uuid;
@@ -97,8 +99,8 @@ pub fn store_fork_nonce(db: &Database, nonce: [u8; 16]) -> Result<(), AppError> 
     })
 }
 
-/// Settles every pending row whose receipt carries its digest, as the push reply that consumed it would have, and
-/// returns the cohorts with a consumed member. A different digest, or no receipt, means the row was never accepted.
+/// Settles every pending row whose receipt is of the same write, as the push reply that consumed it would have, and
+/// returns the cohorts with a consumed member. Another write's receipt, or none, means the row was never accepted.
 fn settle_accepted(
     conn: &Connection,
     receipts: &[Receipt],
@@ -110,14 +112,17 @@ fn settle_accepted(
     for receipt in receipts {
         let envelope: Option<Vec<u8>> = conn
             .query_row(
-                "SELECT envelope FROM sync_outbox WHERE sender_seq = ?1 AND digest = ?2",
-                params![receipt.sender_seq, receipt.digest.as_slice()],
+                "SELECT envelope FROM sync_outbox WHERE sender_seq = ?1",
+                params![receipt.sender_seq],
                 |row| row.get(0),
             )
             .optional()?;
         let Some(envelope) = envelope else {
             continue;
         };
+        if !is_same_write(&envelope, &receipt.digest)? {
+            continue;
+        }
         // WHY: the receipt proves the row went out, from this file or from a copy that held the same bytes.
         conn.execute(
             "UPDATE sync_outbox SET in_flight = 1 WHERE sender_seq = ?1",
@@ -130,6 +135,27 @@ fn settle_accepted(
         accepted.insert(settle_item(conn, &item, receipt.outcome, old, starter, changed)?);
     }
     Ok(accepted)
+}
+
+/// Whether `accepted` is the digest of this row's write, sealed at any schema this app writes its group at.
+///
+/// WHY: a raise seals the rows not in flight again. A copy of the file that sent the row before the raise left a
+/// receipt for its older bytes.
+fn is_same_write(bytes: &[u8], accepted: &[u8; 32]) -> Result<bool, AppError> {
+    if digest(bytes).0 == *accepted {
+        return Ok(true);
+    }
+    let header = Envelope::decode(bytes).map_err(protocol_error)?.header;
+    // INVARIANT: from the group's first schema, below which it has no form to seal.
+    let since = allow(header.kind, header.group, header.op)
+        .map_err(protocol_error)?
+        .map_or(FIRST_SCHEMA, |spec| spec.since);
+    for schema in since..=header.kind.spec().schema {
+        if digest(&reseal(bytes, schema).map_err(protocol_error)?.bytes).0 == *accepted {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 // INVARIANT: classification is by cohort, never by envelope. A cohort with any consumed member keeps its stamp for

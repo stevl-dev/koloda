@@ -358,7 +358,7 @@ fn a_rename_sent_before_a_raise_stays_older_in_a_rolled_back_file() {
     b.engine.sync_now().expect("B syncs");
     rename(&b, &library, "The newer name from B");
     b.engine.sync_now().expect("B sends its rename");
-    // The raise seals the copy's waiting rename again, so no receipt shows that it was accepted.
+    // The raise seals the copy's waiting rename again, so its receipt is of other bytes.
     space.set_schema(Kind::Decks, 2);
 
     for _ in 0..2 {
@@ -371,4 +371,31 @@ fn a_rename_sent_before_a_raise_stays_older_in_a_rolled_back_file() {
         (title(&rolled_back, &library.deck), title(&b, &library.deck)),
         (newer.clone(), newer)
     );
+}
+
+#[test]
+fn a_card_held_for_room_before_a_raise_arrives_from_a_rolled_back_file() {
+    let space = Space::new();
+    let server = space.server.server();
+    space.set_schema(Kind::Entries, 1);
+    let a = &space.device;
+    let library = a.library();
+    a.engine.sync_now().expect("the library is pushed");
+    let b = space.server.join(a);
+    b.engine.sync_now().expect("B syncs");
+    let card = a.add_card(&library.deck, &library.template, "added offline");
+    let rolled_back = space.server.copy(a);
+    server.set_quota(space.space_id(), Some(1)).expect("the quota is set");
+    a.engine.sync_now().expect("A syncs");
+    assert_eq!(a.count("SELECT COUNT(*) FROM sync_held"), 2, "the entry and the card");
+    space.set_schema(Kind::Entries, 2);
+    server.set_quota(space.space_id(), None).expect("the quota is lifted");
+
+    for _ in 0..3 {
+        rolled_back.engine.sync_now().expect("the rolled-back file syncs");
+        b.engine.sync_now().expect("B syncs");
+    }
+
+    assert!(b.has_card(&card));
+    assert_eq!(rolled_back.count("SELECT COUNT(*) FROM sync_outbox"), 0);
 }

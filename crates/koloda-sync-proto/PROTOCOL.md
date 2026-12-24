@@ -918,6 +918,8 @@ A file that is behind:
 
 1. Looks up receipts for every pending seq `<= last_sender_seq`.
    Matching digest: that envelope was accepted; apply the stored outcome.
+   The digest is compared with the row as it is, and with the row sealed at each schema from its group's first to the
+   app's highest, since a raise may have sealed the row again after another copy sent it (§Schema versions).
    Different digest or no receipt: that envelope was never accepted.
 2. Classifies by cohort, never by envelope.
    A cohort with **any** accepted member is `fixed`.
@@ -2327,6 +2329,8 @@ Every implementation of the engine and the server must pass these.
   newer edit wins).
 - Device whose create reached another device, which then edits it, pairs again after a restore from before the create
   (the edit survives, whichever device syncs first).
+- Card held for room before a raise, in a file restored from before that push (the receipts still match; the card
+  reaches the space).
 - Writes that wait for a raise when the device id changes (they reach the space after the raise and win over their
   create).
 - Copy taken with a reset cohort pending, original pushes only the reset envelope (the copy keeps the cohort's
