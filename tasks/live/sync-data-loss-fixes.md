@@ -1,6 +1,6 @@
 # Sync data loss fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, crates/koloda/src/repo/sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync/README.md, agents/RUST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -125,15 +125,15 @@ devices, random edits and faults, the real server), and the existing sync suites
 
 ## Open questions
 
-- [ ] 1. REPO-2: which stamp does a repair take? — open.
-  Recommended: the one right after the pointer it replaces, and for a replayed card the one right after its schedule.
+- [x] 1. REPO-2: which stamp does a repair take? — The one right after the pointer it replaces, and for a replayed card
+  the one right after its schedule (human, 2026-12-24).
   A repair then loses to every real choice or grade made since, whenever that arrives.
   The report's idea was to keep the current time and publish only after catch-up. It needs a new column, and still beats
   a choice that another device made earlier and has not sent; it lost 7 of 500 histories.
-  The recommended rule is a new exception to PROTOCOL.md §Hybrid logical clock (one stamp per commit, never a smaller
+  The rule is a new exception to PROTOCOL.md §Hybrid logical clock (one stamp per commit, never a smaller
   one), beside the one a heal batch already has.
-- [ ] 2. Does the random-history test go into the repository? — open.
-  Recommended: yes, as its own small task after this one. It shows all three Must-fix findings, which the existing suites
+- [x] 2. Does the random-history test go into the repository? — Yes, as its own small task after this one
+  (human, 2026-12-24). It shows all three Must-fix findings, which the existing suites
   miss, but it is about 1,260 lines written for one audit and needs a cleanup and a place in the nightly run.
   Until then it exists only as an untracked file on this machine, and this task runs it from there before landing.
 
