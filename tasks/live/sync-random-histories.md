@@ -1,0 +1,154 @@
+# Random sync histories, every night
+
+Status: draft
+Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, crates/koloda-sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda/src/repo/sync/README.md, crates/koloda-server/README.md, agents/RUST.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md, docs/specs/SYNC.md, agents/FUNCTIONAL-SPECIFICATIONS.md
+Flow: local
+
+## Intent
+
+Find sync bugs that nobody thought to write a test for, before a user meets them.
+A test that drives three devices through random histories exists only as an untracked file on one machine.
+This task brings it into the repository, runs it every night, and fixes the two bugs it still finds.
+
+It takes up the handoff in `tasks/DEFERRED.md` from `tasks/archive/sync-data-loss-fixes.md`, question 2.
+
+Done when:
+
+- a nightly run on `main` tries new random histories, and a red one names the seed and the command that replays it;
+- a card deleted on one device does not stay on another whose connection dropped while it sent that card;
+- after a server restore, a device gets back its own cards that the restored space holds.
+
+## Findings
+
+Measured on 24 December 2026 with the sync code of `9c56ae91`, on a machine with 16 cores.
+
+- New seeds still fail: 2 of 960 histories with every fault, seeds 40226 and 40269.
+  Each failed again in all six repeats, so a seed is enough to replay a failure.
+  Both also fail at `b9b9dadb`, from before `sync-recovery-fixes`.
+  The 900 seeds that task tried all passed, so the entry in `tasks/DEFERRED.md` was too hopeful.
+- Both failures leave the devices different for good: nothing is left to send, and no error shows.
+  Two engine tests, written for this draft and not kept, reproduce the causes without random steps.
+  - A. Seed 40226. A sends a new card and loses the reply, B deletes the card, and A is then away for 91 days.
+    A keeps the card forever; without the lost reply it drops it.
+    - The cleanup of a re-bootstrap keeps every create still in the outbox, "in flight or not", because "the server
+      never took it" (PROTOCOL.md §Re-bootstrap, step 4; `crates/koloda/src/repo/sync/rebase.rs`, `ABSENT_BATCH`).
+      The server did take this one.
+      The next push is answered from its receipt, the row counts as sent, and the tombstone is behind the cursor.
+  - B. Seed 40269. The space is backed up, B deletes a card that A made, and A re-bootstraps, which removes the card.
+    The operator then restores the backup, and B's file is an older copy that never saw the delete.
+    Every device has the card again except A. When B made the card, A gets it back.
+    - `begin_heal` (`crates/koloda/src/repo/sync/heal.rs`) sets both cursors to 0, so A pulls everything again.
+      A pull leaves out the caller's own writes (`crates/koloda-server/src/pull.rs`), so A's own card never comes.
+    - `88cce21e` added that pull and tested it only with another device's row.
+- The check that each user's latest write won holds with every fault but one: 0 of 1,200 histories failed.
+  Before `sync-recovery-fixes`, 14 of 240 did.
+  - It cannot judge a device that goes back to an older copy of its file, whose unsent edits are rightly gone:
+    16 of 60 such histories failed it.
+    So two mixes run: every fault with the comparison of devices, and every fault but old copies with both checks.
+- One history takes about 1.4 CPU seconds. On four cores, 60 took 19 s.
+
+## Scope
+
+In: the test as a module of the `engine` test target, bugs A and B, the nightly job, and the guides that name them.
+Out:
+
+- what the test cannot see. It lifts quotas and raises schemas before it compares, so it misses a sync that stops
+  (REPO-11 and REPO-12 in `tasks/DEFERRED.md`). It has no images, no wrong clocks, no metered network, and no restore
+  that replaces every device's data;
+- devices that already differ from A or B: nothing records it, and an edit of the row does not repair it;
+- the server and the wire format;
+- a random-history test for other parts of the app.
+
+## Open questions
+
+- [ ] 1. Are bugs A and B fixed here, before the nightly job starts? — open
+  - Recommended: yes. With them, about one history in 500 fails, so most nights would be red and hide a new bug.
+  - Or: fix them in a separate task that lands first; items 2 and 3 move there, and item 4 waits for it.
+- [ ] 2. Which histories run each night? — open
+  - Recommended: 1,200 new ones, 600 of each mix, starting from a number made from the run's number.
+    A re-run of the same workflow run repeats them. That is about 6 minutes on four of this machine's cores, and an
+    estimated 15 to 20 minutes on GitHub's runner with the build.
+  - Or: the same seeds every night. The run then only finds a bug that a change brings back, and it never finds an old
+    one: both bugs above needed new seeds.
+- [ ] 3. Do a few histories also run in the normal engine tests, on every change? — open
+  - Recommended: no. A bug that a history finds gets its own small test there instead, which fails every time and says
+    what broke. The module still compiles in every check.
+  - Or: 20 fixed ones, about 6 s on four cores. At the rate above they would rarely catch anything.
+
+## Plan
+
+- [ ] 1. Add random sync histories to the engine tests
+  Goal: a module `tests/engine/histories/` with two ignored tests, `every_fault` and `latest_write_wins`.
+  Take the code from the untracked file on this machine, and keep the order of its random draws, so that seeds 40226 and
+  40269 still replay.
+  - A history: one space, three devices, 60 steps from a seeded generator, through the repo functions the app calls.
+    A step is a product write (algorithms, templates, decks, entries, tags, grades, resets, learning settings), a sync,
+    a sync with writes during it, or a fault.
+  - The faults, as percentages of the steps: lost replies 6, a crash at one of the first seven requests 5, an older copy
+    of the file 5, a detach with offline writes and a re-attach 4, a backup or its restore 4, a full or freed space 5,
+    a stale device and a collection 3. One schema raise comes at a random step.
+    Of the syncs, 30% have writes during them.
+  - Then every limit is lifted, all devices sync for 14 rounds, and two new devices join.
+    Every product row and the learning settings must be the same everywhere, with nothing left in the outbox or held.
+  - `latest_write_wins` leaves out older copies. It also journals every register, origin, and tombstone that a product
+    write stamped, with its value for each field group. The latest write of each group must be what the space holds,
+    unless its row or what it points at was deleted or reset.
+  - Histories run in parallel, one worker per core. `HISTORIES_SEED` and `HISTORIES_COUNT` pick them.
+    A failure prints the test, the seed, the differences with their stamps, the step log, and the replay command.
+    `HISTORIES_TRACE=<device>` adds that device's sync state after each step.
+  - The crate's README describes the module and its limits (Scope, Out).
+  Constraints: tests only. Split the file by concern (generator and writes, faults, checks). Drop the audit's extra
+  mixes and its dumps of pushes and server tables. `Server::device_on` becomes `pub`. No new dependency.
+  Done when: `bun run check:changed` passes; `every_fault` fails on seeds 40226 and 40269 and passes on 40001 to 40200;
+  `latest_write_wins` passes on 11001 to 11240, and fails on some of them while `switch_device` gives unsent writes the
+  current time again (a temporary edit, not committed).
+  Commit: Add random sync histories to the engine tests
+  Depends on: none
+- [ ] 2. Drop a row that another device deleted after its push reply was lost (bug A)
+  Goal: before a re-bootstrap opens its lease, the file asks for the receipts of its rows in flight and settles them as
+  a push reply does. A create that the server took then counts as delivered, and the cleanup removes it if it is absent.
+  A row without a receipt stays in the outbox, and one the server held goes to `sync_held`, as now.
+  - `pending_receipts` (`crates/koloda-sync/src/fork.rs`) and `settle_item`, which a device switch uses, already do
+    both halves.
+  - Asking before the lease matters: whatever the server took by then is in the snapshot, unless it was deleted.
+  - Engine tests in `rebootstrap_tests.rs`: the history of bug A; and a create that never reached the server survives.
+  - PROTOCOL.md §Re-bootstrap (steps 1, 4, and 5) and a conformance case; the sync README's Re-bootstrap section.
+  Constraints: no wire change. A join bootstrap keeps its behavior.
+  Done when: both tests pass, the first fails without the fix, seed 40226 passes, and `bun run check:changed` passes.
+  The commit body carries `Escapes: 87aed558`.
+  Commit: Drop a row deleted elsewhere after its push reply was lost
+  Depends on: 1
+- [ ] 3. Bring a device's own rows back after a restore from before its last bootstrap (bug B)
+  Goal: when the restored `hot` head is below `bootstrap_head_hot`, `begin_heal` opens the re-bootstrap barrier instead
+  of setting the cursors to 0. A snapshot carries the device's own writes, which a pull leaves out.
+  - The cleanup already keeps what the heal still has to push, and a space that has collected tombstones takes this path
+    today.
+  - Engine test in `restore_tests.rs`: the history of bug B, for A's own card.
+    The integration test `only_a_restore_from_before_the_last_bootstrap_pulls_everything_again` changes with the rule.
+  - PROTOCOL.md §Server restore, Heal steps 1 and 3, and a conformance case; the sync README's Heal section.
+  Constraints: no wire change. A restore above that head still pulls from its cursors.
+  Done when: the engine test passes and fails without the fix, seed 40269 passes, 960 new seeds of `every_fault` pass,
+  and `bun run check:changed` passes. A new failure is reported before item 4 starts.
+  The commit body carries `Escapes: 88cce21e`.
+  Commit: Bring a device's own rows back after a restore
+  Depends on: 1
+- [ ] 4. Run random sync histories every night
+  Goal: a job `sync-histories` in `.github/workflows/nightly.yml` runs both tests with 600 histories each.
+  The first seed is the run's number times 10,000, and the job's summary lists the range and each failed seed with its
+  replay command.
+  - The job runs once, without the three attempts of the other jobs: a seed that fails once is a bug, not a flake.
+  - `agents/TESTING.md` §Sync crates gets a row for the module, and what to do with a failed seed: replay it, write the
+    smallest test that fails in the lowest suite that sees it, then fix it.
+  - This commit removes the handoff from `tasks/DEFERRED.md`.
+  Constraints: the other nightly jobs and `ci.yml` stay as they are.
+  Done when: the job's command passes locally with both counts and a seed that no earlier item used, a failure made on
+  purpose prints a replay command that reproduces it, and `bun run check:docs` passes.
+  For the human, after landing: start the Nightly workflow by hand once and read the job's summary.
+  Commit: Run random sync histories every night
+  Depends on: 1, 2, 3
+
+## Outcome
+
+Spec:
+Review:
+Change rounds:
