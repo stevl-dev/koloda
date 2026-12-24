@@ -1,4 +1,5 @@
 import type { AssistantToolEvent, ChatStreamRequest, StreamUsage } from "@koloda/ai";
+import { cutText } from "@koloda/app/utility";
 import type { AssistantExecutionIdentity, ImmutableExecutionValue } from "./assistant-execution-port";
 
 /**
@@ -65,7 +66,7 @@ const MAX_RUN_ERROR_DETAILS_CHARS = 16_000;
 export function boundRunErrorDetails(details: string | undefined): string | undefined {
   if (details === undefined) return undefined;
   if (details.length <= MAX_RUN_ERROR_DETAILS_CHARS) return details;
-  return `${details.slice(0, MAX_RUN_ERROR_DETAILS_CHARS)}…`;
+  return `${cutText(details, MAX_RUN_ERROR_DETAILS_CHARS)}…`;
 }
 
 type RunOutcome =

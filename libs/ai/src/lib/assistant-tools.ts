@@ -1,5 +1,6 @@
 import { calculateInitialLessonAmounts, remainingDailyLimitRoom } from "@koloda/app/daily-limits";
 import type { CountedDailyLimits } from "@koloda/app/daily-limits";
+import { cutText } from "@koloda/app/utility";
 import { tool } from "ai";
 import type { ToolSet } from "ai";
 import { z } from "zod";
@@ -1068,7 +1069,7 @@ function truncateNotes<TRow extends { notes?: string; notesTruncated?: boolean }
   }
   return {
     ...row,
-    notes: row.notes.slice(0, ASSISTANT_TOOL_NOTE_PREVIEW_CHAR_BUDGET),
+    notes: cutText(row.notes, ASSISTANT_TOOL_NOTE_PREVIEW_CHAR_BUDGET),
     notesTruncated: true,
   };
 }

@@ -1,5 +1,6 @@
 import { ASSISTANT_TOOL_SPECS, generatedCardsFromProposeOutput, isProposeCardsOutput } from "@koloda/ai";
 import type { GeneratedCard } from "@koloda/ai";
+import { cutText } from "@koloda/app/utility";
 import type { CardStatus, ConversationReducerState, RunToolCall } from "./conversation-types";
 import { isReasoningActivity } from "./conversation-types";
 import { activityTiming, finishRunningReasoning, stampActivityElapsed } from "./conversation-run-helpers";
@@ -107,7 +108,7 @@ function boundToolOutput(output: unknown): unknown {
     // total. Keep that count and proposal drops when truncating (spec Visibility).
     ...(Array.isArray(cards) ? { acceptedCount: cards.length } : {}),
     ...(typeof rejectedCount === "number" && Number.isInteger(rejectedCount) ? { rejectedCount } : {}),
-    preview: serialized.slice(0, MAX_TOOL_OUTPUT_PREVIEW_CHARS),
+    preview: cutText(serialized, MAX_TOOL_OUTPUT_PREVIEW_CHARS),
   };
 }
 
@@ -137,7 +138,7 @@ function boundToolError(error: unknown): string {
   } else {
     text = String(error);
   }
-  return text.length <= MAX_TOOL_ERROR_CHARS ? text : `${text.slice(0, MAX_TOOL_ERROR_CHARS)}…`;
+  return text.length <= MAX_TOOL_ERROR_CHARS ? text : `${cutText(text, MAX_TOOL_ERROR_CHARS)}…`;
 }
 
 // WHY: runtime must not parse tool payloads; the call name already lives on the run.

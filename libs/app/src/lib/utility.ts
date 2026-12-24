@@ -111,3 +111,10 @@ export function mintedUuidv7(id?: string): string {
   // WHY: seed (and tests) pass well-known ids; product inserts mint a new UUIDv7.
   return id ? id : generateUuidv7();
 }
+
+/** Cuts a text to at most `maxLength` UTF-16 units, one fewer when the cut would split a character. */
+export function cutText(text: string, maxLength: number): string {
+  const cut = text.slice(0, maxLength);
+  // WHY: half of a surrogate pair shows as a replacement sign, and a JSON parser outside JS may refuse the text.
+  return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
+}

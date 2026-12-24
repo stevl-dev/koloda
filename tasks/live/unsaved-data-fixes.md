@@ -118,6 +118,8 @@ Out:
   - `truncateNotes` (`libs/ai/src/lib/assistant-tools.ts:1071`) cuts a deck's or template's note after 150 units, and the
     tool result goes to the model as JSON.
   - Whether a provider refuses the request over half a character, as Rust does, is not confirmed.
+  - Found while implementing item 6: `truncate` (`libs/ai/src/lib/error.ts:25`) cuts a provider's error body the same way,
+    and that text is saved with the run.
 
 ### Resolved deferred entries
 
@@ -194,9 +196,10 @@ None. Both reports list none.
   Commit: Send whole characters from the native hosts to Rust (body: `Escapes: 7fcd9b77`)
   Depends on: none
 
-- [ ] 6. Cut long texts at whole characters (CONV-1, FOUND-1, per question 1)
-  Goal: one helper in `libs/app` cuts a text at a length and leaves out a first half left at the end. The five cuts use it:
-  the tool preview, the tool error, the conversation title, the run error details, and the note preview.
+- [x] 6. Cut long texts at whole characters (CONV-1, FOUND-1, per question 1)
+  Goal: one helper in `libs/app` cuts a text at a length and leaves out a first half left at the end. The six cuts use it:
+  the tool preview, the tool error, the conversation title, the run error details, the note preview, and a provider's error
+  body.
   - Test the helper: a cut inside an emoji drops it, a cut right after it keeps it, and a short text is unchanged.
   Constraints: the limits stay. `libs/ai` runs in Electron's main process, where the root of `@koloda/app` cannot load, so
   the helper needs its own subpath, as `@koloda/app/titles` has. Joined emoji such as flags may still be cut between their

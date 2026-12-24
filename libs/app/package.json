@@ -26,6 +26,11 @@
       "import": "./src/lib/db.ts",
       "default": "./src/lib/db.ts"
     },
+    "./utility": {
+      "types": "./src/lib/utility.ts",
+      "import": "./src/lib/utility.ts",
+      "default": "./src/lib/utility.ts"
+    },
     "./package.json": "./package.json"
   },
   "dependencies": {}

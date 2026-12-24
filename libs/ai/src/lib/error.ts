@@ -1,3 +1,4 @@
+import { cutText } from "@koloda/app/utility";
 import { UnsupportedFunctionalityError } from "ai";
 
 export class AIError extends Error {
@@ -22,7 +23,7 @@ const MAX_ERROR_BODY = 800;
 
 function truncate(text: string): string {
   if (text.length <= MAX_ERROR_BODY) return text;
-  return `${text.slice(0, MAX_ERROR_BODY)}…`;
+  return `${cutText(text, MAX_ERROR_BODY)}…`;
 }
 
 /** Prefer provider response bodies over bare status text (e.g. "Forbidden"). */

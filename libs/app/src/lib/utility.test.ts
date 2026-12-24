@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deepMerge, mapObjectProperties, mapObjectPropertiesReverse } from "./utility";
+import { cutText, deepMerge, mapObjectProperties, mapObjectPropertiesReverse } from "./utility";
 
 describe("utility", () => {
   it("deeply merges nested objects, array items, and special objects", () => {
@@ -47,5 +47,14 @@ describe("utility", () => {
       firstName: "John",
       lastName: "Doe",
     });
+  });
+
+  it.each([
+    { label: "keeps a text at the limit", text: "abc", max: 3, cut: "abc" },
+    { label: "cuts past the limit", text: "abcd", max: 3, cut: "abc" },
+    { label: "leaves out a character the limit splits", text: "ab🧪c", max: 3, cut: "ab" },
+    { label: "keeps a character that ends at the limit", text: "ab🧪c", max: 4, cut: "ab🧪" },
+  ])("cutText $label", ({ text, max, cut }) => {
+    expect(cutText(text, max)).toBe(cut);
   });
 });

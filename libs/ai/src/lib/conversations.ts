@@ -1,3 +1,4 @@
+import { cutText } from "@koloda/app/utility";
 import type { FileUIPart, TextUIPart, UIMessage } from "ai";
 import type { MessageFile } from "./generation";
 import { replaceMentionsWithTitles } from "./mentions";
@@ -47,7 +48,7 @@ function formatConversationTitle(raw: string): string | null {
   if (!text) return null;
 
   if (text.length <= TITLE_MAX_LENGTH) return text;
-  return `${text.slice(0, TITLE_MAX_LENGTH - 1).trimEnd()}…`;
+  return `${cutText(text, TITLE_MAX_LENGTH - 1).trimEnd()}…`;
 }
 
 // WHY: returns null instead of the localized fallback so callers can tell

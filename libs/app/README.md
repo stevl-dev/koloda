@@ -28,12 +28,13 @@ Desktop mirrors live in `crates/koloda/src/domain/` (settings, hotkeys, conversa
 - Seed ids: `seed-ids.ts` — the fixed ids of the seeded algorithms, templates, and template fields.
 - Timestamps: `timestamp-format.ts` — date and time formatting by the interface settings' formats and locale.
 - Numbers: `number-format.ts` — number formatting by locale, with a fixed count of fraction digits.
-- Shared shapes: `db.ts` (`Timestamps`), `utility.ts` (`DeepPartial`, `deepMerge`, form helpers, id helpers).
+- Shared shapes: `db.ts` (`Timestamps`), `utility.ts` (`DeepPartial`, `deepMerge`, form helpers, id helpers, `cutText`).
   `deepMerge` is the test fixtures' merge: it overlays overrides on a fixture's base.
   It is not the settings patch merge, which follows RFC 7386 to match desktop.
 - Sync: `sync.ts` — `SyncStatus` as the native hosts' sync engine reports it; the web demo does not sync.
 
-Subpath exports `@koloda/app/titles`, `@koloda/app/daily-limits`, and `@koloda/app/db` skip the root barrel.
+Subpath exports `@koloda/app/titles`, `@koloda/app/daily-limits`, `@koloda/app/db`, and `@koloda/app/utility` skip the
+root barrel.
 The barrel pulls in Lingui macros through `error.ts`, and Electron main loads modules without the macro transform.
 
 ### Does NOT own (prevent scope creep)
