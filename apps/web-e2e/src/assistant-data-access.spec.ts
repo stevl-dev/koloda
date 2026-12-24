@@ -107,8 +107,8 @@ test("answers from real deck rows through read-only tools", async ({ page }) => 
     // WHY exact: the deck holds exactly the 3 seeded cards, and the run record
     // preserves the executor's totalCards even though the stored output itself
     // is bounded to a preview (spec Visibility: a successful row shows how many
-    // cards came back).
-    const getDeckCardsRow = log.getByRole("button", { name: "Get deck cards 3 cards" });
+    // entries came back).
+    const getDeckCardsRow = log.getByRole("button", { name: "Get deck cards 3 entries" });
     await expect(getDeckCardsRow).toBeVisible({ timeout: 20_000 });
 
     // WHY: Expand list_decks: its stored copy is well under 2,000 chars, so it shows

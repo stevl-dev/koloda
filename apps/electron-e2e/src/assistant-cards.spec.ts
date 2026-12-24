@@ -127,8 +127,8 @@ test("adds exactly the selected proposed cards to the deck", async ({ page }) =>
     await expect(selectAll).toHaveJSProperty("indeterminate", true);
 
     // Both tool calls executed and were recorded separately (unique ids).
-    await expect(log.getByRole("button", { name: "Propose cards 2 cards", exact: true })).toBeVisible();
-    await expect(log.getByRole("button", { name: "Propose cards 1 card", exact: true })).toBeVisible();
+    await expect(log.getByRole("button", { name: "Propose cards 2 entries", exact: true })).toBeVisible();
+    await expect(log.getByRole("button", { name: "Propose cards 1 entry", exact: true })).toBeVisible();
     await expect(log.getByText("Proposed three cards.")).toBeVisible();
 
     // Add is gated on the run no longer being the current one.
@@ -208,7 +208,7 @@ test("retries a failed cards run against the current deck state", async ({ page 
     const deckCount = Number((await listDecksHeadline.textContent())?.match(/\d+/)?.[0]);
     const runOneListDecks = log.getByRole("button", { name: listDecksHeadlineText(deckCount), exact: true });
     await expect(runOneListDecks).toBeVisible();
-    await expect(log.getByRole("button", { name: "Propose cards 1 card", exact: true })).toBeVisible();
+    await expect(log.getByRole("button", { name: "Propose cards 1 entry", exact: true })).toBeVisible();
     // Partial output survives the failure (ASSISTANT-CARD-GENERATION.md (§Card Display)).
     // WHY: Exact match — the tool-call JSON payloads also quote the field text.
     await expect(log.getByText("First run front", { exact: true })).toBeVisible();
