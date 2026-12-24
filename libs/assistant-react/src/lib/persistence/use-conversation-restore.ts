@@ -89,6 +89,10 @@ export function useConversationRestore({
       return;
     }
 
+    // INVARIANT: only a read that answered `null` means there is no row. A read that has not run, such as one the
+    // query library holds back, has no data either; opening a fresh conversation for it would save over the stored row.
+    if (conversationData === undefined) return;
+
     const result = coerceConversationState(conversationData?.state);
     if (result.status === "ok") {
       // WHY: fall back to the coerced state when normalize makes no changes so a row

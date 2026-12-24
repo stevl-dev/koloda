@@ -145,7 +145,7 @@ None. Both reports list none.
   Commit: Save and read local data without a network (body: `Escapes: 38f3efef`)
   Depends on: none
 
-- [ ] 2. Never take an unread conversation for a missing one (CONV-2)
+- [x] 2. Never take an unread conversation for a missing one (CONV-2)
   Goal: `use-conversation-restore.ts` returns before `:92` while the read's data is `undefined`. Only a read that answered
   `null` means there is no row. An `// INVARIANT:` comment says so.
   - Test in `use-conversation-restore.test.tsx`, with the real save host and a query client that has the library's default

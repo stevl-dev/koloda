@@ -1,29 +1,33 @@
 import { queriesAtom, queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import * as React from "react";
 import type { PropsWithChildren } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ensureAssistantPersistenceHost, resetAssistantEngineForTests } from "../runs/assistant-persistence-host";
+import { makeConversation, makeRun, messagePair } from "../state/assistant-conversation.fixtures";
 import { conversationsAtom, pendingSaveByConversationAtom } from "../state/conversation-store";
+import { toPersistedState } from "./conversation-persistence";
 import { useConversationRestore } from "./use-conversation-restore";
 
-function buildQueries(): Queries {
+type StoredRow = { id: string; title: null; state: unknown };
+
+// WHY: The backends resolve null for an id with no row (deleted elsewhere,
+// stale localStorage pointer, DB reset) — never an error.
+function buildQueries(row: StoredRow | null): Queries {
   return {
-    // WHY: The backends resolve null for an id with no row (deleted elsewhere,
-    // stale localStorage pointer, DB reset) — never an error.
     getConversationQuery: (id: string) => ({
       queryKey: queryKeys.conversations.detail(id),
-      queryFn: async () => null,
+      queryFn: async () => row,
     }),
   } as unknown as Queries;
 }
 
-function createTestWrapper() {
+function createTestWrapper(row: StoredRow | null = null) {
   const store = createStore();
-  store.set(queriesAtom, buildQueries());
+  store.set(queriesAtom, buildQueries(row));
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -62,6 +66,8 @@ describe("useConversationRestore", () => {
   });
 
   afterEach(() => {
+    // WHY: the library's online state is shared by every test file of this worker.
+    onlineManager.setOnline(true);
     resetAssistantEngineForTests();
   });
 
@@ -97,5 +103,27 @@ describe("useConversationRestore", () => {
     expect(screen.getByTestId("restoring").textContent).toBe("true");
     expect(store.get(conversationsAtom)["deleted"]).toBeUndefined();
     expect(store.get(pendingSaveByConversationAtom)["deleted"]).toBeUndefined();
+  });
+
+  it("waits for a read that is held back instead of opening a fresh conversation over the stored one", async () => {
+    const stored = makeConversation("stored", {
+      runs: { r1: makeRun("r1", "success") },
+      messages: messagePair("r1", "Explain isotopes", "Atoms with the same number of protons."),
+    });
+    const state: unknown = JSON.parse(JSON.stringify(toPersistedState(stored)));
+    const { store, Wrapper } = createTestWrapper({ id: "stored", title: null, state });
+
+    // WHY: the wrapper's client keeps the library's default `networkMode`, which holds reads back while offline.
+    onlineManager.setOnline(false);
+    render(<RestoreProbe conversationId="stored" />, { wrapper: Wrapper });
+
+    expect(screen.getByTestId("restoring").textContent).toBe("true");
+    expect(store.get(conversationsAtom)["stored"]).toBeUndefined();
+    expect(store.get(pendingSaveByConversationAtom)["stored"]).toBeUndefined();
+
+    act(() => onlineManager.setOnline(true));
+
+    await waitFor(() => expect(screen.getByTestId("restoring").textContent).toBe("false"));
+    expect(store.get(conversationsAtom)["stored"]?.messages).toHaveLength(2);
   });
 });
