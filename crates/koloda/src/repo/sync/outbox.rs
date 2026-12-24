@@ -12,10 +12,10 @@ use koloda_sync_proto::registry::{Group, Kind, FIRST_SCHEMA};
 use koloda_sync_proto::transport::{DependencyAction, HeldReason, Outcome, PushOutcome};
 use rusqlite::{params, Connection, OptionalExtension, ToSql};
 
-use super::apply::{delete_entity, drop_entity};
+use super::apply::{delete_entity, drop_entity, is_present};
 use super::attachments;
 use super::repair::Starter;
-use super::{protocol_error, renumber_row, Changed, StampValues, WriteSchemas, SPACE_SCHEMA_REASON};
+use super::{protocol_error, renumber_row, Changed, StampValues, WriteSchemas, FENCED_REASON, SPACE_SCHEMA_REASON};
 use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 
@@ -206,21 +206,30 @@ pub(super) fn settle_item(
     starter: &Starter,
     changed: &mut Changed,
 ) -> Result<Vec<u8>, AppError> {
-    let commit_id: Vec<u8> = conn
+    let (commit_id, kind): (Vec<u8>, String) = conn
         .query_row(
-            "SELECT commit_id FROM sync_outbox WHERE sender_seq = ?1 AND in_flight = 1",
+            "SELECT commit_id, kind FROM sync_outbox WHERE sender_seq = ?1 AND in_flight = 1",
             params![item.sender_seq],
-            |row| row.get(0),
+            |row| Ok((row.get(0)?, row.get(1)?)),
         )
         .optional()?
         .ok_or_else(|| protocol_error(format!("seq {} is not in flight", item.sender_seq)))?;
 
-    if let Outcome::Held { reason } = outcome {
-        let reason = match reason {
+    // WHY: only the tombstone names the successor. Deleted here, an algorithm would leave its decks on the lowest id,
+    // and nothing would move them to the successor once the tombstone is pulled. `delete_fenced` ends the wait.
+    let is_fenced_referent = matches!(outcome, Outcome::Fenced)
+        && [Kind::Algorithms, Kind::Templates]
+            .iter()
+            .any(|referent| referent.as_wire() == kind);
+    let held = match outcome {
+        Outcome::Held { reason } => Some(match reason {
             HeldReason::Schema => "schema",
             HeldReason::Dependency => "dependency",
             HeldReason::Quota => "quota",
-        };
+        }),
+        _ => is_fenced_referent.then_some(FENCED_REASON),
+    };
+    if let Some(reason) = held {
         conn.execute(
             r#"
             INSERT INTO sync_held (sender_seq, kind, id, group_name, commit_id, envelope, reason)
@@ -237,18 +246,14 @@ pub(super) fn settle_item(
     match outcome {
         // WHY: the server fenced the entity, so its tombstone is in the log; deleting here, fenced at the rejected
         // stamp, leaves the tombstone nothing to do when it is pulled.
-        Outcome::Fenced => {
+        Outcome::Fenced if !is_fenced_referent => {
             let header = Envelope::decode(&item.envelope).map_err(protocol_error)?.header;
-            // WHY: only the tombstone names the successor. Deleted here, an algorithm would leave its decks on the
-            // lowest id, and nothing would move them to the successor once the tombstone is pulled.
-            if !matches!(header.kind, Kind::Algorithms | Kind::Templates) {
-                let values = StampValues::new(
-                    header.stamp,
-                    own,
-                    i64::try_from(item.sender_seq).map_err(protocol_error)?,
-                )?;
-                delete_entity(conn, &header, None, &values, starter, changed)?;
-            }
+            let values = StampValues::new(
+                header.stamp,
+                own,
+                i64::try_from(item.sender_seq).map_err(protocol_error)?,
+            )?;
+            delete_entity(conn, &header, None, &values, starter, changed)?;
         }
         // WHY: a dead parent or template takes the entity with it, and its tombstone arrives by pull; publishing a
         // delete of the entity would add nothing.
@@ -260,7 +265,8 @@ pub(super) fn settle_item(
         }
         // WHY: the local row keeps its value. `existence` is a capture bug that heal re-push repairs, and a pointer to
         // a dead referent is swept when the referent's tombstone is pulled.
-        Outcome::Applied
+        Outcome::Fenced
+        | Outcome::Applied
         | Outcome::Stale
         | Outcome::Existence
         | Outcome::DependencyFenced {
@@ -270,6 +276,30 @@ pub(super) fn settle_item(
         | Outcome::SeqReused => {}
     }
     Ok(commit_id)
+}
+
+/// Forgets the writes of algorithms and templates that came back `fenced`, and deletes each one still here.
+///
+/// Call it after catch-up only: until then its tombstone may still be on its way, with the successor.
+// WHY: a tombstone does not always arrive. A re-bootstrap keeps a row whose create waits for a heal, and its snapshot
+// takes the cursor past the tombstone, so nothing else would ever remove the row from this device.
+pub(super) fn delete_fenced(conn: &Connection, starter: &Starter, changed: &mut Changed) -> Result<(), AppError> {
+    let rows = held_rows(conn, &format!("reason = '{FENCED_REASON}'"))?;
+    if rows.is_empty() {
+        return Ok(());
+    }
+    let own: Vec<u8> = conn.query_row("SELECT device_id FROM sync_state WHERE id = 1", [], |row| row.get(0))?;
+    let own = DeviceId(<[u8; 16]>::try_from(own.as_slice()).map_err(protocol_error)?);
+    for row in rows {
+        conn.execute("DELETE FROM sync_held WHERE sender_seq = ?1", params![row.sender_seq])?;
+        let header = Envelope::decode(&row.envelope).map_err(protocol_error)?.header;
+        // INVARIANT: a tombstone that did arrive stays as it is; writing over it would lose its successor.
+        if is_present(conn, header.kind, &header.id)? {
+            let values = StampValues::new(header.stamp, own, row.sender_seq)?;
+            delete_entity(conn, &header, None, &values, starter, changed)?;
+        }
+    }
+    Ok(())
 }
 
 pub fn pending_count(db: &Database) -> Result<usize, AppError> {
@@ -318,12 +348,12 @@ pub fn held_counts(db: &Database) -> Result<HeldCounts, AppError> {
         db.with_conn(|conn| {
             let counts = conn.query_row(
                 r#"
-                SELECT COUNT(*) FILTER (WHERE reason NOT IN (?1, 'schema')),
+                SELECT COUNT(*) FILTER (WHERE reason NOT IN (?1, ?2, 'schema')),
                     COUNT(*) FILTER (WHERE reason = ?1),
                     COUNT(*) FILTER (WHERE reason = 'schema')
                 FROM sync_held
                 "#,
-                params![SPACE_SCHEMA_REASON],
+                params![SPACE_SCHEMA_REASON, FENCED_REASON],
                 |row| {
                     Ok(HeldCounts {
                         for_room: row.get(0)?,

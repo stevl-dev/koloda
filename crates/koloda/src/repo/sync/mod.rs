@@ -41,6 +41,9 @@ const ROW_GROUP: &str = "row";
 /// The `sync_held` reason of a write captured before its space wrote the schema its group needs. Unlike the reasons a
 /// push reply gives, its seq was never sent (PROTOCOL.md, Schema versions).
 const SPACE_SCHEMA_REASON: &str = "space_schema";
+/// The `sync_held` reason of a consumed write that never goes out again: the server fenced its algorithm or template,
+/// which stays here until the tombstone is pulled.
+const FENCED_REASON: &str = "fenced";
 
 /// The schema the space writes each kind at, as the last device record gave it (`PROTOCOL.md` §Schema versions).
 struct WriteSchemas(BTreeMap<String, u32>);

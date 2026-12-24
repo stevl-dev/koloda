@@ -11,7 +11,7 @@ use koloda::repo::sync::outbox::{
     has_foreign_receipt, highest_pending_hlc, note_write_schemas, pending_count, release_held, standing,
     unfix_unconsumed, Standing,
 };
-use koloda::repo::sync::repair::repair_dangling_defaults;
+use koloda::repo::sync::repair::repair_after_catch_up;
 use koloda::repo::sync::restamp::restamp_local_cohorts;
 use koloda_sync_proto::hlc::{is_skew_paused, Hlc, SKEW_TOLERANCE_MS};
 use koloda_sync_proto::registry::{Kind, Lane};
@@ -198,7 +198,7 @@ impl Shared {
                 return Ok(true);
             }
             let repaired = self
-                .blocking(|shared| repair_dangling_defaults(&shared.db, &shared.starter))
+                .blocking(|shared| repair_after_catch_up(&shared.db, &shared.starter))
                 .await?;
             merge(changed, repaired);
             if is_push_held || self.blocking(|shared| pending_count(&shared.db)).await? == 0 {

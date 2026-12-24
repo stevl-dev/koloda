@@ -6,7 +6,7 @@ use koloda::app::error::AppError;
 use koloda::repo::sync::apply::{apply_page, Page, PageEntry};
 use koloda::repo::sync::backfill::{backfill_batch, Backfill};
 use koloda::repo::sync::join::{add_to_space, begin_import, probe_ids, Known};
-use koloda::repo::sync::repair::{repair_dangling_defaults, Starter};
+use koloda::repo::sync::repair::{repair_after_catch_up, Starter};
 use koloda::repo::sync::{self, SpaceRole};
 use koloda_sync_proto::envelope::Envelope;
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
@@ -318,7 +318,7 @@ impl FakeSpace {
             };
             changed.extend(apply(replica, &page).expect("page applies"));
         }
-        changed.extend(repair_dangling_defaults(replica, &starter()).expect("defaults repair"));
+        changed.extend(repair_after_catch_up(replica, &starter()).expect("defaults repair"));
         changed
     }
 }

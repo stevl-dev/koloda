@@ -1140,7 +1140,7 @@ A code this table lacks reaches an older app as a reply it cannot read, so that 
 | --- | --- | --- |
 | `applied` | Clear | Keep |
 | `stale` | Clear | Keep; pull supplies the winner |
-| `fenced` | Clear, after the local delete if there is one | Delete and fence; keep an algorithm or template for its tombstone |
+| `fenced` | Clear after the local delete; an algorithm's or template's write moves to `sync_held` | Delete and fence; keep an algorithm or template until catch-up |
 | `existence` | Clear | Keep |
 | `dependency_fenced` | Clear after the named action | Drop the entity, or keep it for its referent's tombstone |
 | `held { reason }` | Move to `sync_held` | Keep; regenerate at the tail with the **same stamp and `commit_id`** when the reason clears |
@@ -1160,8 +1160,13 @@ What the device does for each:
 
 - `fenced`: it deletes the entity and its descendants, as an applied tombstone would.
   It fences the id with the rejected envelope's stamp; the tombstone, when pulled, meets that fence.
-  An algorithm or a template stays until its tombstone is pulled, and only the pending write is dropped.
-  The outcome does not name the `successor`, so deleting at once would sweep the pointers to another row.
+  An algorithm or a template stays until its tombstone is pulled, since the outcome does not name the `successor`:
+  deleting at once would sweep the pointers to another row.
+  Its write moves to `sync_held` with the reason `fenced` and never goes out again.
+  After catch-up (§Cycle), the device forgets those writes, and deletes each algorithm and template that is still
+  there without a `successor`.
+  The tombstone then never comes: a re-bootstrap keeps a row whose create a heal still has to push, and its snapshot
+  takes the cursor past the tombstone.
 - `existence`: it drops the pending write, and the local row keeps its value.
   Capturing the missing referent waits for heal re-push, which re-encodes rows from their stored stamps.
 - `dependency_fenced { drop_entity }`: it deletes the entity and its descendants without publishing.
@@ -1349,7 +1354,8 @@ Across lanes it holds because `cold` is pulled only up to a `max_seq` recorded b
 4. Pull `hot` to head, one transaction per page, advancing to `scanned_through`.
 5. Pull `cold` up to the recorded `head_cold`, unless `hot` is held (§Corrupt envelopes).
 6. Repeat until the outbox is empty and both cursors are at head.
-7. Repair learning defaults that name no live row (§Deletes); a repair goes out in the next round.
+7. Delete the algorithms and templates that came back `fenced` and that no tombstone removed (§Push outcomes).
+   Repair learning defaults that name no live row (§Deletes); a repair goes out in the next round.
 
 Any call of the cycle may come back `epoch_changed`.
 The device then applies the restore (§Server restore) and starts the cycle again on the new epoch.

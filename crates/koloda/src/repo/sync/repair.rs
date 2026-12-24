@@ -12,6 +12,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 use super::apply::{is_present, patch_learning, read_register, table, SCHEDULING_GROUP};
 use super::capture::Capture;
+use super::outbox::delete_fenced;
 use super::{protocol_error, Changed, CREATE_GROUP};
 use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
@@ -32,13 +33,15 @@ pub struct Starter {
     pub template: InsertTemplateData,
 }
 
-/// Repairs learning defaults that name no live row, and returns the kinds it changed.
+/// Deletes the algorithms and templates that the server fenced and no tombstone removed, then repairs learning defaults
+/// that name no live row. Returns the kinds it changed.
 ///
-/// Call it after catch-up only. Before that, a missing referent may still be on its way.
-pub fn repair_dangling_defaults(db: &Database, starter: &Starter) -> Result<Vec<Kind>, AppError> {
+/// Call it after catch-up only. Before that, a missing referent or tombstone may still be on its way.
+pub fn repair_after_catch_up(db: &Database, starter: &Starter) -> Result<Vec<Kind>, AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
         db.with_transaction(|tx| {
             let mut changed = Changed::default();
+            delete_fenced(tx, starter, &mut changed)?;
             let Some(defaults) = learning_defaults(tx)? else {
                 return Ok(changed.0);
             };

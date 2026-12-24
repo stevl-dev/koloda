@@ -8,8 +8,10 @@ use koloda::app::init::seed_db;
 use koloda::domain::algorithms::{UpdateAlgorithmData, UpdateAlgorithmValues};
 use koloda::domain::attachments::AddAttachmentData;
 use koloda::domain::decks::DeleteDeckData;
+use koloda::domain::templates::DeleteTemplateData;
 use koloda::repo::attachments::add_attachment;
 use koloda::repo::sync::join::JoinMode;
+use koloda::repo::templates::delete_template;
 use koloda::repo::{algorithms, decks};
 use koloda_server::restore::RestoreOptions;
 use koloda_sync::error::SyncError;
@@ -1002,4 +1004,27 @@ fn a_deck_moved_to_another_algorithm_while_the_server_was_down_brings_its_cards_
     };
     assert_eq!(studied(a).0, other);
     assert_eq!(studied(&pair.b), studied(a));
+}
+
+#[test]
+fn a_template_deleted_after_a_restore_also_leaves_a_device_whose_re_bootstrap_passes_the_tombstone() {
+    let pair = pair();
+    let (a, b) = (pair.a(), &pair.b);
+    let backup = pair.space.server.backup();
+    let template = a.add_template("After the backup");
+    a.sync();
+    b.sync();
+    pair.space.server.restore(&backup, RestoreMode::Heal);
+    delete_template(&a.db, DeleteTemplateData { id: template.clone() }).expect("A deletes the template");
+    a.sync();
+    // B's re-bootstrap keeps the template, whose create its heal still has to push, and its cursor passes the tombstone.
+    let device = b.state().expect("the device is enrolled").device_id;
+    pair.space
+        .server
+        .backdate(device, 91 * u64::try_from(DAY_MS).expect("fits"));
+
+    b.sync();
+
+    let left = b.count(&format!("SELECT COUNT(*) FROM templates WHERE id = '{template}'"));
+    assert_eq!(left, 0, "outcomes of B's pushes: {:?}", pair.space.outcomes(b));
 }

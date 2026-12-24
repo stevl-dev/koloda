@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use koloda::repo::sync::apply::{apply_snapshot_page, finish_bootstrap, PageEntry};
 use koloda::repo::sync::rebase::{begin_lease, begin_rebase, finish_rebase};
-use koloda::repo::sync::repair::repair_dangling_defaults;
+use koloda::repo::sync::repair::repair_after_catch_up;
 use koloda_sync_proto::registry::{Kind, Lane};
 use koloda_sync_proto::transport::{Empty, ErrorCode, Lease, Snapshot, SnapshotPage};
 use uuid::Uuid;
@@ -146,7 +146,7 @@ impl Shared {
         merge(changed, removed);
         self.release(session, &lease, Release::Finished).await?;
         let repaired = self
-            .blocking(|shared| repair_dangling_defaults(&shared.db, &shared.starter))
+            .blocking(|shared| repair_after_catch_up(&shared.db, &shared.starter))
             .await?;
         merge(changed, repaired);
         Ok((cursor_hot, cursor_cold))

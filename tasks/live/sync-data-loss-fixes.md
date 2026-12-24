@@ -174,19 +174,24 @@ devices, random edits and faults, the real server), and the existing sync suites
   Depends on: none
 
 - [x] 2. Leave a fenced algorithm or template to its tombstone (REPO-3, REPO-17)
-  Goal: when a push of an algorithm or template comes back `fenced`, `settle_item` (`outbox.rs:240-248`) only clears the
-  outbox row. The row, its pointers, and its fence wait for the tombstone, which the same cycle pulls and which names the
+  Goal: when a push of an algorithm or template comes back `fenced`, `settle_item` (`outbox.rs:240-248`) moves the write
+  to `sync_held` with the reason `fenced`. The row, its pointers, and its fence wait for the tombstone, which names the
   successor. A `// WHY:` comment says so. The same path settles the receipts of a device switch.
+  - After catch-up, `repair_after_catch_up` (before: `repair_dangling_defaults`) forgets those writes and deletes each
+    row that is still there, as `fenced` did before. The tombstone does not always arrive: a re-bootstrap during a heal
+    keeps the row and moves the cursor past it. The random histories found this after the item's first commit, which
+    left such a template on one device for good; a second commit adds the step.
   - Test in `repair_tests.rs`: Y edits an algorithm offline and adds a deck on it, X deletes it with a successor and
     grades a card of a shared deck; both devices end on the successor with X's grade. After item 1 only the added deck
     shows the old behavior, since X's own re-point of the shared deck now wins.
-  - Test in `sync_outbox_integration_tests.rs`: a `fenced` algorithm keeps its row and writes no tombstone, and a `fenced`
-    deck is still deleted.
+  - Tests in `sync_outbox_integration_tests.rs`: a `fenced` algorithm and template keep their rows until the tombstone
+    arrives, and go after catch-up without one. A test in `restore_tests.rs` covers the re-bootstrap during a heal.
   - PROTOCOL.md §Push outcomes: the table row and the `fenced` bullet name the two kinds that wait.
     The sync README's Push settlement section follows.
   Constraints: entries, cards, and decks are deleted at once, as today.
   Done when: the engine test fails on the old code and passes; the checks of item 1 pass.
-  Commit: Leave a fenced algorithm or template to its tombstone (body: `Escapes: 288a2392`)
+  Commit: Leave a fenced algorithm or template to its tombstone (body: `Escapes: 288a2392`), and
+  Delete a fenced algorithm or template whose tombstone never comes
   Depends on: 1
 
 - [x] 3. Keep waiting writes in order during a heal (REPO-1, REPO-14, REPO-19)

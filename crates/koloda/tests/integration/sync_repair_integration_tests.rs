@@ -11,7 +11,7 @@ use koloda::repo::cards::get_card;
 use koloda::repo::decks::get_deck;
 use koloda::repo::optimizer::get_optimization_input;
 use koloda::repo::settings::get_settings;
-use koloda::repo::sync::repair::repair_dangling_defaults;
+use koloda::repo::sync::repair::repair_after_catch_up;
 use koloda::repo::sync::restamp::restamp_local_cohorts;
 use koloda::repo::sync::switch::switch_device;
 use koloda::repo::templates::{delete_template, get_template, get_templates};
@@ -382,7 +382,7 @@ fn a_learning_default_naming_no_live_row_is_repaired_after_catch_up() {
         })
         .unwrap();
 
-        let changed = repair_dangling_defaults(&b, &starter()).unwrap();
+        let changed = repair_after_catch_up(&b, &starter()).unwrap();
 
         let repaired = learning_default(&b, "algorithm");
         match &other {

@@ -4,6 +4,7 @@ use koloda::repo::decks::{get_deck, update_deck};
 use koloda::repo::sync::outbox::{
     held_counts, push_batch, push_lost, release_held, settle_push, unfix_unconsumed, HeldCounts,
 };
+use koloda::repo::sync::repair::repair_after_catch_up;
 use koloda_sync_proto::envelope::{Envelope, Header};
 use koloda_sync_proto::hlc::Hlc;
 use koloda_sync_proto::payload::{Delete, Payload};
@@ -559,46 +560,113 @@ fn a_dependent_held_after_its_create_was_released_goes_out_once_the_create_lande
     );
 }
 
+/// A deck whose algorithm and template the server fenced, and the ids its pointers may go to.
+struct Fenced {
+    db: Database,
+    deck: String,
+    algorithm: String,
+    template: String,
+    lowest: (String, String),
+    successor: String,
+}
+
+impl Fenced {
+    fn new() -> Fenced {
+        let db = replica();
+        let mut algorithms = [(); 3].map(|()| add_algorithm(&db, "FSRS"));
+        algorithms.sort();
+        let [lowest_algorithm, algorithm, successor] = algorithms;
+        let mut templates = [(); 2].map(|()| add_template(&db, "Basic"));
+        templates.sort();
+        let [lowest_template, template] = templates;
+        let deck = add_deck(&db, &algorithm, &template, "Spanish");
+        push_and_settle(&db, |header| {
+            if [&algorithm, &template].contains(&&header.id) {
+                Outcome::Fenced
+            } else {
+                Outcome::Applied
+            }
+        });
+        Fenced {
+            db,
+            deck,
+            algorithm,
+            template,
+            lowest: (lowest_algorithm, lowest_template),
+            successor,
+        }
+    }
+
+    fn pointers(&self) -> (String, String) {
+        let deck = get_deck(&self.db, &self.deck)
+            .expect("deck reads")
+            .expect("deck exists");
+        (deck.algorithm_id, deck.template_id)
+    }
+
+    fn catch_up(&self) {
+        repair_after_catch_up(&self.db, &starter()).expect("the repair runs");
+        assert_eq!(
+            count(&self.db, "SELECT COUNT(*) FROM sync_held"),
+            0,
+            "nothing waits any more"
+        );
+    }
+}
+
 #[test]
 fn a_fenced_algorithm_or_template_waits_for_its_tombstone() {
-    let db = replica();
-    add_algorithm(&db, "Lowest id");
-    let algorithm = add_algorithm(&db, "Doomed");
-    let successor = add_algorithm(&db, "Successor");
-    add_template(&db, "Lowest id");
-    let template = add_template(&db, "Doomed");
-    let deck = add_deck(&db, &algorithm, &template, "Spanish");
-    let pointers = || {
-        let deck = get_deck(&db, &deck).expect("deck reads").expect("deck exists");
-        (deck.algorithm_id, deck.template_id)
-    };
+    let fenced = Fenced::new();
 
-    push_and_settle(&db, |header| {
-        if [&algorithm, &template].contains(&&header.id) {
-            Outcome::Fenced
-        } else {
-            Outcome::Applied
-        }
-    });
-
-    assert_eq!(pointers(), (algorithm.clone(), template), "nothing moves yet");
+    assert_eq!(fenced.pointers(), (fenced.algorithm.clone(), fenced.template.clone()));
+    assert_eq!(count(&fenced.db, "SELECT COUNT(*) FROM sync_tombstones"), 0);
     assert_eq!(
-        count(
-            &db,
-            "SELECT (SELECT COUNT(*) FROM sync_tombstones) + (SELECT COUNT(*) FROM sync_outbox)"
-        ),
-        0,
-        "the push is settled, and fences nothing"
+        held_counts(&fenced.db).expect("held rows count"),
+        HeldCounts::default(),
+        "the status shows no write waiting for room or a raise"
     );
 
     let remote = Uuid::now_v7();
     let tombstone = Payload::Delete {
         kind: Kind::Algorithms,
         delete: Delete {
-            successor: Some(successor.clone()),
+            successor: Some(fenced.successor.clone()),
         },
     };
-    let envelopes = vec![sealed(&algorithm, None, stamp(remote, 1_000_000_000_000), &tombstone)];
-    apply(&db, &hot_page(remote, envelopes, 1)).expect("the tombstone applies");
-    assert_eq!(pointers().0, successor);
+    let envelopes = vec![sealed(
+        &fenced.algorithm,
+        None,
+        stamp(remote, 1_000_000_000_000),
+        &tombstone,
+    )];
+    apply(&fenced.db, &hot_page(remote, envelopes, 1)).expect("the tombstone applies");
+    fenced.catch_up();
+
+    assert_eq!(fenced.pointers().0, fenced.successor);
+    assert_eq!(
+        count(
+            &fenced.db,
+            &format!(
+                "SELECT COUNT(*) FROM sync_tombstones WHERE id = '{}' AND successor = '{}'",
+                fenced.algorithm, fenced.successor
+            )
+        ),
+        1,
+        "the tombstone keeps its successor"
+    );
+}
+
+#[test]
+fn a_fenced_algorithm_or_template_goes_after_catch_up_when_no_tombstone_came() {
+    let fenced = Fenced::new();
+
+    fenced.catch_up();
+
+    assert_eq!(fenced.pointers(), fenced.lowest);
+    for (table, id) in [("algorithms", &fenced.algorithm), ("templates", &fenced.template)] {
+        assert_eq!(
+            count(&fenced.db, &format!("SELECT COUNT(*) FROM {table} WHERE id = '{id}'")),
+            0
+        );
+    }
 }
