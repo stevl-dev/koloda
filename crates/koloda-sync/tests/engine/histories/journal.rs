@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use koloda::app::db::Database;
 
+use super::compare::stamps;
 use super::writes::{write, Rng};
 
 /// The column each field group shows its value in. A card's memory is left out: a replay under another algorithm
@@ -151,7 +152,8 @@ impl Journal {
             .filter(|(_, row)| !deaths.took(row))
             .filter_map(|(key, row)| {
                 let Some(held) = stored.get(&key) else {
-                    return Some(format!("lost: {row:?} is nowhere"));
+                    let left = stamps(space, &format!("{}/{}", row.kind, row.id));
+                    return Some(format!("lost: {row:?} is nowhere\n    in the space: {left}"));
                 };
                 // WHY: a create, a review, and a reset hold no value that a later write could replace.
                 let is_kept = held.stamp() == row.stamp()

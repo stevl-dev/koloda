@@ -353,8 +353,11 @@ That includes `cards.reset`, with no reset applied.
 Those synthetic registers take `product_ts` from the create payload's `initial_product_ts` map, never from
 receive time.
 Same-commit envelopes (deck pointers; a reset's blank scheduling) share that stamp.
-They apply because **equal plus synthetic** counts as a win; then `synthetic` clears.
+They apply because any write wins over a synthetic register; then `synthetic` clears.
 After that, equal stamps do not beat.
+A synthetic stamp decides nothing, because nobody wrote the group.
+Two copies of one file can send the same create under two device ids, so a write of one copy can carry a stamp equal to
+or below the floor that the other copy's create laid.
 
 Deck create carries no algorithm or template.
 Local SQLite still stores real foreign keys.
@@ -440,9 +443,8 @@ For every incoming envelope, in order:
    Done.
 7. Update for an absent row: drop.
 8. Compare with the register.
-   Less: drop.
-   Equal and not synthetic: drop.
-   Equal and synthetic, or greater: apply.
+   Synthetic, or less than the write: apply.
+   Otherwise: drop.
 9. Apply the payload and `product_ts`, recompute `updated_at`, and write the register with `synthetic = 0`.
    Delete any **not-in-flight** pending outbox row for the same group.
    An in-flight row stays until its outcome arrives; the server returns it as `stale`.
@@ -2312,6 +2314,7 @@ Every implementation of the engine and the server must pass these.
 - Algorithm edited after a dependent deck create; deck created on algorithm A, switched to B, A deleted, then fresh
   bootstrap.
 - Rename on one device, notes or parameters on another; a no-op save emits nothing.
+- Two copies of a file, each paired again, send the same new entry; the tags that one of them wrote reach every device.
 - Algorithm deleted while another device changes its parameters (revisions from both survive).
 - Re-bootstrap with local writes during absence cleanup.
 - Re-bootstrap of a file whose push of a new card got no reply: the card goes if the server took it and another device

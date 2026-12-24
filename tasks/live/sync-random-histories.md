@@ -40,6 +40,17 @@ Measured on 24 December 2026 with the sync code of `9c56ae91`, on a machine with
     - `begin_heal` (`crates/koloda/src/repo/sync/heal.rs`) sets both cursors to 0, so A pulls everything again.
       A pull leaves out the caller's own writes (`crates/koloda-server/src/pull.rs`), so A's own card never comes.
     - `88cce21e` added that pull and tested it only with another device's row.
+- With A and B fixed, 3 of 2,520 histories with every fault still failed: seeds 80379, 120055, and 120078 (found while
+  implementing).
+  - C. A new deck or entry stays without its parent or tags on some devices, for good.
+    A create lays a floor for each group nobody has written, at the create's own stamp, and a write replaced that floor
+    only with an equal or later stamp (`crates/koloda/src/repo/sync/apply.rs`, `beats_register`).
+    A file and an older copy of it both hold the unsent create. Each is paired again, which moves the create one step up
+    under a new device id, and a restored server takes the second one.
+    A device that holds the create of one copy then drops the tags or the parent that the other copy sends, since they
+    are older than its floor, or equal to it with a lower device id.
+  - Seeds 80379 and 120055 also fail at `b9b9dadb`, and 120078 at `9c56ae91`.
+    Ids are random, so a history that a tie decides fails only in some replays.
 - The check that each user's latest write won holds with every fault but one: 0 of 1,200 histories failed.
   Before `sync-recovery-fixes`, 14 of 240 did.
   - It cannot judge a device that goes back to an older copy of its file, whose unsent edits are rightly gone:
@@ -49,7 +60,7 @@ Measured on 24 December 2026 with the sync code of `9c56ae91`, on a machine with
 
 ## Scope
 
-In: the test as a module of the `engine` test target, bugs A and B, the nightly job, and the guides that name them.
+In: the test as a module of the `engine` test target, bugs A, B, and C, the nightly job, and the guides that name them.
 Out:
 
 - what the test cannot see. It lifts quotas and raises schemas before it compares, so it misses a sync that stops
@@ -72,6 +83,9 @@ Out:
 - [x] 4. Does the job run when nothing changed? — on Sundays only.
   On other nights it runs when the sync crates or their dependencies changed since the commit that the previous nightly
   run tested. New histories on unchanged code still find rare bugs, but fewer each night.
+- [x] 5. Is bug C fixed here, though it changes how devices merge? — yes, with its own item.
+  Any write wins over a floor. A rule that only breaks ties would leave seed 120055 failing.
+  Devices on an older app version keep the old rule until they update.
 
 ## Plan
 
@@ -132,7 +146,19 @@ Out:
   The commit body carries `Escapes: 88cce21e`.
   Commit: Bring a device's own rows back after a restore
   Depends on: 1
-- [ ] 4. Run random sync histories every night
+- [x] 4. Let any write win over a create's floor (bug C, added while implementing)
+  Goal: `beats_register` lets a write replace a synthetic register whatever its stamp. A register that a write made
+  still needs a later stamp.
+  - Integration test in `sync_updates_integration_tests.rs`: a write equal to the floor with a lower device id, and
+    one older than the floor. `a_losing_content_envelope_queues_nothing` then loses to a newer edit, not to a floor.
+  - PROTOCOL.md §Existence and order, apply rule step 8, and a conformance case.
+  Constraints: no change to the server or to what devices send.
+  Done when: the test passes and fails without the fix, the three seeds pass eight times each, 960 new seeds of
+  `every_fault` pass, and `bun run check:changed` passes.
+  The commit body carries `Escapes: 81614b90`.
+  Commit: Let any write win over a create's floor
+  Depends on: 1
+- [ ] 5. Run random sync histories every night
   Goal: a job `sync-histories` in `.github/workflows/nightly.yml` runs both tests with 600 histories each.
   The first seed is the run's number times 10,000, and the job's summary lists the range and each failed seed with its
   replay command.
@@ -150,7 +176,7 @@ Out:
   purpose prints a replay command that reproduces it, and `bun run check:docs` passes.
   For the human, after landing: start the Nightly workflow by hand once and read the job's summary.
   Commit: Run random sync histories every night
-  Depends on: 1, 2, 3
+  Depends on: 1, 2, 3, 4
 
 ## Outcome
 

@@ -15,7 +15,7 @@ use koloda_sync_proto::transport::{Outcome, PushOutcome};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_entry, add_template};
+use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
 use crate::common::sync::{
     apply, count, enrolled_deck, entry_create, hot_page, replica, sealed, stamp, starter, DeckFixture,
 };
@@ -120,9 +120,10 @@ fn pulled_cards_queue_fetches_for_the_images_this_device_lacks() {
 fn a_losing_content_envelope_queues_nothing() {
     let db = test_db();
     let fixture = enrolled_deck(&db);
-    let entry = add_entry(&db, &fixture.deck, &fixture.template, "hola");
+    pull_entry(&db, &fixture, ENTRY, &[]);
+    pull_content(&db, &fixture, ENTRY, WALL_MS + 2_000, &[]);
 
-    pull_content(&db, &fixture, &entry, WALL_MS, &[&id_of(&png(4))]);
+    pull_content(&db, &fixture, ENTRY, WALL_MS + 1_000, &[&id_of(&png(4))]);
 
     assert_eq!(due_now(&db), Vec::new());
 }

@@ -779,12 +779,14 @@ pub(super) fn read_register(
         .transpose()
 }
 
-// INVARIANT: an equal stamp wins only over a synthetic register, the floor a create wrote for its same-commit
-// groups; after that, equal stamps do not beat (apply rule step 8). No register means a row this device never
-// captured, which any stamp beats.
+// INVARIANT: any write wins over a synthetic register, the floor a create laid for groups nobody has written yet;
+// after that, equal stamps do not beat (apply rule step 8). No register means a row this device never captured,
+// which any stamp beats.
+// WHY: the floor's stamp decides nothing. Two copies of one file can send the same create under two device ids, and a
+// write of one copy may then be equal to or older than the floor of the other's create.
 fn beats_register(conn: &Connection, kind: Kind, id: &str, group: &str, stamp: Stamp) -> Result<bool, AppError> {
     Ok(match read_register(conn, kind, id, group)? {
-        Some(held) => stamp > held.stamp || (stamp == held.stamp && held.is_synthetic),
+        Some(held) => held.is_synthetic || stamp > held.stamp,
         None => true,
     })
 }

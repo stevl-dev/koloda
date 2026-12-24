@@ -47,21 +47,23 @@ fn rows(db: &Database) -> BTreeMap<String, Columns> {
     rows
 }
 
-/// The stamps a row carries, each with the push that brought it.
-fn stamps(db: &Database, key: &str) -> String {
+/// The stamps a row carries, each as `time/device` and with the push that brought it, `sender#seq`.
+pub fn stamps(db: &Database, key: &str) -> String {
     let (kind, id) = key.split_once('/').expect("a kind and an id");
     let found: Vec<String> = db
         .with_conn(|conn| {
             Ok(conn
                 .prepare(
-                    "SELECT group_name || '@' || hlc || iif(synthetic, ' synthetic', '')
-                        || ' by ' || substr(hex(sender), 25) || '#' || sender_seq
-                     FROM sync_stamps WHERE kind = ?1 AND id = ?2
-                     UNION ALL
-                     SELECT group_name || '@' || hlc || ' by ' || substr(hex(sender), 25) || '#' || sender_seq
-                     FROM sync_origins WHERE kind = ?1 AND id = ?2
-                     UNION ALL
-                     SELECT 'dead@' || hlc FROM sync_tombstones WHERE kind = ?1 AND id = ?2",
+                    "SELECT group_name || iif(synthetic, ' synthetic', '') || ' at ' || hlc || '/' || substr(hex(stamp_device), 25)
+                        || ' in ' || substr(hex(sender), 25) || '#' || sender_seq
+                     FROM (SELECT group_name, synthetic, hlc, stamp_device, sender, sender_seq FROM sync_stamps
+                           WHERE kind = ?1 AND id = ?2
+                           UNION ALL
+                           SELECT group_name, 0, hlc, stamp_device, sender, sender_seq FROM sync_origins
+                           WHERE kind = ?1 AND id = ?2
+                           UNION ALL
+                           SELECT 'dead', 0, hlc, stamp_device, sender, sender_seq FROM sync_tombstones
+                           WHERE kind = ?1 AND id = ?2)",
                 )?
                 .query_map([kind, id], |row| row.get(0))?
                 .collect::<Result<_, _>>()?)

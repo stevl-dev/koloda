@@ -217,6 +217,43 @@ fn a_remote_update_and_a_pending_local_edit_settle_by_stamp() {
     }
 }
 
+/// WHY: two copies of one file, each paired again, send the same deck under two device ids. This device then holds the
+/// create of one copy, and gets the other copy's write to a group of its own.
+#[test]
+fn a_write_wins_over_a_creates_floor_even_at_an_equal_or_later_stamp() {
+    let mut devices = [Uuid::now_v7(), Uuid::now_v7()];
+    devices.sort_by_key(|device| *device.as_bytes());
+    let [low, high] = devices;
+    for (case, wrote_ms) in [
+        ("an equal time and a lower device id", OLD_MS),
+        ("an earlier time", OLD_MS - 1),
+    ] {
+        let b = replica();
+        add_algorithm(&b, "FSRS");
+        add_template(&b, "Basic");
+        let create = Payload::DeckCreate(DeckCreate {
+            title: "Created".to_string(),
+            notes: None,
+            created_at: 1,
+            initial_product_ts: InitialProductTs::new(),
+            legacy_product_ts_floor: None,
+        });
+        apply(
+            &b,
+            &hot_page(high, vec![sealed(DECK, None, stamp(high, OLD_MS), &create)], 1),
+        )
+        .unwrap();
+
+        let writes = vec![
+            sealed(DECK, None, stamp(low, wrote_ms), &title("Written", None)),
+            sealed(DECK, None, stamp(low, wrote_ms - 1), &title("Older write", None)),
+        ];
+        apply(&b, &hot_page(low, writes, 2)).unwrap();
+
+        assert_eq!(deck_title(&b, DECK), "Written", "{case}");
+    }
+}
+
 #[test]
 fn an_equal_stamp_wins_only_over_a_synthetic_register() {
     let b = replica();
