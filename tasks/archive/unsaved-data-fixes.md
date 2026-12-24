@@ -1,6 +1,6 @@
 # Unsaved data fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/SYNC.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/MOBILE-HOST.md, libs/assistant/README.md, libs/assistant-react/README.md, libs/native-host/README.md, apps/mobile/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -232,8 +232,23 @@ None. Both reports list none.
 
 ## Outcome
 
-<what shipped>
+All six findings are fixed.
+Each item has a test that fails on the old code, except item 6, whose helper is new.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+- The desktop and web apps read and save local data whether or not the computer has a network; the phone's client sets
+  the same option.
+  A model list opened offline fails at once and offers Retry.
+- A conversation read that has not run no longer counts as a missing conversation, so nothing replaces the stored one.
+- The assistant shuts down on `pagehide` only, so a click on a web link no longer ends it on the desktop.
+- The prompt box is emptied by the accepted message, not by the submit, so a refused message stays.
+- `toWire` replaces half of a character, which Rust refuses, and `cutText` keeps the six cut texts from holding one.
+- A change made while a delete fails is saved, and a save that failed as the phone app went to the background is retried.
+- Known limit, not deferred: on the web, the last save on closing a tab now starts at `pagehide` instead of the earlier
+  `beforeunload`, so it has slightly less time.
+  The desktop waits for that save.
+- The audit's own failing tests for the Must-fix findings pass too.
+  No app ran, so the desktop and phone checks are in `tasks/DEFERRED.md`.
+
+Spec: none — the specs already describe this behavior; the code now follows them
+Review: not run
+Change rounds: 0

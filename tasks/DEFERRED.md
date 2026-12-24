@@ -75,6 +75,18 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/media-audit-fixes.md`, question 3
   Deferred because: the human chose to land before running the checks.
 
+- Handoff: run the desktop checks for the unsaved data fixes.
+  Evidence: at `0e4eb1ed`, no app ran in `unsaved-data-fixes`; unit tests send the window's `offline` and `beforeunload`
+  events themselves, so that a real Electron window gets them as assumed is not seen.
+  Unchecked, with the network turned off while the app is open: the grades of a closed lesson count in today's totals; an
+  older conversation opens with its messages and still has them after a restart; a model list not loaded yet fails at once
+  with Retry.
+  Unchecked with a network: a click on a web link in a reply opens the browser, a streaming answer goes on, and the next
+  message is sent; quitting during an answer keeps its partial text, marked interrupted.
+  Kind: handoff
+  Source: `tasks/archive/unsaved-data-fixes.md`, items 1 to 4
+  Deferred because: the human landed without reporting these checks.
+
 ## apps/mobile
 
 - Handoff: run the phone and desktop checks for the sync screens fixes.
@@ -267,6 +279,14 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/assistant-chat-fixes.md`, question 1
   Deferred because: the emulator does not show a phone's frame rate, and the human landed without reporting this check.
+
+- Handoff: run the phone check for a conversation title cut inside an emoji.
+  Evidence: at `0e4eb1ed`, no app ran in `unsaved-data-fixes`; unit tests cover the wire format and the cut.
+  Unchecked: a first message of 253 letters, an emoji, and more text brings no save error, and the conversation is there
+  after a restart.
+  Kind: handoff
+  Source: `tasks/archive/unsaved-data-fixes.md`, items 5 and 6
+  Deferred because: the human landed without reporting this check.
 
 ## apps/web
 
