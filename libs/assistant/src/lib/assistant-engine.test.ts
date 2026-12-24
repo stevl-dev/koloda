@@ -1,5 +1,5 @@
 import type { AssistantToolEvent, ChatStreamChunk, ChatStreamRequest, StreamUsage } from "@koloda/ai";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAssistantEngine } from "./assistant-engine";
 import { AssistantDuplicateRunError, AssistantEngineClosedError } from "./assistant-errors";
 import type {
@@ -8,6 +8,8 @@ import type {
   AssistantExecutionPort,
 } from "./assistant-execution-port";
 import type { AssistantEvent } from "./assistant-protocol";
+import { createConversationPersistenceHost, SHUTDOWN_FLUSH_TIMEOUT_MS } from "./conversation-persistence-host";
+import { SAVE_RETRY_MAX_DELAY_MS } from "./create-conversation-save-queue";
 
 type TestChatTransport = (
   request: AssistantChatExecutionInput["request"],
@@ -104,6 +106,8 @@ describe("createAssistantEngine", () => {
       readConversationState,
     });
   });
+
+  afterEach(() => vi.useRealTimers());
 
   // WHY: mirrors the store — a run is streaming from its start until its terminal event lands.
   function createStreamingEngine(streaming: Set<string>) {
@@ -359,6 +363,7 @@ describe("createAssistantEngine", () => {
     engine = createStreamingEngine(streaming);
     engine.setPersistenceHost({
       flushAllBounded,
+      resumeRetries: vi.fn(),
       retrySave: vi.fn(),
       beginDelete: vi.fn(async () => ({ commit: () => {}, rollback: () => {} })),
       isTombstoned: vi.fn(() => false),
@@ -413,6 +418,7 @@ describe("createAssistantEngine", () => {
     engine = createStreamingEngine(streaming);
     engine.setPersistenceHost({
       flushAllBounded,
+      resumeRetries: vi.fn(),
       retrySave: vi.fn(),
       beginDelete: vi.fn(async () => ({ commit: () => {}, rollback: () => {} })),
       isTombstoned: vi.fn(() => false),
@@ -450,6 +456,34 @@ describe("createAssistantEngine", () => {
     expect(signals[1]?.aborted).toBe(false);
     dispatchCancel(engine, "A", "run-after");
     await expect(nextRun).resolves.toBeUndefined();
+  });
+
+  it.each([
+    { type: "suspend" as const, saved: true },
+    { type: "shutdown" as const, saved: false },
+  ])("a save that fails during $type is retried after it: $saved", async ({ type, saved }) => {
+    vi.useFakeTimers();
+    let isStoreDown = true;
+    let isSaved = false;
+    const persistenceHost = createConversationPersistenceHost({
+      createWrite: () => async () => {
+        if (isStoreDown) throw new Error("disk full");
+        isSaved = true;
+      },
+      isStreaming: () => false,
+      getInitialPending: () => ({ A: 1 }),
+      subscribePendingSaves: () => () => {},
+    });
+    engine.setPersistenceHost(persistenceHost);
+
+    const done = engine.dispatch({ type, input: { interruptActiveRuns: () => {} } });
+    await vi.advanceTimersByTimeAsync(SHUTDOWN_FLUSH_TIMEOUT_MS);
+    await done;
+    isStoreDown = false;
+    await vi.advanceTimersByTimeAsync(SAVE_RETRY_MAX_DELAY_MS);
+
+    expect(isSaved).toBe(saved);
+    persistenceHost.dispose();
   });
 
   it("dispose cannot be followed by beginRun via dispatch executeChat", async () => {
@@ -513,6 +547,7 @@ describe("createAssistantEngine", () => {
 
     engine.setPersistenceHost({
       flushAllBounded,
+      resumeRetries: vi.fn(),
       retrySave: vi.fn(),
       beginDelete: vi.fn(async () => ({ commit: () => {}, rollback: () => {} })),
       isTombstoned: vi.fn(() => false),
@@ -551,6 +586,7 @@ describe("createAssistantEngine", () => {
 
     engine.setPersistenceHost({
       flushAllBounded,
+      resumeRetries: vi.fn(),
       retrySave: vi.fn(),
       beginDelete: vi.fn(async () => ({ commit: () => {}, rollback: () => {} })),
       isTombstoned: vi.fn(() => false),
@@ -593,6 +629,7 @@ describe("createAssistantEngine", () => {
     const flushAllBounded = vi.fn(async () => undefined);
     engine.setPersistenceHost({
       flushAllBounded,
+      resumeRetries: vi.fn(),
       retrySave: vi.fn(),
       beginDelete: vi.fn(async () => ({ commit: () => {}, rollback: () => {} })),
       isTombstoned: vi.fn(() => false),

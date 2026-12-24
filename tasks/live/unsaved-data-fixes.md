@@ -218,7 +218,7 @@ None. Both reports list none.
   Commit: Save what changed while a delete was failing (body: `Escapes: 7109f450`)
   Depends on: none
 
-- [ ] 8. Go on retrying saves after the app was suspended (CONV-4)
+- [x] 8. Go on retrying saves after the app was suspended (CONV-4)
   Goal: when the flush of `suspend` (`assistant-engine.ts:140-148`) ends with a conversation still unsaved, its save is
   scheduled again, with the queue's usual growing pauses. A shutdown still stops after its attempts.
   - Test in `assistant-engine.test.ts`, beside the suspend case, with fake timers and a store that fails: once the store

@@ -112,6 +112,7 @@ so acknowledgement waits for the joined flush:
 A host that can resume dispatches `suspend` instead (`suspendAssistant`): the phone does when the app goes to the
 background, since Android may kill it there without a further signal.
 Suspend runs steps 1 to 3 and leaves the engine running, so the next submit is accepted.
+A save that still fails after step 3 is retried from then on; a shutdown makes no further attempt.
 
 Orphaned `streaming` checkpoints left on disk after a crash are normalized to
 `interrupted` / `crash_recovery` on restore (`@koloda/assistant-react`).

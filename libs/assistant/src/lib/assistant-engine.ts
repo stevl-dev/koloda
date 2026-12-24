@@ -144,7 +144,12 @@ export function createAssistantEngine(options: AssistantEngineOptions): Assistan
     logAssistantStructured({ conversationId: "*", commandOrEvent: "suspend" });
     interruptActiveRuns();
     for (const runtime of runtimes.values()) runtime.cancelAll("app_shutdown");
-    if (persistenceHost) await persistenceHost.flushAllBounded(flushTimeoutMs);
+    // WHY: `dispose` clears `persistenceHost`, also while this flush is under way.
+    const host = persistenceHost;
+    if (!host) return;
+    await host.flushAllBounded(flushTimeoutMs);
+    // WHY: a shutdown that began meanwhile makes its own last attempts, and no write may follow them.
+    if (!shutdownPromise) host.resumeRetries();
   };
 
   const engine: AssistantEngine = {

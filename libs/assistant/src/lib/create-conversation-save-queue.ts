@@ -53,6 +53,8 @@ export type ConversationSaveQueue = {
   flushOnce: () => Promise<FlushOutcome>;
   isDirty: () => boolean;
   cancelRetry: () => void;
+  /** Schedules a retry for a change that is still unsaved, e.g. after {@link cancelRetry}. */
+  resumeRetry: () => void;
   waitUntilIdle: () => Promise<void>;
   /**
    * Begin transactional delete: tombstone, cancel queued work, await in-flight.
@@ -239,6 +241,11 @@ export function createConversationSaveQueue({
     clearRetryTimer();
   };
 
+  const resumeRetry = () => {
+    // WHY: a write still in flight schedules its own retry when it fails.
+    if (isDirty() && !inFlight) scheduleRetry();
+  };
+
   const waitUntilIdle = (): Promise<void> => {
     if (isDisposed) return Promise.resolve();
     // WHY: only wait on the in-flight write. Dirty-without-in-flight (scheduled
@@ -300,6 +307,7 @@ export function createConversationSaveQueue({
     flushOnce,
     isDirty,
     cancelRetry,
+    resumeRetry,
     waitUntilIdle,
     beginDelete,
     dispose,

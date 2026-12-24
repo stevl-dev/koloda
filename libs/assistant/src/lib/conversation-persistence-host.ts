@@ -22,7 +22,10 @@ export type CreateConversationPersistenceHostOptions = {
 };
 
 export type ConversationPersistenceHost = {
+  /** Saves everything unsaved within the timeout and a few attempts, then stops retrying (see `resumeRetries`). */
   flushAllBounded: (timeoutMs?: number) => Promise<void>;
+  /** Goes on retrying what `flushAllBounded` left unsaved, for a host that keeps running after it. */
+  resumeRetries: () => void;
   /** Immediate save attempt for a conversation (cancels pending backoff). */
   retrySave: (conversationId: string) => void;
   /**
@@ -241,6 +244,10 @@ export function createConversationPersistenceHost({
     }
   };
 
+  const resumeRetries = () => {
+    for (const queue of queues.values()) queue.resumeRetry();
+  };
+
   const dispose = () => {
     if (isDisposed) return;
     isDisposed = true;
@@ -253,5 +260,5 @@ export function createConversationPersistenceHost({
     skippedIds.clear();
   };
 
-  return { flushAllBounded, retrySave, beginDelete, isTombstoned, dispose };
+  return { flushAllBounded, resumeRetries, retrySave, beginDelete, isTombstoned, dispose };
 }
