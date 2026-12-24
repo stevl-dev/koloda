@@ -100,6 +100,15 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/sync-data-loss-fixes.md`, items 1 to 3
   Deferred because: the human landed without reporting these checks.
 
+- Handoff: run the two-device checks for the sync recovery fixes.
+  Evidence: at `d188a23f`, no app ran in `sync-recovery-fixes`; its tests drive the engine against the real server.
+  Unchecked, on a desktop and a second desktop or a phone, A leaving the space first each time:
+  A renames a deck, B then renames the same deck and syncs, and once A joins again both show B's name;
+  A adds a card with an image, and once A joins again B shows the card and its image.
+  Kind: handoff
+  Source: `tasks/archive/sync-recovery-fixes.md`, items 1 and 7
+  Deferred because: the human landed without reporting these checks.
+
 ## apps/mobile
 
 - Handoff: run the phone and desktop checks for the sync screens fixes.
@@ -349,6 +358,34 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/sync-data-loss-fixes.md`, finding REPO-19
   Deferred because: it matters only with thousands of unsent rows, and it loses no data.
 
+- Risk, Should-fix: a push under way at a restore from before a raise stops sync.
+  Evidence: reproduced at `22fdf6d4`. A push goes out at the raised schema and its reply is lost, then the operator
+  restores a backup from before the raise. The rows go out again with the same bytes, since `reseal_unsent`
+  (`crates/koloda/src/repo/sync/outbox.rs:533`) skips rows in flight and `begin_heal` (`heal.rs:98`) leaves them there.
+  Every push is refused with `schema_read_only`, and the device sends and receives nothing until the next raise.
+  Taking the rows out of flight is not enough: one whose seq the backup already holds would read as another copy's push,
+  and the file would fork.
+  Kind: skipped
+  Source: `tasks/archive/sync-recovery-fixes.md`, finding REPO-11
+  Deferred because: it stops sync with an error and loses nothing.
+
+- Risk, Should-fix: one very large entry from before enrolling stops all sync.
+  Evidence: reproduced at `22fdf6d4` with an entry of 614,975 bytes against the 540,736-byte envelope limit. The seal in
+  `crates/koloda/src/repo/sync/capture.rs:371` fails the backfill batch, and with it every cycle; the error does not
+  name the entry. On an enrolled device the save itself fails instead.
+  Kind: skipped
+  Source: `tasks/archive/sync-recovery-fixes.md`, finding REPO-12
+  Deferred because: it stops sync with an error and loses nothing.
+
+- Handoff: decide whether an edit made on a slow clock may lose to the create of a device that is paired again.
+  Evidence: at `d188a23f`, by reading only. `step_local_cohorts` (`crates/koloda/src/repo/sync/restamp.rs:83`) moves an
+  unsent create one step up. A push loses its reply, the server is restored to before it, and the device is paired
+  again, while another device already edited that item. If that device's clock was behind the create, its edit sits
+  exactly one step above the create as well, and the device id decides the tie.
+  Kind: handoff
+  Source: `tasks/archive/sync-recovery-fixes.md`, item 1
+  Deferred because: it needs four rare events at once, and before the task the edit always lost there.
+
 ## crates/koloda-server
 
 - Handoff: make the header-deadline tests in `listen_tests` pass on macOS.
@@ -369,7 +406,7 @@ Entries are grouped under one heading per package directory.
   which the existing suites miss, and one mistake in their first fix.
   It is about 1,260 lines, written for one audit as a module of the `engine` test target, and exists only as an
   untracked file on the machine that ran the task.
-  With every fault at once, 16 of 540 seeds still fail, so the nightly run needs a list of known failures or their fix.
+  With every fault at once, 16 of 540 seeds failed there; at `22fdf6d4`, with `sync-recovery-fixes`, none of 900 does.
   Kind: handoff
   Source: `tasks/archive/sync-data-loss-fixes.md`, question 2
   Deferred because: the human chose to make it its own small task.

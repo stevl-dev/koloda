@@ -1,6 +1,6 @@
 # Sync recovery fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, crates/koloda/src/repo/sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync/README.md, agents/RUST.md, agents/DB.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/specs/SYNC.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -267,6 +267,33 @@ The Archive commit updates the handoff on that test in `tasks/DEFERRED.md`, whic
 
 ## Outcome
 
-Spec:
-Review:
-Change rounds:
+All eight findings and question 1 are fixed.
+
+- A file that takes a new device id gives each unsent commit the stamp right after its own, instead of the current time.
+  An unsent change then wins or loses by when it was made.
+- A reset that lost to a later grade stays below that grade, after a new device id and after a clock correction.
+- A receipt matches a write that a raise sealed again, so a restored file knows what was accepted.
+- Writes the space held go out again under the new id, creates first, so a held deck arrives with all its cards.
+- After a restore from before a raise, deck moves and tags wait for the next raise instead of being skipped.
+- A device that bootstrapped after the restored backup was made pulls everything again.
+- A new device id also checks for images the server lacks.
+- PROTOCOL.md, the sync README, and `docs/specs/SYNC.md` (joining a space again) describe the rules.
+
+The task added two migrations: `V28`, an index on `sync_held (commit_id)`, which the plan did not have at first, and
+`V29`, the `hot` head of the last bootstrap.
+An existing file does not know whether it bootstrapped, so it may pull everything once more than needed at its next
+restore.
+
+Checks: `bun run check:changed` passed on the tip before Archive.
+Each item has a test that fails without it.
+All of the report's tests for these findings pass; its tests for REPO-11, REPO-12, ENG-1, and ENG-2 fail as before.
+At `22fdf6d4`, the last commit that changes behavior, 1,236 random histories all pass: 900 with every fault (seeds
+5001–5540, 6001–6360), 180 with re-attaches (1–180), and 78 each with restores and with common faults (101–178).
+
+No app ran.
+`tasks/DEFERRED.md` has the device checks, REPO-11, REPO-12, and a rare tie that item 1's rule leaves; its entry on the
+random-history test now says that no seed fails.
+
+Spec: docs/specs/SYNC.md
+Review: not run
+Change rounds: 0
