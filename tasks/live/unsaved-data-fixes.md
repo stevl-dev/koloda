@@ -1,6 +1,6 @@
 # Unsaved data fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/SYNC.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/MOBILE-HOST.md, libs/assistant/README.md, libs/assistant-react/README.md, libs/native-host/README.md, apps/mobile/README.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -125,9 +125,8 @@ None. Both reports list none.
 
 ## Open questions
 
-- [ ] 1. CONV-1, FOUND-1: also cut the five texts at whole characters? — open. Recommended: yes. Item 5 alone keeps the
-  saves working, but a title then ends in a replacement sign, and the note preview does not pass through that code. If no,
-  item 6 goes away and FOUND-1 is skipped.
+- [x] 1. CONV-1, FOUND-1: also cut the five texts at whole characters? — Yes. Item 5 alone keeps the saves working, but a
+  title would then end in a replacement sign, and the note preview does not pass through that code.
 
 ## Plan
 
