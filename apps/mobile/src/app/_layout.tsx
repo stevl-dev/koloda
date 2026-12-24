@@ -101,7 +101,13 @@ type OpenedAppProps = {
 };
 
 function OpenedApp({ facade, theme }: OpenedAppProps) {
-  const [queryClient] = useState(() => new QueryClient());
+  // WHY: the data is local, so no read or save may wait for a network, as in `AppProviders` (`@koloda/app-react`).
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { networkMode: "always" }, mutations: { networkMode: "always" } },
+      }),
+  );
   const [queries] = useState(() => createMobileQueries(facade));
 
   return (

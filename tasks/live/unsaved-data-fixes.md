@@ -130,7 +130,7 @@ None. Both reports list none.
 
 ## Plan
 
-- [ ] 1. Save and read local data without a network (LESS-1, CONV-2)
+- [x] 1. Save and read local data without a network (LESS-1, CONV-2)
   Goal: the query client in `libs/app-react/src/lib/app-providers.tsx` sets `networkMode: "always"` for queries and
   mutations, with a `// WHY:` that the data is local and a network must not hold it back. The phone's client
   (`apps/mobile/src/app/_layout.tsx:104`) sets the same, so that it does not depend on a missing event.

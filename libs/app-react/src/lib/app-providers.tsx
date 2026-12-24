@@ -52,7 +52,11 @@ export function AppProviders({ store, basepath, history, activateLanguage, getLa
     () =>
       new QueryClient({
         defaultOptions: {
+          // WHY: every host's data is local. The library's default holds each read and save back while the window is
+          // offline, so grades and edits would wait in memory and be lost on close.
+          mutations: { networkMode: "always" },
           queries: {
+            networkMode: "always",
             retry: false,
             // WHY: all data lives in a local database and changes only through
             // explicit mutations or, on the desktop, sync, and both invalidate the
