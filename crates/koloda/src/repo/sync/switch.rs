@@ -109,7 +109,7 @@ pub fn store_fork_nonce(db: &Database, nonce: [u8; 16]) -> Result<(), AppError> 
 
 /// Settles every pending row whose receipt is of the same write, as the push reply that consumed it would have, and
 /// returns the cohorts with a consumed member. Another write's receipt, or none, means the row was never accepted.
-fn settle_accepted(
+pub(super) fn settle_accepted(
     conn: &Connection,
     receipts: &[Receipt],
     old: DeviceId,

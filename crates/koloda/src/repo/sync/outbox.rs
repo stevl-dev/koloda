@@ -332,6 +332,20 @@ pub fn lowest_pending_seq(db: &Database) -> Result<Option<u64>, AppError> {
     })
 }
 
+/// The lowest and the highest seq in flight: rows that went out, and no reply told what became of them.
+pub fn in_flight_seqs(db: &Database) -> Result<Option<(u64, u64)>, AppError> {
+    throw_known_error(error_codes::DB_GET, || {
+        db.with_conn(|conn| {
+            let (lowest, highest): (Option<u64>, Option<u64>) = conn.query_row(
+                "SELECT MIN(sender_seq), MAX(sender_seq) FROM sync_outbox WHERE in_flight = 1",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )?;
+            Ok(lowest.zip(highest))
+        })
+    })
+}
+
 /// The writes in `sync_held`, by what clears their reason.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct HeldCounts {
@@ -836,20 +850,21 @@ pub fn has_foreign_receipt(db: &Database, receipts: &[(u64, [u8; 32])]) -> Resul
     throw_known_error(error_codes::DB_GET, || {
         db.with_conn(|conn| {
             for (sender_seq, digest) in receipts {
-                let is_own: bool = conn.query_row(
-                    r#"
-                    SELECT EXISTS (SELECT 1 FROM sync_outbox WHERE sender_seq = ?1 AND digest = ?2 AND in_flight = 1)
-                    "#,
-                    params![sender_seq, digest.as_slice()],
-                    |row| row.get(0),
-                )?;
-                if !is_own {
+                if !is_in_flight(conn, *sender_seq, digest)? {
                     return Ok(true);
                 }
             }
             Ok(false)
         })
     })
+}
+
+pub(super) fn is_in_flight(conn: &Connection, sender_seq: u64, digest: &[u8; 32]) -> Result<bool, AppError> {
+    Ok(conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM sync_outbox WHERE sender_seq = ?1 AND digest = ?2 AND in_flight = 1)",
+        params![sender_seq, digest.as_slice()],
+        |row| row.get(0),
+    )?)
 }
 
 pub(super) const REFUSED_ROWS: &str = r#"
@@ -949,7 +964,7 @@ fn batch_commits(conn: &Connection, batch: &Batch) -> Result<Vec<Vec<u8>>, AppEr
 }
 
 /// Moves an `uncertain` cohort to `state`, or deletes the cohort once no outbox row is left in it.
-fn settle_cohort(conn: &Connection, commit_id: &[u8], state: &str) -> Result<(), AppError> {
+pub(super) fn settle_cohort(conn: &Connection, commit_id: &[u8], state: &str) -> Result<(), AppError> {
     conn.execute(
         "UPDATE sync_cohorts SET state = ?2 WHERE commit_id = ?1 AND state = 'uncertain'",
         params![commit_id, state],

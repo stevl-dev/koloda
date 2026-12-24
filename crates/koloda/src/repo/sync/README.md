@@ -89,7 +89,8 @@ lease's pages. `apply_create` marks every create it meets while a join bootstrap
 included. `finish_rebase` and `finish_bootstrap` remove what the finishing lease left unmarked.
 
 - Removal goes through apply's `remove_entity`, the path an applied tombstone takes, minus the tombstone.
-- A create still in the outbox or in `sync_held` is unsent, not absent.
+- `settle_sent` runs before the first lease and settles the rows in flight that have a receipt, so a create still in the
+  outbox or in `sync_held` is unsent, not absent.
 
 **Device switch** — `switch_device` settles accepted rows through `settle_item`, the path a push reply takes.
 

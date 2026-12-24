@@ -1578,7 +1578,11 @@ Every lease, including a join bootstrap's, raises the generation again before it
 A create counts only when the lease the bootstrap finishes on delivered it.
 A cycle that finds the barrier open resumes it before anything else, as a joiner's cycle resumes its bootstrap.
 
-1. Open the barrier, then a snapshot lease.
+1. Open the barrier.
+   Then ask for the receipts of the rows in flight, and settle each row that has one as a push reply does.
+   A push whose reply was lost may have been taken, and another device may have deleted the row since.
+   When a receipt is of another write, settle none: a copy of the file pushed it, and the file forks afterwards.
+   Then open a snapshot lease.
    Do not push.
 2. Apply the snapshot, own sender included, through the apply rule.
    Every create it delivers marks its origin with the lease's generation, whether the apply rule inserted the row
@@ -1588,7 +1592,7 @@ A cycle that finds the barrier open resumes it before anything else, as a joiner
 4. Heartbeat the lease, so the cleanup has a whole TTL before the release, then clean up absence in one transaction.
    An algorithm, template, deck, entry, or card whose create origin has no mark of this generation is absent on the
    server.
-   The exception is a create still in the outbox, in flight or not, or held: the server never took it.
+   The exception is a create still in the outbox, in flight or not, or held: after step 1, the server never took it.
    - Absent rows are deleted with their descendants, registers, origins, and pending writes, as an applied
      tombstone deletes them, edits made after the barrier opened included.
      No tombstone and no fence are recorded, because the server's reason for lacking the entity is not known to be
@@ -2310,6 +2314,8 @@ Every implementation of the engine and the server must pass these.
 - Rename on one device, notes or parameters on another; a no-op save emits nothing.
 - Algorithm deleted while another device changes its parameters (revisions from both survive).
 - Re-bootstrap with local writes during absence cleanup.
+- Re-bootstrap of a file whose push of a new card got no reply: the card goes if the server took it and another device
+  deleted it, and stays if the push never arrived.
 - A bootstrap restarted on a new lease drops an entity only the earlier lease delivered, for a join and for a
   re-bootstrap.
 - Start-fresh-then-Join overlays seeds; Add keeps an unmodified seed algorithm and remints a used seed template.

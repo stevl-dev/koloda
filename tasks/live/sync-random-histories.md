@@ -104,7 +104,7 @@ Out:
   current time again (a temporary edit, not committed).
   Commit: Add random sync histories to the engine tests
   Depends on: none
-- [ ] 2. Drop a row that another device deleted after its push reply was lost (bug A)
+- [x] 2. Drop a row that another device deleted after its push reply was lost (bug A)
   Goal: before a re-bootstrap opens its lease, the file asks for the receipts of its rows in flight and settles them as
   a push reply does. A create that the server took then counts as delivered, and the cleanup removes it if it is absent.
   A row without a receipt stays in the outbox, and one the server held goes to `sync_held`, as now.

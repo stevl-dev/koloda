@@ -1,12 +1,16 @@
 //! The re-bootstrap barrier, the mark generation each bootstrap lease raises, and the absence cleanup that ends a
 //! join bootstrap or a re-bootstrap (`crates/koloda-sync-proto/PROTOCOL.md` §Bootstrap, §Re-bootstrap).
 
+use koloda_sync_proto::hlc::DeviceId;
 use koloda_sync_proto::registry::Kind;
+use koloda_sync_proto::transport::Receipt;
 use rusqlite::{params, Connection};
 
 use super::apply::remove_entity;
+use super::outbox::{is_in_flight, mark_consumed, settle_cohort};
 use super::repair::Starter;
-use super::Changed;
+use super::switch::settle_accepted;
+use super::{protocol_error, Changed};
 use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 
@@ -26,6 +30,48 @@ const SCAN_BATCH: usize = 500;
 /// a lapsed lease resumes the same re-bootstrap.
 pub fn begin_rebase(db: &Database) -> Result<(), AppError> {
     throw_known_error(error_codes::DB_UPDATE, || db.with_conn(open_barrier))
+}
+
+/// Settles the rows in flight that the server took, from this device's receipts for them, and returns the kinds whose
+/// product rows changed.
+///
+/// WHY: `delete_absent` keeps every create in the outbox as one the server never took. A create whose push reply was
+/// lost may have been taken and deleted since, and once its cursor is past the tombstone nothing else removes it here.
+///
+/// INVARIANT: call it before the first lease opens. Then a create with a receipt is in the snapshot unless it was
+/// deleted.
+pub fn settle_sent(db: &Database, receipts: &[Receipt], starter: &Starter) -> Result<Vec<Kind>, AppError> {
+    throw_known_error(error_codes::DB_UPDATE, || {
+        db.with_transaction(|tx| {
+            // WHY: a receipt of another write was pushed by a copy of this file. The file forks after the
+            // re-bootstrap, and the fork settles its rows; moving the observed seq here would hide the copy.
+            for receipt in receipts {
+                if !is_in_flight(tx, receipt.sender_seq, &receipt.digest)? {
+                    return Ok(Vec::new());
+                }
+            }
+            let Some(highest) = receipts.iter().map(|receipt| receipt.sender_seq).max() else {
+                return Ok(Vec::new());
+            };
+            let own: Vec<u8> = tx.query_row("SELECT device_id FROM sync_state WHERE id = 1", [], |row| row.get(0))?;
+            let own = DeviceId(<[u8; 16]>::try_from(own.as_slice()).map_err(protocol_error)?);
+            let mut changed = Changed::default();
+            for commit_id in settle_accepted(tx, receipts, own, starter, &mut changed)? {
+                mark_consumed(tx, &commit_id)?;
+                settle_cohort(tx, &commit_id, "fixed")?;
+            }
+            // WHY: a receipt does not name the images the server lacks, as the lost push reply did.
+            tx.execute(
+                r#"
+                UPDATE sync_state
+                SET last_observed_server_seq = MAX(last_observed_server_seq, ?1), is_checking_attachments = 1
+                WHERE id = 1
+                "#,
+                params![highest],
+            )?;
+            Ok(changed.0)
+        })
+    })
 }
 
 /// Raises the mark generation for the lease whose pages are about to apply.
@@ -74,8 +120,8 @@ pub fn finish_rebase(db: &Database, head_hot: u64, head_cold: u64, starter: &Sta
 /// Deletes creates the finishing lease did not mark, and returns the kinds whose product rows changed.
 ///
 /// INVARIANT: absent means this bootstrap's finishing lease delivered no create for it. A create still waiting in
-/// the outbox (in flight or not) or held was never taken, so its entity stays, and so does one a running heal has
-/// yet to re-push. A row with no create origin was never delivered by a lease and stays. Removal records no
+/// the outbox (in flight or not, since `settle_sent` ran first) or held was never taken, so its entity stays, and so
+/// does one a running heal has yet to re-push. A row with no create origin was never delivered by a lease and stays. Removal records no
 /// tombstone and no fence: the server's reason for lacking the entity is not known to be a delete.
 pub(super) fn delete_absent(conn: &Connection, starter: &Starter) -> Result<Vec<Kind>, AppError> {
     let mut changed = Changed::default();

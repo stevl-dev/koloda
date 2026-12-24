@@ -13,7 +13,7 @@ use koloda_sync_proto::registry::Kind;
 use koloda_sync_proto::transport::{DeviceInfo, ErrorCode, PullPage};
 use uuid::Uuid;
 
-use crate::common::{error_reply, Device, Fault, Space};
+use crate::common::{error_reply, proxy_page, Device, Fault, Space};
 
 const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 
@@ -410,4 +410,64 @@ fn a_re_bootstrap_whose_tick_the_last_page_spends_releases_and_does_not_run_agai
 
     a.engine.sync_now().expect("A syncs");
     assert_eq!(opens(a), 1, "the server cleared the flag, so no second re-bootstrap");
+}
+
+/// A adds a card, and its pushes get no reply it can read: with `is_taken` the server still handles them.
+fn card_without_a_reply(away: &Away, is_taken: bool) -> String {
+    let a = &away.space.device;
+    let card = a.add_card(&away.deck, &away.template, "nuevo");
+    for _ in 0..4 {
+        let fault = if is_taken {
+            Fault::LoseReply
+        } else {
+            Fault::Reply(proxy_page(502))
+        };
+        a.transport.fault_on("/push", fault);
+    }
+    assert!(a.engine.sync_now().is_err(), "the push gets no reply");
+    assert!(
+        a.outbox().iter().all(|row| row.in_flight),
+        "A cannot tell whether it went out"
+    );
+    away.b.engine.sync_now().expect("B syncs");
+    assert_eq!(away.b.has_card(&card), is_taken);
+    card
+}
+
+#[test]
+fn a_card_deleted_elsewhere_after_its_push_reply_was_lost_leaves_a_device_back_after_90_days() {
+    let away = away();
+    let a = &away.space.device;
+    let card = card_without_a_reply(&away, true);
+    away.b.delete_card(&card);
+    away.b.engine.sync_now().expect("B syncs");
+    away.space.server.backdate(device_id(a), 91 * DAY_MS);
+
+    a.engine.sync_now().expect("A re-bootstraps and syncs");
+    away.b.engine.sync_now().expect("B syncs");
+
+    assert!(!a.has_card(&card), "the server took the card, and B deleted it");
+    assert!(!away.b.has_card(&card));
+    assert!(a.outbox().is_empty());
+    assert_eq!(
+        a.cohort_states(),
+        Vec::<String>::new(),
+        "the receipts settle the commit"
+    );
+}
+
+#[test]
+fn a_card_whose_push_never_arrived_survives_a_re_bootstrap() {
+    let away = away();
+    let a = &away.space.device;
+    let card = card_without_a_reply(&away, false);
+    away.space.server.backdate(device_id(a), 91 * DAY_MS);
+
+    a.engine.sync_now().expect("A re-bootstraps and syncs");
+    away.b.engine.sync_now().expect("B syncs");
+
+    assert!(
+        a.has_card(&card) && away.b.has_card(&card),
+        "no receipt, so it still goes out"
+    );
 }

@@ -7,7 +7,8 @@
 use std::sync::Arc;
 
 use koloda::repo::sync::apply::{apply_snapshot_page, finish_bootstrap, PageEntry};
-use koloda::repo::sync::rebase::{begin_lease, begin_rebase, finish_rebase};
+use koloda::repo::sync::outbox::in_flight_seqs;
+use koloda::repo::sync::rebase::{begin_lease, begin_rebase, finish_rebase, settle_sent};
 use koloda::repo::sync::repair::repair_after_catch_up;
 use koloda_sync_proto::registry::{Kind, Lane};
 use koloda_sync_proto::transport::{Empty, ErrorCode, Lease, Snapshot, SnapshotPage};
@@ -16,6 +17,7 @@ use uuid::Uuid;
 use crate::client::{local_error, Client};
 use crate::engine::{merge, Session, Shared};
 use crate::error::SyncError;
+use crate::fork::receipt_ranges;
 use crate::transport::Method;
 
 // WHY: a lapsed lease restarts under a new mark generation; a call gives up after this many leases so that a server
@@ -53,7 +55,24 @@ impl Shared {
         changed: &mut Vec<Kind>,
     ) -> Result<(u64, u64), SyncError> {
         self.blocking(|shared| begin_rebase(&shared.db)).await?;
+        self.settle_sent(session, changed).await?;
         self.bootstrap(session, Bootstrap::Rebase, changed).await
+    }
+
+    /// Asks what became of the rows whose push got no reply, and settles the ones the server took.
+    async fn settle_sent(self: &Arc<Self>, session: &Session, changed: &mut Vec<Kind>) -> Result<(), SyncError> {
+        let Some((lowest, highest)) = self.blocking(|shared| in_flight_seqs(&shared.db)).await? else {
+            return Ok(());
+        };
+        let mut receipts = Vec::new();
+        for (after, through) in receipt_ranges(lowest - 1, highest) {
+            receipts.extend(self.receipts(session, session.device, after, through).await?);
+        }
+        let settled = self
+            .blocking(move |shared| settle_sent(&shared.db, &receipts, &shared.starter))
+            .await?;
+        merge(changed, settled);
+        Ok(())
     }
 
     /// Bootstraps the file and returns the cursors the incremental cycle starts from.
