@@ -34,7 +34,7 @@ pub fn pause_clock(db: &Database) -> Result<(), AppError> {
 
 // INVARIANT: one transaction for the whole walk. A capture between two cohorts would take a stamp below one still
 // waiting, and their order would flip.
-pub(super) fn restamp(conn: &Connection, now_ms: u64) -> Result<(), AppError> {
+fn restamp(conn: &Connection, now_ms: u64) -> Result<(), AppError> {
     // WHY: the floor is not `last_hlc`. A clock that was set ahead moved `last_hlc` with the stamps it gave local
     // cohorts; issuing above it would keep them ahead. The floor is every stamp that is no longer only local: the
     // stable high-water (applied and consumed stamps), the cohorts that went out and may yet be consumed, and the

@@ -713,7 +713,8 @@ The clock therefore only goes back over stamps that `local` cohorts alone held.
   Past the tolerance, the call stops and the claim or creation stays pending (§Pairing).
   The next attempt on a corrected clock sends the same nonce and records the same device.
 - A re-attach's claim records without that check, since it reserves no backfill stamps.
-  The cohorts it re-stamps under the new id stay `local`, so the next cycle's skew pause re-stamps them again.
+  The cohorts it moves to the new id keep their time and stay `local`, so the next cycle's skew pause still re-stamps
+  them.
 
 ### Cohorts
 
