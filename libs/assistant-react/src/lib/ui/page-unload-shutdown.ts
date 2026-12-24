@@ -1,7 +1,10 @@
 import type { HostSignalSubscription } from "../runs/use-assistant-engine-host";
 
 export const subscribeToPageUnload: HostSignalSubscription = (onShutdown) => {
-  // WORKAROUND: Browser `pagehide`/`beforeunload` are best-effort — the
+  // INVARIANT: no `beforeunload`. It fires on any click that starts a navigation, also when the page then stays, as
+  // on the desktop, where main opens a web link in the browser. Shutdown is final: the assistant would refuse every
+  // message until the app restarts.
+  // WORKAROUND: Browser `pagehide` is best-effort — the
   // platform does not await flush promises. Electron hosts also install a
   // main-process close handshake (`installElectronCloseCoordination`) that
   // awaits this same `shutdownAssistantGracefully` (engine single-flight) so
@@ -15,9 +18,5 @@ export const subscribeToPageUnload: HostSignalSubscription = (onShutdown) => {
     onShutdown();
   };
   window.addEventListener("pagehide", onUnload);
-  window.addEventListener("beforeunload", onUnload);
-  return () => {
-    window.removeEventListener("pagehide", onUnload);
-    window.removeEventListener("beforeunload", onUnload);
-  };
+  return () => window.removeEventListener("pagehide", onUnload);
 };

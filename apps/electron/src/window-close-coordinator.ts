@@ -2,7 +2,7 @@
 // and crash main at startup (see `libs/ai/src/lib/error-ai.ts`).
 import { SHUTDOWN_FLUSH_TIMEOUT_MS } from "@koloda/assistant/conversation-persistence-host";
 
-// WHY: Renderer `pagehide`/`beforeunload` promises are not awaited by Electron.
+// WHY: Renderer `pagehide` promises are not awaited by Electron.
 // Main owns a bounded close handshake so `app_shutdown` flush can finish.
 // Handshake channel names live in `@koloda/native-ipc` (shared with the renderer).
 

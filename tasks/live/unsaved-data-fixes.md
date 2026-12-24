@@ -156,7 +156,7 @@ None. Both reports list none.
   Commit: Never take an unread conversation for a missing one (body: `Escapes: 50a786d5`)
   Depends on: none
 
-- [ ] 3. Keep the assistant running after a click on a web link (CONV-3)
+- [x] 3. Keep the assistant running after a click on a web link (CONV-3)
   Goal: `subscribeToPageUnload` listens to `pagehide` only. An `// INVARIANT:` comment says why not `beforeunload`: it also
   fires when the page then stays, and shutdown is final.
   - The texts that name both events name `pagehide` only: `libs/assistant/README.md:95`,

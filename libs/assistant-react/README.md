@@ -82,8 +82,8 @@ App shells may import only:
   `newConversationAtom` stays internal to the recovery screen.
 - Persistence host: `useConversationSaveHost` (application shell, not the AI route)
 - Engine host: `useAssistantEngineHost`, `shutdownAssistantGracefully` (application shell)
-  The host passes its signals: DOM shells pass `subscribeToPageUnload` (`pagehide`, `beforeunload`) as the shutdown
-  signal, and the phone passes going to the background as the suspend signal.
+  The host passes its signals: DOM shells pass `subscribeToPageUnload` (`pagehide`) as the shutdown signal,
+  and the phone passes going to the background as the suspend signal.
 - Sample seeding: `coerceConversationState`, `upsertConversationAtom` (`apps/design-system` only, not product shells)
 
 Conversation state internals stay inside the package lib folder:

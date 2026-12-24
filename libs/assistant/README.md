@@ -92,7 +92,7 @@ UI disable-submit is not sufficient.
 
 ## Graceful shutdown
 
-On real unload `pagehide` / `beforeunload`,
+On real unload (`pagehide`),
 the application-shell host dispatches a typed `shutdown` command via `shutdownAssistantGracefully`
 (best-effort in browsers/web — the platform does not await flush promises).
 A bfcache `pagehide` (`PageTransitionEvent.persisted === true`) skips terminal shutdown

@@ -563,6 +563,43 @@ describe("assistant chat integration (per-conversation state)", () => {
     });
   });
 
+  it("a click on a web link that leaves the page open keeps the run and the assistant going", async () => {
+    const { store, queryClient, TestWrapper } = mountHarness();
+    store.set(upsertConversationAtom, makeConversation("A"));
+    store.set(setCurrentConversationIdAtom, "A");
+    seedStoredRow(queryClient, "A");
+    wire.chatStream.keepInFlight = true;
+
+    const { result } = renderHook(() => useAssistantChatTestHarness({ conversationId: "A" }), {
+      wrapper: TestWrapper,
+    });
+    await act(async () => {
+      void result.current.controller.submit("Hello from A");
+      await Promise.resolve();
+    });
+
+    // WHY: the desktop's main process cancels the navigation and opens the link in the browser, so no `pagehide` follows.
+    await act(async () => {
+      window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    });
+    expect(Object.values(store.get(conversationsAtom)["A"].runs).map((run) => run.status)).toEqual(["streaming"]);
+
+    await act(async () => {
+      wire.chatStream.resolveNext?.();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      void result.current.controller.submit("Hello after the link");
+      await Promise.resolve();
+    });
+    expect(wire.chatStream.started).toBe(2);
+
+    await act(async () => {
+      wire.chatStream.resolveNext?.();
+      await Promise.resolve();
+    });
+  });
+
   it("switch-away from AI route keeps an in-flight run streaming", async () => {
     const { store, queryClient, TestWrapper } = mountHarness();
     store.set(upsertConversationAtom, makeConversation("A"));
