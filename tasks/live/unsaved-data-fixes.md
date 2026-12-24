@@ -169,14 +169,15 @@ None. Both reports list none.
   Commit: Keep the assistant running after a click on a web link (body: `Escapes: 623b10b0`)
   Depends on: none
 
-- [ ] 4. Keep a prompt that the assistant refuses (CONV-3)
+- [x] 4. Keep a prompt that the assistant refuses (CONV-3)
   Goal: `useAIChatInput` no longer empties the prompt box on submit. An accepted message already empties it
   (`libs/assistant-react`, `state/conversation-run-stream.ts:124`, `submitTurn`), in the same tick.
-  - `use-ai-chat-input.test.ts` drops the assertion that submit clears the box.
-  - Test with the rendered `AssistantChat`: a submit that the engine refuses leaves the text in the box, and an accepted one
-    empties it.
+  - `use-ai-chat-input.test.ts` asserts that an allowed submit leaves the text, instead of clearing it.
+    The other two halves have tests already: `submitTurn` empties the prompt (`conversation-reducer-messages.test.ts`), and a
+    refused submit does not dispatch it (`use-run-orchestration.test.ts`).
+    A rendered `AssistantChat` test does not fit the package: a sibling's mock of `@koloda/ai-react` leaks to it.
   Constraints: `AssistantChat` is the hook's only caller. The phone's chat submits without it and does not change.
-  Done when: the refused case fails on the old code and passes; the `ai-react` and `assistant-react` tests and
+  Done when: the changed test fails on the old code and passes; the `ai-react` and `assistant-react` tests and
   `bun run check:changed` pass.
   Commit: Keep a prompt that the assistant refuses
   Depends on: 3

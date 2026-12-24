@@ -31,8 +31,8 @@ export function useAIChatInput({
     // one gate. A blocked submit must keep the composer text.
     if (!canSubmit) return;
     const shouldFollow = scroll.prepareSubmit();
+    // INVARIANT: do not empty the box here. The caller does once the message is accepted; a refused one must stay.
     onSubmit(value.trim());
-    onChange("");
     if (shouldFollow) scroll.startFollowingLatest("smooth");
   };
 

@@ -34,7 +34,7 @@ describe("useAIChatInput submit", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("sends the trimmed prompt and clears the composer when submit is allowed", () => {
+  it("sends the trimmed prompt and leaves the composer text, since the caller may refuse the message", () => {
     const onChange = vi.fn();
     const onSubmit = vi.fn();
     const { result } = renderHook(() =>
@@ -44,7 +44,7 @@ describe("useAIChatInput submit", () => {
     result.current.submit();
 
     expect(onSubmit).toHaveBeenCalledWith("hello");
-    expect(onChange).toHaveBeenCalledWith("");
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
 
