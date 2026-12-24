@@ -118,7 +118,7 @@ Out:
   The commit body carries `Escapes: 87aed558`.
   Commit: Drop a row deleted elsewhere after its push reply was lost
   Depends on: 1
-- [ ] 3. Bring a device's own rows back after a restore from before its last bootstrap (bug B)
+- [x] 3. Bring a device's own rows back after a restore from before its last bootstrap (bug B)
   Goal: when the restored `hot` head is below `bootstrap_head_hot`, `begin_heal` opens the re-bootstrap barrier instead
   of setting the cursors to 0. A snapshot carries the device's own writes, which a pull leaves out.
   - The cleanup already keeps what the heal still has to push, and a space that has collected tombstones takes this path

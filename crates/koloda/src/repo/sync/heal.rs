@@ -18,6 +18,7 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use super::apply::table;
+use super::rebase::open_barrier;
 use super::{
     delete_empty_cohort, protocol_error, renumber_row, WriteSchemas, CREATE_GROUP, ROW_GROUP, SPACE_SCHEMA_REASON,
 };
@@ -91,7 +92,8 @@ impl Step {
 }
 
 /// Starts a heal for a restore that moved the space to `epoch`: stores the epoch, moves each cursor back to the
-/// restored head, and restarts the scan from its first step.
+/// restored head, and restarts the scan from its first step. A restore from before the file's last bootstrap also opens
+/// the re-bootstrap barrier.
 ///
 /// INVARIANT: a restore that arrives during a heal only lowers the cutoffs. The writes the first restore lacked are
 /// still lacking, and a sender the new restore does not list counts as 0 (PROTOCOL.md, Server restore).
@@ -144,15 +146,23 @@ pub fn begin_heal(
                     };
                 }
             }
-            // WHY: a bootstrap's snapshot carried nothing deleted before it. A restore from before its head brings such
-            // rows back below the cursors, so the file pulls from the start.
+            // WHY: a bootstrap's snapshot carried nothing deleted before it, and a restore from before its head brings
+            // such rows back below the cursors. A pull from the start would leave out the ones this device made, so
+            // the file takes a new snapshot.
+            let is_before_bootstrap: bool = tx.query_row(
+                "SELECT bootstrap_head_hot > ?1 FROM sync_state WHERE id = 1",
+                params![to_sql(head_hot)?],
+                |row| row.get(0),
+            )?;
+            if is_before_bootstrap {
+                open_barrier(tx)?;
+            }
             tx.execute(
                 r#"
                 UPDATE sync_state
                 SET epoch = ?1,
-                    cursor_hot = CASE WHEN bootstrap_head_hot > ?2 THEN 0 ELSE MIN(cursor_hot, ?2) END,
-                    cursor_cold = CASE WHEN bootstrap_head_hot > ?2 THEN 0 ELSE MIN(cursor_cold, ?3) END,
-                    bootstrap_head_hot = CASE WHEN bootstrap_head_hot > ?2 THEN 0 ELSE bootstrap_head_hot END,
+                    cursor_hot = MIN(cursor_hot, ?2),
+                    cursor_cold = MIN(cursor_cold, ?3),
                     heal_step = ?4, heal_after_id = NULL, is_checking_attachments = 1
                 WHERE id = 1
                 "#,

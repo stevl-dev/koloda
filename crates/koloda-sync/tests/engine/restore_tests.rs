@@ -1148,3 +1148,32 @@ fn a_template_deleted_after_a_restore_also_leaves_a_device_whose_re_bootstrap_pa
     let left = b.count(&format!("SELECT COUNT(*) FROM templates WHERE id = '{template}'"));
     assert_eq!(left, 0, "outcomes of B's pushes: {:?}", pair.space.outcomes(b));
 }
+
+#[test]
+fn a_card_that_a_restore_brings_back_returns_to_the_device_that_made_it() {
+    let pair = pair();
+    let (a, b) = (pair.a(), &pair.b);
+    let card = a.add_card(&pair.library.deck, &pair.library.template, "restored");
+    a.grade_at(&card, 1, 0);
+    a.sync();
+    b.sync();
+    let backup = pair.space.server.backup();
+    // B deletes the card, and later goes back to this copy of its file, so no device re-pushes the delete.
+    let old_b = pair.space.server.copy(b);
+    b.delete_card(&card);
+    b.sync();
+    let device = a.state().expect("the device is enrolled").device_id;
+    pair.space
+        .server
+        .backdate(device, 91 * u64::try_from(DAY_MS).expect("fits"));
+    a.sync();
+    assert!(!a.has_card(&card), "the re-bootstrap removes the deleted card");
+
+    pair.space.server.restore(&backup, RestoreMode::Heal);
+    a.sync();
+    old_b.sync();
+
+    assert!(old_b.has_card(&card), "the restored space has the card again");
+    assert!(a.has_card(&card), "a pull would leave out A's own card");
+    assert_eq!(a.reviews(&card), 1);
+}

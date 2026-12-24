@@ -1658,10 +1658,10 @@ A client on the old epoch gets `epoch_changed` with the combined restore, then:
 1. Stores the new epoch, sets each cursor to `min(cursor, restore seq)`, and stores each sender's cutoff: its
    restore `last_sender_seq`, or 0 for a sender the restore does not list.
    When the restored `hot` head is below the head of the snapshot that the file last bootstrapped or re-bootstrapped
-   from, it sets both cursors to 0 instead.
+   from, it also opens the re-bootstrap barrier (§Re-bootstrap).
    A snapshot carries nothing that was deleted before it, and the restore brings such a row back below the cursors.
-   The recorded head clears with that, so a second restore does not start the pull over.
-   In a space that has collected tombstones, 0 is below the horizon, and the file re-bootstraps instead of pulling.
+   A pull from 0 would not do, since it leaves out the device's own rows.
+   A second restore while the barrier is open resumes the same re-bootstrap.
 2. Scans its registers, origins, and tombstones, in bounded batches that resume after a relaunch.
    It enqueues every create, non-synthetic register, review, revision, and tombstone whose `(sender, sender_seq)` is
    above that sender's cutoff.
@@ -1697,7 +1697,7 @@ A client on the old epoch gets `epoch_changed` with the combined restore, then:
    - While the scan runs, a re-bootstrap's absence cleanup keeps an entity whose create is above its sender's
      cutoff, as it keeps a create still waiting in the outbox.
 3. Resumes the normal cycle, topping the outbox up from the scan before each push as backfill does.
-   It does not bootstrap and deletes nothing.
+   Unless step 1 opened the barrier, it does not bootstrap and deletes nothing.
 
 Several devices may re-push the same write; the server keeps one and returns the rest as `stale`.
 Across devices, order is arbitrary.
@@ -2338,6 +2338,8 @@ Every implementation of the engine and the server must pass these.
 - Server restore when the original writer is gone (another device re-pushes its write).
 - Server restore from before a deck was deleted, on a device that joined after the deletion (the deck comes back to it,
   with its cards and reviews).
+- Server restore from before a card was deleted, on the device that made the card and re-bootstrapped after the
+  deletion (the card and its reviews come back to it).
 - Server restore from before a raise, with a deck move made after it (the move waits, and goes out after the next
   raise).
 - Foreign low-HLC tombstone after backup (still fences after restore).

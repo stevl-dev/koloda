@@ -105,8 +105,8 @@ included. `finish_rebase` and `finish_bootstrap` remove what the finishing lease
 
 **Heal** — `begin_heal` stores a restore's cutoffs and restarts the scan; `heal_batch` enqueues the next batch.
 
-- `finish_bootstrap` and `finish_rebase` keep the snapshot's hot head as `bootstrap_head_hot`; a restore below it sets
-  both cursors to 0, since the snapshot lacked what was already deleted.
+- `finish_bootstrap` and `finish_rebase` keep the snapshot's hot head as `bootstrap_head_hot`; a restore below it opens
+  the re-bootstrap barrier, since the snapshot lacked what was already deleted and a pull leaves out own rows.
 - One call scans at most `SCAN_ROWS` rows and resumes from the last id it scanned, so it may enqueue nothing.
 - A write is re-encoded from the row with its stored stamp: creates through each repo's `create_payload`, update
   groups from the row and the register's `product_ts`, tombstones from `sync_tombstones` (which keeps an entry's

@@ -907,7 +907,7 @@ fn a_waiting_write_that_a_newer_one_beat_gives_way_to_it() {
 }
 
 #[test]
-fn only_a_restore_from_before_the_last_bootstrap_pulls_everything_again() {
+fn only_a_restore_from_before_the_last_bootstrap_takes_a_new_snapshot() {
     type Finish = fn(&Database);
     let finishes: [(&str, Finish); 2] = [
         ("a bootstrap", |db| {
@@ -919,7 +919,7 @@ fn only_a_restore_from_before_the_last_bootstrap_pulls_everything_again() {
         }),
     ];
     for (name, finish) in finishes {
-        for (restored, expected) in [((40, 7), (40, 7)), ((60, 12), (50, 9)), ((39, 9), (0, 0))] {
+        for (restored, expected) in [((40, 7), (40, 7, 0)), ((60, 12), (50, 9, 0)), ((39, 9), (39, 9, 1))] {
             let db = replica();
             finish(&db);
             db.with_conn(|conn| {
@@ -930,27 +930,12 @@ fn only_a_restore_from_before_the_last_bootstrap_pulls_everything_again() {
 
             begin_heal(&db, RESTORED, restored.0, restored.1, &[]).expect("heal begins");
 
-            let cursors = (
+            let state = (
                 count(&db, "SELECT cursor_hot FROM sync_state"),
                 count(&db, "SELECT cursor_cold FROM sync_state"),
+                count(&db, "SELECT is_rebasing FROM sync_state"),
             );
-            assert_eq!(cursors, expected, "{name} at (40, 9), then a restore to {restored:?}");
+            assert_eq!(state, expected, "{name} at (40, 9), then a restore to {restored:?}");
         }
     }
-}
-
-#[test]
-fn a_second_restore_does_not_start_the_full_pull_over() {
-    let db = replica();
-    finish_bootstrap(&db, 40, 9, &starter()).expect("the bootstrap finishes");
-    begin_heal(&db, RESTORED, 30, 5, &[]).expect("heal begins");
-    db.with_conn(|conn| {
-        conn.execute("UPDATE sync_state SET cursor_hot = 20", [])?;
-        Ok(())
-    })
-    .expect("the pull moves the cursor");
-
-    begin_heal(&db, Uuid::now_v7(), 30, 5, &[]).expect("the second heal begins");
-
-    assert_eq!(count(&db, "SELECT cursor_hot FROM sync_state"), 20);
 }
