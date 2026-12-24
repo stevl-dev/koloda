@@ -288,7 +288,7 @@ pub fn update_algorithm(db: &Database, data: UpdateAlgorithmData) -> Result<Algo
 
 // WHY: a push never splits a cohort, and a cohort past one push's caps is refused (PROTOCOL.md, Cohorts). A thousand
 // cards, one envelope each, keep the first cohort's few algorithm envelopes inside the engine's 2,000-envelope batch.
-const APPLY_COHORT_CARDS: usize = 1_000;
+pub(crate) const APPLY_COHORT_CARDS: usize = 1_000;
 
 /// Replays the memory of the cards in the algorithm's decks with `weights` and stores it; returns the ids of the cards
 /// whose memory moved.

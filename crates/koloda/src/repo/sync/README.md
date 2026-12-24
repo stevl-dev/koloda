@@ -30,8 +30,10 @@ removes what only an earlier lease of that bootstrap delivered, sets `cold`'s cu
   A delete or reset whose payload alone does not decode applies from its header.
 - A remote write that went through one would re-enter the outbox.
 - Repairs of pointers to a dead referent are the exception.
-  `repair.rs` publishes them through `Capture`, like local writes.
-  A repaired algorithm pointer also replays its deck's card memory and publishes the cards after the pointers.
+  `repair.rs` publishes them through `Capture::write_after`, at the stamp right after the write each one replaces, so
+  that a choice this device has not pulled yet still wins.
+  A repaired algorithm pointer also replays its deck's card memory and publishes the cards after the pointer.
+  Only a row that has no register, or whose create never left, is captured as a local write.
 - Two-replica tests exchange outboxes through `FakeSpace` in `tests/common/sync.rs`.
 
 **Push settlement** — `push_batch` marks whole cohorts in flight; the engine sends them and reports back.

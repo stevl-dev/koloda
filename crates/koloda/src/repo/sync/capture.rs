@@ -105,6 +105,24 @@ impl<'c> Capture<'c> {
         self.write_envelope(id, parent, payload).map(|_bytes| ())
     }
 
+    /// Writes a part of a pointer repair at the stamp right after `replaced`, the write it repairs. Every write of
+    /// this capture must then be such a part.
+    // INVARIANT: a repair is nobody's choice, so it beats the write it repairs and loses to every later one, whenever
+    // that arrives. Its cohort is `fixed` and marked consumed, as a heal batch is, so no re-stamp and no switch lifts
+    // it above a later choice (PROTOCOL.md, Referents are not parents).
+    pub(super) fn write_after(
+        &mut self,
+        replaced: Hlc,
+        id: &str,
+        parent: Option<&str>,
+        payload: &Payload,
+    ) -> Result<(), AppError> {
+        if let Some(state) = self.device.as_mut() {
+            state.commit_after(self.conn, replaced)?;
+        }
+        self.write(id, parent, payload)
+    }
+
     // INVARIANT: skips the referent check of `write`; only backfill calls it, after it has stamped every referent.
     /// Returns the encoded envelope's size in bytes, or 0 when the database is not enrolled.
     pub(super) fn write_envelope(
@@ -268,6 +286,38 @@ impl DeviceState {
         Ok(commit)
     }
 
+    /// Moves the commit to the stamp right after `replaced` for its next write. The cohort keeps its highest stamp.
+    fn commit_after(&mut self, conn: &Connection, replaced: Hlc) -> Result<(), AppError> {
+        let hlc = replaced.next().map_err(protocol_error)?;
+        // WHY: a repair may take the stamp right after the last one this device saw. The clock steps over it, so the
+        // next local write to the same group cannot take that very stamp, which would not beat the repair.
+        self.clock.observe(hlc);
+        self.store_clock(conn)?;
+        let commit = Commit {
+            stamp: Stamp {
+                hlc,
+                device: self.device,
+            },
+            commit_id: self
+                .commit
+                .map_or_else(|| *Uuid::new_v4().as_bytes(), |commit| commit.commit_id),
+        };
+        conn.execute(
+            r#"
+            INSERT INTO sync_cohorts (commit_id, state, hlc, stamp_device, has_consumed)
+            VALUES (?1, 'fixed', ?2, ?3, 1)
+            ON CONFLICT (commit_id) DO UPDATE SET hlc = MAX(hlc, excluded.hlc)
+            "#,
+            params![
+                commit.commit_id.as_slice(),
+                i64::try_from(hlc.raw()).map_err(protocol_error)?,
+                self.device.0.as_slice()
+            ],
+        )?;
+        self.commit = Some(commit);
+        Ok(())
+    }
+
     // INVARIANT: a cohort fits one push the server accepts. A push never splits a cohort, and a refused cohort goes
     // back to `local` and is picked first again, so one past either cap would block the outbox for good
     // (PROTOCOL.md, Cohorts). A write past them fails, and its transaction with it.
@@ -292,9 +342,14 @@ impl DeviceState {
     fn tick(&mut self, conn: &Connection) -> Result<Hlc, AppError> {
         let now = u64::try_from(get_current_timestamp()?).map_err(protocol_error)?;
         let hlc = self.clock.tick(now).map_err(protocol_error)?;
-        let raw_hlc = i64::try_from(hlc.raw()).map_err(protocol_error)?;
-        conn.execute("UPDATE sync_state SET last_hlc = ?1 WHERE id = 1", params![raw_hlc])?;
+        self.store_clock(conn)?;
         Ok(hlc)
+    }
+
+    fn store_clock(&self, conn: &Connection) -> Result<(), AppError> {
+        let raw_hlc = i64::try_from(self.clock.last.raw()).map_err(protocol_error)?;
+        conn.execute("UPDATE sync_state SET last_hlc = ?1 WHERE id = 1", params![raw_hlc])?;
+        Ok(())
     }
 
     fn next_seq(&mut self, conn: &Connection) -> Result<i64, AppError> {

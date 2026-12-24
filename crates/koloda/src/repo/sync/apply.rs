@@ -72,7 +72,7 @@ pub enum HoldReason {
     UpdateRequired,
 }
 
-const SCHEDULING_GROUP: &str = "scheduling";
+pub(super) const SCHEDULING_GROUP: &str = "scheduling";
 const RESET_GROUP: &str = "reset";
 
 struct Entry {
@@ -339,8 +339,8 @@ fn require_enrolled(conn: &Connection) -> Result<(), AppError> {
     }
 }
 
-// INVARIANT: the clock adopts each stamp before its entry applies, never after the page, so a repair that the entry
-// triggers captures a stamp above it (PROTOCOL.md, Hybrid logical clock). The stable high-water keeps it even after
+// INVARIANT: the clock adopts each stamp before its entry applies, never after the page, so a local write that the
+// entry triggers captures a stamp above it (PROTOCOL.md, Hybrid logical clock). The stable high-water keeps it even after
 // a local write replaces it in its register, so a re-stamp never lands below it.
 fn observe(conn: &Connection, hlc: Hlc) -> Result<(), AppError> {
     let raw = i64::try_from(hlc.raw()).map_err(protocol_error)?;
@@ -419,7 +419,7 @@ fn apply_on_dead_referent(
     };
     if is_present(conn, header.kind, &header.id)? && beats_register(conn, header.kind, &header.id, group, header.stamp)?
     {
-        repair::repoint(conn, header.kind, &header.id, kind, successor, starter, changed)?;
+        repair::repoint(conn, header, kind, successor, starter, changed)?;
     }
     Ok(())
 }
@@ -745,12 +745,17 @@ fn blank_scheduling() -> CardScheduling {
     }
 }
 
-struct Register {
-    stamp: Stamp,
-    is_synthetic: bool,
+pub(super) struct Register {
+    pub(super) stamp: Stamp,
+    pub(super) is_synthetic: bool,
 }
 
-fn read_register(conn: &Connection, kind: Kind, id: &str, group: &str) -> Result<Option<Register>, AppError> {
+pub(super) fn read_register(
+    conn: &Connection,
+    kind: Kind,
+    id: &str,
+    group: &str,
+) -> Result<Option<Register>, AppError> {
     let register: Option<(i64, Vec<u8>, bool)> = conn
         .query_row(
             "SELECT hlc, stamp_device, synthetic FROM sync_stamps WHERE kind = ?1 AND id = ?2 AND group_name = ?3",

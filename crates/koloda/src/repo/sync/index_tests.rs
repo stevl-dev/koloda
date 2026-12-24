@@ -10,7 +10,7 @@
 
 use rusqlite::Connection;
 
-use super::{attachments, heal, outbox, rebase, EMPTY_COHORT, RENUMBER};
+use super::{attachments, heal, outbox, rebase, repair, EMPTY_COHORT, RENUMBER};
 use crate::app::db::Database;
 
 /// The steps of the statement's plan that read one of `tables`, under the name SQLite gives it there.
@@ -46,6 +46,8 @@ fn renumbering_and_cohort_reads_search_an_index() {
         (outbox::UNCONSUMED, &["o"][..]),
         (heal::IS_LAST_COHORT, &["sync_outbox"][..]),
         (heal::COHORT_ROWS, &["sync_outbox"][..]),
+        // WHY: `o` and `c` are the outbox and the cohorts under the aliases the statement gives them.
+        (repair::UNSENT_CREATE, &["o", "c"][..]),
         // WHY: `h` and `x` are the held writes and the outbox under the aliases the statement gives them.
         (rebase::ABSENT_BATCH, &["h", "x"][..]),
         (attachments::DUE_PAGE, &["sync_attachment_queue"][..]),

@@ -55,9 +55,12 @@ impl Hlc {
         self.0 >> COUNTER_BITS
     }
 
-    fn counter(self) -> u16 {
-        // WHY: the mask keeps exactly the low 16 bits, so the narrowing cannot lose information.
-        (self.0 & u64::from(u16::MAX)) as u16
+    // WHY: on counter overflow the raw step carries into the wall part, which runs one millisecond ahead instead of
+    // failing the commit.
+    pub fn next(self) -> Result<Hlc, HlcError> {
+        self.0.checked_add(1).map(Hlc).ok_or(HlcError::WallOutOfRange {
+            wall_ms: MAX_WALL_MS + 1,
+        })
     }
 }
 
@@ -66,11 +69,8 @@ impl HlcClock {
         let last = self.last;
         let next = if now_ms > last.wall_ms() {
             Hlc::new(now_ms, 0)?
-        } else if last.counter() == u16::MAX {
-            // WHY: on counter overflow the wall part runs one millisecond ahead instead of failing the commit.
-            Hlc::new(last.wall_ms() + 1, 0)?
         } else {
-            Hlc::new(last.wall_ms(), last.counter() + 1)?
+            last.next()?
         };
         self.last = next;
         Ok(next)

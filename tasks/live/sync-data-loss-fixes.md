@@ -139,7 +139,7 @@ devices, random edits and faults, the real server), and the existing sync suites
 
 ## Plan
 
-- [ ] 1. Let a later choice win over a pointer repair (REPO-2)
+- [x] 1. Let a later choice win over a pointer repair (REPO-2)
   Goal: a repair that `repair.rs` captures takes the stamp right after the write it replaces, under this device's id:
   - a swept deck pointer or learning default: right after its own register;
   - a pointer that arrives naming a dead row (`repoint`): right after the arriving stamp;
@@ -152,15 +152,17 @@ devices, random edits and faults, the real server), and the existing sync suites
   - Tests in a new `crates/koloda-sync/tests/engine/repair_tests.rs`, against the real server, since only its compaction
     puts the later choice after the tombstone. X deletes, syncs, chooses again, and syncs, while Y stays offline; then both
     sync. Cases: a deck's algorithm with a grade made after the choice, a deck's template, and the default algorithm.
-  - `sync_repair_integration_tests.rs`: the lowest-id test expects the repair right after the pointer's stamp, not above
-    the tombstone's.
-  - `sync_restamp_integration_tests.rs`: a repair keeps its stamps through a re-stamp and a switch.
+  - Tests in `sync_repair_integration_tests.rs`: a repair takes and keeps its stamps through a re-stamp and a switch; a
+    choice made right after a repair beats it; an unsent deck's repair survives a switch; a placeholder is not published.
   - PROTOCOL.md: §Referents are not parents (a repair no longer "publishes like any other write"), §Existence and order
     (`:366`), §Hybrid logical clock, §Cohorts, the collision row for a repaired pointer against a grade (`:479`), a new row
     for a choice made after the delete, and a conformance case. The sync README's Remote apply section follows.
   Constraints:
   - a pointer with no register (a row not backfilled yet, a default at stamp zero) is captured as today;
   - so is a new default algorithm or template that a repair has to create;
+  - so is a group of a row whose create never left this device. A re-stamp or a device switch may lift that create above
+    a repair that stays, and the other devices would then drop the repair, or the grade it carries (found while
+    implementing, 2026-12-24);
   - a deck still on a placeholder, whose pointer register is synthetic, is moved locally and never captured, as
     §Existence and order says of placeholders. Its author's repair arrives by itself;
   - no migration, and no change to the server or the wire format.

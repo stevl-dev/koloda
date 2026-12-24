@@ -363,7 +363,7 @@ The same-commit pointer groups then overwrite them.
 A later delete of the deck's birth algorithm therefore cannot make a fresh bootstrap drop the deck.
 If a pull page splits a deck's create from its pointers, the deck briefly sits on its placeholders.
 A placeholder pointer is local only; it is never captured.
-Repair must not publish until catch-up (§Transport).
+When its algorithm or template dies, it moves to that kind's repair target, still local only.
 
 A device normally holds a live algorithm and template whenever a deck create arrives.
 During bootstrap, both kinds stream before decks (§Transport).
@@ -476,7 +476,9 @@ The client runs it because it must be correct against any server, and it alone s
 | Rename an algorithm on A, change its parameters on B | Both survive; both devices' revisions are kept |
 | Two devices change the same algorithm's parameters | Later stamp wins `content`; both revisions are kept |
 | Apply optimized weights or save changed weights on A, grade one of its cards offline on B | As with two offline grades: `cards.scheduling` is the later stamp's, the recompute's from A's base or the grade's from B's; B's review is kept |
-| Point a deck at another algorithm on A, delete its algorithm with a successor, or repair its pointer, grade one of its cards offline on B | As above: `cards.scheduling` is the later stamp's, A's recompute or B's grade; B's review is kept |
+| Point a deck at another algorithm on A, or delete its algorithm with a successor, grade one of its cards offline on B | As above: `cards.scheduling` is the later stamp's, A's recompute or B's grade; B's review is kept |
+| Repair a deck's pointer on A, grade one of its cards on B | The grade wins if it was made after the schedule A replayed, whenever it arrives |
+| Delete a deck's algorithm or template on A, later choose another there or grade a card, while B was away for both | The choice and the grade win; B's repair takes the stamp right after the pointer it replaces |
 | Point a deck at algorithm X on A, save new weights for X on B | A recomputes with X's old weights and B's recompute misses the deck; the deck's cards keep that memory until the next weights save or apply for X |
 | Delete an algorithm on A, change its parameters on B | Delete wins; both devices' revisions survive |
 | Algorithm successor on A vs deck still pointing at the old algorithm on B | Only `decks.algorithm` is repaired or LWW'd |
@@ -612,9 +614,27 @@ Every device then creates its own default when its last row dies, so the space c
 They are ordinary rows.
 
 Repair writes one group and does not rewrite the sibling pointer.
-Repair touches only a dead pointer and publishes like any other write.
+Repair touches only a dead pointer.
 A deck whose algorithm pointer is repaired also has its cards' memory replayed with the target's weights,
-as a local re-point does, and their `cards.scheduling` goes out after the pointers, in cohorts.
+as a local re-point does, and their `cards.scheduling` goes out after the pointer, in cohorts.
+
+A repair is nobody's choice, so it must lose to every choice made since, also to one that this device has not pulled
+yet or that another device has not sent.
+The log keeps only the newest pointer (§Registers), so a user's later choice sits after the tombstone that a pull
+applies first.
+A repair therefore takes the stamp right after the write it replaces, under this device's id, and not the current time:
+
+- a held pointer's repair goes right after its register;
+- the repair of an arriving pointer goes right after that pointer's stamp;
+- a replayed card's `cards.scheduling` goes right after the card's own scheduling register.
+
+Three writes that a repair makes are ordinary ones, at the current time:
+
+- a group with no register, as of a row not backfilled yet or a default at stamp zero;
+- a group of a row whose create is in a `local` cohort: no other device knows the row, and a re-stamp may lift its
+  create above a stamp that stayed;
+- a new default row.
+
 A pointer that is already live, because another device's reassignment arrived first, is left alone.
 The deleting client normally publishes its explicit reassignments before the tombstone.
 
@@ -652,6 +672,9 @@ Every envelope carries a 64-bit HLC: 48 bits of wall milliseconds above 16 bits 
 The raw value therefore orders like the clock.
 Ties break on `stamp_device`, compared as its 16 raw UUID bytes.
 One HLC per commit; every envelope of a local transaction shares it.
+Two kinds of commit hold several: a heal batch keeps the stamps its rows had (§Server restore), and a pointer repair
+takes the one right after each write it replaces (§Referents are not parents).
+The clock advances past those as well.
 On counter overflow the wall part advances one millisecond.
 The device persists its last HLC, never issues a smaller one, and advances past every stamp it applies.
 The one exception is a re-stamp (§Cohorts), which may set the last HLC below where a clock set ahead left it.
@@ -715,6 +738,10 @@ Anything else fixes it to its original stamp.
   Its `uncertain` cohorts return to `local` and their rows leave flight; `fixed` cohorts keep theirs in flight.
   After `stamp_ahead`, a `fixed` cohort that no push consumed returns to `local` as well (§Skew guards).
 - Rows a reply did not reach, after `seq_reused`, leave flight the same way.
+
+A pointer repair's cohort is `fixed` from the start and counts as consumed, as a heal batch's does, at its highest
+stamp.
+Neither a re-stamp nor a new device id therefore lifts a repair above a later choice.
 
 Re-stamp walks only `local` cohorts and gives every pending member of a cohort one new stamp in one transaction.
 A reset and its blank scheduling can therefore never end up with different stamps.
@@ -2293,6 +2320,8 @@ Every implementation of the engine and the server must pass these.
 - Fresh bootstrap of a space whose oldest deck predates every live algorithm (algorithms stream first; no default is
   created).
 - Algorithm repair racing a template edit on the same deck; template tombstone racing an entry created on it.
+- Device away while another deletes a deck's algorithm or template, or a learning default, and then chooses another and
+  grades (the choice and the grade survive its return).
 - Review pushed during the `hot` pull; snapshot opened mid-delete.
 - Client and server running out of disk during a 20M-review deck delete.
 - Pre-sync card and review with equal timestamps; a pre-sync reset card whose surviving reviews predate its scheduling.
