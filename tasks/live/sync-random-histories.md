@@ -75,7 +75,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Add random sync histories to the engine tests
+- [x] 1. Add random sync histories to the engine tests
   Goal: a module `tests/engine/histories/` with two ignored tests, `every_fault` and `latest_write_wins`.
   Take the code from the untracked file on this machine, and keep the order of its random draws, so that seeds 40226 and
   40269 still replay.
@@ -91,7 +91,9 @@ Out:
   - `latest_write_wins` leaves out older copies. It also journals every register, origin, and tombstone that a product
     write stamped, with its value for each field group. The latest write of each group must be what the space holds,
     unless its row or what it points at was deleted or reset.
-  - Histories run in parallel, one worker per core. `HISTORIES_SEED` and `HISTORIES_COUNT` pick them.
+    A row that a user deleted must not be in the space (added while implementing).
+  - Histories run in parallel, on at most four threads: more wait on a lock of the process and take longer.
+    `HISTORIES_SEED` and `HISTORIES_COUNT` pick them.
     A failure prints the test, the seed, the differences with their stamps, the step log, and the replay command.
     `HISTORIES_TRACE=<device>` adds that device's sync state after each step.
   - The crate's README describes the module and its limits (Scope, Out).

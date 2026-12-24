@@ -99,6 +99,16 @@ A delete that fails then emits `Event::Error` and the call succeeds; a re-attach
   Events sockets run over an in-memory pipe, and only once a test serves them.
   The tests link the crate with its `test-hooks` feature, which no host enables: seams such as
   `Engine::on_upload_noted` that order a socket's work against a cycle's without sleeps.
+- `tests/engine/histories/` — random histories of three devices in one space, two ignored tests.
+  `every_fault` compares every device with two that join last.
+  `latest_write_wins` leaves out devices that go back to an old copy of their file, and also checks that the space
+  holds the latest write of each field group and nothing that a user deleted.
+  - Run them with `cargo test -p koloda-sync --test engine histories:: -- --ignored`.
+    `HISTORIES_SEED` is the first seed and `HISTORIES_COUNT` how many follow; a seed always replays the same history.
+    `HISTORIES_TRACE=<0 to 2>` adds that device's sync state to the log after each step.
+  - A failure prints the differences, the history, and the command that replays it.
+  - They cannot see a sync that stops, since every limit is lifted before the comparison.
+    They have no images, no wrong clocks, no metered network, and no restore that replaces every device's data.
 
 ### Does NOT own (prevent scope creep)
 

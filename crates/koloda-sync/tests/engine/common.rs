@@ -158,7 +158,7 @@ impl TestServer {
         self.device_on(Database::init(path).expect("a database file"), Arc::default())
     }
 
-    fn device_on(&self, db: Database, secrets: Arc<MemorySecrets>) -> Device {
+    pub fn device_on(&self, db: Database, secrets: Arc<MemorySecrets>) -> Device {
         let transport = Arc::new(RouterTransport::new(Arc::clone(&self.routes)));
         let disk = Arc::new(TestDisk(AtomicU64::new(u64::MAX)));
         let engine = Engine::start(
@@ -218,17 +218,7 @@ impl TestServer {
     }
 
     fn copy_with(&self, device: &Device, secrets: Arc<MemorySecrets>) -> Device {
-        let mut conn = Connection::open_in_memory().expect("in-memory database");
-        device
-            .db
-            .with_conn(|source| {
-                Backup::new(source, &mut conn)?.run_to_completion(64, Duration::ZERO, None)?;
-                Ok(())
-            })
-            .expect("the file copies");
-        conn.pragma_update(None, "foreign_keys", "ON")
-            .expect("foreign keys turn on");
-        self.device_on(Database::new(conn), secrets)
+        self.device_on(copy_file(&device.db), secrets)
     }
 
     /// Moves a device's `last_seen` back by `ms`, as if it had made no request for that long.
@@ -1107,6 +1097,19 @@ impl SecretStore for MemorySecrets {
         self.secrets().remove(key);
         Ok(())
     }
+}
+
+/// The file as it is now, without its engine.
+pub fn copy_file(db: &Database) -> Database {
+    let mut conn = Connection::open_in_memory().expect("in-memory database");
+    db.with_conn(|source| {
+        Backup::new(source, &mut conn)?.run_to_completion(64, Duration::ZERO, None)?;
+        Ok(())
+    })
+    .expect("the file copies");
+    conn.pragma_update(None, "foreign_keys", "ON")
+        .expect("foreign keys turn on");
+    Database::new(conn)
 }
 
 pub fn system_ms() -> u64 {

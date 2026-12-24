@@ -12,6 +12,7 @@ mod devices_tests;
 mod disk_tests;
 mod events_tests;
 mod fork_tests;
+mod histories;
 mod holds_tests;
 mod import_tests;
 mod loopback_tests;
