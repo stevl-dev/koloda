@@ -2,9 +2,9 @@
 //! (`crates/koloda-sync-proto/PROTOCOL.md` §Cohorts, §Hybrid logical clock). A corrected clock gives them the current
 //! time; a new device id keeps the time they have.
 
-use koloda_sync_proto::envelope::{digest, Envelope};
+use koloda_sync_proto::envelope::{digest, Envelope, Header};
 use koloda_sync_proto::hlc::{DeviceId, Hlc, HlcClock, Stamp};
-use koloda_sync_proto::registry::{allow, Class, Kind};
+use koloda_sync_proto::registry::{allow, Class, Group, Kind};
 use rusqlite::{params, Connection};
 
 use super::{protocol_error, CREATE_GROUP, ROW_GROUP, SPACE_SCHEMA_REASON};
@@ -137,6 +137,9 @@ fn restamp_cohort(conn: &Connection, commit_id: &[u8], old: (i64, &[u8]), stamp:
 
     for (sender_seq, bytes, is_waiting) in members {
         let mut envelope = Envelope::decode(&bytes).map_err(protocol_error)?;
+        if is_lost_reset(conn, &envelope.header)? {
+            continue;
+        }
         envelope.header.stamp = stamp;
         let encoded = envelope.encode().map_err(protocol_error)?;
         if is_waiting {
@@ -184,6 +187,38 @@ fn restamp_cohort(conn: &Connection, commit_id: &[u8], old: (i64, &[u8]), stamp:
         params![commit_id, hlc, stamp.device.0.as_slice()],
     )?;
     Ok(())
+}
+
+/// Whether a pending reset already lost to a later grade that is not itself about to move.
+///
+/// WHY: a grade from another device, or one of this device's that already went out, keeps its stamp. A reset moved
+/// above it would kill the grade's review everywhere, while this device already shows the grade.
+/// INVARIANT: compared by the envelope's own stamp. A reset skipped by an earlier walk no longer has its cohort's.
+fn is_lost_reset(conn: &Connection, header: &Header) -> Result<bool, AppError> {
+    if header.group != Some(Group::Reset) {
+        return Ok(false);
+    }
+    Ok(conn.query_row(
+        r#"
+        SELECT EXISTS (
+            SELECT 1 FROM sync_stamps s
+            WHERE s.kind = ?1 AND s.id = ?2 AND s.group_name = ?3
+              AND (s.hlc, s.stamp_device) > (?4, ?5)
+              AND NOT EXISTS (
+                  SELECT 1 FROM sync_cohorts c
+                  WHERE c.state = 'local' AND c.hlc = s.hlc AND c.stamp_device = s.stamp_device
+              )
+        )
+        "#,
+        params![
+            header.kind.as_wire(),
+            header.id,
+            Group::Scheduling.as_wire(),
+            i64::try_from(header.stamp.hlc.raw()).map_err(protocol_error)?,
+            header.stamp.device.0.as_slice()
+        ],
+        |row| row.get(0),
+    )?)
 }
 
 /// Moves the register, origin, or tombstone one member wrote from the cohort's old stamp to its new one.

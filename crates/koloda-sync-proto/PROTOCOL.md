@@ -583,6 +583,7 @@ A card has a review cutoff only when its `cards.reset` register is non-synthetic
 Then a review is dead if its origin stamp does not **strictly beat** the reset stamp.
 Equal HLC with a losing device id counts as before the reset.
 Because blank scheduling shares the reset stamp, one comparison decides both registers.
+A pending reset that already lost to a later grade therefore never moves above it (§Cohorts).
 
 Applying a winning reset also writes blank scheduling at the reset stamp unless scheduling already beats it.
 That covers a reset arriving before its paired scheduling envelope.
@@ -746,6 +747,10 @@ Neither a re-stamp nor a new device id therefore lifts a repair above a later ch
 
 Re-stamp walks only `local` cohorts and gives every pending member of a cohort one new stamp in one transaction.
 A reset and its blank scheduling can therefore never end up with different stamps.
+Only a reset that already lost stays at its stamp: its card's `scheduling` register is above the reset, and no `local`
+cohort holds that register.
+A later grade that another device made, or that already went out, keeps its stamp.
+Moved above it, the reset would kill the grade's review on every device, while this one already shows the grade.
 
 - The walk is one transaction over every `local` cohort, in old `(hlc, stamp_device)` order.
   A capture between two cohorts would take a stamp below one still waiting.

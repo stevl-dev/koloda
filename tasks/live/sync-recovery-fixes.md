@@ -182,7 +182,7 @@ devices, random edits and faults, the real server), and the existing sync suites
   `Escapes: 794a7a41`, `Escapes: 1832b305`)
   Depends on: none
 
-- [ ] 2. Leave a reset that already lost to a grade at its old stamp (REPO-5)
+- [x] 2. Leave a reset that already lost to a grade at its old stamp (REPO-5)
   Goal: `restamp_cohort` skips a pending `cards.reset` whose card's `scheduling` register is above it, unless a `local`
   cohort holds that register: the device's own later grade moves along and still beats the reset.
   - It matches by the envelope's own stamp, since a skipped reset no longer has its cohort's.

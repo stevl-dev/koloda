@@ -80,6 +80,7 @@ remote apply queues a fetch for each linked id the file lacks.
   It is `stable_hlc`, which apply and push settlement (`mark_consumed`) raise, and every cohort that is not `local`.
 - A cycle that stops for skew calls `pause_clock`; `restamp_local_cohorts` clears the pause.
 - It moves exactly the registers, origins, and tombstones that still hold a member's old stamp.
+- `is_lost_reset` leaves a pending reset where it is once a grade that will not move has beaten it.
 - A cohort with no consumed member outlives its outbox rows while a `space_schema` row waits, so that row moves too.
 
 **Re-bootstrap** — `begin_rebase` opens the barrier once; `begin_lease` raises the mark generation before each

@@ -440,3 +440,71 @@ fn a_waiting_write_is_re_stamped_after_the_rest_of_its_commit_was_replaced() {
     let empty = "SELECT COUNT(*) FROM sync_cohorts WHERE commit_id NOT IN (SELECT commit_id FROM sync_outbox)";
     assert_eq!(count(&db, empty), 0, "the move's cohort goes with it");
 }
+
+/// Two devices that hold one synced card without a grade, and the space between them.
+fn two_devices() -> (Database, Database, FakeSpace, String) {
+    let a = replica();
+    let algorithm = add_algorithm(&a, "FSRS");
+    let template = add_template(&a, "Basic");
+    let deck = add_deck(&a, &algorithm, &template, "Spanish");
+    let card = add_card(&a, &deck, &template, "hola");
+    let mut space = FakeSpace::default();
+    space.push(&a);
+    let b = replica();
+    space.pull(&b);
+    (a, b, space, card)
+}
+
+fn reviews(db: &Database, card: &str) -> i64 {
+    count(db, &format!("SELECT COUNT(*) FROM reviews WHERE card_id = '{card}'"))
+}
+
+#[test]
+fn a_reset_that_lost_to_another_devices_grade_stays_below_it() {
+    let (a, b, mut space, card) = two_devices();
+    reset(&a, &card);
+    // WHY: the grade must be later than the reset by the wall clock both devices stamp from.
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    grade(&b, &card);
+    space.push(&b);
+    space.pull(&a);
+    let kept = pending_stamp(&a, "cards", &card);
+
+    // Twice, since the first walk leaves the reset off its cohort's stamp.
+    restamp(&a);
+    restamp(&a);
+
+    assert_eq!(pending_stamp(&a, "cards", &card), kept, "the reset keeps its stamp");
+    space.push(&a);
+    space.pull(&b);
+    assert_eq!(
+        (reviews(&a, &card), reviews(&b, &card)),
+        (1, 1),
+        "the grade survives on both"
+    );
+}
+
+#[test]
+fn a_reset_moves_with_a_later_grade_of_the_same_device() {
+    let (a, b, mut space, card) = two_devices();
+    set_clock_ahead(&a, DAY_MS);
+    reset(&a, &card);
+    grade(&a, &card);
+
+    restamp(&a);
+
+    let latest = now_ms();
+    assert!(
+        outbox(&a)
+            .iter()
+            .all(|entry| entry.envelope.header.stamp.hlc.wall_ms() <= latest),
+        "the reset and the grade leave the wrong clock's stamps"
+    );
+    space.push(&a);
+    space.pull(&b);
+    assert_eq!(
+        (reviews(&a, &card), reviews(&b, &card)),
+        (1, 1),
+        "the grade still beats the reset"
+    );
+}
