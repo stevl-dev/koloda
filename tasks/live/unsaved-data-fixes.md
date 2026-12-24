@@ -182,7 +182,7 @@ None. Both reports list none.
   Commit: Keep a prompt that the assistant refuses
   Depends on: 3
 
-- [ ] 5. Send whole characters from the native hosts to Rust (CONV-1)
+- [x] 5. Send whole characters from the native hosts to Rust (CONV-1)
   Goal: `toWire` (`libs/native-host/src/lib/wire.ts:54`), which every phone command goes through, replaces each half of a
   surrogate pair with U+FFFD, as NAPI does on the desktop. A `// WHY:` comment names Rust's refusal.
   - Tests in `wire.test.ts`: a lone first half and a lone second half are replaced, also inside conversation `state`, and

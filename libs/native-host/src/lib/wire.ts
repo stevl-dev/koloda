@@ -29,6 +29,7 @@ export class WireError extends Error {
  * - `Date` -> epoch ms (number), or an ISO string inside conversation `state`
  * - `BigInt` -> number (throws if outside the safe integer range)
  * - `undefined` -> dropped from objects; `null` stays `null`
+ * - half of a surrogate pair in a string -> U+FFFD
  * - cycles, functions, symbols -> throws {@link WireError}
  */
 export function toWire(value: unknown): JsonValue {
@@ -42,6 +43,10 @@ function isOpaqueState(path: string): boolean {
   return path === "state" || path.startsWith("state.");
 }
 
+// WHY: text cut at a fixed length can end in half of a surrogate pair. `JSON.stringify` writes the half as an escape, and
+// Rust refuses the whole command over it, so the phone could never save that conversation again.
+const HALF_CHARACTER = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
 function walkWire(value: unknown, seen: WeakSet<object>, path: string): JsonValue {
   if (value === null) return null;
   if (value === undefined) return null;
@@ -50,8 +55,9 @@ function walkWire(value: unknown, seen: WeakSet<object>, path: string): JsonValu
     if (Number.isNaN(ms)) throw new WireError("Invalid Date", path);
     return isOpaqueState(path) ? value.toISOString() : ms;
   }
+  if (typeof value === "string") return value.replace(HALF_CHARACTER, "\uFFFD");
   const t = typeof value;
-  if (t === "string" || t === "number" || t === "boolean") return value as JsonValue;
+  if (t === "number" || t === "boolean") return value as JsonValue;
   if (t === "bigint") {
     const big = value as bigint;
     if (big > BigInt(Number.MAX_SAFE_INTEGER) || big < BigInt(Number.MIN_SAFE_INTEGER)) {

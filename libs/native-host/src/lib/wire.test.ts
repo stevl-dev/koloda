@@ -7,6 +7,19 @@ describe("native host wire", () => {
     expect(toWire({ updatedAt: new Date(ms) })).toEqual({ updatedAt: ms });
   });
 
+  it("replaces half of a character, which Rust refuses, and keeps whole ones", () => {
+    const [first, second] = "🧪".split("");
+    expect(
+      toWire({
+        title: `cut ${first}`,
+        state: { preview: `${second} tail`, reversed: `${second}${first}`, whole: "🧪 🇩🇪 é" },
+      }),
+    ).toEqual({
+      title: "cut \uFFFD",
+      state: { preview: "\uFFFD tail", reversed: "\uFFFD\uFFFD", whole: "🧪 🇩🇪 é" },
+    });
+  });
+
   it("rehydrates ISO date strings from IPC responses", () => {
     const iso = "2023-11-14T22:13:21.000Z";
     const result = fromWire<{ updatedAt: Date }>({ updatedAt: iso });
