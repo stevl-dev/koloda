@@ -921,6 +921,7 @@ A file that is behind:
    The digest is compared with the row as it is, and with the row sealed at each schema from its group's first to the
    app's highest, since a raise may have sealed the row again after another copy sent it (§Schema versions).
    Different digest or no receipt: that envelope was never accepted.
+   When a receipt settled a row, the next cycle checks which images the server lacks (§Upload).
 2. Classifies by cohort, never by envelope.
    A cohort with **any** accepted member is `fixed`.
    Its remaining members keep their original `(hlc, stamp_device)` and only change sender.
@@ -1928,6 +1929,9 @@ The device's upload queue holds every `missing_attachments` id a push outcome re
 that settles the outcome.
 Capture adds nothing: every entry envelope it records is pushed, and its outcome names exactly what the server lacks.
 That covers backfill, Add, and a heal re-push the same way.
+A receipt names no missing ids.
+When a new device id settles a write by its receipt (§Behind its own record), the push reply that named them was
+lost, so the device lists the missing ids once, as after a restore (§Download).
 Row sync never waits on an upload; the bytes go up after the push that reported them.
 A device that lacks the bytes for a reported id does not queue it, and an upload whose attachment was swept drops.
 An upload answered `507` waits like a fetch the server cannot serve yet (§Download) and does not fail the cycle; the
@@ -2168,7 +2172,7 @@ Only native hosts write them; they are device-local runtime state, never synced.
 
 | Table | Key | Holds |
 | --- | --- | --- |
-| `sync_state` | Singleton | `device_id`, `space_id`, `epoch`, server URL, join phase, bootstrap flag, cursors, last HLC, stable high-water, `next_sender_seq`, last observed server seq, role (creator or joiner), backfill phase stamps and watermark, rebase generation and barrier flag, fork nonce, clock pause, heal scan step and watermark, an authoritative restore waiting for the host, the image check a restore asks for, the `hot` head of the last bootstrap's snapshot, when and why the file detached, the schema the space writes each kind at |
+| `sync_state` | Singleton | `device_id`, `space_id`, `epoch`, server URL, join phase, bootstrap flag, cursors, last HLC, stable high-water, `next_sender_seq`, last observed server seq, role (creator or joiner), backfill phase stamps and watermark, rebase generation and barrier flag, fork nonce, clock pause, heal scan step and watermark, an authoritative restore waiting for the host, the image check a restore or a device switch asks for, the `hot` head of the last bootstrap's snapshot, when and why the file detached, the schema the space writes each kind at |
 | `sync_enrolling` | Singleton | A claim or space creation sent and not recorded: kind, nonce, and for a claim the code's hash, space id, and server URL; its token waits in the secret store |
 | `sync_stamps` | `(kind, id, group)` | LWW register (§Field groups and merge) |
 | `sync_origins` | `(kind, id, group)` | Stamp and sender of immutable rows; legacy timestamp floor for creates; the re-bootstrap generation that last delivered a create |
@@ -2349,6 +2353,7 @@ Every implementation of the engine and the server must pass these.
   newer edit wins).
 - Device whose create reached another device, which then edits it, pairs again after a restore from before the create
   (the edit survives, whichever device syncs first).
+- Card with an image whose push lost its reply before a re-attach (the receipt settles the card, and the image goes up).
 - Card held for room before a raise, in a file restored from before that push (the receipts still match; the card
   reaches the space).
 - A deck held for an app update when the device id changes, with a card from before and one from after (all arrive once

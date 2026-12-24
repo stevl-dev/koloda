@@ -301,7 +301,8 @@ pub struct SyncState {
     pub detached: Option<DetachReason>,
     /// An authoritative restore waits for the host to accept it; the file sends nothing meanwhile.
     pub is_restore_held: bool,
-    /// After a restore, the file asks the server once which linked images it lacks.
+    /// After a restore, or a switch that settled a write by its receipt, the file asks the server once which linked
+    /// images it lacks.
     pub is_checking_attachments: bool,
     /// A heal or backfill scan still has rows to add to the outbox.
     pub is_scanning: bool,

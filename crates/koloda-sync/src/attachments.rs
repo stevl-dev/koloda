@@ -34,9 +34,10 @@ const CYCLE_BYTES: usize = 64 * 1024 * 1024;
 const DOWNLOAD_MARGIN_BYTES: u64 = 64 * 1024 * 1024;
 
 impl Shared {
-    /// After a restore, asks the server once which linked images it lacks and queues an upload of each one this file
-    /// holds: a backup can hold a card whose image went up after it was taken, and no push reports those bytes
-    /// (`PROTOCOL.md` §Server restore). A check that stops part way runs again from the start.
+    /// After a restore, or a device switch that settled a write by its receipt, asks the server once which linked
+    /// images it lacks and queues an upload of each one this file holds. A backup can hold a card whose image went up
+    /// after it was taken, and a receipt does not name the images its write still needs, so no push reports those
+    /// bytes (`PROTOCOL.md` §Upload, §Download). A check that stops part way runs again from the start.
     pub(crate) async fn check_missing_attachments(self: &Arc<Self>, session: &Session) -> Result<(), SyncError> {
         let is_due = self
             .blocking(|shared| sync_state(&shared.db))

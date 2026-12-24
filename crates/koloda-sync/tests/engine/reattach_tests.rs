@@ -14,7 +14,7 @@ use koloda_sync_proto::transport::{PullPage, Push, PushItem, PushReply};
 use uuid::Uuid;
 
 use crate::common::{proxy_page, Device, Fault, Space, SERVER_URL};
-use crate::fixtures::{seed_settings, Library};
+use crate::fixtures::{links, seed_settings, Library};
 
 const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 
@@ -404,5 +404,31 @@ fn a_deck_held_for_an_app_update_arrives_whole_after_a_re_attach() {
     assert_eq!(
         a.count("SELECT (SELECT COUNT(*) FROM sync_held) + (SELECT COUNT(*) FROM sync_outbox)"),
         0
+    );
+}
+
+#[test]
+fn an_image_whose_push_lost_its_reply_before_a_re_attach_reaches_the_other_device() {
+    let pair = pair();
+    let (a, b) = (&pair.space.device, &pair.b);
+    let image = a.add_image(1, 2_000);
+    let card = a.add_card(&pair.library.deck, &pair.library.template, &links(&[&image]));
+    for _ in 0..4 {
+        a.transport.fault_on("/push", Fault::LoseReply);
+    }
+    a.engine.sync_now().expect_err("the push gets no reply");
+    a.engine.detach().expect("A detaches");
+
+    reattach(&pair);
+    a.engine.sync_now().expect("A syncs");
+    b.engine.sync_now().expect("B syncs");
+
+    assert!(b.has_card(&card));
+    assert_eq!(b.file(&image), a.file(&image));
+    assert!(b.file(&image).is_some(), "B has the image");
+    assert_eq!(
+        a.count("SELECT is_checking_attachments FROM sync_state"),
+        0,
+        "the check ran"
     );
 }

@@ -59,8 +59,9 @@ removes what only an earlier lease of that bootstrap delivered, sets `cold`'s cu
 **Attachment transfers** — `settle_push` queues an upload for each `missing_attachments` id the file holds;
 remote apply queues a fetch for each linked id the file lacks.
 
-- After a restore, `queue_missing_uploads` queues what the server's missing list names and the file holds, and
-  `finish_attachment_check` ends the one check (`sync_state.is_checking_attachments`).
+- After a restore, or a device switch that settled a row by its receipt, `queue_missing_uploads` queues what the
+  server's missing list names and the file holds, and `finish_attachment_check` ends the one check
+  (`sync_state.is_checking_attachments`).
 - `due_transfers` drops a fetch whose image arrived, and a retry no entry links any more; only retries pay for the
   entry scan. The queue pins nothing, so the startup sweep is unchanged.
   It reads the due rows a page at a time in index order, reading on past dropped fetches.

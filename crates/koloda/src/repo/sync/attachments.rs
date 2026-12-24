@@ -72,12 +72,12 @@ pub(super) fn queue_uploads(conn: &Connection, ids: &[String]) -> Result<(), App
     Ok(())
 }
 
-/// Queues an upload of each id a restored server lacks that this device holds, as a push outcome would.
+/// Queues an upload of each id the server's missing list names that this device holds, as a push outcome would.
 pub fn queue_missing_uploads(db: &Database, ids: &[String]) -> Result<(), AppError> {
     throw_known_error(error_codes::DB_ADD, || db.with_transaction(|tx| queue_uploads(tx, ids)))
 }
 
-/// Ends the one check of the images a restored server lacks.
+/// Ends the one check of the images the server lacks.
 pub fn finish_attachment_check(db: &Database) -> Result<(), AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
         db.with_conn(|conn| {

@@ -45,6 +45,10 @@ pub fn switch_device(
             let mut changed = Changed::default();
 
             let accepted = settle_accepted(tx, receipts, old, starter, &mut changed)?;
+            // WHY: a receipt does not name the images the server lacks, as the lost push reply did.
+            if !accepted.is_empty() {
+                tx.execute("UPDATE sync_state SET is_checking_attachments = 1 WHERE id = 1", [])?;
+            }
             classify(tx, &accepted)?;
             move_pending(tx, old, new_device)?;
             tx.execute(

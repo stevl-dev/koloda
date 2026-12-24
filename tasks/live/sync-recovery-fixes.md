@@ -252,7 +252,7 @@ devices, random edits and faults, the real server), and the existing sync suites
   Commit: Pull everything again when a restore predates the last bootstrap (body: `Escapes: 5e4e55a8`)
   Depends on: none
 
-- [ ] 7. Look for missing images after a device switch (REPO-13)
+- [x] 7. Look for missing images after a device switch (REPO-13)
   Goal: when a receipt settled a row, `switch_device` sets `is_checking_attachments`, the check that a restore already
   asks for. The next cycle then finds and uploads the images the server lacks.
   - Engine test in `reattach_tests.rs`: an image whose push lost its reply before a re-attach reaches the other device.
