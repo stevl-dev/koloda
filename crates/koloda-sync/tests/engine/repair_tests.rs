@@ -3,7 +3,9 @@
 //! device behind the tombstone; the `koloda` tests' space never compacts and cannot show that.
 
 use koloda::app::init::seed_db;
-use koloda::domain::algorithms::{DeleteAlgorithmData, InsertAlgorithmData};
+use koloda::domain::algorithms::{
+    DeleteAlgorithmData, InsertAlgorithmData, UpdateAlgorithmData, UpdateAlgorithmValues,
+};
 use koloda::domain::cards::UpdateCardProgress;
 use koloda::domain::lessons::LessonResultData;
 use koloda::domain::reviews::InsertReviewData;
@@ -206,4 +208,43 @@ fn a_learning_default_chosen_after_a_delete_survives_a_device_that_was_away() {
 
     let default = |device: &Device| device.learning_defaults().0;
     assert_eq!((default(x), default(&y)), (chosen.clone(), chosen), "(on X, on Y)");
+}
+
+#[test]
+fn decks_go_to_the_named_successor_after_an_offline_edit_of_their_deleted_algorithm() {
+    let two = TwoDevices::new();
+    let (x, y, library) = (two.x(), &two.y, &two.library);
+
+    algorithms::update_algorithm(
+        &y.db,
+        UpdateAlgorithmData {
+            id: library.algorithm.clone(),
+            values: UpdateAlgorithmValues {
+                title: "Renamed offline".to_string(),
+                content: algorithm_data("Renamed offline").content,
+                notes: None,
+            },
+        },
+    )
+    .expect("the algorithm is edited");
+    // WHY: X never saw this deck, so no re-point of X's own hides where Y's repair put it.
+    let added = y.add_deck(&library.algorithm, &library.template, "Added offline");
+    delete_algorithm(x, &library.algorithm, Some(&two.successor));
+    grade(x, &library.card, 2, 0);
+    sync(x);
+    sync(y);
+    sync(x);
+
+    let expected = ("Successor".to_string(), 2);
+    assert_eq!(
+        (studied(x, library), studied(y, library)),
+        (expected.clone(), expected),
+        "(on X, on Y)"
+    );
+    let algorithm = |device: &Device| device.deck(&added).expect("the deck exists").algorithm_id;
+    assert_eq!(
+        (algorithm(x), algorithm(y)),
+        (two.successor.clone(), two.successor.clone()),
+        "the added deck (on X, on Y)"
+    );
 }

@@ -173,12 +173,13 @@ devices, random edits and faults, the real server), and the existing sync suites
   Commit: Let a later choice win over a pointer repair (body: `Escapes: 2fc7809c`, `Escapes: ca6916bf`)
   Depends on: none
 
-- [ ] 2. Leave a fenced algorithm or template to its tombstone (REPO-3, REPO-17)
+- [x] 2. Leave a fenced algorithm or template to its tombstone (REPO-3, REPO-17)
   Goal: when a push of an algorithm or template comes back `fenced`, `settle_item` (`outbox.rs:240-248`) only clears the
   outbox row. The row, its pointers, and its fence wait for the tombstone, which the same cycle pulls and which names the
   successor. A `// WHY:` comment says so. The same path settles the receipts of a device switch.
-  - Test in `repair_tests.rs`: Y edits an algorithm offline, X deletes it with a successor and grades the deck's card; both
-    devices end on the successor with X's grade.
+  - Test in `repair_tests.rs`: Y edits an algorithm offline and adds a deck on it, X deletes it with a successor and
+    grades a card of a shared deck; both devices end on the successor with X's grade. After item 1 only the added deck
+    shows the old behavior, since X's own re-point of the shared deck now wins.
   - Test in `sync_outbox_integration_tests.rs`: a `fenced` algorithm keeps its row and writes no tombstone, and a `fenced`
     deck is still deleted.
   - PROTOCOL.md §Push outcomes: the table row and the `fenced` bullet name the two kinds that wait.

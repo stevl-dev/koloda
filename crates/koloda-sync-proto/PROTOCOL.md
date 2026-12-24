@@ -1140,7 +1140,7 @@ A code this table lacks reaches an older app as a reply it cannot read, so that 
 | --- | --- | --- |
 | `applied` | Clear | Keep |
 | `stale` | Clear | Keep; pull supplies the winner |
-| `fenced` | Clear after local delete | Delete and fence |
+| `fenced` | Clear, after the local delete if there is one | Delete and fence; keep an algorithm or template for its tombstone |
 | `existence` | Clear | Keep |
 | `dependency_fenced` | Clear after the named action | Drop the entity, or keep it for its referent's tombstone |
 | `held { reason }` | Move to `sync_held` | Keep; regenerate at the tail with the **same stamp and `commit_id`** when the reason clears |
@@ -1160,6 +1160,8 @@ What the device does for each:
 
 - `fenced`: it deletes the entity and its descendants, as an applied tombstone would.
   It fences the id with the rejected envelope's stamp; the tombstone, when pulled, meets that fence.
+  An algorithm or a template stays until its tombstone is pulled, and only the pending write is dropped.
+  The outcome does not name the `successor`, so deleting at once would sweep the pointers to another row.
 - `existence`: it drops the pending write, and the local row keeps its value.
   Capturing the missing referent waits for heal re-push, which re-encodes rows from their stored stamps.
 - `dependency_fenced { drop_entity }`: it deletes the entity and its descendants without publishing.
@@ -2320,6 +2322,7 @@ Every implementation of the engine and the server must pass these.
 - Fresh bootstrap of a space whose oldest deck predates every live algorithm (algorithms stream first; no default is
   created).
 - Algorithm repair racing a template edit on the same deck; template tombstone racing an entry created on it.
+- Edit of an algorithm on one device after another deleted it with a successor (its decks end on the successor).
 - Device away while another deletes a deck's algorithm or template, or a learning default, and then chooses another and
   grades (the choice and the grade survive its return).
 - Review pushed during the `hot` pull; snapshot opened mid-delete.

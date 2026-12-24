@@ -6,11 +6,13 @@ use koloda::repo::sync::outbox::{
 };
 use koloda_sync_proto::envelope::{Envelope, Header};
 use koloda_sync_proto::hlc::Hlc;
+use koloda_sync_proto::payload::{Delete, Payload};
 use koloda_sync_proto::registry::Kind;
 use koloda_sync_proto::transport::{HeldReason, Outcome, PushOutcome};
+use uuid::Uuid;
 
 use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
-use crate::common::sync::{count, origin, register, replica, starter, FakeSpace};
+use crate::common::sync::{apply, count, hot_page, origin, register, replica, sealed, stamp, starter, FakeSpace};
 
 /// One commit's outbox rows: its seqs and their total envelope bytes.
 struct Commit {
@@ -333,17 +335,20 @@ fn only_a_fixed_cohort_no_push_consumed_returns_to_local_above_the_limit() {
     }
 }
 
-/// Pushes the whole outbox and settles every row with the outcome `held` picks for its header.
+/// Pushes the whole outbox and settles every row with a hold for the reason `held` picks for its header.
 fn push_and_hold(db: &Database, held: impl Fn(&Header) -> HeldReason) {
+    push_and_settle(db, |header| Outcome::Held { reason: held(header) });
+}
+
+/// Pushes the whole outbox and settles every row with the outcome `outcome` picks for its header.
+fn push_and_settle(db: &Database, outcome: impl Fn(&Header) -> Outcome) {
     let batch = push_batch(db, 1000, usize::MAX).expect("a batch is picked");
     let outcomes: Vec<PushOutcome> = batch
         .items
         .iter()
         .map(|item| PushOutcome {
             sender_seq: item.sender_seq,
-            outcome: Outcome::Held {
-                reason: held(&Envelope::decode(&item.envelope).expect("the envelope decodes").header),
-            },
+            outcome: outcome(&Envelope::decode(&item.envelope).expect("the envelope decodes").header),
             replayed: false,
             missing_attachments: Vec::new(),
         })
@@ -552,4 +557,48 @@ fn a_dependent_held_after_its_create_was_released_goes_out_once_the_create_lande
         dependents,
         "the entry goes out before its card"
     );
+}
+
+#[test]
+fn a_fenced_algorithm_or_template_waits_for_its_tombstone() {
+    let db = replica();
+    add_algorithm(&db, "Lowest id");
+    let algorithm = add_algorithm(&db, "Doomed");
+    let successor = add_algorithm(&db, "Successor");
+    add_template(&db, "Lowest id");
+    let template = add_template(&db, "Doomed");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let pointers = || {
+        let deck = get_deck(&db, &deck).expect("deck reads").expect("deck exists");
+        (deck.algorithm_id, deck.template_id)
+    };
+
+    push_and_settle(&db, |header| {
+        if [&algorithm, &template].contains(&&header.id) {
+            Outcome::Fenced
+        } else {
+            Outcome::Applied
+        }
+    });
+
+    assert_eq!(pointers(), (algorithm.clone(), template), "nothing moves yet");
+    assert_eq!(
+        count(
+            &db,
+            "SELECT (SELECT COUNT(*) FROM sync_tombstones) + (SELECT COUNT(*) FROM sync_outbox)"
+        ),
+        0,
+        "the push is settled, and fences nothing"
+    );
+
+    let remote = Uuid::now_v7();
+    let tombstone = Payload::Delete {
+        kind: Kind::Algorithms,
+        delete: Delete {
+            successor: Some(successor.clone()),
+        },
+    };
+    let envelopes = vec![sealed(&algorithm, None, stamp(remote, 1_000_000_000_000), &tombstone)];
+    apply(&db, &hot_page(remote, envelopes, 1)).expect("the tombstone applies");
+    assert_eq!(pointers().0, successor);
 }

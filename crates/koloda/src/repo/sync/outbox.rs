@@ -239,12 +239,16 @@ pub(super) fn settle_item(
         // stamp, leaves the tombstone nothing to do when it is pulled.
         Outcome::Fenced => {
             let header = Envelope::decode(&item.envelope).map_err(protocol_error)?.header;
-            let values = StampValues::new(
-                header.stamp,
-                own,
-                i64::try_from(item.sender_seq).map_err(protocol_error)?,
-            )?;
-            delete_entity(conn, &header, None, &values, starter, changed)?;
+            // WHY: only the tombstone names the successor. Deleted here, an algorithm would leave its decks on the
+            // lowest id, and nothing would move them to the successor once the tombstone is pulled.
+            if !matches!(header.kind, Kind::Algorithms | Kind::Templates) {
+                let values = StampValues::new(
+                    header.stamp,
+                    own,
+                    i64::try_from(item.sender_seq).map_err(protocol_error)?,
+                )?;
+                delete_entity(conn, &header, None, &values, starter, changed)?;
+            }
         }
         // WHY: a dead parent or template takes the entity with it, and its tombstone arrives by pull; publishing a
         // delete of the entity would add nothing.

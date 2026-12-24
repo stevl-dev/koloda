@@ -40,6 +40,7 @@ removes what only an earlier lease of that bootstrap delivered, sets `cold`'s cu
 
 - `settle_push` applies every outcome in one transaction; `fenced` and `drop_entity` delete through apply's
   `delete_entity` and `drop_entity`, so a settled delete matches an applied one.
+  A `fenced` algorithm or template stays until its tombstone is pulled, since only that names the successor.
 - `push_lost` fixes the batch's cohorts; `push_refused` returns first-time cohorts to `local`.
 - After `stamp_ahead`, `unfix_unconsumed` returns a `fixed` cohort above the server's limit to `local` when the device
   record shows no member consumed; `highest_pending_hlc` tells the engine how long a push that stays refused waits.
