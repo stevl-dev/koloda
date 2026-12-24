@@ -1,6 +1,6 @@
 # Random sync histories, every night
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, crates/koloda-sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda/src/repo/sync/README.md, crates/koloda-server/README.md, agents/RUST.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md, docs/specs/SYNC.md, agents/FUNCTIONAL-SPECIFICATIONS.md
 Flow: local
 
@@ -61,19 +61,17 @@ Out:
 
 ## Open questions
 
-- [ ] 1. Are bugs A and B fixed here, before the nightly job starts? — open
-  - Recommended: yes. With them, about one history in 500 fails, so most nights would be red and hide a new bug.
-  - Or: fix them in a separate task that lands first; items 2 and 3 move there, and item 4 waits for it.
-- [ ] 2. Which histories run each night? — open
-  - Recommended: 1,200 new ones, 600 of each mix, starting from a number made from the run's number.
-    A re-run of the same workflow run repeats them. That is about 6 minutes on four of this machine's cores, and an
-    estimated 15 to 20 minutes on GitHub's runner with the build.
-  - Or: the same seeds every night. The run then only finds a bug that a change brings back, and it never finds an old
-    one: both bugs above needed new seeds.
-- [ ] 3. Do a few histories also run in the normal engine tests, on every change? — open
-  - Recommended: no. A bug that a history finds gets its own small test there instead, which fails every time and says
-    what broke. The module still compiles in every check.
-  - Or: 20 fixed ones, about 6 s on four cores. At the rate above they would rarely catch anything.
+- [x] 1. Are bugs A and B fixed here, before the nightly job starts? — yes.
+  With them, about one history in 500 fails, so most nights would be red and hide a new bug.
+- [x] 2. Which histories run each night? — 1,200 new ones, 600 of each mix, starting from a number made from the run's
+  number, so a re-run of the same workflow run repeats them.
+  That is about 6 minutes on four of this machine's cores, and an estimated 15 to 20 minutes on GitHub's runner with the
+  build. The same seeds every night would only find a bug that a change brings back.
+- [x] 3. Do a few histories also run in the normal engine tests, on every change? — no.
+  A bug that a history finds gets its own small test there instead, which fails every time and says what broke.
+- [x] 4. Does the job run when nothing changed? — on Sundays only.
+  On other nights it runs when the sync crates or their dependencies changed since the commit that the previous nightly
+  run tested. New histories on unchanged code still find rare bugs, but fewer each night.
 
 ## Plan
 
@@ -136,9 +134,14 @@ Out:
   Goal: a job `sync-histories` in `.github/workflows/nightly.yml` runs both tests with 600 histories each.
   The first seed is the run's number times 10,000, and the job's summary lists the range and each failed seed with its
   replay command.
+  - It runs when the four crates (`koloda`, `koloda-sync-proto`, `koloda-server`, `koloda-sync`), `Cargo.toml`,
+    `Cargo.lock`, `rust-toolchain.toml`, or the workflow changed since the commit of the previous nightly run, on
+    Sundays, and when a person starts the workflow. Otherwise it says in the summary that it skipped, and why.
+    When it cannot tell what changed, it runs.
   - The job runs once, without the three attempts of the other jobs: a seed that fails once is a bug, not a flake.
   - `agents/TESTING.md` §Sync crates gets a row for the module, and what to do with a failed seed: replay it, write the
     smallest test that fails in the lowest suite that sees it, then fix it.
+    A later green or skipped night does not clear it, since each night runs other histories.
   - This commit removes the handoff from `tasks/DEFERRED.md`.
   Constraints: the other nightly jobs and `ci.yml` stay as they are.
   Done when: the job's command passes locally with both counts and a seed that no earlier item used, a failure made on
