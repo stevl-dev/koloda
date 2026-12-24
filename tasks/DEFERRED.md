@@ -555,3 +555,11 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/algorithms-audit-fixes.md`, question 3
   Deferred because: the human accepted the cost, as apply has it, and left telling the user for later.
+
+- Handoff: check the first runs of the nightly job `sync-histories` on GitHub.
+  Evidence: at `ad460bb7`, the job's scripts ran only on a developer machine. Start the Nightly workflow by hand once:
+  the job's summary names the seeds and says "started by hand". On a later night with no change to sync code, and not a
+  Sunday, it says that it skipped, and since which commit.
+  Kind: handoff
+  Source: `tasks/archive/sync-random-histories.md`, item 6
+  Deferred because: the task branch stays off GitHub until it lands.

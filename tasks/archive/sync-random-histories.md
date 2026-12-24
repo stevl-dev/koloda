@@ -1,6 +1,6 @@
 # Random sync histories, every night
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, crates/koloda-sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda/src/repo/sync/README.md, crates/koloda-server/README.md, agents/RUST.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md, docs/specs/SYNC.md, agents/FUNCTIONAL-SPECIFICATIONS.md
 Flow: local
 
@@ -205,6 +205,34 @@ Out:
 
 ## Outcome
 
-Spec:
-Review:
-Change rounds:
+The random histories are in the repository and run every night, and the four bugs they found are fixed.
+
+- `crates/koloda-sync/tests/engine/histories/` holds two ignored tests, `every_fault` and `latest_write_wins`.
+  The nightly job `sync-histories` runs 600 new histories of each when sync code changed since the previous nightly run,
+  on Sundays, and when a person starts it.
+- A. Before a re-bootstrap, a device asks for the receipts of its rows in flight, so a card that another device deleted
+  no longer stays.
+- B. After a restore from before its last bootstrap, a device takes a new snapshot, which carries its own rows too.
+  That bootstrap waits for room in the space and for an unmetered network, as any other does.
+- C. Any write wins over the floor that a create lays, so a new item gets its tags and its parent on every device.
+  Devices on an older app version keep the old rule until they update.
+- D. After a restore, a create released from a hold goes out before the writes that need it.
+- PROTOCOL.md and both sync READMEs describe the rules, and `agents/TESTING.md` says what to do with a failed seed.
+
+C and D were found while implementing, and the human added them to the plan.
+`8f4a6108`, from `sync-data-loss-fixes`, had introduced D.
+Item 4 also settled the tie between an edit on a slow clock and a create, so that entry left `tasks/DEFERRED.md`.
+Devices that already differ because of these bugs are not repaired.
+
+Checks: `bun run check:changed` passed on the tip before Archive.
+Each fix has a test that fails without it.
+With all four fixes, 3,120 new histories pass: 960 of each test (140001–140960), and the job's own command with 600 of
+each (180000–180599).
+A run before that had one failure, seed 150075, with `disk I/O error`: other files had used up the quota of `/tmp`,
+where the tests keep their databases. The seed passes with room there.
+
+The job itself has not run on GitHub yet; `tasks/DEFERRED.md` has that check.
+
+Spec: none — the fixes make devices agree, as `docs/specs/SYNC.md` already promises; the rules are in PROTOCOL.md
+Review: not run
+Change rounds: 0
