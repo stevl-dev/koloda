@@ -377,15 +377,6 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/sync-recovery-fixes.md`, finding REPO-12
   Deferred because: it stops sync with an error and loses nothing.
 
-- Handoff: decide whether an edit made on a slow clock may lose to the create of a device that is paired again.
-  Evidence: at `d188a23f`, by reading only. `step_local_cohorts` (`crates/koloda/src/repo/sync/restamp.rs:83`) moves an
-  unsent create one step up. A push loses its reply, the server is restored to before it, and the device is paired
-  again, while another device already edited that item. If that device's clock was behind the create, its edit sits
-  exactly one step above the create as well, and the device id decides the tie.
-  Kind: handoff
-  Source: `tasks/archive/sync-recovery-fixes.md`, item 1
-  Deferred because: it needs four rare events at once, and before the task the edit always lost there.
-
 ## crates/koloda-server
 
 - Handoff: make the header-deadline tests in `listen_tests` pass on macOS.
@@ -396,20 +387,6 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/ios-port.md`
   Deferred because: the iOS port does not touch `koloda-server`, and the human treats the failures as known.
-
-## crates/koloda-sync
-
-- Handoff: bring the random-history test of sync into the repository, and run it nightly.
-  Evidence: at `3b921c92`, no suite here runs random histories. The test drives three devices through random edits,
-  restores, lost replies, crashes, quotas, collections, and schema raises against the real server, then compares the
-  devices and checks that each user's latest write won. It showed all three Must-fix findings of `sync-data-loss-fixes`,
-  which the existing suites miss, and one mistake in their first fix.
-  It is about 1,260 lines, written for one audit as a module of the `engine` test target, and exists only as an
-  untracked file on the machine that ran the task.
-  With every fault at once, 16 of 540 seeds failed there; at `22fdf6d4`, with `sync-recovery-fixes`, none of 900 does.
-  Kind: handoff
-  Source: `tasks/archive/sync-data-loss-fixes.md`, question 2
-  Deferred because: the human chose to make it its own small task.
 
 ## libs/ai
 

@@ -196,9 +196,17 @@ Harness mechanics (`common.rs`, clocks, fakes) are in each crate's README.
 | Device-side sync SQL: capture, apply, settle, heal, join | `crates/koloda/tests/integration/sync_*`, two replicas through `FakeSpace` |
 | What the server stores and decides: push outcomes, quotas, GC, restore | `crates/koloda-server/tests/server/` |
 | Device and server together: cycle, fork, bootstrap, recovery | `crates/koloda-sync/tests/engine/`, against the real server in process |
+| What nobody thought of: random histories of three devices | `crates/koloda-sync/tests/engine/histories/`, ignored tests that the nightly run starts |
 
 - Test a rule in the lowest suite that can see it.
   An engine test of a rule the server suite already pins is a second door (§One home per behavior).
+- A random history finds a bug; it is not the test of the bug.
+  Replay the failed seed with the command that the run prints, and find the cause.
+  One replay that passes proves nothing, since ids are random: replay it eight times or more.
+  Then write the smallest test that fails in the lowest suite that sees it, and fix the bug.
+  A later green or skipped night does not clear a failed seed, since each night runs other histories.
+- The histories run at night when sync code changed since the previous nightly run, and on Sundays.
+  After a change to how devices sync, run a few hundred before landing (`crates/koloda-sync/README.md`).
 - Time comes from the injected clocks and timers, never from real sleeps.
 - `crates/koloda-sync-proto/fixtures/` changes only for an intended wire change;
   `crates/koloda-sync-proto/PROTOCOL.md` (§Schema versions) says when that needs a schema bump.

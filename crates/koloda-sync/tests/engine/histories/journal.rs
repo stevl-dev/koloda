@@ -125,7 +125,8 @@ impl Journal {
     }
 
     /// What `space` lost: the latest write of a group whose value it does not hold, or a row that is nowhere. A write
-    /// that a delete or a reset took away, or that points at something deleted, is not lost. A deleted row must stay gone.
+    /// that a delete or a reset took away, or that points at something deleted, is not lost. A deleted row must stay
+    /// gone.
     pub fn lost_writes(&self, space: &Database) -> Vec<String> {
         let journal = self.0.lock().expect("journal");
         let deaths = Deaths::of(&journal);

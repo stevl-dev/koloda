@@ -181,7 +181,7 @@ Out:
   The commit body carries `Escapes: 8f4a6108`.
   Commit: Send a held create before the writes that need it
   Depends on: 1
-- [ ] 6. Run random sync histories every night
+- [x] 6. Run random sync histories every night
   Goal: a job `sync-histories` in `.github/workflows/nightly.yml` runs both tests with 600 histories each.
   The first seed is the run's number times 10,000, and the job's summary lists the range and each failed seed with its
   replay command.
@@ -194,6 +194,8 @@ Out:
     smallest test that fails in the lowest suite that sees it, then fix it.
     A later green or skipped night does not clear it, since each night runs other histories.
   - This commit removes the handoff from `tasks/DEFERRED.md`.
+    It also removes the one about an edit on a slow clock that ties with a create: item 4 settled it, since the edit
+    now wins over the floor whatever the device ids.
   Constraints: the other nightly jobs and `ci.yml` stay as they are.
   Done when: the job's command passes locally with both counts and a seed that no earlier item used, a failure made on
   purpose prints a replay command that reproduces it, and `bun run check:docs` passes.

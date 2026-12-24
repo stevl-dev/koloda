@@ -104,9 +104,12 @@ A delete that fails then emits `Event::Error` and the call succeeds; a re-attach
   `latest_write_wins` leaves out devices that go back to an old copy of their file, and also checks that the space
   holds the latest write of each field group and nothing that a user deleted.
   - Run them with `cargo test -p koloda-sync --test engine histories:: -- --ignored`.
-    `HISTORIES_SEED` is the first seed and `HISTORIES_COUNT` how many follow; a seed always replays the same history.
+    `HISTORIES_SEED` is the first seed and `HISTORIES_COUNT` how many histories run.
+    A seed always takes the same steps, but ids and times are new in each run.
+    A failure that hangs on which of two ids is higher shows only in some replays.
     `HISTORIES_TRACE=<0 to 2>` adds that device's sync state to the log after each step.
   - A failure prints the differences, the history, and the command that replays it.
+    `agents/TESTING.md` (§Sync crates) says what to do with it, and when the nightly run starts them.
   - They cannot see a sync that stops, since every limit is lifted before the comparison.
     They have no images, no wrong clocks, no metered network, and no restore that replaces every device's data.
 
