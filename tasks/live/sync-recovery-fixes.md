@@ -1,6 +1,6 @@
 # Sync recovery fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, crates/koloda/src/repo/sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync/README.md, agents/RUST.md, agents/DB.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/specs/SYNC.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -13,7 +13,7 @@ older copy, when the operator restores the server, or when a schema raise falls 
   `sync-data-loss-fixes` fixed that report's Must-fix findings.
 - Triage ran the report's tests at `b9b9dadb`, where this task branches: all nine for these findings still fail.
 - Triage also tried every fix below in a scratch copy (§Trial).
-  Item 1 replaces four of the report's fixes with one rule, which question 1 asks about.
+  Item 1 replaces four of the report's fixes with one rule (question 1).
 - Line numbers below are at `b9b9dadb`.
 
 This file restates every finding and its evidence, so neither the next session nor the archive reader needs the report.
@@ -29,7 +29,7 @@ Done when:
 
 ## Scope
 
-In: the findings below, and REPO-13 if question 2 says so.
+In: the findings below.
 Out:
 
 - REPO-11 and REPO-12: they stop sync with an error and lose nothing.
@@ -102,7 +102,7 @@ Out:
   - The report names only the `hot` cursor. The deck's reviews are in `cold`, so both have to go back to 0.
   - Introduced by `5e4e55a8`.
 - REPO-13. Risk, Should-fix: an image is never uploaded when its push lost the reply before a re-attach.
-  Decision: question 2.
+  Decision: fixed by item 7, per question 2.
   - A card with an image is sent, the reply is lost, and the device is paired again. The other devices get the card but
     never the image: the list of images the server lacks travels only in the push reply, and the switch settles rows
     from receipts, which do not carry it. Introduced by `414c150d`.
@@ -110,7 +110,7 @@ Out:
 ### Later
 
 - REPO-20. Product decision, Later: old unsent writes win when a file forks or pairs again.
-  Decision: question 1.
+  Decision: unsent writes keep their time, per question 1; item 1.
   - An edit made in January on a device that was removed beats another device's edit from March once the file is paired
     again in April. On a device that was only offline, the March edit wins.
 
@@ -140,18 +140,16 @@ devices, random edits and faults, the real server), and the existing sync suites
 
 ## Open questions
 
-- [ ] 1. REPO-20: which time do unsent writes get when a file takes a new device id? — open.
-  Recommended: the one right after the time they have, instead of the current time.
+- [x] 1. REPO-20: which time do unsent writes get when a file takes a new device id? — The one right after the time they
+  have, instead of the current time (human, 2026-12-24).
   An unsent change then wins or loses by when it was made, as on a device that was only offline.
   The new device id keeps two copies of a file apart, which is why PROTOCOL.md re-stamps at all.
   Keeping the exact time is not enough (§Trial, row 3).
   This one rule fixes REPO-7, REPO-9, and half of REPO-5 and REPO-8.
   What changes for the user: an old edit on a device that was away no longer beats a newer one made elsewhere.
   Ruling 11 stays, and §Behind its own record, step 4, says which stamp.
-  With the current time kept, the report's own fixes for the four findings replace item 1. That leaves REPO-9's
-  rolled-back case open, and old edits go on winning.
-- [ ] 2. Does REPO-13 (the lost image) join this task? — open.
-  Recommended: yes, as item 7. It is one statement in the function that items 1, 3, and 4 change.
+- [x] 2. Does REPO-13 (the lost image) join this task? — Yes, as item 7 (human, 2026-12-24).
+  It is one statement in the function that items 1, 3, and 4 change.
 
 ## Plan
 
@@ -251,7 +249,7 @@ devices, random edits and faults, the real server), and the existing sync suites
   Commit: Pull everything again when a restore predates the last bootstrap (body: `Escapes: 5e4e55a8`)
   Depends on: none
 
-- [ ] 7. Look for missing images after a device switch (REPO-13), if question 2 says yes
+- [ ] 7. Look for missing images after a device switch (REPO-13)
   Goal: when a receipt settled a row, `switch_device` sets `is_checking_attachments`, the check that a restore already
   asks for. The next cycle then finds and uploads the images the server lacks.
   - Engine test in `reattach_tests.rs`: an image whose push lost its reply before a re-attach reaches the other device.
