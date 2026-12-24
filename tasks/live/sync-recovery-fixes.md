@@ -235,7 +235,7 @@ devices, random edits and faults, the real server), and the existing sync suites
   Commit: Hold a write that a restored space cannot take yet (body: `Escapes: 1832b305`)
   Depends on: none
 
-- [ ] 6. Pull everything again when a restore predates the last bootstrap (REPO-10)
+- [x] 6. Pull everything again when a restore predates the last bootstrap (REPO-10)
   Goal: `sync_state` records the `hot` head of the snapshot that the last bootstrap or re-bootstrap finished on.
   `begin_heal` sets both cursors to 0 when the restored `hot` head is below it, and clears the record.
   - Migration `V29`: the new column, set to `cursor_hot` for existing files. Which of them bootstrapped is not known, so

@@ -110,18 +110,24 @@ pub fn apply_snapshot_page(
     apply_entries(db, lane, entries, starter, |_, _| Ok(()))
 }
 
-/// Ends a bootstrap: removes what only an earlier lease of it delivered, `cold` resumes from the lease's cold head,
-/// and the next cycle pulls incrementally. Returns the kinds whose product rows changed.
+/// Ends a bootstrap: removes what only an earlier lease of it delivered, `cold` resumes from the snapshot's cold head,
+/// and the next cycle pulls incrementally. The snapshot's hot head is kept for a later restore (`heal::begin_heal`).
+/// Returns the kinds whose product rows changed.
 ///
 /// INVARIANT: call it once both snapshots and the `hot` catch-up are applied; `hot`'s cursor is already the
 /// catch-up's `scanned_through`.
-pub fn finish_bootstrap(db: &Database, cursor_cold: u64, starter: &Starter) -> Result<Vec<Kind>, AppError> {
+pub fn finish_bootstrap(
+    db: &Database,
+    head_hot: u64,
+    head_cold: u64,
+    starter: &Starter,
+) -> Result<Vec<Kind>, AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
         db.with_transaction(|tx| {
             let changed = super::rebase::delete_absent(tx, starter)?;
             tx.execute(
-                "UPDATE sync_state SET cursor_cold = ?1, is_bootstrapping = 0 WHERE id = 1",
-                params![cursor_cold],
+                "UPDATE sync_state SET bootstrap_head_hot = ?1, cursor_cold = ?2, is_bootstrapping = 0 WHERE id = 1",
+                params![head_hot, head_cold],
             )?;
             Ok(changed)
         })

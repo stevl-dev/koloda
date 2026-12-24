@@ -807,6 +807,30 @@ fn a_device_enrolled_after_the_backup_pairs_again_and_its_writes_reach_the_space
 }
 
 #[test]
+fn a_deck_deleted_before_a_laptop_joined_comes_back_to_it_with_a_restore() {
+    let space = Space::new();
+    let desktop = &space.device;
+    let library = desktop.library();
+    let deck = desktop.add_deck(&library.algorithm, &library.template, "Deleted later");
+    let card = desktop.add_card(&deck, &library.template, "graded");
+    desktop.grade_at(&card, 1, 0);
+    desktop.sync();
+    let backup = space.server.backup();
+    decks::delete_deck(&desktop.db, DeleteDeckData { id: deck.clone() }).expect("the deck is deleted");
+    desktop.sync();
+    let laptop = space.server.join(desktop);
+    laptop.sync();
+
+    space.server.restore(&backup, RestoreMode::Heal);
+    assert!(is_told_to_pair_again(&space.server, &laptop));
+    reattach(&laptop, &break_glass_code(&space), SERVER_URL);
+    laptop.sync();
+
+    assert!(laptop.deck(&deck).is_some(), "the restored space has the deck again");
+    assert_eq!(laptop.reviews(&card), 1);
+}
+
+#[test]
 fn a_rename_survives_the_templates_own_device_pairing_again_after_a_restore() {
     for is_first in [false, true] {
         let pair = pair();

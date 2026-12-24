@@ -128,10 +128,10 @@ impl Shared {
 
         // WHY: the flag clears before the release, so a failed release costs a lingering lease, not a second bootstrap.
         // A re-bootstrap's server flag clears only on a finished release, so one that gets no reply costs a second.
-        let cursor_cold = snapshot.head_cold;
+        let (head_hot, head_cold) = (snapshot.head_hot, snapshot.head_cold);
         let removed = match kind {
             Bootstrap::Join => {
-                self.blocking(move |shared| finish_bootstrap(&shared.db, cursor_cold, &shared.starter))
+                self.blocking(move |shared| finish_bootstrap(&shared.db, head_hot, head_cold, &shared.starter))
                     .await?
             }
             Bootstrap::Rebase => {
@@ -139,7 +139,7 @@ impl Shared {
                 // the release a lapse, which leaves the server flag set. Like the release, this spends no tick
                 // budget: a refused heartbeat would start the re-bootstrap over on the next tick.
                 self.heartbeat(self.device_client(session), session, &mut lease).await?;
-                self.blocking(move |shared| finish_rebase(&shared.db, cursor_cold, &shared.starter))
+                self.blocking(move |shared| finish_rebase(&shared.db, head_hot, head_cold, &shared.starter))
                     .await?
             }
         };
@@ -149,7 +149,7 @@ impl Shared {
             .blocking(|shared| repair_after_catch_up(&shared.db, &shared.starter))
             .await?;
         merge(changed, repaired);
-        Ok((cursor_hot, cursor_cold))
+        Ok((cursor_hot, head_cold))
     }
 
     /// Streams the `hot` snapshot, catches `hot` up, and streams the `cold` snapshot; returns the `hot` cursor.

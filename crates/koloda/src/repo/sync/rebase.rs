@@ -56,14 +56,15 @@ pub(super) fn open_barrier(conn: &Connection) -> Result<(), AppError> {
 }
 
 /// Ends a re-bootstrap once its snapshot and catch-up are applied: deletes what the server no longer holds, sets the
-/// `cold` cursor, and closes the barrier. Returns the kinds whose product rows changed.
-pub fn finish_rebase(db: &Database, cursor_cold: u64, starter: &Starter) -> Result<Vec<Kind>, AppError> {
+/// `cold` cursor to the snapshot's cold head, keeps its hot head for a later restore (`heal::begin_heal`), and closes
+/// the barrier. Returns the kinds whose product rows changed.
+pub fn finish_rebase(db: &Database, head_hot: u64, head_cold: u64, starter: &Starter) -> Result<Vec<Kind>, AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
         db.with_transaction(|tx| {
             let changed = delete_absent(tx, starter)?;
             tx.execute(
-                "UPDATE sync_state SET cursor_cold = ?1, is_rebasing = 0 WHERE id = 1",
-                params![cursor_cold],
+                "UPDATE sync_state SET bootstrap_head_hot = ?1, cursor_cold = ?2, is_rebasing = 0 WHERE id = 1",
+                params![head_hot, head_cold],
             )?;
             Ok(changed)
         })

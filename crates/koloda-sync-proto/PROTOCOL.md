@@ -1651,6 +1651,11 @@ A client on the old epoch gets `epoch_changed` with the combined restore, then:
 
 1. Stores the new epoch, sets each cursor to `min(cursor, restore seq)`, and stores each sender's cutoff: its
    restore `last_sender_seq`, or 0 for a sender the restore does not list.
+   When the restored `hot` head is below the head of the snapshot that the file last bootstrapped or re-bootstrapped
+   from, it sets both cursors to 0 instead.
+   A snapshot carries nothing that was deleted before it, and the restore brings such a row back below the cursors.
+   The recorded head clears with that, so a second restore does not start the pull over.
+   In a space that has collected tombstones, 0 is below the horizon, and the file re-bootstraps instead of pulling.
 2. Scans its registers, origins, and tombstones, in bounded batches that resume after a relaunch.
    It enqueues every create, non-synthetic register, review, revision, and tombstone whose `(sender, sender_seq)` is
    above that sender's cutoff.
@@ -2163,7 +2168,7 @@ Only native hosts write them; they are device-local runtime state, never synced.
 
 | Table | Key | Holds |
 | --- | --- | --- |
-| `sync_state` | Singleton | `device_id`, `space_id`, `epoch`, server URL, join phase, bootstrap flag, cursors, last HLC, stable high-water, `next_sender_seq`, last observed server seq, role (creator or joiner), backfill phase stamps and watermark, rebase generation and barrier flag, fork nonce, clock pause, heal scan step and watermark, an authoritative restore waiting for the host, the image check a restore asks for, when and why the file detached, the schema the space writes each kind at |
+| `sync_state` | Singleton | `device_id`, `space_id`, `epoch`, server URL, join phase, bootstrap flag, cursors, last HLC, stable high-water, `next_sender_seq`, last observed server seq, role (creator or joiner), backfill phase stamps and watermark, rebase generation and barrier flag, fork nonce, clock pause, heal scan step and watermark, an authoritative restore waiting for the host, the image check a restore asks for, the `hot` head of the last bootstrap's snapshot, when and why the file detached, the schema the space writes each kind at |
 | `sync_enrolling` | Singleton | A claim or space creation sent and not recorded: kind, nonce, and for a claim the code's hash, space id, and server URL; its token waits in the secret store |
 | `sync_stamps` | `(kind, id, group)` | LWW register (§Field groups and merge) |
 | `sync_origins` | `(kind, id, group)` | Stamp and sender of immutable rows; legacy timestamp floor for creates; the re-bootstrap generation that last delivered a create |
@@ -2320,6 +2325,8 @@ Every implementation of the engine and the server must pass these.
 - Tombstone GC followed by a stale device's push (`cursor_too_old`, no resurrection).
 - Server restore with a post-backup write whose HLC is below an unrelated restored head.
 - Server restore when the original writer is gone (another device re-pushes its write).
+- Server restore from before a deck was deleted, on a device that joined after the deletion (the deck comes back to it,
+  with its cards and reviews).
 - Server restore from before a raise, with a deck move made after it (the move waits, and goes out after the next
   raise).
 - Foreign low-HLC tombstone after backup (still fences after restore).

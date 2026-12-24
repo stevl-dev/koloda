@@ -55,7 +55,7 @@ fn stream(db: &Database, envelopes: Vec<Vec<u8>>) {
 }
 
 fn finish(db: &Database) -> Vec<Kind> {
-    finish_rebase(db, 0, &starter()).expect("re-bootstrap finishes")
+    finish_rebase(db, 0, 0, &starter()).expect("re-bootstrap finishes")
 }
 
 fn present(db: &Database, table: &str, id: &str) -> bool {
@@ -372,7 +372,7 @@ fn a_join_bootstrap_drops_what_only_its_earlier_lease_delivered() {
         &db,
         vec![sent[&algorithm].clone(), sent[&template].clone(), sent[&kept].clone()],
     );
-    finish_bootstrap(&db, 0, &starter()).expect("the join bootstrap finishes");
+    finish_bootstrap(&db, 0, 0, &starter()).expect("the join bootstrap finishes");
 
     assert!(!present(&db, "decks", &gone) && !present(&db, "cards", &card));
     assert!(present(&db, "decks", &kept), "the second lease's deck stays");

@@ -1530,6 +1530,13 @@
           "dflt_value": null
         },
         {
+          "name": "bootstrap_head_hot",
+          "type": "INTEGER",
+          "notnull": 1,
+          "pk": 0,
+          "dflt_value": "0"
+        },
+        {
           "name": "cursor_cold",
           "type": "INTEGER",
           "notnull": 1,

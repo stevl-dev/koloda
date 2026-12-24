@@ -144,10 +144,15 @@ pub fn begin_heal(
                     };
                 }
             }
+            // WHY: a bootstrap's snapshot carried nothing deleted before it. A restore from before its head brings such
+            // rows back below the cursors, so the file pulls from the start.
             tx.execute(
                 r#"
                 UPDATE sync_state
-                SET epoch = ?1, cursor_hot = MIN(cursor_hot, ?2), cursor_cold = MIN(cursor_cold, ?3),
+                SET epoch = ?1,
+                    cursor_hot = CASE WHEN bootstrap_head_hot > ?2 THEN 0 ELSE MIN(cursor_hot, ?2) END,
+                    cursor_cold = CASE WHEN bootstrap_head_hot > ?2 THEN 0 ELSE MIN(cursor_cold, ?3) END,
+                    bootstrap_head_hot = CASE WHEN bootstrap_head_hot > ?2 THEN 0 ELSE bootstrap_head_hot END,
                     heal_step = ?4, heal_after_id = NULL, is_checking_attachments = 1
                 WHERE id = 1
                 "#,
