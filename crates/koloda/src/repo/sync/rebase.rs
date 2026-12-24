@@ -121,8 +121,8 @@ pub fn finish_rebase(db: &Database, head_hot: u64, head_cold: u64, starter: &Sta
 ///
 /// INVARIANT: absent means this bootstrap's finishing lease delivered no create for it. A create still waiting in
 /// the outbox (in flight or not, since `settle_sent` ran first) or held was never taken, so its entity stays, and so
-/// does one a running heal has yet to re-push. A row with no create origin was never delivered by a lease and stays. Removal records no
-/// tombstone and no fence: the server's reason for lacking the entity is not known to be a delete.
+/// does one a running heal has yet to re-push. A row with no create origin was never delivered by a lease and stays.
+/// Removal records no tombstone and no fence: the server's reason for lacking the entity is not known to be a delete.
 pub(super) fn delete_absent(conn: &Connection, starter: &Starter) -> Result<Vec<Kind>, AppError> {
     let mut changed = Changed::default();
     for kind in ABSENT_KINDS {

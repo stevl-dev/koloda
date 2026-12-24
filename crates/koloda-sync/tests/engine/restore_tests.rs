@@ -1158,7 +1158,7 @@ fn a_card_that_a_restore_brings_back_returns_to_the_device_that_made_it() {
     a.sync();
     b.sync();
     let backup = pair.space.server.backup();
-    // B deletes the card, and later goes back to this copy of its file, so no device re-pushes the delete.
+    // WHY: B goes back to this copy after it deletes the card, or its heal would push the delete again.
     let old_b = pair.space.server.copy(b);
     b.delete_card(&card);
     b.sync();

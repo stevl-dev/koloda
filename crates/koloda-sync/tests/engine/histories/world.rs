@@ -19,10 +19,10 @@ use crate::fixtures::{seed_data, seed_settings};
 
 pub const DEVICES: usize = 3;
 const STALE_MS: u64 = 91 * 24 * 60 * 60 * 1000;
-/// Rounds in which every device syncs at the end. A few suffice; a row still moving after these never settles.
+/// WHY: a few rounds suffice, so a row that still moves after these never settles.
 const SETTLE_ROUNDS: usize = 14;
 
-// The share of each fault, as a percentage of the steps.
+/// This and the next six are each fault's share of the steps, in percent.
 const LOST_REPLIES: usize = 6;
 const CRASH: usize = 5;
 const OLD_COPY: usize = 5;
@@ -199,7 +199,7 @@ impl World {
         let route = *self
             .rng
             .pick(&["/push", "/pull", "/devices", "/bootstrap", "/receipts", ""]);
-        // One lost reply is retried within the cycle; the client gives up after four.
+        // WHY: the client retries within the cycle, and gives up after four lost replies.
         let times = *self.rng.pick(&[1, 4, 5]);
         for _ in 0..times {
             self.device(index).transport.fault_on(route, Fault::LoseReply);
