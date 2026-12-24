@@ -1,6 +1,6 @@
 # Sync data loss fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, crates/koloda/src/repo/sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync/README.md, agents/RUST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -222,6 +222,26 @@ devices, random edits and faults, the real server), and the existing sync suites
 
 ## Outcome
 
-Spec:
-Review:
-Change rounds:
+All six findings are fixed, except the held-release half of REPO-19.
+
+- The repair of a pointer to a deleted algorithm, template, or default takes the stamp right after the write it replaces.
+  A choice or a grade made since wins on every device, whenever it arrives.
+  A row whose create never left the device is repaired by an ordinary write instead.
+- An algorithm or template whose push comes back `fenced` stays until its tombstone names the successor.
+  If the device has caught up and no tombstone came, it is deleted as before.
+- A heal moves waiting writes once per batch, whole and in their order, behind the rows the batch wrote.
+  An edit no longer goes out before its create, and waiting edits no longer make the file fork.
+- PROTOCOL.md and the sync README describe the three rules.
+
+Checks: `bun run check:changed` and `bun run check:docs` passed on the tip before Archive.
+Each fix has tests that fail without it.
+On the new code, 248 random histories with no fault, with restores, or with common faults all pass.
+With every fault at once, 16 of 540 fail, and each of those also fails at `7e9b8646`.
+Most of the ones looked at lose tags after a raise and a re-attach, which looks like REPO-7, out of scope here.
+
+No app ran, so the device checks are in `tasks/DEFERRED.md`, with the skipped half of REPO-19 and the move of the
+random-history test into the repository (question 2).
+
+Spec: none — no spec under `docs/specs/` describes this behavior; the sync rules are in PROTOCOL.md, which changed
+Review: not run
+Change rounds: 0

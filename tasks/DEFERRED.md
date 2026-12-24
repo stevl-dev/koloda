@@ -87,6 +87,19 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/unsaved-data-fixes.md`, items 1 to 4
   Deferred because: the human landed without reporting these checks.
 
+- Handoff: run the two-device checks for the sync data loss fixes.
+  Evidence: at `3b921c92`, no app ran in `sync-data-loss-fixes`; its tests drive the engine against the real server.
+  Unchecked, on a desktop and a second desktop or a phone, B being offline at first each time:
+  A deletes a deck's algorithm with a successor and syncs, picks another algorithm for the deck, grades a card, and
+  syncs, and once B is online both show A's pick and the grade;
+  B renames an algorithm and adds a deck on it while A deletes that algorithm with a successor and syncs, and once B is
+  online both show the new deck on the successor.
+  Unchecked, with the server stopped: A adds a card and then edits it, the operator restores a backup in heal mode, and
+  after both sync B shows the edited text.
+  Kind: handoff
+  Source: `tasks/archive/sync-data-loss-fixes.md`, items 1 to 3
+  Deferred because: the human landed without reporting these checks.
+
 ## apps/mobile
 
 - Handoff: run the phone and desktop checks for the sync screens fixes.
@@ -329,6 +342,13 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/host-desync-fixes.md`, Scope (Out)
   Deferred because: the audit could not check it, and it is not a finding.
 
+- Improvement, Later: releasing held writes looks through all later outbox rows for every pending one.
+  Evidence: at `3b921c92`, `requeue` in `crates/koloda/src/repo/sync/outbox.rs:609` finds the last row of each commit
+  that way, so its cost grows with the square of the unsent rows. Not measured.
+  Kind: skipped
+  Source: `tasks/archive/sync-data-loss-fixes.md`, finding REPO-19
+  Deferred because: it matters only with thousands of unsent rows, and it loses no data.
+
 ## crates/koloda-server
 
 - Handoff: make the header-deadline tests in `listen_tests` pass on macOS.
@@ -339,6 +359,20 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/ios-port.md`
   Deferred because: the iOS port does not touch `koloda-server`, and the human treats the failures as known.
+
+## crates/koloda-sync
+
+- Handoff: bring the random-history test of sync into the repository, and run it nightly.
+  Evidence: at `3b921c92`, no suite here runs random histories. The test drives three devices through random edits,
+  restores, lost replies, crashes, quotas, collections, and schema raises against the real server, then compares the
+  devices and checks that each user's latest write won. It showed all three Must-fix findings of `sync-data-loss-fixes`,
+  which the existing suites miss, and one mistake in their first fix.
+  It is about 1,260 lines, written for one audit as a module of the `engine` test target, and exists only as an
+  untracked file on the machine that ran the task.
+  With every fault at once, 16 of 540 seeds still fail, so the nightly run needs a list of known failures or their fix.
+  Kind: handoff
+  Source: `tasks/archive/sync-data-loss-fixes.md`, question 2
+  Deferred because: the human chose to make it its own small task.
 
 ## libs/ai
 
