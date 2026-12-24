@@ -110,6 +110,7 @@ included. `finish_rebase` and `finish_bootstrap` remove what the finishing lease
 - A write of this device still waiting in the outbox is not encoded again; one in flight is.
   `Writer::finish` moves the waiting commits that the batch met, and those captured after them, behind the batch.
 - The row a write lives in takes the re-push's sender and seq; each batch is a `fixed` cohort with `has_consumed`.
+- A write whose group the restored space does not write goes to `sync_held` as `space_schema`, once per group.
 - `finish_rebase` keeps a create above its sender's cutoff while the scan runs.
 
 **Authoritative restore** — `hold_authoritative` records the restore; `reset_for_authoritative` runs only once the

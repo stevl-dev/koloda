@@ -1672,6 +1672,10 @@ A client on the old epoch gets `epoch_changed` with the combined restore, then:
      No move falls inside a batch, so each batch's seqs, and each cohort's, stay together.
      A push takes a cohort whole, and one spread around another would let the server pass the other's seq.
    - A write in flight is encoded again; its earlier copy may have gone to the old server only.
+   - A write of a group that the restored space does not write yet, as after a raise that the backup predates, goes to
+     `sync_held` as `space_schema`, and out after the next raise (§Schema versions).
+     It keeps its stamp and takes a new seq there, and a scan that meets it again leaves it.
+     A waiting write of the group that a newer one beat gives way to the newer one.
    - The register, origin, or tombstone takes the re-push's sender and seq and keeps its stamp.
      A consumed seq then means the write, or a newer one, is in any later backup, so another restore's cutoff test
      stays exact.
@@ -2122,6 +2126,7 @@ A group newer than that schema, such as `decks.parent` before `decks` reaches 2,
 `sync_held` with the reason `space_schema`, sealed at the app's schema.
 Its seq is never sent: a skipped seq pushed later would be `seq_reused`, so it takes a new seq when it goes out.
 A newer write of the same group replaces it, and a restamp of its cohort moves its stamp with the cohort's.
+A heal puts a write there too, when the restored space is below the schema the write went out at (§Server restore).
 A delete of its entity or of an ancestor, local or applied, drops it.
 Before a round pushes, it compares its rows with the schemas the device record shows:
 
@@ -2315,6 +2320,8 @@ Every implementation of the engine and the server must pass these.
 - Tombstone GC followed by a stale device's push (`cursor_too_old`, no resurrection).
 - Server restore with a post-backup write whose HLC is below an unrelated restored head.
 - Server restore when the original writer is gone (another device re-pushes its write).
+- Server restore from before a raise, with a deck move made after it (the move waits, and goes out after the next
+  raise).
 - Foreign low-HLC tombstone after backup (still fences after restore).
 - Restore of the same backup twice (new epoch both times; devices recover without re-pairing).
 - Heal where one device re-pushes only a tombstone and another the create of the same post-backup entity, in both

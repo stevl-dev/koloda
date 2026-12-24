@@ -437,6 +437,24 @@ impl Device {
         .expect("deck is updated");
     }
 
+    pub fn move_deck(&self, deck: &str, parent: &str) {
+        let current = self.deck(deck).expect("the deck exists");
+        decks::update_deck(
+            &self.db,
+            UpdateDeckData {
+                id: deck.to_string(),
+                values: UpdateDeckValues {
+                    title: current.title,
+                    algorithm_id: current.algorithm_id,
+                    template_id: current.template_id,
+                    notes: current.notes,
+                    parent_id: Some(Some(parent.to_string())),
+                },
+            },
+        )
+        .expect("the deck moves");
+    }
+
     pub fn rename_template(&self, template: &str, title: &str) {
         templates::update_template(
             &self.db,

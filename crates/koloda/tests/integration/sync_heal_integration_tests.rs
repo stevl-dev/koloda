@@ -2,11 +2,15 @@
 //! (`crates/koloda-sync-proto/PROTOCOL.md` §Server restore). A test pushes into a fake space, picks the cutoffs a
 //! restore would report, and drains the scan.
 
+use std::collections::BTreeMap;
+
 use koloda::app::db::Database;
 use koloda::domain::cards::UpdateCardProgress;
+use koloda::domain::decks::{UpdateDeckData, UpdateDeckValues};
 use koloda::domain::lessons::LessonResultData;
 use koloda::domain::reviews::InsertReviewData;
 use koloda::domain::settings::SettingsName;
+use koloda::repo::decks::{get_deck, update_deck};
 use koloda::repo::lessons::submit_lesson_result;
 use koloda::repo::settings;
 use koloda::repo::sync::heal::{begin_heal, heal_batch, Heal, SCAN_ROWS};
@@ -14,8 +18,10 @@ use koloda::repo::sync::outbox::{note_write_schemas, push_batch};
 use koloda::repo::sync::rebase::{begin_rebase, finish_rebase};
 use koloda::repo::sync::restamp::restamp_local_cohorts;
 use koloda::repo::sync::switch::switch_device;
-use koloda_sync_proto::envelope::digest;
-use koloda_sync_proto::payload::{Delete, DocumentCreate, EntryCreate, EntryTags, InitialProductTs, Payload};
+use koloda_sync_proto::envelope::{digest, Envelope};
+use koloda_sync_proto::payload::{
+    DeckParent, Delete, DocumentCreate, EntryCreate, EntryTags, InitialProductTs, Payload,
+};
 use koloda_sync_proto::registry::{Group, Kind, Op};
 use serde_json::json;
 use uuid::Uuid;
@@ -28,6 +34,9 @@ use crate::common::sync::{
     OutboxEntry,
 };
 use crate::common::{card_content, learning_settings, simple_template_content, test_db};
+
+/// Past every stamp a test's own writes take.
+const NEW_MS: u64 = 1_900_000_000_000;
 
 const RESTORED: Uuid = Uuid::from_u128(0x0192_0000_0000_7000_8000_0000_0000_4e57);
 
@@ -109,6 +118,10 @@ fn grade(db: &Database, card: &str) {
         },
     )
     .expect("grade submits");
+}
+
+fn note_schema(db: &Database, kind: Kind, schema: u32) {
+    note_write_schemas(db, &BTreeMap::from([(kind.as_wire().to_string(), schema)])).expect("the schemas are noted");
 }
 
 #[test]
@@ -251,11 +264,7 @@ fn a_lost_entry_and_card_go_out_after_their_deck_and_before_their_tombstones() {
 fn a_re_pushed_tags_write_carries_the_rows_tags() {
     let db = replica();
     let own = device(&db);
-    note_write_schemas(
-        &db,
-        &std::collections::BTreeMap::from([(Kind::Entries.as_wire().to_string(), 2)]),
-    )
-    .expect("the schemas are noted");
+    note_schema(&db, Kind::Entries, 2);
     let algorithm = add_algorithm(&db, "FSRS");
     let template = add_template(&db, "Basic");
     let deck = add_deck(&db, &algorithm, &template, "Spanish");
@@ -800,4 +809,98 @@ fn a_waiting_repair_stays_behind_the_default_it_names() {
         .clone()
         .expect("the pointer names one");
     assert!(position(&rows, Kind::Algorithms, &named, Some(Group::Create)) < pointer);
+}
+
+/// The deck moves that wait for a raise.
+fn waiting_moves(db: &Database) -> Vec<(i64, Envelope)> {
+    db.with_conn(|conn| {
+        let rows = conn
+            .prepare(
+                "SELECT sender_seq, envelope FROM sync_held WHERE group_name = 'parent' AND reason = 'space_schema'",
+            )?
+            .query_map([], |row| Ok((row.get(0)?, row.get::<_, Vec<u8>>(1)?)))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    })
+    .expect("held writes read")
+    .into_iter()
+    .map(|(sender_seq, bytes)| (sender_seq, Envelope::decode(&bytes).expect("envelope decodes")))
+    .collect()
+}
+
+/// A replica whose space took a move of `deck` under `parent` at `decks` schema 2, and was then restored to schema 1.
+fn restored_below_a_move() -> (Database, String, [String; 2]) {
+    let db = replica();
+    note_schema(&db, Kind::Decks, 2);
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let [deck, parent, other] =
+        ["Spanish", "Languages", "Romance"].map(|title| add_deck(&db, &algorithm, &template, title));
+    let current = get_deck(&db, &deck).expect("deck reads").expect("deck exists");
+    update_deck(
+        &db,
+        UpdateDeckData {
+            id: deck.clone(),
+            values: UpdateDeckValues {
+                title: current.title,
+                algorithm_id: current.algorithm_id,
+                template_id: current.template_id,
+                notes: current.notes,
+                parent_id: Some(Some(parent.clone())),
+            },
+        },
+    )
+    .expect("the deck moves");
+    FakeSpace::default().push(&db);
+    note_schema(&db, Kind::Decks, 1);
+    (db, deck, [parent, other])
+}
+
+#[test]
+fn a_write_the_restored_space_does_not_take_waits_once_and_goes_out_after_the_raise() {
+    let (db, deck, _) = restored_below_a_move();
+    let moved = register(&db, "decks", &deck, "parent").expect("parent register");
+
+    for _ in 0..2 {
+        heal(&db, &[]);
+        drain(&db, 100);
+    }
+
+    let waiting = waiting_moves(&db);
+    assert_eq!(waiting.len(), 1, "a second scan holds nothing new");
+    let (sender_seq, envelope) = &waiting[0];
+    assert_eq!(envelope.header.stamp.hlc, moved.hlc, "the write keeps its stamp");
+    let held = register(&db, "decks", &deck, "parent").expect("parent register");
+    assert_eq!((held.sender, held.sender_seq), (device(&db), *sender_seq));
+    assert!(outbox(&db)
+        .iter()
+        .all(|row| row.envelope.header.group != Some(Group::Parent)));
+
+    note_schema(&db, Kind::Decks, 2);
+
+    let rows = outbox(&db);
+    let row = &rows[position(&rows, Kind::Decks, &deck, Some(Group::Parent))];
+    assert_eq!(row.envelope.header.stamp.hlc, moved.hlc);
+    assert!(waiting_moves(&db).is_empty());
+}
+
+#[test]
+fn a_waiting_write_that_a_newer_one_beat_gives_way_to_it() {
+    let (db, deck, [_, other]) = restored_below_a_move();
+    heal(&db, &[]);
+    drain(&db, 100);
+    let remote = Uuid::now_v7();
+    let newer = Payload::DeckParent(DeckParent {
+        parent_id: Some(other),
+        updated_at: None,
+    });
+    let wrote_at = stamp(remote, NEW_MS);
+    apply(&db, &hot_page(remote, vec![sealed(&deck, None, wrote_at, &newer)], 1)).expect("the page applies");
+
+    heal(&db, &[]);
+    drain(&db, 100);
+
+    let waiting = waiting_moves(&db);
+    assert_eq!(waiting.len(), 1);
+    assert_eq!(waiting[0].1.header.stamp, wrote_at);
 }

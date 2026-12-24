@@ -223,7 +223,7 @@ devices, random edits and faults, the real server), and the existing sync suites
   Commit: Send held writes again under a new device id (body: `Escapes: 414c150d`)
   Depends on: 3
 
-- [ ] 5. Hold what a restored space cannot take yet (REPO-4)
+- [x] 5. Hold what a restored space cannot take yet (REPO-4)
   Goal: for a group that the space does not write, the heal scan puts the write into `sync_held` as `space_schema`,
   sealed at this app's schema with its stored stamp, unless a waiting row for that group is already there. The next
   raise sends it. The register takes this device and the new seq, as for any re-pushed write.

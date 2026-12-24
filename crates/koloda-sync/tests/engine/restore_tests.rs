@@ -754,6 +754,35 @@ fn is_told_to_pair_again(server: &TestServer, device: &Device) -> bool {
 }
 
 #[test]
+fn a_deck_move_made_after_a_raise_survives_a_restore_from_before_it() {
+    let space = Space::new();
+    space.set_schema(Kind::Decks, 1);
+    let a = &space.device;
+    let library = a.library();
+    let parent = a.add_deck(&library.algorithm, &library.template, "Languages");
+    a.sync();
+    let backup = space.server.backup();
+    space.set_schema(Kind::Decks, 2);
+    a.move_deck(&library.deck, &parent);
+    a.sync();
+    assert_eq!(
+        a.count("SELECT COUNT(*) FROM sync_outbox"),
+        0,
+        "the space took the move"
+    );
+
+    space.server.restore(&backup, RestoreMode::Heal);
+    a.sync();
+    space.set_schema(Kind::Decks, 2);
+    a.sync();
+
+    let witness = space.server.join(a);
+    witness.sync();
+    let moved = witness.deck(&library.deck).expect("the deck exists");
+    assert_eq!(moved.parent_id, Some(parent));
+}
+
+#[test]
 fn a_device_enrolled_after_the_backup_pairs_again_and_its_writes_reach_the_space() {
     let pair = pair();
     let a = pair.a();

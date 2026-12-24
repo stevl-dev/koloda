@@ -4,7 +4,7 @@
 //! A write is lacking when its `(sender, sender_seq)` is above that sender's cutoff; a sender with no cutoff counts as
 //! 0. The scan runs in bounded batches, like backfill, and resumes from its step and the last id it scanned.
 
-use koloda_sync_proto::envelope::digest;
+use koloda_sync_proto::envelope::{digest, Envelope};
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use std::collections::HashSet;
 
@@ -18,7 +18,9 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use super::apply::table;
-use super::{protocol_error, renumber_row, WriteSchemas, CREATE_GROUP, ROW_GROUP};
+use super::{
+    delete_empty_cohort, protocol_error, renumber_row, WriteSchemas, CREATE_GROUP, ROW_GROUP, SPACE_SCHEMA_REASON,
+};
 use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::domain::settings::SettingsName;
@@ -734,7 +736,8 @@ struct Writer<'c> {
 }
 
 impl Writer<'_> {
-    /// Returns the bytes the write added to the outbox.
+    /// Returns the bytes the write added to the outbox, or to the writes that wait for a raise: those may join the
+    /// batch's cohort later, and a push takes a cohort whole.
     fn write(&mut self, write: &Write) -> Result<usize, AppError> {
         if write.sender.as_slice() == self.device.0.as_slice() {
             let pending: Option<(bool, Vec<u8>)> = self
@@ -752,39 +755,65 @@ impl Writer<'_> {
             }
         }
 
-        // WHY: a group the space does not write yet waits in `sync_held`, where capture put it; it goes out from there
-        // once the space is raised (`outbox::note_write_schemas`).
-        if !self.schemas.admits(write.kind, write.payload.target().1) {
+        let group = write.payload.target().1;
+        // WHY: a group the restored space does not write yet waits in `sync_held` as a new write of it does, and goes
+        // out from there once the space is raised (`outbox::note_write_schemas`). Skipped, it would be lost: the raised
+        // space takes only what a device still sends.
+        let is_waiting = !self.schemas.admits(write.kind, group);
+        if is_waiting && self.already_waits(write, group)? {
             return Ok(0);
         }
+        let schema = if is_waiting {
+            write.kind.spec().schema
+        } else {
+            self.schemas.of(write.kind)
+        };
         let sealed = seal(
             Seal {
                 id: write.id.clone(),
                 parent: write.parent.clone(),
                 stamp: write.stamp,
                 commit_id: self.commit_id,
-                schema: self.schemas.of(write.kind),
+                schema,
             },
             &write.payload,
         )
         .map_err(protocol_error)?;
         let sender_seq = self.take_seq();
-        let group_name = write.payload.target().1.map(Group::as_wire);
-        self.conn.execute(
-            r#"
-            INSERT INTO sync_outbox (sender_seq, kind, id, group_name, commit_id, envelope, digest, in_flight)
-            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0)
-            "#,
-            params![
-                sender_seq,
-                write.kind.as_wire(),
-                write.id,
-                group_name,
-                self.commit_id.as_slice(),
-                sealed.bytes,
-                digest(&sealed.bytes).0.as_slice()
-            ],
-        )?;
+        let group_name = group.map(Group::as_wire);
+        if is_waiting {
+            self.conn.execute(
+                r#"
+                INSERT INTO sync_held (sender_seq, kind, id, group_name, commit_id, envelope, reason)
+                VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                "#,
+                params![
+                    sender_seq,
+                    write.kind.as_wire(),
+                    write.id,
+                    group_name,
+                    self.commit_id.as_slice(),
+                    sealed.bytes,
+                    SPACE_SCHEMA_REASON
+                ],
+            )?;
+        } else {
+            self.conn.execute(
+                r#"
+                INSERT INTO sync_outbox (sender_seq, kind, id, group_name, commit_id, envelope, digest, in_flight)
+                VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0)
+                "#,
+                params![
+                    sender_seq,
+                    write.kind.as_wire(),
+                    write.id,
+                    group_name,
+                    self.commit_id.as_slice(),
+                    sealed.bytes,
+                    digest(&sealed.bytes).0.as_slice()
+                ],
+            )?;
+        }
 
         // INVARIANT: the row the write lives in takes the re-push's sender and seq, and keeps its stamp. A consumed
         // seq then means the write, or a newer one, is in any later backup, so another restore's cutoff test stays
@@ -806,10 +835,45 @@ impl Writer<'_> {
             )?,
         };
 
-        if self.top.is_none_or(|top| write.stamp > top) {
+        // WHY: only rows in the outbox need a cohort; a waiting one joins it, or gets its own, when it goes out.
+        if !is_waiting && self.top.is_none_or(|top| write.stamp > top) {
             self.top = Some(write.stamp);
         }
         Ok(sealed.bytes.len())
+    }
+
+    /// Whether this very write waits in `sync_held` already. A waiting write of the group that a newer one beat gives
+    /// way.
+    fn already_waits(&self, write: &Write, group: Option<Group>) -> Result<bool, AppError> {
+        let waiting: Vec<(i64, Vec<u8>, Vec<u8>)> = self
+            .conn
+            .prepare_cached(
+                r#"
+                SELECT sender_seq, commit_id, envelope FROM sync_held
+                WHERE kind = ?1 AND id = ?2 AND group_name = ?3 AND reason = ?4
+                "#,
+            )?
+            .query_map(
+                params![
+                    write.kind.as_wire(),
+                    write.id,
+                    group.map(Group::as_wire),
+                    SPACE_SCHEMA_REASON
+                ],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )?
+            .collect::<Result<_, _>>()?;
+        let mut already_waits = false;
+        for (sender_seq, commit_id, envelope) in waiting {
+            if Envelope::decode(&envelope).map_err(protocol_error)?.header.stamp == write.stamp {
+                already_waits = true;
+                continue;
+            }
+            self.conn
+                .execute("DELETE FROM sync_held WHERE sender_seq = ?1", params![sender_seq])?;
+            delete_empty_cohort(self.conn, &commit_id)?;
+        }
+        Ok(already_waits)
     }
 
     /// Moves the waiting commits that the scan met behind the batch's own rows, with every commit captured after the
