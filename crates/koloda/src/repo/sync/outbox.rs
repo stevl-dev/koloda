@@ -388,6 +388,36 @@ pub fn release_held(db: &Database) -> Result<usize, AppError> {
     })
 }
 
+/// Moves every write the server consumed as `held` back to the outbox, ahead of the pending ones, for a file that took
+/// a new device id (`PROTOCOL.md` §Behind its own record).
+///
+/// WHY: the server knows which creates it held by their sender. Under the new id it would refuse a write that names one
+/// instead of holding it.
+/// INVARIANT: creates go first, referents and parents before the rows that name them, then updates, then deletes. Seq
+/// order alone is not enough: a raise can release an entry's create and have it held again behind its card's.
+pub(super) fn requeue_consumed(tx: &Connection) -> Result<usize, AppError> {
+    const CREATE_ORDER: [Kind; 5] = [
+        Kind::Algorithms,
+        Kind::Templates,
+        Kind::Decks,
+        Kind::Entries,
+        Kind::Cards,
+    ];
+    let mut held = Vec::new();
+    for row in held_rows(tx, "reason IN ('quota', 'dependency', 'schema')")? {
+        let header = Envelope::decode(&row.envelope).map_err(protocol_error)?.header;
+        let rank = match header.group {
+            Some(Group::Create) => CREATE_ORDER.iter().position(|kind| *kind == header.kind),
+            Some(_) => Some(CREATE_ORDER.len()),
+            None => Some(CREATE_ORDER.len() + 1),
+        };
+        held.push((rank, row));
+    }
+    // WHY: stable, so rows of one rank stay in seq order.
+    held.sort_by_key(|(rank, _)| *rank);
+    requeue(tx, held.into_iter().map(|(_, row)| (row, None)).collect(), Vec::new())
+}
+
 /// The writes held for `dependency` that name no entity whose create still waits in `sync_held` or `sync_outbox`.
 ///
 /// WHY: a dependent in flight when its create was released comes back `held` after it, with no other hold left to

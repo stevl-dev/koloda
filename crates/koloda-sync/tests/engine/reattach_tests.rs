@@ -373,3 +373,36 @@ fn a_reset_that_lost_to_a_later_grade_ends_the_same_on_every_device_after_a_re_a
     assert_eq!(progress(a), (2, 1), "(reps, reviews): B graded after the reset");
     assert_eq!(progress(b), progress(a));
 }
+
+#[test]
+fn a_deck_held_for_an_app_update_arrives_whole_after_a_re_attach() {
+    let pair = pair();
+    let a = &pair.space.device;
+    // The space writes `decks` above what this app writes, so a deck made here waits for an app update.
+    pair.space.set_schema(Kind::Decks, Kind::Decks.spec().schema + 1);
+    let deck = a.add_deck(&pair.library.algorithm, &pair.library.template, "Held");
+    let before = a.add_card(&deck, &pair.library.template, "before the re-attach");
+    a.engine.sync_now().expect("A syncs");
+    assert_eq!(
+        a.count("SELECT COUNT(*) FROM sync_held"),
+        5,
+        "the deck, its two pointers, the entry, and the card"
+    );
+    a.engine.detach().expect("A detaches");
+
+    reattach(&pair);
+    let after = a.add_card(&deck, &pair.library.template, "after the re-attach");
+    a.engine.sync_now().expect("A syncs");
+    // WHY: the harness cannot update the app, so the space's schema moves to one this app writes.
+    pair.space.set_schema(Kind::Decks, 1);
+    sync_both(&pair);
+
+    let b = &pair.b;
+    assert!(b.deck(&deck).is_some(), "the deck");
+    assert!(b.has_card(&before), "the card from before the re-attach");
+    assert!(b.has_card(&after), "the card from after it");
+    assert_eq!(
+        a.count("SELECT (SELECT COUNT(*) FROM sync_held) + (SELECT COUNT(*) FROM sync_outbox)"),
+        0
+    );
+}

@@ -11,6 +11,7 @@ use koloda::repo::sync::switch::switch_device;
 use koloda::repo::sync::{store_enrolling, stored_enrolling, Enrolling};
 use koloda_sync_proto::envelope::digest;
 use koloda_sync_proto::hlc::{DeviceId, Stamp};
+use koloda_sync_proto::registry::{Group, Kind};
 use koloda_sync_proto::transport::{HeldReason, Outcome, PushOutcome, Receipt};
 use uuid::Uuid;
 
@@ -317,10 +318,10 @@ fn push_and_hold(db: &Database) {
 }
 
 #[test]
-fn registers_and_origins_follow_the_new_sender_and_held_rows_stay() {
+fn registers_and_origins_follow_the_new_sender_and_held_rows_go_out_first() {
     let db = replica();
-    let old = device(&db);
     let held = add_template(&db, "Held");
+    let stamp = outbox(&db)[0].envelope.header.stamp;
     push_and_hold(&db);
     let algorithm = add_algorithm(&db, "FSRS");
     let template = add_template(&db, "Basic");
@@ -343,56 +344,107 @@ fn registers_and_origins_follow_the_new_sender_and_held_rows_stay() {
         assert_eq!(written, (new_device, row.sender_seq), "{:?} {group}", header.kind);
     }
     assert!(!rows_for(&outbox(&db), &algorithm).is_empty() && !rows_for(&outbox(&db), &template).is_empty());
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM sync_held"), 0);
+    let first = &outbox(&db)[0];
+    assert_eq!(first.envelope.header.id, held, "the pending writes go behind it");
     assert_eq!(
-        count(&db, "SELECT sender_seq FROM sync_held"),
-        1,
-        "a held row keeps its consumed seq"
+        first.envelope.header.stamp, stamp,
+        "the space may have taken it, so it keeps its stamp"
     );
-    let held_origin = origin(&db, "templates", &held, "create").expect("held origin");
-    assert_eq!((held_origin.sender, held_origin.sender_seq), (old, 1));
 }
 
 #[test]
-fn a_write_after_a_switch_never_meets_a_held_writes_seq() {
+fn held_creates_go_out_before_the_writes_that_name_them() {
+    let db = replica();
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let card = add_card(&db, &deck, &template, "hola");
+    push_and_hold(&db);
+    // A raise released the entry's create and the space held it again, behind its card's.
+    db.with_conn(|conn| {
+        conn.execute(
+            "UPDATE sync_held SET sender_seq = 1000 WHERE kind = 'entries' AND group_name = 'create'",
+            [],
+        )?;
+        Ok(())
+    })
+    .expect("the entry's create moves");
+
+    switch(&db, &[]);
+
+    let rows = outbox(&db);
+    let created: Vec<Kind> = rows
+        .iter()
+        .filter(|row| row.envelope.header.group == Some(Group::Create))
+        .map(|row| row.envelope.header.kind)
+        .collect();
+    assert_eq!(
+        created,
+        [
+            Kind::Algorithms,
+            Kind::Templates,
+            Kind::Decks,
+            Kind::Entries,
+            Kind::Cards
+        ]
+    );
+    let last_create = rows
+        .iter()
+        .rposition(|row| row.envelope.header.group == Some(Group::Create));
+    assert_eq!(
+        last_create,
+        Some(created.len() - 1),
+        "every update goes behind the creates"
+    );
+    assert_eq!(rows_for(&rows, &card).len(), 1);
+}
+
+#[test]
+fn a_write_after_a_switch_never_meets_a_waiting_writes_seq() {
     type Write = fn(&Database, &str, &str);
     let cases: [(&str, Write); 3] = [
-        ("a move that waits for its schema", |db, deck, parent| {
-            move_deck(db, deck, parent);
+        ("another move that waits for its schema", |db, other, parent| {
+            move_deck(db, other, parent);
             assert_eq!(count(db, "SELECT COUNT(*) FROM sync_held"), 2);
         }),
-        ("a write the space holds too", |db, deck, _| {
-            retitle(db, deck, "Renamed");
+        ("a write the space holds too", |db, other, _| {
+            retitle(db, other, "Renamed");
             push_and_hold(db);
             assert_eq!(count(db, "SELECT COUNT(*) FROM sync_held"), 2);
         }),
-        ("a write a later one replaces", |db, deck, _| {
-            retitle(db, deck, "Renamed");
-            retitle(db, deck, "Renamed again");
+        ("a write a later one replaces", |db, other, _| {
+            retitle(db, other, "Renamed");
+            retitle(db, other, "Renamed again");
             assert_eq!(outbox(db).len(), 1);
         }),
     ];
 
     for (name, write) in cases {
         let db = replica();
-        // The held write takes seq 1, where a sequence started over would meet it first.
-        let held = add_template(&db, "Held");
-        push_and_hold(&db);
         let algorithm = add_algorithm(&db, "FSRS");
         let template = add_template(&db, "Basic");
-        let deck = add_deck(&db, &algorithm, &template, "Spanish");
-        let parent = add_deck(&db, &algorithm, &template, "Languages");
+        let [deck, other, parent] =
+            ["Spanish", "French", "Languages"].map(|title| add_deck(&db, &algorithm, &template, title));
         FakeSpace::default().push(&db);
+        // The waiting move takes seq 1, where a sequence started over would meet it first.
+        db.with_conn(|conn| {
+            conn.execute("UPDATE sync_state SET next_sender_seq = 1", [])?;
+            Ok(())
+        })
+        .expect("the sequence starts over");
+        move_deck(&db, &deck, &parent);
 
         switch(&db, &[]);
-        write(&db, &deck, &parent);
+        write(&db, &other, &parent);
 
         assert_eq!(
             count(
                 &db,
-                &format!("SELECT COUNT(*) FROM sync_held WHERE sender_seq = 1 AND id = '{held}'")
+                &format!("SELECT COUNT(*) FROM sync_held WHERE sender_seq = 1 AND id = '{deck}'")
             ),
             1,
-            "{name}: the write held before the switch still waits"
+            "{name}: the move that waited before the switch still waits"
         );
     }
 }

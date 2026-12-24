@@ -2,7 +2,8 @@
 //! (`crates/koloda-sync-proto/PROTOCOL.md` §Behind its own record, §Re-attach).
 //!
 //! Receipts of the old sender tell which pending writes the server already took; everything else moves to the new
-//! sender at the seq it has, and cohorts no receipt touched take the new device id at the time they have.
+//! sender, behind the writes the space held for the old one, and cohorts no receipt touched take the new device id at
+//! the time they have.
 
 use std::collections::HashSet;
 
@@ -14,7 +15,7 @@ use koloda_sync_proto::transport::Receipt;
 use rusqlite::{params, Connection, OptionalExtension};
 use uuid::Uuid;
 
-use super::outbox::{mark_consumed, settle_item, BatchItem};
+use super::outbox::{mark_consumed, requeue_consumed, settle_item, BatchItem};
 use super::rebase::open_barrier;
 use super::repair::Starter;
 use super::restamp::step_local_cohorts;
@@ -59,6 +60,9 @@ pub fn switch_device(
             if server_url.is_some() {
                 tx.execute("DELETE FROM sync_enrolling", [])?;
             }
+            // INVARIANT: after the id swap and before the cohorts move, so the released writes take the new sender and
+            // keep their stamps.
+            requeue_consumed(tx)?;
             // INVARIANT: after the id swap, so the cohorts no receipt touched carry the new device. Two copies that
             // adopted the same remote stamp would otherwise mint identical stamps next.
             // WHY: they keep their time. At the current one, an old edit would beat a newer one made elsewhere, and a
@@ -182,7 +186,7 @@ fn classify(conn: &Connection, accepted: &HashSet<Vec<u8>>) -> Result<(), AppErr
 
 /// Moves every pending row to `new_device`, out of flight, with the register, origin, or tombstone it wrote.
 ///
-/// INVARIANT: a row keeps its seq, and `next_sender_seq` stays. `sync_outbox` and `sync_held` never share a seq, since
+/// INVARIANT: `next_sender_seq` stays, so the sequence goes on. `sync_outbox` and `sync_held` never share a seq, since
 /// a held row moves between them by its seq; numbering the outbox anew would give its rows the seqs of held ones. A
 /// new sender has consumed nothing and its seqs only have to increase, so its first may be above 1.
 fn move_pending(conn: &Connection, old: DeviceId, new_device: Uuid) -> Result<(), AppError> {

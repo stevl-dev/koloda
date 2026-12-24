@@ -953,10 +953,16 @@ A file that is behind:
    The step is required too: another copy of the file may have sent the same commit's create, and at the exact stamp the
    device ids would decide between that create's floor and a member that still waits.
    Every cohort moves by the same step, so their order stays, and the last HLC rises to the highest of them.
-   A moved row keeps its seq, so the new sender's first seq may be above 1 (§Sender sequence).
-   The register, origin, or tombstone it wrote takes the new sender.
-   Rows in `sync_held` stay as they are.
-   They and the pending rows share one sequence, so numbering the pending rows anew could give two writes one seq.
+   The register, origin, or tombstone a moved row wrote takes the new sender.
+   Rows the space held for the old sender (`quota`, `dependency`, `schema`) go back to the outbox ahead of the pending
+   ones, with their stamps and `fixed` cohorts.
+   The server records held creates by sender, so it would refuse a write under the new id that names one.
+   Sent again, a create it still cannot take is held for the new sender, and so is what names it.
+   Creates go first, a referent or parent before what names it, then updates, then deletes, each in seq order.
+   Rows that wait as `space_schema` or `fenced` stay in `sync_held`.
+   They and the pending rows share one sequence, which therefore goes on: numbering the pending rows anew could give
+   two writes one seq.
+   The new sender's first seq may be above 1 (§Sender sequence).
    Steps 1, 2, and 4 and the swap of the device id are one local transaction. The new token is already in the secret
    store before the call, and copied to the new device's key before the transaction, so a crash leaves the file as
    it was or fully switched.
@@ -2331,6 +2337,8 @@ Every implementation of the engine and the server must pass these.
   (the edit survives, whichever device syncs first).
 - Card held for room before a raise, in a file restored from before that push (the receipts still match; the card
   reaches the space).
+- A deck held for an app update when the device id changes, with a card from before and one from after (all arrive once
+  the hold clears).
 - Writes that wait for a raise when the device id changes (they reach the space after the raise and win over their
   create).
 - Copy taken with a reset cohort pending, original pushes only the reset envelope (the copy keeps the cohort's

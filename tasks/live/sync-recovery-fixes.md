@@ -205,7 +205,7 @@ devices, random edits and faults, the real server), and the existing sync suites
   Commit: Match a receipt with a write that a raise sealed again (body: `Escapes: 1832b305`)
   Depends on: none
 
-- [ ] 4. Send held writes again under a new device id (REPO-6)
+- [x] 4. Send held writes again under a new device id (REPO-6)
   Goal: after it settled the receipts, `switch_device` takes every row out of flight and puts the rows held for `quota`,
   `dependency`, and `schema` back through `outbox::requeue`, ahead of the pending ones. The space holds them again for
   the new sender if it still has to, and then also holds what names them.

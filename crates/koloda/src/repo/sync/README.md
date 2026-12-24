@@ -98,7 +98,8 @@ included. `finish_rebase` and `finish_bootstrap` remove what the finishing lease
   `sync.token.{device}` before `switch_device`. The id swap, the pending rows' new sender and stamps, and a
   re-attach's server URL and pending claim are one transaction.
 - `step_local_cohorts` moves each `local` cohort one step past its own stamp, so an unsent write keeps its time.
-- Pending rows keep their seqs, which `sync_held` rows share a sequence with.
+- `requeue_consumed` puts the writes the space held for the old sender back in the outbox, ahead of the pending rows.
+  The sequence goes on, since the `space_schema` and `fenced` rows that stay in `sync_held` share it.
 
 **Heal** — `begin_heal` stores a restore's cutoffs and restarts the scan; `heal_batch` enqueues the next batch.
 
