@@ -553,14 +553,7 @@ fn a_repair_of_an_unsent_deck_reaches_the_space_after_its_creates_take_new_stamp
     let graded = add_graded_card(&b, &deck, &template, &GRADED_AT, true);
 
     delete_remotely(&b, &doomed, &successor, 1);
-    let later = pending_stamp(&b, &deck, Group::Create).hlc.wall_ms() + 60_000;
-    // WHY: moves the clock's floor below `later`, as the tombstone's own far-ahead stamp does not.
-    b.with_conn(|conn| {
-        conn.execute("UPDATE sync_state SET stable_hlc = 0 WHERE id = 1", [])?;
-        Ok(())
-    })
-    .unwrap();
-    switch_device(&b, Uuid::now_v7(), &[], &starter(), later, false, None).expect("the file switches");
+    switch_device(&b, Uuid::now_v7(), &[], &starter(), NEW_MS, false, None).expect("the file switches");
     space.push(&b);
     let a = replica();
     space.pull(&a);

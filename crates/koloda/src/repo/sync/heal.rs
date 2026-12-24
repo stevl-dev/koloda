@@ -705,8 +705,8 @@ impl Write {
     }
 }
 
-// The commits waiting in the outbox beside this batch's own, in seq order, and whether each holds a create that an
-// earlier batch re-pushed.
+// WHY: a `fixed`, consumed cohort that holds a create comes from an earlier batch or a released hold. A pointer repair
+// looks the same but holds none, and has to move with the other waiting commits.
 const WAITING_COMMITS: &str = r#"
     SELECT o.commit_id, c.state = 'fixed' AND c.has_consumed = 1 AND COALESCE(MAX(o.group_name = ?2), 0)
     FROM sync_outbox o JOIN sync_cohorts c ON c.commit_id = o.commit_id
@@ -832,7 +832,7 @@ impl Writer<'_> {
             .collect::<Result<_, _>>()?;
         let mut rows: Vec<(i64, String, String)> = Vec::new();
         for (commit_id, is_re_pushed_create) in commits.iter().skip_while(|(id, _)| !self.met.contains(id)) {
-            // WHY: a waiting write that an earlier batch's create went in front of still needs it there.
+            // WHY: a commit that moves may need this create, so it stays in front of them all.
             if *is_re_pushed_create && !self.met.contains(commit_id) {
                 continue;
             }

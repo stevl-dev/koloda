@@ -620,7 +620,7 @@ as a local re-point does, and their `cards.scheduling` goes out after the pointe
 
 A repair is nobody's choice, so it must lose to every choice made since, also to one that this device has not pulled
 yet or that another device has not sent.
-The log keeps only the newest pointer (§Registers), so a user's later choice sits after the tombstone that a pull
+The log keeps only the newest pointer (§Topology and server state), so a user's later choice sits after the tombstone that a pull
 applies first.
 A repair therefore takes the stamp right after the write it replaces, under this device's id, and not the current time:
 
@@ -1165,8 +1165,8 @@ What the device does for each:
   Its write moves to `sync_held` with the reason `fenced` and never goes out again.
   After catch-up (§Cycle), the device forgets those writes, and deletes each algorithm and template that is still
   there without a `successor`.
-  The tombstone then never comes: a re-bootstrap keeps a row whose create a heal still has to push, and its snapshot
-  takes the cursor past the tombstone.
+  One whose tombstone never comes is a row that a re-bootstrap kept because a heal still had to push its create, while
+  the snapshot took the cursor past the tombstone.
 - `existence`: it drops the pending write, and the local row keeps its value.
   Capturing the missing referent waits for heal re-push, which re-encodes rows from their stored stamps.
 - `dependency_fenced { drop_entity }`: it deletes the entity and its descendants without publishing.
@@ -2139,7 +2139,7 @@ Only native hosts write them; they are device-local runtime state, never synced.
 | `sync_outbox` | `sender_seq` | Encoded envelope, digest, `commit_id`, in-flight flag |
 | `sync_cohorts` | `commit_id` | Members, `local` / `uncertain` / `fixed`, original stamp, whether a member was consumed |
 | `sync_tombstones` | `(kind, id)` | Stamp, sender, hints, parent (an entry's deck, a card's entry) |
-| `sync_held` | `sender_seq` | Consumed `held` envelopes and their reason; writes waiting for their group's schema (`space_schema`) |
+| `sync_held` | `sender_seq` | Consumed `held` envelopes and their reason; writes waiting for their group's schema (`space_schema`); writes of a fenced algorithm or template until catch-up (`fenced`) |
 | `sync_attachment_queue` | `(id, direction)` | Pending uploads and fetches |
 | `sync_heal_cutoffs` | `sender` | Each sender's cutoff while a heal runs (§Server restore) |
 
