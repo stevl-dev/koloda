@@ -66,6 +66,9 @@ export function createConversationPersistenceHost({
   // even when the queue entry was never created or was already disposed.
   // Rollback removes the id; commit leaves it permanent.
   const tombstonedIds = new Set<string>();
+  // WHY: a change made while a delete is under way reaches no queue. Rollback saves it; nothing else would until the
+  // next change.
+  const skippedIds = new Set<string>();
   let prevPending: Record<string, number> = { ...getInitialPending() };
   let isDisposed = false;
 
@@ -86,8 +89,9 @@ export function createConversationPersistenceHost({
   const syncFromPending = (next: Record<string, number>) => {
     if (isDisposed) return;
     for (const [id, count] of Object.entries(next)) {
-      if (tombstonedIds.has(id)) continue;
-      if (count > (prevPending[id] ?? 0)) getQueue(id)?.notifyDirty();
+      if (count <= (prevPending[id] ?? 0)) continue;
+      if (tombstonedIds.has(id)) skippedIds.add(id);
+      else getQueue(id)?.notifyDirty();
     }
     for (const id of Object.keys(prevPending)) {
       if (!(id in next)) {
@@ -135,6 +139,7 @@ export function createConversationPersistenceHost({
         if (isSettled || isDisposed) return;
         isSettled = true;
         queueDeletion?.commit();
+        skippedIds.delete(conversationId);
         logAssistantStructured({
           conversationId,
           commandOrEvent: "deleteCommit",
@@ -148,6 +153,7 @@ export function createConversationPersistenceHost({
         // resume (or a concurrent pending sync) can reach getQueue again.
         tombstonedIds.delete(conversationId);
         queueDeletion?.rollback();
+        if (skippedIds.delete(conversationId)) getQueue(conversationId)?.notifyDirty();
         logAssistantStructured({
           conversationId,
           commandOrEvent: "deleteRollback",
@@ -244,6 +250,7 @@ export function createConversationPersistenceHost({
     }
     queues.clear();
     tombstonedIds.clear();
+    skippedIds.clear();
   };
 
   return { flushAllBounded, retrySave, beginDelete, isTombstoned, dispose };

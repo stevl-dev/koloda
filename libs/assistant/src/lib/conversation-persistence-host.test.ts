@@ -411,6 +411,35 @@ describe("createConversationPersistenceHost", () => {
     host.dispose();
   });
 
+  it.each([
+    { outcome: "rollback" as const, saved: "the end of an answer" },
+    { outcome: "commit" as const, saved: "the start" },
+  ])("a change made during a delete that ends in $outcome leaves the row as: $saved", async ({ outcome, saved }) => {
+    let text = "the start";
+    let row = "";
+    const source = createPendingSource({ A: 1 });
+    const host = createConversationPersistenceHost({
+      createWrite: () => async () => {
+        row = text;
+      },
+      isStreaming: () => false,
+      getInitialPending: source.getInitialPending,
+      subscribePendingSaves: source.subscribePendingSaves,
+    });
+    // Everything is saved when the delete starts, so the queue itself has nothing left to resume.
+    await vi.advanceTimersByTimeAsync(IDLE_SAVE_DEBOUNCE_MS);
+    expect(row).toBe("the start");
+
+    const deletion = await host.beginDelete("A");
+    text = "the end of an answer";
+    source.publish({ A: 2 });
+    deletion[outcome]();
+    await vi.advanceTimersByTimeAsync(IDLE_SAVE_DEBOUNCE_MS);
+
+    expect(row).toBe(saved);
+    host.dispose();
+  });
+
   it("beginDelete commit leaves a permanent host tombstone", async () => {
     let writeCount = 0;
     const source = createPendingSource({ A: 1 });

@@ -208,7 +208,7 @@ None. Both reports list none.
   Commit: Cut long texts at whole characters
   Depends on: none
 
-- [ ] 7. Save what changed while a delete was failing (CONV-4)
+- [x] 7. Save what changed while a delete was failing (CONV-4)
   Goal: the persistence host (`conversation-persistence-host.ts`) remembers a change it skipped for a conversation under
   delete, and `rollback` schedules a save for it.
   - Test in `conversation-persistence-host.test.ts`, beside the rollback case: a change made between `beginDelete` and
