@@ -1631,9 +1631,15 @@ A client on the old epoch gets `epoch_changed` with the combined restore, then:
    A device that holds an entity therefore re-pushes its ancestors and referents first.
    It never gets `existence` for its own re-push.
    - A write of this device still waiting in the outbox is not encoded again.
-     It moves to the tail with the rest of its cohort, behind the rows the scan has enqueued so far.
+     Once per batch, after its last row, every cohort that the scan met this way moves to the tail, together with
+     every cohort captured after the first of them, whole and in their order.
      Pushed first, an edit of an entity whose create the backup lacks would come back `existence`, and be lost
      once the scan had passed that entity.
+     An edit of an entity whose create itself still waits needs that create to stay in front of it.
+     A cohort that an earlier batch or a released hold put there stays in place if it holds a create and the scan
+     did not meet it, since a waiting write may need that create.
+     No move falls inside a batch, so each batch's seqs, and each cohort's, stay together.
+     A push takes a cohort whole, and one spread around another would let the server pass the other's seq.
    - A write in flight is encoded again; its earlier copy may have gone to the old server only.
    - The register, origin, or tombstone takes the re-push's sender and seq and keeps its stamp.
      A consumed seq then means the write, or a newer one, is in any later backup, so another restore's cutoff test
@@ -2282,6 +2288,8 @@ Every implementation of the engine and the server must pass these.
 - Heal where one device re-pushes only a tombstone and another the create of the same post-backup entity, in both
   orders (stays deleted).
 - Heal re-push by a device that holds an entry whose deck create is also post-backup (no `existence`).
+- Heal with a create and a later edit of it both unsent, for an entry and for an algorithm (the edit survives).
+- Heal with several unsent edits that the scan meets inside one batch (no gap in the batch's seqs, no fork).
 - Clock-skew pause during a heal re-push (re-pushed stamps unchanged).
 - Device offline across an authoritative then a heal restore (converges on the authoritative backup).
 - Authoritative restore never reuses a consumed sender sequence.

@@ -5,11 +5,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use koloda::app::init::seed_db;
+use koloda::domain::algorithms::{UpdateAlgorithmData, UpdateAlgorithmValues};
 use koloda::domain::attachments::AddAttachmentData;
 use koloda::domain::decks::DeleteDeckData;
 use koloda::repo::attachments::add_attachment;
-use koloda::repo::decks;
 use koloda::repo::sync::join::JoinMode;
+use koloda::repo::{algorithms, decks};
 use koloda_server::restore::RestoreOptions;
 use koloda_sync::error::SyncError;
 use koloda_sync::pairing::ImportMode;
@@ -23,9 +24,10 @@ use koloda_sync_proto::transport::{ErrorCode, IssuePairing, Outcome, Pairing, Re
 use uuid::Uuid;
 
 use crate::common::{error_reply, system_ms, Device, Fault, Space, TestServer, SERVER_URL};
-use crate::fixtures::{seed_data, seed_settings, Library};
+use crate::fixtures::{algorithm_data, seed_data, seed_settings, Library};
 
 const MINUTE_MS: i64 = 60 * 1000;
+const DAY_MS: i64 = 24 * 60 * MINUTE_MS;
 const IMPORT_PENDING: &str = "SELECT COUNT(*) FROM sync_state WHERE join_phase = 'import_pending'";
 
 impl Device {
@@ -918,4 +920,86 @@ fn an_image_uploaded_after_the_backup_goes_up_again_even_when_the_first_check_fa
         "A re-uploaded the bytes the backup lacked"
     );
     assert_eq!(a.count("SELECT is_checking_attachments FROM sync_state"), 0);
+}
+
+#[test]
+fn an_entry_added_and_edited_while_the_server_was_down_keeps_its_edit() {
+    let pair = pair();
+    let a = pair.a();
+    let backup = pair.space.server.backup();
+    let card = a.add_card(&pair.library.deck, &pair.library.template, "first draft");
+    a.edit(&card, "fixed");
+
+    pair.space.server.restore(&backup, RestoreMode::Heal);
+    a.sync();
+    pair.b.sync();
+
+    assert_eq!(
+        (pair.b.card_front(&card), a.card_front(&card)),
+        ("fixed".to_string(), "fixed".to_string()),
+        "(on B, on A); outcomes of A's pushes: {:?}",
+        pair.space.outcomes(a)
+    );
+}
+
+#[test]
+fn an_algorithm_added_and_renamed_while_the_server_was_down_keeps_its_name() {
+    let pair = pair();
+    let a = pair.a();
+    let backup = pair.space.server.backup();
+    let algorithm = a.add_algorithm("Mine");
+    algorithms::update_algorithm(
+        &a.db,
+        UpdateAlgorithmData {
+            id: algorithm.clone(),
+            values: UpdateAlgorithmValues {
+                title: "Mine, renamed".to_string(),
+                content: algorithm_data("Mine").content,
+                notes: None,
+            },
+        },
+    )
+    .expect("the algorithm is renamed");
+
+    pair.space.server.restore(&backup, RestoreMode::Heal);
+    a.sync();
+    pair.b.sync();
+
+    let title = |device: &Device| device.text(&format!("SELECT title FROM algorithms WHERE id = '{algorithm}'"));
+    assert_eq!(
+        (title(&pair.b), title(a)),
+        ("Mine, renamed".to_string(), "Mine, renamed".to_string()),
+        "(on B, on A); outcomes of A's pushes: {:?}",
+        pair.space.outcomes(a)
+    );
+}
+
+#[test]
+fn a_deck_moved_to_another_algorithm_while_the_server_was_down_brings_its_cards_memory() {
+    let pair = pair();
+    let a = pair.a();
+    let other = a.add_other_algorithm("Other");
+    a.sync();
+    let backup = pair.space.server.backup();
+    let card = a.add_card(&pair.library.deck, &pair.library.template, "after the backup");
+    a.grade_at(&card, 1, -20 * DAY_MS);
+    a.grade_at(&card, 2, -10 * DAY_MS);
+    a.sync();
+    pair.b.sync();
+    // The move waits with the replayed memory of a card whose create the restored server lacks.
+    a.update_deck(&pair.library.deck, "Spanish", &other, &pair.library.template);
+
+    pair.space.server.restore(&backup, RestoreMode::Heal);
+    a.sync();
+    pair.b.sync();
+
+    let studied = |device: &Device| {
+        let deck = device.deck(&pair.library.deck).expect("the deck exists");
+        let memory = device.text(&format!(
+            "SELECT CAST(stability AS TEXT) FROM cards WHERE id = '{card}'"
+        ));
+        (deck.algorithm_id, memory)
+    };
+    assert_eq!(studied(a).0, other);
+    assert_eq!(studied(&pair.b), studied(a));
 }

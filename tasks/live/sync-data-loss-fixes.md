@@ -189,25 +189,28 @@ devices, random edits and faults, the real server), and the existing sync suites
   Commit: Leave a fenced algorithm or template to its tombstone (body: `Escapes: 288a2392`)
   Depends on: 1
 
-- [ ] 3. Keep waiting writes in order during a heal (REPO-1, REPO-14, REPO-19)
+- [x] 3. Keep waiting writes in order during a heal (REPO-1, REPO-14, REPO-19)
   Goal: the scan notes each waiting commit that it meets, and moves once, at the end of the batch and in the same
   transaction. It moves the commits it met and every waiting commit captured after the first of them, in their order,
   behind all rows the batch wrote. `Writer::finish` does this in place of `move_cohort`, and the `moved` set goes.
-  - A commit that an earlier batch re-pushed, and that is still in the outbox, stays where it is unless the scan met it.
-    Moved along, it would land behind a waiting write that needs its creates. Its cohort is `fixed` and marked consumed.
-    A released hold looks the same and may stay too, since it already stands before the pending writes.
+  - A commit that an earlier batch re-pushed, and that is still in the outbox, stays where it is if it holds a create,
+    unless the scan met it. Moved along, it would land behind a waiting write that needs that create.
+    Its cohort is `fixed` and marked consumed. A released hold with a create looks the same and may stay too, since it
+    already stands before the pending writes.
+    A pointer repair from item 1 looks the same but holds no create, so it moves in order, behind a default algorithm
+    or template that it names and that still waits (found while implementing, 2026-12-24).
   - Nothing moves when the commits to move are already the last ones.
   - Tests in `crates/koloda-sync/tests/engine/restore_tests.rs`, each with a second device and a restore from before the
     writes: an entry added and then edited; an algorithm added and then renamed; and a guard that passes today, a deck
     moved to another algorithm while a card it replays has a create the backup lacks.
-  - Test in `sync_heal_integration_tests.rs`: waiting edits met in the middle of a batch land behind it, and each commit's
-    seqs have no gap.
+  - Tests in `sync_heal_integration_tests.rs`: waiting edits met in the middle of a batch land behind it, and each
+    commit's seqs have no gap; a waiting repair stays behind the new default it names.
   - PROTOCOL.md §Server restore, step 2, and the sync README's Heal section describe the move.
   Constraints:
   - moving a commit again only for its first meeting in a batch, as the report proposed, is not enough: by reading, the
     guard's waiting schedule would then go out before the card's create;
   - `a_waiting_bulk_delete_moves_once_however_many_of_its_tombstones_the_scan_meets` keeps passing;
-  - `index_tests.rs` lists the new statements that search per row, and drops `IS_LAST_COHORT` if it goes.
+  - `index_tests.rs` drops `IS_LAST_COHORT`; the new statement over the whole outbox runs once per batch.
   Done when: the entry, algorithm, and gap tests fail on the old code and pass; the checks of item 1 pass.
   Commit: Keep waiting writes in order during a heal (body: `Escapes: e973229d`, `Escapes: 5e4e55a8`)
   Depends on: none

@@ -101,8 +101,8 @@ included. `finish_rebase` and `finish_bootstrap` remove what the finishing lease
 - A write is re-encoded from the row with its stored stamp: creates through each repo's `create_payload`, update
   groups from the row and the register's `product_ts`, tombstones from `sync_tombstones` (which keeps an entry's
   deck and a card's entry).
-- A write of this device still waiting in the outbox moves to the tail with its cohort instead; one in flight is
-  encoded again.
+- A write of this device still waiting in the outbox is not encoded again; one in flight is.
+  `Writer::finish` moves the waiting commits that the batch met, and those captured after them, behind the batch.
 - The row a write lives in takes the re-push's sender and seq; each batch is a `fixed` cohort with `has_consumed`.
 - `finish_rebase` keeps a create above its sender's cutoff while the scan runs.
 

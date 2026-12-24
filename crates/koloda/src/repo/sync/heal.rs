@@ -196,7 +196,7 @@ fn run_batch(conn: &Connection, max_envelopes: usize, max_bytes: usize) -> Resul
         next_sender_seq,
         commit_id: *Uuid::new_v4().as_bytes(),
         top: None,
-        moved: HashSet::new(),
+        met: HashSet::new(),
         schemas: WriteSchemas::read(conn)?,
     };
     let mut budget = max_envelopes;
@@ -705,16 +705,18 @@ impl Write {
     }
 }
 
-pub(super) const IS_LAST_COHORT: &str = r#"
-    SELECT NOT EXISTS (
-        SELECT 1 FROM sync_outbox
-        WHERE commit_id <> ?1
-          AND sender_seq > (SELECT MIN(sender_seq) FROM sync_outbox WHERE commit_id = ?1 AND in_flight = 0)
-    )
+// The commits waiting in the outbox beside this batch's own, in seq order, and whether each holds a create that an
+// earlier batch re-pushed.
+const WAITING_COMMITS: &str = r#"
+    SELECT o.commit_id, c.state = 'fixed' AND c.has_consumed = 1 AND COALESCE(MAX(o.group_name = ?2), 0)
+    FROM sync_outbox o JOIN sync_cohorts c ON c.commit_id = o.commit_id
+    WHERE o.in_flight = 0 AND o.commit_id <> ?1
+    GROUP BY o.commit_id
+    ORDER BY MIN(o.sender_seq)
 "#;
 
 pub(super) const COHORT_ROWS: &str = r#"
-    SELECT sender_seq, kind, id, length(envelope) FROM sync_outbox
+    SELECT sender_seq, kind, id FROM sync_outbox
     WHERE commit_id = ?1 AND in_flight = 0
     ORDER BY sender_seq
 "#;
@@ -726,8 +728,8 @@ struct Writer<'c> {
     next_sender_seq: i64,
     commit_id: [u8; 16],
     top: Option<Stamp>,
-    /// Seqs this batch moved to the tail; another member of a moved cohort is already waiting there.
-    moved: HashSet<i64>,
+    /// The commits waiting in the outbox that the batch's scan met a write of.
+    met: HashSet<Vec<u8>>,
     schemas: WriteSchemas,
 }
 
@@ -735,9 +737,6 @@ impl Writer<'_> {
     /// Returns the bytes the write added to the outbox.
     fn write(&mut self, write: &Write) -> Result<usize, AppError> {
         if write.sender.as_slice() == self.device.0.as_slice() {
-            if self.moved.contains(&write.sender_seq) {
-                return Ok(0);
-            }
             let pending: Option<(bool, Vec<u8>)> = self
                 .conn
                 .query_row(
@@ -746,11 +745,10 @@ impl Writer<'_> {
                     |row| Ok((row.get(0)?, row.get(1)?)),
                 )
                 .optional()?;
-            // WHY: a write still waiting in the outbox goes out as it is, but behind the re-pushed rows it may name.
-            // Pushed first, an edit of an entity whose create the backup lacks would come back `existence` once the
-            // scan had passed that entity, and be lost. Its whole cohort moves, so the cohort is never split.
+            // WHY: a write still waiting in the outbox goes out as it is, once `finish` has moved it.
             if let Some((false, commit_id)) = pending {
-                return self.move_cohort(&commit_id);
+                self.met.insert(commit_id);
+                return Ok(0);
             }
         }
 
@@ -814,35 +812,58 @@ impl Writer<'_> {
         Ok(sealed.bytes.len())
     }
 
-    fn move_cohort(&mut self, commit_id: &[u8]) -> Result<usize, AppError> {
-        // WHY: a cohort already behind every other row needs no move. Without this check, an import of N cards would
-        // move all N rows each time the scan met one of them.
-        let is_last: bool = self
-            .conn
-            .query_row(IS_LAST_COHORT, params![commit_id], |row| row.get(0))?;
-        if is_last {
-            return Ok(0);
+    /// Moves the waiting commits that the scan met behind the batch's own rows, with every commit captured after the
+    /// first of them.
+    // WHY: pushed first, an edit of an entity whose create the backup lacks would come back `existence` once the scan
+    // had passed that entity, and be lost. The commits after it move as well, since they may need a create it holds.
+    // INVARIANT: one move per batch, after its last row, of whole commits in their order. A commit that moved alone,
+    // or twice, could land behind a later one that needs it, and rows written after a move would leave a gap in the
+    // batch's seqs. A push takes a commit whole, so the server would pass the seqs inside that gap.
+    fn move_waiting(&mut self) -> Result<(), AppError> {
+        if self.met.is_empty() {
+            return Ok(());
         }
-        let rows: Vec<(i64, String, String, usize)> = self
+        let commits: Vec<(Vec<u8>, bool)> = self
             .conn
-            .prepare(COHORT_ROWS)?
-            .query_map(params![commit_id], |row| {
-                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+            .prepare(WAITING_COMMITS)?
+            .query_map(params![self.commit_id.as_slice(), CREATE_GROUP], |row| {
+                Ok((row.get(0)?, row.get(1)?))
             })?
             .collect::<Result<_, _>>()?;
+        let mut rows: Vec<(i64, String, String)> = Vec::new();
+        for (commit_id, is_re_pushed_create) in commits.iter().skip_while(|(id, _)| !self.met.contains(id)) {
+            // WHY: a waiting write that an earlier batch's create went in front of still needs it there.
+            if *is_re_pushed_create && !self.met.contains(commit_id) {
+                continue;
+            }
+            let commit: Vec<(i64, String, String)> = self
+                .conn
+                .prepare_cached(COHORT_ROWS)?
+                .query_map(params![commit_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+                .collect::<Result<_, _>>()?;
+            rows.extend(commit);
+        }
+
+        // WHY: an import of N cards would otherwise move its N rows once for each batch that only meets them.
+        let lowest = rows.iter().map(|(sender_seq, ..)| *sender_seq).min();
+        let behind_lowest: usize = self.conn.query_row(
+            "SELECT COUNT(*) FROM sync_outbox WHERE in_flight = 0 AND sender_seq >= ?1",
+            params![lowest],
+            |row| row.get(0),
+        )?;
+        if behind_lowest == rows.len() {
+            return Ok(());
+        }
         let device = self.device.0;
-        let mut bytes = 0;
-        for (old_seq, kind, id, size) in rows {
+        for (old_seq, kind, id) in rows {
             let new_seq = self.take_seq();
-            self.moved.insert(old_seq);
             self.conn.execute(
                 "UPDATE sync_outbox SET sender_seq = ?2 WHERE sender_seq = ?1",
                 params![old_seq, new_seq],
             )?;
             renumber_row(self.conn, &kind, &id, (&device, old_seq), (&device, new_seq))?;
-            bytes += size;
         }
-        Ok(bytes)
+        Ok(())
     }
 
     fn take_seq(&mut self) -> i64 {
@@ -853,7 +874,8 @@ impl Writer<'_> {
 
     // INVARIANT: a heal batch is one cohort, `fixed` and marked consumed, so neither a clock re-stamp nor a fork's
     // switch ever gives a re-pushed write a new stamp (PROTOCOL.md, Server restore).
-    fn finish(self, step: Option<Step>, after: Option<&String>) -> Result<Heal, AppError> {
+    fn finish(mut self, step: Option<Step>, after: Option<&String>) -> Result<Heal, AppError> {
+        self.move_waiting()?;
         if let Some(top) = self.top {
             self.conn.execute(
                 r#"

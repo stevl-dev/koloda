@@ -15,7 +15,7 @@ use koloda::repo::sync::rebase::{begin_rebase, finish_rebase};
 use koloda::repo::sync::restamp::restamp_local_cohorts;
 use koloda::repo::sync::switch::switch_device;
 use koloda_sync_proto::envelope::digest;
-use koloda_sync_proto::payload::{DocumentCreate, EntryCreate, EntryTags, InitialProductTs, Payload};
+use koloda_sync_proto::payload::{Delete, DocumentCreate, EntryCreate, EntryTags, InitialProductTs, Payload};
 use koloda_sync_proto::registry::{Group, Kind, Op};
 use serde_json::json;
 use uuid::Uuid;
@@ -724,4 +724,80 @@ fn a_waiting_bulk_delete_moves_once_however_many_of_its_tombstones_the_scan_meet
         re_pushed + 3,
         "the bulk delete moved once"
     );
+}
+
+#[test]
+fn waiting_edits_met_inside_a_batch_land_behind_it_and_leave_no_gap() {
+    for max_envelopes in [5, 100] {
+        let db = replica();
+        let own = device(&db);
+        let algorithm = add_algorithm(&db, "FSRS");
+        let template = add_template(&db, "Basic");
+        let deck = add_deck(&db, &algorithm, &template, "Spanish");
+        let cards: Vec<String> = (0..6)
+            .map(|index| add_card(&db, &deck, &template, &format!("card {index}")))
+            .collect();
+        FakeSpace::default().push(&db);
+        let edited = [card_entry_id(&db, &cards[1]), card_entry_id(&db, &cards[4])];
+        edit(&db, &cards[1], "waiting");
+        edit(&db, &cards[4], "waiting");
+
+        heal(&db, &[(own, 0)]);
+        drain(&db, max_envelopes);
+
+        let rows = outbox(&db);
+        let edits = edited.clone().map(|entry| {
+            let edit = position(&rows, Kind::Entries, &entry, Some(Group::Content));
+            assert!(position(&rows, Kind::Entries, &entry, Some(Group::Create)) < edit);
+            edit
+        });
+        assert!(edits[0] < edits[1], "the edits keep the order the user made them in");
+        for row in &rows {
+            let commit_id = row.envelope.header.commit_id;
+            let seqs: Vec<i64> = rows
+                .iter()
+                .filter(|other| other.envelope.header.commit_id == commit_id)
+                .map(|other| other.sender_seq)
+                .collect();
+            assert!(
+                seqs.windows(2).all(|pair| pair[1] == pair[0] + 1),
+                "batches of {max_envelopes}: a commit's seqs have a gap: {seqs:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_waiting_repair_stays_behind_the_default_it_names() {
+    let db = replica();
+    let own = device(&db);
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let card = add_card(&db, &deck, &template, "hola");
+    FakeSpace::default().push(&db);
+    // The edit waits in front of the repair. The scan meets the repair first, with the deck, and the edit in a later
+    // batch, whose move takes the default along.
+    edit(&db, &card, "waiting");
+    let remote = Uuid::now_v7();
+    let tombstone = Payload::Delete {
+        kind: Kind::Algorithms,
+        delete: Delete { successor: None },
+    };
+    let envelopes = vec![sealed(&algorithm, None, stamp(remote, 1_000_000_000_000), &tombstone)];
+    apply(&db, &hot_page(remote, envelopes, 1)).expect("the tombstone applies");
+
+    heal(&db, &[(own, 0)]);
+    drain(&db, 1);
+
+    let rows = outbox(&db);
+    let pointer = position(&rows, Kind::Decks, &deck, Some(Group::Algorithm));
+    let named = rows[pointer]
+        .envelope
+        .header
+        .refs
+        .algorithm_id
+        .clone()
+        .expect("the pointer names one");
+    assert!(position(&rows, Kind::Algorithms, &named, Some(Group::Create)) < pointer);
 }

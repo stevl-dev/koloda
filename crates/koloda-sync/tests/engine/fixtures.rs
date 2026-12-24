@@ -29,6 +29,14 @@ pub const BACK: &str = "01900000-0000-7000-8000-000000000002";
 /// The one layout of the fixture template.
 pub const LAYOUT: &str = "01900000-0000-7000-8000-0000000000a1";
 
+/// FSRS-7 weights unlike the fixture's, as an optimizer might fit them.
+const OTHER_WEIGHTS: &str = "0.1104, 2.2395, 3.9221, 11.7841, 6.1686, 0.6457, 3.6807, 1.9795, 0, 1.3826, \
+                             0.7024, 0.5999, 0.8146, 0.6398, 1, 1.3207, 0.6707, 3.8668, 0.4416, 0.0934, 1.8631, \
+                             0.6162, 1.0869, 0.1567, 0.0801, 0.2421, 0.9464, 0.1433, 0.7145, 0, 0.5667, 0.3734, \
+                             0.5333, 0.3048";
+
+const DAY_MS: i64 = 24 * 60 * 60 * 1000;
+
 /// The content of an entry with `front` on its front and "answer" on its back.
 pub fn entry_content(front: &str) -> EntryContent {
     HashMap::from([
@@ -302,6 +310,15 @@ impl Device {
             .id
     }
 
+    /// Adds an algorithm whose weights differ from those of `add_algorithm`.
+    pub fn add_other_algorithm(&self, title: &str) -> String {
+        let mut data = algorithm_data(title);
+        data.content.weights = OTHER_WEIGHTS.to_string();
+        algorithms::add_algorithm(&self.db, data)
+            .expect("algorithm is created")
+            .id
+    }
+
     pub fn add_template(&self, title: &str) -> String {
         templates::add_template(&self.db, template_data(title))
             .expect("template is created")
@@ -483,6 +500,46 @@ impl Device {
             WHERE c.id = '{card}'
             "#
         ))
+    }
+
+    /// Grades `card` Good for the `reps`th time, `at` ms from now, from the state it is in.
+    pub fn grade_at(&self, card: &str, reps: i32, at: i64) {
+        let now = i64::try_from(system_ms()).expect("now fits") + at;
+        let due_at = now + i64::from(reps) * 10 * DAY_MS;
+        lessons::submit_lesson_result(
+            &self.db,
+            LessonResultData {
+                card: UpdateCardProgress {
+                    id: card.to_string(),
+                    state: 2,
+                    due_at,
+                    stability: 3.0 + f64::from(reps),
+                    stability_fast: 1.0,
+                    difficulty: 5.0,
+                    scheduled_days: 10.0,
+                    learning_steps: 0,
+                    reps,
+                    lapses: 0,
+                    last_reviewed_at: Some(now),
+                },
+                review: InsertReviewData {
+                    card_id: card.to_string(),
+                    rating: 3,
+                    state: if reps == 1 { 0 } else { 2 },
+                    due_at: now,
+                    last_reviewed_at: None,
+                    reviewed_at: now,
+                    stability: 0.0,
+                    stability_fast: 0.0,
+                    difficulty: 0.0,
+                    scheduled_days: 0.0,
+                    learning_steps: 0,
+                    time: 10,
+                    is_ignored: false,
+                },
+            },
+        )
+        .expect("the grade is saved");
     }
 
     pub fn reviews(&self, card: &str) -> i64 {

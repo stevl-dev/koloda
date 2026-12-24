@@ -44,7 +44,6 @@ fn renumbering_and_cohort_reads_search_an_index() {
         (outbox::REFUSED_ROWS, &["sync_outbox"][..]),
         // WHY: `o` is the outbox under the alias the statement gives it.
         (outbox::UNCONSUMED, &["o"][..]),
-        (heal::IS_LAST_COHORT, &["sync_outbox"][..]),
         (heal::COHORT_ROWS, &["sync_outbox"][..]),
         // WHY: `o` and `c` are the outbox and the cohorts under the aliases the statement gives them.
         (repair::UNSENT_CREATE, &["o", "c"][..]),
