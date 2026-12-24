@@ -643,6 +643,7 @@ fn requeue(
                 };
                 let header = Envelope::decode(&envelope).map_err(protocol_error)?.header;
                 let Some(home) = Home::of(tx, &header)? else {
+                    super::delete_empty_cohort(tx, &row.commit_id)?;
                     continue;
                 };
                 let sender_seq = next;

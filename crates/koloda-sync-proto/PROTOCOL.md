@@ -469,6 +469,7 @@ The client runs it because it must be correct against any server, and it alone s
 | Rename a deck on A, edit its notes on B | Both survive; different groups |
 | Edit an entry's content on A, change its tags on B | Both survive; different groups |
 | Change an entry's tags on A and on B | Later stamp wins `entries.tags`, the whole list; the other device's change is lost |
+| Edit a group on A while its file is out of the space, edit it later on B, pair A again | B's edit wins, as if A had only been offline |
 | Move a deck under X on A and under Y on B | Later stamp wins `decks.parent` |
 | Move X under Y on A and Y under X on B | Both apply; reads resolve the cycle, so the one with the lower id is a root |
 | Delete a deck on A, move a deck under it on B | Both win; the moved deck reads as a root, since its parent names no deck |
@@ -761,6 +762,10 @@ A reset and its blank scheduling can therefore never end up with different stamp
   included.
 - The last HLC rests on the last stamp issued.
 
+A new device id moves the same cohorts, but each only by one step from the stamp it has (§Behind its own record).
+A cohort that no push consumed a member of stays while one of its rows waits in `sync_held` for its space's schema, so
+that row moves with the others.
+
 ### Sender sequence
 
 Push idempotency is `(sender, sender_seq)`.
@@ -913,7 +918,7 @@ A file that is behind:
    A cohort with **any** accepted member is `fixed`.
    Its remaining members keep their original `(hlc, stamp_device)` and only change sender.
    The trust model lets the new sender push them.
-   A cohort with no accepted member returns to `local`.
+   A cohort with no accepted member returns to `local`, also one whose rows all wait for their space's schema.
    Splitting a cohort here would let a reset's blank scheduling take a newer stamp than its reset.
    It could then beat a grade whose review the reset did not kill.
    A cohort remembers when a push reply consumed one of its members, even after that member left the outbox.
@@ -932,8 +937,15 @@ A file that is behind:
    The old record keeps working for the other copy, if there is one.
    A forked-from record that makes no request for 24 hours is marked stale.
    A rolled-back file's old record then does not pin GC for 90 days; a live copy syncs far more often.
-4. Re-stamps every `local` cohort with the new device id and moves every pending row to the new sender.
-   Re-stamping is required: two copies that adopted the same remote stamp mint identical HLCs next.
+4. Gives every `local` cohort the stamp right after its own, under the new device id, and moves every pending row to
+   the new sender.
+   The new id is required: two copies that adopted the same remote stamp mint identical HLCs next.
+   The write keeps the time it was made, so it wins or loses as if the device had only been offline.
+   Another device may hold a create that this file takes for unsent, since a restored space has no receipt for it.
+   At the current time, that create's floors would rise above the other device's edits.
+   The step is required too: another copy of the file may have sent the same commit's create, and at the exact stamp the
+   device ids would decide between that create's floor and a member that still waits.
+   Every cohort moves by the same step, so their order stays, and the last HLC rises to the highest of them.
    A moved row keeps its seq, so the new sender's first seq may be above 1 (§Sender sequence).
    The register, origin, or tombstone it wrote takes the new sender.
    Rows in `sync_held` stay as they are.
@@ -1792,8 +1804,9 @@ A call that fails otherwise leaves the claim pending (§Pairing).
 The next join with the code gets the same device and resumes from the lookup.
 It then follows steps 1, 2, and 4 of the "behind" procedure (§Devices) with the old device id.
 It reads the old sender's receipts for its pending seqs, classifies by cohort, moves the pending rows to the new
-sender, and re-stamps the cohorts with no accepted member under the new id, in one local transaction.
-A restored space that has no record of the old device consumed none of its seqs.
+sender, and gives the cohorts with no accepted member the new id at the time they have, in one local transaction.
+A restored space that has no record of the old device consumed none of its seqs, though other devices may hold what
+the space had taken before the restore.
 The same transaction records the server URL the code was redeemed through, which may differ from the stored one.
 It also ends the pending claim.
 It re-bootstraps only if `cursor_too_old`.
@@ -2305,6 +2318,12 @@ Every implementation of the engine and the server must pass these.
 - Device revoked after the backup, restore with the old data readable (stays revoked).
 - Heal where only a `stale` re-pusher holds an attachment's bytes (it uploads).
 - File restored from backup with pending writes at reused seqs (fork, re-stamp, no lost writes).
+- File whose device id changes with an edit older than one made elsewhere since, after a re-attach and after a fork (the
+  newer edit wins).
+- Device whose create reached another device, which then edits it, pairs again after a restore from before the create
+  (the edit survives, whichever device syncs first).
+- Writes that wait for a raise when the device id changes (they reach the space after the raise and win over their
+  create).
 - Copy taken with a reset cohort pending, original pushes only the reset envelope (the copy keeps the cohort's
   stamp; no review beside blank scheduling).
 - Two live copies of one file (the second forks, both keep syncing).

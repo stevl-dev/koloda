@@ -6,7 +6,6 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use koloda::app::init::SeedSettings;
-use koloda::app::utility::get_current_timestamp;
 use koloda::repo::sync::join::{
     add_to_space, begin_import, join_blank, join_mode, probe_ids, replace_with_space, JoinMode, Known,
 };
@@ -19,7 +18,7 @@ use koloda_sync_proto::transport::{
 };
 use uuid::Uuid;
 
-use crate::client::{local_error, server_url};
+use crate::client::server_url;
 use crate::engine::{pending_token_key, token_key, Credentials, Session, Shared};
 use crate::error::SyncError;
 use crate::fork::ReceiptPages;
@@ -255,20 +254,9 @@ impl Shared {
         let receipts = self
             .pending_receipts(&mut session, old, last_sender_seq, ReceiptPages::AcrossRestores)
             .await?;
-        let now_ms = u64::try_from(get_current_timestamp()?).map_err(local_error)?;
         let url = session.base.clone();
-        self.blocking(move |shared| {
-            switch_device(
-                &shared.db,
-                device,
-                &receipts,
-                &shared.starter,
-                now_ms,
-                false,
-                Some(&url),
-            )
-        })
-        .await?;
+        self.blocking(move |shared| switch_device(&shared.db, device, &receipts, &shared.starter, false, Some(&url)))
+            .await?;
         self.finish_enrolling(credentials.nonce).await;
         // WHY: a detach whose token delete failed left the old device's token behind.
         self.forget_secrets(vec![token_key(old)]).await;

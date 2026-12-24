@@ -246,7 +246,12 @@ impl<'c> Capture<'c> {
         let stamp_values = StampValues::new(commit.stamp, state.device, sender_seq)?;
 
         stamp_values.write_tombstone(conn, kind, id, parent, successor)?;
-        forget_entity(conn, kind, id)?;
+        // WHY: the delete's own cohort has no outbox row yet, and stays.
+        for commit_id in forget_entity(conn, kind, id)? {
+            if commit_id != commit.commit_id {
+                delete_empty_cohort(conn, &commit_id)?;
+            }
+        }
         state.admit(sealed.bytes.len())?;
 
         // WHY: a delete never replaces pending rows of its entity. Earlier creates still push first, so a pending

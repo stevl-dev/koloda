@@ -2,7 +2,7 @@
 //! (`crates/koloda-sync-proto/PROTOCOL.md` §Behind its own record, §Re-attach).
 //!
 //! Receipts of the old sender tell which pending writes the server already took; everything else moves to the new
-//! sender at the seq it has, and cohorts no receipt touched take new stamps.
+//! sender at the seq it has, and cohorts no receipt touched take the new device id at the time they have.
 
 use std::collections::HashSet;
 
@@ -15,8 +15,8 @@ use uuid::Uuid;
 use super::outbox::{mark_consumed, settle_item, BatchItem};
 use super::rebase::open_barrier;
 use super::repair::Starter;
-use super::restamp::restamp;
-use super::{protocol_error, renumber_row, Changed};
+use super::restamp::step_local_cohorts;
+use super::{protocol_error, renumber_row, Changed, SPACE_SCHEMA_REASON};
 use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 
@@ -32,7 +32,6 @@ pub fn switch_device(
     new_device: Uuid,
     receipts: &[Receipt],
     starter: &Starter,
-    now_ms: u64,
     is_rebase: bool,
     server_url: Option<&str>,
 ) -> Result<Vec<Kind>, AppError> {
@@ -58,9 +57,11 @@ pub fn switch_device(
             if server_url.is_some() {
                 tx.execute("DELETE FROM sync_enrolling", [])?;
             }
-            // INVARIANT: re-stamp runs after the id swap, so the cohorts no receipt touched carry the new device.
-            // Two copies that adopted the same remote stamp would otherwise mint identical stamps next.
-            restamp(tx, now_ms)?;
+            // INVARIANT: after the id swap, so the cohorts no receipt touched carry the new device. Two copies that
+            // adopted the same remote stamp would otherwise mint identical stamps next.
+            // WHY: they keep their time. At the current one, an old edit would beat a newer one made elsewhere, and a
+            // create that another device already holds would rise above that device's edits of it.
+            step_local_cohorts(tx)?;
             if is_rebase {
                 open_barrier(tx)?;
             }
@@ -132,14 +133,19 @@ fn settle_accepted(
 }
 
 // INVARIANT: classification is by cohort, never by envelope. A cohort with any consumed member keeps its stamp for
-// good; splitting it would let a reset's blank scheduling take a newer stamp than its reset.
+// good; splitting it would let a reset's blank scheduling take a newer stamp than its reset. A cohort whose rows all
+// wait for their space's schema was never sent, so it stays and moves with the others.
 fn classify(conn: &Connection, accepted: &HashSet<Vec<u8>>) -> Result<(), AppError> {
     for commit_id in accepted {
         mark_consumed(conn, commit_id)?;
     }
     conn.execute(
-        "DELETE FROM sync_cohorts WHERE commit_id NOT IN (SELECT commit_id FROM sync_outbox)",
-        [],
+        r#"
+        DELETE FROM sync_cohorts
+        WHERE commit_id NOT IN (SELECT commit_id FROM sync_outbox)
+          AND (has_consumed = 1 OR commit_id NOT IN (SELECT commit_id FROM sync_held WHERE reason = ?1))
+        "#,
+        params![SPACE_SCHEMA_REASON],
     )?;
     conn.execute(
         "UPDATE sync_cohorts SET state = CASE WHEN has_consumed = 1 THEN 'fixed' ELSE 'local' END",

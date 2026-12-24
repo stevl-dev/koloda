@@ -153,13 +153,16 @@ devices, random edits and faults, the real server), and the existing sync suites
 
 ## Plan
 
-- [ ] 1. Keep the time of unsent writes when a file changes its device id (REPO-5, REPO-7, REPO-8, REPO-9, REPO-20)
+- [x] 1. Keep the time of unsent writes when a file changes its device id (REPO-5, REPO-7, REPO-8, REPO-9, REPO-20)
   Goal: `switch_device` no longer calls `restamp`. Each `local` cohort takes the stamp right after its own (the next raw
   HLC), under the new device id. All of them move by one step, so their order stays. `last_hlc` rises to the highest.
   - Cohorts at a reserved backfill stamp stay, as in `restamp`.
   - A cohort stays while a row of it waits in `sync_held` as `space_schema` and no push consumed a member of it.
     Both `classify` and `EMPTY_COHORT` (`mod.rs:637`) follow this. Today a commit whose sent rows were all replaced
     loses its cohort, and its waiting row then keeps the stamp of a wrong clock.
+    A cohort also goes when its last waiting row is deleted with its entity.
+  - Migration `V28` adds an index on `sync_held (commit_id)`, which `EMPTY_COHORT` and each cohort's move search: a full
+    space can hold a whole library there (found while implementing, 2026-12-24).
   - Engine tests in `reattach_tests.rs`: tags made before a raise survive a re-attach; a reset that lost to a later
     grade ends the same everywhere after one; an older offline edit loses to a newer one after one.
   - Engine tests in `restore_tests.rs`: a rename survives a device that pairs again after a restore, in both sync
@@ -235,7 +238,7 @@ devices, random edits and faults, the real server), and the existing sync suites
 - [ ] 6. Pull everything again when a restore predates the last bootstrap (REPO-10)
   Goal: `sync_state` records the `hot` head of the snapshot that the last bootstrap or re-bootstrap finished on.
   `begin_heal` sets both cursors to 0 when the restored `hot` head is below it, and clears the record.
-  - Migration `V28`: the new column, set to `cursor_hot` for existing files. Which of them bootstrapped is not known, so
+  - Migration `V29`: the new column, set to `cursor_hot` for existing files. Which of them bootstrapped is not known, so
     one may pull once more than it needs. The schema inventory follows (`agents/DB.md`); no product type changes.
   - `finish_bootstrap` and `finish_rebase` write it in their own transaction.
   - Engine test in `restore_tests.rs`: a deck with a graded card, deleted before a laptop joined, comes back to the

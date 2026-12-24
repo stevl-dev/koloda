@@ -1013,7 +1013,9 @@ pub(super) fn remove_entity(
 /// Deletes an entity and its descendants with their registers, origins, and pending rows, and records no tombstone.
 pub(super) fn drop_entity(conn: &Connection, kind: Kind, id: &str, changed: &mut Changed) -> Result<(), AppError> {
     drop_pending_subtree(conn, kind, id)?;
-    forget_entity(conn, kind, id)?;
+    for commit_id in forget_entity(conn, kind, id)? {
+        delete_empty_cohort(conn, &commit_id)?;
+    }
     delete_subtree(conn, kind, id, changed)
 }
 

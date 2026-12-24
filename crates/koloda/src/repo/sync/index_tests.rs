@@ -40,7 +40,7 @@ fn renumbering_and_cohort_reads_search_an_index() {
         .zip([&["sync_stamps"][..], &["sync_origins"][..], &["sync_tombstones"][..]])
         .collect();
     statements.extend([
-        (EMPTY_COHORT, &["sync_outbox"][..]),
+        (EMPTY_COHORT, &["sync_outbox", "sync_held"][..]),
         (outbox::REFUSED_ROWS, &["sync_outbox"][..]),
         // WHY: `o` is the outbox under the alias the statement gives it.
         (outbox::UNCONSUMED, &["o"][..]),

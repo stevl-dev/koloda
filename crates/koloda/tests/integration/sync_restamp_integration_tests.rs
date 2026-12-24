@@ -394,3 +394,49 @@ fn a_re_stamped_grade_still_beats_a_reset_applied_before_it() {
         "the grade's scheduling survives with it"
     );
 }
+
+/// Moves `deck` under `parent` and renames it in one save.
+fn move_and_retitle(db: &Database, deck: &str, parent: &str, title: &str) {
+    let current = get_deck(db, deck).expect("deck reads").expect("deck exists");
+    update_deck(
+        db,
+        UpdateDeckData {
+            id: deck.to_string(),
+            values: UpdateDeckValues {
+                title: title.to_string(),
+                algorithm_id: current.algorithm_id,
+                template_id: current.template_id,
+                notes: current.notes,
+                parent_id: Some(Some(parent.to_string())),
+            },
+        },
+    )
+    .expect("the deck moves");
+}
+
+#[test]
+fn a_waiting_write_is_re_stamped_after_the_rest_of_its_commit_was_replaced() {
+    let db = replica();
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let parent = add_deck(&db, &algorithm, &template, "Languages");
+    FakeSpace::default().push(&db);
+    set_clock_ahead(&db, DAY_MS);
+    // The space writes `decks` at schema 1, so the move waits and the title goes to the outbox.
+    move_and_retitle(&db, &deck, &parent, "Moved");
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM sync_held"), 1);
+    retitle(&db, &deck, "Renamed");
+
+    restamp(&db);
+
+    let moved = register(&db, "decks", &deck, "parent").expect("parent register");
+    assert!(
+        moved.hlc.wall_ms() <= now_ms(),
+        "the waiting move left the wrong clock's stamp"
+    );
+
+    delete_deck(&db, DeleteDeckData { id: deck }).expect("the deck is deleted");
+    let empty = "SELECT COUNT(*) FROM sync_cohorts WHERE commit_id NOT IN (SELECT commit_id FROM sync_outbox)";
+    assert_eq!(count(&db, empty), 0, "the move's cohort goes with it");
+}

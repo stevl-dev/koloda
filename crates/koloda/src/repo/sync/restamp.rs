@@ -1,5 +1,6 @@
 //! Re-stamping `local` cohorts: every pending member of a cohort takes one new stamp, cohorts in their old order
-//! (`crates/koloda-sync-proto/PROTOCOL.md` §Cohorts, §Hybrid logical clock).
+//! (`crates/koloda-sync-proto/PROTOCOL.md` §Cohorts, §Hybrid logical clock). A corrected clock gives them the current
+//! time; a new device id keeps the time they have.
 
 use koloda_sync_proto::envelope::{digest, Envelope};
 use koloda_sync_proto::hlc::{DeviceId, Hlc, HlcClock, Stamp};
@@ -51,19 +52,7 @@ pub(super) fn restamp(conn: &Connection, now_ms: u64) -> Result<(), AppError> {
     )?;
     let device = DeviceId(<[u8; 16]>::try_from(device.as_slice()).map_err(protocol_error)?);
 
-    // WHY: a backfill batch keeps the stamp enrollment reserved for its phase. Later batches of the phase write at
-    // that stamp, and moving one batch would break the order between phases.
-    let cohorts: Vec<(Vec<u8>, i64, Vec<u8>)> = conn
-        .prepare(
-            r#"
-            SELECT c.commit_id, c.hlc, c.stamp_device FROM sync_cohorts c, sync_state s
-            WHERE s.id = 1 AND c.state = 'local'
-              AND c.hlc NOT IN (s.backfill_create_hlc, s.backfill_review_hlc, s.backfill_scheduling_hlc)
-            ORDER BY c.hlc, c.stamp_device
-            "#,
-        )?
-        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
-        .collect::<Result<_, _>>()?;
+    let cohorts = local_cohorts(conn)?;
     if cohorts.is_empty() {
         return Ok(());
     }
@@ -84,6 +73,49 @@ pub(super) fn restamp(conn: &Connection, now_ms: u64) -> Result<(), AppError> {
         params![i64::try_from(clock.last.raw()).map_err(protocol_error)?],
     )?;
     Ok(())
+}
+
+/// Gives every `local` cohort the stamp right after its own, under the file's current device id, so a write that was
+/// never accepted keeps the time it was made (`PROTOCOL.md` §Behind its own record).
+///
+/// INVARIANT: one step for every cohort, which keeps their order. The exact time would tie with the same commit sent by
+/// another copy of the file: the device ids would then decide between its create and a member that still waits.
+pub(super) fn step_local_cohorts(conn: &Connection) -> Result<(), AppError> {
+    let device: Vec<u8> = conn.query_row("SELECT device_id FROM sync_state WHERE id = 1", [], |row| row.get(0))?;
+    let device = DeviceId(<[u8; 16]>::try_from(device.as_slice()).map_err(protocol_error)?);
+    for (commit_id, hlc, stamp_device) in local_cohorts(conn)? {
+        let own = Hlc::from_raw(u64::try_from(hlc).map_err(protocol_error)?);
+        let stamp = Stamp {
+            hlc: own.next().map_err(protocol_error)?,
+            device,
+        };
+        restamp_cohort(conn, &commit_id, (hlc, &stamp_device), stamp)?;
+        conn.execute(
+            "UPDATE sync_state SET last_hlc = MAX(last_hlc, ?1) WHERE id = 1",
+            params![i64::try_from(stamp.hlc.raw()).map_err(protocol_error)?],
+        )?;
+    }
+    Ok(())
+}
+
+/// A cohort's commit id and its stamp: the HLC and the device.
+type StoredCohort = (Vec<u8>, i64, Vec<u8>);
+
+/// Every `local` cohort that may move, in stamp order.
+// WHY: a backfill batch keeps the stamp enrollment reserved for its phase. Later batches of the phase write at that
+// stamp, and moving one batch would break the order between phases.
+fn local_cohorts(conn: &Connection) -> Result<Vec<StoredCohort>, AppError> {
+    Ok(conn
+        .prepare(
+            r#"
+            SELECT c.commit_id, c.hlc, c.stamp_device FROM sync_cohorts c, sync_state s
+            WHERE s.id = 1 AND c.state = 'local'
+              AND c.hlc NOT IN (s.backfill_create_hlc, s.backfill_review_hlc, s.backfill_scheduling_hlc)
+            ORDER BY c.hlc, c.stamp_device
+            "#,
+        )?
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+        .collect::<Result<_, _>>()?)
 }
 
 fn restamp_cohort(conn: &Connection, commit_id: &[u8], old: (i64, &[u8]), stamp: Stamp) -> Result<(), AppError> {

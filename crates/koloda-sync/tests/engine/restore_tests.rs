@@ -778,6 +778,73 @@ fn a_device_enrolled_after_the_backup_pairs_again_and_its_writes_reach_the_space
 }
 
 #[test]
+fn a_rename_survives_the_templates_own_device_pairing_again_after_a_restore() {
+    for is_first in [false, true] {
+        let pair = pair();
+        let a = pair.a();
+        let backup = pair.space.server.backup();
+        let late = pair.space.server.join(a);
+        late.sync();
+        let template = late.add_template("Named on the late device");
+        for _ in 0..4 {
+            late.transport.fault_on("/push", Fault::LoseReply);
+        }
+        late.engine.sync_now().expect_err("the push gets no reply");
+        a.sync();
+        a.rename_template(&template, "Renamed on A");
+        a.sync();
+
+        pair.space.server.restore(&backup, RestoreMode::Heal);
+        if !is_first {
+            a.sync();
+        }
+        assert!(is_told_to_pair_again(&pair.space.server, &late));
+        reattach(&late, &break_glass_code(&pair.space), SERVER_URL);
+        for _ in 0..2 {
+            late.sync();
+            a.sync();
+        }
+
+        let title = |device: &Device| device.text(&format!("SELECT title FROM templates WHERE id = '{template}'"));
+        assert_eq!(
+            [title(a), title(&late), title(&pair.witness())],
+            ["Renamed on A"; 3],
+            "the late device syncs first: {is_first}"
+        );
+    }
+}
+
+#[test]
+fn a_rolled_back_file_that_forks_after_a_restore_takes_a_rename_of_its_template() {
+    let pair = pair();
+    let (a, b) = (pair.a(), &pair.b);
+    let backup = pair.space.server.backup();
+    let template = b.add_template("Named on B");
+    let rolled_back = pair.space.server.copy(b);
+    b.sync();
+    a.sync();
+    a.rename_template(&template, "Renamed on A");
+    a.sync();
+    pair.space.server.restore(&backup, RestoreMode::Heal);
+    // B sends its template again at a new seq, so the restored space has no receipt for the seq the copy holds.
+    b.sync();
+    let old = b_id(&pair);
+
+    for _ in 0..2 {
+        rolled_back.sync();
+        a.sync();
+    }
+
+    assert_ne!(
+        rolled_back.state().expect("the device is enrolled").device_id,
+        old,
+        "the rolled-back file forks"
+    );
+    let title = |device: &Device| device.text(&format!("SELECT title FROM templates WHERE id = '{template}'"));
+    assert_eq!([title(a), title(&rolled_back)], ["Renamed on A"; 2]);
+}
+
+#[test]
 fn rotated_tokens_make_every_device_pair_again_without_losing_a_write() {
     let pair = pair();
     let a = pair.a();

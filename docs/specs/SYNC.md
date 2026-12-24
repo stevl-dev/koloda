@@ -139,6 +139,7 @@ What happens then depends on what the device holds:
 - data of its own: it asks whether to add that data or replace it (§Add or Replace);
 - it was in this space before, and left or was removed: it joins again with its data, and changes made while it was
   out of the space sync too.
+  Such a change does not replace a newer one made on another device.
   A device that left while it waited for the Add or Replace choice was never in the space, so it is asked again;
 - it is in another space: the join is refused before the code is used, and the user leaves that space first.
 

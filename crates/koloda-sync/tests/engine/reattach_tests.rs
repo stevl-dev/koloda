@@ -1,14 +1,19 @@
 //! Re-attaching a detached or revoked file to its space (`crates/koloda-sync-proto/PROTOCOL.md` §Re-attach).
 
+use koloda::domain::cards::ResetCardProgressData;
 use koloda::domain::decks::DeleteDeckData;
+use koloda::domain::entries::UpdateEntriesTagsData;
+use koloda::repo::cards::reset_card_progress;
 use koloda::repo::decks::delete_deck;
+use koloda::repo::entries::update_entries_tags;
 use koloda::repo::sync::join::JoinMode;
 use koloda_sync::error::SyncError;
 use koloda_sync::transport::Method;
+use koloda_sync_proto::registry::Kind;
 use koloda_sync_proto::transport::{PullPage, Push, PushItem, PushReply};
 use uuid::Uuid;
 
-use crate::common::{Device, Fault, Space, SERVER_URL};
+use crate::common::{proxy_page, Device, Fault, Space, SERVER_URL};
 use crate::fixtures::{seed_settings, Library};
 
 const DAY_MS: u64 = 24 * 60 * 60 * 1000;
@@ -58,6 +63,27 @@ fn reattach(pair: &Pair) {
         .join(SERVER_URL, &code, "Laptop", seed_settings())
         .expect("A re-attaches");
     assert_eq!(joined.mode, JoinMode::Reattach);
+}
+
+fn title(device: &Device, pair: &Pair) -> String {
+    device.deck(&pair.library.deck).expect("the deck exists").title
+}
+
+fn rename(device: &Device, pair: &Pair, title: &str) {
+    device.update_deck(
+        &pair.library.deck,
+        title,
+        &pair.library.algorithm,
+        &pair.library.template,
+    );
+}
+
+/// Syncs A and then B, twice, so that each holds what the other sent.
+fn sync_both(pair: &Pair) {
+    for _ in 0..2 {
+        pair.space.device.engine.sync_now().expect("A syncs");
+        pair.b.engine.sync_now().expect("B syncs");
+    }
 }
 
 /// B deletes the doomed deck and passes the tombstone with every device in `passing`; the raw client, which never
@@ -263,4 +289,87 @@ fn a_re_attach_that_fails_after_its_claim_finishes_on_the_next_join_with_the_sam
         0,
         "the switch records the claim"
     );
+}
+
+#[test]
+fn an_edit_made_while_detached_loses_to_a_newer_one_made_elsewhere() {
+    let pair = pair();
+    let a = &pair.space.device;
+    a.engine.detach().expect("A detaches");
+    rename(a, &pair, "The older name from A");
+    rename(&pair.b, &pair, "The newer name from B");
+    pair.b.engine.sync_now().expect("B syncs");
+
+    reattach(&pair);
+    sync_both(&pair);
+
+    let newer = "The newer name from B".to_string();
+    assert_eq!((title(a, &pair), title(&pair.b, &pair)), (newer.clone(), newer));
+}
+
+#[test]
+fn tags_added_before_a_raise_survive_a_re_attach() {
+    let pair = pair();
+    let a = &pair.space.device;
+    pair.space.set_schema(Kind::Entries, 1);
+    a.engine.sync_now().expect("A notes the schema");
+    let card = a.add_card(&pair.library.deck, &pair.library.template, "tagged");
+    update_entries_tags(
+        &a.db,
+        UpdateEntriesTagsData {
+            ids: vec![a.card_entry(&card)],
+            add: vec!["verbs".to_string()],
+            remove: Vec::new(),
+        },
+    )
+    .expect("the entry is tagged");
+    assert_eq!(
+        a.count("SELECT COUNT(*) FROM sync_held"),
+        1,
+        "the tags wait for a raise"
+    );
+    a.engine.detach().expect("A detaches");
+
+    reattach(&pair);
+    a.engine.sync_now().expect("A syncs");
+    pair.space.set_schema(Kind::Entries, 2);
+    sync_both(&pair);
+
+    let tags = |device: &Device| {
+        device.text(&format!(
+            "SELECT e.tags FROM entries e JOIN cards c ON c.entry_id = e.id WHERE c.id = '{card}'"
+        ))
+    };
+    let expected = r#"["verbs"]"#.to_string();
+    assert_eq!((tags(a), tags(&pair.b)), (expected.clone(), expected));
+}
+
+#[test]
+fn a_reset_that_lost_to_a_later_grade_ends_the_same_on_every_device_after_a_re_attach() {
+    let pair = pair();
+    let (a, b, card) = (&pair.space.device, &pair.b, &pair.library.card);
+    a.grade_at(card, 1, -20 * i64::try_from(DAY_MS).expect("a day fits"));
+    sync_both(&pair);
+    reset_card_progress(&a.db, ResetCardProgressData { id: card.clone() }).expect("the card is reset");
+    b.grade_at(card, 2, 0);
+    b.engine.sync_now().expect("B syncs");
+    // A re-bootstraps, which brings B's grade, and loses the network before it pushes the reset.
+    pair.space.server.backdate(device_id(a), 91 * DAY_MS);
+    for _ in 0..4 {
+        a.transport.fault_on("/push", Fault::Reply(proxy_page(502)));
+    }
+    a.engine.sync_now().expect_err("the push never reaches the server");
+    a.engine.detach().expect("A detaches");
+
+    reattach(&pair);
+    sync_both(&pair);
+
+    let progress = |device: &Device| {
+        (
+            device.count(&format!("SELECT reps FROM cards WHERE id = '{card}'")),
+            device.reviews(card),
+        )
+    };
+    assert_eq!(progress(a), (2, 1), "(reps, reviews): B graded after the reset");
+    assert_eq!(progress(b), progress(a));
 }

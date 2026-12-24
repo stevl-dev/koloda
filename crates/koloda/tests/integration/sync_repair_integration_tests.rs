@@ -510,7 +510,7 @@ fn a_repair_keeps_the_stamps_right_after_the_writes_it_replaces() {
 
     // WHY: neither may lift a repair above a choice that another device made since.
     restamp_local_cohorts(&b, NEW_MS + 1).expect("the cohorts re-stamp");
-    switch_device(&b, Uuid::now_v7(), &[], &starter(), NEW_MS + 2, false, None).expect("the file switches");
+    switch_device(&b, Uuid::now_v7(), &[], &starter(), false, None).expect("the file switches");
     assert_eq!(stamps(), repaired);
 }
 
@@ -553,7 +553,7 @@ fn a_repair_of_an_unsent_deck_reaches_the_space_after_its_creates_take_new_stamp
     let graded = add_graded_card(&b, &deck, &template, &GRADED_AT, true);
 
     delete_remotely(&b, &doomed, &successor, 1);
-    switch_device(&b, Uuid::now_v7(), &[], &starter(), NEW_MS, false, None).expect("the file switches");
+    restamp_local_cohorts(&b, NEW_MS).expect("the cohorts re-stamp");
     space.push(&b);
     let a = replica();
     space.pull(&a);

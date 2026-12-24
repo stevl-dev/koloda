@@ -3,14 +3,13 @@
 
 use std::sync::Arc;
 
-use koloda::app::utility::get_current_timestamp;
 use koloda::repo::sync::outbox::lowest_pending_seq;
 use koloda::repo::sync::switch::{store_fork_nonce, stored_fork_nonce, switch_device};
 use koloda_sync_proto::registry::Kind;
 use koloda_sync_proto::transport::{Enrollment, ForkDevice, Receipt, Receipts, MAX_RECEIPT_RANGE};
 use uuid::Uuid;
 
-use crate::client::{local_error, mint_token};
+use crate::client::mint_token;
 use crate::engine::{merge, pending_token_key, token_key, Session, Shared};
 use crate::error::SyncError;
 use crate::restore::OnHold;
@@ -49,9 +48,8 @@ impl Shared {
         let receipts = self
             .pending_receipts(session, old, last_sender_seq, ReceiptPages::InCycle)
             .await?;
-        let now_ms = u64::try_from(get_current_timestamp()?).map_err(local_error)?;
         let settled = self
-            .blocking(move |shared| switch_device(&shared.db, device, &receipts, &shared.starter, now_ms, true, None))
+            .blocking(move |shared| switch_device(&shared.db, device, &receipts, &shared.starter, true, None))
             .await?;
         merge(changed, settled);
 

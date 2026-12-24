@@ -80,6 +80,7 @@ remote apply queues a fetch for each linked id the file lacks.
   It is `stable_hlc`, which apply and push settlement (`mark_consumed`) raise, and every cohort that is not `local`.
 - A cycle that stops for skew calls `pause_clock`; `restamp_local_cohorts` clears the pause.
 - It moves exactly the registers, origins, and tombstones that still hold a member's old stamp.
+- A cohort with no consumed member outlives its outbox rows while a `space_schema` row waits, so that row moves too.
 
 **Re-bootstrap** — `begin_rebase` opens the barrier once; `begin_lease` raises the mark generation before each
 lease's pages. `apply_create` marks every create it meets while a join bootstrap or the barrier is open, duplicates
@@ -92,8 +93,9 @@ included. `finish_rebase` and `finish_bootstrap` remove what the finishing lease
 
 - `settle_push` sets `sync_cohorts.has_consumed`; only such a cohort stays `fixed` across a switch.
 - The caller stores the new token before the fork call, under `sync.pending_token.{nonce}`, and copies it to
-  `sync.token.{device}` before `switch_device`. The id swap, the pending rows' new sender, the re-stamp, and a
+  `sync.token.{device}` before `switch_device`. The id swap, the pending rows' new sender and stamps, and a
   re-attach's server URL and pending claim are one transaction.
+- `step_local_cohorts` moves each `local` cohort one step past its own stamp, so an unsent write keeps its time.
 - Pending rows keep their seqs, which `sync_held` rows share a sequence with.
 
 **Heal** — `begin_heal` stores a restore's cutoffs and restarts the scan; `heal_batch` enqueues the next batch.

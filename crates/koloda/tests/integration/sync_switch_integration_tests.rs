@@ -15,7 +15,9 @@ use koloda_sync_proto::transport::{HeldReason, Outcome, PushOutcome, Receipt};
 use uuid::Uuid;
 
 use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template};
-use crate::common::sync::{count, device, origin, outbox, register, replica, starter, FakeSpace, OutboxEntry};
+use crate::common::sync::{
+    count, device, last_hlc, origin, outbox, register, replica, starter, FakeSpace, OutboxEntry,
+};
 
 /// A receipt for the pending row at `seq`: with its own digest when `is_same`, else with another envelope's.
 fn receipt(db: &Database, seq: i64, is_same: bool, outcome: Outcome) -> Receipt {
@@ -42,18 +44,8 @@ fn receipt(db: &Database, seq: i64, is_same: bool, outcome: Outcome) -> Receipt 
 
 fn switch(db: &Database, receipts: &[Receipt]) -> Uuid {
     let new_device = Uuid::now_v7();
-    switch_device(db, new_device, receipts, &starter(), now_ms(), false, None).expect("the file switches");
+    switch_device(db, new_device, receipts, &starter(), false, None).expect("the file switches");
     new_device
-}
-
-fn now_ms() -> u64 {
-    u64::try_from(
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("clock is past the epoch")
-            .as_millis(),
-    )
-    .expect("now fits")
 }
 
 fn rows_for<'a>(rows: &'a [OutboxEntry], id: &str) -> Vec<&'a OutboxEntry> {
@@ -91,6 +83,24 @@ fn retitle(db: &Database, deck: &str, title: &str) {
         },
     )
     .expect("deck updates");
+}
+
+fn move_deck(db: &Database, deck: &str, parent: &str) {
+    let current = get_deck(db, deck).expect("deck reads").expect("deck exists");
+    update_deck(
+        db,
+        UpdateDeckData {
+            id: deck.to_string(),
+            values: UpdateDeckValues {
+                title: current.title,
+                algorithm_id: current.algorithm_id,
+                template_id: current.template_id,
+                notes: current.notes,
+                parent_id: Some(Some(parent.to_string())),
+            },
+        },
+    )
+    .expect("the deck moves");
 }
 
 #[test]
@@ -134,6 +144,40 @@ fn only_a_receipt_with_the_rows_digest_settles_it() {
     assert_eq!(cohort_states(&db), vec!["local", "local"]);
     assert_eq!(device(&db), new_device);
     assert_eq!(count(&db, "SELECT next_sender_seq FROM sync_state"), 4);
+}
+
+#[test]
+fn a_switch_moves_each_unsent_commit_by_one_step_and_keeps_its_time() {
+    let db = replica();
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    FakeSpace::default().push(&db);
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    retitle(&db, &deck, "Renamed");
+    let parent = add_deck(&db, &algorithm, &template, "Languages");
+    move_deck(&db, &deck, &parent);
+    let waiting = register(&db, "decks", &deck, "parent").expect("parent register").hlc;
+    let before = outbox(&db);
+
+    let new_device = switch(&db, &[]);
+
+    let after = outbox(&db);
+    assert_eq!(before.len(), after.len());
+    for (old, new) in before.iter().zip(&after) {
+        let (old, new) = (old.envelope.header.stamp, new.envelope.header.stamp);
+        assert_eq!(new.hlc.raw(), old.hlc.raw() + 1);
+        assert!(on_device(new, new_device));
+    }
+    let title = register(&db, "decks", &deck, "title").expect("title register");
+    let create = origin(&db, "decks", &deck, "create").expect("create origin");
+    assert!(title.hlc > create.hlc, "the rename still beats the create");
+    let moved = register(&db, "decks", &deck, "parent").expect("parent register").hlc;
+    assert_eq!(
+        moved.raw(),
+        waiting.raw() + 1,
+        "a commit that waits for a raise moves as well"
+    );
+    assert_eq!(last_hlc(&db), moved);
 }
 
 #[test]
@@ -313,21 +357,7 @@ fn a_write_after_a_switch_never_meets_a_held_writes_seq() {
     type Write = fn(&Database, &str, &str);
     let cases: [(&str, Write); 3] = [
         ("a move that waits for its schema", |db, deck, parent| {
-            let current = get_deck(db, deck).expect("deck reads").expect("deck exists");
-            update_deck(
-                db,
-                UpdateDeckData {
-                    id: deck.to_string(),
-                    values: UpdateDeckValues {
-                        title: current.title,
-                        algorithm_id: current.algorithm_id,
-                        template_id: current.template_id,
-                        notes: current.notes,
-                        parent_id: Some(Some(parent.to_string())),
-                    },
-                },
-            )
-            .expect("the deck moves");
+            move_deck(db, deck, parent);
             assert_eq!(count(db, "SELECT COUNT(*) FROM sync_held"), 2);
         }),
         ("a write the space holds too", |db, deck, _| {
@@ -408,16 +438,8 @@ fn a_re_attach_clears_the_pending_claim_and_a_fork_keeps_it() {
         let db = replica();
         store_enrolling(&db, &claim).expect("the claim stores");
 
-        switch_device(
-            &db,
-            Uuid::now_v7(),
-            &[],
-            &starter(),
-            now_ms(),
-            server_url.is_none(),
-            server_url,
-        )
-        .expect("the file switches");
+        switch_device(&db, Uuid::now_v7(), &[], &starter(), server_url.is_none(), server_url)
+            .expect("the file switches");
 
         assert_eq!(stored_enrolling(&db).expect("reads"), expected, "{name}");
     }

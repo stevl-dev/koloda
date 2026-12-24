@@ -26,7 +26,7 @@ pub mod switch;
 
 use koloda_sync_proto::hlc::{DeviceId, Stamp};
 use koloda_sync_proto::payload::Payload;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use koloda_sync_proto::registry::{allow, Class, Group, Kind, Op, FIRST_SCHEMA};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -558,15 +558,15 @@ fn subtree_scope(kind: Kind) -> String {
 // WHY: the tombstone fences the entity and its descendants, so their registers and origins describe rows
 // that are about to be deleted; descendant ids are read from product rows that still exist. Writes that wait for their
 // space's schema go too: they were never sent, and only a raise would find them dead. Holds the server consumed stay
-// for their release to drop.
-fn forget_entity(conn: &Connection, kind: Kind, id: &str) -> Result<(), AppError> {
-    conn.execute(
-        &format!(
-            "DELETE FROM sync_held WHERE reason = '{SPACE_SCHEMA_REASON}' AND ({})",
+// for their release to drop. The caller removes the cohorts this leaves empty, whose commit ids it returns.
+fn forget_entity(conn: &Connection, kind: Kind, id: &str) -> Result<HashSet<Vec<u8>>, AppError> {
+    let commits = conn
+        .prepare(&format!(
+            "DELETE FROM sync_held WHERE reason = '{SPACE_SCHEMA_REASON}' AND ({}) RETURNING commit_id",
             subtree_scope(kind)
-        ),
-        params![id],
-    )?;
+        ))?
+        .query_map(params![id], |row| row.get(0))?
+        .collect::<Result<_, _>>()?;
     conn.execute(
         "DELETE FROM sync_stamps WHERE kind = ?1 AND id = ?2",
         params![kind.as_wire(), id],
@@ -623,7 +623,7 @@ fn forget_entity(conn: &Connection, kind: Kind, id: &str) -> Result<(), AppError
         Kind::Cards => forget_card_reviews(conn, id)?,
         _ => {}
     }
-    Ok(())
+    Ok(commits)
 }
 
 fn forget_card_reviews(conn: &Connection, card_id: &str) -> Result<(), AppError> {
@@ -634,13 +634,16 @@ fn forget_card_reviews(conn: &Connection, card_id: &str) -> Result<(), AppError>
     Ok(())
 }
 
+// WHY: a cohort that never went out also stays while a row of it waits for its space's schema, or a re-stamp would
+// leave that row at the old stamp. Once a push consumed a member, the waiting row keeps its stamp and needs no cohort.
 const EMPTY_COHORT: &str = r#"
     DELETE FROM sync_cohorts
     WHERE commit_id = ?1 AND NOT EXISTS (SELECT 1 FROM sync_outbox WHERE commit_id = ?1)
+      AND (has_consumed = 1 OR NOT EXISTS (SELECT 1 FROM sync_held WHERE commit_id = ?1 AND reason = ?2))
 "#;
 
 fn delete_empty_cohort(conn: &Connection, commit_id: &[u8]) -> Result<(), AppError> {
-    conn.execute(EMPTY_COHORT, params![commit_id])?;
+    conn.execute(EMPTY_COHORT, params![commit_id, SPACE_SCHEMA_REASON])?;
     Ok(())
 }
 

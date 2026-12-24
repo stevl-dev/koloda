@@ -37,7 +37,7 @@ use koloda_sync::transport::{
 use koloda_sync_proto::envelope::Envelope;
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use koloda_sync_proto::payload::{seal, Payload, Seal};
-use koloda_sync_proto::registry::Lane;
+use koloda_sync_proto::registry::{Kind, Lane};
 use koloda_sync_proto::transport::{
     encode_schemas, ClaimPairing, Empty, Enrollment, ErrorBody, ErrorCode, IssuePairing, Meta, Outcome, Pairing,
     PairingClaim, Platform, PullPage, Push, PushItem, PushReply, Receipts, Reply, RestoreMode, Snapshot, EPOCH_HEADER,
@@ -439,6 +439,15 @@ impl Space {
 
     pub fn space_id(&self) -> Uuid {
         Uuid::from_bytes(self.raw.space_id)
+    }
+
+    /// Sets the schema the space writes `kind` at, as `koloda-server write-schema` does. That command refuses here,
+    /// since the raw client advertises no schemas.
+    pub fn set_schema(&self, kind: Kind, schema: u32) {
+        self.server
+            .server()
+            .set_write_schema(self.space_id(), kind, schema)
+            .expect("the schema is set");
     }
 
     /// A stamp `ahead_ms` past system time, minted by the raw client.

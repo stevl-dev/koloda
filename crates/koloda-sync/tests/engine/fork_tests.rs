@@ -342,3 +342,33 @@ fn a_rolled_back_files_old_record_stops_holding_collection_back() {
         "the forked-from record, idle past a day, no longer pins the tombstone"
     );
 }
+
+#[test]
+fn a_rename_sent_before_a_raise_stays_older_in_a_rolled_back_file() {
+    let space = Space::new();
+    space.set_schema(Kind::Decks, 1);
+    let a = &space.device;
+    let library = a.library();
+    a.engine.sync_now().expect("the library is pushed");
+    let b = space.server.join(a);
+    b.engine.sync_now().expect("B syncs");
+    rename(a, &library, "The older name from A");
+    let rolled_back = space.server.copy(a);
+    a.engine.sync_now().expect("A sends its rename");
+    b.engine.sync_now().expect("B syncs");
+    rename(&b, &library, "The newer name from B");
+    b.engine.sync_now().expect("B sends its rename");
+    // The raise seals the copy's waiting rename again, so no receipt shows that it was accepted.
+    space.set_schema(Kind::Decks, 2);
+
+    for _ in 0..2 {
+        rolled_back.engine.sync_now().expect("the rolled-back file syncs");
+        b.engine.sync_now().expect("B syncs");
+    }
+
+    let newer = "The newer name from B".to_string();
+    assert_eq!(
+        (title(&rolled_back, &library.deck), title(&b, &library.deck)),
+        (newer.clone(), newer)
+    );
+}
