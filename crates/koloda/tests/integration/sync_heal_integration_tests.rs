@@ -15,7 +15,7 @@ use koloda::repo::lessons::submit_lesson_result;
 use koloda::repo::settings;
 use koloda::repo::sync::apply::finish_bootstrap;
 use koloda::repo::sync::heal::{begin_heal, heal_batch, Heal, SCAN_ROWS};
-use koloda::repo::sync::outbox::{note_write_schemas, push_batch};
+use koloda::repo::sync::outbox::{note_write_schemas, push_batch, release_held, settle_push};
 use koloda::repo::sync::rebase::{begin_rebase, finish_rebase};
 use koloda::repo::sync::restamp::restamp_local_cohorts;
 use koloda::repo::sync::switch::switch_device;
@@ -24,6 +24,7 @@ use koloda_sync_proto::payload::{
     DeckParent, Delete, DocumentCreate, EntryCreate, EntryTags, InitialProductTs, Payload,
 };
 use koloda_sync_proto::registry::{Group, Kind, Op};
+use koloda_sync_proto::transport::{HeldReason, Outcome, PushOutcome};
 use serde_json::json;
 use uuid::Uuid;
 
@@ -82,6 +83,25 @@ fn position(rows: &[OutboxEntry], kind: Kind, id: &str, group: Option<Group>) ->
 
 fn edit(db: &Database, card: &str, front: &str) {
     edit_card_entry(db, card, card_content(front, "answer"));
+}
+
+fn point_deck_at(db: &Database, id: &str, algorithm: &str) {
+    let deck = get_deck(db, id).expect("deck reads").expect("deck exists");
+    let values = UpdateDeckValues {
+        title: deck.title,
+        algorithm_id: algorithm.to_string(),
+        template_id: deck.template_id,
+        notes: deck.notes,
+        parent_id: None,
+    };
+    update_deck(
+        db,
+        UpdateDeckData {
+            id: id.to_string(),
+            values,
+        },
+    )
+    .expect("deck updates");
 }
 
 fn grade(db: &Database, card: &str) {
@@ -775,6 +795,52 @@ fn waiting_edits_met_inside_a_batch_land_behind_it_and_leave_no_gap() {
             );
         }
     }
+}
+
+/// A server restored from before it held the deck answers a write that names the deck `existence`, not `held`.
+#[test]
+fn a_released_create_stays_before_a_write_in_flight_that_needs_it() {
+    let db = replica();
+    let own = device(&db);
+    let algorithm = add_algorithm(&db, "FSRS");
+    let next_algorithm = add_algorithm(&db, "Other");
+    let template = add_template(&db, "Basic");
+    FakeSpace::default().push(&db);
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let batch = push_batch(&db, 1000, usize::MAX).expect("the deck goes in flight");
+    let outcomes: Vec<PushOutcome> = batch
+        .items
+        .iter()
+        .map(|item| PushOutcome {
+            sender_seq: item.sender_seq,
+            outcome: Outcome::Held {
+                reason: HeldReason::Quota,
+            },
+            replayed: false,
+            missing_attachments: Vec::new(),
+        })
+        .collect();
+    settle_push(&db, &batch, &outcomes, &starter()).expect("the full space holds the deck");
+    point_deck_at(&db, &deck, &next_algorithm);
+    push_batch(&db, 1000, usize::MAX).expect("the pointer goes in flight");
+
+    heal(&db, &[(own, 0)]);
+    release_held(&db).expect("the restored space has room");
+    drain(&db, 100);
+
+    let waiting: Vec<(Option<Group>, Option<String>)> = outbox(&db)
+        .into_iter()
+        .filter(|row| row.envelope.header.id == deck && !row.in_flight)
+        .map(|row| (row.envelope.header.group, row.envelope.header.refs.algorithm_id))
+        .collect();
+    assert_eq!(
+        waiting,
+        vec![
+            (Some(Group::Create), None),
+            (Some(Group::Algorithm), Some(next_algorithm)),
+            (Some(Group::Template), None),
+        ]
+    );
 }
 
 #[test]

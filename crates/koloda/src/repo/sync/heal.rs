@@ -763,10 +763,20 @@ impl Writer<'_> {
                     |row| Ok((row.get(0)?, row.get(1)?)),
                 )
                 .optional()?;
-            // WHY: a write still waiting in the outbox goes out as it is, once `finish` has moved it.
             if let Some((false, commit_id)) = pending {
-                self.met.insert(commit_id);
-                return Ok(0);
+                // WHY: a write still waiting in the outbox goes out as it is, once `finish` has moved it.
+                if !self.is_re_pushed_create(&commit_id)? {
+                    self.met.insert(commit_id);
+                    return Ok(0);
+                }
+                // WHY: moved behind the batch, a create released from a hold would follow the writes in flight that
+                // need it, which the batch encodes again. The restored server does not know that it held the create,
+                // so it would refuse them. The stamp is fixed, so the create goes again in the scan's order instead.
+                self.conn.execute(
+                    "DELETE FROM sync_outbox WHERE sender_seq = ?1",
+                    params![write.sender_seq],
+                )?;
+                delete_empty_cohort(self.conn, &commit_id)?;
             }
         }
 
@@ -857,6 +867,22 @@ impl Writer<'_> {
         Ok(sealed.bytes.len())
     }
 
+    /// Whether a waiting commit was sent before, or came from an earlier batch, and still holds a create.
+    fn is_re_pushed_create(&self, commit_id: &[u8]) -> Result<bool, AppError> {
+        Ok(self
+            .conn
+            .prepare_cached(
+                r#"
+                SELECT EXISTS (
+                    SELECT 1 FROM sync_outbox o JOIN sync_cohorts c ON c.commit_id = o.commit_id
+                    WHERE o.commit_id = ?1 AND o.in_flight = 0 AND o.group_name = ?2
+                        AND c.state = 'fixed' AND c.has_consumed = 1
+                )
+                "#,
+            )?
+            .query_row(params![commit_id, CREATE_GROUP], |row| row.get(0))?)
+    }
+
     /// Whether this very write waits in `sync_held` already. A waiting write of the group that a newer one beat gives
     /// way.
     fn already_waits(&self, write: &Write, group: Option<Group>) -> Result<bool, AppError> {
@@ -912,7 +938,7 @@ impl Writer<'_> {
         let mut rows: Vec<(i64, String, String)> = Vec::new();
         for (commit_id, is_re_pushed_create) in commits.iter().skip_while(|(id, _)| !self.met.contains(id)) {
             // WHY: a commit that moves may need this create, so it stays in front of them all.
-            if *is_re_pushed_create && !self.met.contains(commit_id) {
+            if *is_re_pushed_create {
                 continue;
             }
             let commit: Vec<(i64, String, String)> = self

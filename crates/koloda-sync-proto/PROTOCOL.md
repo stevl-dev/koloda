@@ -1680,10 +1680,13 @@ A client on the old epoch gets `epoch_changed` with the combined restore, then:
      Pushed first, an edit of an entity whose create the backup lacks would come back `existence`, and be lost
      once the scan had passed that entity.
      An edit of an entity whose create itself still waits needs that create to stay in front of it.
-     A cohort that an earlier batch or a released hold put there stays in place if it holds a create and the scan
-     did not meet it, since a waiting write may need that create.
      No move falls inside a batch, so each batch's seqs, and each cohort's, stay together.
      A push takes a cohort whole, and one spread around another would let the server pass the other's seq.
+   - A write in a waiting cohort that an earlier batch or a released hold put there, while that cohort still holds a
+     create, is the exception: the scan takes it out of the outbox and encodes it again, in the scan's order.
+     Moved behind the batch, the create would follow a write in flight that needs it, which the batch encodes again.
+     The restored server may not know that it held the create, so it would answer that write `existence`.
+     What the scan did not meet of such a cohort stays in place, since a waiting write may need its create.
    - A write in flight is encoded again; its earlier copy may have gone to the old server only.
    - A write of a group that the restored space does not write yet, as after a raise that the backup predates, goes to
      `sync_held` as `space_schema`, and out after the next raise (§Schema versions).
@@ -2345,6 +2348,8 @@ Every implementation of the engine and the server must pass these.
   deletion (the card and its reviews come back to it).
 - Server restore from before a raise, with a deck move made after it (the move waits, and goes out after the next
   raise).
+- Server restore from before a new deck was held for room, with a move of the deck to another algorithm in flight (the
+  deck goes out before the move, and both arrive).
 - Foreign low-HLC tombstone after backup (still fences after restore).
 - Restore of the same backup twice (new epoch both times; devices recover without re-pairing).
 - Heal where one device re-pushes only a tombstone and another the create of the same post-backup entity, in both

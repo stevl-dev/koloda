@@ -51,6 +51,15 @@ Measured on 24 December 2026 with the sync code of `9c56ae91`, on a machine with
     are older than its floor, or equal to it with a lower device id.
   - Seeds 80379 and 120055 also fail at `b9b9dadb`, and 120078 at `9c56ae91`.
     Ids are random, so a history that a tie decides fails only in some replays.
+- With A, B, and C fixed, 1 of about 3,200 histories of the latest-write check failed: seed 130611, in every replay
+  (found while implementing).
+  - D. A change to a new deck stays on the device that made it, for good.
+    A full space holds the deck. The user moves it to another algorithm, and that write is in flight when the server is
+    restored from before the hold. The restored space has room, so the deck goes back to the outbox.
+    The heal encodes the write in flight again and moves the waiting deck behind the batch
+    (`crates/koloda/src/repo/sync/heal.rs`, `move_waiting`). The server does not know the deck, answers `existence`, and
+    the scan has passed the deck by then.
+  - `8f4a6108` moved the waiting writes behind the batch. Before it, the deck went first.
 - The check that each user's latest write won holds with every fault but one: 0 of 1,200 histories failed.
   Before `sync-recovery-fixes`, 14 of 240 did.
   - It cannot judge a device that goes back to an older copy of its file, whose unsent edits are rightly gone:
@@ -60,7 +69,8 @@ Measured on 24 December 2026 with the sync code of `9c56ae91`, on a machine with
 
 ## Scope
 
-In: the test as a module of the `engine` test target, bugs A, B, and C, the nightly job, and the guides that name them.
+In: the test as a module of the `engine` test target, bugs A to D, the nightly job, and the guides that name
+them.
 Out:
 
 - what the test cannot see. It lifts quotas and raises schemas before it compares, so it misses a sync that stops
@@ -86,6 +96,7 @@ Out:
 - [x] 5. Is bug C fixed here, though it changes how devices merge? — yes, with its own item.
   Any write wins over a floor. A rule that only breaks ties would leave seed 120055 failing.
   Devices on an older app version keep the old rule until they update.
+- [x] 6. Is bug D fixed here? — yes, with its own item. It is on `main`, and a nightly run would keep finding it.
 
 ## Plan
 
@@ -158,7 +169,19 @@ Out:
   The commit body carries `Escapes: 81614b90`.
   Commit: Let any write win over a create's floor
   Depends on: 1
-- [ ] 5. Run random sync histories every night
+- [x] 5. Send a held create before the writes that need it after a restore (bug D, added while implementing)
+  Goal: when the heal's scan meets a waiting write whose cohort was sent before and still holds a create, it takes the
+  write out of the outbox and encodes it again in the scan's order. Other waiting cohorts still move behind the batch.
+  - Integration test in `sync_heal_integration_tests.rs`: a deck held for room, a move to another algorithm in flight,
+    a restore from before both.
+  - PROTOCOL.md §Server restore, Heal step 2, and a conformance case.
+  Constraints: no change to the server or the wire format.
+  Done when: the test passes and fails without the fix, seed 130611 passes eight times, 960 new seeds of each test pass,
+  and `bun run check:changed` passes.
+  The commit body carries `Escapes: 8f4a6108`.
+  Commit: Send a held create before the writes that need it
+  Depends on: 1
+- [ ] 6. Run random sync histories every night
   Goal: a job `sync-histories` in `.github/workflows/nightly.yml` runs both tests with 600 histories each.
   The first seed is the run's number times 10,000, and the job's summary lists the range and each failed seed with its
   replay command.
@@ -176,7 +199,7 @@ Out:
   purpose prints a replay command that reproduces it, and `bun run check:docs` passes.
   For the human, after landing: start the Nightly workflow by hand once and read the job's summary.
   Commit: Run random sync histories every night
-  Depends on: 1, 2, 3, 4
+  Depends on: 1, 2, 3, 4, 5
 
 ## Outcome
 
