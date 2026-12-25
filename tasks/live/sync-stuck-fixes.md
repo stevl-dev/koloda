@@ -269,7 +269,7 @@ Items 3 and 4 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Commit: Pin the sync request limits to their numbers
   Depends on: none
 
-- [ ] 8. Drop the versions only a lease kept when restoring (SRV-1)
+- [x] 8. Drop the versions only a lease kept when restoring (SRV-1)
   Goal: a restored space holds only versions that a head names.
   - Before `restore.rs` deletes the leases, it deletes what only they kept, with the statement `end_lease` uses.
   - Test in `restore_tests.rs`: a backup made during a first download, with one version replaced meanwhile, restores to no

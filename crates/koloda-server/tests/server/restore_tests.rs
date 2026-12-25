@@ -302,6 +302,39 @@ async fn codes_leases_and_cursors_from_before_the_restore_do_not_carry_over() {
 }
 
 #[tokio::test]
+async fn a_restore_drops_the_versions_only_a_dropped_lease_kept() {
+    let mut harness = Harness::new();
+    let home = harness.create_space("Home").await;
+    let title = |at: u64| write(Kind::Decks, "deck", Group::Title, stamp(at, 0, 1));
+    let create = write(Kind::Decks, "deck", Group::Create, stamp(0, 0, 1));
+    harness.push(&home, vec![(1, create), (2, title(1))]).await.ok();
+    harness
+        .post(format!("/v1/spaces/{}/bootstrap", uuid(home.space_id)))
+        .token(&home.token)
+        .send::<Snapshot>()
+        .await
+        .ok();
+    harness.push(&home, vec![(3, title(2))]).await.ok();
+    let out = backed_up(&harness);
+
+    restore(&mut harness, out.path(), HEAL);
+
+    let space = harness
+        .generation_dir()
+        .join("spaces")
+        .join(format!("{}.db", Uuid::from_bytes(home.space_id)));
+    let conn = Connection::open(space).expect("the space opens");
+    let count = |sql: &str| -> i64 { conn.query_row(sql, [], |row| row.get(0)).expect("counts") };
+    assert_eq!(count("SELECT COUNT(*) FROM leases"), 0);
+    assert_eq!(count("SELECT COUNT(*) FROM lease_items"), 0);
+    assert_eq!(
+        count("SELECT COUNT(*) FROM versions"),
+        2,
+        "the create and the latest title, without the title that the lease kept"
+    );
+}
+
+#[tokio::test]
 async fn a_backup_that_does_not_match_its_manifest_is_refused() {
     let harness = Harness::new();
     let device = harness.create_space("Home").await;

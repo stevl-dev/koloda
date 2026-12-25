@@ -450,11 +450,22 @@ fn append_point(
     }
     tx.execute("UPDATE space SET epoch = ?1 WHERE id = 1", params![epoch])
         .map_err(DbError::from)?;
-    // WHY: a lease names versions of the replaced generation's log; its device restarts its bootstrap.
-    tx.execute("DELETE FROM lease_items", []).map_err(DbError::from)?;
-    tx.execute("DELETE FROM leases", []).map_err(DbError::from)?;
+    // WHY: a lease names versions of the replaced generation's log; its device restarts its bootstrap. The versions that
+    // only a lease kept go with it, since nothing else would ever delete them.
+    end_leases(&tx).map_err(DbError::from)?;
     tx.commit().map_err(DbError::from)?;
     Ok((head_hot, head_cold))
+}
+
+fn end_leases(tx: &Connection) -> rusqlite::Result<()> {
+    let leases = tx
+        .prepare("SELECT id FROM leases")?
+        .query_map([], |row| row.get::<_, Uuid>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for lease in leases {
+        log::end_lease(tx, lease)?;
+    }
+    Ok(())
 }
 
 fn read_devices(conn: &Connection) -> Result<Vec<RestoredDevice>, RestoreError> {

@@ -607,7 +607,7 @@ fn install(tx: &Connection, entry: &Entry<'_>, replaced: Option<Head>) -> Result
 }
 
 /// Ends a lease and removes the versions only it kept: no head references them and no other lease pins them.
-pub(crate) fn end_lease(tx: &Connection, lease: Uuid) -> Result<(), ApiError> {
+pub(crate) fn end_lease(tx: &Connection, lease: Uuid) -> rusqlite::Result<()> {
     tx.execute(LEASE_ONLY_VERSIONS, params![lease])?;
     tx.execute("DELETE FROM lease_items WHERE lease = ?1", params![lease])?;
     tx.execute("DELETE FROM leases WHERE id = ?1", params![lease])?;
