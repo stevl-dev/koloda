@@ -1,8 +1,11 @@
 use std::collections::BTreeMap;
 
 use koloda::app::db::Database;
+use koloda::domain::algorithms::CloneAlgorithmData;
 use koloda::domain::decks::{DeleteDeckData, InsertDeckData, UpdateDeckData, UpdateDeckValues};
 use koloda::domain::entries::UpdateEntriesTagsData;
+use koloda::repo::algorithms::clone_algorithm;
+use koloda::repo::cards::get_card;
 use koloda::repo::decks;
 use koloda::repo::entries::update_entries_tags;
 use koloda::repo::sync::outbox::note_write_schemas;
@@ -11,11 +14,11 @@ use koloda_sync_proto::registry::{Group, Kind};
 use uuid::Uuid;
 
 use crate::common::fixtures::{
-    add_algorithm, add_algorithm_with_weights, add_card, add_entry, add_graded_card, add_template, insert_review_row,
-    FOUND_WEIGHTS,
+    add_algorithm, add_algorithm_with_weights, add_card, add_entry, add_graded_card, add_studied_deck, add_template,
+    grade_card, insert_review_row, StudiedDeck, FOUND_WEIGHTS,
 };
 use crate::common::sync::{
-    apply, cohort_sizes, count, enroll, enrolled_deck, hot_page, outbox, sealed, stamp, DeckFixture, FakeSpace,
+    apply, cohort_sizes, count, enroll, enrolled_deck, hot_page, outbox, replica, sealed, stamp, DeckFixture, FakeSpace,
 };
 use crate::common::test_db;
 
@@ -441,4 +444,64 @@ fn moving_a_deck_with_many_cards_to_another_algorithm_writes_a_cohort_per_thousa
             (Kind::Cards, Some(Group::Scheduling)),
         ]
     );
+}
+
+/// Points the studied deck at a new preset with the same weights.
+fn move_to_same_weights(db: &Database, studied: &StudiedDeck) {
+    let twin = clone_algorithm(
+        db,
+        CloneAlgorithmData {
+            title: "Twin".to_string(),
+            source_id: studied.algorithm.clone(),
+        },
+    )
+    .expect("algorithm clones");
+    let values = UpdateDeckValues {
+        title: "Studied".to_string(),
+        algorithm_id: twin.id,
+        template_id: studied.template.clone(),
+        notes: None,
+        parent_id: None,
+    };
+    let id = studied.deck.clone();
+    decks::update_deck(db, UpdateDeckData { id, values }).expect("deck saves");
+}
+
+#[test]
+fn moving_a_deck_to_a_preset_with_the_same_weights_captures_no_card() {
+    let db = replica();
+    let studied = add_studied_deck(&db);
+    FakeSpace::default().push(&db);
+
+    move_to_same_weights(&db, &studied);
+
+    let kinds: Vec<_> = outbox(&db).iter().map(|entry| entry.envelope.header.kind).collect();
+    assert!(!studied.cards.is_empty());
+    assert_eq!(kinds, [Kind::Algorithms, Kind::AlgorithmRevisions, Kind::Decks]);
+}
+
+#[test]
+fn a_grade_made_elsewhere_before_a_deck_moves_to_the_same_weights_survives_on_both_devices() {
+    let (desktop, phone) = (replica(), replica());
+    let studied = add_studied_deck(&desktop);
+    let mut space = FakeSpace::default();
+    space.push(&desktop);
+    space.pull(&phone);
+
+    let card = &studied.cards[0];
+    grade_card(&phone, card, 3, 1_775_000_000_000, [40.0, 90.0, 3.0]);
+    let graded = get_card(&phone, card).unwrap().unwrap();
+    move_to_same_weights(&desktop, &studied);
+    space.push(&phone);
+    space.push(&desktop);
+    space.pull(&desktop);
+    space.pull(&phone);
+
+    for db in [&desktop, &phone] {
+        let stored = get_card(db, card).unwrap().unwrap();
+        assert_eq!(
+            (stored.reps, stored.due_at, stored.stability),
+            (graded.reps, graded.due_at, graded.stability)
+        );
+    }
 }

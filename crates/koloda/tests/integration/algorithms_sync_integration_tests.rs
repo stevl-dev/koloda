@@ -8,8 +8,8 @@ use koloda::repo::{algorithms, cards};
 use koloda_sync_proto::payload::{CardScheduling, DeckAlgorithm, Delete, Payload};
 use koloda_sync_proto::registry::{Group, Kind};
 
-use crate::common::fixtures::{add_algorithm, add_deck, add_graded_card, add_template};
-use crate::common::sync::{cohort_sizes, enroll, outbox};
+use crate::common::fixtures::{add_algorithm, add_deck, add_graded_card, add_studied_deck, add_template};
+use crate::common::sync::{cohort_sizes, enroll, outbox, replica, FakeSpace};
 use crate::common::{fsrs_algorithm_content, test_db};
 
 #[test]
@@ -131,6 +131,32 @@ fn deleting_an_algorithm_records_its_decks_replayed_cards_after_the_delete_in_on
         [3],
         "the pointer, the delete, and the card are one cohort"
     );
+}
+
+// WHY: the deck move has the same rule (`decks_sync_integration_tests.rs`); a delete replays through its own path.
+#[test]
+fn deleting_an_algorithm_for_one_with_the_same_weights_captures_no_card() {
+    let db = replica();
+    let studied = add_studied_deck(&db);
+    let data = CloneAlgorithmData {
+        title: "Twin".to_string(),
+        source_id: studied.algorithm.clone(),
+    };
+    let twin = algorithms::clone_algorithm(&db, data).unwrap();
+    FakeSpace::default().push(&db);
+
+    algorithms::delete_algorithm(
+        &db,
+        DeleteAlgorithmData {
+            id: studied.algorithm,
+            successor_id: Some(twin.id),
+        },
+    )
+    .unwrap();
+
+    let kinds: Vec<_> = outbox(&db).iter().map(|entry| entry.envelope.header.kind).collect();
+    assert!(!studied.cards.is_empty());
+    assert_eq!(kinds, [Kind::Decks, Kind::Algorithms]);
 }
 
 #[test]

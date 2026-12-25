@@ -263,7 +263,7 @@ None. The three reports list none.
   Commit: Grade nothing when a swipe is interrupted (body: `Escapes: eb7ebc8d`)
   Depends on: none
 
-- [ ] 8. Leave cards alone when a new preset has the same weights (CORE-1)
+- [x] 8. Leave cards alone when a new preset has the same weights (CORE-1)
   Goal: `store_replayed_memories` treats a memory within a relative 1e-3 of the stored one as unchanged, so the card is
   neither written nor sent. A `// WHY:` comment says that f32 and rounded f64 are never equal.
   - Tests in `crates/koloda/tests/integration/`, on cards with the memory ts-fsrs stores: moving a deck to a preset with the

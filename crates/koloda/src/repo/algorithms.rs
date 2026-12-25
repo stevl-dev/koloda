@@ -318,6 +318,9 @@ pub(crate) fn replay_deck_memories(conn: &Connection, deck_id: &str) -> Result<V
     select_cards(conn, &changed)
 }
 
+// WHY: the crate replays in f32 and ts-fsrs stores rounded f64, so the same memory from both is never exactly equal.
+const MEMORY_TOLERANCE: f64 = 1e-3;
+
 fn store_replayed_memories(
     conn: &Connection,
     weights: &str,
@@ -331,9 +334,19 @@ fn store_replayed_memories(
         let rows = conn.execute(
             r#"
             UPDATE cards SET stability = ?1, stability_fast = ?2, difficulty = ?3
-            WHERE id = ?4 AND (stability IS NOT ?1 OR stability_fast IS NOT ?2 OR difficulty IS NOT ?3)
+            WHERE id = ?4 AND (
+                abs(COALESCE(stability, 0) - ?1) > ?1 * ?5
+                OR abs(COALESCE(stability_fast, 0) - ?2) > ?2 * ?5
+                OR abs(COALESCE(difficulty, 0) - ?3) > ?3 * ?5
+            )
             "#,
-            params![memory.stability, memory.stability_fast, memory.difficulty, card_id],
+            params![
+                memory.stability,
+                memory.stability_fast,
+                memory.difficulty,
+                card_id,
+                MEMORY_TOLERANCE
+            ],
         )?;
         if rows > 0 {
             changed.insert(card_id);

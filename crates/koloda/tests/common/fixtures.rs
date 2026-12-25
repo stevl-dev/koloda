@@ -3,11 +3,15 @@
 use koloda::app::db::Database;
 use koloda::domain::algorithms::InsertAlgorithmData;
 use koloda::domain::algorithms_fsrs::AlgorithmFSRS;
+use koloda::domain::cards::UpdateCardProgress;
 use koloda::domain::decks::InsertDeckData;
 use koloda::domain::entries::InsertEntryData;
+use koloda::domain::lessons::LessonResultData;
+use koloda::domain::reviews::InsertReviewData;
 use koloda::domain::templates::InsertTemplateData;
-use koloda::repo::{algorithms, decks, entries, templates};
+use koloda::repo::{algorithms, cards, decks, entries, lessons, templates};
 
+use crate::common::fsrs_scheduler_cases::fsrs_scheduler_cases;
 use crate::common::{card_content, fsrs_algorithm_content, reverse_template_content, simple_template_content};
 
 /// FSRS-7 weights unlike the default ones, as an optimizer might fit them.
@@ -248,6 +252,79 @@ pub fn add_graded_card(
         insert_review_row(db, &id, if index == 0 { 0 } else { 2 }, 0, at);
     }
     id
+}
+
+/// Grades a card in a lesson at `at`, which leaves it in Review with `memory`: stability, fast stability, and difficulty.
+pub fn grade_card(db: &Database, card_id: &str, rating: i32, at: i64, memory: [f64; 3]) {
+    let stored = cards::get_card(db, card_id).expect("card reads").expect("card exists");
+    let [stability, stability_fast, difficulty] = memory;
+    let due_at = at + 86_400_000;
+    lessons::submit_lesson_result(
+        db,
+        LessonResultData {
+            card: UpdateCardProgress {
+                id: card_id.to_string(),
+                state: 2,
+                due_at,
+                stability,
+                stability_fast,
+                difficulty,
+                scheduled_days: 1.0,
+                learning_steps: 0,
+                reps: stored.reps + 1,
+                lapses: 0,
+                last_reviewed_at: Some(at),
+            },
+            review: InsertReviewData {
+                card_id: card_id.to_string(),
+                rating,
+                state: stored.state,
+                due_at,
+                last_reviewed_at: stored.last_reviewed_at,
+                reviewed_at: at,
+                stability,
+                stability_fast,
+                difficulty,
+                scheduled_days: 1.0,
+                learning_steps: 0,
+                time: 10,
+                is_ignored: false,
+            },
+        },
+    )
+    .expect("grade saves");
+}
+
+/// An algorithm with the weights of `fsrs-scheduler.json`, and a deck using it with a card for each of the file's
+/// histories under those weights, holding the memory ts-fsrs stores for it.
+pub struct StudiedDeck {
+    pub algorithm: String,
+    pub template: String,
+    pub deck: String,
+    pub cards: Vec<String>,
+}
+
+pub fn add_studied_deck(db: &Database) -> StudiedDeck {
+    let cases = fsrs_scheduler_cases();
+    let algorithm = add_algorithm_with_weights(db, "Studied", &cases.weights(&[]));
+    let template = add_template(db, "Basic");
+    let deck = add_deck(db, &algorithm, &template, "Studied");
+    let histories = cases.memory.iter().filter(|case| case.weight_changes.is_empty());
+    let cards = histories
+        .map(|case| {
+            let card = add_card(db, &deck, &template, &case.name);
+            for &(ms, rating) in &case.grades {
+                grade_card(db, &card, rating, 1_767_261_600_000 + ms, case.stored);
+            }
+            card
+        })
+        .collect();
+    StudiedDeck {
+        algorithm,
+        template,
+        deck,
+        cards,
+    }
 }
 
 pub fn add_conversation(db: &Database, id: &str, state: serde_json::Value) -> String {
