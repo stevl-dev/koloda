@@ -1264,6 +1264,8 @@ While a space is over:
 
 - every pushed write but a delete is `held { quota }`; tombstones only shrink the space, so they still apply;
 - opening a bootstrap lease is `507 insufficient_storage`, since a lease pins versions compaction would free;
+  a stale device (§Devices) therefore neither pulls a snapshot nor pushes until the space has room, on purpose: the
+  operator raises the quota, or another device deletes something;
 - an attachment upload, a media upload's start, and each of its chunks are `507` too, unless the space already
   stores those bytes;
   a start that finds the upload under way still answers its offset, and the next chunk is `507`;

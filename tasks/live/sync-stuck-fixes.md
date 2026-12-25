@@ -290,7 +290,7 @@ Items 3 and 4 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Commit: Go on past a file the server cannot delete (body: `Escapes: 31f89c91`)
   Depends on: none
 
-- [ ] 10. Say how a device gets out of a full space (SRV-3)
+- [x] 10. Say how a device gets out of a full space (SRV-3)
   Goal: `crates/koloda-server/README.md` tells the operator that a device away for 90 days downloads the space again before it
   may push, that a full space opens no download, and that raising the quota is the way out.
   - PROTOCOL.md §Quotas says that this is on purpose.

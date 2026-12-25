@@ -78,6 +78,9 @@ issues one; both run beside `serve`, since access to the data directory is the a
 next request.
 Rotate a token that leaked, since it creates spaces and pairs into every one.
 `quota` sets a space's size quota beside `serve`; over it, devices' growing writes wait (`PROTOCOL.md` §Quotas).
+A full space opens no download, so nothing can join it, and a device that was away for 90 days is stuck: it has to
+download the space again before it may push, its deletes included.
+Raise the quota until that download is done; deletes made on another device free room as well.
 `drop-envelope` runs beside `serve` too: it removes one damaged envelope that devices hold at, as their status
 reports it, and asks first unless `--yes`.
 A dropped create or tombstone becomes a tombstone the server authors, so every device ends with the entity deleted.
