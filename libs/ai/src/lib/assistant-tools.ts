@@ -699,7 +699,7 @@ export function shapeChangeSettingsOutput(changes: SettingsChange[]): ChangeSett
 const SYNC_STOP_REASONS: Record<string, string> = {
   clockSkew: "this device's clock is more than 5 minutes off the server's",
   revoked: "this device left the space or was removed from it",
-  unknownDevice: "the server no longer knows this device",
+  unknownDevice: "this device can no longer sign in to the server; it leaves the space and joins it again",
   authoritativeRestore: "the server was restored from a backup, and sync waits for the user to continue",
   restored: "the server was restored from a backup made before this device joined, or access was reset",
   pushRefused: "the server refused this device's changes",

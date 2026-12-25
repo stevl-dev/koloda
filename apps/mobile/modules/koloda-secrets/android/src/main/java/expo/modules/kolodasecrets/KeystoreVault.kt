@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.KeyStore
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -31,7 +32,14 @@ class KeystoreVault(context: Context) : SecretVault {
     val (iv, ciphertext) = stored.split(":", limit = 2).map { Base64.decode(it, Base64.NO_WRAP) }
     val cipher = Cipher.getInstance(TRANSFORMATION)
     cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, iv))
-    String(cipher.doFinal(ciphertext), Charsets.UTF_8)
+    // WHY: some phones copy the app's data to a new phone in spite of `allowBackup`, but never the Keystore key, so a
+    // value another phone encrypted is as good as gone. Only a failed tag proves that; any other failure may pass, and
+    // read as a missing secret it would send the user to pair again for nothing.
+    try {
+      String(cipher.doFinal(ciphertext), Charsets.UTF_8)
+    } catch (error: AEADBadTagException) {
+      null
+    }
   }
 
   override fun set(key: String, value: String) = guard {

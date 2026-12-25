@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use koloda::app::error::AppError;
 use koloda::app::init::{SeedData, SeedSettings};
+use koloda::app::secrets::SecretStore;
 use koloda::domain::algorithms::InsertAlgorithmData;
 use koloda::domain::attachments::AddAttachmentData;
 use koloda::domain::cards::UpdateCardProgress;
@@ -39,6 +40,15 @@ const OTHER_WEIGHTS: &str = "0.1104, 2.2395, 3.9221, 11.7841, 6.1686, 0.6457, 3.
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 
 /// The content of an entry with `front` on its front and "answer" on its back.
+/// Forgets the device's token, as on a phone set up from another one, which cannot decrypt the other's secrets.
+pub fn lose_token(device: &Device) {
+    let id = device.state().expect("the device is enrolled").device_id;
+    device
+        .secrets
+        .remove(&format!("sync.token.{id}"))
+        .expect("the token is removed");
+}
+
 pub fn entry_content(front: &str) -> EntryContent {
     HashMap::from([
         (

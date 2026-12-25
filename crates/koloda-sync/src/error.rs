@@ -28,7 +28,7 @@ pub enum SyncError {
     Local(AppError),
     /// The file already has sync state, so it cannot create a space; nothing was sent.
     AlreadyEnrolled,
-    /// The file has no space, server URL, or token to sync with.
+    /// The file is in no space.
     NotEnrolled,
     /// A push came back `seq_reused`: the file is behind its own device record, as after a restore from backup or a
     /// copy, and the cycle forks it (`PROTOCOL.md` §Devices).
@@ -37,7 +37,8 @@ pub enum SyncError {
     Revoked,
     /// The file is detached from its space and sends nothing until it re-attaches.
     Detached,
-    /// The server holds no device for this token, as after a restore that predates it; the engine stops.
+    /// The server holds no device for this token, as after a restore that predates it, or the file is attached and its
+    /// token is gone, as on a phone set up from another one. The engine stops until the file leaves its space.
     UnknownDevice,
     /// The space was restored since this file last synced; the file applies this restore before anything else
     /// (`PROTOCOL.md` §Server restore). `last_sender_seq` is the server's for this device.
@@ -153,7 +154,7 @@ impl fmt::Display for SyncError {
             SyncError::Behind => write!(f, "this file is behind its own record on the sync server"),
             SyncError::Revoked => write!(f, "this device was revoked, so the file detached from its space"),
             SyncError::Detached => write!(f, "this file is detached from its space"),
-            SyncError::UnknownDevice => write!(f, "the sync server does not know this device"),
+            SyncError::UnknownDevice => write!(f, "this device can no longer sign in to the sync server"),
             SyncError::Restored { restore, .. } => write!(f, "the sync server was restored ({:?})", restore.mode),
             SyncError::RestoreHeld => write!(f, "an authoritative server restore waits to be accepted"),
             SyncError::PairAgain => write!(f, "the sync server was restored; pair this device again"),

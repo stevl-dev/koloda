@@ -888,7 +888,8 @@ Rules:
 Detaching on the device records when and why, then deletes the token.
 A stop or a failed delete between the two still leaves a detached file that can re-attach.
 Rows and sync tables stay, and capture keeps recording, for a later re-attach.
-A file whose token is gone detaches without a server call.
+A file whose token is gone stops as one the server does not know, and detaches without a server call.
+It revokes nothing: on a phone set up from another one, the device id is still the other phone's.
 A detached file sends no request.
 A `401 revoked` reply to any call detaches the file this way; `detach` revokes the own device first.
 A `401 revoked` or `401 unknown_device` whose epoch is not the one the device sent means a restore predates the

@@ -14,7 +14,7 @@ use koloda_sync_proto::transport::{PullPage, Push, PushItem, PushReply};
 use uuid::Uuid;
 
 use crate::common::{proxy_page, Device, Fault, Space, SERVER_URL};
-use crate::fixtures::{links, seed_settings, Library};
+use crate::fixtures::{links, lose_token, seed_settings, Library};
 
 const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 
@@ -63,6 +63,37 @@ fn reattach(pair: &Pair) {
         .join(SERVER_URL, &code, "Laptop", seed_settings())
         .expect("A re-attaches");
     assert_eq!(joined.mode, JoinMode::Reattach);
+}
+
+#[test]
+fn a_copy_without_its_token_leaves_and_joins_again_beside_the_device_it_came_from() {
+    let space = Space::new();
+    let old = &space.device;
+    let library = old.library();
+    old.engine.sync_now().expect("the old phone syncs");
+    let new = space.server.copy(old);
+    lose_token(&new);
+    old.update_deck(
+        &library.deck,
+        "From the old phone",
+        &library.algorithm,
+        &library.template,
+    );
+    let card = new.add_card(&library.deck, &library.template, "from the new phone");
+
+    new.engine.detach().expect("the new phone leaves");
+    old.engine.sync_now().expect("the old phone keeps its access");
+    let code = old.engine.issue_pairing(None).expect("a code").code;
+    new.engine
+        .join(SERVER_URL, &code, "New phone", seed_settings())
+        .expect("the new phone joins");
+    new.engine.sync_now().expect("the new phone syncs");
+    old.engine.sync_now().expect("the old phone syncs");
+
+    assert_ne!(device_id(old), device_id(&new), "each phone is a device of its own");
+    assert!(old.has_card(&card));
+    let deck = new.deck(&library.deck).expect("the deck exists");
+    assert_eq!(deck.title, "From the old phone");
 }
 
 fn title(device: &Device, pair: &Pair) -> String {

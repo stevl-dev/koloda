@@ -230,7 +230,7 @@ Items 3 and 4 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Commit: Limit the size of an entry (body: `Escapes: 1a54b761`)
   Depends on: none
 
-- [ ] 5. Let a phone set up from another one leave its space (HOST-1)
+- [x] 5. Let a phone set up from another one leave its space (HOST-1)
   Goal: a secret that this phone's Keystore cannot decrypt reads as missing.
   - `KeystoreVault.get` returns null on `AEADBadTagException`, and only then: a Keystore that fails for a moment must not
     look like a missing secret. A `// WHY:` comment says how such a value gets there.

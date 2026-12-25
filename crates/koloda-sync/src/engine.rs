@@ -625,8 +625,10 @@ impl Shared {
         if state.detached.is_some() {
             return Err(SyncError::Detached);
         }
+        // WHY: an attached file with no token can make no server call, and only leaving its space lets it pair again,
+        // as for a device the server does not know.
         let (Some(base), Some(token), Some(epoch)) = (state.server_url, token, state.epoch) else {
-            return Err(SyncError::NotEnrolled);
+            return Err(SyncError::UnknownDevice);
         };
         Ok(Session {
             base,

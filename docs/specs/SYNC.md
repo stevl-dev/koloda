@@ -268,8 +268,9 @@ Unless a reason below needs the user, sync retries on its own.
 - The server was restored from a backup made before this device joined, or every device's access was reset: the
   device is out of the space and joins it again with a new pairing code.
   Its data stays, and its changes sync after the join.
-- The server no longer knows this device for another reason: the device leaves the space first, which works even
-  though the server does not know it, then joins it again the same way.
+- The server no longer knows this device for another reason, or a new phone took over the library when it was set up
+  from an old one: the device leaves the space, which works all the same, then joins it again the same way.
+  The old phone goes on syncing.
 - The server was restored from a backup that replaces every device's data: the device syncs nothing until the user
   continues, and asks once more first.
   Continuing deletes this device's synced data and downloads the backup's; changes made after the backup are lost.
@@ -278,11 +279,10 @@ Unless a reason below needs the user, sync retries on its own.
   free.
 - The server refused this device's changes: the message shows the server's reason code.
   Changes from the other devices keep arriving.
-- The server cannot be reached, or does not answer: the message says so.
-- The server is newer than this version of the app: nothing syncs until the app is updated, and the message says so.
+- The server cannot be reached, or does not answer.
+- The server is newer than this version of the app: nothing syncs until the app is updated.
   Changes made meanwhile wait, and upload once the app is updated.
-- Anything else: the message says an error stopped sync.
-  On Settings → Sync, its details say what failed.
+- Anything else: an error stopped sync, and its details say what failed.
 
 Some problems leave the rest of sync running:
 

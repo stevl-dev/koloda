@@ -65,14 +65,8 @@ impl Shared {
             Ok(session) => session,
             // WHY: an attached file whose token is gone can make no server call; nothing else could detach it or let
             // it pair again.
-            Err(SyncError::NotEnrolled) => {
-                let is_enrolled = self.blocking(|shared| enrolled_device(&shared.db)).await?.is_some();
-                return if is_enrolled {
-                    self.detach_locally(DetachReason::Revoked).await
-                } else {
-                    Err(SyncError::NotEnrolled)
-                };
-            }
+            // INVARIANT: it revokes nothing. On a phone set up from another one the device id is the other phone's too.
+            Err(SyncError::UnknownDevice) => return self.detach_locally(DetachReason::Revoked).await,
             Err(error) => return Err(error),
         };
         // INVARIANT: leaving works while an authoritative restore waits for the host. The revoke repeats on the restored

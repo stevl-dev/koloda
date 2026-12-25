@@ -726,7 +726,7 @@ msgstr "The sync server refused this device's changes ({code}). Sync retries on 
 
 #: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "settings.sync.stop.unknown-device"
-msgstr "The sync server no longer knows this device. Leave the space here, then join it again with a new pairing code. This device's data stays."
+msgstr "This device can no longer sign in to the sync server. Leave the space here, then join it again with a new pairing code. This device's data stays."
 
 #: ../../libs/settings-react/src/lib/sync/sync-messages.ts
 msgid "settings.sync.stop.unreachable"

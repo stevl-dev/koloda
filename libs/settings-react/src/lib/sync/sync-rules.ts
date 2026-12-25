@@ -32,8 +32,8 @@ export function hasLeftSpace({ state }: SyncStatus) {
   return state.type === "stopped" && (state.stop.reason === "revoked" || state.stop.reason === "restored");
 }
 
-// WHY: the server no longer knows this device, but the file stays attached, and an attached file cannot join;
-// leaving works all the same, since the engine takes that answer as a revocation (PROTOCOL.md §Devices).
+// WHY: the server no longer knows this device, or the file lost its token, but it stays attached, and an attached file
+// cannot join; leaving works all the same, with or without the server (PROTOCOL.md §Devices).
 export function isUnknownDevice({ state }: SyncStatus) {
   return state.type === "stopped" && state.stop.reason === "unknownDevice";
 }

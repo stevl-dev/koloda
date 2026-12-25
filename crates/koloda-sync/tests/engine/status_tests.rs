@@ -6,7 +6,7 @@ use koloda_sync_proto::registry::Kind;
 use koloda_sync_proto::transport::ErrorCode;
 
 use crate::common::{error_reply, newer_server_reply, Device, Fault, Space, SERVER_URL};
-use crate::fixtures::{seed_data, seed_settings};
+use crate::fixtures::{lose_token, seed_data, seed_settings};
 
 fn state(device: &Device) -> State {
     device.engine.status().expect("status reads").state
@@ -88,7 +88,7 @@ type Expect = fn(&State) -> bool;
 
 #[test]
 fn status_names_why_the_last_cycle_stopped() {
-    let cases: [(&str, Arrange, Expect); 7] = [
+    let cases: [(&str, Arrange, Expect); 8] = [
         (
             "clock skew",
             |space| {
@@ -115,6 +115,15 @@ fn status_names_why_the_last_cycle_stopped() {
                 copy.secrets
                     .set(&format!("sync.token.{id}"), "a token no device holds")
                     .expect("the token is replaced");
+                copy
+            },
+            |state| *state == State::Stopped(Stop::UnknownDevice),
+        ),
+        (
+            "no token",
+            |space| {
+                let copy = space.server.copy(&space.device);
+                lose_token(&copy);
                 copy
             },
             |state| *state == State::Stopped(Stop::UnknownDevice),

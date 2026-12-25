@@ -89,6 +89,9 @@ Android backup is off (`android.allowBackup` in `app.json`).
 A restore onto another phone would bring back `koloda.db` with the old phone's device identity, so two phones would sync
 as one device, and the vault's encrypted preferences without the Keystore key that decrypts them.
 A library moves to a new phone by joining its sync space.
+Some phones copy an app's data to a new phone all the same when they set it up from the old one.
+The vault then reads each secret as missing (`KeystoreVault.kt`), so the new phone sends nothing under the old one's
+identity: sync stops and asks the user to leave the space and join it again, and AI profiles are listed without a key.
 
 Release builds allow plain http (`plugins/with-cleartext-traffic.js`), so an AI server on the local network works.
 Android cannot allow it for private addresses only, so the app keeps it there itself.
