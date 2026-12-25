@@ -1,6 +1,6 @@
 # Assistant writes fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, agents/ADD-ASSISTANT-TOOL.md, agents/ADD-HOST-COMMAND.md, docs/specs/ASSISTANT-SETTINGS-CHANGES.md, docs/specs/ASSISTANT-CARD-GENERATION.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/decisions/HOST-COMMANDS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/MOBILE-HOST.md, crates/koloda/tests/repo-cases/README.md, libs/ai/README.md, libs/assistant-react/README.md, apps/electron/IPC.md, agents/RUST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -33,12 +33,13 @@ In: every finding below.
 Out:
 
 - the settings screens, which still save a whole row: the user saves what the form shows;
-- the other handoff entries of the assistant in `tasks/DEFERRED.md`, except as question 4 decides.
+- the other handoff entries of the assistant in `tasks/DEFERRED.md`, except the engine reset that question 4 adds to
+  item 4.
 
 ### Should-fix
 
 - ASST-1. Spec violation, Should-fix: two `change_settings` calls in one model step lose one of the changes.
-  Decision: needs-decision, question 1; items 1 and 2 follow the recommendation.
+  Decision: fixed by items 1 and 2, per question 1.
   - ASSISTANT-SETTINGS-CHANGES.md §Relationships: "every setting in the call changes, or none does".
   - A call reads the whole row, changes its field, and writes the whole row back
     (`libs/ai/src/lib/assistant-tool-executor.ts:250-277`).
@@ -53,7 +54,7 @@ Out:
 ### Later
 
 - LSET-3. Risk, Later: a settings change and its Undo overwrite a sync that lands between their read and their save.
-  Decision: needs-decision, question 1; item 2 fixes it under the recommendation.
+  Decision: fixed by item 2, per question 1.
   - The old value then syncs to the other devices as a local change.
     Undo has the same read and save (`libs/assistant-react/src/lib/ui/use-undo-settings-change.ts:33-46`).
   - `patch_settings` cannot replace them: its `null` deletes the key and the schema refills the default, so "no limit"
@@ -76,13 +77,13 @@ Out:
   - The user may ask again and get two decks.
   - Introduced by `4b5f5e0e`.
 - ASST-4. Risk, Later: a conversation cloned while its cards are being added offers those cards again.
-  Decision: needs-decision, question 2; item 5 follows the recommendation.
+  Decision: fixed by item 5, per question 2.
   - Clone copies the `pending` status (`libs/assistant-react/src/lib/state/conversation-actions.ts:206-251`), and only
     the source gets the result (`libs/assistant-react/src/lib/ui/use-proposed-cards.ts:44-48`).
   - A restart turns the clone's pending cards idle, so adding them puts a second copy in the deck.
 - ASST-5. Improvement, Later: `propose_cards` mishandles two kinds of field titles
   (`libs/ai/src/lib/assistant-tools.ts`, `lookupProposedFieldText`).
-  Decision: the first part fixed by item 6; the second needs-decision, question 3.
+  Decision: the first part fixed by item 6; the second skipped, per question 3.
   - A field titled `constructor`, or another name every object inherits, fails every call for its template with
     `TypeError: exact.trim is not a function`.
   - Two fields with one title get the same text, even when the model sent each by its id, because the text is stored by
@@ -90,137 +91,100 @@ Out:
 
 ## Open questions
 
-1. How should the settings changes stop overwriting each other (ASST-1, LSET-3)?
-   - Recommended: one new settings write that takes only the changed values, `null` included, and applies them to all
-     touched rows in one transaction, on all three hosts.
-     It covers two calls, a change against its Undo on the desktop, and sync, and it removes the code that puts rows
-     back.
-   - Alternative: run the changes one after another in `libs/ai`, as the audit tried.
-     Smaller, with no host change.
-     On the desktop, Undo runs in the window and the tool in the main process, so those two can still collide, and
-     LSET-3 stays open.
-     It would replace items 1 and 2 with one item.
-2. What should Clone do while cards are being added (ASST-4)?
-   - Recommended: it is disabled until the add finishes, usually a moment.
-   - Alternative: it stays enabled, and the clone's cards get the result too.
-3. Should proposed text be stored by field id, so two fields with one title get their own text (ASST-5)?
-   - Recommended: no.
-     `get_deck_cards` also gives cards by title, so the model cannot tell such fields apart anyway, and the user sees
-     the text before adding.
-   - Alternative: yes, as one more item; it changes what the model reads back from `propose_cards`.
-4. Should this task also take the deferred engine reset in `use-assistant-session.test.tsx`, which fails in some file
-   orders (`tasks/DEFERRED.md` §libs/assistant-react)?
-   - Recommended: yes, inside item 4, whose tests need the same reset.
+- [x] 1. How should the settings changes stop overwriting each other (ASST-1, LSET-3)? — with one new settings write
+  that takes only the changed values, `null` included, and applies them to all touched rows in one transaction, on all
+  three hosts.
+  Running the changes one after another in `libs/ai` was rejected: on the desktop, Undo runs in the window and the tool
+  in the main process, so those two could still collide, and LSET-3 would stay open.
+- [x] 2. What should Clone do while cards are being added (ASST-4)? — it is disabled until the add finishes.
+- [x] 3. Should proposed text be stored by field id, so two fields with one title get their own text (ASST-5)? — no.
+  `get_deck_cards` also gives cards by title, so the model cannot tell such fields apart anyway, and the user sees the
+  text before adding.
+- [x] 4. Should this task also take the deferred engine reset in `use-assistant-session.test.tsx`, which fails in some
+  file orders (`tasks/DEFERRED.md` §libs/assistant-react)? — yes, inside item 4.
 
 ## Plan
 
-### 1. Add a settings write for single values
-
-Goal: a repo function and host command, `set_settings_values`, that sets given values in the settings rows and leaves
-the rest of each row as stored.
-
-Constraints:
-
-- Follow `agents/ADD-HOST-COMMAND.md`; the Rust function sits beside `patch_settings` in
-  `crates/koloda/src/repo/settings.rs`, and its web twin in `libs/db-sqlite/src/lib/settings.ts`.
-- The argument is a list of `{ name, path, value }`, where `path` is a list of keys and `value` may be `null`, which is
-  stored as `null`.
-- It returns the old value of each entry, in order, as read inside the transaction.
-- One transaction covers every row: each is read normalized, changed, validated whole, and written.
-  If any row is missing or invalid, nothing is written.
-- A row whose values all match already is not written and captures nothing for sync.
-- Write through `write_generic_settings`, so sync captures only the changed learning groups and AI profiles stay as they
-  are.
-- `sync: true` and `Renderer`, as `set_settings` has: Undo calls it from the window.
-- Add the `Queries` entry on every host, `apps/design-system` included.
-
-Done when: shared repo cases cover a `null` value, values in both rows, an invalid value in the second row that leaves
-the first as it was, a missing row, and the returned old values; each host's own tests cover two overlapping writes to
-one row; a Rust test covers that only the changed groups are captured; `bun run check:host-types` passes.
-Commit: `Add a settings write that sets single values`
-Depends on: none
-
-### 2. Save assistant settings changes and Undo with it
-
-Goal: `change_settings` and its Undo send only the values they change, in one write (ASST-1, LSET-3).
-
-Constraints:
-
-- `AssistantToolDataSource.setSettings` becomes a call to the new write, bound in the three host binders
-  (`apps/web/src/app/ai-runtime.ts`, `apps/electron/src/ai-ipc.ts`, `apps/mobile/src/host/ai-runtime.ts`).
-- The recorded old values are the ones the write returns, and a value that already matched is left out of the result.
-- Keep the checks on the value's shape and on the default preset and template, and the cancel check right before the
-  write.
-- `onSettingsSaved` still fires once per saved change, and not when nothing changed.
-- Remove `applySettingsValues`, `readSettingsValue`, and `saveSettingsRows` where nothing uses them any more.
-- Update ASSISTANT-SETTINGS-CHANGES.md §Changing Settings: learning and interface are saved together, not one after the
-  other.
-- Remove the LSET-3 entry from `tasks/DEFERRED.md`.
-
-Done when: a test streams one step with two `change_settings` calls and both changes are stored; the same with one call
-failing keeps the other's change; a test changes another learning value between the change's read and its save, and the
-value stays; the Undo tests pass on web and phone.
-Commit: `Keep both settings when the assistant changes two at once`, with the body line `Escapes: aaf53e52`
-Depends on: 1
-
-### 3. Give a repeated tool-call id its own row
-
-Goal: a call whose id an earlier step used shows as its own row, with its own result (ASST-2).
-
-Constraints:
-
-- Fix it in `libs/ai/src/lib/chat-stream.ts`, in the events sent to the app; the ids sent back to the provider stay.
-- A call, its result, and its error get the same new id.
-  A call repeated within one step is still skipped, as `addToolCall` does today.
-
-Done when: a test with `list_decks` and then `propose_cards` under one id ends with both rows and the cards.
-Commit: `Show the cards of a provider that repeats tool-call ids`
-Depends on: none
-
-### 4. Refresh the deck list when a stopped run was adding a deck
-
-Goal: a deck written as its run ended is in the list at once, after Stop and after a suspend (ASST-3).
-
-Constraints:
-
-- Look for an `add_deck` call with neither a success nor an error text, whatever its status.
-- The refresh must land after the write; the `INVARIANT` comment on `notifyAddDeckStillRunning` says why it does for a
-  finished run. Check that it holds on the phone's suspend, and refresh on return if it does not.
-- If question 4 is yes, reset the engine between the tests of `use-assistant-session.test.tsx`, and remove its entry
-  from `tasks/DEFERRED.md`.
-
-Done when: a test presses Stop through the session while `add_deck` runs and sees the refresh; another suspends the app.
-Commit: `Show a deck that was being added when the run stopped`, with the body line `Escapes: 4b5f5e0e`
-Depends on: none
-
-### 5. Disable Clone while cards are being added
-
-Goal: a clone never holds a card whose add is still under way (ASST-4).
-
-Constraints:
-
-- Put the rule in `assistantConversationCanCloneAtom`
-  (`libs/assistant-react/src/lib/state/conversation-selectors.ts`), which the web, desktop, and phone buttons all read,
-  and refuse in `cloneConversationAtom` too.
-- Only runs that Clone would copy count.
-- Update ASSISTANT-CONVERSATION-LIST.md §Clone Trigger.
-
-Done when: tests cover Clone disabled with a pending card and enabled again once the add succeeds, is refused, or fails.
-Commit: `Disable Clone while proposed cards are being added`
-Depends on: none
-
-### 6. Accept proposed cards for any field title
-
-Goal: `propose_cards` works for a template with a field titled `constructor` (ASST-5, first part).
-
-Constraints:
-
-- Read the model's fields with `Object.hasOwn` in `lookupProposedFieldText`, by title and by id.
-- Check the other reads by field title, `generatedCardsFromProposeOutput` among them, for the same gap.
-
-Done when: a test proposes a card without that field and one with it, and both are accepted.
-Commit: `Accept proposed cards when a field is titled constructor`
-Depends on: none
+- [ ] 1. Add a settings write for single values
+  Goal: a repo function and host command, `set_settings_values`, that sets given values in the settings rows and leaves
+  the rest of each row as stored.
+  Constraints:
+  - Follow `agents/ADD-HOST-COMMAND.md`; the Rust function sits beside `patch_settings` in
+    `crates/koloda/src/repo/settings.rs`, and its web twin in `libs/db-sqlite/src/lib/settings.ts`.
+  - The argument is a list of `{ name, path, value }`, where `path` is a list of keys and `value` may be `null`, which
+    is stored as `null`.
+  - It returns the old value of each entry, in order, as read inside the transaction.
+  - One transaction covers every row: each is read normalized, changed, validated whole, and written.
+    If any row is missing or invalid, nothing is written.
+  - A row whose values all match already is not written and captures nothing for sync.
+  - Write through `write_generic_settings`, so sync captures only the changed learning groups and AI profiles stay as
+    they are.
+  - `sync: true` and `Renderer`, as `set_settings` has: Undo calls it from the window.
+  - Add the `Queries` entry on every host, `apps/design-system` included.
+  Done when: shared repo cases cover a `null` value, values in both rows, an invalid value in the second row that leaves
+  the first as it was, a missing row, and the returned old values; each host's own tests cover two overlapping writes to
+  one row; a Rust test covers that only the changed groups are captured; `bun run check:host-types` passes.
+  Commit: `Add a settings write that sets single values`
+  Depends on: none
+- [ ] 2. Save assistant settings changes and Undo with it
+  Goal: `change_settings` and its Undo send only the values they change, in one write (ASST-1, LSET-3).
+  Constraints:
+  - `AssistantToolDataSource.setSettings` becomes a call to the new write, bound in the three host binders
+    (`apps/web/src/app/ai-runtime.ts`, `apps/electron/src/ai-ipc.ts`, `apps/mobile/src/host/ai-runtime.ts`).
+  - The recorded old values are the ones the write returns, and a value that already matched is left out of the result.
+  - Keep the checks on the value's shape and on the default preset and template, and the cancel check right before the
+    write.
+  - `onSettingsSaved` still fires once per saved change, and not when nothing changed.
+  - Remove `applySettingsValues`, `readSettingsValue`, and `saveSettingsRows` where nothing uses them any more.
+  - Update ASSISTANT-SETTINGS-CHANGES.md §Changing Settings: learning and interface are saved together, not one after
+    the other.
+  - Remove the LSET-3 entry from `tasks/DEFERRED.md`.
+  Done when: a test streams one step with two `change_settings` calls and both changes are stored; the same with one
+  call failing keeps the other's change; a test changes another learning value between the change's read and its save,
+  and the value stays; the Undo tests pass on web and phone.
+  Commit: `Keep both settings when the assistant changes two at once`, with the body line `Escapes: aaf53e52`
+  Depends on: 1
+- [ ] 3. Give a repeated tool-call id its own row
+  Goal: a call whose id an earlier step used shows as its own row, with its own result (ASST-2).
+  Constraints:
+  - Fix it in `libs/ai/src/lib/chat-stream.ts`, in the events sent to the app; the ids sent back to the provider stay.
+  - A call, its result, and its error get the same new id.
+    A call repeated within one step is still skipped, as `addToolCall` does today.
+  Done when: a test with `list_decks` and then `propose_cards` under one id ends with both rows and the cards.
+  Commit: `Show the cards of a provider that repeats tool-call ids`
+  Depends on: none
+- [ ] 4. Refresh the deck list when a stopped run was adding a deck
+  Goal: a deck written as its run ended is in the list at once, after Stop and after a suspend (ASST-3).
+  Constraints:
+  - Look for an `add_deck` call with neither a success nor an error text, whatever its status.
+  - The refresh must land after the write; the `INVARIANT` comment on `notifyAddDeckStillRunning` says why it does for a
+    finished run. Check that it holds on the phone's suspend, and refresh on return if it does not.
+  - Reset the engine between the tests of `use-assistant-session.test.tsx`, and remove its entry
+    from `tasks/DEFERRED.md`.
+  Done when: a test presses Stop through the session while `add_deck` runs and sees the refresh; another suspends the
+  app.
+  Commit: `Show a deck that was being added when the run stopped`, with the body line `Escapes: 4b5f5e0e`
+  Depends on: none
+- [ ] 5. Disable Clone while cards are being added
+  Goal: a clone never holds a card whose add is still under way (ASST-4).
+  Constraints:
+  - Put the rule in `assistantConversationCanCloneAtom`
+    (`libs/assistant-react/src/lib/state/conversation-selectors.ts`), which the web, desktop, and phone buttons all
+    read, and refuse in `cloneConversationAtom` too.
+  - Only runs that Clone would copy count.
+  - Update ASSISTANT-CONVERSATION-LIST.md §Clone Trigger.
+  Done when: tests cover Clone disabled with a pending card and enabled again once the add succeeds, is refused, or
+  fails.
+  Commit: `Disable Clone while proposed cards are being added`
+  Depends on: none
+- [ ] 6. Accept proposed cards for any field title
+  Goal: `propose_cards` works for a template with a field titled `constructor` (ASST-5, first part).
+  Constraints:
+  - Read the model's fields with `Object.hasOwn` in `lookupProposedFieldText`, by title and by id.
+  - Check the other reads by field title, `generatedCardsFromProposeOutput` among them, for the same gap.
+  Done when: a test proposes a card without that field and one with it, and both are accepted.
+  Commit: `Accept proposed cards when a field is titled constructor`
+  Depends on: none
 
 ## Outcome
 
