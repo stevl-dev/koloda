@@ -1,6 +1,6 @@
 # Sync stuck fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync/README.md, crates/koloda/src/repo/sync/README.md, crates/koloda-server/README.md, crates/koloda-host/README.md, crates/koloda/tests/cases/README.md, apps/mobile/README.md, docs/specs/SYNC.md, docs/specs/ENTRIES.md, docs/decisions/MOBILE-HOST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/RUST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/I18N.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -27,7 +27,7 @@ Done when:
 - a device whose changes the server refuses still receives cards, and their images, from the others;
 - one file that never finishes on a slow network does not keep the other files waiting;
 - a server restored from a backup made before a schema raise stops no device;
-- an entry too large to sync is refused where the user can shorten it, and never stops sync;
+- an entry too large to sync is refused when it is saved, where the user can shorten it;
 - a phone set up from another phone can leave the space, join it again, and open its AI profiles, with its cards and
   reviews kept.
 
@@ -41,6 +41,8 @@ Out:
 - REPO-15, REPO-16, REPO-18, and the skipped half of REPO-19, all Later;
 - the findings on the assistant's writing tools (ASST-1 to ASST-5), planned as the next task;
 - stopping phone-to-phone transfers (question 1);
+- entries saved before item 4's limit that are past it (question 2, `agents/BACKWARDS-COMPATIBILITY.md`).
+  Such an entry still stops sync with an error that does not name it;
 - template content, tags, and settings past the envelope limit: no size limit covers them, and no ordinary use reaches it.
 
 ### Should-fix
@@ -80,7 +82,7 @@ Out:
     so a write held for `quota` before such a restore is refused the same way. By reading only.
   - Introduced by `1832b305`.
 - REPO-12. Risk, Should-fix: one very large entry from before enrolling stops all sync.
-  Decision: fixed by items 4 and 5, per question 2.
+  Decision: fixed by item 4 for every entry saved from then on, per question 2.
   - An envelope carries at most 512 KiB of payload and 16 KiB of header (`crates/koloda-sync-proto/src/envelope.rs:11`).
     The seal in `capture.rs:371` fails the backfill batch, and with it every cycle.
     Nothing is sent or received, and the error does not name the entry: "Envelope is 614975 bytes, over the 540736-byte
@@ -95,7 +97,7 @@ Out:
   - Introduced by `1a54b761`.
 - HOST-1. Risk, Should-fix: after an Android phone-to-phone transfer, the new phone can neither sync, nor leave its space,
   nor open its AI profiles.
-  Decision: fixed by item 6, per question 1.
+  Decision: fixed by item 5, per question 1.
   - `android.allowBackup: false` does not stop such transfers on some manufacturers' devices since Android 12
     (Google's "Behavior changes: Apps targeting Android 12").
     The database and the encrypted secrets arrive, but the key stays in the old phone's Keystore.
@@ -110,23 +112,23 @@ Out:
 ### Later
 
 - ENG-3. Risk, Later: leaving a space during a fork can leave the file attached.
-  Decision: fixed by item 7.
+  Decision: fixed by item 6.
   - `detach` does not take the cycle lock. If it runs between a fork's call and its switch, `switch_device`
     (`crates/koloda/src/repo/sync/switch.rs:33`) clears `detached_at`, and the file is attached again under the new id.
 - PROTO-1. Spec violation, Later: the spec says transfers run for a file that is behind; the engine never does that.
   Decision: fixed by item 1, which changes the same sentence (`PROTOCOL.md:1414`).
 - PROTO-2. Improvement, Later: no test pins the request limits to a number.
-  Decision: fixed by item 8.
+  Decision: fixed by item 7.
   - `crates/koloda-sync-proto/src/transport.rs:15` and `:47` to `:78`. Tests use the limits only through the constants.
     If someone lowered `MAX_PUSH_ITEMS`, every test would pass, and a server with the change would refuse an older app's
     commits for good.
 - SRV-1. Risk, Later: a restore leaves versions behind that nothing refers to.
-  Decision: fixed by item 9.
+  Decision: fixed by item 8.
   - `crates/koloda-server/src/restore.rs:453` deletes the leases without the versions that only they kept.
     No device sees them, but they count toward the space's quota.
     Measured: one such version left after a restore. Introduced by `30adbcf0`.
 - SRV-2. Risk, Later: one file that cannot be deleted leaves others behind for good.
-  Decision: fixed by item 10.
+  Decision: fixed by item 9.
   - `collect` (`crates/koloda-server/src/attachments.rs:338`) deletes the rows first and stops at the first file it cannot
     delete, so the files after it have no row left to find them by.
     The error also ends the pass of `collect_garbage` (`server.rs:206`), so later spaces wait for the next hour.
@@ -135,7 +137,7 @@ Out:
 ### Product decision
 
 - SRV-3. Product decision, Later: a full space also locks out the devices that could empty it.
-  Decision: needs-decision, question 3.
+  Decision: the behavior stays, and item 10 documents it, per question 3.
   - A device that has been away for 90 days must download the space again before it may push, and a full space opens no
     download (`bootstrap.rs:202`, `push.rs:61`). If all of a user's devices are in that state, only the operator can help,
     by raising the quota.
@@ -143,20 +145,16 @@ Out:
 ### Resolved deferred entries
 
 The reports list none.
-Items 3 and 5 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md`, under `crates/koloda`.
+Items 3 and 4 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md`, under `crates/koloda`.
 
 ## Open questions
 
 - [x] 1. HOST-1: should the library move to a new phone in such a transfer? — Yes (human, 2026-12-25).
   A user without sync keeps their cards that way. Only the secrets that cannot be read count as missing.
-- [ ] 2. REPO-12: what happens to an entry that is too large to sync? — open
-  Recommended: limit the size when an entry is saved, on every host, and check once before sync is turned on.
-  The check names the first entry that is too large, and the user shortens it.
-  The other way is to skip such an entry during sync and report it. Then its cards and reviews have to be skipped too,
-  a later edit has to bring them all back, and the devices differ meanwhile.
-- [ ] 3. SRV-3: how does a device that was away for 90 days get out of a full space? — open
-  Recommended: keep raising the quota as the only way, and say so in the server's README.
-  The other way lets such a device push deletes before it downloads the space, against what it last knew of it.
+- [x] 2. REPO-12: what happens to an entry that is too large to sync? — Its size is limited when it is saved, on every
+  host (human, 2026-12-25). Entries saved before the limit are not a concern, so nothing checks for them or names them.
+- [x] 3. SRV-3: how does a device that was away for 90 days get out of a full space? — The operator raises the quota, as
+  now, and the server's README says so (human, 2026-12-25).
 
 ## Plan
 
@@ -215,40 +213,22 @@ Items 3 and 5 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Commit: Send a push again at the schema a restored space takes (body: `Escapes: 1832b305`)
   Depends on: none
 
-- [ ] 4. Limit the size of an entry (REPO-12, first half; assumes question 2 as recommended)
+- [ ] 4. Limit the size of an entry (REPO-12)
   Goal: an entry whose content could not sync is refused when it is added or edited, with a message the user can act on.
   - A limit of 500,000 bytes on the content's stored JSON, and of 200 different linked files, checked in
     `validate_entry_content` (`crates/koloda/src/domain/entries.rs:151`) and its twin in `libs/srs/src/lib/entries.ts`.
     Each has its own error code, a message in `libs/app/src/lib/error.ts`, and an English and a Russian text.
-  - ENTRIES.md §Content states both limits.
+  - ENTRIES.md §Content states both limits. The REPO-12 entry leaves `tasks/DEFERRED.md`.
   - Tests: shared cases in `crates/koloda/tests/cases/entries.json` at and just past each limit, with text outside ASCII.
     One Rust test seals the largest entry the limits allow, so the limits and the envelope cannot drift apart.
   Constraints: a batch add reports the error on its own entry and saves the others, as for any invalid entry.
-  An entry already past a limit still opens, and can be saved once it is shorter.
+  Nothing looks for entries already past a limit (question 2).
   Done when: the new tests fail on the old code and pass; the `koloda`, `srs`, and `db-sqlite` tests, `bun run check:i18n`,
   `bun run check:docs`, and `bun run check:changed` pass.
-  Commit: Limit the size of an entry
+  Commit: Limit the size of an entry (body: `Escapes: 1a54b761`)
   Depends on: none
 
-- [ ] 5. Name an entry that is too large before sync starts (REPO-12, second half; assumes question 2 as recommended)
-  Goal: an entry saved before item 4 cannot stop sync without the user knowing which one it is.
-  - Creating a space checks the entries before it calls the server, and Add checks them before its probe.
-    The first one past a limit of item 4 fails the call with an error that shows the start of the entry's text.
-    Nothing has changed then, and the user can shorten the entry and try again. Replace does not check.
-  - On a device already stuck, the stop's details show the same text instead of the envelope's size.
-    Shortening the entry then lets the backfill go on.
-  - PROTOCOL.md §Backfill and SYNC.md §Creating a Space and §Add or Replace say so.
-    The REPO-12 entry leaves `tasks/DEFERRED.md`.
-  - Tests in `spaces_tests.rs`, `import_tests.rs`, and `backfill_tests.rs`: creating and Add refuse, name the entry, and
-    work once it is shorter; a stuck backfill goes on once it is shorter, and the space gets the short entry.
-  Constraints: the check reads sizes in SQL and does not load every entry. The entry's text goes to the screen only, not
-  to the server.
-  Done when: the new tests fail on the old code and pass; the `koloda`, `koloda-sync`, `koloda-host`, and `settings-react`
-  tests, `bun run check:i18n`, `bun run check:docs`, and `bun run check:changed` pass.
-  Commit: Name an entry that is too large before sync starts (body: `Escapes: 1a54b761`)
-  Depends on: 4
-
-- [ ] 6. Let a phone set up from another one leave its space (HOST-1)
+- [ ] 5. Let a phone set up from another one leave its space (HOST-1)
   Goal: a secret that this phone's Keystore cannot decrypt reads as missing.
   - `KeystoreVault.get` returns null on `AEADBadTagException`, and only then: a Keystore that fails for a moment must not
     look like a missing secret. A `// WHY:` comment says how such a value gets there.
@@ -268,7 +248,7 @@ Items 3 and 5 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Commit: Let a phone set up from another one leave its space (body: `Escapes: f95831ff`)
   Depends on: none
 
-- [ ] 7. Stay out of a space that was left during a fork (ENG-3)
+- [ ] 6. Stay out of a space that was left during a fork (ENG-3)
   Goal: `switch_device` refuses a detached file unless the call is a re-attach, which passes a server URL, and changes nothing.
   - The fork then ends as detached and revokes the device it just made, as far as the server answers.
   - Test in `sync_switch_integration_tests.rs`: a fork's switch leaves a detached file detached; a re-attach works as now.
@@ -278,7 +258,7 @@ Items 3 and 5 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Commit: Stay out of a space that was left during a fork (body: `Escapes: 725db8b9`)
   Depends on: none
 
-- [ ] 8. Pin the sync request limits to their numbers (PROTO-2)
+- [ ] 7. Pin the sync request limits to their numbers (PROTO-2)
   Goal: one test in `crates/koloda-sync-proto` compares each limit in `transport.rs` with a literal.
   - It covers the body, expansion, name, hint, push, receipt, known and missing id, page, attachment, and chunk limits.
     A limit that PROTOCOL.md does not state is added there.
@@ -287,7 +267,7 @@ Items 3 and 5 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Commit: Pin the sync request limits to their numbers
   Depends on: none
 
-- [ ] 9. Drop the versions only a lease kept when restoring (SRV-1)
+- [ ] 8. Drop the versions only a lease kept when restoring (SRV-1)
   Goal: a restored space holds only versions that a head names.
   - Before `restore.rs` deletes the leases, it deletes what only they kept, with the statement `end_lease` uses.
   - Test in `restore_tests.rs`: a backup made during a first download, with one version replaced meanwhile, restores to no
@@ -297,7 +277,7 @@ Items 3 and 5 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Commit: Drop the versions only a lease kept when restoring (body: `Escapes: 30adbcf0`)
   Depends on: none
 
-- [ ] 10. Go on past a file the server cannot delete (SRV-2)
+- [ ] 9. Go on past a file the server cannot delete (SRV-2)
   Goal: one file that cannot be deleted, or one space that fails, does not stop the collection of the others.
   - `collect` tries every file and then reports the ones that failed. `collect_garbage` goes through every space and then
     returns the first error, so the hourly run still logs it.
@@ -306,6 +286,15 @@ Items 3 and 5 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Constraints: rows still go before files.
   Done when: the new test fails on the old code and passes; the `koloda-server` tests and `bun run check:changed` pass.
   Commit: Go on past a file the server cannot delete (body: `Escapes: 31f89c91`)
+  Depends on: none
+
+- [ ] 10. Say how a device gets out of a full space (SRV-3)
+  Goal: `crates/koloda-server/README.md` tells the operator that a device away for 90 days downloads the space again before it
+  may push, that a full space opens no download, and that raising the quota is the way out.
+  - PROTOCOL.md §Quotas says that this is on purpose.
+  Constraints: docs only; no behavior changes.
+  Done when: `bun run check:docs` passes.
+  Commit: Say how a device gets out of a full space
   Depends on: none
 
 ## Outcome
