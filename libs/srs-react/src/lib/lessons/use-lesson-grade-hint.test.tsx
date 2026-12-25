@@ -4,7 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import type { PropsWithChildren } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createCard,
   createLessonData,
@@ -143,6 +143,8 @@ describe("useLessonGradeHint", () => {
 
 describe("lessonNextDueAtAtom", () => {
   it("is the earliest due date among the cards graded in the lesson", async () => {
+    // A due date counts from the grade; the clock stands still so that it is the one shown before the grade.
+    vi.useFakeTimers({ toFake: ["Date"] });
     const { store } = renderLesson(null);
     await studyRealLesson(store);
     const dueOf = (gradeIndex: number) => store.get(lessonContentAtom)?.grades[gradeIndex]?.card.dueAt.getTime();

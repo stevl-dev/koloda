@@ -374,11 +374,10 @@ describe("lessonReducer", () => {
     vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
     const lessonData = createLessonData();
     const [card, algorithm] = [lessonData.cards[0]!, lessonData.algorithms[0]!];
-    // Grades are computed when the card is shown, so compute the expected ones at that time.
-    const [again] = getCardGrades(card, algorithm);
 
     let state = startLesson({ learnAheadLimit: [0, 30], lessonData });
     vi.setSystemTime(new Date("2024-01-01T02:00:00.000Z"));
+    const [again] = getCardGrades(card, algorithm);
     state = lessonReducer(state, ["cardSubmitted"]);
     state = lessonReducer(state, ["gradeSelected", 0]);
 
@@ -405,6 +404,34 @@ describe("lessonReducer", () => {
       done: { untouched: 1, learn: 0, review: 0, total: 1 },
       pending: { untouched: 0, learn: 1, review: 0, total: 1 },
     });
+  });
+
+  it.each([
+    { name: "a card with an answer to submit", isDisplayOnly: false },
+    { name: "a card with only display fields", isDisplayOnly: true },
+  ])("counts the labels from the submit and the saved grade from the choice: $name", ({ isDisplayOnly }) => {
+    const minute = 60_000;
+    const shownAt = new Date("2024-01-01T00:00:00.000Z").getTime();
+    const lessonData = createLessonData();
+    if (isDisplayOnly) {
+      for (const item of lessonData.templates[0]!.layouts[0]!.items) item.operation = "display";
+    }
+    vi.useFakeTimers({ now: shownAt });
+    let state = startLesson({ lessonData });
+
+    vi.setSystemTime(shownAt + 2 * minute);
+    state = lessonReducer(state, ["cardSubmitted"]);
+    const label = state.session?.content?.grades[0]?.card.dueAt.getTime();
+    // A display-only card shows its buttons as it appears, so its labels are from then.
+    expect(label).toBe(shownAt + (isDisplayOnly ? 1 : 3) * minute);
+
+    vi.setSystemTime(shownAt + 4 * minute);
+    state = lessonReducer(state, ["gradeSelected", 0]);
+    const [saved] = state.upload.queue;
+    // The first learning step of "Again" is one minute.
+    expect(saved?.card.dueAt.getTime()).toBe(shownAt + 5 * minute);
+    expect(saved?.review.reviewedAt.getTime()).toBe(shownAt + 4 * minute);
+    expect(saved?.review.time).toBe(4 * minute);
   });
 
   it("records no time for a card graded after the clock was set back", () => {

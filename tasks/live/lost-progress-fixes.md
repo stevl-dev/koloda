@@ -230,7 +230,7 @@ None. The three reports list none.
   Commit: Keep a grade when the clock is set back
   Depends on: none
 
-- [ ] 5. Count a grade from the moment it is given (LESS-6)
+- [x] 5. Count a grade from the moment it is given (LESS-6)
   Goal: the due time and `reviewed_at` of a grade count from the grade, and the buttons show intervals that are current when
   they appear.
   - The reducer works the grades out again in `cardSubmitted`, for the labels, and in `gradeSelected`, for what is saved.

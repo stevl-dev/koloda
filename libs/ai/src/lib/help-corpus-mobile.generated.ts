@@ -1553,7 +1553,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Grading",
         "depth": 2,
-        "markdown": "## Grading\n\nAfter a card is submitted, the footer shows four grades: \"Again\", \"Hard\", \"Good\", and \"Easy\".\nEach button shows how soon the card would be due if that grade is chosen.\n\"Good\" is focused by default.\n\nChoosing a grade:\n\n1. Records how long the card was on screen, capped at one hour\n2. Builds the updated card schedule and a review entry from the chosen grade\n3. Queues that result to be saved\n4. Advances to the next card, or finishes the lesson if none remain\n\nGrade hotkeys are in LESSONS.md (§Hotkeys).\nA first lesson can add a line under the grades; see ONBOARDING.md (§Grade Hints).\n\n"
+        "markdown": "## Grading\n\nAfter a card is submitted, the footer shows four grades: \"Again\", \"Hard\", \"Good\", and \"Easy\".\nEach button shows how soon the card would be due if that grade is chosen.\nThat time counts from the moment the grade is chosen, however long the card was on screen.\n\"Good\" is focused by default.\n\nChoosing a grade:\n\n1. Records how long the card was on screen, capped at one hour\n2. Builds the updated card schedule and a review entry from the chosen grade\n3. Queues that result to be saved\n4. Advances to the next card, or finishes the lesson if none remain\n\nGrade hotkeys are in LESSONS.md (§Hotkeys).\nA first lesson can add a line under the grades; see ONBOARDING.md (§Grade Hints).\n\n"
       },
       {
         "heading": "Learn Ahead",

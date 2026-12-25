@@ -179,6 +179,7 @@ If there is no type field to focus, "Continue" is focused when the card appears.
 
 After a card is submitted, the footer shows four grades: "Again", "Hard", "Good", and "Easy".
 Each button shows how soon the card would be due if that grade is chosen.
+That time counts from the moment the grade is chosen, however long the card was on screen.
 "Good" is focused by default.
 
 Choosing a grade:

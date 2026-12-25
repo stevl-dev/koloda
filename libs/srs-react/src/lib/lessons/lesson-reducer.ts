@@ -363,7 +363,21 @@ function moveToNextCard(draft: LessonReducerState) {
 function cardSubmitted(draft: LessonReducerState) {
   if (draft.phase !== "studying") return;
   if (draft.isTerminationRequested) return;
-  if (draft.session?.content && !draft.session.content.form.isSubmitted) draft.session.content.form.isSubmitted = true;
+  if (!draft.session?.content || draft.session.content.form.isSubmitted) return;
+  draft.session.content.form.isSubmitted = true;
+  countGradesFromNow(draft);
+}
+
+// WHY: a grade's due time counts from the grade. The card may have been on screen for hours, so the grades are made
+// again when their buttons appear, and once more when one is chosen.
+function countGradesFromNow(draft: LessonReducerState) {
+  if (!draft.session?.content) return;
+
+  const { card } = draft.session.content;
+  const { decks, algorithms } = draft.session.data;
+  const algorithmId = decks.find(({ id }) => id === card.deckId)?.algorithmId;
+  const algorithm = algorithms.find(({ id }) => id === algorithmId);
+  if (algorithm) draft.session.content.grades = getCardGrades(card, algorithm);
 }
 
 type CardFormUpdatedPayload = {
@@ -383,6 +397,7 @@ function gradeSelected(draft: LessonReducerState, payload: number) {
   // reach here in either state; the reducer is the one home for the rule.
   if (!draft.session.content.form.isSubmitted || draft.isTerminationRequested) return;
 
+  countGradesFromNow(draft);
   const grade = draft.session.content.grades[payload];
   // WHY: a clock set back while the card was on screen gives a negative time, which no host saves.
   const time = Math.max(0, Math.min(Date.now() - draft.session.content.startedAt, MAX_REVIEW_TIME_MS));
