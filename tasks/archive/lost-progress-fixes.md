@@ -1,6 +1,6 @@
 # Lost progress fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/LESSON-SESSION.md, docs/specs/ALGORITHMS.md, docs/specs/MEDIA.md, docs/specs/ONBOARDING.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/FSRS-OPTIMIZER.md, docs/decisions/MEDIA-STORAGE.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/MOBILE-HOST.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda/src/repo/sync/README.md, crates/koloda/tests/cases/README.md, crates/koloda/tests/repo-cases/README.md, libs/srs-react/README.md, apps/mobile/README.md, agents/RUST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -311,4 +311,28 @@ None. The three reports list none.
 
 ## Outcome
 
-Not started.
+All ten findings are fixed.
+
+- A grade is saved only if the card's last review is still the one the lesson loaded, on every host.
+  Otherwise the card keeps its newer progress, and the lesson shows the save as failed.
+- Grades still waiting when a lesson closes are saved after it, also while the window is hidden.
+- On the desktop and web, Back asks before it ends a lesson, and a lesson whose page goes away is closed.
+  During the intro, that skips the intro for good.
+- A grade counts from the moment it is given, and a clock set back costs none.
+- Lesson amounts are whole numbers, and a swipe that the system interrupts grades nothing.
+- Moving a deck to a preset with the same weights changes no card and sends none.
+- An app that restarts while a space is still downloading keeps its card files.
+- A reschedule gives no review card less than a day.
+  A card already rescheduled to less keeps that date until its next grade or reschedule.
+
+Checks: `bun run check:changed` passed on the tip before Archive.
+At `d681be97`, before the review's fixes, 400 random sync histories passed, and so did the web specs `lesson-controls`,
+`lesson-grades`, and `learn-ahead`.
+Neither the desktop app nor the phone ran, and no spec presses Back.
+Those checks are a handoff in `tasks/DEFERRED.md`.
+Two pieces of work are left there too: skipping a card that was graded elsewhere before an open lesson shows it, and
+cleaning up card files on a device that left its space in the middle of the download.
+
+Spec: docs/specs/ALGORITHMS.md, docs/specs/LESSON-SESSION.md, docs/specs/MEDIA.md, docs/specs/ONBOARDING.md
+Review: blocking 2 (LESSON-SESSION §Persisting Results: waiting saves stopped while the window was hidden; FUNCTIONAL-SPECIFICATIONS §Living document: ONBOARDING did not say that leaving the page skips the intro), nit 1 (item 3 Tests: the save ended before the page went), all fixed; out of scope 3 (MEDIA §Cleanup and LESSON-SESSION §Persisting Results, both in `tasks/DEFERRED.md`; AGENTS §Git: items 1 and 3 to 6 carry no `Escapes:` line)
+Change rounds: 1

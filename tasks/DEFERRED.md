@@ -377,6 +377,16 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/sync-recovery-fixes.md`, finding REPO-12
   Deferred because: it stops sync with an error and loses nothing.
 
+- Handoff: clean up unused card files again on a device that left its space while still downloading it.
+  Evidence: at `f9e9a09c`, `sweep_attachments` in `crates/koloda/src/repo/attachments.rs:169` removes nothing while
+  `sync_state.is_bootstrapping` is set, and `detach` in `crates/koloda/src/repo/sync/mod.rs:366` leaves it set.
+  Such a device keeps every unused file until it joins a space again and finishes that download, though
+  `docs/specs/MEDIA.md` (§Cleanup) holds the cleanup back only while a download is under way.
+  Read from the code, not reproduced.
+  Kind: handoff
+  Source: `tasks/archive/lost-progress-fixes.md`, item 9
+  Deferred because: it costs only disk space, and a device that joins the same space again uses the files.
+
 ## crates/koloda-server
 
 - Handoff: make the header-deadline tests in `listen_tests` pass on macOS.
@@ -521,6 +531,8 @@ Entries are grouped under one heading per package directory.
   checked a weights save on reviewed cards, the option after Try again, or that the web keeps card memory.
   At `ca6916bf`, `algorithm-switch-memory` made a desktop deck save that changes the preset, and a preset delete with
   a successor, recompute the moved cards' memory; no app ran, so neither is checked, nor that the web keeps it.
+  At `f9e9a09c`, `lost-progress-fixes` gave a reschedule a minimum of one day and made a move to a preset with the same
+  weights change no card; the desktop app did not run there either.
   Kind: handoff
   Source: `tasks/archive/reschedule-on-apply.md`
   Deferred because: the human chose to land before running the checks.
@@ -543,6 +555,29 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/nested-decks.md`
   Deferred because: the human chose to land before running the checks.
+
+- Handoff: skip a card that was graded or reset elsewhere before an open lesson shows it.
+  Evidence: at `f9e9a09c`, a lesson grades the cards it loaded at Start
+  (`libs/srs-react/src/lib/lessons/use-lesson-session-core.ts`), so the user can grade such a card for nothing: the save
+  is refused and shows as failed. The same happens to a card whose grade from the lesson before was still waiting to be
+  saved at Start.
+  Kind: handoff
+  Source: `tasks/archive/lost-progress-fixes.md`, question 2
+  Deferred because: the refused save already keeps the newer progress, and skipping the card needs a new query on all
+  three hosts.
+
+- Handoff: run the web, desktop, and phone checks for the lost progress fixes.
+  Evidence: at `d681be97`, the web specs `lesson-controls`, `lesson-grades`, and `learn-ahead` passed; none presses Back.
+  Neither the desktop app nor the phone ran in `lost-progress-fixes`.
+  Unchecked on web and desktop: Back on a card asks and the page stays, "Continue studying" keeps the card, and
+  "End session" closes only the lesson; Back on the init screen leaves, and no lesson is open on return; "Again" after
+  two minutes on a card is due one minute after the grade. On desktop, closing the window mid-lesson brings no prompt.
+  Unchecked with a desktop and a phone in one space: a card of the desktop's open lesson is graded on the phone, both
+  sync, and its grade on the desktop then shows as failed, and both keep the phone's due date.
+  Unchecked on the phone: a call that interrupts a drag past the swipe distance leaves the card ungraded.
+  Kind: handoff
+  Source: `tasks/archive/lost-progress-fixes.md`, items 1, 3, 5, and 7
+  Deferred because: the human landed without reporting these checks.
 
 ## Repository
 
