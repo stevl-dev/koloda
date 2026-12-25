@@ -33,6 +33,7 @@ A delete that fails then emits `Event::Error` and the call succeeds; a re-attach
   schemas the space writes, noted before any push) and the behind check, re-bootstrap when the server left the file behind, held writes and waiting uploads released once the space
   has room, push, `hot` to head, `cold` to the recorded head, a lane held at an envelope this app cannot read, the
   skew pause, a push refused as ahead (re-stamped once, then waiting for server time), and repair after catch-up.
+  A push refused whole for another reason ends the cycle only after the round's pulls, and the transfers still run.
 - `src/push.rs` — pushing the outbox in batches and handing each reply, loss, or refusal to `koloda`; heal and
   backfill top the outbox up before each batch while the space has room, and a reply that moves skew past the
   tolerance stops the push once it is settled.
@@ -44,6 +45,7 @@ A delete that fails then emits `Event::Error` and the call succeeds; a re-attach
   Any other host call applies the restore and fails once.
 - `src/fork.rs` — a file behind its own record forks to a new device id: the pending token and nonce, stored before
   the call, receipts, and the switch.
+  A file that leaves its space meanwhile does not switch, and the device the fork made is revoked.
 - `src/pairing.rs` — pairing codes, preview, and joining a space: blank, seed-only, a used file through Add or
   Replace, or a detached file re-attaching under a new device id, after applying a restore the space had since.
   A file attached to another space is refused before its code is claimed; it detaches first.
@@ -80,6 +82,7 @@ A delete that fails then emits `Event::Error` and the call succeeds; a re-attach
   server's offset, downloads of them by runs that resume from the bytes held, retries and waits, early stops, and the
   event that tells the host which attachments arrived.
   A transfer the server fails on, or an upload a proxy refuses, waits out its backoff while the others go on.
+  One that gets no reply waits out its backoff too, and ends the cycle's transfers; the next cycle starts with another.
 - `src/client.rs` — CBOR and zstd bodies, the reply envelope and a sync reply this app cannot read, the skew estimate,
   retries, the server URL rule, and the epoch and the schemas this app writes, both of which every device call names.
 - `src/transport.rs` — `Transport`, one request and its raw reply, and the events socket; `HttpTransport` sends both

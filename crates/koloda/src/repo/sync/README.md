@@ -45,8 +45,10 @@ removes what only an earlier lease of that bootstrap delivered, sets `cold`'s cu
 - `push_lost` fixes the batch's cohorts; `push_refused` returns first-time cohorts to `local`.
 - After `stamp_ahead`, `unfix_unconsumed` returns a `fixed` cohort above the server's limit to `local` when the device
   record shows no member consumed; `highest_pending_hlc` tells the engine how long a push that stays refused waits.
-- `release_held` puts `quota` and `dependency` holds back at the tail with their bytes and stamps, in `fixed`
-  cohorts, renumbers their registers, origins, or tombstones, and moves pending rows behind them.
+- `release_held` puts `quota` and `dependency` holds back at the tail with their stamps, in `fixed` cohorts, renumbers
+  their registers, origins, or tombstones, and moves pending rows behind them.
+  `at_current_schema` seals a row again when a restore took the space to another schema since, and leaves one of a
+  group the space does not write waiting as `space_schema`; every release goes through it.
   A held update whose register moved on is dropped.
   With no `quota` hold left, it still releases a `dependency` row whose create no longer waits.
 - `note_write_schemas` takes each device record's `write_schema`; on a change it seals unsent rows again.
@@ -70,6 +72,7 @@ remote apply queues a fetch for each linked id the file lacks.
 - `release_deferred_uploads` makes every upload deferred by `defer_for_room` (a `507`) due at once; the engine calls
   it beside `release_held` when the device record shows room.
   An upload `defer_transfer` deferred after a server fault keeps its backoff (`is_waiting_for_room`).
+- `restart_backoff` takes a transfer in chunks back to the first step of its backoff once an attempt moved a chunk.
 - `next_transfer_due` gives the engine's runner the time to wake for the earliest wait, leaving out uploads that
   wait for room.
 - `release_waiting_fetches` makes every fetch that waits due at once, with its backoff reset, when the events
@@ -99,6 +102,7 @@ included. `finish_rebase` and `finish_bootstrap` remove what the finishing lease
 - The caller stores the new token before the fork call, under `sync.pending_token.{nonce}`, and copies it to
   `sync.token.{device}` before `switch_device`. The id swap, the pending rows' new sender and stamps, and a
   re-attach's server URL and pending claim are one transaction.
+- A detached file switches only for a re-attach: leaving does not wait for a cycle, so it can come during a fork.
 - `step_local_cohorts` moves each `local` cohort one step past its own stamp, so an unsent write keeps its time.
 - `requeue_consumed` puts the writes the space held for the old sender back in the outbox, ahead of the pending rows.
   The sequence goes on, since the `space_schema` and `fenced` rows that stay in `sync_held` share it.
@@ -111,7 +115,9 @@ included. `finish_rebase` and `finish_bootstrap` remove what the finishing lease
 - A write is re-encoded from the row with its stored stamp: creates through each repo's `create_payload`, update
   groups from the row and the register's `product_ts`, tombstones from `sync_tombstones` (which keeps an entry's
   deck and a card's entry).
-- A write of this device still waiting in the outbox is not encoded again; one in flight is.
+- `begin_heal` drops the rows in flight above the restored server's `last_sender_seq` (`leave_flight`): the scan
+  encodes their writes again at the schema that server takes. Rows at or below it stay for a replay.
+- A write of this device still waiting in the outbox is not encoded again; one that went in flight since is.
   `Writer::finish` moves the waiting commits that the batch met, and those captured after them, behind the batch.
   A commit released from a hold that still holds a create is encoded again instead, in the scan's order: a write in
   flight may need that create.
