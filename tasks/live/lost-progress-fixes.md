@@ -254,7 +254,7 @@ None. The three reports list none.
   Commit: Take only whole numbers as lesson amounts
   Depends on: none
 
-- [ ] 7. Grade nothing when a swipe is interrupted (LESS-5)
+- [x] 7. Grade nothing when a swipe is interrupted (LESS-5)
   Goal: `onDeactivate` in `swipeable-card.tsx` treats a canceled drag as one that was too short, so the card springs back.
   A `// WHY:` comment says that the system can take a touch away.
   - Test in `apps/mobile/src/lesson/`: a canceled drag past the distance does not call `onSwipe`, and a finished one does.

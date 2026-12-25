@@ -89,7 +89,8 @@ export function SwipeableCard({
       offsetY.value = event.translationY;
     },
     onDeactivate: (event) => {
-      const gradeIndex = swipeGrade(event.translationX, event.translationY);
+      // WHY: the system can take a touch away mid-drag, such as for an incoming call; only a lifted finger grades.
+      const gradeIndex = event.canceled ? null : swipeGrade(event.translationX, event.translationY);
       if (gradeIndex === null) {
         offsetX.value = withSpring(0, { reduceMotion });
         offsetY.value = withSpring(0, { reduceMotion });
