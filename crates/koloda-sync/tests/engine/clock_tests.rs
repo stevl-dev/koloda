@@ -11,12 +11,12 @@ use koloda::repo::cards;
 use koloda_sync::error::SyncError;
 use koloda_sync::transport::Method;
 use koloda_sync_proto::envelope::Envelope;
-use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
+use koloda_sync_proto::hlc::{DeviceId, Stamp};
 use koloda_sync_proto::payload::{CardReset, CardScheduling, Payload};
 use koloda_sync_proto::registry::{Group, Kind, Lane};
 use koloda_sync_proto::transport::{DeviceList, ErrorCode, PushReply, SpaceList};
 
-use crate::common::{error_reply, system_ms, Device, Fault, Space, TestServer, SERVER_URL};
+use crate::common::{error_reply, set_clock_ahead, system_ms, Device, Fault, Space, TestServer, SERVER_URL};
 use crate::fixtures::seed_settings;
 
 const MINUTE_MS: u64 = 60 * 1000;
@@ -24,11 +24,6 @@ const DAY_MS: u64 = 24 * 60 * MINUTE_MS;
 // WHY: past the 5-minute skew tolerance, yet within the 10 minutes the server keeps a creation's nonce, so moving the
 // server's clock back to system time stands in for correcting the device's clock.
 const AHEAD_MS: i64 = 6 * 60 * 1000;
-
-fn set_clock_ahead(device: &Device, ahead_ms: u64) {
-    let raw = Hlc::new(system_ms() + ahead_ms, 0).expect("wall time fits").raw();
-    device.execute(&format!("UPDATE sync_state SET last_hlc = {raw}"));
-}
 
 fn pushes(device: &Device) -> usize {
     device

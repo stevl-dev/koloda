@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use koloda::app::db::Database;
 use koloda::domain::algorithms::DeleteAlgorithmData;
 use koloda::domain::cards::Card;
@@ -243,7 +245,8 @@ fn concurrent_deletes_of_the_last_two_algorithms_converge_on_a_default() {
     .unwrap();
     settle(&mut space, &[&a, &b]);
 
-    let ids = |db: &Database| -> Vec<String> { get_algorithms(db).unwrap().into_iter().map(|a| a.id).collect() };
+    // WHY: a set, since the lists go by creation time, which two starters made in the same millisecond share.
+    let ids = |db: &Database| -> BTreeSet<String> { get_algorithms(db).unwrap().into_iter().map(|a| a.id).collect() };
     assert_eq!(ids(&a), ids(&b));
     assert!(!ids(&a).contains(&first) && !ids(&a).contains(&second));
     assert!(get_algorithms(&a)
@@ -271,7 +274,8 @@ fn concurrent_deletes_of_the_last_two_templates_converge_on_a_default() {
     delete_template(&b, DeleteTemplateData { id: second.clone() }).unwrap();
     settle(&mut space, &[&a, &b]);
 
-    let ids = |db: &Database| -> Vec<String> { get_templates(db).unwrap().into_iter().map(|t| t.id).collect() };
+    // WHY: a set, since the lists go by creation time, which two starters made in the same millisecond share.
+    let ids = |db: &Database| -> BTreeSet<String> { get_templates(db).unwrap().into_iter().map(|t| t.id).collect() };
     assert_eq!(ids(&a), ids(&b));
     assert!(!ids(&a).contains(&first) && !ids(&a).contains(&second));
     let pointer = deck_pointers(&a, &deck).1;

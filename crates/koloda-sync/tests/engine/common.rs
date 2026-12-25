@@ -1112,6 +1112,12 @@ pub fn copy_file(db: &Database) -> Database {
     Database::new(conn)
 }
 
+/// Later writes on `device` stamp from `ahead_ms` past system time.
+pub fn set_clock_ahead(device: &Device, ahead_ms: u64) {
+    let raw = Hlc::new(system_ms() + ahead_ms, 0).expect("wall time fits").raw();
+    device.execute(&format!("UPDATE sync_state SET last_hlc = {raw}"));
+}
+
 pub fn system_ms() -> u64 {
     let elapsed = SystemTime::now()
         .duration_since(UNIX_EPOCH)

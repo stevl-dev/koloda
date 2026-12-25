@@ -13,7 +13,7 @@ use koloda_sync_proto::registry::Kind;
 use koloda_sync_proto::transport::{PullPage, Push, PushItem, PushReply};
 use uuid::Uuid;
 
-use crate::common::{proxy_page, Device, Fault, Space, SERVER_URL};
+use crate::common::{proxy_page, set_clock_ahead, Device, Fault, Space, SERVER_URL};
 use crate::fixtures::{links, lose_token, seed_settings, Library};
 
 const DAY_MS: u64 = 24 * 60 * 60 * 1000;
@@ -382,6 +382,8 @@ fn a_reset_that_lost_to_a_later_grade_ends_the_same_on_every_device_after_a_re_a
     a.grade_at(card, 1, -20 * i64::try_from(DAY_MS).expect("a day fits"));
     sync_both(&pair);
     reset_card_progress(&a.db, ResetCardProgressData { id: card.clone() }).expect("the card is reset");
+    // WHY: in the same millisecond as the reset, the grade would not be the later write.
+    set_clock_ahead(b, 1);
     b.grade_at(card, 2, 0);
     b.engine.sync_now().expect("B syncs");
     // A re-bootstraps, which brings B's grade, and loses the network before it pushes the reset.
