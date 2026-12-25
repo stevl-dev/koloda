@@ -21,6 +21,15 @@ fn submit_lesson_result_round_trips_every_review_field() {
     let template_id = add_template(&db, "Basic");
     let deck_id = add_deck(&db, &algorithm_id, &template_id, "Deck");
     let card_id = add_card(&db, &deck_id, &template_id, "question");
+    // The save takes only a review that starts from the card's stored last review.
+    db.with_conn(|conn| {
+        conn.execute(
+            "UPDATE cards SET last_reviewed_at = 1905000000000 WHERE id = ?1",
+            [&card_id],
+        )?;
+        Ok(())
+    })
+    .expect("card should update");
 
     // WHY: no two columns share a value, so a swap in `insert_review` or the row mapper fails the comparison.
     lessons::submit_lesson_result(

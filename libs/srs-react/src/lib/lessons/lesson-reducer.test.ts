@@ -522,6 +522,24 @@ describe("lessonReducer", () => {
     expect(closed).toEqual(lessonReducerDefault);
   });
 
+  it("drops the upcoming learn-ahead copy of a card whose result failed to save", () => {
+    const cards = [1, 2, 3].map((n) => createCard({ id: testId(n) }));
+    let state = startLesson({ learnAheadLimit: [0, 30], lessonData: createLessonData({ cards }) });
+    for (let n = 0; n < 2; n++) {
+      state = lessonReducer(state, ["cardSubmitted"]);
+      state = lessonReducer(state, ["gradeSelected", 0]);
+    }
+    const cardIds = () => state.session?.data.cards.map(({ id }) => id);
+    expect(cardIds()).toEqual([1, 2, 3, 1, 2].map(testId));
+
+    state = lessonReducer(state, ["resultUploaded", { index: 0, status: "error" }]);
+    state = lessonReducer(state, ["resultUploaded", { index: 1, status: "success" }]);
+
+    expect(cardIds()).toEqual([1, 2, 3, 2].map(testId));
+    expect(state.session?.content?.card.id).toBe(testId(3));
+    expect(state.session?.progress).toMatchObject({ done: { total: 2 }, pending: { total: 2 } });
+  });
+
   it("ignores open while a lesson is already active", () => {
     const openState = lessonReducer(structuredClone(lessonReducerDefault), ["open", { type: "total" }]);
     const repeated = lessonReducer(openState, ["open", { type: "review", deckId: testId(3) }]);

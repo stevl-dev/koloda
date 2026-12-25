@@ -1,3 +1,4 @@
+use koloda::app::error::error_codes;
 use koloda::domain::decks::DeleteDeckData;
 use koloda::domain::seed_ids::{SEED_ALGORITHM_SIMPLE_ID, SEED_TEMPLATE_TYPE_ID};
 use koloda::repo::decks;
@@ -51,6 +52,37 @@ fn two_devices_converge_on_edits_grades_and_deletes() {
         changed.contains(&Kind::Decks) && changed.contains(&Kind::Cards),
         "{changed:?}"
     );
+}
+
+// WHY: the stores' own cases pin the refusal; this one pins that pulled grades reach the check, on both devices.
+#[test]
+fn a_lesson_left_open_does_not_undo_grades_from_another_device() {
+    let space = Space::new();
+    let computer = &space.device;
+    let card = computer.library().card;
+    computer.grade_at(&card, 1, -3 * 86_400_000);
+    computer.engine.sync_now().expect("the computer pushes its library");
+    let phone = space.server.join(computer);
+    phone.engine.sync_now().expect("the phone pulls the card");
+    let loaded = computer.last_reviewed_at(&card);
+
+    phone.grade_at(&card, 2, -7_200_000);
+    phone.grade_at(&card, 3, -3_600_000);
+    let graded_on_phone = phone.last_reviewed_at(&card);
+    phone.engine.sync_now().expect("the phone pushes its grades");
+    computer.engine.sync_now().expect("the computer pulls them");
+    let now = i64::try_from(system_ms()).expect("now fits");
+    let refused = computer
+        .grade_loaded(&card, 2, now, loaded)
+        .expect_err("the lesson's copy is old");
+    computer.engine.sync_now().expect("the computer syncs");
+    phone.engine.sync_now().expect("the phone syncs");
+
+    assert_eq!(refused.code, error_codes::DB_UPDATE);
+    for device in [computer, &phone] {
+        assert_eq!(device.last_reviewed_at(&card), graded_on_phone);
+        assert_eq!(device.reviews(&card), 3, "the first grade and the phone's two");
+    }
 }
 
 #[test]

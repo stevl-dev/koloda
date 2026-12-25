@@ -4,7 +4,7 @@
 
 use chrono::{Local, TimeZone};
 use koloda_sync_proto::payload::Payload;
-use rusqlite::Row;
+use rusqlite::{OptionalExtension, Row};
 
 use crate::app::db::{parse_json_column, Database};
 use crate::app::error::{error_codes, throw_known_error, AppError};
@@ -454,6 +454,22 @@ pub fn submit_lesson_result(db: &Database, data: LessonResultData) -> Result<(),
         let now = get_current_timestamp()?;
 
         db.with_transaction(|tx| {
+            // WHY: a lesson grades a card as it was when the lesson loaded it. When another device graded or reset the
+            // card since, this result does not build on that, and saving it would undo it on every device.
+            let last_reviewed_at: Option<Option<i64>> = tx
+                .query_row(
+                    "SELECT last_reviewed_at FROM cards WHERE id = ?1",
+                    [&data.card.id],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            if last_reviewed_at.is_some_and(|stored| stored != data.review.last_reviewed_at) {
+                return Err(AppError::new(
+                    error_codes::DB_UPDATE,
+                    Some("the card was graded or reset since the lesson loaded it".to_string()),
+                ));
+            }
+
             tx.execute(
                 r#"
                 UPDATE cards

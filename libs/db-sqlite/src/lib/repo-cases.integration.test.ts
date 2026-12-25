@@ -5,7 +5,7 @@ import { getConversation, getConversations } from "./conversations";
 import type { DB } from "./db";
 import { addDeck, deleteDeck, getDeck, getDeckSubtreeTotals, getDecks, updateDeck } from "./decks";
 import { addEntry, deleteEntries, getTags, updateEntriesTags, updateEntry } from "./entries";
-import { getLessonCards, getLessons } from "./lessons";
+import { getLessonCards, getLessons, submitLessonResult } from "./lessons";
 import { getCardReviewTotals } from "./reviews";
 import { getStatistics } from "./statistics";
 import { getTemplate, getTemplates } from "./templates";
@@ -31,6 +31,10 @@ const OPERATIONS: Record<string, (db: DB, input: Record<string, never>) => Promi
   getConversation: (db, input) => getConversation(db, input.id),
   getLessons: (db, input) => getLessons(db, input.dueAt, input.filters),
   getLessonCards: (db, input) => getLessonCards(db, input.dueAt, input.filters, input.amounts),
+  submitLessonResult: async (db, input) => {
+    await submitLessonResult(db, input.data);
+    return rowsAfterWrite(db);
+  },
   getCards: (db, input) => getCards(db, { deckId: input.deckId, withSubdecks: input.withSubdecks }),
   getCardReviewTotals: (db, input) =>
     getCardReviewTotals(db, { deckId: input.deckId, withSubdecks: input.withSubdecks }),
@@ -54,7 +58,7 @@ const OPERATIONS: Record<string, (db: DB, input: Record<string, never>) => Promi
   },
 };
 
-/** What a bulk card write left, since it returns nothing: entries, cards with their progress, and each review's card,
+/** What a card write left, since it returns nothing: entries, cards with their progress, and each review's card,
  * all in id order. */
 async function rowsAfterWrite(db: DB) {
   const entries = await db.all(`SELECT id FROM entries ORDER BY id`);

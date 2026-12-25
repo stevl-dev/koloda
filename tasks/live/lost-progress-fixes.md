@@ -151,7 +151,7 @@ None. The three reports list none.
 
 ## Plan
 
-- [ ] 1. Refuse a grade that does not build on the stored card (LESS-2)
+- [x] 1. Refuse a grade that does not build on the stored card (LESS-2)
   Goal: both stores refuse a lesson result whose review's `last_reviewed_at` is not the card's stored one, inside the
   transaction that would save it, with `db.update` and a detail that says the card changed since the lesson loaded it.
   - Rust: `submit_lesson_result` in `crates/koloda/src/repo/lessons.rs`. TypeScript twin: `submitLessonResult` in

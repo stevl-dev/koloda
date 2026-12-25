@@ -21,7 +21,7 @@
           { "add": "deck", "as": "deck", "algorithmId": "@algorithm", "templateId": "@template" },
           { "add": "card", "as": "card", "deckId": "@deck", "templateId": "@template" },
           { "add": "review", "cardId": "@card", "time": 1000 },
-          { "add": "review", "cardId": "@card", "time": 2500 }
+          { "add": "review", "cardId": "@card", "lastReviewedAt": 1700000000000, "time": 2500 }
         ],
         "input": { "deckId": "@deck" },
         "expect": { "returns": [{ "cardId": "@card", "count": 2, "time": 3500 }] }
@@ -35,7 +35,7 @@
           { "add": "card", "as": "counted", "deckId": "@deck", "templateId": "@template" },
           { "add": "card", "as": "ignored", "deckId": "@deck", "templateId": "@template" },
           { "add": "review", "cardId": "@counted", "time": 1000 },
-          { "add": "review", "cardId": "@counted", "time": 4000, "isIgnored": true },
+          { "add": "review", "cardId": "@counted", "lastReviewedAt": 1700000000000, "time": 4000, "isIgnored": true },
           { "add": "review", "cardId": "@ignored", "time": 2000, "isIgnored": true }
         ],
         "input": { "deckId": "@deck" },

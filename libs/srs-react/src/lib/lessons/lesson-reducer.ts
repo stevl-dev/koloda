@@ -459,9 +459,21 @@ function resultUploaded(draft: LessonReducerState, payload: ResultUploadedPayloa
 
   const queueIndex = draft.upload.queue.findIndex(({ index }) => index === payload.index);
   if (queueIndex !== -1) {
-    draft.upload.queue.splice(queueIndex, 1);
+    const [result] = draft.upload.queue.splice(queueIndex, 1);
     draft.upload.log[payload.index] = payload.status;
+    if (payload.status === "error") dropUpcomingCopies(draft, result.card.id);
   }
+}
+
+// WHY: learn-ahead's copy of the card builds on the result that failed, and the host refuses a grade that does not
+// build on the stored card.
+function dropUpcomingCopies(draft: LessonReducerState, cardId: Card["id"]) {
+  const { session } = draft;
+  if (!session?.content) return;
+
+  const { index } = session.content;
+  session.data.cards = session.data.cards.filter(({ id }, i) => i <= index || id !== cardId);
+  updateProgressAmounts(draft);
 }
 
 function introSecondPassStarted(draft: LessonReducerState) {

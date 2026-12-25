@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use koloda::app::error::AppError;
 use koloda::app::init::{SeedData, SeedSettings};
 use koloda::domain::algorithms::InsertAlgorithmData;
 use koloda::domain::attachments::AddAttachmentData;
@@ -495,7 +496,7 @@ impl Device {
                     rating: 3,
                     state: 1,
                     due_at,
-                    last_reviewed_at: None,
+                    last_reviewed_at: self.last_reviewed_at(card),
                     reviewed_at: due_at,
                     stability: 1.0,
                     stability_fast: 0.0,
@@ -523,6 +524,12 @@ impl Device {
     /// Grades `card` Good for the `reps`th time, `at` ms from now, from the state it is in.
     pub fn grade_at(&self, card: &str, reps: i32, at: i64) {
         let now = i64::try_from(system_ms()).expect("now fits") + at;
+        self.grade_loaded(card, reps, now, self.last_reviewed_at(card))
+            .expect("the grade is saved");
+    }
+
+    /// Grades `card` at `now`, in a lesson that loaded it when its last review was at `last_reviewed_at`.
+    pub fn grade_loaded(&self, card: &str, reps: i32, now: i64, last_reviewed_at: Option<i64>) -> Result<(), AppError> {
         let due_at = now + i64::from(reps) * 10 * DAY_MS;
         lessons::submit_lesson_result(
             &self.db,
@@ -545,7 +552,7 @@ impl Device {
                     rating: 3,
                     state: if reps == 1 { 0 } else { 2 },
                     due_at: now,
-                    last_reviewed_at: None,
+                    last_reviewed_at,
                     reviewed_at: now,
                     stability: 0.0,
                     stability_fast: 0.0,
@@ -557,7 +564,12 @@ impl Device {
                 },
             },
         )
-        .expect("the grade is saved");
+    }
+
+    pub fn last_reviewed_at(&self, card: &str) -> Option<i64> {
+        cards::get_card(&self.db, card)
+            .expect("card reads")
+            .and_then(|card| card.last_reviewed_at)
     }
 
     pub fn reviews(&self, card: &str) -> i64 {

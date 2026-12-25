@@ -406,6 +406,7 @@ fn the_scan_keeps_registers_that_remote_writes_set_on_a_legacy_row() {
 }
 
 fn grade(db: &Database, card: &str, scheduled_days: f64) {
+    let stored = get_card(db, card).expect("card reads").expect("card exists");
     submit_lesson_result(
         db,
         LessonResultData {
@@ -427,7 +428,7 @@ fn grade(db: &Database, card: &str, scheduled_days: f64) {
                 rating: 3,
                 state: 2,
                 due_at: 1_900_000_000_000,
-                last_reviewed_at: None,
+                last_reviewed_at: stored.last_reviewed_at,
                 reviewed_at: 1_900_000_000_000,
                 stability: 5.5,
                 stability_fast: 0.0,

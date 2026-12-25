@@ -93,6 +93,10 @@ fn call(db: &Database, operation: &str, input: &Value) -> Option<Result<Value, A
             db,
             &require_ok(parse(input.clone()), "input"),
         ))),
+        "submitLessonResult" => Some(
+            lessons::submit_lesson_result(db, require_ok(parse(input["data"].clone()), "data"))
+                .and_then(|()| rows_after_write(db)),
+        ),
         "getConversations" => Some(json(conversations::get_conversations(db))),
         "getConversation" => Some(json(conversations::get_conversation(db, str_field(input, "id")))),
         "getCards" => Some(json({
@@ -145,7 +149,7 @@ fn left_after_delete(db: &Database) -> Result<Value, AppError> {
     Ok(serde_json::json!({ "decks": decks, "cards": count("cards")?, "reviews": count("reviews")? }))
 }
 
-/// What a bulk card write left, since it returns nothing: entries, cards with their progress, and each review's card,
+/// What a card write left, since it returns nothing: entries, cards with their progress, and each review's card,
 /// all in id order.
 fn rows_after_write(db: &Database) -> Result<Value, AppError> {
     db.with_conn(|conn| {

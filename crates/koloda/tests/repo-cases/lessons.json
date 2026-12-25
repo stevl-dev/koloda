@@ -1017,5 +1017,207 @@
         "expect": { "returns": [{ "id": "@irregularNew", "state": 0 }, { "id": "@languagesDue", "state": 2 }] }
       }
     ]
+  },
+  {
+    "operation": "submitLessonResult",
+    "cases": [
+      {
+        "name": "saves a grade that builds on the stored card",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "card",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 2,
+            "reps": 6,
+            "lastReviewedAt": 1500000000000
+          }
+        ],
+        "input": {
+          "data": {
+            "card": {
+              "id": "@card",
+              "state": 2,
+              "dueAt": 4000000000000,
+              "stability": 10,
+              "stabilityFast": 10,
+              "difficulty": 5,
+              "scheduledDays": 10,
+              "learningSteps": 0,
+              "reps": 7,
+              "lapses": 0,
+              "lastReviewedAt": 1700000000000
+            },
+            "review": {
+              "cardId": "@card",
+              "rating": 3,
+              "state": 2,
+              "dueAt": 1600000000000,
+              "lastReviewedAt": 1500000000000,
+              "reviewedAt": 1700000000000,
+              "stability": 10,
+              "stabilityFast": 10,
+              "difficulty": 5,
+              "scheduledDays": 10,
+              "learningSteps": 0,
+              "time": 1000,
+              "isIgnored": false
+            }
+          }
+        },
+        "expect": {
+          "returns": {
+            "cards": [{ "id": "@card", "state": 2, "dueAt": 4000000000000, "reps": 7 }],
+            "reviews": ["@card"]
+          }
+        }
+      },
+      {
+        "name": "refuses a grade of a card graded since the lesson loaded it",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "card",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 2,
+            "reps": 7,
+            "lastReviewedAt": 1650000000000
+          }
+        ],
+        "input": {
+          "data": {
+            "card": {
+              "id": "@card",
+              "state": 2,
+              "dueAt": 4000000000000,
+              "stability": 10,
+              "stabilityFast": 10,
+              "difficulty": 5,
+              "scheduledDays": 10,
+              "learningSteps": 0,
+              "reps": 7,
+              "lapses": 0,
+              "lastReviewedAt": 1700000000000
+            },
+            "review": {
+              "cardId": "@card",
+              "rating": 3,
+              "state": 2,
+              "dueAt": 1600000000000,
+              "lastReviewedAt": 1500000000000,
+              "reviewedAt": 1700000000000,
+              "stability": 10,
+              "stabilityFast": 10,
+              "difficulty": 5,
+              "scheduledDays": 10,
+              "learningSteps": 0,
+              "time": 1000,
+              "isIgnored": false
+            }
+          }
+        },
+        "expect": { "code": "db.update" }
+      },
+      {
+        "name": "refuses a grade of a card reset since the lesson loaded it",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "as": "card", "deckId": "@deck", "templateId": "@basic" }
+        ],
+        "input": {
+          "data": {
+            "card": {
+              "id": "@card",
+              "state": 2,
+              "dueAt": 4000000000000,
+              "stability": 10,
+              "stabilityFast": 10,
+              "difficulty": 5,
+              "scheduledDays": 10,
+              "learningSteps": 0,
+              "reps": 7,
+              "lapses": 0,
+              "lastReviewedAt": 1700000000000
+            },
+            "review": {
+              "cardId": "@card",
+              "rating": 3,
+              "state": 2,
+              "dueAt": 1600000000000,
+              "lastReviewedAt": 1500000000000,
+              "reviewedAt": 1700000000000,
+              "stability": 10,
+              "stabilityFast": 10,
+              "difficulty": 5,
+              "scheduledDays": 10,
+              "learningSteps": 0,
+              "time": 1000,
+              "isIgnored": false
+            }
+          }
+        },
+        "expect": { "code": "db.update" }
+      },
+      {
+        "name": "refuses the first grade of a card first graded since the lesson loaded it",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "card",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 1,
+            "reps": 1,
+            "lastReviewedAt": 1650000000000
+          }
+        ],
+        "input": {
+          "data": {
+            "card": {
+              "id": "@card",
+              "state": 2,
+              "dueAt": 4000000000000,
+              "stability": 10,
+              "stabilityFast": 10,
+              "difficulty": 5,
+              "scheduledDays": 10,
+              "learningSteps": 0,
+              "reps": 7,
+              "lapses": 0,
+              "lastReviewedAt": 1700000000000
+            },
+            "review": {
+              "cardId": "@card",
+              "rating": 3,
+              "state": 2,
+              "dueAt": 1600000000000,
+              "lastReviewedAt": null,
+              "reviewedAt": 1700000000000,
+              "stability": 10,
+              "stabilityFast": 10,
+              "difficulty": 5,
+              "scheduledDays": 10,
+              "learningSteps": 0,
+              "time": 1000,
+              "isIgnored": false
+            }
+          }
+        },
+        "expect": { "code": "db.update" }
+      }
+    ]
   }
 ]

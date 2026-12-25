@@ -217,6 +217,10 @@ Each finished card's dot reflects save status:
 
 Graded results are saved one at a time; each save shows on its progress dot (§Progress).
 A failed save is not retried automatically.
+If learn-ahead appended that card again and it is not on screen yet, the lesson drops it.
+
+A result is saved only if the card was not graded or reset since the lesson loaded it, on this device or another.
+Otherwise the card keeps its newer progress, and the save shows as failed.
 
 Results already saved stay saved even if the user later abandons the lesson.
 

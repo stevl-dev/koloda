@@ -1,4 +1,10 @@
-import { DEFAULT_DAY_STARTS_AT, learningSettingsValidation, mintedUuidv7, throwKnownError } from "@koloda/app";
+import {
+  AppError,
+  DEFAULT_DAY_STARTS_AT,
+  learningSettingsValidation,
+  mintedUuidv7,
+  throwKnownError,
+} from "@koloda/app";
 import type {
   Deck,
   LessonAmounts,
@@ -307,6 +313,13 @@ export async function submitLessonResult(db: DB, data: LessonResultData) {
     const { card: progress, review: reviewData } = parseLessonResult(data);
 
     await db.transaction(async (tx) => {
+      // WHY: a lesson grades a card as it was when the lesson loaded it. When the card was graded or reset since, this
+      // result does not build on that, and saving it would undo it.
+      const stored = await tx.get(`SELECT last_reviewed_at AS at FROM cards WHERE id = ?`, [progress.id]);
+      if (stored && (stored.at ?? null) !== (reviewData.lastReviewedAt?.getTime() ?? null)) {
+        throw new AppError("db.update", "the card was graded or reset since the lesson loaded it");
+      }
+
       await tx.run(
         `UPDATE cards
          SET state = ?, due_at = ?, stability = ?, stability_fast = ?, difficulty = ?,

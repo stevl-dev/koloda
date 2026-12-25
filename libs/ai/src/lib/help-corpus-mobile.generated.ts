@@ -1568,7 +1568,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Persisting Results",
         "depth": 2,
-        "markdown": "## Persisting Results\n\nGraded results are saved one at a time; each save shows on its progress dot (§Progress).\nA failed save is not retried automatically.\n\nResults already saved stay saved even if the user later abandons the lesson.\n\nClosing the lesson discards results that were graded but not yet saved.\nIt does not roll back results that were already saved.\n\n"
+        "markdown": "## Persisting Results\n\nGraded results are saved one at a time; each save shows on its progress dot (§Progress).\nA failed save is not retried automatically.\nIf learn-ahead appended that card again and it is not on screen yet, the lesson drops it.\n\nA result is saved only if the card was not graded or reset since the lesson loaded it, on this device or another.\nOtherwise the card keeps its newer progress, and the save shows as failed.\n\nResults already saved stay saved even if the user later abandons the lesson.\n\nClosing the lesson discards results that were graded but not yet saved.\nIt does not roll back results that were already saved.\n\n"
       },
       {
         "heading": "Completion",
