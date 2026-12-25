@@ -414,6 +414,14 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/anthropic-provider.md`
   Deferred because: Anthropic's terms forbid it until Anthropic approves it for Koloda in writing.
 
+- Improvement, Later: two fields with one title get the same proposed text, even when the model sent each by its id.
+  Evidence: at `05b4ade6`, `shapeProposedCardFields` in `libs/ai/src/lib/assistant-tools.ts:1178` stores the text by
+  title.
+  Kind: skipped
+  Source: `tasks/archive/assistant-writes-fixes.md`, finding ASST-5
+  Deferred because: the user sees the text before adding, and `get_deck_cards` gives cards by title too, so the model
+  cannot tell such fields apart anyway.
+
 ## libs/app-react
 
 - Handoff: add a permanent entry for replaying the intro lesson.
@@ -442,6 +450,28 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/assistant-chat-fixes.md`, items 3, 4, and 8
   Deferred because: the human landed without reporting these checks.
+
+- Handoff: run the desktop and phone checks for the assistant writes fixes.
+  Evidence: at `05b4ade6`, neither app ran in `assistant-writes-fixes`.
+  Each host wires the new settings write on its own, in `apps/electron/src/ai-ipc.ts:120`,
+  `apps/electron-react/src/app/queries.ts:72`, `apps/mobile/src/host/ai-runtime.ts:66`, and
+  `apps/mobile/src/host/queries.ts:241`.
+  Unchecked on each: after "Set new cards per day to 30 and start my day at 04:00", Settings → Learning shows both, and
+  Undo on that chat row brings both old values back; on a deck whose template has a field titled `constructor`, proposed
+  cards show and can be added.
+  Kind: handoff
+  Source: `tasks/archive/assistant-writes-fixes.md`, items 1, 2, and 6
+  Deferred because: the human chose to land before running the checks.
+
+- Handoff: refresh the deck list when a conversation is deleted while its run is creating a deck.
+  Evidence: reproduced at `05b4ade6` with a throwaway test.
+  `libs/assistant-react/src/lib/persistence/conversation-write-adapter.ts:145` stops the run and then removes the
+  conversation, and `libs/assistant/src/lib/conversation-runtime.ts:100` reports no end for a stopped run that the store
+  no longer holds.
+  So `notifyUnfinishedAddDeck` does not run, and the new deck can be missing from the list for up to a minute.
+  Kind: handoff
+  Source: `tasks/archive/assistant-writes-fixes.md`
+  Deferred because: it is older than the task, takes a delete while a deck is being written, and loses nothing.
 
 ## libs/db-sqlite
 

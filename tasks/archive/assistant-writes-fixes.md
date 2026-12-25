@@ -1,6 +1,6 @@
 # Assistant writes fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/ASSISTANT-MAP.md, agents/ADD-ASSISTANT-TOOL.md, agents/ADD-HOST-COMMAND.md, docs/specs/ASSISTANT-SETTINGS-CHANGES.md, docs/specs/ASSISTANT-CARD-GENERATION.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/decisions/HOST-COMMANDS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/MOBILE-HOST.md, crates/koloda/tests/repo-cases/README.md, libs/ai/README.md, libs/assistant-react/README.md, apps/electron/IPC.md, agents/RUST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -189,4 +189,26 @@ Out:
 
 ## Outcome
 
-Not started.
+All six findings are fixed, except the second part of ASST-5, which question 3 skipped.
+
+- A settings change by the assistant writes only the values it names, in one transaction, and so does its Undo.
+  Two changes made at once are both kept, as is one that sync brings in meanwhile.
+  A change that fails saves nothing and leaves what another change saved.
+- A tool call whose id an earlier step used gets its own id in the chat, so its row, its cards, and its Undo show.
+- A deck that was being created at Stop, or when the phone app was suspended, is in the deck list at once.
+- Clone is disabled while proposed cards are being added.
+- `propose_cards` works for a template with a field titled `constructor`.
+
+Checks: `bun run check:changed` passed on the tip before Archive.
+The tests that the review added fail when the code they cover is broken.
+At `05b4ade6`, the web specs `assistant-conversations`, `assistant-cards`, and `assistant-data-access` passed.
+Neither the desktop app nor the phone ran; their checks are a handoff in `tasks/DEFERRED.md`.
+No test shows the cards themselves when a provider repeats its ids; item 3's test covers the ids they are found by.
+
+Two pieces of work are left in `tasks/DEFERRED.md` too.
+Two fields with one title still get the same proposed text.
+A deck that is being created while its conversation is deleted can stay out of the deck list for up to a minute.
+
+Spec: docs/specs/ASSISTANT-CONVERSATION-LIST.md, docs/specs/ASSISTANT-SETTINGS-CHANGES.md
+Review: blocking 2 (item 1 Done when: Rust had no test of two overlapping writes; TESTING §Coverage: no test that a row whose values all match is left unsaved), nit 1 (TS-RUST-DOMAIN-MIRRORING: an empty path replaced the whole row in Rust), all fixed; out of scope 2 (AGENTS §Git: items 3, 5, and 6 had no `Escapes:` line, added; CACHE-REFRESH: a delete does not refresh the deck list for a deck still being created, in `tasks/DEFERRED.md`)
+Change rounds: 2
