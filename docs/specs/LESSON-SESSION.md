@@ -53,6 +53,10 @@ The effect depends on the phase.
 - In **loading cards** and **studying**, the dialog asks for confirmation before closing.
 - In **finished**, the dialog closes immediately.
 
+On the desktop and web, Back while cards are loading or being studied asks for the same confirmation,
+and the page stays.
+Leaving the page in any other way closes the lesson.
+
 ## Init
 
 Before studying begins, the user sees an init screen.

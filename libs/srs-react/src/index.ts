@@ -12,6 +12,7 @@ export { LessonProgressAmountsView } from "./lib/lessons/lesson-progress-amounts
 export { LessonProgressDotsView } from "./lib/lessons/lesson-progress-dots";
 export type { LessonProgressDot } from "./lib/lessons/lesson-progress-dots";
 export { Lessons } from "./lib/lessons/lessons";
+export { useLessonBackConfirmation } from "./lib/lessons/use-lesson-back-confirmation";
 export { useLessonIntroOnboarding } from "./lib/lessons/use-lesson-intro-onboarding";
 export { Statistics } from "./lib/statistics/statistics";
 export { AddTemplate } from "./lib/templates/add-template";

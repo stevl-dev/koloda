@@ -195,7 +195,7 @@ None. The three reports list none.
   Commit: Save the waiting grades when a lesson closes
   Depends on: none
 
-- [ ] 3. Ask before Back ends a lesson (LESS-3)
+- [x] 3. Ask before Back ends a lesson (LESS-3)
   Goal: on the desktop and web, Back while cards load or are studied opens the lesson's own confirmation and stays on the
   page, and a lesson closes when its page goes away for any reason.
   - Close: an effect cleanup in `use-lesson-session.ts` calls `closeLesson` when the lesson is open. The audit tried this.
