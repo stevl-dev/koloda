@@ -466,7 +466,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Clone Trigger",
         "depth": 3,
-        "markdown": "### Clone Trigger\n\nCloning is triggered from the conversation menu.\nThe conversation menu is unavailable for a conversation with no messages.\nClone is disabled until the conversation has a finished turn to copy, so it is unavailable during the first run.\nThe clone appears immediately in the sidebar, sorted by its new timestamp.\nThe user is navigated to the cloned conversation.\n\n"
+        "markdown": "### Clone Trigger\n\nCloning is triggered from the conversation menu.\nThe conversation menu is unavailable for a conversation with no messages.\nClone is disabled until the conversation has a finished turn to copy, so it is unavailable during the first run.\nIt is also disabled while proposed cards are being added to a deck; see ASSISTANT-CARD-GENERATION.md (§Card Status).\nThe clone appears immediately in the sidebar, sorted by its new timestamp.\nThe user is navigated to the cloned conversation.\n\n"
       },
       {
         "heading": "Cloning a Reverted Conversation",

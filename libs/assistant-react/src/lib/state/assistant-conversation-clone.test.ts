@@ -7,8 +7,8 @@ import {
   setCurrentConversationIdAtom,
   upsertConversationAtom,
 } from "./conversation-store";
-import { unreadConversationIdsAtom } from "./conversation-selectors";
-import { cloneConversationAtom } from "./conversation-actions";
+import { assistantConversationCanCloneAtom, unreadConversationIdsAtom } from "./conversation-selectors";
+import { cloneConversationAtom, setAssistantCardStatusAtom } from "./conversation-actions";
 import { makeConversation, makeRun, messagePair } from "./assistant-conversation.fixtures";
 import type { ConversationReducerState } from "./conversation-types";
 
@@ -277,4 +277,29 @@ describe("cloneConversationAtom", () => {
 
     expect(clone.dismissedRunErrorId).toBeNull();
   });
+
+  it.each(["success", "error", "idle"] as const)(
+    "is refused while a card is being added, and offered again once the add ends as %s",
+    (ending) => {
+      const store = createStore();
+      const run = { ...makeRun("r1", "success"), cards: [{ content: { f: { text: "hola" } } }] };
+      store.set(
+        upsertConversationAtom,
+        makeConversation("A", {
+          messages: messagePair("r1", "Make a card", ""),
+          runs: { r1: { ...run, cardStatuses: { 0: "pending" } } },
+        }),
+      );
+      const canCloneAtom = assistantConversationCanCloneAtom("A");
+
+      expect(store.get(canCloneAtom)).toBe(false);
+      expect(store.set(cloneConversationAtom, { sourceId: "A" })).toBeNull();
+
+      store.set(setAssistantCardStatusAtom, { conversationId: "A", runId: "r1", index: 0, status: ending });
+
+      expect(store.get(canCloneAtom)).toBe(true);
+      const cloneId = store.set(cloneConversationAtom, { sourceId: "A" })!;
+      expect(store.get(conversationsAtom)[cloneId]!.runs["r1"]!.cardStatuses[0]).toBe(ending);
+    },
+  );
 });

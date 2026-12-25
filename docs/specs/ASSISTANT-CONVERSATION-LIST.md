@@ -119,6 +119,7 @@ The following are copied into the new conversation:
 Cloning is triggered from the conversation menu.
 The conversation menu is unavailable for a conversation with no messages.
 Clone is disabled until the conversation has a finished turn to copy, so it is unavailable during the first run.
+It is also disabled while proposed cards are being added to a deck; see ASSISTANT-CARD-GENERATION.md (§Card Status).
 The clone appears immediately in the sidebar, sorted by its new timestamp.
 The user is navigated to the cloned conversation.
 

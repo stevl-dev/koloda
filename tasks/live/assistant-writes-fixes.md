@@ -166,7 +166,7 @@ Out:
   app.
   Commit: `Show a deck that was being added when the run stopped`, with the body line `Escapes: 4b5f5e0e`
   Depends on: none
-- [ ] 5. Disable Clone while cards are being added
+- [x] 5. Disable Clone while cards are being added
   Goal: a clone never holds a card whose add is still under way (ASST-4).
   Constraints:
   - Put the rule in `assistantConversationCanCloneAtom`

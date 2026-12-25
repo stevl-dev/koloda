@@ -1,7 +1,7 @@
 import type { ModelParameter } from "@koloda/ai";
 import { generateUUID, getLatestRunId } from "@koloda/app";
 import { atom } from "jotai";
-import { dropRuns } from "./conversation-run-helpers";
+import { dropRuns, hasPendingCardToClone } from "./conversation-run-helpers";
 import type { CardStatus, ConversationReducerState, PromptAttachment } from "./conversation-types";
 import { aiProfileStateAtom } from "./ai-profile-state";
 import {
@@ -207,7 +207,7 @@ export const cloneConversationAtom = atom(null, (get, set, payload: CloneConvers
   const { sourceId } = payload;
   const store = get(conversationsAtom);
   const source = store[sourceId];
-  if (!source) return null;
+  if (!source || hasPendingCardToClone(source)) return null;
 
   const newId = generateUUID();
   const now = new Date();

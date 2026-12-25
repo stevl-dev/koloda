@@ -1,6 +1,6 @@
 import { conversationHasTurns, getLatestRunId } from "@koloda/app";
 import { atom } from "jotai";
-import { findLatestErroredRun, getVisibleMessages } from "./conversation-run-helpers";
+import { findLatestErroredRun, getVisibleMessages, hasPendingCardToClone } from "./conversation-run-helpers";
 import { getMessageRunId } from "./assistant-messages";
 import {
   assistantConversationStateAtom,
@@ -45,11 +45,11 @@ export const assistantConversationHasContextAtom = (id: string) =>
 
 // INVARIANT: Matches what `cloneConversationAtom` copies: every message except
 // the turn of a run that is still streaming. Clone is offered only when that
-// leaves something to copy.
+// leaves something to copy, and while none of its cards is being added.
 export const assistantConversationCanCloneAtom = (id: string) =>
   atom((get) => {
     const state = get(conversationsAtom)[id];
-    if (!state) return false;
+    if (!state || hasPendingCardToClone(state)) return false;
     return state.messages.some((message) => {
       const runId = getMessageRunId(message);
       return !runId || state.runs[runId]?.status !== "streaming";

@@ -77,6 +77,14 @@ export function dropRuns(
   return { messages, runs };
 }
 
+// INVARIANT: Clone waits for these cards. Only the source gets the add's result, so a copied pending card would come
+// back as addable after a restart and could be added twice. A streaming run is not cloned, so its cards do not count.
+export function hasPendingCardToClone(state: ConversationReducerState): boolean {
+  return Object.values(state.runs).some(
+    (run) => run.status !== "streaming" && Object.values(run.cardStatuses).includes("pending"),
+  );
+}
+
 export function hasRetryableTurn(state: ConversationReducerState, runId: string): boolean {
   const run = state.runs[runId];
   // INVARIANT: Successful and streaming runs are not retryable
