@@ -1131,7 +1131,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Content",
         "depth": 2,
-        "markdown": "## Content\n\nAn entry's content is a set of text values, one per field on its template.\n\nRequired fields must have a non-empty value.\nOptional fields accept an empty value.\nEvery field of the template must be present in the content.\nContent for fields that are not on the entry's template is not stored.\n\nIn the management UI, every field is edited as plain text, including markdown fields.\nRendered markdown appears only in preview and lessons; see CARDS.md (§Rendered Markdown).\n\n"
+        "markdown": "## Content\n\nAn entry's content is a set of text values, one per field on its template.\n\nRequired fields must have a non-empty value.\nOptional fields accept an empty value.\nEvery field of the template must be present in the content.\nContent for fields that are not on the entry's template is not stored.\n\nThe stored content of one entry is at most 500,000 bytes, and links at most 200 different files.\nText outside the Latin alphabet takes two to four bytes a character.\nAdding or editing an entry past either limit is refused with a message that names it.\n\nIn the management UI, every field is edited as plain text, including markdown fields.\nRendered markdown appears only in preview and lessons; see CARDS.md (§Rendered Markdown).\n\n"
       },
       {
         "heading": "Cards of an Entry",

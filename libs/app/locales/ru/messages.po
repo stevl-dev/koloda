@@ -630,6 +630,14 @@ msgid "validation.entries.content.no-cards"
 msgstr "Заполните поле, которое показывает карточка"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "validation.entries.content.too-large"
+msgstr "Запись слишком длинная. Сократите текст"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.entries.content.too-many-files"
+msgstr "В записи может быть не больше 200 файлов"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "validation.lessons.amounts.negative"
 msgstr "Количество не может быть отрицательным"
 

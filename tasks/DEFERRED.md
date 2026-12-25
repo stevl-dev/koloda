@@ -358,14 +358,6 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/sync-data-loss-fixes.md`, finding REPO-19
   Deferred because: it matters only with thousands of unsent rows, and it loses no data.
 
-- Risk, Should-fix: one very large entry from before enrolling stops all sync.
-  Evidence: reproduced at `22fdf6d4` with an entry of 614,975 bytes against the 540,736-byte envelope limit. The seal in
-  `crates/koloda/src/repo/sync/capture.rs:371` fails the backfill batch, and with it every cycle; the error does not
-  name the entry. On an enrolled device the save itself fails instead.
-  Kind: skipped
-  Source: `tasks/archive/sync-recovery-fixes.md`, finding REPO-12
-  Deferred because: it stops sync with an error and loses nothing.
-
 - Handoff: clean up unused card files again on a device that left its space while still downloading it.
   Evidence: at `f9e9a09c`, `sweep_attachments` in `crates/koloda/src/repo/attachments.rs:169` removes nothing while
   `sync_state.is_bootstrapping` is set, and `detach` in `crates/koloda/src/repo/sync/mod.rs:366` leaves it set.

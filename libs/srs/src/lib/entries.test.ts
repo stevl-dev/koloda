@@ -41,6 +41,24 @@ describe("getEntryContentSchema", () => {
   });
 });
 
+// WHY: not shared cases, since 201 different ids cannot be written with `repeat`; the Rust twin is
+// `test_linked_file_limit` in `crates/koloda/tests/domain/entries_content_tests.rs`.
+describe("linked file limit", () => {
+  const template = oneLayout([{ id: ID, title: "Front", type: "text", isRequired: true }]);
+  const link = (index: number) => `![](attachment:${index.toString(16).padStart(64, "0")})`;
+  const parse = (links: string[]) => getEntryContentSchema(template).safeParse({ [ID]: { text: links.join(" ") } });
+  const links = Array.from({ length: 200 }, (_, index) => link(index));
+
+  it("takes 200 different files, however often each is linked", () => {
+    expect(parse([...links, ...links]).success).toBe(true);
+  });
+
+  it("refuses one more", () => {
+    const issues = parse([...links, link(200)]).error?.issues;
+    expect(issues?.map((issue) => issue.message)).toEqual(["validation.entries.content.too-many-files"]);
+  });
+});
+
 describe("getCardLayouts", () => {
   it.each(readRuleCases("entries.json", "card-layouts"))("$name", (ruleCase) => {
     const { template, content } = ruleCase.input as { template: Template["content"]; content: EntryContent };

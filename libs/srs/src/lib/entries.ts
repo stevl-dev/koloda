@@ -80,12 +80,30 @@ export function getEntryFieldsSchema(fields: TemplateFields) {
   return z.object(getEntryContentValidation(fields));
 }
 
-/** Content with every field filled as the template asks, that makes at least one card. */
+// INVARIANT: twins of `MAX_CONTENT_BYTES` and `MAX_LINKED_FILES` in `crates/koloda/src/domain/entries.rs`, so an entry
+// saved in a web database still syncs once a native app takes the file over.
+const MAX_CONTENT_BYTES = 500_000;
+const MAX_LINKED_FILES = 200;
+// WHY: scans the stored text as the envelope's header does, not `ATTACHMENT_REF_PATTERN`, which matches one whole ref.
+const LINKED_FILE_PATTERN = /attachment:([0-9a-f]{64})(?![0-9a-fA-F])/g;
+
+function getContentSizeIssue(content: EntryContent) {
+  const stored = JSON.stringify(content);
+  if (new TextEncoder().encode(stored).length > MAX_CONTENT_BYTES) return "validation.entries.content.too-large";
+  const files = new Set(Array.from(stored.matchAll(LINKED_FILE_PATTERN), ([, id]) => id));
+  return files.size > MAX_LINKED_FILES ? "validation.entries.content.too-many-files" : null;
+}
+
+/** Content with every field filled as the template asks, that makes at least one card and is within the size limits. */
 export function getEntryContentSchema(template: Pick<Template, "content">) {
   const { content } = getEntryContentValidation(template.content.fields);
   return content.superRefine((value, ctx) => {
-    if (getCardLayouts(template.content.layouts, value as EntryContent).length > 0) return;
-    ctx.addIssue({ code: "custom", message: "validation.entries.content.no-cards", path: [] });
+    if (getCardLayouts(template.content.layouts, value as EntryContent).length === 0) {
+      ctx.addIssue({ code: "custom", message: "validation.entries.content.no-cards", path: [] });
+      return;
+    }
+    const issue = getContentSizeIssue(value as EntryContent);
+    if (issue) ctx.addIssue({ code: "custom", message: issue, path: [] });
   });
 }
 

@@ -79,6 +79,91 @@
           "content": { "01900000-0000-7000-8000-000000000001": { "text": "Front text" } }
         },
         "expect": { "code": "validation.entries.content.field-empty" }
+      },
+      {
+        "name": "content of exactly 500,000 stored bytes",
+        "input": {
+          "template": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true }
+          ],
+          "content": {
+            "01900000-0000-7000-8000-000000000001": { "text": { "repeat": "a", "times": 499948 } }
+          }
+        },
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "content one byte past the limit",
+        "input": {
+          "template": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true }
+          ],
+          "content": {
+            "01900000-0000-7000-8000-000000000001": { "text": { "repeat": "a", "times": 499949 } }
+          }
+        },
+        "expect": { "code": "validation.entries.content.too-large" }
+      },
+      {
+        "name": "emoji count four bytes each, at the limit",
+        "input": {
+          "template": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true }
+          ],
+          "content": {
+            "01900000-0000-7000-8000-000000000001": { "text": { "repeat": "🌍", "times": 124987 } }
+          }
+        },
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "emoji one past the limit",
+        "input": {
+          "template": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true }
+          ],
+          "content": {
+            "01900000-0000-7000-8000-000000000001": { "text": { "repeat": "🌍", "times": 124988 } }
+          }
+        },
+        "expect": { "code": "validation.entries.content.too-large" }
+      },
+      {
+        "name": "a quotation mark counts the two bytes it is stored as, at the limit",
+        "input": {
+          "template": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true }
+          ],
+          "content": {
+            "01900000-0000-7000-8000-000000000001": { "text": { "repeat": "\"", "times": 249974 } }
+          }
+        },
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "quotation marks one past the limit",
+        "input": {
+          "template": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true }
+          ],
+          "content": {
+            "01900000-0000-7000-8000-000000000001": { "text": { "repeat": "\"", "times": 249975 } }
+          }
+        },
+        "expect": { "code": "validation.entries.content.too-large" }
+      },
+      {
+        "name": "text of a field outside the template does not count",
+        "input": {
+          "template": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true }
+          ],
+          "content": {
+            "01900000-0000-7000-8000-000000000001": { "text": "Front text" },
+            "01900000-0000-7000-8000-000000000009": { "text": { "repeat": "a", "times": 499949 } }
+          }
+        },
+        "expect": { "accepted": true }
       }
     ]
   },

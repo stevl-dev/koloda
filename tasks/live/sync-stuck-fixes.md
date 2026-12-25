@@ -215,7 +215,7 @@ Items 3 and 4 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Commit: Send a push again at the schema a restored space takes (body: `Escapes: 1832b305`)
   Depends on: none
 
-- [ ] 4. Limit the size of an entry (REPO-12)
+- [x] 4. Limit the size of an entry (REPO-12)
   Goal: an entry whose content could not sync is refused when it is added or edited, with a message the user can act on.
   - A limit of 500,000 bytes on the content's stored JSON, and of 200 different linked files, checked in
     `validate_entry_content` (`crates/koloda/src/domain/entries.rs:151`) and its twin in `libs/srs/src/lib/entries.ts`.

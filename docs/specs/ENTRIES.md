@@ -42,6 +42,10 @@ Optional fields accept an empty value.
 Every field of the template must be present in the content.
 Content for fields that are not on the entry's template is not stored.
 
+The stored content of one entry is at most 500,000 bytes, and links at most 200 different files.
+Text outside the Latin alphabet takes two to four bytes a character.
+Adding or editing an entry past either limit is refused with a message that names it.
+
 In the management UI, every field is edited as plain text, including markdown fields.
 Rendered markdown appears only in preview and lessons; see CARDS.md (§Rendered Markdown).
 

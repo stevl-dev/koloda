@@ -96,6 +96,8 @@ pub mod error_codes {
 
     pub const VALIDATION_ENTRIES_CONTENT_FIELD_EMPTY: &str = "validation.entries.content.field-empty";
     pub const VALIDATION_ENTRIES_CONTENT_NO_CARDS: &str = "validation.entries.content.no-cards";
+    pub const VALIDATION_ENTRIES_CONTENT_TOO_LARGE: &str = "validation.entries.content.too-large";
+    pub const VALIDATION_ENTRIES_CONTENT_TOO_MANY_FILES: &str = "validation.entries.content.too-many-files";
 
     pub const VALIDATION_ATTACHMENTS_FORMAT: &str = "validation.attachments.format";
     pub const VALIDATION_ATTACHMENTS_TOO_LARGE: &str = "validation.attachments.too-large";

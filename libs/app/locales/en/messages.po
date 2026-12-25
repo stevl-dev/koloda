@@ -630,6 +630,14 @@ msgid "validation.entries.content.no-cards"
 msgstr "Fill in a field that a card shows"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "validation.entries.content.too-large"
+msgstr "This entry is too long to save. Shorten its text"
+
+#: ../../libs/app/src/lib/error.ts
+msgid "validation.entries.content.too-many-files"
+msgstr "An entry can link at most 200 files"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "validation.lessons.amounts.negative"
 msgstr "Amount can't be negative"
 

@@ -1,4 +1,6 @@
-use koloda::domain::entries::{card_layouts, validate_entry_content, InsertEntryData, UpdateEntryValues};
+use koloda::domain::entries::{
+    card_layouts, validate_entry_content, InsertEntryData, UpdateEntryValues, MAX_LINKED_FILES,
+};
 use koloda::domain::templates::{TemplateContent, TemplateField, TemplateLayout, TemplateLayoutItem};
 use serde_json::{json, Value};
 
@@ -58,4 +60,27 @@ fn test_card_layout_rules() {
         });
         assert_eq!(observed, case.expect, "{}", case.name);
     }
+}
+
+/// Not shared cases, since 201 different ids cannot be written with `repeat`; the TypeScript twin is in
+/// `libs/srs/src/lib/entries.test.ts`.
+#[test]
+fn test_linked_file_limit() {
+    let fields = json!([{ "id": ID, "title": "Front", "type": "text", "isRequired": true }]);
+    let template = one_layout(serde_json::from_value(fields).unwrap());
+    let link = |index: usize| format!("![](attachment:{index:064x})");
+    let validate = |links: &[String]| {
+        let content = serde_json::from_value(json!({ ID: { "text": links.join(" ") } })).unwrap();
+        validate_entry_content(&content, &template).map_err(|error| error.code)
+    };
+    let mut links: Vec<String> = (0..MAX_LINKED_FILES).map(link).collect();
+    links.extend(links.clone());
+    assert_eq!(validate(&links), Ok(()), "a file linked twice counts once");
+
+    links.push(link(MAX_LINKED_FILES));
+
+    assert_eq!(
+        validate(&links),
+        Err("validation.entries.content.too-many-files".to_string())
+    );
 }

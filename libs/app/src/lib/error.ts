@@ -125,6 +125,8 @@ export const ERROR_MESSAGES = {
   "validation.templates.delete-used": msg`validation.templates.delete-used`,
   "validation.entries.content.field-empty": msg`validation.entries.content.field-empty`,
   "validation.entries.content.no-cards": msg`validation.entries.content.no-cards`,
+  "validation.entries.content.too-large": msg`validation.entries.content.too-large`,
+  "validation.entries.content.too-many-files": msg`validation.entries.content.too-many-files`,
   "validation.attachments.format": msg`validation.attachments.format`,
   "validation.attachments.too-large": msg`validation.attachments.too-large`,
   "validation.attachments.image-too-large": msg`validation.attachments.image-too-large`,

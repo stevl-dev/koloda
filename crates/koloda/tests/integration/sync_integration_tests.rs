@@ -1,14 +1,17 @@
 use koloda::app::db::Database;
 use koloda::app::error::AppError;
+use koloda::domain::entries::{MAX_CONTENT_BYTES, MAX_LINKED_FILES};
 use koloda::repo::sync::{self, capture::Capture, SpaceRole};
 use koloda_sync_proto::payload::{DeckCreate, EntryCreate, InitialProductTs, Notes, Payload, Review, Title};
 use koloda_sync_proto::registry::Kind;
 use koloda_sync_proto::transport::MAX_PUSH_ITEMS;
 use uuid::Uuid;
 
-use crate::common::fixtures::{add_algorithm, add_card, add_deck, add_template, card_entry_id, insert_review_row};
+use crate::common::fixtures::{
+    add_algorithm, add_card, add_deck, add_template, card_entry_id, edit_card_entry, insert_review_row,
+};
 use crate::common::sync::{card_create, count, enroll, outbox, register, EPOCH, SERVER_URL, SPACE};
-use crate::common::test_db;
+use crate::common::{card_content, test_db};
 
 const DECK: &str = "01920000-0000-7000-8000-0000000000d1";
 
@@ -351,4 +354,33 @@ fn a_commit_past_the_push_body_cap_fails_and_leaves_nothing() {
 
     assert_eq!(written, 32);
     assert_nothing_captured(&db, next_sender_seq);
+}
+
+/// The entry limits and the envelope caps are numbers in two crates, so this holds one against the other.
+#[test]
+fn the_largest_entry_that_can_be_saved_fits_its_envelopes() {
+    let db = test_db();
+    enroll(&db);
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let links: String = (0..MAX_LINKED_FILES)
+        .map(|index| format!("attachment:{index:064x} "))
+        .collect();
+    let empty = serde_json::to_string(&card_content(&links, ""))
+        .expect("content serializes")
+        .len();
+    // WHY: `add_card` answers every card with "answer", which takes its bytes of the limit too.
+    let front = |back: &str| format!("{links}{}", "a".repeat(MAX_CONTENT_BYTES - empty - back.len()));
+
+    let card = add_card(&db, &deck, &template, &front("answer"));
+    edit_card_entry(&db, &card, card_content(&front("other"), "other"));
+
+    let entry = card_entry_id(&db, &card);
+    let refs: Vec<usize> = outbox(&db)
+        .iter()
+        .filter(|row| row.envelope.header.id == entry && !row.envelope.header.refs.attachment_ids.is_empty())
+        .map(|row| row.envelope.header.refs.attachment_ids.len())
+        .collect();
+    assert_eq!(refs, vec![MAX_LINKED_FILES; 2], "the create and the edit were captured");
 }

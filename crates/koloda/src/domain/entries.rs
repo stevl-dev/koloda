@@ -3,6 +3,7 @@
 //! An entry holds the content its cards study; each card studies it through one layout of the entry's template
 //! (ENTRIES.md).
 
+use koloda_sync_proto::payload::attachment_ids_in;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -15,6 +16,11 @@ use crate::domain::time::{
 };
 
 pub type EntryContent = HashMap<String, EntryContentField>;
+
+// INVARIANT: twins in `@koloda/srs` `entries.ts`. Content within both fits the envelope that carries it to other devices
+// (`koloda_sync_proto::envelope`), whose header names every linked file; one that did not would stop sync.
+pub const MAX_CONTENT_BYTES: usize = 500_000;
+pub const MAX_LINKED_FILES: usize = 200;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -147,11 +153,30 @@ impl UpdateEntryValues {
     }
 }
 
-/// Every template field is present and every required one has text, and the content makes at least one card.
+/// Every template field is present and every required one has text, the content makes at least one card, and what is
+/// stored of it is within the size and file limits.
 pub fn validate_entry_content(content: &EntryContent, template: &TemplateContent) -> Result<(), AppError> {
     validate_fields(content, &template.fields)?;
     if card_layouts(&template.layouts, content).is_empty() {
         return Err(AppError::new(error_codes::VALIDATION_ENTRIES_CONTENT_NO_CARDS, None));
+    }
+    validate_size(&template_content(content, &template.fields))
+}
+
+fn validate_size(stored: &EntryContent) -> Result<(), AppError> {
+    let json = serde_json::to_string(stored)?;
+    if json.len() > MAX_CONTENT_BYTES {
+        return Err(AppError::new(
+            error_codes::VALIDATION_ENTRIES_CONTENT_TOO_LARGE,
+            Some(format!("{} bytes, at most {MAX_CONTENT_BYTES}", json.len())),
+        ));
+    }
+    let files = attachment_ids_in(&json).len();
+    if files > MAX_LINKED_FILES {
+        return Err(AppError::new(
+            error_codes::VALIDATION_ENTRIES_CONTENT_TOO_MANY_FILES,
+            Some(format!("{files} files, at most {MAX_LINKED_FILES}")),
+        ));
     }
     Ok(())
 }
