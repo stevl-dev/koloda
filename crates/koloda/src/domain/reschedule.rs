@@ -11,6 +11,8 @@ use crate::domain::algorithms_fsrs::AlgorithmFSRS;
 use crate::domain::optimizer::clipped_model;
 
 const DAY_MS: f64 = 86_400_000.0;
+// INVARIANT: a grade leaves a card in review only for a day or more (`graduatingInterval` in `createFSRSScheduler`).
+const MIN_REVIEW_DAYS: f64 = 1.0;
 
 /// What a reschedule reads from a review card.
 #[derive(Debug, Clone, PartialEq)]
@@ -63,7 +65,7 @@ impl Rescheduler {
         } else {
             interval
         };
-        let scheduled_days = fuzzed.min(self.maximum_interval).max(0.0);
+        let scheduled_days = fuzzed.max(MIN_REVIEW_DAYS).min(self.maximum_interval);
         CardSchedule {
             scheduled_days,
             // WHY: ts-fsrs builds the due `Date` from fractional milliseconds, which truncates them.

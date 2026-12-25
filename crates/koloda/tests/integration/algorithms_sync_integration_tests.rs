@@ -385,6 +385,12 @@ fn rescheduling_captures_each_moved_card_once_a_thousand_per_cohort() {
     for _ in 0..1_001 {
         add_graded_card(&db, &deck, &template, &graded_at, true);
     }
+    // The fixture's memory keeps the card at the one day it has; a stronger one moves it by days.
+    db.with_conn(|conn| {
+        conn.execute("UPDATE cards SET stability = 120, stability_fast = 300", [])?;
+        Ok(())
+    })
+    .unwrap();
     enroll(&db);
 
     algorithms::reschedule_algorithm_cards(&db, &algorithm).unwrap();

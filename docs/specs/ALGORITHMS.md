@@ -195,7 +195,7 @@ Rescheduling moves each card's due time to where the algorithm's parameters woul
 - It reschedules the cards in decks that use the algorithm, in review state.
 - New, learning, and relearning cards keep their schedule, and so does a review card that has no last review.
 - Each card's new interval comes from its memory and the algorithm's desired retention, counted from its last review.
-  Fuzz and the maximum interval apply as they do to a grade.
+  Fuzz and the maximum interval apply as they do to a grade, and no card gets less than a day.
 - A card whose new due time has already passed is due at once.
   A large change can bring many cards due on the same day.
 - Rescheduling adds no review and changes none, so a card's history does not show it.

@@ -20,6 +20,7 @@
   It sets a review card's due time and scheduled days from its memory, counted from its last review.
   The interval, its fuzz, and the maximum interval must equal what ts-fsrs gives for the same memory,
   as `createFSRSScheduler` configures it.
+  It is never less than a day, the least a grade that leaves a card in review gives.
   A test pair pins it on both sides from the same file.
 - The crate is pinned to an exact version, because a bump can change the fitted weights or the model it trains.
   It trains FSRS-7, and a bump must keep training the model the scheduler uses.

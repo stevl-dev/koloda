@@ -197,6 +197,23 @@
     {
       "name": "fuzz leaves an interval under 2.5 days",
       "memory": [
+        7.4692048,
+        74.54883607,
+        8.65874806
+      ],
+      "algorithmChanges": {
+        "retention": 92
+      },
+      "card": {
+        "id": "card",
+        "reps": 5
+      },
+      "days": 1,
+      "scheduledDays": 1.59691892
+    },
+    {
+      "name": "an interval under a day becomes one day",
+      "memory": [
         0.5,
         0.6,
         7
@@ -206,7 +223,7 @@
         "reps": 5
       },
       "days": 0.5,
-      "scheduledDays": 0.00113292
+      "scheduledDays": 1
     },
     {
       "name": "the maximum interval caps it",
@@ -258,7 +275,7 @@
         "reps": 5
       },
       "days": 60,
-      "scheduledDays": 0.08948806
+      "scheduledDays": 1
     },
     {
       "name": "a lower retention pushes it out",

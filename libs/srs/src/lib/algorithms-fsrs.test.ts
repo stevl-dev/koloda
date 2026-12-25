@@ -282,7 +282,8 @@ describe("rescheduling from memory", () => {
     const interval = scheduler.model.nextInterval({ stability, stabilityFast, difficulty }, options.desiredRetention);
     const fuzzed = withFuzzing(interval, days, options, `${card.id}${card.reps}`);
 
-    expect(Math.min(fuzzed, options.maximumInterval)).toBeCloseTo(scheduledDays, 6);
+    // A grade leaves a card in review only for a day or more, so a reschedule does too.
+    expect(Math.min(Math.max(fuzzed, 1), options.maximumInterval)).toBeCloseTo(scheduledDays, 6);
   });
 });
 

@@ -289,7 +289,7 @@ None. The three reports list none.
   Commit: Keep card files while a space is still downloading (body: `Escapes: a208467e`)
   Depends on: none
 
-- [ ] 10. Reschedule no review card to less than a day (SRS-1)
+- [x] 10. Reschedule no review card to less than a day (SRS-1)
   Goal: a rescheduled interval is at least one day and at most the maximum interval, in `reschedule.rs`.
   - The two cases in `crates/koloda/tests/cases/fsrs-scheduler.json` that pin less than a day expect 1, and the TypeScript side
     in `algorithms-fsrs.test.ts` applies the same minimum.
