@@ -194,6 +194,9 @@ None. The three reports list none.
   `bun run check:changed` pass.
   Commit: Save the waiting grades when a lesson closes
   Depends on: none
+  Note: the review found that a mutation `scope` holds the waiting saves back while the window is hidden, which `main` did
+  not do (blocking, LESSON-SESSION.md §Persisting Results). They now wait for one another in a promise chain of our own
+  (`lastLessonSave` in `lesson-uploader.tsx`), and the refresh waits for its end.
 
 - [x] 3. Ask before Back ends a lesson (LESS-3)
   Goal: on the desktop and web, Back while cards load or are studied opens the lesson's own confirmation and stays on the

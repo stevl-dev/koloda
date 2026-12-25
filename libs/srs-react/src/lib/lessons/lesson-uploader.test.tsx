@@ -4,7 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import type { PropsWithChildren } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createCard,
   createLessonData,
@@ -73,6 +73,8 @@ function enqueueUploads(store: ReturnType<typeof createStore>, cardIds: number[]
 }
 
 describe("useLessonUploader", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("uploads queue items in order and settles each before the next", async () => {
     const submitted: LessonResultData[] = [];
     const pending: Array<{ resolve: () => void }> = [];
@@ -224,5 +226,35 @@ describe("useLessonUploader", () => {
     expect(submitted).toEqual([1, 2, 3, 4].map(testId));
     await finishSave(3);
     await waitFor(() => expect(store.get(lessonUploadLogAtom)).toEqual({ 0: "success" }));
+  });
+
+  it("goes on saving while the window is hidden", async () => {
+    const submitted: string[] = [];
+    const pending: Array<() => void> = [];
+    const store = createStore();
+    const queryClient = createQueryClient();
+    const queries = {
+      submitLessonResultMutation: () => ({
+        mutationFn: ({ card }: LessonResultData) => {
+          submitted.push(card.id);
+          return new Promise<undefined>((resolve) => pending.push(() => resolve(undefined)));
+        },
+      }),
+    } as unknown as Queries;
+    function Wrapper({ children }: PropsWithChildren) {
+      return (
+        <QueryClientProvider client={queryClient}>
+          <JotaiProvider store={store}>{children}</JotaiProvider>
+        </QueryClientProvider>
+      );
+    }
+    enqueueUploads(store, [1, 2]);
+    renderHook(() => useLessonUploader(queries), { wrapper: Wrapper });
+    await waitFor(() => expect(submitted).toHaveLength(1));
+
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    await act(async () => pending[0]?.());
+
+    await waitFor(() => expect(submitted).toEqual([1, 2].map(testId)));
   });
 });
