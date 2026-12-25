@@ -1678,6 +1678,9 @@ A client on the old epoch gets `epoch_changed` with the combined restore, then:
    Sent as they are, one sealed at a schema that the restored space does not write yet would fail every push.
    What is left of their cohorts is `fixed` and counts as consumed.
    A row at or below that seq stays in flight with its bytes, since the restored server answers it as a replay.
+   A file that re-attaches meets the restore under its new device, whose `last_sender_seq` is 0, so the old device's
+   cutoff takes the place of that seq.
+   The re-attach reads the receipts of the rows it keeps (§Re-attach).
 2. Scans its registers, origins, and tombstones, in bounded batches that resume after a relaunch.
    It enqueues every create, non-synthetic register, review, revision, and tombstone whose `(sender, sender_seq)` is
    above that sender's cutoff.
@@ -2372,6 +2375,8 @@ Every implementation of the engine and the server must pass these.
 - Server restore from before a raise, with a push in flight or a write held for room that was sealed after it (the
   device goes on sending and receiving under its id, and nothing is lost).
 - Server restore from a backup that holds a push still in flight (answered as a replay, no fork).
+- Server restore from a backup that held a push still in flight for room, on a file that pairs again (the write goes
+  out under the new device id).
 - Server restore from before a new deck was held for room, with a move of the deck to another algorithm in flight (the
   deck goes out before the move, and both arrive).
 - Foreign low-HLC tombstone after backup (still fences after restore).

@@ -117,6 +117,7 @@ included. `finish_rebase` and `finish_bootstrap` remove what the finishing lease
   deck and a card's entry).
 - `begin_heal` drops the rows in flight above the restored server's `last_sender_seq` (`leave_flight`): the scan
   encodes their writes again at the schema that server takes. Rows at or below it stay for a replay.
+  In a re-attach that seq is the new device's, so the old sender's cutoff counts instead.
 - A write of this device still waiting in the outbox is not encoded again; one that went in flight since is.
   `Writer::finish` moves the waiting commits that the batch met, and those captured after them, behind the batch.
   A commit released from a hold that still holds a create is encoded again instead, in the scan's order: a write in

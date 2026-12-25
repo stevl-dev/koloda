@@ -94,7 +94,8 @@ impl Step {
 
 /// Starts a heal for a restore that moved the space to `epoch`: stores the epoch, moves each cursor back to the
 /// restored head, and restarts the scan from its first step. A restore from before the file's last bootstrap also opens
-/// the re-bootstrap barrier. `last_sender_seq` is the highest seq of this file's own that the restored server consumed.
+/// the re-bootstrap barrier. `last_sender_seq` is the highest seq that the restored server consumed from the calling
+/// device: the file's own, or the new one of a re-attach, which the file has not switched to yet.
 ///
 /// INVARIANT: a restore that arrives during a heal only lowers the cutoffs. The writes the first restore lacked are
 /// still lacking, and a sender the new restore does not list counts as 0 (PROTOCOL.md, Server restore).
@@ -108,10 +109,10 @@ pub fn begin_heal(
 ) -> Result<(), AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
         db.with_transaction(|tx| {
-            let (is_healing, is_import_pending): (bool, bool) = tx.query_row(
-                "SELECT heal_step IS NOT NULL, join_phase = 'import_pending' FROM sync_state WHERE id = 1",
+            let (own, is_healing, is_import_pending): (Vec<u8>, bool, bool) = tx.query_row(
+                "SELECT device_id, heal_step IS NOT NULL, join_phase = 'import_pending' FROM sync_state WHERE id = 1",
                 [],
-                |row| Ok((row.get(0)?, row.get(1)?)),
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             )?;
             // WHY: a file waiting for Add or Replace holds no sync state to re-push; the claim cleared it, and Add
             // backfills from the rows.
@@ -148,7 +149,15 @@ pub fn begin_heal(
                     };
                 }
             }
-            leave_flight(tx, last_sender_seq)?;
+            // WHY: the restored server consumed the file's seqs up to the higher of the two. A re-attach's new device
+            // pushed nothing, so it brings 0 and the old sender's cutoff counts. Two restores met at once bring the
+            // lower of their cutoffs, so `last_sender_seq` counts. A consumed row must stay: the scan leaves out what
+            // is at or below the cutoff, so a write that the server held would be lost with its row.
+            let own_cutoff = cutoffs
+                .iter()
+                .find(|(sender, _)| sender.as_bytes().as_slice() == own)
+                .map_or(0, |(_, last_seq)| *last_seq);
+            leave_flight(tx, last_sender_seq.max(own_cutoff))?;
             // WHY: a bootstrap's snapshot carried nothing deleted before it, and a restore from before its head brings
             // such rows back below the cursors. A pull from the start would leave out the ones this device made, so
             // the file takes a new snapshot.
@@ -185,7 +194,8 @@ pub fn begin_heal(
 ///
 /// WHY: they went to the replaced server only. Sent again as they are, a row sealed at a schema that the restored space
 /// does not write yet would fail every push. The scan encodes the writes again at the space's schema, creates before
-/// the writes that need them. A row at or below `last_sender_seq` stays: the restored server answers it as a replay.
+/// the writes that need them. A row at or below `last_sender_seq` stays: the restored server answers it as a replay, or
+/// has a receipt for it that a re-attach reads.
 /// INVARIANT: the replaced server may have consumed them, so what is left of their cohorts keeps its stamp.
 fn leave_flight(tx: &Connection, last_sender_seq: u64) -> Result<(), AppError> {
     let last_sender_seq = to_sql(last_sender_seq)?;

@@ -891,21 +891,66 @@ fn a_write_held_for_room_goes_out_at_the_schema_of_a_space_restored_from_before_
 
 #[test]
 fn a_push_in_flight_that_the_backup_holds_is_answered_as_a_replay() {
+    // WHY: A meets both restores at once and gets the older one's cutoffs, which are below the push.
+    for is_after_an_older_restore in [false, true] {
+        let pair = pair();
+        let a = pair.a();
+        let older = pair.space.server.backup();
+        let card = a.add_card(&pair.library.deck, &pair.library.template, "sent before the backup");
+        lose_push(a);
+        let device_id = a.state().expect("A is enrolled").device_id;
+        let in_flight = a.outbox().len();
+        assert!(in_flight > 0);
+        let backup = pair.space.server.backup();
+
+        if is_after_an_older_restore {
+            pair.space.server.restore(&older, RestoreMode::Heal);
+        }
+        pair.space.server.restore(&backup, RestoreMode::Heal);
+        a.sync();
+
+        let case = format!("after an older restore: {is_after_an_older_restore}");
+        assert_eq!(
+            a.state().expect("A is enrolled").device_id,
+            device_id,
+            "{case}: A did not fork"
+        );
+        assert!(a.outbox().is_empty(), "{case}");
+        assert!(pair.witness().has_card(&card), "{case}");
+    }
+}
+
+#[test]
+fn a_push_in_flight_that_the_backup_held_for_room_goes_out_after_pairing_again() {
     let pair = pair();
     let a = pair.a();
-    let card = a.add_card(&pair.library.deck, &pair.library.template, "sent before the backup");
+    let set_quota = |quota| {
+        let server = pair.space.server.server();
+        server
+            .set_quota(pair.space.space_id(), quota)
+            .expect("the quota is set");
+    };
+    set_quota(Some(1));
+    let card = a.add_card(&pair.library.deck, &pair.library.template, "held for room");
     lose_push(a);
-    let device_id = a.state().expect("A is enrolled").device_id;
-    let in_flight = a.outbox().len();
-    assert!(in_flight > 0);
     let backup = pair.space.server.backup();
 
-    pair.space.server.restore(&backup, RestoreMode::Heal);
+    pair.space.server.restore_with(
+        &backup,
+        RestoreOptions {
+            mode: RestoreMode::Heal,
+            is_rotating_tokens: true,
+        },
+    );
+    set_quota(None);
+    assert!(is_told_to_pair_again(&pair.space.server, a));
+    reattach(a, &break_glass_code(&pair.space), SERVER_URL);
     a.sync();
 
-    assert_eq!(a.state().expect("A is enrolled").device_id, device_id, "A did not fork");
-    assert!(a.outbox().is_empty());
-    assert!(pair.witness().has_card(&card));
+    assert!(
+        pair.witness().has_card(&card),
+        "the write the backup held goes out under the new id"
+    );
 }
 
 #[test]
