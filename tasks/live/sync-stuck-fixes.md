@@ -158,11 +158,11 @@ Items 3 and 4 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
 
 ## Plan
 
-- [ ] 1. Keep receiving while the server refuses a push (ENG-1, PROTO-1)
+- [x] 1. Keep receiving while the server refuses a push (ENG-1, PROTO-1)
   Goal: a round whose push came back with a complete refusal still pulls `hot` and `cold`, and then ends with that refusal.
   - In `crates/koloda-sync/src/cycle.rs`, keep a `PushRefused` that the branches above `pushed?` did not handle, pull both
     lanes as now, and return the refusal at the end of that round.
-    If the pull fails too, the refusal is still what the cycle reports.
+    If a pull fails too, the cycle ends with the pull's error, which may be one to act on, such as a restore.
   - In `engine.rs`, transfers also run after such a refusal. An upload answered `507` already waits.
   - PROTOCOL.md §Cycle: step 2 says that a refused push does not stop the pull, and the sentence on transfers names clock
     skew and a refused push instead of "a file that is behind".

@@ -147,7 +147,16 @@ impl Shared {
                 cursors = self.rebootstrap(session, changed).await?;
                 continue;
             }
-            pushed?;
+            // INVARIANT: a push the server refused whole, as one short of disk does, still leaves this round's pulls to
+            // run, so a device that cannot send goes on receiving (PROTOCOL.md, Cycle). An error of a pull comes
+            // before the refusal, since it may be one the caller has to act on, such as a restore.
+            let refused = match pushed {
+                Err(error @ SyncError::PushRefused { .. }) => Some(error),
+                other => {
+                    other?;
+                    None
+                }
+            };
             // INVARIANT: `cold` stops at a head recorded before `hot` is pulled to head, so a review never arrives
             // before its card (PROTOCOL.md, Lanes). A `hot` hold therefore stops `cold` too; a `cold` hold leaves
             // `hot` running.
@@ -180,6 +189,10 @@ impl Shared {
                     self.hold_bulk()?;
                     is_cold_held = true;
                 }
+            }
+
+            if let Some(refused) = refused {
+                return Err(refused);
             }
 
             // WHY: a held lane goes no further until an upgrade or a drop, or until a metered network allows it, so

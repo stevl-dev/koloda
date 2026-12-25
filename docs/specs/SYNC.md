@@ -277,6 +277,7 @@ Unless a reason below needs the user, sync retries on its own.
 - The space's download needs more free disk space than there is: the message says how much it needs and how much is
   free.
 - The server refused this device's changes: the message shows the server's reason code.
+  Changes from the other devices keep arriving.
 - The server cannot be reached, or does not answer: the message says so.
 - The server is newer than this version of the app: nothing syncs until the app is updated, and the message says so.
   Changes made meanwhile wait, and upload once the app is updated.

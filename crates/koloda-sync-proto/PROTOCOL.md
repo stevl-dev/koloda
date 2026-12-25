@@ -1377,6 +1377,9 @@ Across lanes it holds because `cold` is pulled only up to a `max_seq` recorded b
    If only the record's `hot` cursor is below the horizon, as after a re-attach, pull `hot` before pushing.
 2. Push the outbox in batches of a few thousand envelopes or a few MB, never splitting a cohort.
    Stop at `seq_reused`.
+   A push that the server refuses whole for another reason, such as `insufficient_storage` or `schema_read_only`, stops
+   the pushes only.
+   The round still pulls both lanes, so the device goes on receiving, and the cycle then ends with the refusal.
    A push or pull answered `cursor_too_old` re-bootstraps the same way.
    The server marked the device stale, or collected a tombstone above its cursor, after the round read its record.
 3. Record `head_cold`.
@@ -1411,7 +1414,7 @@ A file that cannot sync until the user or the host acts neither polls nor backs 
 It is detached or in no space, holds an authoritative restore, or the server no longer knows its device.
 
 Attachment transfers run after the rounds, one at a time, uploads and fetches alike.
-They carry no stamps, so they also run when the rounds stop for clock skew or a file that is behind.
+They carry no stamps, so they also run when the rounds stop for clock skew or a refused push.
 They stop early when a trigger arrives, so the rows a local change wrote go out first, and after 64 MiB of bodies.
 When transfers are still due, the next cycle starts at once instead of waiting for the poll.
 A transfer that waits, as a fetch answered `404` does, starts a cycle when its wait ends, not at the next poll.

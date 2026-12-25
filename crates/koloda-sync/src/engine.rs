@@ -448,13 +448,14 @@ impl Shared {
         // INVARIANT: rows reach the screens before images move, so a slow download holds back no card (SYNC.md,
         // Status).
         self.tell_changed(changed, told);
-        // WHY: transfers carry no stamps, so they run while push and apply pause for the clock (PROTOCOL.md, Cycle).
+        // WHY: transfers carry no stamps, so they run while push and apply pause for the clock, and after a refused push,
+        // so the cards it still received get their images (PROTOCOL.md, Cycle).
         let result = match result {
             Ok(is_caught_up) => self.check_missing_attachments(&session).await.map(|()| is_caught_up),
             other => other,
         };
         let transferred = match &result {
-            Ok(_) | Err(SyncError::ClockSkew { .. }) => self.transfer(&session).await,
+            Ok(_) | Err(SyncError::ClockSkew { .. } | SyncError::PushRefused { .. }) => self.transfer(&session).await,
             Err(_) => Ok(false),
         };
         match (result, transferred) {

@@ -9,7 +9,7 @@ use tempfile::TempDir;
 use uuid::Uuid;
 
 use crate::common::{system_ms, Device, Space, SERVER_URL};
-use crate::fixtures::{review, seed_settings};
+use crate::fixtures::{links, review, seed_settings};
 
 const MARGIN_BYTES: u64 = 64 * 1024 * 1024;
 
@@ -137,4 +137,39 @@ fn writes_a_server_out_of_disk_refuses_wait_in_the_outbox_and_go_once_it_has_roo
     space.server.restart_with(Storage::default());
     a.engine.sync_now().expect("A pushes once the server has room");
     assert!(a.outbox().is_empty());
+}
+
+#[test]
+fn a_device_whose_push_is_refused_still_receives_cards_and_their_images() {
+    let space = Space::new();
+    let a = &space.device;
+    let library = a.library();
+    a.engine.sync_now().expect("A pushes its library");
+    let b = space.server.join(a);
+    b.engine.sync_now().expect("B pulls the library");
+    let image = b.add_image(1, 2_000);
+    let card = b.add_card(&library.deck, &library.template, &links(&[&image]));
+    b.engine.sync_now().expect("B pushes a card and uploads its image");
+    space.server.restart_with(Storage {
+        reserve_disk: u64::MAX,
+        ..Storage::default()
+    });
+    a.edit_card(&library.card, "edited on A");
+    let pending = a.outbox().len();
+
+    let refused = a.engine.sync_now();
+
+    assert!(
+        matches!(
+            refused,
+            Err(SyncError::PushRefused {
+                code: ErrorCode::InsufficientStorage,
+                ..
+            })
+        ),
+        "the cycle still tells of the refusal: {refused:?}"
+    );
+    assert!(a.has_card(&card), "B's card arrives");
+    assert!(a.file(&image).is_some(), "and so does its image");
+    assert_eq!(a.outbox().len(), pending, "A's edit waits");
 }
