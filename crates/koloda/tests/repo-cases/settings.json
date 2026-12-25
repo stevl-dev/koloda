@@ -44,6 +44,26 @@
         }
       },
       {
+        "name": "leaves a row unsaved when its values all match already",
+        "seed": [
+          { "add": "settings", "as": "learning" },
+          {
+            "add": "settings",
+            "as": "interface",
+            "name": "interface",
+            "content": { "language": "en", "scheme": "light", "motion": "on" }
+          }
+        ],
+        "input": {
+          "values": [
+            { "name": "learning", "path": ["dailyLimits", "total"], "value": 100 },
+            { "name": "learning", "path": ["learnAheadLimit"], "value": [4, 0] },
+            { "name": "interface", "path": ["scheme"], "value": "dark" }
+          ]
+        },
+        "expect": { "returns": { "replaced": [100, [4, 0], "light"], "saved": ["interface"] } }
+      },
+      {
         "name": "checks a row once all its values are set, so two values may be valid only together",
         "seed": [{ "add": "settings", "as": "learning" }],
         "input": {

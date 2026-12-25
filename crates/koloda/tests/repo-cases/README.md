@@ -21,6 +21,8 @@ A case is `{ "name", "seed", "input", "expect" }`, and runs on a fresh, migrated
     decks' ids left and how many cards and reviews are left;
     `updateDeck` returns `{ deck, decks }`, the updated deck and every deck after it, since a move can change another
     deck's parent;
+    `setSettingsValues` returns `{ replaced, saved, learning, interface }`: the values it replaced, the names of the
+    rows it saved, and both rows after it;
   - `{ "code": "<error code>" }`, for the error it fails with.
 - A case the hosts answer differently on purpose has `"expect": { "ts": ..., "rust": ... }`.
   It also has a `"divergence"` string naming the entry in the decision's Accepted divergences list.

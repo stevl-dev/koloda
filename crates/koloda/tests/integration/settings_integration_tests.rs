@@ -1,3 +1,6 @@
+use std::sync::Barrier;
+use std::thread;
+
 use koloda::app::error::error_codes;
 use koloda::domain::settings::{SetSettingsValuesData, SettingsName, SettingsValue};
 use koloda::repo::{reviews, settings};
@@ -256,6 +259,31 @@ fn patch_settings_rejects_non_uuid_default_and_preserves_previous_value() {
         current.content["defaults"]["algorithm"],
         "01900000-0000-7000-8000-000000000001"
     );
+}
+
+// Twin: "keeps both values when two single-value writes overlap"
+// (libs/db-sqlite/src/lib/settings-reviews.integration.test.ts).
+#[test]
+fn set_settings_values_keeps_both_values_when_two_writes_overlap() {
+    let db = test_db();
+    // WHY: a test cannot stop a write between its read and its save, so many rounds stand in for a forced overlap.
+    for round in 0..200 {
+        settings::set_settings(&db, SettingsName::Interface, interface_settings("en", "light", "on")).unwrap();
+        let start = Barrier::new(2);
+        thread::scope(|scope| {
+            for (key, value) in [("scheme", "dark"), ("motion", "off")] {
+                let (db, start) = (&db, &start);
+                scope.spawn(move || {
+                    start.wait();
+                    settings::set_settings_values(db, values(&[(SettingsName::Interface, key, json!(value))])).unwrap();
+                });
+            }
+        });
+
+        let stored = settings::get_settings(&db, SettingsName::Interface).unwrap().unwrap();
+        assert_eq!(stored.content["scheme"], "dark", "round {round}");
+        assert_eq!(stored.content["motion"], "off", "round {round}");
+    }
 }
 
 // Twin: "saves no value when one of the rows is invalid"

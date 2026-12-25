@@ -78,6 +78,7 @@ describe("settings and review totals integration", () => {
     expect(stored?.content).toMatchObject({ scheme: "dark", motion: "off" });
   });
 
+  // Twin: set_settings_values_keeps_both_values_when_two_writes_overlap
   it("keeps both values when two single-value writes overlap", async () => {
     const { db } = testDb;
     await setSettings(db, { name: "interface", content: { scheme: "system", motion: "system" } });

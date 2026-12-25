@@ -142,17 +142,27 @@ fn call(db: &Database, operation: &str, input: &Value) -> Option<Result<Value, A
     }
 }
 
-/// The values a settings write replaced, and the rows it left.
+/// The values a settings write replaced, the rows it saved, and both rows after it.
 fn settings_after_write(db: &Database, replaced: &[Value]) -> Result<Value, AppError> {
-    let mut learning = settings::get_settings(db, SettingsName::Learning)?.map(|row| row.content);
+    let learning = settings::get_settings(db, SettingsName::Learning)?;
+    let interface = settings::get_settings(db, SettingsName::Interface)?;
+    // WHY: a seed step inserts its row, which leaves `updated_at` unset, so a stamp means the write saved the row.
+    let saved: Vec<SettingsName> = [&learning, &interface]
+        .into_iter()
+        .flatten()
+        .filter(|row| row.updated_at.is_some())
+        .map(|row| row.name)
+        .collect();
+    let mut learning = learning.map(|row| row.content);
     // WHY: a result's `At` fields are read as timestamps, and `dayStartsAt` is a time of day.
     if let Some(content) = learning.as_mut().and_then(Value::as_object_mut) {
         content.remove("dayStartsAt");
     }
     Ok(serde_json::json!({
         "replaced": replaced,
+        "saved": saved,
         "learning": learning,
-        "interface": settings::get_settings(db, SettingsName::Interface)?.map(|row| row.content),
+        "interface": interface.map(|row| row.content),
     }))
 }
 

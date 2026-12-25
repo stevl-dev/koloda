@@ -57,12 +57,21 @@ const OPERATIONS: Record<string, (db: DB, input: Record<string, never>) => Promi
     await resetCardsProgress(db, input.data);
     return rowsAfterWrite(db);
   },
-  setSettingsValues: async (db, input) => ({
-    replaced: await setSettingsValues(db, { values: input.values }),
-    learning: (await getSettings(db, "learning"))?.content,
-    interface: (await getSettings(db, "interface"))?.content,
-  }),
+  setSettingsValues: async (db, input) => settingsAfterWrite(db, await setSettingsValues(db, { values: input.values })),
 };
+
+/** The values a settings write replaced, the rows it saved, and both rows after it. */
+async function settingsAfterWrite(db: DB, replaced: unknown[]) {
+  const learning = await getSettings(db, "learning");
+  const interfaceRow = await getSettings(db, "interface");
+  return {
+    replaced,
+    // WHY: a seed step inserts its row, which leaves `updatedAt` unset, so a stamp means the write saved the row.
+    saved: [learning, interfaceRow].flatMap((row) => (row?.updatedAt ? [row.name] : [])),
+    learning: learning?.content,
+    interface: interfaceRow?.content,
+  };
+}
 
 /** What a card write left, since it returns nothing: entries, cards with their progress, and each review's card,
  * all in id order. */
