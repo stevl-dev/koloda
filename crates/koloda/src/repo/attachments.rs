@@ -169,6 +169,16 @@ pub fn get_attachments(db: &Database, ids: &[String]) -> Result<Vec<Attachment>,
 pub fn sweep_attachments(db: &Database, data: SweepAttachmentsData) -> Result<(), AppError> {
     throw_known_error(error_codes::DB_DELETE, || {
         db.with_conn(|conn| {
+            // WHY: a device that is downloading its space holds only some of the entries, so the one that links a file
+            // may still be on its way. The next app start sweeps.
+            let is_bootstrapping: bool = conn.query_row(
+                "SELECT EXISTS (SELECT 1 FROM sync_state WHERE id = 1 AND is_bootstrapping = 1)",
+                [],
+                |row| row.get(0),
+            )?;
+            if is_bootstrapping {
+                return Ok(());
+            }
             let tx = conn.unchecked_transaction()?;
             let unreferenced = delete_unreferenced(&tx, data.created_before)?;
             tx.commit()?;

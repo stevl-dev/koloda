@@ -276,7 +276,7 @@ None. The three reports list none.
   Commit: Leave cards alone when a new preset has the same weights (body: `Escapes: 36905ca7`)
   Depends on: none
 
-- [ ] 9. Keep card files while a space is still downloading (CORE-3)
+- [x] 9. Keep card files while a space is still downloading (CORE-3)
   Goal: `sweep_attachments` removes nothing while `sync_state.is_bootstrapping` is set; the next app start after the download
   sweeps. A `// WHY:` comment says that a missing entry may still be on its way.
   - PROTOCOL.md (§Joining, §Lifetime), MEDIA.md §Cleanup, and MEDIA-STORAGE.md say so where they describe the sweep.

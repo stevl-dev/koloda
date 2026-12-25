@@ -1820,7 +1820,8 @@ It first reads this device's record, since a waiting file calls the server for n
 A device revoked while the choice waited then detaches with its rows instead of deleting them.
 It keeps the settings rows, conversations, and attachments.
 `learning` stays at stamp zero, so the space's document overlays it.
-Entries that arrive from the space reuse local attachment bytes; the startup sweep removes images no entry references.
+Entries that arrive from the space reuse local attachment bytes, which the startup sweep keeps until the download ends
+(§Lifetime).
 
 ### Re-attach
 
@@ -2062,8 +2063,10 @@ it by reference (§Lifetime).
 
 ### Lifetime
 
-Locally, the attachment sweep is unchanged: it removes attachments that no local entry links and that are older than
-its grace cutoff.
+Locally, the attachment sweep at app start removes attachments that no local entry links and that are older than its
+grace cutoff.
+It removes nothing while the device is still downloading the space, because an entry that links one may be on its way.
+The first app start after the download sweeps.
 Entry content stays the only thing that keeps an attachment alive (`docs/decisions/MEDIA-STORAGE.md`).
 The upload queue does not pin anything.
 An upload whose attachment was swept is dropped, because no local entry links it any more.

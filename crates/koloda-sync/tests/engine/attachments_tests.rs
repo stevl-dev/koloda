@@ -11,7 +11,8 @@ use koloda_sync::pairing::ImportMode;
 use koloda_sync::runner::{Budget, Event};
 use koloda_sync::transport::Method;
 use koloda_sync_proto::registry::Kind;
-use koloda_sync_proto::transport::ErrorCode;
+use koloda_sync_proto::transport::{ErrorCode, RestoreMode};
+use tempfile::TempDir;
 
 use crate::common::{error_reply, proxy_page, Device, Fault, Space, TestServer, SERVER_URL};
 use crate::fixtures::{links, seed_data, seed_settings, Library};
@@ -26,12 +27,13 @@ const METERED: Network = Network {
 };
 
 impl Device {
-    /// Requests to attachment paths with `method`, faulted ones included.
+    /// Requests that move a file with `method`, faulted ones included. The list of ids the server misses is not one.
     fn transfers(&self, method: Method) -> usize {
         self.transport
             .sent()
             .iter()
             .filter(|request| request.method == method && request.url.contains(ATTACHMENTS))
+            .filter(|request| !request.url.contains("/missing"))
             .count()
     }
 
@@ -54,6 +56,17 @@ fn card_with_images(device: &Device, count: u64, len: usize) -> Linked {
     let linked: Vec<&str> = images.iter().map(String::as_str).collect();
     let card = device.add_card(&library.deck, &library.template, &links(&linked));
     Linked { library, card, images }
+}
+
+/// The sweep every app start runs, a day or more after the card files were stored.
+fn start_app_a_day_later(device: &Device) {
+    sweep_attachments(
+        &device.db,
+        SweepAttachmentsData {
+            created_before: i64::MAX,
+        },
+    )
+    .expect("the sweep runs");
 }
 
 #[test]
@@ -550,19 +563,88 @@ fn an_image_swept_before_its_upload_is_never_sent() {
     );
     a.engine.sync_now().expect("the upload waits out its backoff");
     a.edit_card(&card, "no image");
-    sweep_attachments(
-        &a.db,
-        SweepAttachmentsData {
-            created_before: i64::MAX,
-        },
-    )
-    .expect("the sweep runs");
+    start_app_a_day_later(a);
     a.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
 
     a.engine.sync_now().expect("A syncs");
 
     assert_eq!(a.transfers(Method::Put), 1, "only the refused upload was sent");
     assert_eq!(a.queued(), (0, 0));
+}
+
+/// Restores the backup in place of every device's data, up to where the device deleted its rows and has yet to
+/// download the space's.
+fn accept_a_restore(space: &Space, backup: &TempDir) {
+    space.server.restore(backup, RestoreMode::Authoritative);
+    let device = &space.device;
+    device.engine.sync_now().expect_err("the restore waits for the user");
+    device.engine.accept_restore().expect("the user continues");
+}
+
+#[test]
+fn an_app_restarted_while_a_restored_space_downloads_keeps_the_only_copy_of_an_image() {
+    let space = Space::new();
+    let a = &space.device;
+    let library = a.library();
+    let image = a.add_image(1, 2_000);
+    a.transport.fault_when(
+        Method::Put,
+        ATTACHMENTS,
+        Fault::Reply(error_reply(500, ErrorCode::Internal)),
+    );
+    a.add_card(&library.deck, &library.template, &links(&[&image]));
+    a.engine.sync_now().expect("the card goes up, its image waits");
+    accept_a_restore(&space, &space.server.backup());
+
+    start_app_a_day_later(a);
+    a.engine.sync_now().expect("the download ends");
+
+    assert!(a.file(&image).is_some(), "the image is still on this device");
+    let witness = space.server.join(a);
+    witness.engine.sync_now().expect("another device syncs");
+    assert!(witness.file(&image).is_some(), "and reaches the others");
+}
+
+#[test]
+fn an_app_restarted_while_a_restored_space_downloads_fetches_no_image_it_already_had() {
+    let space = Space::new();
+    let a = &space.device;
+    let Linked { images, .. } = card_with_images(a, 3, 2_000);
+    a.engine.sync_now().expect("A syncs");
+    accept_a_restore(&space, &space.server.backup());
+
+    start_app_a_day_later(a);
+    a.engine.sync_now().expect("the download ends");
+
+    assert!(images.iter().all(|image| a.file(image).is_some()));
+    assert_eq!(a.transfers(Method::Get), 0, "the images were on this device all along");
+
+    // Once the space is here, a start sweeps again.
+    let unused = a.add_image(9, 2_000);
+    start_app_a_day_later(a);
+    assert!(a.file(&unused).is_none(), "no card uses it");
+}
+
+#[test]
+fn an_app_restarted_after_replace_fetches_no_image_it_already_had() {
+    let space = Space::new();
+    let a = &space.device;
+    let Linked { images, .. } = card_with_images(a, 3, 2_000);
+    a.engine.sync_now().expect("A syncs");
+    let b = space.server.device();
+    seed_db(&b.db, seed_data(100)).expect("B starts fresh");
+    card_with_images(&b, 3, 2_000);
+    let code = a.engine.issue_pairing(None).expect("a code is issued").code;
+    b.engine
+        .join(SERVER_URL, &code, "Phone", seed_settings())
+        .expect("B claims the code");
+    b.engine.import(ImportMode::Replace).expect("B replaces its rows");
+
+    start_app_a_day_later(&b);
+    b.engine.sync_now().expect("the download ends");
+
+    assert!(images.iter().all(|image| b.file(image).is_some()));
+    assert_eq!(b.transfers(Method::Get), 0, "the images were on this device all along");
 }
 
 #[test]
