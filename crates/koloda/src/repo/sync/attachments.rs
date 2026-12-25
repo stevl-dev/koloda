@@ -429,6 +429,19 @@ fn defer(db: &Database, transfer: &Transfer, now: i64, is_waiting_for_room: bool
     })
 }
 
+/// Makes the next `defer_transfer` of this transfer wait the first step again.
+pub fn restart_backoff(db: &Database, transfer: &Transfer) -> Result<(), AppError> {
+    throw_known_error(error_codes::DB_UPDATE, || {
+        db.with_conn(|conn| {
+            conn.execute(
+                "UPDATE sync_attachment_queue SET attempts = 0 WHERE id = ?1 AND direction = ?2",
+                params![transfer.id, transfer.direction.as_sql()],
+            )?;
+            Ok(())
+        })
+    })
+}
+
 /// Makes every upload that waits for room due at once, with its backoff reset, once the space has room again.
 ///
 /// WHY: an upload the server failed on keeps its backoff, and fetches wait for another device's upload.

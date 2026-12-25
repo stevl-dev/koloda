@@ -1954,7 +1954,10 @@ Once a device record shows room, every upload that waited for room goes in that 
 An upload or a fetch answered with another `5xx` waits the same way, keeps its backoff when room returns, and the
 cycle moves on to the next image; one blob the server fails on holds back no other.
 An upload refused with a `4xx` that is not a sync reply waits the same way, as when a proxy limits request bodies.
-A transfer that gets no reply, or a `5xx` that is not a sync reply, ends the cycle's transfers and stays queued.
+A transfer that gets no reply, or a `5xx` that is not a sync reply, ends the cycle's transfers and waits out its
+backoff.
+So a file too slow for the request timeout does not come first again in the next cycle, and the others get their turn.
+A transfer in chunks that moved at least one in the attempt starts its backoff from the first step again.
 
 The device sends audio, video, an SVG, and an image over 5 MiB over the media routes instead (§Media routes), from the
 stored file.

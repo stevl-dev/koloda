@@ -11,8 +11,8 @@ use koloda::domain::attachments::{attachment_kind, AddAttachmentData, Attachment
 use koloda::repo::sync::attachments::{
     defer_for_room, defer_transfer, drop_fetch, due_transfers, fetch_kind, fetched_len, finish_attachment_check,
     finish_transfer, next_transfer_due, queue_missing_uploads, record_fetch_kind, release_waiting_fetches,
-    store_fetched, store_fetched_file, store_fetched_run, upload_chunk, upload_source, Direction, FetchKind,
-    FetchPolicies, Fetches, Transfer, UploadSource,
+    restart_backoff, store_fetched, store_fetched_file, store_fetched_run, upload_chunk, upload_source, Direction,
+    FetchKind, FetchPolicies, Fetches, Transfer, UploadSource,
 };
 use koloda::repo::sync::sync_state;
 use koloda_sync_proto::transport::{
@@ -223,6 +223,7 @@ impl Shared {
         let upload = format!("{}/upload", media_path(session, &transfer.id));
         let client = self.cycle_client(session);
         let mut moved = 0;
+        let mut has_advanced = false;
         let mut is_restarted = false;
         'start: loop {
             let started = client
@@ -280,7 +281,10 @@ impl Shared {
                 match sent {
                     // INVARIANT: the server answers the bytes it holds, which differ from a chunk's offset unless
                     // it failed to take the chunk; the next chunk starts there (PROTOCOL.md, Media routes).
-                    Ok(answer) if answer.ok.offset != offset && answer.ok.offset <= size => offset = answer.ok.offset,
+                    Ok(answer) if answer.ok.offset != offset && answer.ok.offset <= size => {
+                        has_advanced |= answer.ok.offset > offset;
+                        offset = answer.ok.offset;
+                    }
                     Ok(answer) => {
                         let message = format!("the server answered offset {} to a chunk at {offset}", answer.ok.offset);
                         self.defer_waiting(transfer, &message).await?;
@@ -296,6 +300,9 @@ impl Shared {
                         continue 'start;
                     }
                     Err(error) => {
+                        if has_advanced {
+                            self.note_progress(&transfer).await?;
+                        }
                         self.settle_upload(transfer, error).await?;
                         return Ok(moved);
                     }
@@ -322,7 +329,7 @@ impl Shared {
             error if is_server_fault(&error) || is_refused_by_proxy(&error) => {
                 self.defer_faulted(transfer, &error).await
             }
-            error => Err(error),
+            error => self.defer_unanswered(transfer, error).await,
         }
     }
 
@@ -489,6 +496,9 @@ impl Shared {
             let answer = match answer {
                 Ok(answer) => answer,
                 Err(error) => {
+                    if moved > 0 {
+                        self.note_progress(&transfer).await?;
+                    }
                     self.settle_fetch(transfer, error).await?;
                     return Ok(moved);
                 }
@@ -552,7 +562,7 @@ impl Shared {
             error if is_server_fault(&error) || is_refused_by_proxy(&error) => {
                 self.defer_faulted(transfer, &error).await
             }
-            error => Err(error),
+            error => self.defer_unanswered(transfer, error).await,
         }
     }
 
@@ -565,6 +575,24 @@ impl Shared {
     // hears of it, since only a fix on the server ends the waits.
     async fn defer_faulted(self: &Arc<Self>, transfer: Transfer, error: &SyncError) -> Result<(), SyncError> {
         self.defer_waiting(transfer, &error.to_string()).await
+    }
+
+    // INVARIANT: no reply still ends the cycle's transfers, since a server that is down would answer none of them. Only
+    // the one that got none waits, so a file too slow for the request timeout lets the next cycle start with another.
+    async fn defer_unanswered(self: &Arc<Self>, transfer: Transfer, error: SyncError) -> Result<(), SyncError> {
+        if matches!(error, SyncError::Transport { .. }) {
+            self.defer(transfer).await?;
+        }
+        Err(error)
+    }
+
+    /// Starts the backoff of a transfer in chunks from its first step again, once this attempt moved a chunk.
+    // WHY: a long file on a poor network fails now and then but gets further each time; doubling its wait on every
+    // failure would leave it waiting for hours.
+    async fn note_progress(self: &Arc<Self>, transfer: &Transfer) -> Result<(), SyncError> {
+        let transfer = transfer.clone();
+        self.blocking(move |shared| restart_backoff(&shared.db, &transfer))
+            .await
     }
 
     async fn defer_waiting(self: &Arc<Self>, transfer: Transfer, why: &str) -> Result<(), SyncError> {
@@ -587,8 +615,8 @@ impl Shared {
     }
 }
 
-// WHY: the server refuses these the same way on every retry; a server fault defers the transfer, and any other
-// error, such as no reply, ends the cycle's transfers and leaves it queued for the next cycle.
+// WHY: the server refuses these the same way on every retry; a server fault defers the transfer, no reply defers it
+// and ends the cycle's transfers, and any other error ends them and leaves it due.
 fn is_refused_for_good(error: &SyncError) -> bool {
     matches!(
         error,

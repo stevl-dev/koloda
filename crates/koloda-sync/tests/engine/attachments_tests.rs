@@ -5,6 +5,7 @@ use std::time::Duration;
 use koloda::app::init::seed_db;
 use koloda::domain::attachments::SweepAttachmentsData;
 use koloda::repo::attachments::sweep_attachments;
+use koloda_sync::error::SyncError;
 use koloda_sync::images::{ImageDownloads, ImagePolicy};
 use koloda_sync::metered::Network;
 use koloda_sync::pairing::ImportMode;
@@ -385,11 +386,12 @@ fn due_fetches(space: &Space, count: u64) -> Device {
     card_with_images(&space.device, count, 8_000);
     space.device.engine.sync_now().expect("A syncs");
     let b = space.server.join(&space.device);
-    // WHY: a fetch with no reply after its retries ends the cycle's transfers and stays due.
+    // WHY: a fetch with no reply after its retries ends the cycle's transfers, and only that one waits its backoff.
     for _ in 0..4 {
         b.transport.fault_when(Method::Get, ATTACHMENTS, Fault::LoseReply);
     }
     b.engine.sync_now().expect_err("B's first fetch gets no reply");
+    b.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
     b
 }
 
@@ -524,6 +526,50 @@ fn an_image_the_server_fails_on_waits_and_the_others_arrive_that_cycle() {
     b.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
     b.engine.sync_now().expect("B syncs after the backoff");
     assert!(images.iter().all(|id| b.file(id).is_some()));
+}
+
+#[test]
+fn a_file_that_never_gets_a_reply_does_not_keep_the_others_waiting() {
+    for method in [Method::Put, Method::Get] {
+        let space = Space::new();
+        let a = &space.device;
+        let mut images = card_with_images(a, 3, 2_000).images;
+        // WHY: the queue goes by due time and id, so the lowest id is the one every cycle would start with.
+        images.sort();
+        let b = if method == Method::Get {
+            a.engine.sync_now().expect("A syncs");
+            Some(space.server.join(a))
+        } else {
+            None
+        };
+        let device = b.as_ref().unwrap_or(a);
+        for _ in 0..40 {
+            device
+                .transport
+                .fault_when(method, &format!("{ATTACHMENTS}{}", images[0]), Fault::LoseReply);
+        }
+
+        let first = device.engine.sync_now();
+        let left_after_first = device.queued();
+        let second = device.engine.sync_now();
+
+        assert!(
+            matches!(first, Err(SyncError::Transport { .. })),
+            "{method:?}: no reply ends the cycle's transfers: {first:?}"
+        );
+        let total = |(uploads, fetches): (usize, usize)| uploads + fetches;
+        assert_eq!(
+            total(left_after_first),
+            3,
+            "{method:?}: nothing else moved in that cycle"
+        );
+        assert!(second.is_ok(), "{method:?}: only the slow file waits: {second:?}");
+        assert_eq!(
+            total(device.queued()),
+            1,
+            "{method:?}: the others moved in the next cycle"
+        );
+    }
 }
 
 #[test]
@@ -747,6 +793,7 @@ fn a_tick_stops_between_transfers_once_its_bytes_are_spent() {
         b.transport.fault_when(Method::Get, ATTACHMENTS, Fault::LoseReply);
     }
     b.engine.sync_now().expect_err("B's first fetch gets no reply");
+    b.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
 
     let first = b
         .engine

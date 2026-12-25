@@ -176,7 +176,7 @@ Items 3 and 4 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Commit: Keep receiving while the server refuses a push (body: `Escapes: aeddbaff`)
   Depends on: none
 
-- [ ] 2. Let other files pass one that never finishes (ENG-2)
+- [x] 2. Let other files pass one that never finishes (ENG-2)
   Goal: a transfer that gets no reply waits out its backoff, and still ends the cycle's transfers.
   - In `settle_fetch` and `settle_upload`, a `Transport` error defers the transfer and is then returned, as is a `5xx` that
     is not a sync reply.
