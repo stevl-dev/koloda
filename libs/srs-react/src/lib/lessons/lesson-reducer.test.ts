@@ -407,6 +407,17 @@ describe("lessonReducer", () => {
     });
   });
 
+  it("records no time for a card graded after the clock was set back", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T02:00:00.000Z"));
+    let state = startLesson({ lessonData: createLessonData() });
+    vi.setSystemTime(new Date("2024-01-01T01:00:00.000Z"));
+    state = lessonReducer(state, ["cardSubmitted"]);
+    state = lessonReducer(state, ["gradeSelected", 0]);
+
+    expect(state.upload.queue[0]?.review.time).toBe(0);
+  });
+
   it.each([
     { name: "a due time exactly at the cutoff is not appended", minutesPastDue: 0, isAppended: false },
     { name: "a cutoff one minute past the due time is appended", minutesPastDue: 1, isAppended: true },

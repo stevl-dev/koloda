@@ -93,6 +93,29 @@ describe("getCardGrades", () => {
     vi.useRealTimers();
   });
 
+  it("grades at the last review when the clock is before it", () => {
+    vi.useFakeTimers();
+    const lastReviewedAt = new Date(DEFAULT_DATE.getTime() + 3_600_000);
+    const card = createCard({
+      state: State.Review,
+      dueAt: new Date(DEFAULT_DATE.getTime() + 10 * 86_400_000),
+      stability: 10,
+      stabilityFast: 4,
+      difficulty: 5,
+      scheduledDays: 10,
+      reps: 3,
+      lastReviewedAt,
+    });
+
+    vi.setSystemTime(DEFAULT_DATE);
+    const grades = getCardGrades(card, createAlgorithm());
+    vi.setSystemTime(lastReviewedAt);
+
+    expect(grades).toEqual(getCardGrades(card, createAlgorithm()));
+    expect(grades[2].revlog.reviewTime).toEqual(lastReviewedAt);
+    vi.useRealTimers();
+  });
+
   it("grades a learning card from its own learning step", () => {
     vi.useFakeTimers();
     vi.setSystemTime(DEFAULT_DATE);

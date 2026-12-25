@@ -219,7 +219,7 @@ None. The three reports list none.
   Commit: Ask before Back ends a lesson
   Depends on: 2
 
-- [ ] 4. Keep a grade when the clock is set back (SRS-2)
+- [x] 4. Keep a grade when the clock is set back (SRS-2)
   Goal: a clock that goes back during a lesson costs no grade.
   - `gradeSelected` records a time of at least 0.
   - `getCardGrades` (`libs/srs/src/lib/cards.ts`) grades at the card's last review when the clock is before it, so no time has

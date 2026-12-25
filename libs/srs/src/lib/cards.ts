@@ -80,7 +80,9 @@ const CARD_GRADES = [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy] as con
 
 export function getCardGrades(card: Card, algorithm: Pick<Algorithm, "content"> | LessonAlgorithm): CardGrade[] {
   const scheduler = createFSRSScheduler(algorithm.content);
-  const now = new Date();
+  // WHY: a clock set back can be before the card's last review, and ts-fsrs refuses that. Such a grade counts as given at
+  // the last review, with no time passed, as the optimizer's replay counts it.
+  const now = new Date(Math.max(Date.now(), card.lastReviewedAt?.getTime() ?? 0));
   const preview = [...scheduler.preview({ card: createFSRSCard(scheduler, card, now), now })];
   return CARD_GRADES.map((grade) => {
     const item = preview.find((candidate) => candidate.grade === grade);

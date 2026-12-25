@@ -384,7 +384,8 @@ function gradeSelected(draft: LessonReducerState, payload: number) {
   if (!draft.session.content.form.isSubmitted || draft.isTerminationRequested) return;
 
   const grade = draft.session.content.grades[payload];
-  const time = Math.min(Date.now() - draft.session.content.startedAt, MAX_REVIEW_TIME_MS);
+  // WHY: a clock set back while the card was on screen gives a negative time, which no host saves.
+  const time = Math.max(0, Math.min(Date.now() - draft.session.content.startedAt, MAX_REVIEW_TIME_MS));
   const review = {
     ...createReviewFromReviewFSRS(grade.revlog),
     cardId: draft.session.content.card.id,
