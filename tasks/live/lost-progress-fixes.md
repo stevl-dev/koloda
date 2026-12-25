@@ -1,6 +1,6 @@
 # Lost progress fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/LESSON-SESSION.md, docs/specs/ALGORITHMS.md, docs/specs/MEDIA.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/FSRS-OPTIMIZER.md, docs/decisions/MEDIA-STORAGE.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/MOBILE-HOST.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda/src/repo/sync/README.md, crates/koloda/tests/cases/README.md, crates/koloda/tests/repo-cases/README.md, libs/srs-react/README.md, apps/mobile/README.md, agents/RUST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -46,7 +46,7 @@ Out:
 ### Should-fix
 
 - LESS-2. Risk, Should-fix: a lesson left open undoes what was done to its cards elsewhere in the meantime.
-  Decision: fixed by item 1; whether the lesson also skips such cards is question 2.
+  Decision: fixed by item 1, per question 2.
   - A lesson loads its cards once, at Start (`libs/srs-react/src/lib/lessons/use-lesson-session-core.ts:65-81`), and grades
     each from that copy (`lesson-reducer.ts`, `gradeSelected`). Sync goes on behind it, and nothing tells the lesson.
   - The save writes the whole schedule without looking at the stored one (`crates/koloda/src/repo/lessons.rs`,
@@ -142,17 +142,12 @@ None. The three reports list none.
 ## Open questions
 
 - [x] 1. LESS-7: save the waiting grades when a lesson closes, and change the spec? — Yes (human, 2026-12-25).
-- [ ] 2. LESS-2: what does the lesson do with a card that was graded or reset elsewhere? — open.
-  - a. Refuse the save and mark it failed, as any failed save. Recommended: it protects the progress and is small.
-    The user may still grade cards for nothing, and sees failed dots, or the failed count on the phone.
-  - b. Also skip such cards before they are shown. No host has a read of one card's schedule for this, so it needs a new
-    query on all three hosts, and a wait between cards. It could be a later task.
-- [ ] 3. LESS-3: what does Back do on the desktop and web while a lesson is open? — open.
-  - a. While cards load or are studied, Back asks and stays on the Dashboard, and "End session" closes only the dialog.
-    In the other phases Back leaves the page, which closes the lesson. Recommended.
-  - b. As a, but "End session" then also goes back to the previous page.
-
-The Plan takes 2a and 3a.
+- [x] 2. LESS-2: what does the lesson do with a card that was graded or reset elsewhere? — Refuse the save and mark it
+  failed, as any failed save (human, 2026-12-25). The user may still grade cards for nothing. Skipping them before they
+  are shown needs a new query on all three hosts, and could be a later task.
+- [x] 3. LESS-3: what does Back do on the desktop and web while a lesson is open? — While cards load or are studied, Back
+  asks and stays on the Dashboard, and "End session" closes only the dialog (human, 2026-12-25).
+  In the other phases Back leaves the page, which closes the lesson.
 
 ## Plan
 
