@@ -64,6 +64,29 @@
         "seed": [{ "add": "settings", "as": "learning" }],
         "input": { "values": [{ "name": "interface", "path": ["scheme"], "value": "dark" }] },
         "expect": { "code": "db.update" }
+      },
+      {
+        "name": "fails when a path is empty, though the value would do as the whole row",
+        "seed": [
+          {
+            "add": "settings",
+            "as": "interface",
+            "name": "interface",
+            "content": { "language": "en", "scheme": "light", "motion": "on" }
+          }
+        ],
+        "input": {
+          "values": [
+            { "name": "interface", "path": [], "value": { "language": "en", "scheme": "dark", "motion": "on" } }
+          ]
+        },
+        "expect": { "code": "db.update" }
+      },
+      {
+        "name": "fails when a path leads through a value that holds no others",
+        "seed": [{ "add": "settings", "as": "learning" }],
+        "input": { "values": [{ "name": "learning", "path": ["learnAheadLimit", "0"], "value": 1 }] },
+        "expect": { "code": "db.update" }
       }
     ]
   }

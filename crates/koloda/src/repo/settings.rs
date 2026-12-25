@@ -292,19 +292,18 @@ pub fn set_settings_values(db: &Database, data: SetSettingsValuesData) -> Result
 }
 
 fn set_value_at(content: &mut Value, path: &[String], value: Value) -> Result<(), AppError> {
-    let mut target = content;
-    for key in path {
-        target = target
-            .as_object_mut()
-            .ok_or_else(|| {
-                AppError::new(
-                    error_codes::DB_UPDATE,
-                    Some(format!("No setting at {}", path.join("."))),
-                )
-            })?
-            .entry(key.as_str())
-            .or_insert(Value::Null);
-    }
-    *target = value;
+    let no_setting = || {
+        AppError::new(
+            error_codes::DB_UPDATE,
+            Some(format!("No setting at {}", path.join("."))),
+        )
+    };
+    let (key, parents) = path.split_last().ok_or_else(no_setting)?;
+    let parent = parents
+        .iter()
+        .try_fold(content, |parent, key| parent.get_mut(key))
+        .and_then(Value::as_object_mut)
+        .ok_or_else(no_setting)?;
+    parent.insert(key.clone(), value);
     Ok(())
 }
