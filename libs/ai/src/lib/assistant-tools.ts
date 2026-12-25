@@ -1147,11 +1147,14 @@ function shapeTemplateFields(
   }));
 }
 
+// WHY: a field may be titled `constructor`, which every object inherits, so only an own key is the model's text.
+function ownFieldText(fields: Record<string, string>, key: string): string | undefined {
+  return Object.hasOwn(fields, key) ? fields[key] : undefined;
+}
+
 function lookupProposedFieldText(inputFields: Record<string, string>, field: { id: string; title: string }): string {
-  const exact = inputFields[field.title];
-  if (exact !== undefined) return exact.trim();
-  const byId = inputFields[field.id];
-  if (byId !== undefined) return byId.trim();
+  const sent = ownFieldText(inputFields, field.title) ?? ownFieldText(inputFields, field.id);
+  if (sent !== undefined) return sent.trim();
   const lower = field.title.toLowerCase();
   for (const [key, value] of Object.entries(inputFields)) {
     if (key.toLowerCase() === lower) return value.trim();
@@ -1234,7 +1237,7 @@ export function isProposeCardsOutput(value: unknown): value is ProposeCardsOutpu
 export function generatedCardsFromProposeOutput(output: ProposeCardsOutput): GeneratedCard[] {
   return output.cards.map((card) => ({
     content: Object.fromEntries(
-      output.templateFields.map((field) => [field.id, { text: card.fields[field.title] ?? "" }]),
+      output.templateFields.map((field) => [field.id, { text: ownFieldText(card.fields, field.title) ?? "" }]),
     ),
   }));
 }

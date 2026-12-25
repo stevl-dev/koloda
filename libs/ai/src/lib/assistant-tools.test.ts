@@ -842,6 +842,20 @@ describe("propose_cards output shaping", () => {
     });
   });
 
+  it("takes a field titled like a name every object inherits, whether or not the model filled it", () => {
+    const { fields, layouts } = proposeDeck.template.content;
+    const content = { fields: [fields[0]!, { ...fields[2]!, title: "constructor" }], layouts };
+    const output = shapeProposeCardsOutput({ ...proposeDeck, template: { ...proposeDeck.template, content } }, [
+      { fields: { Front: "hola" } },
+      { fields: { Front: "adios", constructor: "goodbye" } },
+    ]);
+
+    expect(generatedCardsFromProposeOutput(output).map((card) => card.content[fields[2]!.id])).toEqual([
+      { text: "" },
+      { text: "goodbye" },
+    ]);
+  });
+
   it("drops all-empty cards", () => {
     const output = shapeProposeCardsOutput(proposeDeck, [
       { fields: { Front: "hola", Back: "hello" } },

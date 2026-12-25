@@ -178,7 +178,7 @@ Out:
   fails.
   Commit: `Disable Clone while proposed cards are being added`
   Depends on: none
-- [ ] 6. Accept proposed cards for any field title
+- [x] 6. Accept proposed cards for any field title
   Goal: `propose_cards` works for a template with a field titled `constructor` (ASST-5, first part).
   Constraints:
   - Read the model's fields with `Object.hasOwn` in `lookupProposedFieldText`, by title and by id.
