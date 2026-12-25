@@ -478,7 +478,7 @@ describe("lessonReducer", () => {
     expect(state.isTerminationRequested).toBe(false);
   });
 
-  it("resets completely on close and discards a queued upload", () => {
+  it("resets completely on close, its upload queue included", () => {
     let state = startLesson({ lessonData: createLessonData() });
     state = {
       ...state,

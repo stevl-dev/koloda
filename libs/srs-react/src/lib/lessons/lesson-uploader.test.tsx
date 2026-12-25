@@ -14,6 +14,7 @@ import {
   testId,
 } from "../../test/test-helpers";
 import {
+  closeLessonStateAtom,
   initializeLessonAtom,
   openLessonAtom,
   receiveLessonDataAtom,
@@ -21,7 +22,7 @@ import {
   submitLessonCardAtom,
   submitLessonSetupAtom,
 } from "./lesson-actions";
-import { lessonUploadHeadAtom, lessonUploadLogAtom } from "./lesson-selectors";
+import { lessonUploadLogAtom, lessonUploadQueueAtom } from "./lesson-selectors";
 import { lessonStateAtom } from "./lesson-store";
 import { useLessonUploader } from "./lesson-uploader";
 
@@ -55,20 +56,20 @@ function initializePayload() {
   };
 }
 
-function enqueueTwoUploads(store: ReturnType<typeof createStore>) {
+function enqueueUploads(store: ReturnType<typeof createStore>, cardIds: number[]) {
   store.set(openLessonAtom, REQUEST);
   store.set(initializeLessonAtom, initializePayload());
   store.set(submitLessonSetupAtom);
   store.set(
     receiveLessonDataAtom,
     createLessonData({
-      cards: [createCard({ id: testId(1) }), createCard({ id: testId(2) })],
+      cards: cardIds.map((n) => createCard({ id: testId(n) })),
     }),
   );
-  store.set(submitLessonCardAtom);
-  store.set(selectLessonGradeAtom, 2);
-  store.set(submitLessonCardAtom);
-  store.set(selectLessonGradeAtom, 2);
+  for (const _ of cardIds) {
+    store.set(submitLessonCardAtom);
+    store.set(selectLessonGradeAtom, 2);
+  }
 }
 
 describe("useLessonUploader", () => {
@@ -88,9 +89,9 @@ describe("useLessonUploader", () => {
       }),
     } as unknown as Queries;
 
-    enqueueTwoUploads(store);
+    enqueueUploads(store, [1, 2]);
     expect(store.get(lessonStateAtom).upload.queue).toHaveLength(2);
-    const first = store.get(lessonUploadHeadAtom);
+    const first = store.get(lessonUploadQueueAtom)[0];
     const secondIndex = store.get(lessonStateAtom).upload.queue[1]?.index;
     expect(first?.index).toBe(0);
     expect(secondIndex).toBe(1);
@@ -117,7 +118,7 @@ describe("useLessonUploader", () => {
 
     await waitFor(() => {
       expect(store.get(lessonUploadLogAtom)[0]).toBe("success");
-      expect(store.get(lessonUploadHeadAtom)?.index).toBe(1);
+      expect(store.get(lessonUploadQueueAtom)[0]?.index).toBe(1);
       expect(submitted).toHaveLength(2);
     });
     expect(submitted[1]?.review.cardId).toBe(testId(2));
@@ -147,7 +148,7 @@ describe("useLessonUploader", () => {
         },
       }),
     } as unknown as Queries;
-    enqueueTwoUploads(store);
+    enqueueUploads(store, [1, 2]);
 
     function Wrapper({ children }: PropsWithChildren) {
       return (
@@ -179,5 +180,49 @@ describe("useLessonUploader", () => {
       expect(store.get(lessonStateAtom).upload.queue).toEqual([]);
     });
     expect(submitted).toHaveLength(2);
+  });
+
+  it("saves the rest in order after the lesson closes and its screen goes, and settles nothing in the next lesson", async () => {
+    const submitted: string[] = [];
+    const pending: Array<() => void> = [];
+    const store = createStore();
+    const queryClient = createQueryClient();
+    const queries = {
+      submitLessonResultMutation: () => ({
+        mutationFn: ({ card }: LessonResultData) => {
+          submitted.push(card.id);
+          return new Promise<undefined>((resolve) => pending.push(() => resolve(undefined)));
+        },
+      }),
+    } as unknown as Queries;
+    function Wrapper({ children }: PropsWithChildren) {
+      return (
+        <QueryClientProvider client={queryClient}>
+          <JotaiProvider store={store}>{children}</JotaiProvider>
+        </QueryClientProvider>
+      );
+    }
+    const finishSave = (n: number) =>
+      act(async () => {
+        pending[n]?.();
+      });
+    enqueueUploads(store, [1, 2, 3]);
+    const { unmount } = renderHook(() => useLessonUploader(queries), { wrapper: Wrapper });
+    await waitFor(() => expect(submitted).toHaveLength(1));
+
+    act(() => store.set(closeLessonStateAtom));
+    unmount();
+    // The next lesson's first result has the same index as the one still being saved.
+    enqueueUploads(store, [4]);
+    renderHook(() => useLessonUploader(queries), { wrapper: Wrapper });
+    for (const n of [0, 1, 2]) {
+      await finishSave(n);
+      await waitFor(() => expect(submitted).toHaveLength(n + 2));
+      expect(store.get(lessonUploadLogAtom)).toEqual({});
+    }
+
+    expect(submitted).toEqual([1, 2, 3, 4].map(testId));
+    await finishSave(3);
+    await waitFor(() => expect(store.get(lessonUploadLogAtom)).toEqual({ 0: "success" }));
   });
 });

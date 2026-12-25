@@ -37,6 +37,6 @@ export const lessonTerminationRequestedAtom = atom((get) => get(lessonStateAtom)
 
 export const lessonLoadErrorAtom = atom((get) => get(lessonStateAtom).loadError);
 
-export const lessonUploadHeadAtom = atom((get) => get(lessonStateAtom).upload.queue[0]);
+export const lessonUploadQueueAtom = atom((get) => get(lessonStateAtom).upload.queue);
 
 export const lessonUploadLogAtom = atom((get) => get(lessonStateAtom).upload.log);

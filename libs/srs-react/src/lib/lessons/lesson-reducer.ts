@@ -52,6 +52,13 @@ const MAX_REVIEW_TIME_MS = 60 * 60 * 1000;
 
 export type LessonResultUploadStatus = "success" | "error";
 
+/** One graded card's result, waiting to be saved. */
+export type LessonUpload = {
+  index: number;
+  card: UpdateCardProgress;
+  review: InsertReviewData;
+};
+
 type LessonPhase = "closed" | "preparing" | "configuring" | "loading-cards" | "studying" | "finished";
 
 export type LessonContent = {
@@ -103,11 +110,7 @@ export type LessonReducerState = {
   loadError: unknown;
   isTerminationRequested: boolean;
   upload: {
-    queue: {
-      index: number;
-      card: UpdateCardProgress;
-      review: InsertReviewData;
-    }[];
+    queue: LessonUpload[];
     log: Record<number, LessonResultUploadStatus>;
   };
 };

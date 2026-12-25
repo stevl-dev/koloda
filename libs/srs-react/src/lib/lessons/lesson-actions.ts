@@ -1,6 +1,6 @@
 import type { LessonData } from "@koloda/srs";
 import { atom } from "jotai";
-import type { InitializePayload, LessonAtomValue } from "./lesson-reducer";
+import type { InitializePayload, LessonAtomValue, LessonResultUploadStatus, LessonUpload } from "./lesson-reducer";
 import { EMPTY_LESSON_DATA } from "./lesson-reducer";
 import { lessonRequestAtom } from "./lesson-selectors";
 import { lessonStateAtom } from "./lesson-store";
@@ -66,8 +66,11 @@ export const closeLessonStateAtom = atom(null, (_get, set) => {
 
 export const settleLessonUploadAtom = atom(
   null,
-  (_get, set, payload: { index: number; status: "success" | "error" }) => {
-    set(lessonStateAtom, ["resultUploaded", payload]);
+  (get, set, { upload, status }: { upload: LessonUpload; status: LessonResultUploadStatus }) => {
+    // INVARIANT: a closed lesson goes on saving, and the next one's indexes start at 0 again; only the lesson that
+    // queued this very result settles it.
+    if (!get(lessonStateAtom).upload.queue.includes(upload)) return;
+    set(lessonStateAtom, ["resultUploaded", { index: upload.index, status }]);
   },
 );
 

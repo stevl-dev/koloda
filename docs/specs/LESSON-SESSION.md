@@ -222,10 +222,9 @@ If learn-ahead appended that card again and it is not on screen yet, the lesson 
 A result is saved only if the card was not graded or reset since the lesson loaded it, on this device or another.
 Otherwise the card keeps its newer progress, and the save shows as failed.
 
-Results already saved stay saved even if the user later abandons the lesson.
-
-Closing the lesson discards results that were graded but not yet saved.
-It does not roll back results that were already saved.
+Closing the lesson keeps every result.
+Results already saved stay saved, and those still waiting go on being saved after it closes, in the same order.
+A save that fails after the lesson closed is not shown.
 
 ## Completion
 
@@ -249,8 +248,7 @@ The confirmation offers "Continue studying" or "End session".
 "Continue studying" dismisses the confirmation and leaves the current card as it was.
 "End session" ends the lesson immediately.
 
-Ending a lesson mid-study does not undo grades that were already saved.
-What happens to results not yet saved is in §Persisting Results.
+Ending a lesson mid-study keeps the grades given so far; see §Persisting Results.
 
 ## Mobile App
 

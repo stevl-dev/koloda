@@ -1,5 +1,4 @@
 import { ERROR_MESSAGES, formatAppError } from "@koloda/app";
-import { refreshKinds } from "@koloda/core-react";
 import type { Deck, LessonType } from "@koloda/srs";
 import {
   closeLessonStateAtom,
@@ -8,6 +7,7 @@ import {
   lessonPhaseAtom,
   lessonUploadLogAtom,
   openLessonAtom,
+  refreshAfterLesson,
 } from "@koloda/srs-react/lesson-state";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -42,9 +42,8 @@ export function LessonScreen({ type, deckId, onDone }: LessonScreenProps) {
     open({ type, deckId });
     return () => {
       close();
-      // WHY: grades are written while the lesson is open and refreshed here, once (docs/decisions/CACHE-REFRESH.md).
-      // Not the shared `useLessonClose`: its onboarding write has nothing to do on the phone.
-      refreshKinds(queryClient, ["cards", "reviews"]);
+      // WHY: not the shared `useLessonClose`: its onboarding write has nothing to do on the phone.
+      refreshAfterLesson(queryClient);
     };
   }, [type, deckId, open, close, queryClient]);
 

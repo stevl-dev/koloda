@@ -4,4 +4,5 @@ export * from "./lib/lessons/lesson-actions";
 export * from "./lib/lessons/lesson-reducer";
 export * from "./lib/lessons/lesson-selectors";
 export * from "./lib/lessons/lesson-store";
+export * from "./lib/lessons/refresh-after-lesson";
 export * from "./lib/lessons/use-lesson-session-core";

@@ -1568,7 +1568,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Persisting Results",
         "depth": 2,
-        "markdown": "## Persisting Results\n\nGraded results are saved one at a time; each save shows on its progress dot (§Progress).\nA failed save is not retried automatically.\nIf learn-ahead appended that card again and it is not on screen yet, the lesson drops it.\n\nA result is saved only if the card was not graded or reset since the lesson loaded it, on this device or another.\nOtherwise the card keeps its newer progress, and the save shows as failed.\n\nResults already saved stay saved even if the user later abandons the lesson.\n\nClosing the lesson discards results that were graded but not yet saved.\nIt does not roll back results that were already saved.\n\n"
+        "markdown": "## Persisting Results\n\nGraded results are saved one at a time; each save shows on its progress dot (§Progress).\nA failed save is not retried automatically.\nIf learn-ahead appended that card again and it is not on screen yet, the lesson drops it.\n\nA result is saved only if the card was not graded or reset since the lesson loaded it, on this device or another.\nOtherwise the card keeps its newer progress, and the save shows as failed.\n\nClosing the lesson keeps every result.\nResults already saved stay saved, and those still waiting go on being saved after it closes, in the same order.\nA save that fails after the lesson closed is not shown.\n\n"
       },
       {
         "heading": "Completion",
@@ -1578,7 +1578,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Early Termination",
         "depth": 2,
-        "markdown": "## Early Termination\n\nClosing while cards are loading or being studied asks for confirmation; see §Phases.\n\nThe confirmation offers \"Continue studying\" or \"End session\".\n\"Continue studying\" dismisses the confirmation and leaves the current card as it was.\n\"End session\" ends the lesson immediately.\n\nEnding a lesson mid-study does not undo grades that were already saved.\nWhat happens to results not yet saved is in §Persisting Results.\n\n"
+        "markdown": "## Early Termination\n\nClosing while cards are loading or being studied asks for confirmation; see §Phases.\n\nThe confirmation offers \"Continue studying\" or \"End session\".\n\"Continue studying\" dismisses the confirmation and leaves the current card as it was.\n\"End session\" ends the lesson immediately.\n\nEnding a lesson mid-study keeps the grades given so far; see §Persisting Results.\n\n"
       },
       {
         "heading": "Mobile App",

@@ -6,13 +6,20 @@ import { createStore, Provider as JotaiProvider } from "jotai";
 import type { PropsWithChildren } from "react";
 import { describe, expect, it } from "vitest";
 import {
+  createCard,
   createLessonData,
   createLessonsResult,
   createQueryClient,
   createTodaysReviewTotals,
   testId,
 } from "../../test/test-helpers";
-import { openLessonAtom } from "./lesson-actions";
+import {
+  openLessonAtom,
+  receiveLessonDataAtom,
+  selectLessonGradeAtom,
+  submitLessonCardAtom,
+  submitLessonSetupAtom,
+} from "./lesson-actions";
 import { lessonPhaseAtom } from "./lesson-selectors";
 import { lessonStateAtom } from "./lesson-store";
 import { useLessonSession } from "./use-lesson-session";
@@ -123,6 +130,46 @@ describe("useLessonSession", () => {
     expect(isStale(deckCards)).toBe(true);
     expect(isStale(cardReviews)).toBe(true);
     expect(isStale(decks)).toBe(false);
+  });
+
+  it("refreshes only once the last grade still waiting at the close is saved", async () => {
+    const { store, queryClient, Wrapper } = createWrapper();
+    const pending: Array<() => void> = [];
+    store.set(queriesAtom, {
+      ...buildQueries(),
+      submitLessonResultMutation: () => ({
+        mutationFn: () => new Promise<undefined>((resolve) => pending.push(() => resolve(undefined))),
+      }),
+    } as Queries);
+    const deckCards = queryKeys.cards.deck({ deckId: testId(7) });
+    queryClient.setQueryData(deckCards, []);
+    const isStale = () => queryClient.getQueryState(deckCards)?.isInvalidated;
+    const { result } = renderHook(() => useLessonSession(), { wrapper: Wrapper });
+
+    act(() => store.set(openLessonAtom, REQUEST));
+    await waitFor(() => expect(store.get(lessonPhaseAtom)).toBe("configuring"));
+    act(() => {
+      store.set(submitLessonSetupAtom);
+      store.set(
+        receiveLessonDataAtom,
+        createLessonData({ cards: [createCard({ id: testId(1) }), createCard({ id: testId(2) })] }),
+      );
+    });
+    for (let n = 0; n < 2; n++) {
+      act(() => {
+        store.set(submitLessonCardAtom);
+        store.set(selectLessonGradeAtom, 2);
+      });
+    }
+    await waitFor(() => expect(pending).toHaveLength(1));
+
+    act(() => result.current.closeLesson());
+    await act(async () => pending[0]?.());
+    await waitFor(() => expect(pending).toHaveLength(2));
+    expect(isStale()).toBe(false);
+
+    await act(async () => pending[1]?.());
+    await waitFor(() => expect(isStale()).toBe(true));
   });
 
   it("holds navigation off and grades on while open, and gives navigation back on close", async () => {

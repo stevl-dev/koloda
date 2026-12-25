@@ -1,9 +1,10 @@
-import { onboardingAtom, refreshKinds } from "@koloda/core-react";
+import { onboardingAtom } from "@koloda/core-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback } from "react";
 import { closeLessonStateAtom } from "./lesson-actions";
 import { lessonRequestAtom } from "./lesson-selectors";
+import { refreshAfterLesson } from "./refresh-after-lesson";
 
 type UseLessonCloseResult = {
   closeLesson: () => void;
@@ -26,9 +27,7 @@ export function useLessonClose(): UseLessonCloseResult {
       if (isIntro) return current.intro === "offered" ? { ...current, intro: "skipped" } : current;
       return current.gradeHint === "showing" ? { ...current, gradeHint: "shown" } : current;
     });
-    // WHY: grades are written while the lesson is open and refreshed here, once. A refresh per grade would
-    // refetch the lesson list and the cards table under the open lesson (docs/decisions/CACHE-REFRESH.md).
-    refreshKinds(queryClient, ["cards", "reviews"]);
+    refreshAfterLesson(queryClient);
   }, [closeLessonState, isIntro, queryClient, setOnboarding]);
 
   return { closeLesson };

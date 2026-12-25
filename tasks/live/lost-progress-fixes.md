@@ -172,7 +172,7 @@ None. The three reports list none.
   Commit: Refuse a grade that does not build on the stored card
   Depends on: none
 
-- [ ] 2. Save the waiting grades when a lesson closes (LESS-7)
+- [x] 2. Save the waiting grades when a lesson closes (LESS-7)
   Goal: every graded result is saved, whether or not the lesson or its screen is still there. Not tried by the audit.
   - `useLessonUploader` hands each result to TanStack Query as soon as it is queued, instead of after the one before it is
     settled. The mutations share one `scope`, which runs them one at a time and in order

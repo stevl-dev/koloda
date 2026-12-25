@@ -12,7 +12,7 @@
 - A component does not list query keys for a write.
   It may put the row it wrote into the cache or remove it: the row's detail entry,
   or its place in a list when the row has no detail entry, as a card has none.
-- A lesson refreshes once, when it closes, not per grade.
+- A lesson refreshes once, when it is closed and the last of its grades is saved or failed, not per grade.
 
 ## Why
 

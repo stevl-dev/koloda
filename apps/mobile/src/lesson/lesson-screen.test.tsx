@@ -287,6 +287,41 @@ describe("Closing a lesson", () => {
     );
     await waitFor(() => expect(getCards).toHaveBeenCalledTimes(2));
   });
+
+  it("saves the grades still waiting when the screen goes, and refreshes after the last", async () => {
+    const getCards = jest.fn((_params: string) => Promise.resolve(JSON.stringify(CARDS)));
+    const pending: Array<() => void> = [];
+    const submitLessonResult = jest.fn((_data: string) => new Promise<void>((resolve) => pending.push(resolve)));
+    const view = await render(
+      <>
+        <LessonScreen type="total" deckId={DECK} onDone={() => {}} />
+        <DeckCards />
+      </>,
+      { wrapper: providers({ getCards, submitLessonResult }) },
+    );
+    await fireEvent.press(await screen.findByText("Start"));
+    for (const word of ["uno", "dos"]) {
+      expect(await screen.findByText(word)).toBeTruthy();
+      await fireEvent.press(screen.getByText("Continue"));
+      await fireEvent.press(screen.getByText("Good"));
+    }
+    await waitFor(() => expect(pending).toHaveLength(1));
+
+    await view.rerender(
+      <>
+        {null}
+        <DeckCards />
+      </>,
+    );
+    await act(async () => pending[0]());
+    await waitFor(() => expect(pending).toHaveLength(2));
+    expect(getCards).toHaveBeenCalledTimes(1);
+
+    await act(async () => pending[1]());
+    await waitFor(() => expect(getCards).toHaveBeenCalledTimes(2));
+    const saved = submitLessonResult.mock.calls.map(([data]) => JSON.parse(data).card.id);
+    expect(saved).toEqual([CARDS[0].id, CARDS[1].id]);
+  });
 });
 
 describe("Leaving a lesson", () => {
