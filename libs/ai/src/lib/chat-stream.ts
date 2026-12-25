@@ -110,11 +110,18 @@ async function runChatStream(
   let shouldBreakBeforeText = false;
   let stepCount = 0;
   let hasStepToolCall = false;
+  // WHY: some OpenAI-compatible servers may start their call ids over in every response. The run finds a call's row by
+  // its id, so an id that an earlier step used gets the step's number, or its result would land on the earlier row.
+  const earlierCallIds = new Set<string>();
+  const stepCallIds = new Map<string, string>();
+  const rowId = (toolCallId: string) => stepCallIds.get(toolCallId) ?? toolCallId;
   try {
     for await (const part of result.stream) {
       if (part.type === "start-step") {
         stepCount += 1;
         hasStepToolCall = false;
+        for (const id of stepCallIds.keys()) earlierCallIds.add(id);
+        stepCallIds.clear();
       } else if (part.type === "text-start") {
         shouldBreakBeforeText = hasEmittedText;
       } else if (part.type === "text-delta") {
@@ -128,11 +135,13 @@ async function runChatStream(
         onChunk({ kind: "reasoning", text: part.text });
       } else if (part.type === "tool-call") {
         hasStepToolCall = true;
-        onToolEvent?.({ kind: "toolCall", call: { id: part.toolCallId, name: part.toolName, input: part.input } });
+        const { toolCallId } = part;
+        stepCallIds.set(toolCallId, earlierCallIds.has(toolCallId) ? `${toolCallId}-step-${stepCount}` : toolCallId);
+        onToolEvent?.({ kind: "toolCall", call: { id: rowId(toolCallId), name: part.toolName, input: part.input } });
       } else if (part.type === "tool-result") {
-        onToolEvent?.({ kind: "toolResult", callId: part.toolCallId, output: part.output });
+        onToolEvent?.({ kind: "toolResult", callId: rowId(part.toolCallId), output: part.output });
       } else if (part.type === "tool-error") {
-        onToolEvent?.({ kind: "toolResult", callId: part.toolCallId, error: part.error });
+        onToolEvent?.({ kind: "toolResult", callId: rowId(part.toolCallId), error: part.error });
       } else if (part.type === "abort") {
         wasAborted = true;
       }

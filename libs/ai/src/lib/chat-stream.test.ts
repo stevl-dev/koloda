@@ -116,14 +116,14 @@ function createTextAroundToolModel(textBeforeTool: MockStreamChunk[]) {
 }
 
 /** Asks for list_decks on the first `toolSteps` calls, then answers with text. */
-function createToolStepsModel(toolSteps: number) {
+function createToolStepsModel(toolSteps: number, callId = (step: number) => `call-${step}`) {
   let callCount = 0;
   return new MockLanguageModelV3({
     doStream: async (): Promise<MockStreamResult> => {
       callCount += 1;
       if (callCount > toolSteps) return textOnlyChunks();
       return streamOf([
-        { type: "tool-call", toolCallId: `call-${callCount}`, toolName: "list_decks", input: JSON.stringify({}) },
+        { type: "tool-call", toolCallId: callId(callCount), toolName: "list_decks", input: JSON.stringify({}) },
         { type: "finish", finishReason: { unified: "tool-calls", raw: "tool-calls" }, usage: usage(3, 5) },
       ]);
     },
@@ -562,6 +562,39 @@ describe("chat tool streaming", () => {
         call: { id: "call-1", name: "get_deck_cards", input: { deckId: "01900000-0000-7000-8000-000000000007" } },
       },
     ]);
+  });
+
+  it("gives a call its own row id when the provider repeats an earlier step's id", async () => {
+    const model = createToolStepsModel(3, () => "0");
+    fakeModelSlot.model = model;
+    const executeTool = vi
+      .fn()
+      .mockResolvedValueOnce({ decks: ["first"] })
+      .mockRejectedValueOnce(new Error("second"))
+      .mockResolvedValueOnce({ decks: ["third"] });
+    const events: AssistantToolEvent[] = [];
+
+    await streamChatWithOllama(
+      createChatRequest({ tools: ["list_decks"], executeTool, onToolEvent: (event) => events.push(event) }),
+      vi.fn(),
+      new AbortController().signal,
+      OLLAMA_OPTIONS,
+    );
+
+    const callIds = events.flatMap((event) => (event.kind === "toolCall" ? [event.call.id] : []));
+    expect(new Set(callIds).size).toBe(3);
+    expect(events.filter((event) => event.kind === "toolResult")).toEqual([
+      { kind: "toolResult", callId: callIds[0], output: { decks: ["first"] } },
+      { kind: "toolResult", callId: callIds[1], error: expect.objectContaining({ message: "second" }) },
+      { kind: "toolResult", callId: callIds[2], output: { decks: ["third"] } },
+    ]);
+    // The provider still reads back the ids it gave.
+    const sentIds = model.doStreamCalls[3]!.prompt.flatMap((message) =>
+      message.role === "tool"
+        ? message.content.flatMap((part) => (part.type === "tool-result" ? [part.toolCallId] : []))
+        : [],
+    );
+    expect(sentIds).toEqual(["0", "0", "0"]);
   });
 
   it("ends a run that keeps calling tools after twelve model calls and says so", async () => {

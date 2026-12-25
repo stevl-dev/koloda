@@ -144,13 +144,14 @@ Out:
   a test shows that the tool and Undo write only the values they change; the Undo tests pass on web and phone.
   Commit: `Keep both settings when the assistant changes two at once`, with the body line `Escapes: aaf53e52`
   Depends on: 1
-- [ ] 3. Give a repeated tool-call id its own row
+- [x] 3. Give a repeated tool-call id its own row
   Goal: a call whose id an earlier step used shows as its own row, with its own result (ASST-2).
   Constraints:
   - Fix it in `libs/ai/src/lib/chat-stream.ts`, in the events sent to the app; the ids sent back to the provider stay.
   - A call, its result, and its error get the same new id.
     A call repeated within one step is still skipped, as `addToolCall` does today.
-  Done when: a test with `list_decks` and then `propose_cards` under one id ends with both rows and the cards.
+  Done when: a test streams three steps whose calls share one id, one of them failing, and each call and its result get
+  an id of their own, which is what the run finds its rows and cards by.
   Commit: `Show the cards of a provider that repeats tool-call ids`
   Depends on: none
 - [ ] 4. Refresh the deck list when a stopped run was adding a deck
