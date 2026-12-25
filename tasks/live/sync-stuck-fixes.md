@@ -260,7 +260,7 @@ Items 3 and 4 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Commit: Stay out of a space that was left during a fork (body: `Escapes: 725db8b9`)
   Depends on: none
 
-- [ ] 7. Pin the sync request limits to their numbers (PROTO-2)
+- [x] 7. Pin the sync request limits to their numbers (PROTO-2)
   Goal: one test in `crates/koloda-sync-proto` compares each limit in `transport.rs` with a literal.
   - It covers the body, expansion, name, hint, push, receipt, known and missing id, page, attachment, and chunk limits.
     A limit that PROTOCOL.md does not state is added there.

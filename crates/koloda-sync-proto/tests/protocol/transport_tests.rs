@@ -7,7 +7,10 @@ use koloda_sync_proto::transport::{
     check_token, code_hash, decode_schemas, encode_schemas, AttachmentBody, ClaimPairing, CreateSpace, Cutoff,
     DependencyAction, DeviceInfo, DeviceMeta, Empty, Enrollment, ErrorBody, ErrorCode, HeldReason, IssuePairing,
     KnownId, KnownState, LogEntry, MediaChunk, MediaInfo, MediaUpload, Meta, Nudge, Outcome, Platform, PullPage, Push,
-    PushItem, PushOutcome, Receipt, Reply, Restore, RestoreMode, Snapshot, SnapshotPage,
+    PushItem, PushOutcome, Receipt, Reply, Restore, RestoreMode, Snapshot, SnapshotPage, MAX_ATTACHMENT_BYTES,
+    MAX_AUDIO_BYTES, MAX_BODY_BYTES, MAX_EXPANSION_RATIO, MAX_HINT_BYTES, MAX_IMAGE_BYTES, MAX_KNOWN_IDS,
+    MAX_MEDIA_CHUNK_BYTES, MAX_MISSING_IDS, MAX_NAME_CHARS, MAX_PAGE_BYTES, MAX_PAGE_ENTRIES, MAX_PUSH_ITEMS,
+    MAX_RECEIPT_RANGE, MAX_VIDEO_BYTES,
 };
 use serde::Serialize;
 
@@ -34,6 +37,32 @@ fn field<'a>(value: &'a Value, name: &str) -> &'a Value {
         .find(|(key, _)| key.as_text() == Some(name))
         .map(|(_, value)| value)
         .expect("the key is present")
+}
+
+// WHY: apps and servers of different versions meet, and one with a lower limit refuses what the other sends. Every other
+// test takes its bound from the constant, so a changed limit would pass them all.
+#[test]
+fn every_request_limit_is_the_number_the_protocol_names() {
+    const MIB: usize = 1024 * 1024;
+    let sizes = [
+        ("body", MAX_BODY_BYTES, 16 * MIB),
+        ("expansion ratio", MAX_EXPANSION_RATIO, 32),
+        ("name", MAX_NAME_CHARS, 100),
+        ("hint", MAX_HINT_BYTES, 4 * 1024),
+        ("push", MAX_PUSH_ITEMS, 5000),
+        ("known ids", MAX_KNOWN_IDS, 1000),
+        ("missing ids", MAX_MISSING_IDS, 1000),
+        ("page bytes", MAX_PAGE_BYTES, 8 * MIB),
+        ("image route", MAX_ATTACHMENT_BYTES, 5 * MIB),
+        ("image", MAX_IMAGE_BYTES, 100 * MIB),
+        ("audio", MAX_AUDIO_BYTES, 100 * MIB),
+        ("video", MAX_VIDEO_BYTES, 500 * MIB),
+        ("media chunk", MAX_MEDIA_CHUNK_BYTES, 8 * MIB),
+    ];
+    for (name, limit, expected) in sizes {
+        assert_eq!(limit, expected, "{name}");
+    }
+    assert_eq!((MAX_RECEIPT_RANGE, MAX_PAGE_ENTRIES), (5000, 5000));
 }
 
 fn meta(epoch: Option<[u8; 16]>, device: Option<DeviceMeta>) -> Meta {
