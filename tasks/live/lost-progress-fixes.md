@@ -1,7 +1,7 @@
 # Lost progress fixes
 
 Status: ready
-Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/LESSON-SESSION.md, docs/specs/ALGORITHMS.md, docs/specs/MEDIA.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/FSRS-OPTIMIZER.md, docs/decisions/MEDIA-STORAGE.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/MOBILE-HOST.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda/src/repo/sync/README.md, crates/koloda/tests/cases/README.md, crates/koloda/tests/repo-cases/README.md, libs/srs-react/README.md, apps/mobile/README.md, agents/RUST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
+Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/LESSON-SESSION.md, docs/specs/ALGORITHMS.md, docs/specs/MEDIA.md, docs/specs/ONBOARDING.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/FSRS-OPTIMIZER.md, docs/decisions/MEDIA-STORAGE.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/MOBILE-HOST.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda/src/repo/sync/README.md, crates/koloda/tests/cases/README.md, crates/koloda/tests/repo-cases/README.md, libs/srs-react/README.md, apps/mobile/README.md, agents/RUST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/DECISIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
 ## Intent
@@ -221,6 +221,9 @@ None. The three reports list none.
   `bun run check:changed` pass.
   Commit: Ask before Back ends a lesson
   Depends on: 2
+  Note: the review found that Back on the intro's invitation now skips the intro for good, which ONBOARDING.md did not say
+  (blocking, `agents/FUNCTIONAL-SPECIFICATIONS.md` §Principles, Living document), and that the test let the save finish
+  before the page went (nit, this item's Tests). The spec says it now, and the test holds the save back.
 
 - [x] 4. Keep a grade when the clock is set back (SRS-2)
   Goal: a clock that goes back during a lesson costs no grade.

@@ -49,6 +49,8 @@ It opens once that lesson closes.
 The state changes only by skipping or finishing the intro.
 
 - Skipping makes it skipped.
+- Going to another page of the app before the finish screen skips it too, since that closes the intro
+  (LESSON-SESSION.md (§Phases)).
 - Reaching the finish screen makes it completed.
 - Quitting the app during the intro leaves it offered, so the dialog opens again at the next start.
 

@@ -1662,7 +1662,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Offering the Intro",
         "depth": 2,
-        "markdown": "## Offering the Intro\n\nWhile the onboarding state is offered, the intro dialog opens by itself whenever the Dashboard opens.\nRight after a fresh first setup, the app lands on the Dashboard, so the dialog opens at once.\n\nThe dialog never opens over a lesson that is already open.\nIt opens once that lesson closes.\n\nThe state changes only by skipping or finishing the intro.\n\n- Skipping makes it skipped.\n- Reaching the finish screen makes it completed.\n- Quitting the app during the intro leaves it offered, so the dialog opens again at the next start.\n\nOnce skipped or completed, the intro is not offered again, and there is no way to replay it.\n\n"
+        "markdown": "## Offering the Intro\n\nWhile the onboarding state is offered, the intro dialog opens by itself whenever the Dashboard opens.\nRight after a fresh first setup, the app lands on the Dashboard, so the dialog opens at once.\n\nThe dialog never opens over a lesson that is already open.\nIt opens once that lesson closes.\n\nThe state changes only by skipping or finishing the intro.\n\n- Skipping makes it skipped.\n- Going to another page of the app before the finish screen skips it too, since that closes the intro\n  (LESSON-SESSION.md (§Phases)).\n- Reaching the finish screen makes it completed.\n- Quitting the app during the intro leaves it offered, so the dialog opens again at the next start.\n\nOnce skipped or completed, the intro is not offered again, and there is no way to replay it.\n\n"
       },
       {
         "heading": "Invitation",

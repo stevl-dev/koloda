@@ -1,4 +1,4 @@
-import { queriesAtom, queryKeys } from "@koloda/core-react";
+import { onboardingAtom, queriesAtom, queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import type { LessonResultData } from "@koloda/srs";
 import { i18n } from "@lingui/core";
@@ -33,12 +33,14 @@ import {
 } from "./lesson-actions";
 import { lessonContentAtom, lessonPhaseAtom } from "./lesson-selectors";
 import { useLessonBackConfirmation } from "./use-lesson-back-confirmation";
+import { useLessonIntroOnboarding } from "./use-lesson-intro-onboarding";
 
 vi.mock("@number-flow/react", () => ({ default: ({ value }: { value?: unknown }) => String(value) }));
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
 
 function Dashboard() {
+  useLessonIntroOnboarding();
   useLessonBackConfirmation();
   return <Lesson />;
 }
@@ -53,13 +55,15 @@ beforeEach(() => {
 
 afterEach(() => {
   history.destroy();
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
-/** The lesson dialog on a page reached from the Decks page, studying its second card of three. */
-async function studyOnDashboard() {
+/** The lesson dialog on a page reached from the Decks page. Each save waits in `pending`. */
+async function openDashboard() {
   const store = createStore();
-  const save = vi.fn(async (_data: LessonResultData) => {});
+  const pending: Array<() => void> = [];
+  const save = vi.fn((_data: LessonResultData) => new Promise<void>((resolve) => pending.push(resolve)));
   const counts = createLessonsResult({ total: { untouched: 0, learn: 0, review: 3, total: 3 } });
   store.set(queriesAtom, {
     getSettingsQuery: (name: "learning") => ({
@@ -105,6 +109,13 @@ async function studyOnDashboard() {
     </I18nProvider>,
   );
   await waitFor(() => expect(router.state.status).toBe("idle"));
+  return { store, save, pending, go };
+}
+
+/** Studying the second card of three, with the grade of the first still being saved. */
+async function studyOnDashboard() {
+  const dashboard = await openDashboard();
+  const { store, save } = dashboard;
   await act(async () => store.set(openLessonAtom, { type: "review" }));
   await waitFor(() => expect(store.get(lessonPhaseAtom)).toBe("configuring"));
   act(() => {
@@ -116,7 +127,8 @@ async function studyOnDashboard() {
     store.set(submitLessonCardAtom);
     store.set(selectLessonGradeAtom, 2);
   });
-  return { store, save, go };
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  return dashboard;
 }
 
 describe("leaving the page of an open lesson", () => {
@@ -138,8 +150,8 @@ describe("leaving the page of an open lesson", () => {
     expect(screen.queryByText("Decks page")).toBeNull();
   });
 
-  it("closes the lesson when the page goes away without asking, and saves its grade once", async () => {
-    const { store, save, go } = await studyOnDashboard();
+  it("closes the lesson when the page goes away without asking, and saves the grade on its way once", async () => {
+    const { store, save, pending, go } = await studyOnDashboard();
 
     await go("/statistics");
     expect(await screen.findByText("Statistics page")).toBeTruthy();
@@ -148,6 +160,21 @@ describe("leaving the page of an open lesson", () => {
     await go("/dashboard");
     await waitFor(() => expect(screen.queryByText("Statistics page")).toBeNull());
     expect(store.get(lessonPhaseAtom)).toBe("closed");
+    await act(async () => pending[0]?.());
     expect(save.mock.calls.map(([{ card }]) => card.id)).toEqual([testId(1)]);
+  });
+
+  it("skips the intro for good when Back leaves its invitation", async () => {
+    const { store, go } = await openDashboard();
+    act(() => store.set(onboardingAtom, { intro: "offered" }));
+    await waitFor(() => expect(store.get(lessonPhaseAtom)).toBe("configuring"));
+
+    act(() => window.history.back());
+    expect(await screen.findByText("Decks page")).toBeTruthy();
+    await go("/dashboard");
+    await waitFor(() => expect(screen.queryByText("Decks page")).toBeNull());
+
+    expect(store.get(onboardingAtom)).toEqual({ intro: "skipped" });
+    expect(store.get(lessonPhaseAtom)).toBe("closed");
   });
 });
