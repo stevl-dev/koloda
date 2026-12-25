@@ -12,7 +12,7 @@ use serde_json::Value;
 use crate::app::db::{parse_json_column, Database};
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::get_current_timestamp;
-use crate::domain::settings::{Settings, SettingsName};
+use crate::domain::settings::{SetSettingsValuesData, Settings, SettingsName, SettingsValue};
 use crate::domain::settings_learning::{LearningDefaults, LearningSettings};
 use crate::repo::sync::capture::Capture;
 
@@ -249,4 +249,62 @@ pub fn patch_settings(db: &Database, name: SettingsName, patch: Value) -> Result
 
         get_settings(db, name)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))
     })
+}
+
+/// Sets each value and leaves the rest of its row as stored; returns the values they replaced, in the same order.
+// INVARIANT: every row is read, checked, and written in one transaction, so all the values are saved or none, and a
+// write or a pull that lands around this one keeps its own values.
+// WHY: not a merge patch, whose `null` deletes a key: here `null` is a value, such as no daily limit.
+// Twin: `setSettingsValues` in libs/db-sqlite/src/lib/settings.ts.
+pub fn set_settings_values(db: &Database, data: SetSettingsValuesData) -> Result<Vec<Value>, AppError> {
+    throw_known_error(error_codes::DB_UPDATE, || {
+        db.with_transaction(|tx| {
+            let mut rows: Vec<(SettingsName, Value, Value)> = Vec::new();
+            for SettingsValue { name, .. } in &data.values {
+                if rows.iter().any(|(row, ..)| row == name) {
+                    continue;
+                }
+                let stored = throw_known_error(error_codes::DB_GET, || read_settings(tx, *name))?
+                    .ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))?
+                    .content;
+                rows.push((*name, stored.clone(), stored));
+            }
+
+            let mut replaced = Vec::with_capacity(data.values.len());
+            for SettingsValue { name, path, value } in data.values {
+                let Some((_, stored, next)) = rows.iter_mut().find(|(row, ..)| *row == name) else {
+                    continue;
+                };
+                let old = path.iter().try_fold(&*stored, |parent, key| parent.get(key));
+                replaced.push(old.cloned().unwrap_or(Value::Null));
+                set_value_at(next, &path, value)?;
+            }
+
+            for (name, stored, next) in rows {
+                let next = name.normalize(next)?;
+                if next != stored {
+                    write_generic_settings(tx, name, next)?;
+                }
+            }
+            Ok(replaced)
+        })
+    })
+}
+
+fn set_value_at(content: &mut Value, path: &[String], value: Value) -> Result<(), AppError> {
+    let mut target = content;
+    for key in path {
+        target = target
+            .as_object_mut()
+            .ok_or_else(|| {
+                AppError::new(
+                    error_codes::DB_UPDATE,
+                    Some(format!("No setting at {}", path.join("."))),
+                )
+            })?
+            .entry(key.as_str())
+            .or_insert(Value::Null);
+    }
+    *target = value;
+    Ok(())
 }

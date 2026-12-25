@@ -23,7 +23,7 @@ export { addDeck, deleteDeck, getDeck, getDeckSubtreeTotals, getDecks, updateDec
 export { getLessonData, getLessons, submitLessonResult } from "./lib/lessons";
 export { applyPendingMigrations, ensureMigrationsTable, getStatus } from "./lib/migrate";
 export { getCardReviewTotals, getReviews, getTodaysReviewTotals } from "./lib/reviews";
-export { getSettings, patchSettings, setSettings } from "./lib/settings";
+export { getSettings, patchSettings, setSettings, setSettingsValues } from "./lib/settings";
 export { getStatistics } from "./lib/statistics";
 export {
   addTemplate,

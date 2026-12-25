@@ -40,6 +40,7 @@ export const HOST_COMMANDS = [
   { name: "get_settings", notifiesSync: false, exposure: "renderer" },
   { name: "set_settings", notifiesSync: true, exposure: "renderer" },
   { name: "patch_settings", notifiesSync: true, exposure: "renderer" },
+  { name: "set_settings_values", notifiesSync: true, exposure: "renderer" },
   { name: "get_conversation", notifiesSync: false, exposure: "renderer" },
   { name: "get_conversations", notifiesSync: false, exposure: "renderer" },
   { name: "set_conversation", notifiesSync: false, exposure: "renderer" },

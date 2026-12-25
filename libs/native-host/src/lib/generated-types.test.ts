@@ -20,7 +20,7 @@ import type {
   ConversationListItem as ZConversationListItem,
   SetConversationData as ZSetConversationData,
 } from "@koloda/app";
-import type { SettingsName as ZSettingsName } from "@koloda/settings";
+import type { SetSettingsValuesData as ZSetSettingsValuesData, SettingsName as ZSettingsName } from "@koloda/settings";
 import type {
   Algorithm as ZAlgorithm,
   AlgorithmFitScores as ZAlgorithmFitScores,
@@ -125,6 +125,7 @@ import type { LessonTemplateLayoutItem as GLessonTemplateLayoutItem } from "../g
 import type { LessonsResult as GLessonsResult } from "../generated/LessonsResult";
 import type { ResetCardProgressData as GResetCardProgressData } from "../generated/ResetCardProgressData";
 import type { Review as GReview } from "../generated/Review";
+import type { SetSettingsValuesData as GSetSettingsValuesData } from "../generated/SetSettingsValuesData";
 import type { SettingsName as GSettingsName } from "../generated/SettingsName";
 import type { Statistics as GStatistics } from "../generated/Statistics";
 import type { StatisticsAddedDay as GStatisticsAddedDay } from "../generated/StatisticsAddedDay";
@@ -290,6 +291,8 @@ assignable<Json<GReview>, Json<ZReview>>();
 assignable<Json<ZReview>, Json<GReview>>();
 assignable<Json<GSettingsName>, Json<ZSettingsName>>();
 assignable<Json<ZSettingsName>, Json<GSettingsName>>();
+assignable<Json<GSetSettingsValuesData>, Json<ZSetSettingsValuesData>>();
+assignable<Json<ZSetSettingsValuesData>, Json<GSetSettingsValuesData>>();
 assignable<Json<GStatistics>, Json<ZStatistics>>();
 assignable<Json<ZStatistics>, Json<GStatistics>>();
 assignable<Json<GStatisticsCards>, Json<ZStatisticsCards>>();

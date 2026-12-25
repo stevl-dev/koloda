@@ -80,6 +80,7 @@ function buildQueries(): Queries {
     }),
     setSettingsMutation: () => ({ mutationFn: async () => undefined }),
     patchSettingsMutation: () => ({ mutationFn: async () => undefined }),
+    setSettingsValuesMutation: () => ({ mutationFn: async () => [] }),
     getConversationQuery: (id: string) => ({
       queryKey: queryKeys.conversations.detail(id),
       queryFn: async () => ({

@@ -134,8 +134,26 @@ fn call(db: &Database, operation: &str, input: &Value) -> Option<Result<Value, A
             cards::reset_cards_progress(db, require_ok(parse(input["data"].clone()), "data"))
                 .and_then(|()| rows_after_write(db)),
         ),
+        "setSettingsValues" => Some(
+            settings::set_settings_values(db, require_ok(parse(input.clone()), "input"))
+                .and_then(|replaced| settings_after_write(db, &replaced)),
+        ),
         _ => None,
     }
+}
+
+/// The values a settings write replaced, and the rows it left.
+fn settings_after_write(db: &Database, replaced: &[Value]) -> Result<Value, AppError> {
+    let mut learning = settings::get_settings(db, SettingsName::Learning)?.map(|row| row.content);
+    // WHY: a result's `At` fields are read as timestamps, and `dayStartsAt` is a time of day.
+    if let Some(content) = learning.as_mut().and_then(Value::as_object_mut) {
+        content.remove("dayStartsAt");
+    }
+    Ok(serde_json::json!({
+        "replaced": replaced,
+        "learning": learning,
+        "interface": settings::get_settings(db, SettingsName::Interface)?.map(|row| row.content),
+    }))
 }
 
 /// What a delete left, since it returns nothing: the decks' ids in list order, and how many cards and reviews.

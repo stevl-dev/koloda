@@ -53,3 +53,8 @@ export type PatchSettingsData<T extends SettingsName> = {
   name: T;
   content: DeepPartial<SettingsContent<T>>;
 };
+
+/** One value inside a settings row: `path` is the keys that lead to it. */
+export type SettingsValue = { name: SettingsName; path: string[]; value: unknown };
+
+export type SetSettingsValuesData = { values: SettingsValue[] };

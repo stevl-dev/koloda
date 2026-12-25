@@ -1,7 +1,7 @@
 import type { AddAIProfileData } from "@koloda/ai";
 import type { RemoveAIProfileData, UpdateAIProfileData } from "@koloda/ai";
 import type { DeleteConversationData, SetConversationData } from "@koloda/app";
-import type { PatchSettingsData, SetSettingsData, SettingsName } from "@koloda/settings";
+import type { PatchSettingsData, SetSettingsData, SetSettingsValuesData, SettingsName } from "@koloda/settings";
 import { queryKeys } from "@koloda/core-react";
 import type { AppStatus } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
@@ -85,6 +85,7 @@ import {
   resetCardsProgress,
   setConversation,
   setSettings,
+  setSettingsValues,
   submitLessonResult,
   sweepAttachments,
   sweepConversationAttachments,
@@ -119,6 +120,9 @@ export const queriesFn = (db: DB): Queries => ({
   }),
   patchSettingsMutation: <T extends SettingsName>() => ({
     mutationFn: (data: PatchSettingsData<T>) => patchSettings<T>(db, data),
+  }),
+  setSettingsValuesMutation: () => ({
+    mutationFn: (data: SetSettingsValuesData) => setSettingsValues(db, data),
   }),
   getConversationQuery: (id: string) => ({
     queryKey: queryKeys.conversations.detail(id),

@@ -2,7 +2,13 @@ import type { AddAIProfileData, RemoveAIProfileData, UpdateAIProfileData } from 
 import type { DeleteConversationData, SetConversationData } from "@koloda/app";
 import { queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
-import type { AllowedSettings, PatchSettingsData, SetSettingsData, SettingsName } from "@koloda/settings";
+import type {
+  AllowedSettings,
+  PatchSettingsData,
+  SetSettingsData,
+  SetSettingsValuesData,
+  SettingsName,
+} from "@koloda/settings";
 import type {
   AddAttachmentData,
   Algorithm,
@@ -83,6 +89,7 @@ export type MobileQueries = Pick<
   | "getSettingsQuery"
   | "setSettingsMutation"
   | "patchSettingsMutation"
+  | "setSettingsValuesMutation"
   | "getTodayReviewTotalsQuery"
   | "getAIProfilesQuery"
   | "addAIProfileMutation"
@@ -230,6 +237,9 @@ export function createMobileQueries(
     patchSettingsMutation: <T extends SettingsName>() => ({
       mutationFn: async (data: PatchSettingsData<T>) =>
         (await command(facade, "patch_settings", data)) as AllowedSettings<T>,
+    }),
+    setSettingsValuesMutation: () => ({
+      mutationFn: (data: SetSettingsValuesData) => command(facade, "set_settings_values", data),
     }),
     getTodayReviewTotalsQuery: () => ({
       queryKey: queryKeys.lessons.todayReviewTotals(),

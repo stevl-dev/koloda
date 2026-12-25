@@ -1,9 +1,22 @@
 use koloda::app::error::error_codes;
-use koloda::domain::settings::SettingsName;
+use koloda::domain::settings::{SetSettingsValuesData, SettingsName, SettingsValue};
 use koloda::repo::{reviews, settings};
-use serde_json::json;
+use serde_json::{json, Value};
 
 use crate::common::{counted_daily_limit, interface_settings, learning_settings, test_db, valid_learning_defaults};
+
+fn values(entries: &[(SettingsName, &str, Value)]) -> SetSettingsValuesData {
+    SetSettingsValuesData {
+        values: entries
+            .iter()
+            .map(|(name, key, value)| SettingsValue {
+                name: *name,
+                path: vec![(*key).to_string()],
+                value: value.clone(),
+            })
+            .collect(),
+    }
+}
 
 #[test]
 fn set_settings_updates_row_and_sets_updated_at() {
@@ -243,4 +256,27 @@ fn patch_settings_rejects_non_uuid_default_and_preserves_previous_value() {
         current.content["defaults"]["algorithm"],
         "01900000-0000-7000-8000-000000000001"
     );
+}
+
+// Twin: "saves no value when one of the rows is invalid"
+// (libs/db-sqlite/src/lib/settings-reviews.integration.test.ts).
+#[test]
+fn set_settings_values_saves_nothing_when_one_row_is_invalid() {
+    let db = test_db();
+    settings::set_settings(&db, SettingsName::Learning, learning_settings(200, 20, 50, 100)).unwrap();
+    settings::set_settings(&db, SettingsName::Interface, interface_settings("en", "light", "on")).unwrap();
+    let learning = settings::get_settings(&db, SettingsName::Learning).unwrap().unwrap();
+
+    let result = settings::set_settings_values(
+        &db,
+        values(&[
+            (SettingsName::Learning, "dayStartsAt", json!("06:30")),
+            (SettingsName::Interface, "scheme", json!("purple")),
+        ]),
+    );
+
+    result.unwrap_err();
+    let after = settings::get_settings(&db, SettingsName::Learning).unwrap().unwrap();
+    assert_eq!(after.content, learning.content);
+    assert_eq!(after.updated_at, learning.updated_at);
 }

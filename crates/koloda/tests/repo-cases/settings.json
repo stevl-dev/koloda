@@ -1,0 +1,70 @@
+[
+  {
+    "operation": "setSettingsValues",
+    "cases": [
+      {
+        "name": "sets values in two rows, leaves the rest, and returns what they replaced in order",
+        "seed": [
+          { "add": "settings", "as": "learning" },
+          {
+            "add": "settings",
+            "as": "interface",
+            "name": "interface",
+            "content": { "language": "en", "scheme": "light", "motion": "on" }
+          }
+        ],
+        "input": {
+          "values": [
+            { "name": "interface", "path": ["scheme"], "value": "dark" },
+            { "name": "learning", "path": ["dailyLimits", "untouched", "value"], "value": 30 },
+            { "name": "learning", "path": ["learnAheadLimit"], "value": [0, 30] }
+          ]
+        },
+        "expect": {
+          "returns": {
+            "replaced": ["light", 20, [4, 0]],
+            "learning": {
+              "dailyLimits": {
+                "total": 100,
+                "untouched": { "value": 30, "counts": true },
+                "learn": { "value": 100, "counts": true }
+              },
+              "learnAheadLimit": [0, 30]
+            },
+            "interface": { "language": "en", "scheme": "dark", "motion": "on" }
+          }
+        }
+      },
+      {
+        "name": "stores a null value, which is no limit, instead of refilling the default",
+        "seed": [{ "add": "settings", "as": "learning" }],
+        "input": { "values": [{ "name": "learning", "path": ["dailyLimits", "total"], "value": null }] },
+        "expect": {
+          "returns": { "replaced": [100], "learning": { "dailyLimits": { "total": null } } }
+        }
+      },
+      {
+        "name": "checks a row once all its values are set, so two values may be valid only together",
+        "seed": [{ "add": "settings", "as": "learning" }],
+        "input": {
+          "values": [
+            { "name": "learning", "path": ["dailyLimits", "review", "value"], "value": 150 },
+            { "name": "learning", "path": ["dailyLimits", "total"], "value": 150 }
+          ]
+        },
+        "expect": {
+          "returns": {
+            "replaced": [100, 100],
+            "learning": { "dailyLimits": { "total": 150, "review": { "value": 150, "counts": true } } }
+          }
+        }
+      },
+      {
+        "name": "fails when a row is not saved yet",
+        "seed": [{ "add": "settings", "as": "learning" }],
+        "input": { "values": [{ "name": "interface", "path": ["scheme"], "value": "dark" }] },
+        "expect": { "code": "db.update" }
+      }
+    ]
+  }
+]

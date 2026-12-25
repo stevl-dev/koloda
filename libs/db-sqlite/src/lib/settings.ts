@@ -1,6 +1,12 @@
 import { AppError, throwKnownError } from "@koloda/app";
 import { allowedSettings, settingsRowEnvelopeSchema, settingsRowSchema } from "@koloda/settings";
-import type { AllowedSettings, PatchSettingsData, SetSettingsData, SettingsName } from "@koloda/settings";
+import type {
+  AllowedSettings,
+  PatchSettingsData,
+  SetSettingsData,
+  SetSettingsValuesData,
+  SettingsName,
+} from "@koloda/settings";
 import { z } from "zod";
 import { SETTINGS_SELECT } from "./columns";
 import type { DB } from "./db";
@@ -71,6 +77,49 @@ export async function patchSettings<T extends SettingsName>(db: DB, { name, cont
       return parseRow(settingsRowSchema(name), result) as AllowedSettings<T>;
     });
   });
+}
+
+/** Sets each value and leaves the rest of its row as stored; returns the values they replaced, in the same order. */
+// INVARIANT: every row is read, checked, and written in one transaction, so all the values are saved or none, and a
+// write that lands around this one keeps its own values.
+// WHY: not a merge patch, whose `null` deletes a key: here `null` is a value, such as no daily limit.
+// Twin: `set_settings_values` in crates/koloda/src/repo/settings.rs.
+export async function setSettingsValues(db: DB, { values }: SetSettingsValuesData): Promise<unknown[]> {
+  return throwKnownError("db.update", async () =>
+    db.transaction(async (tx) => {
+      const rows = new Map<SettingsName, { stored: unknown; next: unknown }>();
+      const replaced: unknown[] = [];
+      for (const { name, path, value } of values) {
+        let row = rows.get(name);
+        if (!row) {
+          const stored = (await getSettings(tx, name))?.content;
+          if (!stored) throw new AppError("db.update");
+          row = { stored, next: structuredClone(stored) };
+          rows.set(name, row);
+        }
+        replaced.push(valueAt(row.stored, path) ?? null);
+        setValueAt(row.next, path, value);
+      }
+      for (const [name, { stored, next }] of rows) {
+        const content = allowedSettings[name].parse(next);
+        if (JSON.stringify(content) !== JSON.stringify(stored)) await setSettings(tx, { name, content });
+      }
+      return replaced;
+    }),
+  );
+}
+
+function valueAt(content: unknown, path: string[]): unknown {
+  return path.reduce((parent, key) => (isMergeableObject(parent) ? parent[key] : undefined), content);
+}
+
+function setValueAt(content: unknown, path: string[], value: unknown): void {
+  const parent = valueAt(content, path.slice(0, -1));
+  const key = path.at(-1);
+  if (key === undefined || !isMergeableObject(parent)) {
+    throw new AppError("db.update", `No setting at ${path.join(".")}`);
+  }
+  parent[key] = value;
 }
 
 function isMergeableObject(value: unknown): value is Record<string, unknown> {

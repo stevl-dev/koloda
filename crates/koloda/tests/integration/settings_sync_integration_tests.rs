@@ -1,4 +1,4 @@
-use koloda::domain::settings::SettingsName;
+use koloda::domain::settings::{SetSettingsValuesData, SettingsName, SettingsValue};
 use koloda::repo::settings;
 use koloda_sync_proto::payload::{Payload, SettingValue};
 use koloda_sync_proto::registry::{Group, Kind};
@@ -58,6 +58,30 @@ fn changing_several_learning_keys_records_one_commit_with_refs_on_defaults() {
         entries[0].envelope.header.commit_id,
         entries[1].envelope.header.commit_id
     );
+}
+
+#[test]
+fn a_single_value_write_records_only_the_keys_it_changes() {
+    let db = learning_db();
+    let value = |name, key: &str, value| SettingsValue {
+        name,
+        path: vec![key.to_string()],
+        value,
+    };
+
+    settings::set_settings_values(
+        &db,
+        SetSettingsValuesData {
+            values: vec![
+                value(SettingsName::Learning, "dayStartsAt", json!("06:30")),
+                value(SettingsName::Interface, "scheme", json!("dark")),
+            ],
+        },
+    )
+    .unwrap();
+
+    let groups: Vec<_> = outbox(&db).iter().map(|entry| entry.envelope.header.group).collect();
+    assert_eq!(groups, [Some(Group::DayStartsAt)]);
 }
 
 #[test]

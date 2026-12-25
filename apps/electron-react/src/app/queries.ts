@@ -1,6 +1,12 @@
 import type { AddAIProfileData, RemoveAIProfileData, UpdateAIProfileData } from "@koloda/ai";
 import type { DeleteConversationData, SetConversationData } from "@koloda/app";
-import type { AllowedSettings, PatchSettingsData, SetSettingsData, SettingsName } from "@koloda/settings";
+import type {
+  AllowedSettings,
+  PatchSettingsData,
+  SetSettingsData,
+  SetSettingsValuesData,
+  SettingsName,
+} from "@koloda/settings";
 import { queryKeys } from "@koloda/core-react";
 import type { AppStatus, Queries } from "@koloda/core-react";
 import type {
@@ -62,6 +68,9 @@ export const queriesFn = (): Queries => ({
   }),
   patchSettingsMutation: <T extends SettingsName>() => ({
     mutationFn: async (data: PatchSettingsData<T>) => (await invoke("patch_settings", data)) as AllowedSettings<T>,
+  }),
+  setSettingsValuesMutation: () => ({
+    mutationFn: (data: SetSettingsValuesData) => invoke("set_settings_values", data),
   }),
   getConversationQuery: (id: string) => ({
     queryKey: queryKeys.conversations.detail(id),

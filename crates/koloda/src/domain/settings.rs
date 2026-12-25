@@ -48,6 +48,22 @@ pub struct Settings {
     pub updated_at: Option<i64>,
 }
 
+/// One value inside a settings row: `path` is the keys that lead to it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct SettingsValue {
+    pub name: SettingsName,
+    pub path: Vec<String>,
+    #[cfg_attr(feature = "ts", ts(type = "unknown"))]
+    pub value: Value,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct SetSettingsValuesData {
+    pub values: Vec<SettingsValue>,
+}
+
 impl SettingsName {
     pub fn normalize(&self, content: Value) -> Result<Value, AppError> {
         match self {

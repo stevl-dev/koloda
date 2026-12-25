@@ -18,7 +18,7 @@ use koloda::domain::entries::{
 use koloda::domain::lessons::{GetLessonDataParams, GetLessonsParams, LessonData, LessonResultData, LessonsResult};
 use koloda::domain::optimizer::ApplyAlgorithmOptimizationData;
 use koloda::domain::reviews::{CardReviewTotals, GetReviewsData, Review, TodaysReviewTotals};
-use koloda::domain::settings::Settings;
+use koloda::domain::settings::{SetSettingsValuesData, Settings};
 use koloda::domain::statistics::{GetStatisticsData, Statistics};
 use koloda::domain::templates::{
     CloneTemplateData, CountNewCardsData, DeleteTemplateData, InsertTemplateData, Template, TemplateDeck,
@@ -186,6 +186,8 @@ host_commands! {
         |db, p| repo::settings::set_settings(db, p.name, p.content);
     patch_settings(SettingsWriteArgs) -> Settings, sync: true, Renderer,
         |db, p| repo::settings::patch_settings(db, p.name, p.content);
+    set_settings_values(SetSettingsValuesData) -> Vec<Value>, sync: true, Renderer,
+        |db, data| repo::settings::set_settings_values(db, data);
 
     get_conversation(IdArgs) -> Option<Conversation>, sync: false, Renderer,
         |db, p| repo::conversations::get_conversation(db, &p.id);

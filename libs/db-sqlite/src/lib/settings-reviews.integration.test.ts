@@ -9,7 +9,7 @@ import {
   seedLearningSettings,
 } from "../test/test-helpers";
 import { getReviews, getTodaysReviewTotals } from "./reviews";
-import { getSettings, patchSettings, setSettings } from "./settings";
+import { getSettings, patchSettings, setSettings, setSettingsValues } from "./settings";
 
 describe("settings and review totals integration", () => {
   let testDb: TestDb;
@@ -76,6 +76,38 @@ describe("settings and review totals integration", () => {
 
     const stored = await getSettings(db, "interface");
     expect(stored?.content).toMatchObject({ scheme: "dark", motion: "off" });
+  });
+
+  it("keeps both values when two single-value writes overlap", async () => {
+    const { db } = testDb;
+    await setSettings(db, { name: "interface", content: { scheme: "system", motion: "system" } });
+
+    await Promise.all([
+      setSettingsValues(db, { values: [{ name: "interface", path: ["scheme"], value: "dark" }] }),
+      setSettingsValues(db, { values: [{ name: "interface", path: ["motion"], value: "off" }] }),
+    ]);
+
+    const stored = await getSettings(db, "interface");
+    expect(stored?.content).toMatchObject({ scheme: "dark", motion: "off" });
+  });
+
+  // Twin: set_settings_values_saves_nothing_when_one_row_is_invalid
+  it("saves no value when one of the rows is invalid", async () => {
+    const { db } = testDb;
+    const { algorithm, template } = await seedDeckContext(db);
+    await seedLearningSettings(db, { algorithm: algorithm.id, template: template.id });
+    await setSettings(db, { name: "interface", content: { scheme: "light" } });
+    const learning = await getSettings(db, "learning");
+
+    const write = setSettingsValues(db, {
+      values: [
+        { name: "learning", path: ["dayStartsAt"], value: "06:30" },
+        { name: "interface", path: ["scheme"], value: "purple" },
+      ],
+    });
+
+    await expect(write).rejects.toThrow();
+    expect(await getSettings(db, "learning")).toEqual(learning);
   });
 
   it("deletes a patched null key so the schema default refills, like desktop RFC 7386", async () => {

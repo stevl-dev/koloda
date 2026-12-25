@@ -7,6 +7,7 @@ import { addDeck, deleteDeck, getDeck, getDeckSubtreeTotals, getDecks, updateDec
 import { addEntry, deleteEntries, getTags, updateEntriesTags, updateEntry } from "./entries";
 import { getLessonCards, getLessons, submitLessonResult } from "./lessons";
 import { getCardReviewTotals } from "./reviews";
+import { getSettings, setSettingsValues } from "./settings";
 import { getStatistics } from "./statistics";
 import { getTemplate, getTemplates } from "./templates";
 import { holds, observe, readRepoTables, seed, timestampsAsDates } from "../test/repo-cases";
@@ -56,6 +57,11 @@ const OPERATIONS: Record<string, (db: DB, input: Record<string, never>) => Promi
     await resetCardsProgress(db, input.data);
     return rowsAfterWrite(db);
   },
+  setSettingsValues: async (db, input) => ({
+    replaced: await setSettingsValues(db, { values: input.values }),
+    learning: (await getSettings(db, "learning"))?.content,
+    interface: (await getSettings(db, "interface"))?.content,
+  }),
 };
 
 /** What a card write left, since it returns nothing: entries, cards with their progress, and each review's card,

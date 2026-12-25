@@ -90,6 +90,7 @@ const stubs: Pick<
   | "getSettingsQuery"
   | "setSettingsMutation"
   | "patchSettingsMutation"
+  | "setSettingsValuesMutation"
   | "getTodayReviewTotalsQuery"
   | "getStatisticsQuery"
   | "getLessonsQuery"
@@ -128,6 +129,19 @@ const stubs: Pick<
       const merged = { ...sampleSettings[name]?.content, ...content } as AllowedSettings<SettingsName>["content"];
       return saveSettings(name, merged) as AllowedSettings<T>;
     },
+  }),
+  setSettingsValuesMutation: () => ({
+    mutationFn: async ({ values }) =>
+      values.map(({ name, path, value }) => {
+        const content = structuredClone(sampleSettings[name]?.content ?? {}) as Record<string, unknown>;
+        let parent = content;
+        for (const key of path.slice(0, -1)) parent = (parent[key] ??= {}) as Record<string, unknown>;
+        const key = path[path.length - 1]!;
+        const replaced = parent[key] ?? null;
+        parent[key] = value;
+        saveSettings(name, content as AllowedSettings<SettingsName>["content"]);
+        return replaced;
+      }),
   }),
   getTodayReviewTotalsQuery: () => ({
     queryKey: queryKeys.lessons.todayReviewTotals(),

@@ -105,7 +105,7 @@ Out:
 
 ## Plan
 
-- [ ] 1. Add a settings write for single values
+- [x] 1. Add a settings write for single values
   Goal: a repo function and host command, `set_settings_values`, that sets given values in the settings rows and leaves
   the rest of each row as stored.
   Constraints:

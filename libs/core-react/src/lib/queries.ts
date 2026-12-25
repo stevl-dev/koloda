@@ -6,7 +6,13 @@ import type {
   DeleteConversationData,
   SetConversationData,
 } from "@koloda/app";
-import type { AllowedSettings, PatchSettingsData, SetSettingsData, SettingsName } from "@koloda/settings";
+import type {
+  AllowedSettings,
+  PatchSettingsData,
+  SetSettingsData,
+  SetSettingsValuesData,
+  SettingsName,
+} from "@koloda/settings";
 import type {
   AddAttachmentData,
   Algorithm,
@@ -73,6 +79,7 @@ export type Queries = {
     PatchSettingsData<T>,
     unknown
   >;
+  setSettingsValuesMutation: () => UseMutationOptions<unknown[], AppError, SetSettingsValuesData, unknown>;
   getConversationQuery: (id: string) => AppQueryOptions<Conversation | null>;
   getConversationsQuery: () => AppQueryOptions<ConversationListItem[]>;
   setConversationMutation: () => UseMutationOptions<Conversation, AppError, SetConversationData, unknown>;
