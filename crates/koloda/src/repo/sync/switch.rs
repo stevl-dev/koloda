@@ -24,7 +24,7 @@ use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 
 /// Moves the file to `new_device` in one transaction, and returns the kinds whose product rows a settled receipt
-/// changed. `receipts` are the old sender's, for its pending seqs at or below its `last_sender_seq`. With
+/// changed; `None` when the file left its space meanwhile, which changes nothing and which a re-attach never meets. `receipts` are the old sender's, for its pending seqs at or below its `last_sender_seq`. With
 /// `is_rebase`, the re-bootstrap barrier opens in the same transaction, so the new id never runs without it. A
 /// re-attach passes the `server_url` its code was redeemed through, which may differ from the stored one, and its
 /// pending claim is cleared with the switch that records it.
@@ -37,10 +37,19 @@ pub fn switch_device(
     starter: &Starter,
     is_rebase: bool,
     server_url: Option<&str>,
-) -> Result<Vec<Kind>, AppError> {
+) -> Result<Option<Vec<Kind>>, AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
         db.with_transaction(|tx| {
-            let old: Vec<u8> = tx.query_row("SELECT device_id FROM sync_state WHERE id = 1", [], |row| row.get(0))?;
+            let (old, is_detached): (Vec<u8>, bool) = tx.query_row(
+                "SELECT device_id, detached_at IS NOT NULL FROM sync_state WHERE id = 1",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )?;
+            // INVARIANT: only a re-attach brings a detached file back. Leaving does not wait for a cycle, so it can come
+            // while a fork calls the server, and the fork's switch would undo it.
+            if is_detached && server_url.is_none() {
+                return Ok(None);
+            }
             let old = DeviceId(<[u8; 16]>::try_from(old.as_slice()).map_err(protocol_error)?);
             let mut changed = Changed::default();
 
@@ -75,7 +84,7 @@ pub fn switch_device(
             if is_rebase {
                 open_barrier(tx)?;
             }
-            Ok(changed.0)
+            Ok(Some(changed.0))
         })
     })
 }

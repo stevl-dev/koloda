@@ -250,7 +250,7 @@ Items 3 and 4 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Commit: Let a phone set up from another one leave its space (body: `Escapes: f95831ff`)
   Depends on: none
 
-- [ ] 6. Stay out of a space that was left during a fork (ENG-3)
+- [x] 6. Stay out of a space that was left during a fork (ENG-3)
   Goal: `switch_device` refuses a detached file unless the call is a re-attach, which passes a server URL, and changes nothing.
   - The fork then ends as detached and revokes the device it just made, as far as the server answers.
   - Test in `sync_switch_integration_tests.rs`: a fork's switch leaves a detached file detached; a re-attach works as now.

@@ -8,7 +8,7 @@ use koloda::repo::cards::reset_card_progress;
 use koloda::repo::decks::{get_deck, update_deck};
 use koloda::repo::sync::outbox::{push_batch, push_lost, settle_push};
 use koloda::repo::sync::switch::switch_device;
-use koloda::repo::sync::{store_enrolling, stored_enrolling, Enrolling};
+use koloda::repo::sync::{detach, store_enrolling, stored_enrolling, DetachReason, Enrolling};
 use koloda_sync_proto::envelope::digest;
 use koloda_sync_proto::hlc::{DeviceId, Stamp};
 use koloda_sync_proto::registry::{Group, Kind};
@@ -45,7 +45,9 @@ fn receipt(db: &Database, seq: i64, is_same: bool, outcome: Outcome) -> Receipt 
 
 fn switch(db: &Database, receipts: &[Receipt]) -> Uuid {
     let new_device = Uuid::now_v7();
-    switch_device(db, new_device, receipts, &starter(), false, None).expect("the file switches");
+    switch_device(db, new_device, receipts, &starter(), false, None)
+        .expect("the switch runs")
+        .expect("the file is in its space");
     new_device
 }
 
@@ -473,6 +475,36 @@ fn a_fenced_receipt_deletes_the_entity_as_a_push_outcome_does() {
         1,
         "and fenced"
     );
+}
+
+#[test]
+fn a_file_that_left_its_space_switches_only_for_a_re_attach() {
+    for (name, server_url, is_switched) in [
+        ("a fork", None, false),
+        ("a re-attach", Some("https://sync.test"), true),
+    ] {
+        let db = replica();
+        add_algorithm(&db, "FSRS");
+        detach(&db, 1_900_000_000_000, DetachReason::Revoked).expect("the file leaves");
+        let old = device(&db);
+        let new = Uuid::now_v7();
+
+        let switched =
+            switch_device(&db, new, &[], &starter(), server_url.is_none(), server_url).expect("the call runs");
+
+        assert_eq!(switched.is_some(), is_switched, "{name}");
+        assert_eq!(device(&db), if is_switched { new } else { old }, "{name}");
+        assert_eq!(
+            count(&db, "SELECT detached_at IS NULL FROM sync_state"),
+            i64::from(is_switched),
+            "{name}"
+        );
+        assert_eq!(
+            count(&db, "SELECT is_rebasing FROM sync_state"),
+            0,
+            "{name} opens no barrier"
+        );
+    }
 }
 
 #[test]

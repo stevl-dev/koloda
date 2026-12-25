@@ -6,17 +6,19 @@ use std::sync::Arc;
 use koloda::repo::sync::outbox::lowest_pending_seq;
 use koloda::repo::sync::switch::{store_fork_nonce, stored_fork_nonce, switch_device};
 use koloda_sync_proto::registry::Kind;
-use koloda_sync_proto::transport::{Enrollment, ForkDevice, Receipt, Receipts, MAX_RECEIPT_RANGE};
+use koloda_sync_proto::transport::{Empty, Enrollment, ErrorCode, ForkDevice, Receipt, Receipts, MAX_RECEIPT_RANGE};
 use uuid::Uuid;
 
 use crate::client::mint_token;
 use crate::engine::{merge, pending_token_key, token_key, Session, Shared};
 use crate::error::SyncError;
 use crate::restore::OnHold;
+use crate::runner::Event;
 use crate::transport::Method;
 
 impl Shared {
-    /// Forks the file to a new device id and moves `session` to it. The re-bootstrap barrier is open on return.
+    /// Forks the file to a new device id and moves `session` to it. The re-bootstrap barrier is open on return. A file
+    /// that leaves its space meanwhile stays out, and the call fails.
     pub(crate) async fn fork(
         self: &Arc<Self>,
         session: &mut Session,
@@ -45,12 +47,28 @@ impl Shared {
             .await?;
 
         let old = session.device;
-        let receipts = self
+        let receipts = match self
             .pending_receipts(session, old, last_sender_seq, ReceiptPages::InCycle)
-            .await?;
-        let settled = self
+            .await
+        {
+            Err(
+                error @ SyncError::Server {
+                    code: ErrorCode::Revoked,
+                    ..
+                },
+            ) => {
+                self.abandon_fork(session, device, &nonce, &token).await;
+                return Err(error);
+            }
+            receipts => receipts?,
+        };
+        let switched = self
             .blocking(move |shared| switch_device(&shared.db, device, &receipts, &shared.starter, true, None))
             .await?;
+        let Some(settled) = switched else {
+            self.abandon_fork(session, device, &nonce, &token).await;
+            return Err(SyncError::Detached);
+        };
         merge(changed, settled);
 
         // INVARIANT: the old device's token stays. On the desktop every copy of the file on one machine shares the
@@ -60,6 +78,23 @@ impl Shared {
         session.device = device;
         session.token = token;
         Ok(())
+    }
+
+    /// Revokes the device a fork made for a file that is out of its space, and forgets its token.
+    // WHY: best effort. Without a reply the record stays in the device list, where any device can revoke it.
+    async fn abandon_fork(self: &Arc<Self>, session: &Session, device: Uuid, nonce: &[u8; 16], token: &str) {
+        let path = format!("/v1/spaces/{}/devices/{device}", session.space);
+        let revoked = self
+            .cycle_client(session)
+            .call::<(), Empty>(Method::Delete, &path, Some(token), None)
+            .await;
+        if let Err(error) = revoked {
+            self.emit(Event::Error(format!(
+                "the forked device {device} was not revoked: {error}"
+            )));
+        }
+        self.forget_secrets(vec![token_key(device), pending_token_key(nonce)])
+            .await;
     }
 
     /// The nonce and token of the fork in progress. A stored nonce whose pending token is gone is replaced.

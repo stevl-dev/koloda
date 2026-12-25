@@ -942,6 +942,8 @@ A file that is behind:
    A stored nonce whose key is gone is replaced by a new nonce and token.
    The same nonce and token from the same device return the same new device and write nothing.
    A different token for that nonce is `400 bad_request` and writes nothing.
+   A file that leaves its space while it forks stays out: it does not switch, and it revokes the new device if the
+   server answers.
    A file that stopped before the switch therefore forks to the same record when it retries, and no orphan record
    pins GC.
    The new device keeps the old one's name and platform, records which device it forked from, and starts with no

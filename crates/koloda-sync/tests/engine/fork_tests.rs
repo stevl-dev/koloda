@@ -5,6 +5,7 @@ use koloda::app::secrets::SecretStore;
 use koloda::domain::cards::ResetCardProgressData;
 use koloda::domain::decks::DeleteDeckData;
 use koloda::repo::{cards, decks};
+use koloda_sync::error::SyncError;
 use koloda_sync::transport::Method;
 use koloda_sync_proto::envelope::Envelope;
 use koloda_sync_proto::registry::{Group, Kind, Lane};
@@ -214,6 +215,47 @@ fn what_the_space_deleted_while_the_file_was_behind_goes_with_the_fork() {
     copy.engine.sync_now().expect("the copy forks and syncs");
 
     assert!(copy.deck(&doomed).is_none());
+}
+
+// WHY: a fork asks for receipts only when a seq the record consumed is still unsent here, and leaving fails that call.
+#[test]
+fn a_file_that_leaves_while_it_forks_stays_out_and_its_new_device_is_revoked() {
+    for (name, has_unsent) in [("before the switch", false), ("before the receipts", true)] {
+        let space = Space::new();
+        let library = space.device.library();
+        space.device.engine.sync_now().expect("the library is pushed");
+        let other = space.server.join(&space.device);
+        let copy = space.server.copy(&space.device);
+        rename(&space.device, &library, "Renamed");
+        space.device.engine.sync_now().expect("the original pushes on");
+        if has_unsent {
+            rename(&copy, &library, "Copy");
+        }
+        // The copy leaves through another engine on its file, as the settings screen does beside the cycle.
+        let beside = space.server.relaunch(&copy);
+        let leave = move || beside.engine.detach().expect("the copy leaves");
+        copy.transport
+            .fault_when(Method::Post, "/devices/fork", Fault::Then(Box::new(leave)));
+
+        let result = copy.engine.sync_now();
+
+        assert!(
+            matches!(result, Err(SyncError::Detached | SyncError::Revoked)),
+            "{name}: {result:?}"
+        );
+        assert_eq!(
+            copy.count("SELECT detached_at IS NOT NULL FROM sync_state"),
+            1,
+            "{name}: the copy stays out"
+        );
+        assert_eq!(device_id(&copy), device_id(&space.device), "{name}");
+        let listed = other.engine.devices().expect("the list reads");
+        let forked = listed.iter().find(|device| device.forked_from.is_some());
+        assert!(
+            forked.is_some_and(|device| device.revoked_at.is_some()),
+            "{name}: the device the fork made is revoked: {forked:?}"
+        );
+    }
 }
 
 #[test]
