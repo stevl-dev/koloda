@@ -7,7 +7,7 @@
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::num::NonZeroU32;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -346,14 +346,23 @@ pub(crate) fn collect(server: &Server, space_id: Uuid) -> Result<(), ApiError> {
         .query_map(params![cutoff], |row| row.get::<_, String>(0))?
         .collect::<Result<Vec<_>, _>>()?;
     tx.commit()?;
-    for id in collected {
-        match fs::remove_file(dir.join(id)) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(io_error(error)),
-        }
+    remove_files(collected.iter().map(|id| dir.join(id)))
+}
+
+/// Deletes every file, and then names the ones it could not delete.
+///
+/// WHY: their rows are gone already, so no later collection would come back for a file after one that failed.
+pub(crate) fn remove_files(paths: impl Iterator<Item = PathBuf>) -> Result<(), ApiError> {
+    let failed: Vec<String> = paths
+        .filter_map(|path| match fs::remove_file(&path) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => Some(format!("{}: {error}", path.display())),
+            _ => None,
+        })
+        .collect();
+    if failed.is_empty() {
+        return Ok(());
     }
-    Ok(())
+    Err(ApiError::internal(format!("not deleted: {}", failed.join("; "))))
 }
 
 /// Removes the staged files of uploads that never landed, in every space's directory under `root`.

@@ -425,6 +425,39 @@ async fn an_attachment_unlinked_for_more_than_90_days_is_collected() {
 }
 
 #[tokio::test]
+async fn a_file_that_cannot_be_deleted_stops_no_other_file_and_no_other_space() {
+    // WHY: each file takes the blocked place once, since the order a collection deletes them in is not fixed.
+    for blocked in 0..2 {
+        let harness = Harness::new();
+        let first = harness.create_space("First").await;
+        let second = harness.create_space("Second").await;
+        let mut ids = Vec::new();
+        for seed in 20..22 {
+            let (id, body) = image(seed, 10);
+            put(&harness, &first, &id, &body).await.ok();
+            ids.push(id);
+        }
+        let (other, body) = image(22, 10);
+        put(&harness, &second, &other, &body).await.ok();
+        // A directory in the file's place: `remove_file` fails on it whoever runs the test.
+        let place = harness
+            .generation_dir()
+            .join("attachments")
+            .join(uuid(first.space_id))
+            .join(&ids[blocked]);
+        std::fs::remove_file(&place).expect("the file goes");
+        std::fs::create_dir(&place).expect("a directory takes its place");
+        harness.clock.advance(90 * DAY_MS + 1);
+
+        let result = harness.server.collect_garbage();
+
+        assert!(result.is_err(), "the hourly run still logs it");
+        assert_eq!(files(&harness, &first), vec![ids[blocked].clone()]);
+        assert!(files(&harness, &second).is_empty(), "the next space is collected");
+    }
+}
+
+#[tokio::test]
 async fn a_linked_attachment_is_kept_at_any_age() {
     let harness = Harness::new();
     let home = harness.create_space("Home").await;

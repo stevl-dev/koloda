@@ -21,7 +21,7 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use crate::attachments::{check_id, io_error, is_stored, no_room, record, Stored};
+use crate::attachments::{check_id, io_error, is_stored, no_room, record, remove_files, Stored};
 use crate::auth;
 use crate::data_dir::create_private_dirs;
 use crate::http::{query, respond, respond_with_body, ApiError};
@@ -160,10 +160,7 @@ pub(crate) fn collect(server: &Server, space_id: Uuid) -> Result<(), ApiError> {
         .query_map(params![cutoff], |row| row.get::<_, String>(0))?
         .collect::<Result<Vec<_>, _>>()?;
     let dir = server.attachments_dir(space_id);
-    for id in expired {
-        remove_if_present(&upload_path(&dir, &id))?;
-    }
-    Ok(())
+    remove_files(expired.iter().map(|id| upload_path(&dir, id)))
 }
 
 fn check(info: &MediaInfo) -> Result<(), ApiError> {

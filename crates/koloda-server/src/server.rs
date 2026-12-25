@@ -201,7 +201,7 @@ impl Server {
 
     /// Runs one collection pass over every space: tombstones every active device has passed, attachments no entry has
     /// linked for 90 days, and media uploads with no chunk for a day (`PROTOCOL.md` §Pull cursor, §Attachments);
-    /// `serve` runs one every hour.
+    /// `serve` runs one every hour. A step that fails stops no other step and no other space; the first error comes back.
     pub fn collect_garbage(&self) -> Result<(), ApiError> {
         let spaces = {
             let conn = self.server_db()?;
@@ -211,12 +211,14 @@ impl Server {
                 .collect::<Result<Vec<_>, _>>()?;
             spaces
         };
+        let mut result = Ok(());
         for space in spaces {
-            self.collect_tombstones(space)?;
-            attachments::collect(self, space)?;
-            media::collect(self, space)?;
+            result = result
+                .and(self.collect_tombstones(space))
+                .and(attachments::collect(self, space))
+                .and(media::collect(self, space));
         }
-        Ok(())
+        result
     }
 
     // INVARIANT: device cursors are read before the space lock. Cursors only rise, so an earlier read keeps more; a

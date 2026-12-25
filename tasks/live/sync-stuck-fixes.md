@@ -279,7 +279,7 @@ Items 3 and 4 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Commit: Drop the versions only a lease kept when restoring (body: `Escapes: 30adbcf0`)
   Depends on: none
 
-- [ ] 9. Go on past a file the server cannot delete (SRV-2)
+- [x] 9. Go on past a file the server cannot delete (SRV-2)
   Goal: one file that cannot be deleted, or one space that fails, does not stop the collection of the others.
   - `collect` tries every file and then reports the ones that failed. `collect_garbage` goes through every space and then
     returns the first error, so the hourly run still logs it.
