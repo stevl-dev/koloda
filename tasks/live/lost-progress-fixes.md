@@ -245,7 +245,7 @@ None. The three reports list none.
   Commit: Count a grade from the moment it is given
   Depends on: 4
 
-- [ ] 6. Take only whole numbers as lesson amounts (LESS-4)
+- [x] 6. Take only whole numbers as lesson amounts (LESS-4)
   Goal: `lesson-init-amount-input.tsx` passes `WHOLE_NUMBER_FORMAT` from `@koloda/ui` as `formatOptions`, as the other
   whole-number fields do.
   - Test beside the file: a typed 1.5 does not end up as a fraction in the lesson's amounts.

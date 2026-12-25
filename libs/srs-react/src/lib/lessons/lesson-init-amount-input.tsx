@@ -1,5 +1,5 @@
 import type { LessonType } from "@koloda/srs";
-import { NumberField } from "@koloda/ui";
+import { NumberField, WHOLE_NUMBER_FORMAT } from "@koloda/ui";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -33,6 +33,7 @@ export function LessonInitAmountInput({ type }: LessonInitAmountInputProps) {
       value={amounts[type]}
       minValue={0}
       maxValue={available[type]}
+      formatOptions={WHOLE_NUMBER_FORMAT}
       onChange={(e) => {
         updateAmount({ type, value: e });
       }}
