@@ -21,19 +21,9 @@ function changing(output: { changes: SettingsChange[] }): Chat {
   };
 }
 
-// The settings rows the façade keeps: what a save writes, a read returns.
-function settingsRows(rows: Record<string, Record<string, unknown>>) {
-  return {
-    getSettings: jest.fn(async (args: string) => {
-      const { name } = JSON.parse(args) as { name: string };
-      return JSON.stringify(rows[name] ? { name, content: rows[name], createdAt: 1, updatedAt: null } : null);
-    }),
-    setSettings: jest.fn(async (data: string) => {
-      const { name, content } = JSON.parse(data) as { name: string; content: Record<string, unknown> };
-      rows[name] = content;
-      return JSON.stringify({ name, content, createdAt: 1, updatedAt: 2 });
-    }),
-  };
+// The façade's settings write, which answers with the values it replaced.
+function settingsWrite() {
+  return { setSettingsValues: jest.fn(async (_data: string) => JSON.stringify(["dark"])) };
 }
 
 describe("SettingsChangeUndo", () => {
@@ -61,10 +51,10 @@ describe("SettingsChangeUndo", () => {
   });
 
   it("Undo writes the old value back, shows it, and the row then offers no Undo", async () => {
-    const rows = settingsRows({ interface: { language: "en", scheme: "dark" } });
+    const facade = settingsWrite();
     const { store } = await renderAssistant({
       chats: [changing(toDark)],
-      facade: rows,
+      facade,
       initialUrl: "/conversation/new",
     });
 
@@ -72,18 +62,17 @@ describe("SettingsChangeUndo", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Undo" }));
 
     expect(await screen.findByText("Undone")).toBeTruthy();
-    expect(JSON.parse(rows.setSettings.mock.calls[0][0])).toMatchObject({
-      name: "interface",
-      content: { language: "en", scheme: "light" },
+    expect(JSON.parse(facade.setSettingsValues.mock.calls[0]![0])).toEqual({
+      values: [{ name: "interface", path: ["scheme"], value: "light" }],
     });
     expect(store.get(schemeAtom)).toBe("light");
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
   it("keeps Undo with the error when the old value cannot be saved", async () => {
-    const rows = settingsRows({ interface: { language: "en", scheme: "dark" } });
-    rows.setSettings.mockRejectedValueOnce({ tag: "App", inner: { code: "db.update" } });
-    await renderAssistant({ chats: [changing(toDark)], facade: rows, initialUrl: "/conversation/new" });
+    const facade = settingsWrite();
+    facade.setSettingsValues.mockRejectedValueOnce({ tag: "App", inner: { code: "db.update" } });
+    await renderAssistant({ chats: [changing(toDark)], facade, initialUrl: "/conversation/new" });
 
     await send("Use dark mode");
     await fireEvent.press(await screen.findByRole("button", { name: "Undo" }));

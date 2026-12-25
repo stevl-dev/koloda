@@ -142,6 +142,45 @@ describe("web assistant change_settings tool", () => {
     await db.close();
   });
 
+  // The AI SDK runs every tool call of one model step at once.
+  it("keeps both changes of two calls that run at once", async () => {
+    const db = await openLearningDb();
+    const execute = await toolExecutor(db);
+
+    await Promise.all([
+      execute("change_settings", { changes: [{ field: "learning.dailyLimits.untouched.value", value: 7 }] }),
+      execute("change_settings", { changes: [{ field: "learning.dayStartsAt", value: "04:00" }] }),
+    ]);
+
+    const saved = await getSettings(db, "learning");
+    expect(saved?.content).toMatchObject({ dailyLimits: { untouched: { value: 7 } }, dayStartsAt: "04:00" });
+    await db.close();
+  });
+
+  it("keeps one call's change when another that runs at once fails, which saves none of its own", async () => {
+    const db = await openLearningDb();
+    await setSettings(db, { name: "interface", content: { scheme: "light" } });
+    const execute = await toolExecutor(db);
+
+    const results = await Promise.allSettled([
+      execute("change_settings", {
+        changes: [
+          { field: "learning.dayStartsAt", value: "04:00" },
+          { field: "interface.dateFormat", value: "nonsense" },
+        ],
+      }),
+      execute("change_settings", { changes: [{ field: "learning.dailyLimits.untouched.value", value: 7 }] }),
+    ]);
+
+    expect(results.map(({ status }) => status)).toEqual(["rejected", "fulfilled"]);
+    const saved = await getSettings(db, "learning");
+    expect(saved?.content).toMatchObject({
+      dailyLimits: { untouched: { value: 7 } },
+      dayStartsAt: DEFAULT_LEARNING_SETTINGS.dayStartsAt,
+    });
+    await db.close();
+  });
+
   it("reports a saved change to the runtime's subscribers until they unsubscribe", async () => {
     const db = await openLearningDb();
     clientChat.mockClear();

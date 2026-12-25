@@ -70,8 +70,9 @@ The app checks each new value, then checks the settings as the settings screen d
 A failed call changes nothing, and the error says why.
 The model sees the error and can try again.
 
-A learning change and an interface change in one call are saved one after the other.
-If the second save fails, the first is put back, and the call fails.
+All the settings of a call are saved together, learning and interface alike.
+Only the settings the call names are written, so a change made at the same moment to another setting is kept,
+whether the user, another call, or sync made it.
 
 A setting whose new value equals its current value is not saved again.
 When every value already matches, nothing is saved, and the result says so.

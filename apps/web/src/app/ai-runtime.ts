@@ -15,7 +15,7 @@ import {
   getSettings,
   getStatistics,
   getTemplates,
-  setSettings,
+  setSettingsValues,
   getTodaysReviewTotals,
 } from "@koloda/db-sqlite";
 import { summarizeStatistics } from "@koloda/srs";
@@ -37,7 +37,7 @@ function createWebToolExecutor(db: DB, onSettingsSaved: (changes: SettingsChange
     getAppInfo: async () => ({ app: "web" }),
     help: DESKTOP_HELP_CORPUS,
     createDeck: (input) => addDeck(db, input),
-    setSettings: (name, content) => setSettings(db, { name, content }),
+    setSettingsValues: (values) => setSettingsValues(db, { values }),
     onSettingsSaved,
   });
 }

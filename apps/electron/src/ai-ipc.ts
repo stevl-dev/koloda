@@ -117,7 +117,7 @@ function createChatToolExecutor(db: AiIpcDb, sender: WebContents) {
     getAppInfo: async () => ({ app: "desktop", syncStatus: await db.syncStatus() }),
     help: DESKTOP_HELP_CORPUS,
     createDeck: (input) => command(db, "add_deck", input),
-    setSettings: (name, content) => command(db, "set_settings", { name, content }),
+    setSettingsValues: (values) => command(db, "set_settings_values", { values }),
     onSettingsSaved: (changes) => {
       if (!sender.isDestroyed()) sendPush(sender, AI_SETTINGS_SAVED_CHANNEL, { changes });
     },

@@ -106,8 +106,7 @@ describe("createMobileAIRuntime", () => {
   it("reports a saved settings change to the runtime's subscribers", async () => {
     const facade = fakeFacade({
       getAiProfileSecrets: async () => JSON.stringify(secrets),
-      getSettings: async () => JSON.stringify({ content: { language: "en", scheme: "light" } }),
-      setSettings: async () => {},
+      setSettingsValues: async () => JSON.stringify(["en"]),
     });
     let handed: ChatStreamRequest | undefined;
     const chat = jest.fn(async (chatRequest: ChatStreamRequest) => {

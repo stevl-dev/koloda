@@ -13,36 +13,11 @@ import { makeConversation } from "../state/assistant-conversation.fixtures";
 import { conversationsAtom, currentConversationIdAtom, upsertConversationAtom } from "../state/conversation-store";
 import type { RunToolCall } from "../state/conversation-types";
 import { SettingsChangeUndo } from "./settings-change-undo";
-import { undoSettingsChange } from "./use-undo-settings-change";
 
 const changes = [
   { field: "learning.dayStartsAt" as const, from: "05:00", to: "04:00" },
   { field: "interface.scheme" as const, from: "light", to: "dark" },
 ];
-
-describe("undoSettingsChange", () => {
-  it("writes each old value back into rows read fresh, learning first, over a value changed since", async () => {
-    const rows = {
-      learning: { dayStartsAt: "04:00", learnAheadLimit: [0, 30] },
-      // Another device or the user set the scheme to system after the change.
-      interface: { language: "en", scheme: "system" },
-    };
-    const saveRow = vi.fn(async () => undefined);
-
-    await undoSettingsChange({
-      changes,
-      readRow: async (row) => rows[row],
-      saveRow,
-      getAlgorithms: async () => [],
-      getTemplates: async () => [],
-    });
-
-    expect(saveRow.mock.calls).toEqual([
-      ["learning", { dayStartsAt: "05:00", learnAheadLimit: [0, 30] }],
-      ["interface", { language: "en", scheme: "light" }],
-    ]);
-  });
-});
 
 describe("SettingsChangeUndo", () => {
   afterEach(() => {
@@ -62,16 +37,12 @@ describe("SettingsChangeUndo", () => {
   const PRESET = "01900000-0000-7000-8000-000000000301";
   const TEMPLATE = "01900000-0000-7000-8000-000000000201";
 
-  function renderUndo(toolCall: RunToolCall, saveSettings: (data: unknown) => Promise<unknown>) {
+  function renderUndo(toolCall: RunToolCall, saveValues: (data: unknown) => Promise<unknown>) {
     const store = createStore();
     store.set(queriesAtom, {
-      getSettingsQuery: (name: string) => ({
-        queryKey: queryKeys.settings.detail(name as "learning"),
-        queryFn: async () => ({
-          content: name === "learning" ? { dayStartsAt: "04:00" } : { scheme: "dark" },
-        }),
-      }),
-      setSettingsMutation: () => ({ mutationFn: saveSettings }),
+      // WHY: the error's details dialog reads the hotkeys.
+      getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
+      setSettingsValuesMutation: () => ({ mutationFn: saveValues }),
       getAlgorithmsQuery: () => ({ queryKey: queryKeys.algorithms.all(), queryFn: async () => [{ id: PRESET }] }),
       getTemplatesQuery: () => ({ queryKey: queryKeys.templates.all(), queryFn: async () => [{ id: TEMPLATE }] }),
     } as unknown as Queries);
@@ -108,15 +79,19 @@ describe("SettingsChangeUndo", () => {
   it("restores the old values, shows them in the app, and marks the call undone", async () => {
     const shown = vi.fn();
     registerSettingsChangeHandler(shown);
-    const saveSettings = vi.fn(async (data: unknown) => data);
-    const { storedCall } = renderUndo(call, saveSettings);
+    const saveValues = vi.fn(async (_data: unknown) => ["04:00", "dark"]);
+    const { storedCall } = renderUndo(call, saveValues);
 
     fireEvent.click(screen.getByRole("button", { name: "ai.chat.settings-change.undo" }));
 
     await waitFor(() => expect(storedCall().undone).toBe(true));
-    expect(saveSettings.mock.calls.map(([data]) => data)).toEqual([
-      { name: "learning", content: { dayStartsAt: "05:00" } },
-      { name: "interface", content: { scheme: "light" } },
+    expect(saveValues.mock.calls.map(([data]) => data)).toEqual([
+      {
+        values: [
+          { name: "learning", path: ["dayStartsAt"], value: "05:00" },
+          { name: "interface", path: ["scheme"], value: "light" },
+        ],
+      },
     ]);
     expect(shown.mock.calls).toEqual([
       [
@@ -131,18 +106,15 @@ describe("SettingsChangeUndo", () => {
   it("keeps Undo and shows the error when a save fails, without marking the call undone", async () => {
     const shown = vi.fn();
     registerSettingsChangeHandler(shown);
-    const saveSettings = vi.fn(async (data: { name: string }) => {
-      if (data.name === "interface") throw new Error("validation.settings-interface.scheme");
-      return data;
+    const saveValues = vi.fn(async () => {
+      throw new Error("validation.settings-interface.scheme");
     });
-    const { storedCall } = renderUndo(call, saveSettings as (data: unknown) => Promise<unknown>);
+    const { storedCall } = renderUndo(call, saveValues);
 
     fireEvent.click(screen.getByRole("button", { name: "ai.chat.settings-change.undo" }));
 
-    await waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(3));
-    expect(saveSettings.mock.calls[2]![0]).toEqual({ name: "learning", content: { dayStartsAt: "04:00" } });
-    expect(screen.getByRole("button", { name: "ai.chat.settings-change.undo" })).toBeTruthy();
     expect(await screen.findByRole("button", { name: "error.details" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "ai.chat.settings-change.undo" })).toBeTruthy();
     expect(storedCall().undone).toBeUndefined();
     expect(shown).not.toHaveBeenCalled();
   });
@@ -156,16 +128,16 @@ describe("SettingsChangeUndo", () => {
       ...call,
       output: { changes: [{ field, from, to: existing }, changes[1]] },
     });
-    const saveSettings = vi.fn(async (data: unknown) => data);
+    const saveValues = vi.fn(async (_data: unknown) => ["04:00", "dark"]);
 
-    const refused = renderUndo(undoOf(deleted), saveSettings);
+    const refused = renderUndo(undoOf(deleted), saveValues);
     fireEvent.click(screen.getByRole("button", { name: "ai.chat.settings-change.undo" }));
     expect(await screen.findByRole("button", { name: "error.details" })).toBeTruthy();
-    expect(saveSettings).not.toHaveBeenCalled();
+    expect(saveValues).not.toHaveBeenCalled();
     expect(refused.storedCall().undone).toBeUndefined();
     cleanup();
 
-    const restored = renderUndo(undoOf(existing), saveSettings);
+    const restored = renderUndo(undoOf(existing), saveValues);
     fireEvent.click(screen.getByRole("button", { name: "ai.chat.settings-change.undo" }));
     await waitFor(() => expect(restored.storedCall().undone).toBe(true));
   });

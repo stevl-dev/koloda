@@ -63,7 +63,7 @@ function createMobileToolExecutor(facade: KolodaFacade, onSettingsSaved: (change
     getAppInfo: async () => ({ app: "mobile", syncStatus: await read<SyncStatus>(() => facade.syncStatus()) }),
     help: MOBILE_HELP_CORPUS,
     createDeck: (input) => command(facade, "add_deck", input),
-    setSettings: (name, content) => command(facade, "set_settings", { name, content }),
+    setSettingsValues: (values) => command(facade, "set_settings_values", { values }),
     onSettingsSaved,
   });
 }

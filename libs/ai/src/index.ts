@@ -29,19 +29,12 @@ export { modelAcceptsImages, modelAcceptsPdf } from "./lib/models";
 export type { AIModel, ModelParameter, StreamUsage } from "./lib/models";
 export { DEFAULT_CHAT_PROMPT_TEMPLATE, GENERATION_TEMPERATURE } from "./lib/prompts";
 export {
-  applySettingsValues,
   assertSettingsDefaultsExist,
   parseSettingsChanges,
-  saveSettingsRows,
-  SETTINGS_CHANGE_ROWS,
+  saveSettingsValues,
   splitSettingsChangeField,
 } from "./lib/settings-changes";
-export type {
-  SettingsChange,
-  SettingsChangeField,
-  SettingsChangeRow,
-  SettingsRowContents,
-} from "./lib/settings-changes";
+export type { SettingsChange, SettingsChangeField, SettingsRowValue } from "./lib/settings-changes";
 export { AI_PROVIDERS, AI_PROVIDER_LABELS } from "./lib/provider-catalog";
 export type { AiProvider } from "./lib/provider-catalog";
 export {

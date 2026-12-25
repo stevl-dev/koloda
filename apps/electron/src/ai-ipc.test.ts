@@ -201,11 +201,9 @@ describe("desktop assistant change_settings tool", () => {
 
   it("pushes a save that lands after the run was aborted to the window that ran it", async () => {
     const chats = pendingChats();
-    const save = deferred<unknown>();
+    const save = deferred<unknown[]>();
     const { start, abort, sender } = registered({
-      get_settings: async ({ name }: { name: string }) =>
-        name === "interface" ? { content: { language: "en", scheme: "light" } } : null,
-      set_settings: () => save.promise,
+      set_settings_values: () => save.promise,
     });
     await start("req-a", { ...REQUEST, tools: ["change_settings"] });
     const execute = chats[0]!.request.executeTool as ToolExecutor;
@@ -214,7 +212,7 @@ describe("desktop assistant change_settings tool", () => {
     await flush();
     // The user cancels while the save is under way; the save still lands.
     abort("req-a");
-    save.resolve(null);
+    save.resolve(["en"]);
     await changing;
 
     expect(sender.send).toHaveBeenCalledWith(AI_SETTINGS_SAVED_CHANNEL, {

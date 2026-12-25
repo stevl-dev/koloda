@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 /**
- * The settings `change_settings` may change, and how a list of changes lands in the settings rows.
- * The tool's executor and the chat's Undo apply changes with the same function.
+ * The settings `change_settings` may change, and how a list of changes is saved.
+ * The tool's executor and the chat's Undo save changes with the same function.
  * Rules: `docs/specs/ASSISTANT-SETTINGS-CHANGES.md`.
  */
 
@@ -53,45 +53,20 @@ export const SETTINGS_CHANGE_FIELD_NAMES = Object.keys(SETTINGS_CHANGE_FIELDS) a
   ...SettingsChangeField[],
 ];
 
-/** The settings rows a change may touch, in the order a call writes them. */
-export const SETTINGS_CHANGE_ROWS = ["learning", "interface"] as const;
-
-export type SettingsChangeRow = (typeof SETTINGS_CHANGE_ROWS)[number];
+/** The settings rows a change may touch. */
+export type SettingsChangeRow = "learning" | "interface";
 
 export type SettingsChange = { field: SettingsChangeField; from: unknown; to: unknown };
 
-export type SettingsRowContents = Partial<Record<SettingsChangeRow, Record<string, unknown>>>;
+/** One value of a host's settings write: `path` is the keys that lead to it inside the row. */
+export type SettingsRowValue = { name: SettingsChangeRow; path: string[]; value: unknown };
 
 export function splitSettingsChangeField(field: SettingsChangeField): { row: SettingsChangeRow; path: string[] } {
   const [row, ...path] = field.split(".");
   return { row: row as SettingsChangeRow, path };
 }
 
-export function readSettingsValue(rows: SettingsRowContents, field: SettingsChangeField): unknown {
-  const { row, path } = splitSettingsChangeField(field);
-  let value: unknown = rows[row];
-  for (const key of path) value = (value as Record<string, unknown> | undefined)?.[key];
-  return value;
-}
-
-// INVARIANT: returns new content for each touched row and leaves `rows` as it was; the executor writes `rows`
-// back when a later row's save fails.
-export function applySettingsValues(
-  rows: SettingsRowContents,
-  values: Array<{ field: SettingsChangeField; value: unknown }>,
-): SettingsRowContents {
-  const next: SettingsRowContents = {};
-  for (const { field, value } of values) {
-    const { row, path } = splitSettingsChangeField(field);
-    const content = (next[row] ??= structuredClone(rows[row] ?? {}));
-    let parent = content;
-    for (const key of path.slice(0, -1)) {
-      parent = (parent[key] ??= {}) as Record<string, unknown>;
-    }
-    parent[path[path.length - 1]] = value;
-  }
-  return next;
-}
+type SettingsValue = { field: SettingsChangeField; value: unknown };
 
 type SettingsDefaultsSource = {
   getAlgorithms: () => Promise<Array<{ id: string }>>;
@@ -101,7 +76,7 @@ type SettingsDefaultsSource = {
 // WHY: the host's settings save checks only the shape of a default's id, so a change and its Undo both check here that
 // the preset or template still exists.
 export async function assertSettingsDefaultsExist(
-  values: Array<{ field: SettingsChangeField; value: unknown }>,
+  values: SettingsValue[],
   { getAlgorithms, getTemplates }: SettingsDefaultsSource,
 ): Promise<void> {
   const algorithm = values.find(({ field }) => field === "learning.defaults.algorithm");
@@ -114,25 +89,22 @@ export async function assertSettingsDefaultsExist(
   }
 }
 
-export async function saveSettingsRows(
-  rows: SettingsRowContents,
-  next: SettingsRowContents,
-  save: (row: SettingsChangeRow, content: Record<string, unknown>) => Promise<unknown>,
-): Promise<void> {
-  const saved: SettingsChangeRow[] = [];
-  for (const row of SETTINGS_CHANGE_ROWS) {
-    const content = next[row];
-    if (content === undefined) continue;
-    try {
-      await save(row, content);
-    } catch (error) {
-      // INVARIANT: a change saves every row it names or none. Each row is its own save on both hosts,
-      // so a failed later row puts the earlier ones back as they were read.
-      for (const done of saved) await save(done, rows[done]!);
-      throw error;
-    }
-    saved.push(row);
-  }
+/** Save the values together, and return the change each one made; a value that already matched made none. */
+// INVARIANT: the host saves the values, and reads the ones they replace, in one transaction. A read here before the
+// save would miss a change that another call, an Undo, or a sync makes in between.
+export async function saveSettingsValues(
+  values: SettingsValue[],
+  save: (values: SettingsRowValue[]) => Promise<unknown[]>,
+): Promise<SettingsChange[]> {
+  const replaced = await save(
+    values.map(({ field, value }) => {
+      const { row, path } = splitSettingsChangeField(field);
+      return { name: row, path, value };
+    }),
+  );
+  return values
+    .map(({ field, value }, index) => ({ field, from: replaced[index], to: value }))
+    .filter(({ from, to }) => JSON.stringify(from) !== JSON.stringify(to));
 }
 
 const settingsChangesOutputSchema = z.object({

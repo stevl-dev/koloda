@@ -425,17 +425,6 @@ Entries are grouped under one heading per package directory.
 
 ## libs/assistant-react
 
-- Risk, Later: an assistant settings change and its Undo write the whole learning row from an earlier read.
-  Evidence: at `2842fde5`, the `change_settings` executor (`libs/ai/src/lib/assistant-tool-executor.ts`) and
-  `use-undo-settings-change.ts` read the row, then save it whole through `saveSettingsRows`.
-  A sync apply that lands in between, a window of milliseconds, is overwritten, and the old value then syncs to the
-  other devices as a local change.
-  A merge patch of the changed fields does not fix it: `null` deletes the key, and the schema fills in its default, so
-  setting Total to no limit would make it 200.
-  Kind: skipped
-  Source: `tasks/archive/assistant-tools-fixes.md`, finding LSET-3
-  Deferred because: the human deferred it; a safe fix needs a new settings write that can set `null`, on all three hosts.
-
 - Handoff: run the web and phone checks for the assistant tools fixes.
   Evidence: at `2842fde5`, no app ran in `assistant-tools-fixes`; unit tests cover the tool results and the web refresh.
   Unchecked: Undo of a default preset change, once the old preset is deleted, shows an error and stays; the assistant

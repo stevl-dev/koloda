@@ -30,16 +30,8 @@ import type {
 import { readHelpTopic } from "./help-corpus";
 import type { HelpCorpus } from "./help-corpus";
 import type { AIProfile } from "./settings";
-import {
-  applySettingsValues,
-  assertSettingsDefaultsExist,
-  readSettingsValue,
-  saveSettingsRows,
-  SETTINGS_CHANGE_FIELDS,
-  SETTINGS_CHANGE_ROWS,
-  splitSettingsChangeField,
-} from "./settings-changes";
-import type { SettingsChange, SettingsChangeRow, SettingsRowContents } from "./settings-changes";
+import { assertSettingsDefaultsExist, saveSettingsValues, SETTINGS_CHANGE_FIELDS } from "./settings-changes";
+import type { SettingsChange, SettingsRowValue } from "./settings-changes";
 
 /**
  * Data access the assistant tools need. Injected by the host so this module
@@ -88,10 +80,10 @@ type AssistantToolDataSource = {
     parentId?: string;
   }) => Promise<{ id: string; title: string; templateId: string; algorithmId: string; parentId?: string | null }>;
   /**
-   * Save one settings row whole, through the same validation as the settings screen's save.
-   * Rejects, writing nothing, when the content fails it.
+   * Set the values in their settings rows, through the same validation as the settings screen's save, and return the
+   * values they replaced, in order. Rejects, writing nothing, when one of the rows fails it.
    */
-  setSettings: (name: SettingsChangeRow, content: Record<string, unknown>) => Promise<unknown>;
+  setSettingsValues: (values: SettingsRowValue[]) => Promise<unknown[]>;
   /** Called once a `change_settings` save lands, even after its run ended; the host's `subscribeSettingsSaved` reports it. */
   onSettingsSaved: (changes: SettingsChange[]) => void;
 };
@@ -253,26 +245,11 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
         const parsed = SETTINGS_CHANGE_FIELDS[field].safeParse(value);
         if (!parsed.success) throw new Error(`Invalid value for ${field}: ${parsed.error.issues[0]?.message}`);
       }
-      const rowNames = SETTINGS_CHANGE_ROWS.filter((row) =>
-        changes.some(({ field }) => splitSettingsChangeField(field).row === row),
-      );
-      const rows: SettingsRowContents = {};
-      for (const row of rowNames) {
-        const content = (await data.getSettings(row)) as Record<string, unknown> | null;
-        if (content == null) throw new Error(`No ${row} settings are saved`);
-        rows[row] = content;
-      }
-      const applied: SettingsChange[] = changes
-        .map(({ field, value }) => ({ field, from: readSettingsValue(rows, field), to: value }))
-        .filter(({ from, to }) => JSON.stringify(from) !== JSON.stringify(to));
-      if (applied.length === 0) return shapeChangeSettingsOutput([]);
-      const values = applied.map(({ field, to }) => ({ field, value: to }));
-      await assertSettingsDefaultsExist(values, data);
-      const next = applySettingsValues(rows, values);
+      await assertSettingsDefaultsExist(changes, data);
       // WHY: as in add_deck, never start a write for a run the user canceled during the reads.
       abortSignal?.throwIfAborted();
-      await saveSettingsRows(rows, next, data.setSettings);
-      data.onSettingsSaved(applied);
+      const applied = await saveSettingsValues(changes, data.setSettingsValues);
+      if (applied.length > 0) data.onSettingsSaved(applied);
       return shapeChangeSettingsOutput(applied);
     }
     if (name === "get_lessons_today") {

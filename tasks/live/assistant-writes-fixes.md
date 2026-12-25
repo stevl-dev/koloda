@@ -126,7 +126,7 @@ Out:
   one row; a Rust test covers that only the changed groups are captured; `bun run check:host-types` passes.
   Commit: `Add a settings write that sets single values`
   Depends on: none
-- [ ] 2. Save assistant settings changes and Undo with it
+- [x] 2. Save assistant settings changes and Undo with it
   Goal: `change_settings` and its Undo send only the values they change, in one write (ASST-1, LSET-3).
   Constraints:
   - `AssistantToolDataSource.setSettings` becomes a call to the new write, bound in the three host binders
@@ -139,9 +139,9 @@ Out:
   - Update ASSISTANT-SETTINGS-CHANGES.md §Changing Settings: learning and interface are saved together, not one after
     the other.
   - Remove the LSET-3 entry from `tasks/DEFERRED.md`.
-  Done when: a test streams one step with two `change_settings` calls and both changes are stored; the same with one
-  call failing keeps the other's change; a test changes another learning value between the change's read and its save,
-  and the value stays; the Undo tests pass on web and phone.
+  Done when: a test on the web app's own database runs two `change_settings` calls at once, as the AI SDK runs the calls
+  of one step, and both changes are stored; the same with one call failing keeps the other's change and none of its own;
+  a test shows that the tool and Undo write only the values they change; the Undo tests pass on web and phone.
   Commit: `Keep both settings when the assistant changes two at once`, with the body line `Escapes: aaf53e52`
   Depends on: 1
 - [ ] 3. Give a repeated tool-call id its own row
