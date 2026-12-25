@@ -39,7 +39,6 @@ const OTHER_WEIGHTS: &str = "0.1104, 2.2395, 3.9221, 11.7841, 6.1686, 0.6457, 3.
 
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 
-/// The content of an entry with `front` on its front and "answer" on its back.
 /// Forgets the device's token, as on a phone set up from another one, which cannot decrypt the other's secrets.
 pub fn lose_token(device: &Device) {
     let id = device.state().expect("the device is enrolled").device_id;
@@ -49,6 +48,7 @@ pub fn lose_token(device: &Device) {
         .expect("the token is removed");
 }
 
+/// The content of an entry with `front` on its front and "answer" on its back.
 pub fn entry_content(front: &str) -> EntryContent {
     HashMap::from([
         (

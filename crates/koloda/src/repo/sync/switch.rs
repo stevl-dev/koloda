@@ -24,10 +24,11 @@ use crate::app::db::Database;
 use crate::app::error::{error_codes, throw_known_error, AppError};
 
 /// Moves the file to `new_device` in one transaction, and returns the kinds whose product rows a settled receipt
-/// changed; `None` when the file left its space meanwhile, which changes nothing and which a re-attach never meets. `receipts` are the old sender's, for its pending seqs at or below its `last_sender_seq`. With
-/// `is_rebase`, the re-bootstrap barrier opens in the same transaction, so the new id never runs without it. A
-/// re-attach passes the `server_url` its code was redeemed through, which may differ from the stored one, and its
-/// pending claim is cleared with the switch that records it.
+/// changed; `None` when the file left its space meanwhile, which changes nothing and which a re-attach never meets.
+/// `receipts` are the old sender's, for its pending seqs at or below its `last_sender_seq`. With `is_rebase`, the
+/// re-bootstrap barrier opens in the same transaction, so the new id never runs without it. A re-attach passes the
+/// `server_url` its code was redeemed through, which may differ from the stored one, and its pending claim is cleared
+/// with the switch that records it.
 ///
 /// INVARIANT: the caller stores the new token first, so a crash leaves the file as it was or fully switched.
 pub fn switch_device(

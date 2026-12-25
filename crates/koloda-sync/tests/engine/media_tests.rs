@@ -10,7 +10,7 @@ use koloda_sync::transport::Method;
 use koloda_sync_proto::transport::{ErrorCode, MediaInfo, MAX_ATTACHMENT_BYTES, MAX_MEDIA_CHUNK_BYTES};
 use uuid::Uuid;
 
-use crate::common::{error_reply, system_ms, Device, Fault, Space};
+use crate::common::{error_reply, proxy_page, system_ms, Device, Fault, Space};
 use crate::fixtures::links;
 
 const MEDIA: &str = "/media/";
@@ -263,34 +263,42 @@ fn a_download_a_spent_tick_cut_short_resumes_from_the_bytes_the_device_holds() {
 }
 
 #[test]
-fn a_download_that_gets_further_each_time_waits_only_the_first_step() {
-    let space = Space::new();
-    let a = &space.device;
-    video_card(a, 11);
-    a.engine.sync_now().expect("A syncs");
-    let b = space.server.join(a);
-    let wait_ms = |device: &Device| {
-        let due = device.count("SELECT next_attempt_at FROM sync_attachment_queue");
-        due - i64::try_from(system_ms()).expect("now fits")
-    };
-    let lose = |pattern: &str| {
-        for _ in 0..4 {
-            b.transport.fault_when(Method::Get, pattern, Fault::LoseReply);
-        }
-        b.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
-        b.engine.sync_now().expect_err("the run gets no reply");
-        wait_ms(&b)
-    };
+fn a_transfer_in_chunks_that_gets_further_each_time_waits_only_the_first_step() {
+    for method in [Method::Put, Method::Get] {
+        let space = Space::new();
+        let a = &space.device;
+        video_card(a, 11);
+        let b = (method == Method::Get).then(|| {
+            a.engine.sync_now().expect("A syncs");
+            space.server.join(a)
+        });
+        let device = b.as_ref().unwrap_or(a);
+        // WHY: a proxy that cannot reach the server counts as no reply, and the server never sees the chunk. With
+        // `Fault::LoseReply` it would take the chunk, so the upload would get further after all.
+        let cut_at = |offset: usize| {
+            for _ in 0..4 {
+                let reply = Fault::Reply(proxy_page(502));
+                device.transport.fault_when(method, &format!("offset={offset}"), reply);
+            }
+            device.execute("UPDATE sync_attachment_queue SET next_attempt_at = 0");
+            device.engine.sync_now().expect_err("the chunk gets no reply");
+            let due = device.count("SELECT next_attempt_at FROM sync_attachment_queue");
+            due - i64::try_from(system_ms()).expect("now fits")
+        };
 
-    let without_progress = [lose("offset=0&"), lose("offset=0&")];
-    let after_a_run = lose(&format!("offset={MAX_MEDIA_CHUNK_BYTES}&"));
+        let without_progress = [cut_at(0), cut_at(0)];
+        let after_a_chunk = cut_at(MAX_MEDIA_CHUNK_BYTES);
 
-    assert!(without_progress[0] <= 60_000, "{without_progress:?}");
-    assert!(without_progress[1] > 60_000, "the wait doubles: {without_progress:?}");
-    assert!(
-        after_a_run <= 60_000,
-        "a run arrived, so the wait starts again: {after_a_run}"
-    );
+        assert!(without_progress[0] <= 60_000, "{method:?}: {without_progress:?}");
+        assert!(
+            without_progress[1] > 60_000,
+            "{method:?}: the wait doubles: {without_progress:?}"
+        );
+        assert!(
+            after_a_chunk <= 60_000,
+            "{method:?}: a chunk moved, so the wait starts again: {after_a_chunk}"
+        );
+    }
 }
 
 #[test]

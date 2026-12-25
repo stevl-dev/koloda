@@ -999,39 +999,53 @@ fn a_restore_takes_only_the_rows_the_server_never_consumed_out_of_flight() {
 }
 
 #[test]
-fn a_write_held_for_room_is_released_at_the_schema_a_restored_space_takes() {
-    let (db, deck, [parent, other]) = decks_with_a_move();
-    let batch = push_batch(&db, 1000, usize::MAX).expect("the push goes out");
-    let outcomes: Vec<PushOutcome> = batch
-        .items
-        .iter()
-        .map(|item| PushOutcome {
-            sender_seq: item.sender_seq,
-            outcome: Outcome::Held {
-                reason: HeldReason::Quota,
-            },
-            replayed: false,
-            missing_attachments: Vec::new(),
-        })
-        .collect();
-    settle_push(&db, &batch, &outcomes, &starter()).expect("the full space holds every write");
-    note_schema(&db, Kind::Decks, 1);
+fn a_write_held_for_room_goes_back_at_the_schema_a_restored_space_takes() {
+    type GoBack = fn(&Database);
+    let cases: [(&str, GoBack); 2] = [
+        ("the space has room", |db| {
+            release_held(db).expect("the held writes go back");
+        }),
+        ("the file forks", |db| {
+            switch_device(db, Uuid::now_v7(), &[], &starter(), false, None).expect("the switch runs");
+        }),
+    ];
+    for (name, go_back) in cases {
+        let (db, deck, [parent, other]) = decks_with_a_move();
+        let batch = push_batch(&db, 1000, usize::MAX).expect("the push goes out");
+        let outcomes: Vec<PushOutcome> = batch
+            .items
+            .iter()
+            .map(|item| PushOutcome {
+                sender_seq: item.sender_seq,
+                outcome: Outcome::Held {
+                    reason: HeldReason::Quota,
+                },
+                replayed: false,
+                missing_attachments: Vec::new(),
+            })
+            .collect();
+        settle_push(&db, &batch, &outcomes, &starter()).expect("the full space holds every write");
+        note_schema(&db, Kind::Decks, 1);
 
-    release_held(&db).expect("the space has room");
+        go_back(&db);
 
-    let rows = outbox(&db);
-    for id in [&deck, &parent, &other] {
-        let row = &rows[position(&rows, Kind::Decks, id, Some(Group::Create))];
-        assert_eq!(row.envelope.header.schema, 1);
+        let rows = outbox(&db);
+        for id in [&deck, &parent, &other] {
+            let row = &rows[position(&rows, Kind::Decks, id, Some(Group::Create))];
+            assert_eq!(row.envelope.header.schema, 1, "{name}");
+        }
+        assert!(
+            rows.iter().all(|row| row.envelope.header.group != Some(Group::Parent)),
+            "{name}"
+        );
+        assert_eq!(waiting_moves(&db).len(), 1, "{name}: the move waits for the next raise");
+
+        note_schema(&db, Kind::Decks, 2);
+
+        let rows = outbox(&db);
+        position(&rows, Kind::Decks, &deck, Some(Group::Parent));
+        assert!(waiting_moves(&db).is_empty(), "{name}");
     }
-    assert!(rows.iter().all(|row| row.envelope.header.group != Some(Group::Parent)));
-    assert_eq!(waiting_moves(&db).len(), 1, "the move waits for the next raise");
-
-    note_schema(&db, Kind::Decks, 2);
-
-    let rows = outbox(&db);
-    position(&rows, Kind::Decks, &deck, Some(Group::Parent));
-    assert!(waiting_moves(&db).is_empty());
 }
 
 #[test]

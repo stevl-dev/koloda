@@ -1236,7 +1236,8 @@ or `sync_outbox`.
 Such a row was in flight when its create was released, so it came back held after it.
 A released row keeps its stamp and `commit_id`, and its bytes too unless a restore took the space to another schema
 since, which seals it again (§Schema versions).
-It takes a new seq in a `fixed` cohort marked consumed; the register, origin, or tombstone it lives in takes that seq, as a heal re-push does.
+It takes a new seq in a `fixed` cohort marked consumed.
+The register, origin, or tombstone it lives in takes that seq, as a heal re-push does.
 A held update whose register has moved to another stamp since is dropped instead: it would only come back `stale`.
 Rows still pending move behind the released ones, so a write that names a held create follows it rather than coming
 back `held { dependency }` after the create's release.
