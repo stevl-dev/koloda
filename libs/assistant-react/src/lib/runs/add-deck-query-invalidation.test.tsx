@@ -1,15 +1,22 @@
 import type { AIRuntime, ChatStreamRequest } from "@koloda/ai";
-import { aiRuntimeAtom, queryKeys } from "@koloda/core-react";
+import { aiRuntimeAtom, queriesAtom, queryKeys } from "@koloda/core-react";
+import type { Queries } from "@koloda/core-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import type { PropsWithChildren } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeConversation } from "../state/assistant-conversation.fixtures";
-import { conversationsAtom, dispatchToConversationOnStore, upsertConversationAtom } from "../state/conversation-store";
+import {
+  conversationsAtom,
+  currentConversationIdAtom,
+  dispatchToConversationOnStore,
+  upsertConversationAtom,
+} from "../state/conversation-store";
 import { resetAssistantEngineForTests } from "./assistant-persistence-host";
 import { getAssistantEngine } from "./assistant-engine-instance";
-import { useAssistantEngineHost } from "./use-assistant-engine-host";
+import { suspendAssistant, useAssistantEngineHost } from "./use-assistant-engine-host";
+import { useAssistantSession } from "./use-assistant-session";
 
 function createRuntime(chat: AIRuntime["chat"]): AIRuntime {
   return { listModels: async () => [], chat, subscribeSettingsSaved: () => () => {} };
@@ -90,7 +97,8 @@ describe("add_deck query invalidation", () => {
     unmount();
   });
 
-  it("invalidates deck caches when the run is canceled while add_deck is still writing", async () => {
+  /** A run whose add_deck is still writing when `end` stops it; the host write never sees the signal, only the stream. */
+  async function endWhileAddDeckWrites(end: (store: ReturnType<typeof createStore>) => Promise<unknown>) {
     let markWriting!: () => void;
     const isWriting = new Promise<void>((resolve) => {
       markWriting = resolve;
@@ -101,7 +109,6 @@ describe("add_deck query invalidation", () => {
         if (!onToolEvent) throw new Error("expected onToolEvent");
         onToolEvent({ kind: "toolCall", call: { id: "add-1", name: "add_deck", input: { title: "Spanish" } } });
         markWriting();
-        // The host write never sees the signal; only the stream does.
         await new Promise<never>((_resolve, reject) => {
           abortSignal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
         });
@@ -109,17 +116,59 @@ describe("add_deck query invalidation", () => {
       },
     );
 
-    void runChat(store, true);
+    const run = runChat(store, true);
     await isWriting;
     expect(areDeckCachesStale()).toEqual([false, false]);
 
-    await getAssistantEngine().dispatch({ type: "cancel", conversationId: "conv-1", runId: "run-1" });
+    await end(store);
+    await run;
 
-    await vi.waitFor(() => {
-      expect(areDeckCachesStale()).toEqual([true, true]);
-    });
-    expect(store.get(conversationsAtom)["conv-1"]?.runs["run-1"]?.status).toBe("canceled");
+    expect(areDeckCachesStale()).toEqual([true, true]);
     unmount();
+    return store.get(conversationsAtom)["conv-1"]?.runs["run-1"]?.status;
+  }
+
+  it("invalidates deck caches when the engine cancels a run while add_deck is still writing", async () => {
+    const status = await endWhileAddDeckWrites(async () =>
+      getAssistantEngine().dispatch({ type: "cancel", conversationId: "conv-1", runId: "run-1" }),
+    );
+
+    expect(status).toBe("canceled");
+  });
+
+  // The chat's Stop ends the run in the store before it cancels the engine's run.
+  it("invalidates deck caches when the user presses Stop while add_deck is still writing", async () => {
+    const status = await endWhileAddDeckWrites(async (store) => {
+      store.set(currentConversationIdAtom, "conv-1");
+      store.set(queriesAtom, {
+        getSettingsQuery: () => ({ queryKey: queryKeys.settings.detail("ai"), queryFn: async () => null }),
+      } as unknown as Queries);
+      const { result, unmount } = renderHook(
+        () =>
+          useAssistantSession({
+            onStartNewConversation: () => {},
+            profileId: "prof-1",
+            modelId: "model-1",
+            modelName: undefined,
+            modelParameters: [],
+          }),
+        {
+          wrapper: ({ children }: PropsWithChildren) => (
+            <QueryClientProvider client={new QueryClient()}>
+              <JotaiProvider store={store}>{children}</JotaiProvider>
+            </QueryClientProvider>
+          ),
+        },
+      );
+      act(() => result.current.controller.cancel());
+      unmount();
+    });
+
+    expect(status).toBe("canceled");
+  });
+
+  it("invalidates deck caches when the app suspends while add_deck is still writing", async () => {
+    expect(await endWhileAddDeckWrites(suspendAssistant)).toBe("interrupted");
   });
 
   it("does not invalidate when the tool result never lands on a run", async () => {

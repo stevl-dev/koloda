@@ -7,7 +7,7 @@ import {
   markReadIfCurrentOnStore,
   touchConversationOnStore,
 } from "../state/conversation-store";
-import { notifyAddDeckStillRunning, notifyAddDeckWritten } from "./add-deck-query-invalidation";
+import { notifyAddDeckWritten, notifyUnfinishedAddDeck } from "./add-deck-query-invalidation";
 import { createAssistantExecutionPort } from "./assistant-execution-port";
 import { assistantEventToReducerAction } from "./assistant-event-to-action";
 
@@ -25,7 +25,7 @@ function createEngineFromStore(store: AssistantJotaiStore): AssistantEngine {
     // WHY: Engine emits typed events; this adapter alone knows reducer tuples,
     // and owns when a run's event saves its conversation or marks it read.
     emit: (event) => {
-      notifyAddDeckStillRunning(store, event);
+      if (event.type === "runTerminated") notifyUnfinishedAddDeck(store, event.conversationId, event.runId);
       const before = store.get(conversationsAtom)[event.conversationId];
       dispatchToConversationOnStore(store, event.conversationId, assistantEventToReducerAction(event));
       // WHY: An interrupted run was stopped by the app; the user did not see it finish.

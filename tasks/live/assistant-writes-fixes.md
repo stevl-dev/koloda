@@ -154,7 +154,7 @@ Out:
   an id of their own, which is what the run finds its rows and cards by.
   Commit: `Show the cards of a provider that repeats tool-call ids`
   Depends on: none
-- [ ] 4. Refresh the deck list when a stopped run was adding a deck
+- [x] 4. Refresh the deck list when a stopped run was adding a deck
   Goal: a deck written as its run ended is in the list at once, after Stop and after a suspend (ASST-3).
   Constraints:
   - Look for an `add_deck` call with neither a success nor an error text, whatever its status.

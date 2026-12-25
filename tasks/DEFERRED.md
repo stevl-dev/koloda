@@ -434,14 +434,6 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/assistant-tools-fixes.md`, items 1, 2, 4, 5, and 8
   Deferred because: the human landed without reporting these checks.
 
-- Handoff: reset the assistant engine in `use-assistant-session.test.tsx`, which fails in some file orders.
-  Evidence: at `2842fde5`, the package's test files share a worker (`isolate: false`), and this one binds the engine
-  without a reset. After a file that leaves it bound, such as `use-conversation-runs.test.ts`, it fails with
-  "AssistantEngine is already bound to a different Jotai store".
-  Kind: handoff
-  Source: `tasks/archive/assistant-tools-fixes.md`, item 8
-  Deferred because: the test is outside that task; a rerun passes.
-
 - Handoff: run the web checks for the assistant chat fixes.
   Evidence: at `c24e1cb4`, no web app ran in `assistant-chat-fixes`; unit tests cover the first two.
   Unchecked: with a reasoning level picked in chat A and another model in chat B, a send in A gives a new chat A's model

@@ -1,4 +1,4 @@
-import { registerAddDeckQueryInvalidator } from "./add-deck-query-invalidation";
+import { notifyUnfinishedAddDeck, registerAddDeckQueryInvalidator } from "./add-deck-query-invalidation";
 import { ensureAssistantEngine } from "./assistant-engine-instance";
 import type { AssistantJotaiStore } from "./assistant-engine-instance";
 import { SHUTDOWN_FLUSH_TIMEOUT_MS } from "@koloda/assistant";
@@ -20,6 +20,7 @@ function interruptAllStreamingRuns(store: AssistantJotaiStore): void {
       if (run.status !== "streaming") continue;
       dispatchToConversationOnStore(store, conversationId, ["interruptRun", { runId, reason: "app_shutdown" }]);
       touchConversationOnStore(store, conversationId);
+      notifyUnfinishedAddDeck(store, conversationId, runId);
     }
   }
 }

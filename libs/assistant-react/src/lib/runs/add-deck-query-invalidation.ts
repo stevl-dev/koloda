@@ -38,19 +38,22 @@ export function notifyAddDeckWritten(store: AssistantJotaiStore, event: Assistan
 
 // WHY: a run can end while add_deck is still writing. The binder checks the
 // abort signal only before the host call, and the runtime drops the result
-// after an abort, so the deck may exist with no recorded success. Read the run
-// before the terminal event marks the call failed.
+// after an abort, so the deck may exist with no recorded success.
+// INVARIANT: matches a call with no recorded result, not one still `running`: the chat's Stop and a suspend end the
+// run in the store before the engine does, which already closes its calls.
 // INVARIANT: the refetch must land after the write. Web ends the run only once
 // the host call settles (the AI SDK waits for it), so the deck is written by then.
 // Desktop ends the run at once, but add_deck skips its write once main sees the
 // cancel, so only a write main already queued remains, and the addon's single
-// worker thread orders the refetch behind it.
-export function notifyAddDeckStillRunning(store: AssistantJotaiStore, event: AssistantEvent): void {
-  if (event.type !== "runTerminated") return;
-  const run = store.get(conversationsAtom)[event.conversationId]?.runs[event.runId];
-  const isAddDeckRunning = run?.toolCalls.some(
+// worker thread orders the refetch behind it. A phone that suspends does the same.
+export function notifyUnfinishedAddDeck(store: AssistantJotaiStore, conversationId: string, runId: string): void {
+  const run = store.get(conversationsAtom)[conversationId]?.runs[runId];
+  const isAddDeckUnfinished = run?.toolCalls.some(
     (entry) =>
-      !isReasoningActivity(entry) && entry.name === ASSISTANT_TOOL_SPECS.add_deck.name && entry.status === "running",
+      !isReasoningActivity(entry) &&
+      entry.name === ASSISTANT_TOOL_SPECS.add_deck.name &&
+      entry.status !== "success" &&
+      entry.error === undefined,
   );
-  if (isAddDeckRunning) invalidateAddDeckQueries?.();
+  if (isAddDeckUnfinished) invalidateAddDeckQueries?.();
 }
