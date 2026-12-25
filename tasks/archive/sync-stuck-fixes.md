@@ -1,6 +1,6 @@
 # Sync stuck fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda-sync/README.md, crates/koloda/src/repo/sync/README.md, crates/koloda-server/README.md, crates/koloda-host/README.md, crates/koloda/tests/cases/README.md, apps/mobile/README.md, docs/specs/SYNC.md, docs/specs/ENTRIES.md, docs/decisions/MOBILE-HOST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/RUST.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/I18N.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -301,3 +301,31 @@ Items 3 and 4 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
 
 ## Outcome
 
+Ten findings are fixed. SRV-3 keeps its behavior, and the server's README tells the operator the way out.
+
+- A device whose changes the server refuses still receives cards and their images, and its status names the refusal.
+- A transfer that gets no reply waits out its backoff, so the next cycle starts with another file.
+  One that moved a chunk waits only the first step again.
+- After a restore from before a raise, a device sends everything at the schema that the space now takes.
+  A write of a group the space does not take yet waits for the next raise.
+  A push that the backup held for room also goes out when the file pairs again.
+- An entry with more than 500,000 bytes of content, or links to more than 200 files, is refused on save, on every host.
+- On an Android phone set up from another one, a secret that cannot be decrypted reads as missing.
+  Sync then asks the user to leave the space and join it again, and the AI profiles are listed without a key.
+- Leaving a space during a fork holds, and the fork revokes the device it had made.
+- A restored space keeps no version that only a lease had kept, and one file or space that fails no longer ends the
+  server's collection.
+- One test pins each sync request limit to its number.
+- PROTOCOL.md, the sync and server READMEs, SYNC.md, and ENTRIES.md describe the rules.
+
+Checks: `bun run check:changed` passed on the tip before Archive.
+The new tests of items 1 to 3, 5, 6, 8, and 9 fail on the old code.
+At `e698f5c5`, 600 random histories of each test pass (seeds 2612250000 to 2612250599).
+
+No test runs the Kotlin of item 5, and a real transfer is still to be checked; `tasks/DEFERRED.md` has that check.
+One piece of work is left there too: after a restore into a full space, deletes made since the backup wait for room.
+Until item 3, one whose reply was lost still went out.
+
+Spec: docs/specs/ENTRIES.md, docs/specs/SYNC.md
+Review: blocking 3 (PROTOCOL §Server restore: a file that paired again after a restore lost a push that the backup held for room; TESTING §When tests are required: an upload's progress and a fork's held writes had no test; CODE-DOCUMENTATION §Core Principle: a doc comment sat on the wrong function), nit 2 (MARKDOWN §Line Length: two long lines; SYNC §When Sync Stops: the assistant said that the device leaves by itself), all fixed; out of scope 1 (SYNC §When Sync Stops: deletes wait after a restore into a full space, in `tasks/DEFERRED.md`)
+Change rounds: 1

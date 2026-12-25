@@ -310,6 +310,16 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/unsaved-data-fixes.md`, items 5 and 6
   Deferred because: the human landed without reporting this check.
 
+- Handoff: build the Android app and check a library that a phone-to-phone transfer brought to a new phone.
+  Evidence: at `e698f5c5`, no test in `sync-stuck-fixes` runs `KeystoreVault.kt`, whose `get` now reads a value that it
+  cannot decrypt as missing; the tests of the Rust side use a vault that lost its values.
+  Unchecked, on a new Android phone set up from the old one: the app opens with its cards; Settings → Sync says that the
+  phone can no longer sign in; the phone leaves the space and joins it again, and keeps its cards and reviews; the AI
+  profiles are listed without a key; the old phone goes on syncing.
+  Kind: handoff
+  Source: `tasks/archive/sync-stuck-fixes.md`, item 5
+  Deferred because: it needs two real phones, and the human landed without reporting this check.
+
 ## apps/web
 
 - Handoff: reload the demo's pages after the next deploy, and read the setup's list of differences.
@@ -378,6 +388,17 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/ios-port.md`
   Deferred because: the iOS port does not touch `koloda-server`, and the human treats the failures as known.
+
+## crates/koloda-sync
+
+- Handoff: send the deletes made since a backup when the restored space is full.
+  Evidence: reproduced at `e698f5c5`. A device deletes a card, the operator restores a backup from before that, and the
+  space is over its quota. `top_up` in `crates/koloda-sync/src/push.rs:34` then adds no heal batch, so the delete waits
+  until the space has room, whether the old server had confirmed it or its reply was lost.
+  `docs/specs/SYNC.md` (§When Sync Stops) says that deletions still upload to a full space, which frees room.
+  Kind: handoff
+  Source: `tasks/archive/sync-stuck-fixes.md`, item 3
+  Deferred because: it loses nothing, and the deletes go out once the operator raises the quota.
 
 ## libs/ai
 
