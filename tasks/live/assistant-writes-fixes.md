@@ -121,9 +121,9 @@ Out:
     they are.
   - `sync: true` and `Renderer`, as `set_settings` has: Undo calls it from the window.
   - Add the `Queries` entry on every host, `apps/design-system` included.
-  Done when: shared repo cases cover a `null` value, values in both rows, an invalid value in the second row that leaves
-  the first as it was, a missing row, and the returned old values; each host's own tests cover two overlapping writes to
-  one row; a Rust test covers that only the changed groups are captured; `bun run check:host-types` passes.
+  Done when: shared repo cases cover a `null` value, values in both rows, a missing row, and the returned old values;
+  each host's own tests cover two overlapping writes to one row, and an invalid value in the second row that leaves the
+  first as it was; a Rust test covers that only the changed groups are captured; `bun run check:host-types` passes.
   Commit: `Add a settings write that sets single values`
   Depends on: none
 - [x] 2. Save assistant settings changes and Undo with it
