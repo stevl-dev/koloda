@@ -1231,8 +1231,9 @@ comes back `held` again.
 While no row is held for `quota`, only a `dependency` row moves, once no entity it names has a create in `sync_held`
 or `sync_outbox`.
 Such a row was in flight when its create was released, so it came back held after it.
-A released row keeps its bytes (its schema has not changed), stamp, and `commit_id`, and takes a new seq in a `fixed`
-cohort marked consumed; the register, origin, or tombstone it lives in takes that seq, as a heal re-push does.
+A released row keeps its stamp and `commit_id`, and its bytes too unless a restore took the space to another schema
+since, which seals it again (§Schema versions).
+It takes a new seq in a `fixed` cohort marked consumed; the register, origin, or tombstone it lives in takes that seq, as a heal re-push does.
 A held update whose register has moved to another stamp since is dropped instead: it would only come back `stale`.
 Rows still pending move behind the released ones, so a write that names a held create follows it rather than coming
 back `held { dependency }` after the create's release.
@@ -1667,6 +1668,11 @@ A client on the old epoch gets `epoch_changed` with the combined restore, then:
    A snapshot carries nothing that was deleted before it, and the restore brings such a row back below the cursors.
    A pull from 0 would not do, since it leaves out the device's own rows.
    A second restore while the barrier is open resumes the same re-bootstrap.
+   Its rows in flight above the `last_sender_seq` that came with the restore leave the outbox: they went to the
+   replaced server only, and the scan encodes their writes again.
+   Sent as they are, one sealed at a schema that the restored space does not write yet would fail every push.
+   What is left of their cohorts is `fixed` and counts as consumed.
+   A row at or below that seq stays in flight with its bytes, since the restored server answers it as a replay.
 2. Scans its registers, origins, and tombstones, in bounded batches that resume after a relaunch.
    It enqueues every create, non-synthetic register, review, revision, and tombstone whose `(sender, sender_seq)` is
    above that sender's cutoff.
@@ -1690,7 +1696,7 @@ A client on the old epoch gets `epoch_changed` with the combined restore, then:
      Moved behind the batch, the create would follow a write in flight that needs it, which the batch encodes again.
      The restored server may not know that it held the create, so it would answer that write `existence`.
      What the scan did not meet of such a cohort stays in place, since a waiting write may need its create.
-   - A write in flight is encoded again; its earlier copy may have gone to the old server only.
+   - A write that went in flight while the scan runs is encoded again as well.
    - A write of a group that the restored space does not write yet, as after a raise that the backup predates, goes to
      `sync_held` as `space_schema`, and out after the next raise (§Schema versions).
      It keeps its stamp and takes a new seq there, and a scan that meets it again leaves it.
@@ -2155,6 +2161,7 @@ A group newer than that schema, such as `decks.parent` before `decks` reaches 2,
 Its seq is never sent: a skipped seq pushed later would be `seq_reused`, so it takes a new seq when it goes out.
 A newer write of the same group replaces it, and a restamp of its cohort moves its stamp with the cohort's.
 A heal puts a write there too, when the restored space is below the schema the write went out at (§Server restore).
+So does a release of `held` writes, which seals each one at its kind's current schema.
 A delete of its entity or of an ancestor, local or applied, drops it.
 Before a round pushes, it compares its rows with the schemas the device record shows:
 
@@ -2357,6 +2364,9 @@ Every implementation of the engine and the server must pass these.
   deletion (the card and its reviews come back to it).
 - Server restore from before a raise, with a deck move made after it (the move waits, and goes out after the next
   raise).
+- Server restore from before a raise, with a push in flight or a write held for room that was sealed after it (the
+  device goes on sending and receiving under its id, and nothing is lost).
+- Server restore from a backup that holds a push still in flight (answered as a replay, no fork).
 - Server restore from before a new deck was held for room, with a move of the deck to another algorithm in flight (the
   deck goes out before the move, and both arrive).
 - Foreign low-HLC tombstone after backup (still fences after restore).

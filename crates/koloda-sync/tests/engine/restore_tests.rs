@@ -23,6 +23,7 @@ use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use koloda_sync_proto::payload::{Delete, Payload, Title};
 use koloda_sync_proto::registry::{Group, Kind, Lane};
 use koloda_sync_proto::transport::{ErrorCode, IssuePairing, Outcome, Pairing, RestoreMode};
+use tempfile::TempDir;
 use uuid::Uuid;
 
 use crate::common::{error_reply, system_ms, Device, Fault, Space, TestServer, SERVER_URL};
@@ -780,6 +781,131 @@ fn a_deck_move_made_after_a_raise_survives_a_restore_from_before_it() {
     witness.sync();
     let moved = witness.deck(&library.deck).expect("the deck exists");
     assert_eq!(moved.parent_id, Some(parent));
+}
+
+/// Loses the reply of the next push and of its three retries.
+fn lose_push(device: &Device) {
+    for _ in 0..4 {
+        device.transport.fault_on("/push", Fault::LoseReply);
+    }
+    device.engine.sync_now().expect_err("the push gets no reply");
+}
+
+/// A space whose `decks` were raised after the backup, with a deck of A's to move under another one.
+struct Raised {
+    space: Space,
+    b: Device,
+    library: Library,
+    parent: String,
+    backup: TempDir,
+}
+
+fn raised_after_the_backup() -> Raised {
+    let space = Space::new();
+    space.set_schema(Kind::Decks, 1);
+    let a = &space.device;
+    let library = a.library();
+    let parent = a.add_deck(&library.algorithm, &library.template, "Languages");
+    a.sync();
+    let b = space.server.join(a);
+    b.sync();
+    let backup = space.server.backup();
+    space.set_schema(Kind::Decks, 2);
+    a.sync();
+    Raised {
+        space,
+        b,
+        library,
+        parent,
+        backup,
+    }
+}
+
+impl Raised {
+    fn change_deck(&self) {
+        let (a, library) = (&self.space.device, &self.library);
+        a.update_deck(&library.deck, "Renamed", &library.algorithm, &library.template);
+        a.move_deck(&library.deck, &self.parent);
+    }
+
+    /// Restores the backup, and checks that A goes on under its own id, receives, and brings both changes back.
+    fn restore_and_check(&self) {
+        let (space, a, library) = (&self.space, &self.space.device, &self.library);
+        let device_id = a.state().expect("A is enrolled").device_id;
+        space.server.restore(&self.backup, RestoreMode::Heal);
+        space
+            .server
+            .server()
+            .set_quota(space.space_id(), None)
+            .expect("the space has room");
+        let card = self.b.add_card(&library.deck, &library.template, "written on B");
+        self.b.sync();
+
+        a.sync();
+
+        assert!(a.has_card(&card), "A goes on receiving");
+        assert_eq!(a.state().expect("A is enrolled").device_id, device_id, "A did not fork");
+        let deck = |device: &Device| device.deck(&library.deck).expect("the deck exists");
+        let early = space.server.join(a);
+        early.sync();
+        assert_eq!(
+            (deck(&early).title, deck(&early).parent_id),
+            ("Renamed".to_string(), None),
+            "the rename goes out at the restored schema, and the move waits"
+        );
+        space.set_schema(Kind::Decks, 2);
+        a.sync();
+        early.sync();
+        assert_eq!(deck(&early).parent_id, Some(self.parent.clone()));
+    }
+}
+
+#[test]
+fn a_push_in_flight_at_a_restore_from_before_a_raise_goes_out_at_the_restored_schema() {
+    let raised = raised_after_the_backup();
+    raised.change_deck();
+    lose_push(&raised.space.device);
+
+    raised.restore_and_check();
+}
+
+#[test]
+fn a_write_held_for_room_goes_out_at_the_schema_of_a_space_restored_from_before_a_raise() {
+    let raised = raised_after_the_backup();
+    let server = raised.space.server.server();
+    server
+        .set_quota(raised.space.space_id(), Some(1))
+        .expect("the quota is set");
+    raised.change_deck();
+    raised.space.device.sync();
+    assert!(
+        raised
+            .space
+            .device
+            .count("SELECT COUNT(*) FROM sync_held WHERE reason = 'quota'")
+            > 0
+    );
+
+    raised.restore_and_check();
+}
+
+#[test]
+fn a_push_in_flight_that_the_backup_holds_is_answered_as_a_replay() {
+    let pair = pair();
+    let a = pair.a();
+    let card = a.add_card(&pair.library.deck, &pair.library.template, "sent before the backup");
+    lose_push(a);
+    let device_id = a.state().expect("A is enrolled").device_id;
+    let in_flight = a.outbox().len();
+    assert!(in_flight > 0);
+    let backup = pair.space.server.backup();
+
+    pair.space.server.restore(&backup, RestoreMode::Heal);
+    a.sync();
+
+    assert_eq!(a.state().expect("A is enrolled").device_id, device_id, "A did not fork");
+    assert!(a.outbox().is_empty());
+    assert!(pair.witness().has_card(&card));
 }
 
 #[test]

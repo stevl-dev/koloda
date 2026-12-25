@@ -18,6 +18,7 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use super::apply::table;
+use super::outbox::{mark_consumed, settle_cohort};
 use super::rebase::open_barrier;
 use super::{
     delete_empty_cohort, protocol_error, renumber_row, WriteSchemas, CREATE_GROUP, ROW_GROUP, SPACE_SCHEMA_REASON,
@@ -93,7 +94,7 @@ impl Step {
 
 /// Starts a heal for a restore that moved the space to `epoch`: stores the epoch, moves each cursor back to the
 /// restored head, and restarts the scan from its first step. A restore from before the file's last bootstrap also opens
-/// the re-bootstrap barrier.
+/// the re-bootstrap barrier. `last_sender_seq` is the highest seq of this file's own that the restored server consumed.
 ///
 /// INVARIANT: a restore that arrives during a heal only lowers the cutoffs. The writes the first restore lacked are
 /// still lacking, and a sender the new restore does not list counts as 0 (PROTOCOL.md, Server restore).
@@ -103,6 +104,7 @@ pub fn begin_heal(
     head_hot: u64,
     head_cold: u64,
     cutoffs: &[(Uuid, u64)],
+    last_sender_seq: u64,
 ) -> Result<(), AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
         db.with_transaction(|tx| {
@@ -146,6 +148,7 @@ pub fn begin_heal(
                     };
                 }
             }
+            leave_flight(tx, last_sender_seq)?;
             // WHY: a bootstrap's snapshot carried nothing deleted before it, and a restore from before its head brings
             // such rows back below the cursors. A pull from the start would leave out the ones this device made, so
             // the file takes a new snapshot.
@@ -176,6 +179,29 @@ pub fn begin_heal(
             Ok(())
         })
     })
+}
+
+/// Takes the rows in flight above `last_sender_seq` out of the outbox and leaves their writes to the scan.
+///
+/// WHY: they went to the replaced server only. Sent again as they are, a row sealed at a schema that the restored space
+/// does not write yet would fail every push. The scan encodes the writes again at the space's schema, creates before
+/// the writes that need them. A row at or below `last_sender_seq` stays: the restored server answers it as a replay.
+/// INVARIANT: the replaced server may have consumed them, so what is left of their cohorts keeps its stamp.
+fn leave_flight(tx: &Connection, last_sender_seq: u64) -> Result<(), AppError> {
+    let last_sender_seq = to_sql(last_sender_seq)?;
+    let commits: Vec<Vec<u8>> = tx
+        .prepare("SELECT DISTINCT commit_id FROM sync_outbox WHERE in_flight = 1 AND sender_seq > ?1")?
+        .query_map(params![last_sender_seq], |row| row.get(0))?
+        .collect::<Result<_, _>>()?;
+    tx.execute(
+        "DELETE FROM sync_outbox WHERE in_flight = 1 AND sender_seq > ?1",
+        params![last_sender_seq],
+    )?;
+    for commit_id in commits {
+        mark_consumed(tx, &commit_id)?;
+        settle_cohort(tx, &commit_id, "fixed")?;
+    }
+    Ok(())
 }
 
 /// Enqueues the next batch of the heal scan: at most `max_envelopes`, and it stops once it holds `max_bytes` or has

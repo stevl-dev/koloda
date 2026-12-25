@@ -15,7 +15,7 @@ use koloda::repo::lessons::submit_lesson_result;
 use koloda::repo::settings;
 use koloda::repo::sync::apply::finish_bootstrap;
 use koloda::repo::sync::heal::{begin_heal, heal_batch, Heal, SCAN_ROWS};
-use koloda::repo::sync::outbox::{note_write_schemas, push_batch, release_held, settle_push};
+use koloda::repo::sync::outbox::{note_write_schemas, push_batch, push_lost, release_held, settle_push};
 use koloda::repo::sync::rebase::{begin_rebase, finish_rebase};
 use koloda::repo::sync::restamp::restamp_local_cohorts;
 use koloda::repo::sync::switch::switch_device;
@@ -42,8 +42,11 @@ const NEW_MS: u64 = 1_900_000_000_000;
 
 const RESTORED: Uuid = Uuid::from_u128(0x0192_0000_0000_7000_8000_0000_0000_4e57);
 
+/// Begins a heal from a server that consumed this file's own writes up to its cutoff.
 fn heal(db: &Database, cutoffs: &[(Uuid, u64)]) {
-    begin_heal(db, RESTORED, 1 << 40, 1 << 40, cutoffs).expect("heal begins");
+    let own = device(db);
+    let last_sender_seq = cutoffs.iter().find(|(sender, _)| *sender == own).map_or(0, |own| own.1);
+    begin_heal(db, RESTORED, 1 << 40, 1 << 40, cutoffs, last_sender_seq).expect("heal begins");
 }
 
 /// Runs the scan to its end in batches of `max_envelopes`, and returns how many batches it took.
@@ -411,9 +414,9 @@ fn a_waiting_write_moves_behind_the_create_it_needs_and_one_in_flight_goes_again
     let waiting_card = add_card(&db, &deck, &template, "waiting");
     let (sent, waiting) = (card_entry_id(&db, &sent_card), card_entry_id(&db, &waiting_card));
     FakeSpace::default().push(&db);
-    let cutoff = seq_of(&db, "decks", &deck, "template");
+    heal(&db, &[(own, seq_of(&db, "decks", &deck, "template"))]);
     edit(&db, &sent_card, "sent!");
-    push_batch(&db, 1000, usize::MAX).expect("the edit goes in flight");
+    push_batch(&db, 1000, usize::MAX).expect("the edit goes in flight while the scan runs");
     edit(&db, &waiting_card, "waiting!");
     let before = outbox(&db);
     let waiting_bytes = before[position(&before, Kind::Entries, &waiting, Some(Group::Content))]
@@ -421,7 +424,6 @@ fn a_waiting_write_moves_behind_the_create_it_needs_and_one_in_flight_goes_again
         .encode()
         .expect("envelope encodes");
 
-    heal(&db, &[(own, cutoff)]);
     drain(&db, 100);
 
     let rows = outbox(&db);
@@ -454,7 +456,7 @@ fn a_waiting_write_moves_behind_the_create_it_needs_and_one_in_flight_goes_again
     assert_eq!(
         sent_rows.iter().map(|row| row.in_flight).collect::<Vec<_>>(),
         vec![true, false],
-        "a write in flight may be lost with the old server, so it goes out again"
+        "the scan does not tell which server a write in flight went to, so it goes out again"
     );
     assert!(
         position(&rows, Kind::Entries, &sent, Some(Group::Create))
@@ -594,11 +596,11 @@ fn a_restore_during_a_heal_lowers_the_cutoffs_and_restarts_the_scan() {
         Ok(())
     })
     .expect("cursors set");
-    begin_heal(&db, RESTORED, 40, 9, &[(own, 2), (other, 5)]).expect("heal begins");
+    begin_heal(&db, RESTORED, 40, 9, &[(own, 2), (other, 5)], 2).expect("heal begins");
     assert_eq!(heal_batch(&db, 1, usize::MAX).expect("batch runs"), Heal::Pending);
 
     let second = Uuid::now_v7();
-    begin_heal(&db, second, 60, 3, &[(own, 1)]).expect("second heal begins");
+    begin_heal(&db, second, 60, 3, &[(own, 1)], 1).expect("second heal begins");
 
     let cutoffs = |db: &Database| {
         db.with_conn(|conn| {
@@ -634,7 +636,7 @@ fn a_restore_during_a_heal_lowers_the_cutoffs_and_restarts_the_scan() {
         1
     );
 
-    begin_heal(&db, second, 60, 3, &[(own, 9)]).expect("third heal begins");
+    begin_heal(&db, second, 60, 3, &[(own, 9)], 9).expect("third heal begins");
     assert_eq!(
         cutoffs(&db),
         vec![(own.as_bytes().to_vec(), 1)],
@@ -895,8 +897,8 @@ fn waiting_moves(db: &Database) -> Vec<(i64, Envelope)> {
     .collect()
 }
 
-/// A replica whose space took a move of `deck` under `parent` at `decks` schema 2, and was then restored to schema 1.
-fn restored_below_a_move() -> (Database, String, [String; 2]) {
+/// A replica whose space writes `decks` at schema 2, with a move of `deck` under `parent` that did not go out yet.
+fn decks_with_a_move() -> (Database, String, [String; 2]) {
     let db = replica();
     note_schema(&db, Kind::Decks, 2);
     let algorithm = add_algorithm(&db, "FSRS");
@@ -918,9 +920,15 @@ fn restored_below_a_move() -> (Database, String, [String; 2]) {
         },
     )
     .expect("the deck moves");
+    (db, deck, [parent, other])
+}
+
+/// A replica whose space took a move of `deck` under `parent` at `decks` schema 2, and was then restored to schema 1.
+fn restored_below_a_move() -> (Database, String, [String; 2]) {
+    let (db, deck, others) = decks_with_a_move();
     FakeSpace::default().push(&db);
     note_schema(&db, Kind::Decks, 1);
-    (db, deck, [parent, other])
+    (db, deck, others)
 }
 
 #[test]
@@ -948,6 +956,81 @@ fn a_write_the_restored_space_does_not_take_waits_once_and_goes_out_after_the_ra
     let rows = outbox(&db);
     let row = &rows[position(&rows, Kind::Decks, &deck, Some(Group::Parent))];
     assert_eq!(row.envelope.header.stamp.hlc, moved.hlc);
+    assert!(waiting_moves(&db).is_empty());
+}
+
+#[test]
+fn a_restore_takes_only_the_rows_the_server_never_consumed_out_of_flight() {
+    let db = replica();
+    let own = device(&db);
+    note_schema(&db, Kind::Decks, 2);
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let batch = push_batch(&db, 1000, usize::MAX).expect("the library goes in flight");
+    push_lost(&db, &batch).expect("the reply is lost");
+    let sent = outbox(&db);
+    let consumed = sent[position(&sent, Kind::Templates, &template, Some(Group::Create))].sender_seq;
+    let written = origin(&db, "decks", &deck, "create").expect("the deck's origin").hlc;
+
+    heal(&db, &[(own, u64::try_from(consumed).expect("seq is non-negative"))]);
+
+    let in_flight = outbox(&db);
+    assert!(!in_flight.is_empty());
+    assert!(
+        in_flight.iter().all(|row| row.in_flight && row.sender_seq <= consumed),
+        "the rows the restored server consumed keep their bytes for a replay"
+    );
+    note_schema(&db, Kind::Decks, 1);
+    drain(&db, 100);
+    let rows = outbox(&db);
+    let create = &rows[position(&rows, Kind::Decks, &deck, Some(Group::Create))];
+    assert!(!create.in_flight);
+    let deck_creates = targets(&rows)
+        .into_iter()
+        .filter(|(_, id, group, _)| *id == deck && *group == Some(Group::Create))
+        .count();
+    assert_eq!(deck_creates, 1, "the old bytes do not go out as well");
+    assert_eq!(
+        create.envelope.header.schema, 1,
+        "the scan seals it at the restored schema"
+    );
+    assert_eq!(create.envelope.header.stamp.hlc, written, "it keeps its stamp");
+}
+
+#[test]
+fn a_write_held_for_room_is_released_at_the_schema_a_restored_space_takes() {
+    let (db, deck, [parent, other]) = decks_with_a_move();
+    let batch = push_batch(&db, 1000, usize::MAX).expect("the push goes out");
+    let outcomes: Vec<PushOutcome> = batch
+        .items
+        .iter()
+        .map(|item| PushOutcome {
+            sender_seq: item.sender_seq,
+            outcome: Outcome::Held {
+                reason: HeldReason::Quota,
+            },
+            replayed: false,
+            missing_attachments: Vec::new(),
+        })
+        .collect();
+    settle_push(&db, &batch, &outcomes, &starter()).expect("the full space holds every write");
+    note_schema(&db, Kind::Decks, 1);
+
+    release_held(&db).expect("the space has room");
+
+    let rows = outbox(&db);
+    for id in [&deck, &parent, &other] {
+        let row = &rows[position(&rows, Kind::Decks, id, Some(Group::Create))];
+        assert_eq!(row.envelope.header.schema, 1);
+    }
+    assert!(rows.iter().all(|row| row.envelope.header.group != Some(Group::Parent)));
+    assert_eq!(waiting_moves(&db).len(), 1, "the move waits for the next raise");
+
+    note_schema(&db, Kind::Decks, 2);
+
+    let rows = outbox(&db);
+    position(&rows, Kind::Decks, &deck, Some(Group::Parent));
     assert!(waiting_moves(&db).is_empty());
 }
 
@@ -994,7 +1077,7 @@ fn only_a_restore_from_before_the_last_bootstrap_takes_a_new_snapshot() {
             })
             .expect("later pulls move the cursor");
 
-            begin_heal(&db, RESTORED, restored.0, restored.1, &[]).expect("heal begins");
+            begin_heal(&db, RESTORED, restored.0, restored.1, &[], 0).expect("heal begins");
 
             let state = (
                 count(&db, "SELECT cursor_hot FROM sync_state"),

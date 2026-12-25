@@ -191,12 +191,14 @@ Items 3 and 4 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
   Commit: Let other files pass one that never finishes (body: `Escapes: dc775af9`)
   Depends on: none
 
-- [ ] 3. Send a push again at the schema a restored space takes (REPO-11)
+- [x] 3. Send a push again at the schema a restored space takes (REPO-11)
   Goal: after a heal restore from before a raise, everything a device sends is sealed at the schema the space now writes.
   - `begin_heal` takes the `last_sender_seq` that came with the restore, which `apply_restore`
     (`crates/koloda-sync/src/restore.rs:29`) already has.
-    Rows in flight above it leave flight; their cohorts become `fixed` and keep their stamps.
-    The next device record then seals them again, or holds them as `space_schema`.
+    Rows in flight above it leave the outbox, and what is left of their cohorts is `fixed` and keeps its stamp.
+    The scan encodes their writes again at the restored schema, or holds them as `space_schema`, as it does for every
+    write above the cutoff.
+    A row kept as waiting would be a second copy, with its own order to guard.
   - Rows at or below it stay in flight with their bytes, since the restored server answers them as replays.
   - `release_held` and `requeue_consumed` pair each row with its kind's current schema.
     A write of a group the space does not write yet stays in `sync_held` as `space_schema`.
@@ -206,7 +208,7 @@ Items 3 and 4 remove the entries for REPO-11 and REPO-12 from `tasks/DEFERRED.md
     sending and receiving, does not fork, and its change arrives after the next raise; the same where the backup already
     holds the push; the same for a write held for `quota`. In `sync_heal_integration_tests.rs`, which rows leave flight.
   Constraints: this is the riskiest item, since the order of creates before the writes that need them must hold
-  (PROTOCOL.md §Server restore, step 2). A row that leaves flight counts as waiting in the scan, not as in flight.
+  (PROTOCOL.md §Server restore, step 2).
   An authoritative restore does not change. No migration.
   Done when: the new tests fail on the old code and pass; the `koloda` and `koloda-sync` tests, 600 random histories of each
   test (`crates/koloda-sync/README.md`), `bun run check:docs`, and `bun run check:changed` pass.

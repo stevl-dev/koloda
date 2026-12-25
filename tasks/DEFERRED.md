@@ -358,17 +358,6 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/sync-data-loss-fixes.md`, finding REPO-19
   Deferred because: it matters only with thousands of unsent rows, and it loses no data.
 
-- Risk, Should-fix: a push under way at a restore from before a raise stops sync.
-  Evidence: reproduced at `22fdf6d4`. A push goes out at the raised schema and its reply is lost, then the operator
-  restores a backup from before the raise. The rows go out again with the same bytes, since `reseal_unsent`
-  (`crates/koloda/src/repo/sync/outbox.rs:533`) skips rows in flight and `begin_heal` (`heal.rs:98`) leaves them there.
-  Every push is refused with `schema_read_only`, and the device sends and receives nothing until the next raise.
-  Taking the rows out of flight is not enough: one whose seq the backup already holds would read as another copy's push,
-  and the file would fork.
-  Kind: skipped
-  Source: `tasks/archive/sync-recovery-fixes.md`, finding REPO-11
-  Deferred because: it stops sync with an error and loses nothing.
-
 - Risk, Should-fix: one very large entry from before enrolling stops all sync.
   Evidence: reproduced at `22fdf6d4` with an entry of 614,975 bytes against the 540,736-byte envelope limit. The seal in
   `crates/koloda/src/repo/sync/capture.rs:371` fails the backfill batch, and with it every cycle; the error does not

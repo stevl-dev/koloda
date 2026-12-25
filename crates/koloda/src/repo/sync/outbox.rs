@@ -397,7 +397,8 @@ pub fn release_held(db: &Database) -> Result<usize, AppError> {
             } else {
                 settled_dependents(tx)?
             };
-            requeue(tx, held.into_iter().map(|row| (row, None)).collect(), Vec::new())
+            let held = at_current_schema(tx, held, &WriteSchemas::read(tx)?)?;
+            requeue(tx, held, Vec::new())
         })
     })
 }
@@ -429,7 +430,55 @@ pub(super) fn requeue_consumed(tx: &Connection) -> Result<usize, AppError> {
     }
     // WHY: stable, so rows of one rank stay in seq order.
     held.sort_by_key(|(rank, _)| *rank);
-    requeue(tx, held.into_iter().map(|(_, row)| (row, None)).collect(), Vec::new())
+    let held = held.into_iter().map(|(_, row)| row).collect();
+    let held = at_current_schema(tx, held, &WriteSchemas::read(tx)?)?;
+    requeue(tx, held, Vec::new())
+}
+
+/// Pairs each consumed write with the schema to seal it again at, or with none when it is at its kind's current one. A
+/// write of a group the space does not write stays in `sync_held` as `space_schema`.
+///
+/// WHY: a restore can take the space below the schema a held write was sealed at (`PROTOCOL.md` §Server restore), and
+/// one such write fails every push.
+/// INVARIANT: one waiting write per group. A write overwritten since, or one the heal scan put there already, goes.
+fn at_current_schema(
+    tx: &Connection,
+    rows: Vec<HeldRow>,
+    schemas: &WriteSchemas,
+) -> Result<Vec<(HeldRow, Option<u32>)>, AppError> {
+    let mut paired = Vec::with_capacity(rows.len());
+    for row in rows {
+        let header = Envelope::decode(&row.envelope).map_err(protocol_error)?.header;
+        if schemas.admits(header.kind, header.group) {
+            let schema = schemas.of(header.kind);
+            paired.push((row, (header.schema != schema).then_some(schema)));
+            continue;
+        }
+        let already_waits: bool = tx.query_row(
+            r#"
+            SELECT EXISTS (
+                SELECT 1 FROM sync_held WHERE kind = ?1 AND id = ?2 AND group_name = ?3 AND reason = ?4
+            )
+            "#,
+            params![
+                header.kind.as_wire(),
+                header.id,
+                header.group.map(|group| group.as_wire()),
+                SPACE_SCHEMA_REASON
+            ],
+            |row| row.get(0),
+        )?;
+        if already_waits || Home::of(tx, &header)?.is_none() {
+            tx.execute("DELETE FROM sync_held WHERE sender_seq = ?1", params![row.sender_seq])?;
+            super::delete_empty_cohort(tx, &row.commit_id)?;
+        } else {
+            tx.execute(
+                "UPDATE sync_held SET reason = ?2 WHERE sender_seq = ?1",
+                params![row.sender_seq, SPACE_SCHEMA_REASON],
+            )?;
+        }
+    }
+    Ok(paired)
 }
 
 /// The writes held for `dependency` that name no entity whose create still waits in `sync_held` or `sync_outbox`.
@@ -518,11 +567,8 @@ pub fn note_write_schemas(db: &Database, schemas: &BTreeMap<String, u32>) -> Res
                 }
             }
             if !held.is_empty() {
-                held.extend(
-                    held_rows(tx, "reason = 'dependency'")?
-                        .into_iter()
-                        .map(|row| (row, None)),
-                );
+                let dependents = held_rows(tx, "reason = 'dependency'")?;
+                held.extend(at_current_schema(tx, dependents, &schemas)?);
                 held.sort_by_key(|(row, _)| row.sender_seq);
             }
 

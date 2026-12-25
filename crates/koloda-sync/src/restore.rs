@@ -40,8 +40,10 @@ impl Shared {
                     .map(|cutoff| (Uuid::from_bytes(cutoff.sender), cutoff.last_seq))
                     .collect();
                 let (head_hot, head_cold) = (restore.head_hot, restore.head_cold);
-                self.blocking(move |shared| begin_heal(&shared.db, epoch, head_hot, head_cold, &cutoffs))
-                    .await?;
+                self.blocking(move |shared| {
+                    begin_heal(&shared.db, epoch, head_hot, head_cold, &cutoffs, last_sender_seq)
+                })
+                .await?;
                 Ok(epoch)
             }
             // INVARIANT: nothing is deleted before the host accepts; the record outlives a relaunch.

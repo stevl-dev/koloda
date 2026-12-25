@@ -69,7 +69,7 @@ fn used_file() -> Database {
         },
     )
     .expect("attachment adds");
-    begin_heal(&db, Uuid::now_v7(), 0, 0, &[]).expect("heal begins");
+    begin_heal(&db, Uuid::now_v7(), 0, 0, &[], 0).expect("heal begins");
     db.with_conn(|conn| {
         conn.execute(
             "INSERT INTO sync_attachment_queue (id, direction, attempts, next_attempt_at) VALUES ('a', 'fetch', 0, 0)",
