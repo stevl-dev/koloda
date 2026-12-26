@@ -52,10 +52,12 @@ The TS/Rust mirroring rationale is `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`.
 - Close handshake: `src/window-close-coordinator.ts` — a shutdown request/ack bounded by the renderer's flush budget
   plus IPC slack (`WINDOW_CLOSE_SHUTDOWN_TIMEOUT_MS`), so the renderer flushes before destroy.
 - Preload: `src/preload.ts` — `contextBridge` exposes `electronAPI`:
-  generic `invoke`/`on` plus `webFrame` zoom controls, checked against `ElectronBridge` from `@koloda/native-ipc`.
+  generic `invoke`/`on`, `getPathForFile`, and `webFrame` zoom controls, checked against `ElectronBridge` from
+  `@koloda/native-ipc`.
 - Rust addon: `src-rust/` — `koloda-electron` cdylib;
   `KolodaDb` NAPI façade over `koloda` (SQLite at `<userData>/koloda.db`).
-  Methods return Promises and run on one dedicated database thread, in call order.
+  Methods return Promises. Data commands run on one dedicated database thread, in call order, except the two that add
+  a card file: those run on a media thread, so a large copy does not hold up the rest.
   It runs the shared sync host (`koloda_host::sync`) on the same database; its host calls that wait on the
   network run on a sync thread of their own, and product writes tell it to sync.
   `src-rust/src/sync.rs` is the desktop's event sink, which calls the renderer's listener.

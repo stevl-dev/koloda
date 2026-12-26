@@ -3,7 +3,8 @@
 //
 // Every data command goes through `call`, typed from the generated `HostCommands` (`@koloda/native-host`); `data-ipc.ts` and
 // `media-ipc.ts` forward its JSON to the renderer, and main's own reads go through `command`. The sync and optimizer methods stay their own.
-// Every method that waits returns a Promise: the addon runs SQLite on its own thread, in call order.
+// Every method that waits returns a Promise: the addon runs data commands on its database thread, in call order. The two
+// that add a card file run on a media thread, ordered with the others only by awaiting them.
 //
 // INVARIANT: a `main-only` command has no renderer channel (`data-ipc.ts` registers `renderer` commands only). Only
 // `ai-ipc.ts` calls `get_ai_profile_secrets`, `media-ipc.ts` `add_attachment` and `add_attachment_file`, and

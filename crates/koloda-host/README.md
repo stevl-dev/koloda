@@ -9,6 +9,7 @@ Not an npm package and not linked by the web host, which calls `@koloda/db-sqlit
 It links `koloda`, and `koloda-sync` and `koloda-sync-proto` for the sync host.
 The desktop addon (`apps/electron/src-rust`) and the phone's façade (`apps/mobile/src-rust`) call `dispatch` on
 their database thread, and notify the sync engine after a command whose `notifies_sync` is true.
+The desktop runs the two commands that add a card file on a media thread instead (`apps/electron/IPC.md`).
 They run the sync host's calls on a sync thread of their own.
 The ruling is `docs/decisions/HOST-COMMANDS.md`.
 

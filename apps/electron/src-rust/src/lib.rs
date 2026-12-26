@@ -91,8 +91,8 @@ where
 }
 
 // WHY: SQLite work used to run on Electron's main thread, so a slow query froze every
-// window. Each method now queues its body on one dedicated thread and returns a Promise.
-// INVARIANT: one FIFO worker — jobs run in call order, exactly as the synchronous calls did,
+// window. Each method now queues its body on a dedicated thread and returns a Promise.
+// INVARIANT: one FIFO database worker — its jobs run in call order, exactly as the synchronous calls did,
 // so a read issued after a write always sees it. Do not move this onto the libuv pool.
 // Sync host calls wait on the network, so they queue on a second FIFO worker of their own; the sync status, which
 // only reads, queues on the first, and a nudge does not queue.

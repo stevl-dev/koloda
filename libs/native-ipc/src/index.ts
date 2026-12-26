@@ -143,8 +143,8 @@ export type HostDataIpc = {
 };
 
 export interface DataIpc extends HostDataIpc {
-  // Media commands (`media-ipc.ts`): the fetch runs in main, which CORS does not apply to. Main reads a card's audio
-  // or video file by its path, or from the runs of one pasted with no path, and sends none of its bytes back.
+  // Media commands (`media-ipc.ts`): the fetch runs in main, which CORS does not apply to. Main reads a card
+  // file by its path, or from the runs of one pasted with no path, and sends none of its bytes back.
   cmd_add_attachment_from_url: { args: { url: string }; result: Attachment };
   cmd_add_media_file: { args: { path: string }; result: Attachment };
   // One run of at most 8 MiB, base64, in order from offset 0; the last adds the file, and the others answer `null`.

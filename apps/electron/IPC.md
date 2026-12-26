@@ -43,7 +43,9 @@ each command's sync flag and exposure, is `HOST_COMMANDS` in `libs/native-host/s
 
 - `src/data-ipc.ts` registers one channel per `renderer` command, named after it (`update_template`), all through
   one forwarder to the addon's `call(name, args)`.
-- The addon runs the command on its database thread and, for a product write, tells the sync engine.
+- The addon runs the command on its database thread, in call order, and, for a product write, tells the sync engine.
+  `add_attachment` and `add_attachment_file` copy a whole card file, so they run on a media thread of their own.
+  Only their caller orders them after or before other commands, by awaiting them.
 - A command with no argument takes `null`, and one with no result answers `null`.
 - Attachment bytes cross as base64 both ways: `get_conversation_attachment` returns the metadata with `bytes`, or
   `null`; `add_attachment` and `add_conversation_attachment` take `{ bytes, width?, height? }`.
@@ -204,6 +206,8 @@ The `WindowIpc` map there types each command's payload, with every field require
 
 ## Preload Bridge (renderer-side, no main IPC)
 
-`window.electronAPI` also exposes zoom controls implemented on `webFrame` in the preload:
+`window.electronAPI` also exposes `getPathForFile`, which gives the path of a dropped, picked, or pasted file, or an
+empty string for one that has none (§Media).
+It exposes zoom controls implemented on `webFrame` in the preload:
 `zoomIn` / `zoomOut` / `zoomReset` (0.5 steps, clamped to ±3), `getZoomLevel`, `setZoomLevel`,
 `getZoomFactor`, and `onZoomFactorChanged`.

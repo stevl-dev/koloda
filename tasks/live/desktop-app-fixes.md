@@ -199,7 +199,7 @@ None. The entries under `apps/electron` in `tasks/DEFERRED.md` are checks by han
   Commit: Test that the media worker's commands exist
   Depends on: none
 
-- [ ] 7. Say which desktop thread runs what (DESK-1, DESK-8)
+- [x] 7. Say which desktop thread runs what (DESK-1, DESK-8)
   Goal: the docs match the addon and the preload.
   - `IPC.md` (§Data Commands), the README's addon entry, and `koloda-db.ts` say that the two commands that add a card
     file run on a media worker of their own, and that only their caller orders them after other commands.
