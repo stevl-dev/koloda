@@ -1,6 +1,6 @@
 import type { ClientRequest, ClientRequestConstructorOptions } from "electron";
 import { EventEmitter } from "node:events";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough, Readable } from "node:stream";
@@ -258,6 +258,45 @@ describe("MediaPastes", () => {
     );
     expect(await readdir(dir)).toEqual([]);
     expect(addFile).not.toHaveBeenCalled();
+  });
+
+  it("empties its folder of what an earlier run of the app left", async () => {
+    await writeFile(join(dir, "left.part"), "left");
+    const pastes = new MediaPastes(vi.fn(), dir);
+
+    await pastes.write({ pasteId: "p", offset: 0, bytes: base64("new"), isLast: false });
+
+    const files = await readdir(dir);
+    expect(files).toHaveLength(1);
+    expect(await readFile(join(dir, files[0]!), "utf8")).toBe("new");
+  });
+
+  // A folder in the staged file's place makes its removal fail
+  async function blockRemoval(path: string) {
+    await rm(path);
+    await mkdir(path);
+  }
+
+  it("answers the added attachment when the staged file cannot be removed", async () => {
+    const pastes = new MediaPastes(async (path) => {
+      await blockRemoval(path);
+      return { id: "a" } as never;
+    }, dir);
+
+    const added = await pastes.write({ pasteId: "p", offset: 0, bytes: base64("hello"), isLast: true });
+
+    expect(added).toEqual({ id: "a" });
+    expect(await readdir(dir)).toHaveLength(1);
+  });
+
+  it("reports why a paste failed when its staged file cannot be removed", async () => {
+    const pastes = new MediaPastes(vi.fn(), dir);
+    await pastes.write({ pasteId: "p", offset: 0, bytes: base64("hello"), isLast: false });
+    await blockRemoval(join(dir, (await readdir(dir))[0]!));
+
+    await expect(pastes.write({ pasteId: "p", offset: 2, bytes: base64("llo"), isLast: true })).rejects.toThrow(
+      "out of order",
+    );
   });
 
   it("drops a paste whose renderer sent nothing for ten minutes", async () => {

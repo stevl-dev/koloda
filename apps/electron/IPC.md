@@ -96,10 +96,11 @@ and reads the bytes only when it calls the provider.
     reading it whole and checks its format and cap; none of its bytes come back.
 - `cmd_add_media_run` `{ pasteId, offset, bytes, isLast }` — a pasted file with no path, in base64 runs of at most
   8 MiB, in order from offset 0.
-  - Main writes the runs into a file of its own naming under the system's temporary folder; `pasteId` only names it.
+  - Main writes the runs into a file of its own naming in `<userData>/pastes`; `pasteId` only names it.
   - The last run adds the file through `add_attachment_file` and answers the attachment; the others answer `null`.
   - A run out of order, or one past the largest cap, fails and removes what the paste held.
-  - A paste with no run for 10 minutes is removed.
+  - A paste with no run for 10 minutes is removed when the next run arrives, and each start empties the folder.
+  - Removing a staged file is best effort and never fails the paste.
 
 ## Media Scheme (`src/media-protocol.ts`)
 

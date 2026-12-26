@@ -58,7 +58,7 @@ app.whenReady().then(() => {
 
     registerWindowIpc();
     registerDataIpc(db);
-    registerMediaIpc(db);
+    registerMediaIpc(db, join(app.getPath("userData"), "pastes"));
     registerMediaProtocol(db);
     registerSyncIpc(db);
     registerOptimizerIpc(db);

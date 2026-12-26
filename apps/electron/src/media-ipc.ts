@@ -5,7 +5,6 @@ import { net } from "electron";
 import type { ClientRequest, ClientRequestConstructorOptions } from "electron";
 import { randomUUID } from "node:crypto";
 import { appendFile, mkdir, rm, stat } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { handleIpc } from "./ipc-handlers";
@@ -157,15 +156,20 @@ type Paste = { path: string; size: number; touchedAt: number };
 type MediaRun = { pasteId: string; offset: number; bytes: string; isLast: boolean };
 
 // INVARIANT: the renderer's `pasteId` only names an entry here. A pasted file with no path is written run by run into a
-// file of main's own naming under the system's temporary folder, then added by path.
+// file of main's own naming in `dir`, then added by path.
+// INVARIANT: `dir` belongs to this process alone, since a start empties it of what a quit or a crash left there. It lies
+// in the user-data directory, which the instance lock covers (`main.ts`).
 export class MediaPastes {
   private readonly pastes = new Map<string, Paste>();
+  private readonly emptied: Promise<void>;
 
   constructor(
     private readonly addFile: AddFile,
-    private readonly dir = join(tmpdir(), "koloda-pastes"),
+    private readonly dir: string,
     private readonly now = () => Date.now(),
-  ) {}
+  ) {
+    this.emptied = rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
 
   async write({ pasteId, offset, bytes, isLast }: MediaRun): Promise<Wire<Attachment> | null> {
     await this.dropIdle();
@@ -190,6 +194,7 @@ export class MediaPastes {
   }
 
   private async start(pasteId: string) {
+    await this.emptied;
     await mkdir(this.dir, { recursive: true, mode: 0o700 });
     const paste = { path: join(this.dir, `${randomUUID()}.part`), size: 0, touchedAt: this.now() };
     this.pastes.set(pasteId, paste);
@@ -199,7 +204,9 @@ export class MediaPastes {
   private async drop(pasteId: string) {
     const paste = this.pastes.get(pasteId);
     this.pastes.delete(pasteId);
-    if (paste) await rm(paste.path, { force: true });
+    // WHY: on Windows a virus scanner can hold a file it just saw written. A failed clean-up must not fail the paste,
+    // whose file may be stored already, or hide the error that led here; the next start removes what stayed.
+    if (paste) await rm(paste.path, { force: true }).catch(() => {});
   }
 
   private async dropIdle() {
@@ -208,10 +215,10 @@ export class MediaPastes {
   }
 }
 
-export function registerMediaIpc(db: KolodaDb) {
+export function registerMediaIpc(db: KolodaDb, pastesDir: string) {
   const fetchHop = createHopFetch((options) => net.request(options));
   const addFile = (path: string) => db.call("add_attachment_file", { path });
-  const pastes = new MediaPastes(addFile);
+  const pastes = new MediaPastes(addFile, pastesDir);
   handleIpc<MediaChannel>({
     cmd_add_media_file: (_event, { path }) => addMediaFile(path, addFile),
     cmd_add_media_run: (_event, run) => pastes.write(run),

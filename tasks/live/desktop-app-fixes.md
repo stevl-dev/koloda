@@ -157,7 +157,7 @@ None. The entries under `apps/electron` in `tasks/DEFERRED.md` are checks by han
   Commit: Stop assistant and optimizer runs whose window is gone
   Depends on: none
 
-- [ ] 3. Leave no pasted file behind (DESK-4, DESK-5)
+- [x] 3. Leave no pasted file behind (DESK-4, DESK-5)
   Goal: pastes are staged in `<userData>/pastes`, which the instance lock covers, and each start empties that folder.
   - `registerMediaIpc` passes the folder; `MediaPastes` no longer has a default for it.
   - The folder is emptied once, before the first paste writes to it. A failure to empty it does not fail the paste.
