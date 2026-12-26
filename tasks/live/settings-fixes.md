@@ -236,7 +236,7 @@ None.
   Commit: Define the learning document id once
   Depends on: none
 
-- [ ] 10. Give each daily limit rule one home (LSET-9)
+- [x] 10. Give each daily limit rule one home (LSET-9)
   Goal: LEARNING-SETTINGS.md (§Daily Limits) loses the three restated sentences and keeps one pointer to
   LESSON-SESSION.md (§Default Amounts).
   - `bun run gen:help` runs after the change.

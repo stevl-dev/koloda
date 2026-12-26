@@ -77,16 +77,14 @@ Unlimited Total does not cap counted types.
 Where a cap is shown, unlimited appears as infinity.
 
 When Total is a number, any per-type number that counts toward Total must not exceed Total.
-Saving with such a value is rejected and the previous settings are kept.
 When Total is zero, a counted per-type number must be zero.
 A per-type cap that does not count toward Total may be larger than Total.
 Unlimited New, Learn, or Review is allowed when Total is a number.
-Total still clamps counted remaining room when init defaults are computed; see LESSON-SESSION.md (§Default Amounts).
 
 Limits do not hard-block studying.
-They shape lesson init defaults.
 In a lesson, the user can still raise amounts up to what is available; see LESSON-SESSION.md (§Init).
-How uncounted types use Total room in those defaults is in LESSON-SESSION.md (§Default Amounts).
+How Total's remaining room shapes a lesson's default amounts, with counted and uncounted types, is in
+LESSON-SESSION.md (§Default Amounts).
 
 ## Learning Day
 
