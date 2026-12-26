@@ -113,8 +113,8 @@ Out:
     unwraps the promise again (`:155`).
   - `getSettings` and `getTodaysReviewTotals` (`libs/db-sqlite/src/lib/reviews.ts:74`) parse the settings, and
     `calculateTodaysReviewTotals` parses them once more (`:121`).
-    The report would drop the second parse, but it is what turns optional fields into set ones; the third is the needless
-    one.
+    The report would drop the second parse, but that one turns optional fields into set ones.
+    The third is the needless one.
 - LSET-7. Improvement, Later: the learning document id is defined twice in `koloda`.
   Decision: fixed by item 9.
   - `crates/koloda/src/repo/sync/repair.rs:28` `LEARNING_ID` repeats `LEARNING_SYNC_ID` (`repo/settings.rs:19`), which

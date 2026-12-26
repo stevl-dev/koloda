@@ -13,8 +13,9 @@ import {
 
 // INVARIANT: TS↔Rust twin (agents/TESTING.md) — the interface registries and defaults are written by hand in
 // `settings-interface.ts` and `crates/koloda/src/domain/settings_interface.rs`, and each theme's surface color in its
-// CSS file, in `theme-boot.js`, and for the default themes in the desktop's `ui-prefs.ts`. This test parses the other sources at test time (no pinned copy), so a theme or
-// value added on one side only fails here instead of being rejected silently on the desktop.
+// CSS file, in `theme-boot.js`, and for the default themes in the desktop's `ui-prefs.ts`. This test parses the other
+// sources at test time (no pinned copy), so a theme or value added on one side only fails here instead of being
+// rejected silently on the desktop.
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../../../..");
 // WHY: these files sit outside `libs/app`, so they are listed as inputs of its `test` target (project.json); without
