@@ -1,6 +1,6 @@
 # AI providers fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/AI-PROVIDERS.md, docs/specs/AI-MODEL-INPUT.md, docs/specs/ASSISTANT-MESSAGES.md, agents/ADD-AI-PROVIDER.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/MEDIA-STORAGE.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/RUST.md, agents/I18N.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -96,15 +96,15 @@ None.
 
 ## Open questions
 
-- [ ] 1. AIM-2: what happens with image formats that a provider refuses?
-  Recommended: the assistant stops taking AVIF, on every host, and the spec says that a provider can still refuse
-  another format, which fails the run.
+- [x] 1. AIM-2: what happens with image formats that a provider refuses? — The assistant stops taking AVIF, on every
+  host, and the spec says that a provider can still refuse another format, which fails the run (human, 2026-12-26).
   AVIF is the one format that no checked provider documents. Card images keep it.
   The cost: a local model that reads AVIF no longer gets it.
-  Not recommended: a list of formats per provider. xAI's own pages disagree, and a list that is wrong or out of date
+  Not chosen: a list of formats per provider. xAI's own pages disagree, and a list that is wrong or out of date
   blocks an image that would work.
-- [ ] 2. FOUND-2: does the picker fetch each time it opens, or does the spec change?
-  Recommended: the spec changes. A fetch on every open would show a loading picker each time, and sending is disabled
+- [x] 2. FOUND-2: does the picker fetch each time it opens, or does the spec change? — The spec changes (human,
+  2026-12-26).
+  A fetch on every open would show a loading picker each time, and sending is disabled
   while the selected profile's list loads. The models dialog stays the way to refresh a list by hand.
 
 ## Plan
