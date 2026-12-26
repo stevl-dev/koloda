@@ -1,6 +1,6 @@
 import type { ClientRequest, ClientRequestConstructorOptions } from "electron";
 import { EventEmitter } from "node:events";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough, Readable } from "node:stream";
@@ -269,6 +269,18 @@ describe("MediaPastes", () => {
     const files = await readdir(dir);
     expect(files).toHaveLength(1);
     expect(await readFile(join(dir, files[0]!), "utf8")).toBe("new");
+  });
+
+  it("takes a paste when its folder cannot be emptied", async () => {
+    const locked = join(dir, "locked");
+    await mkdir(locked);
+    await writeFile(join(locked, "left.part"), "left");
+    await chmod(locked, 0o500);
+    const pastes = new MediaPastes(vi.fn(), dir);
+
+    const taken = pastes.write({ pasteId: "p", offset: 0, bytes: base64("new"), isLast: false });
+
+    await expect(taken.finally(() => chmod(locked, 0o700))).resolves.toBeNull();
   });
 
   // A folder in the staged file's place makes its removal fail
