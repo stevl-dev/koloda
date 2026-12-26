@@ -94,6 +94,8 @@ export const LIGHT_PALETTES: Record<string, AppColors> = {
 export const DARK_PALETTES: Record<string, AppColors> = {
   "github-dark": {
     background: "#0d1117",
+    // WHY: lighter than the theme's `--color-bg`, which every other palette uses. Settings groups have no border here,
+    // and `#0d1117` on the darker background it needs would leave them almost invisible.
     surface: "#151b23",
     text: "#f0f6fc",
     muted: "#9198a1",

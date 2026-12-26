@@ -9,7 +9,8 @@
       "esnext"
     ],
     "types": [
-      "jest"
+      "jest",
+      "node"
     ],
     "customConditions": [
       "@koloda/source",

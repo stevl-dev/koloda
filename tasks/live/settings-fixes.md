@@ -166,7 +166,7 @@ None.
   Commit: Match the interface settings spec to the phone
   Depends on: 1
 
-- [ ] 3. Hold the phone palettes to the desktop themes (ISET-4 per questions 1 and 2, ISET-6)
+- [x] 3. Hold the phone palettes to the desktop themes (ISET-4 per questions 1 and 2, ISET-6)
   Goal: a phone test compares each palette with its theme's CSS, and the two exceptions are written down.
   - The test compares `surface`, `text`, `muted`, `link`, `danger`, `success`, and every `syntax` color.
   - `ADD-COLOR-THEME.md` says that `danger` is `--color-red-2` in light themes and `--color-red` in dark ones.

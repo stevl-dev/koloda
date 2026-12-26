@@ -169,9 +169,12 @@ Add a palette under the theme id to `LIGHT_PALETTES` or `DARK_PALETTES`.
 The mobile app draws native views, so it cannot read the CSS.
 Take `surface` from `--color-bg`, `text` and `muted` from `--color-mono-1` and `--color-mono-2`,
 and the accents from the matching `--color-*`.
+`danger` is `--color-red-2` in a light theme and `--color-red` in a dark one:
+on a light surface `--color-red` can be too pale for small error text.
 Derive `background`, `codeBackground`, and `border` as the scheme file mixes them.
 Give `syntax` the same values as the theme's `--fg-syntax-*`.
-`apps/mobile/src/components/settings-interface.test.tsx` fails when a theme id has no mobile palette.
+`apps/mobile/src/colors.test.ts` fails when a theme id has no mobile palette, or when a color that a palette takes
+from its theme differs from the theme file.
 
 **Spec** — `docs/specs/INTERFACE-SETTINGS.md` (§Light Themes, §Dark Themes) lists every theme by name.
 Add the display name to its scheme's list.

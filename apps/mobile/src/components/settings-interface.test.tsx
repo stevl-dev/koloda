@@ -1,4 +1,3 @@
-import { DARK_THEMES, LIGHT_THEMES } from "@koloda/app";
 import { darkThemeAtom, langAtom, lightThemeAtom, schemeAtom, timeFormatAtom } from "@koloda/core-react";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
@@ -6,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { createStore, Provider } from "jotai";
 import { Text } from "react-native";
-import { DARK_PALETTES, LIGHT_PALETTES, useAppColors } from "../colors";
+import { useAppColors } from "../colors";
 import type { FakeFacadeOverrides } from "../test/fake-facade";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
@@ -139,9 +138,4 @@ describe("SettingsInterface", () => {
     expect(screen.getByTestId("background")).toHaveTextContent("#f6f8fa");
     expect(screen.getByRole("radio", { name: "Atom One Dark" })).toBeSelected();
   });
-});
-
-it("has a mobile palette for every theme the settings offer", () => {
-  expect(Object.keys(LIGHT_PALETTES).sort()).toEqual(Object.keys(LIGHT_THEMES).sort());
-  expect(Object.keys(DARK_PALETTES).sort()).toEqual(Object.keys(DARK_THEMES).sort());
 });
