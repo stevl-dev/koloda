@@ -1,4 +1,13 @@
-import { langAtom, queriesAtom, schemeAtom } from "@koloda/core-react";
+import {
+  darkThemeAtom,
+  dateFormatAtom,
+  langAtom,
+  lightThemeAtom,
+  motionSettingAtom,
+  queriesAtom,
+  schemeAtom,
+  timeFormatAtom,
+} from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
@@ -8,9 +17,20 @@ import { describe, expect, it } from "vitest";
 import { useGlobalSync } from "./use-global-sync";
 
 describe("useGlobalSync", () => {
-  it("keeps this device's language when the saved interface settings load with another", async () => {
+  it("applies every saved interface setting but the language, which stays this device's", async () => {
     const rows: Record<string, unknown> = {
-      interface: { name: "interface", content: { language: "ru", scheme: "dark" } },
+      interface: {
+        name: "interface",
+        content: {
+          language: "ru",
+          scheme: "dark",
+          lightTheme: "atom-one-light",
+          darkTheme: "atom-one-dark",
+          motion: "off",
+          dateFormat: "dd.MM.yyyy",
+          timeFormat: "HH:mm",
+        },
+      },
       learning: null,
     };
     const queries = {
@@ -34,6 +54,11 @@ describe("useGlobalSync", () => {
 
     // The row has loaded once its scheme is applied
     await waitFor(() => expect(store.get(schemeAtom)).toBe("dark"));
+    expect(store.get(lightThemeAtom)).toBe("atom-one-light");
+    expect(store.get(darkThemeAtom)).toBe("atom-one-dark");
+    expect(store.get(motionSettingAtom)).toBe("off");
+    expect(store.get(dateFormatAtom)).toBe("dd.MM.yyyy");
+    expect(store.get(timeFormatAtom)).toBe("HH:mm");
     expect(store.get(langAtom)).toBe("en");
   });
 });

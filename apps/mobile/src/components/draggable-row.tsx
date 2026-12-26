@@ -4,7 +4,7 @@ import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import type { SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { useReduceMotion } from "../lesson/swipeable-card";
+import { useReduceMotion } from "../reduce-motion";
 import { dropIndex, rowShift } from "./sortable-moves";
 import type { RowLayout } from "./sortable-moves";
 

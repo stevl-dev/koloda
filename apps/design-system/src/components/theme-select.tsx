@@ -1,9 +1,8 @@
 import { DARK_THEMES, LIGHT_THEMES } from "@koloda/app";
 import type { DarkTheme, LightTheme } from "@koloda/app";
-import { darkThemeAtom, lightThemeAtom, queriesAtom, schemeAtom } from "@koloda/core-react";
+import { useInterfaceSettingWrite } from "@koloda/settings-react";
 import { Select } from "@koloda/ui";
-import { useMutation } from "@tanstack/react-query";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useAtomValue } from "jotai";
 import { activeThemeAtom } from "../app/theme";
 
 const sections = [
@@ -13,11 +12,7 @@ const sections = [
 
 export function ThemeSelect() {
   const theme = useAtomValue(activeThemeAtom);
-  const setScheme = useSetAtom(schemeAtom);
-  const setLightTheme = useSetAtom(lightThemeAtom);
-  const setDarkTheme = useSetAtom(darkThemeAtom);
-  const { patchSettingsMutation } = useAtomValue(queriesAtom);
-  const { mutate } = useMutation(patchSettingsMutation());
+  const write = useInterfaceSettingWrite();
 
   return (
     <Select
@@ -30,15 +25,9 @@ export function ThemeSelect() {
         const id = key.toString();
         const isDark = id in DARK_THEMES;
         // WHY: picking a theme also picks its side, so the app shows the theme that was picked.
-        const scheme = isDark ? "dark" : "light";
-        setScheme(scheme);
-        if (isDark) {
-          setDarkTheme(id as DarkTheme);
-          mutate({ name: "interface", content: { scheme, darkTheme: id as DarkTheme } });
-        } else {
-          setLightTheme(id as LightTheme);
-          mutate({ name: "interface", content: { scheme, lightTheme: id as LightTheme } });
-        }
+        write("scheme", isDark ? "dark" : "light");
+        if (isDark) write("darkTheme", id as DarkTheme);
+        else write("lightTheme", id as LightTheme);
       }}
     >
       {sections.map(({ id, title, themes }) => (

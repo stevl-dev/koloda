@@ -1,13 +1,12 @@
 import { DARK_THEMES, LIGHT_THEMES } from "@koloda/app";
-import { darkThemeAtom, lightThemeAtom } from "@koloda/core-react";
 import { Select } from "@koloda/ui";
 import type { SelectProps } from "@koloda/ui";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useAtomValue } from "jotai";
-import type { PrimitiveAtom } from "jotai";
 import type { ReactNode } from "react";
+import { INTERFACE_SETTING_ATOMS } from "./interface-setting-atoms";
 import type { InterfaceValues } from "./interface-setting-atoms";
 import { useInterfaceSettingWrite } from "./use-interface-setting-write";
 
@@ -15,7 +14,6 @@ type ThemeField = "lightTheme" | "darkTheme";
 
 type ColorThemePickerProps<F extends ThemeField> = Partial<SelectProps<{ id: string }>> & {
   themes: Record<string, string>;
-  atom: PrimitiveAtom<InterfaceValues[F]>;
   field: F;
   label: ReactNode;
   ariaLabel: MessageDescriptor;
@@ -23,14 +21,13 @@ type ColorThemePickerProps<F extends ThemeField> = Partial<SelectProps<{ id: str
 
 function ColorThemePicker<F extends ThemeField>({
   themes,
-  atom,
   field,
   label,
   ariaLabel,
   ...props
 }: ColorThemePickerProps<F>) {
   const { _ } = useLingui();
-  const value = useAtomValue(atom);
+  const value = useAtomValue(INTERFACE_SETTING_ATOMS[field]);
   const write = useInterfaceSettingWrite();
   const items = Object.entries(themes).map(([id, name]) => ({ id, name }));
 
@@ -63,7 +60,6 @@ export function LightThemePicker(props: ThemePickerProps) {
   return (
     <ColorThemePicker
       themes={LIGHT_THEMES}
-      atom={lightThemeAtom}
       field="lightTheme"
       label={_(msg`settings.interface.light-theme`)}
       ariaLabel={msg`light-theme-picker.label`}
@@ -78,7 +74,6 @@ export function DarkThemePicker(props: ThemePickerProps) {
   return (
     <ColorThemePicker
       themes={DARK_THEMES}
-      atom={darkThemeAtom}
       field="darkTheme"
       label={_(msg`settings.interface.dark-theme`)}
       ariaLabel={msg`dark-theme-picker.label`}

@@ -197,7 +197,7 @@ None.
   Commit: Complete the color theme playbook
   Depends on: 3
 
-- [ ] 6. Send every interface settings write and read through one path (ISET-3, ISET-8)
+- [x] 6. Send every interface settings write and read through one path (ISET-3, ISET-8)
   Goal: the residue around the write hook and the atom map is gone.
   - The design system's theme select calls the hook's `write` for the scheme and then for the theme.
   - `useGlobalSync` passes the saved row, without the language, to `setInterfaceSettingAtoms`.

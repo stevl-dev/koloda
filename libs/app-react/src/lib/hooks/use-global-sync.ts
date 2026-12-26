@@ -1,31 +1,16 @@
-import {
-  darkThemeAtom,
-  dateFormatAtom,
-  defaultAlgorithmAtom,
-  defaultTemplateAtom,
-  langAtom,
-  lightThemeAtom,
-  motionSettingAtom,
-  schemeAtom,
-  timeFormatAtom,
-} from "@koloda/core-react";
-import { queriesAtom } from "@koloda/core-react";
+import { defaultAlgorithmAtom, defaultTemplateAtom, langAtom, queriesAtom } from "@koloda/core-react";
+import { setInterfaceSettingAtoms } from "@koloda/settings-react";
 import { useQuery } from "@tanstack/react-query";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useEffect } from "react";
 
 export function useGlobalSync() {
+  const store = useStore();
   const { getSettingsQuery } = useAtomValue(queriesAtom);
   const { data: learning } = useQuery(getSettingsQuery("learning"));
   const { data } = useQuery(getSettingsQuery("interface"));
   const setDefaultAlgorithm = useSetAtom(defaultAlgorithmAtom);
   const setDefaultTemplate = useSetAtom(defaultTemplateAtom);
-  const setScheme = useSetAtom(schemeAtom);
-  const setLightTheme = useSetAtom(lightThemeAtom);
-  const setDarkTheme = useSetAtom(darkThemeAtom);
-  const setDateFormat = useSetAtom(dateFormatAtom);
-  const setTimeFormat = useSetAtom(timeFormatAtom);
-  const setMotion = useSetAtom(motionSettingAtom);
   const language = useAtomValue(langAtom);
 
   useEffect(() => {
@@ -36,15 +21,11 @@ export function useGlobalSync() {
   }, [learning, setDefaultAlgorithm, setDefaultTemplate]);
 
   useEffect(() => {
-    if (data) {
-      if (data?.content?.scheme) setScheme(data.content.scheme);
-      if (data?.content?.lightTheme) setLightTheme(data.content.lightTheme);
-      if (data?.content?.darkTheme) setDarkTheme(data.content.darkTheme);
-      if (data?.content?.motion) setMotion(data.content.motion);
-      if (data?.content?.dateFormat) setDateFormat(data.content.dateFormat);
-      if (data?.content?.timeFormat) setTimeFormat(data.content.timeFormat);
-    }
-  }, [data, setScheme, setLightTheme, setDarkTheme, setMotion, setDateFormat, setTimeFormat]);
+    if (!data) return;
+    // WHY: this device's own language choice wins over the saved one (INTERFACE-SETTINGS.md §Language).
+    const { language: _language, ...values } = data.content;
+    setInterfaceSettingAtoms(store, values);
+  }, [data, store]);
 
   useEffect(() => {
     document.documentElement.lang = language;

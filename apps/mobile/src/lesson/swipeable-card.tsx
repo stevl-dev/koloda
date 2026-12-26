@@ -1,12 +1,9 @@
-import { motionSettingAtom } from "@koloda/core-react";
-import { useAtomValue } from "jotai";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
 import type { LayoutChangeEvent, StyleProp, TextStyle, ViewStyle } from "react-native";
 import { GestureDetector, GestureStateManager, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
-  ReduceMotion,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
@@ -15,6 +12,7 @@ import Animated, {
 } from "react-native-reanimated";
 import type { SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { useReduceMotion } from "../reduce-motion";
 import { dragOwner, SWIPE_ARROWS, swipeGrade, swipeProgress } from "./swipe-grades";
 import type { ScrollRoom } from "./swipe-grades";
 
@@ -30,15 +28,6 @@ export type SwipeableCardProps = {
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 };
-
-// WHY: the card's own drag follows the finger; the setting stops only the movement the app adds (INTERFACE-SETTINGS.md
-// §Motion).
-export function useReduceMotion(): ReduceMotion {
-  const motion = useAtomValue(motionSettingAtom);
-  if (motion === "on") return ReduceMotion.Never;
-  if (motion === "off") return ReduceMotion.Always;
-  return ReduceMotion.System;
-}
 
 // INVARIANT: the swipe, its hint, and the card leaving the screen run on the UI thread; only the grade crosses to JS.
 export function SwipeableCard({
@@ -58,6 +47,8 @@ export function SwipeableCard({
   const appear = useSharedValue(0);
   const startX = useSharedValue(0);
   const startY = useSharedValue(0);
+  // WHY: the card's own drag follows the finger; the setting stops only the movement the app adds (INTERFACE-SETTINGS.md
+  // §Motion).
   const reduceMotion = useReduceMotion();
 
   useEffect(() => {
