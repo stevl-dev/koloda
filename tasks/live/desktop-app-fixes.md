@@ -182,7 +182,7 @@ None. The entries under `apps/electron` in `tasks/DEFERRED.md` are checks by han
   Commit: Zoom by how far the wheel turns, not per event
   Depends on: none
 
-- [ ] 5. Keep Windows data in the local profile (DESK-7, per question 2)
+- [x] 5. Keep Windows data in the local profile (DESK-7, per question 2)
   Goal: on Windows `configureUserData` uses `%LOCALAPPDATA%\koloda`. Electron's `getPath` has no name for that folder,
   so it reads the environment variable, and falls back to `appData` when it is unset.
   - `apps/electron/README.md` names the user-data directory of each platform.

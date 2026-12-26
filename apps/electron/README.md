@@ -27,6 +27,8 @@ The TS/Rust mirroring rationale is `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`.
 
 - Main: `src/main.ts` — bootstrap only: user-data paths (`KOLODA_USER_DATA` override; per-platform
   defaults), native addon loading, IPC registration, window creation.
+  The defaults are `~/.local/share/koloda` on Linux, `~/Library/Application Support/koloda` on macOS,
+  and `%LOCALAPPDATA%\koloda` on Windows.
   The app lifecycle: one instance per user-data directory, where a second launch focuses the first.
   On macOS a dock click reopens a closed window, and a quit request quits once the last window has closed.
   Packaged builds replace Electron's default menu: macOS keeps the app, Edit, and Window menus, and other platforms

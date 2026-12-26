@@ -24,7 +24,9 @@ function configureUserData() {
   } else if (process.platform === "linux") {
     app.setPath("userData", join(app.getPath("home"), ".local", "share", "koloda"));
   } else {
-    app.setPath("userData", join(app.getPath("appData"), "koloda"));
+    // WHY: `appData` is the roaming profile on Windows, which can be copied at each sign-in and sign-out, card files of
+    // hundreds of megabytes included. Electron has no path name for the local one.
+    app.setPath("userData", join(process.env.LOCALAPPDATA ?? app.getPath("appData"), "koloda"));
   }
 }
 
