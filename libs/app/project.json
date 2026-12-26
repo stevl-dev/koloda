@@ -22,6 +22,8 @@
         "{workspaceRoot}/crates/koloda/src/domain/seed_ids.rs",
         "{workspaceRoot}/libs/settings-react/public/theme-boot.js",
         "{workspaceRoot}/libs/ui/src/lib/styles/themes/*.css",
+        "{workspaceRoot}/libs/ui/src/lib/styles/utilities.css",
+        "{workspaceRoot}/apps/electron/src/ui-prefs.ts",
         "{workspaceRoot}/crates/koloda/tests/cases/*.json"
       ],
       "cache": true

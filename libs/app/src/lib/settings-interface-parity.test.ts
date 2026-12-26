@@ -13,7 +13,7 @@ import {
 
 // INVARIANT: TS↔Rust twin (agents/TESTING.md) — the interface registries and defaults are written by hand in
 // `settings-interface.ts` and `crates/koloda/src/domain/settings_interface.rs`, and each theme's surface color in its
-// CSS file and in `theme-boot.js`. This test parses the other sources at test time (no pinned copy), so a theme or
+// CSS file, in `theme-boot.js`, and for the default themes in the desktop's `ui-prefs.ts`. This test parses the other sources at test time (no pinned copy), so a theme or
 // value added on one side only fails here instead of being rejected silently on the desktop.
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../../../..");
@@ -21,6 +21,8 @@ const ROOT = resolve(HERE, "../../../..");
 // that, Nx replays a cached pass after they change. A new read outside the package needs the same entry.
 const RUST_SETTINGS_INTERFACE = readFileSync(resolve(ROOT, "crates/koloda/src/domain/settings_interface.rs"), "utf8");
 const THEME_BOOT = readFileSync(resolve(ROOT, "libs/settings-react/public/theme-boot.js"), "utf8");
+const UI_PREFS = readFileSync(resolve(ROOT, "apps/electron/src/ui-prefs.ts"), "utf8");
+const UTILITIES = readFileSync(resolve(ROOT, "libs/ui/src/lib/styles/utilities.css"), "utf8");
 const THEMES_DIR = resolve(ROOT, "libs/ui/src/lib/styles/themes");
 
 function rustList(name: string): string[] {
@@ -45,6 +47,24 @@ function bootSurfaces(): Record<string, string> {
   const block = THEME_BOOT.match(/var SURFACE = \{([^}]*)\}/);
   if (!block) throw new Error("SURFACE not found in theme-boot.js");
   return Object.fromEntries([...block[1].matchAll(/"([^"]+)":\s*"([^"]+)"/g)].map((entry) => [entry[1], entry[2]]));
+}
+
+function bootSurfaceFallback() {
+  const match = THEME_BOOT.match(/SURFACE\[themeId\] \|\| \(isDark \? "([^"]+)" : "([^"]+)"\)/);
+  if (!match) throw new Error("surface fallback not found in theme-boot.js");
+  return { dark: match[1], light: match[2] };
+}
+
+function windowDefault(name: string) {
+  const match = UI_PREFS.match(
+    new RegExp(`function ${name}\\(\\) \\{\\s*return nativeTheme\\.shouldUseDarkColors \\? "([^"]+)" : "([^"]+)";`),
+  );
+  if (!match) throw new Error(`${name} not found in ui-prefs.ts`);
+  return { dark: match[1], light: match[2] };
+}
+
+function syntaxTokens(css: string, pattern: RegExp): string[] {
+  return [...new Set([...css.matchAll(pattern)].map((match) => match[1]))].sort();
 }
 
 function themeToken(id: string, token: string): string {
@@ -97,5 +117,21 @@ describe("interface settings parity", () => {
     const surface = themeToken(id, "--color-bg");
     expect(themeToken(id, "--titlebar-overlay-color")).toBe(surface);
     expect(bootSurfaces()[id]).toBe(surface);
+  });
+
+  it("starts the page and the desktop window in the default themes' colors", () => {
+    const { lightTheme, darkTheme } = DEFAULT_INTERFACE_SETTINGS;
+    const token = (name: string) => ({ dark: themeToken(darkTheme, name), light: themeToken(lightTheme, name) });
+    expect(bootSurfaceFallback()).toEqual(token("--color-bg"));
+    expect(windowDefault("getDefaultSurfaceColor")).toEqual(token("--titlebar-overlay-color"));
+    expect(windowDefault("getDefaultSymbolColor")).toEqual(token("--titlebar-overlay-symbol-color"));
+  });
+
+  // WHY: a syntax color missing from a theme falls back to GitHub's through `:where(:root)`, so nothing looks broken.
+  it.each(THEME_IDS)("gives %s a color for every code token that utilities.css maps", (id) => {
+    const css = readFileSync(resolve(THEMES_DIR, `${id}.css`), "utf8");
+    const mapped = syntaxTokens(UTILITIES, /var\((--fg-syntax-[\w-]+)\)/g);
+    expect(mapped).not.toEqual([]);
+    expect(syntaxTokens(css, /(--fg-syntax-[\w-]+):/g)).toEqual(mapped);
   });
 });

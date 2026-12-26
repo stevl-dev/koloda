@@ -177,7 +177,7 @@ None.
   Commit: Hold the phone palettes to the desktop themes
   Depends on: none
 
-- [ ] 4. Hold the boot, window, and syntax colors to the themes (ISET-6)
+- [x] 4. Hold the boot, window, and syntax colors to the themes (ISET-6)
   Goal: `settings-interface-parity.test.ts` covers the three remaining copies.
   - The fallback colors in `theme-boot.js` and the defaults in `ui-prefs.ts` equal the default themes' colors.
   - Each theme sets exactly the `--fg-syntax-*` tokens that `utilities.css` maps.
