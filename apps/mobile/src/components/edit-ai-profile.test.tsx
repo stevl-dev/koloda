@@ -1,8 +1,9 @@
 import type { AIProfile } from "@koloda/ai";
-import { queryKeys } from "@koloda/core-react";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
-import { renderWithQueries } from "../test/cards";
+import { useAIProfilesModels } from "@koloda/ai-react/profiles";
+import { aiRuntimeAtom, queryKeys } from "@koloda/core-react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Alert, Text } from "react-native";
+import { queryProviders, renderWithQueries } from "../test/cards";
 import { EditAIProfile } from "./edit-ai-profile";
 
 const PROFILE_ID = "01900000-0000-7000-8000-000000000501";
@@ -30,6 +31,12 @@ async function renderEdit(overrides: { removeAiProfile?: jest.Mock } = {}) {
 
 const MODELS_KEY = queryKeys.ai.models(PROFILE_ID);
 const CACHED_MODELS = [{ id: "old", name: "Old model", context_length: 0 }];
+
+// Reads the model list as a chat still open beneath the screen does.
+function OpenChat() {
+  const { byProfileId } = useAIProfilesModels([PROFILE_ID]);
+  return <Text>{byProfileId[PROFILE_ID].models.map(({ name }) => name).join()}</Text>;
+}
 
 function answer(alert: jest.SpyInstance, choice: "Cancel" | "Delete") {
   const buttons: { text: string; onPress?: () => void }[] = alert.mock.lastCall[2];
@@ -87,6 +94,37 @@ describe("EditAIProfile", () => {
     await fireEvent.press(screen.getByRole("link", { name: "Models" }));
 
     expect(cachedOnOpen).toEqual([undefined]);
+  });
+
+  // WHY: removing the list empties the cache as a reset does, so only a reader mounted beneath tells the two apart.
+  it.each([
+    {
+      when: "an edit saves",
+      trigger: async () => {
+        await fireEvent.changeText(screen.getByLabelText("Title"), "Home");
+        await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+      },
+    },
+    { when: "Models opens", trigger: () => fireEvent.press(screen.getByRole("link", { name: "Models" })) },
+  ])("lists the models anew in a chat open beneath once $when", async ({ trigger }) => {
+    const listModels = jest
+      .fn()
+      .mockResolvedValueOnce(CACHED_MODELS)
+      .mockResolvedValue([{ id: "new", name: "New model", context_length: 0 }]);
+    const { store, Providers } = queryProviders({ updateAiProfile: () => Promise.resolve("{}") });
+    store.set(aiRuntimeAtom, { ...store.get(aiRuntimeAtom)!, listModels });
+    await render(
+      <>
+        <OpenChat />
+        <EditAIProfile profile={PROFILE} onModels={() => {}} onDone={() => {}} />
+      </>,
+      { wrapper: Providers },
+    );
+    await screen.findByText("Old model");
+
+    await trigger();
+
+    expect(await screen.findByText("New model")).toBeTruthy();
   });
 
   it("deletes the profile only once the dialog confirms", async () => {

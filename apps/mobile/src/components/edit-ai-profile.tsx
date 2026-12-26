@@ -28,8 +28,8 @@ export function EditAIProfile({ profile, onModels, onDone }: EditAIProfileProps)
   const colors = useAppColors();
   const queryClient = useQueryClient();
   const { updateAIProfileMutation, removeAIProfileMutation } = useMobileQueries();
-  // WHY: reset, not invalidate. Model queries do not refetch on mount, so a list fetched with the old secrets would
-  // otherwise stay, also in a chat still open beneath this screen.
+  // WHY: reset, not remove or invalidate. Removing leaves a chat still open beneath this screen on the old list, and
+  // invalidating leaves the old list for the next reader, since model queries do not refetch on mount.
   const resetModels = () => void queryClient.resetQueries({ queryKey: queryKeys.ai.models(profile.id) });
   const update = useMutation({
     ...updateAIProfileMutation(),

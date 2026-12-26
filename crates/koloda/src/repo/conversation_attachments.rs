@@ -1,6 +1,7 @@
 //! Conversation file SQL — mirrors `@koloda/db-sqlite` `lib/conversation-attachments.ts`.
 //!
-//! The device-local twin of `repo::attachments`: the same validation and hash ids in tables of its own.
+//! The device-local twin of `repo::attachments`: the same hash ids in tables of its own, under the assistant's own
+//! rules for a file (`validate_for_conversation`).
 //! Only conversation state keeps a row alive (`docs/decisions/MEDIA-STORAGE.md`). Nothing here syncs.
 
 use std::collections::HashSet;

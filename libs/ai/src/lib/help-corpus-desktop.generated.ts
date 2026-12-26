@@ -28,7 +28,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Relationships",
         "depth": 3,
-        "markdown": "### Relationships\n\n- A model has one answer for each input kind.\n  The answer for images covers every image format that a prompt takes.\n  A provider can still refuse one of those formats, and then the run fails.\n- The provider's answer wins over the switch.\n- An unknown model is treated as not accepting the input kind until its switch is on.\n\n"
+        "markdown": "### Relationships\n\n- A model has one answer for each input kind.\n  The answer for images covers every image format that a prompt takes.\n  A provider can still refuse one of those formats, and then the run fails.\n  Later runs send the image again, so they fail too; see ASSISTANT-CONVERSATIONS.md (§Conversation History).\n  To go on, the user reverts the prompt and sends it without the image, or chooses a model that takes its format.\n- The provider's answer wins over the switch.\n- An unknown model is treated as not accepting the input kind until its switch is on.\n\n"
       },
       {
         "heading": "Image Input",

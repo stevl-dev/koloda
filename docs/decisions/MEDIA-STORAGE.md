@@ -44,7 +44,8 @@
 - Files attached in the assistant are a second store of the same shape: `conversation_attachments` and
   `conversation_attachment_bytes`, with the same hash ids.
   It holds images, PDF files, and text files.
-  An image passes the validation of an image held in a database, except that AVIF is refused; a PDF is known by its magic bytes and has a larger cap.
+  An image passes the validation of an image held in a database, except that AVIF is refused.
+  A PDF is known by its magic bytes and has a larger cap.
   Text is any other non-empty UTF-8 without NUL bytes, under its own cap, stored as `text/plain`.
   Only an image has a width and height.
   It is device-local and never syncs (`docs/decisions/STORAGE-BUCKETS.md`).

@@ -25,6 +25,8 @@ The answer decides what the user can attach and send to that model.
 - A model has one answer for each input kind.
   The answer for images covers every image format that a prompt takes.
   A provider can still refuse one of those formats, and then the run fails.
+  Later runs send the image again, so they fail too; see ASSISTANT-CONVERSATIONS.md (§Conversation History).
+  To go on, the user reverts the prompt and sends it without the image, or chooses a model that takes its format.
 - The provider's answer wins over the switch.
 - An unknown model is treated as not accepting the input kind until its switch is on.
 

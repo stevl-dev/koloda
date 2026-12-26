@@ -60,8 +60,8 @@ pub enum AttachmentKind {
     Video,
 }
 
-// INVARIANT: the conversation store takes images under the rules of images held in a database (`validate`), plus PDF
-// and text files (docs/decisions/MEDIA-STORAGE.md). Card attachments stay images, audio, and video.
+// INVARIANT: the conversation store takes images under the rules of images held in a database (`validate`) except AVIF,
+// plus PDF and text files (docs/decisions/MEDIA-STORAGE.md). Card attachments stay images, audio, and video.
 pub const CONVERSATION_PDF_MAX_BYTES: usize = 20_971_520;
 pub const CONVERSATION_TEXT_MAX_BYTES: usize = 1_048_576;
 pub const MIME_PDF: &str = "application/pdf";
@@ -176,7 +176,8 @@ pub fn sniff_image_mime(bytes: &[u8]) -> Option<&'static str> {
 }
 
 // INVARIANT: SVG is a card image on the desktop and phone hosts alone. `sniff_image_mime` stays raster only: it is the
-// rule of images held in a database, the web host's card images and the assistant's (docs/specs/MEDIA.md).
+// rule of images held in a database, the web host's card images and, except AVIF, the assistant's
+// (docs/specs/MEDIA.md).
 // Twin: `sniffCardImageMime` in `@koloda/srs`.
 pub fn sniff_card_image_mime(bytes: &[u8]) -> Option<&'static str> {
     sniff_image_mime(bytes).or_else(|| is_svg(bytes).then_some(MIME_SVG))
