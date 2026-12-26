@@ -137,15 +137,15 @@ In `libs/ui/src/lib/styles/global.css`, add:
 **TypeScript** — `libs/app/src/lib/settings-interface.ts`:
 
 ```typescript
-export const LIGHT_THEMES: Record<string, string> = {
+export const LIGHT_THEMES = {
   // …
   "my-light": "My Light",
-};
+} satisfies Record<string, string>;
 
-export const DARK_THEMES: Record<string, string> = {
+export const DARK_THEMES = {
   // …
   "my-dark": "My Dark",
-};
+} satisfies Record<string, string>;
 ```
 
 The id is the settings value and the `data-*-theme` attribute.
@@ -162,6 +162,12 @@ TS and Rust registries must stay in sync.
 Zod and Rust validation both reject unknown theme ids.
 `libs/app/src/lib/settings-interface-parity.test.ts` fails when the registries, the defaults, the theme files'
 `--color-bg` and `--titlebar-overlay-color`, or `theme-boot.js` `SURFACE` disagree.
+It also fails when a theme lacks a `--fg-syntax-*` color.
+
+**Assistant** — `libs/ai/src/lib/settings-changes.ts`:
+
+Add the id to `INTERFACE_LIGHT_THEMES` or `INTERFACE_DARK_THEMES`, so that the assistant can choose the theme.
+`libs/ai/src/lib/settings-changes.test.ts` fails when these lists and the registries disagree.
 
 **Mobile** — `apps/mobile/src/colors.ts`:
 
@@ -179,6 +185,8 @@ from its theme differs from the theme file.
 **Spec** — `docs/specs/INTERFACE-SETTINGS.md` (§Light Themes, §Dark Themes) lists every theme by name.
 Add the display name to its scheme's list.
 The parity test does not read the spec, so nothing else catches a missing name.
+Then run `bun run gen:help`: the assistant's help is built from this spec, and `bun run check:docs` fails while it is
+stale.
 
 ### 8. Hand off a Verify block
 
@@ -189,6 +197,8 @@ End with a Verify block (`agents/VERIFY.md`) that covers these paths:
 3. Confirm `<html data-light-theme="…">` / `data-dark-theme="…"`.
 4. Spot-check inputs, borders, switch/checkbox selected, lesson-type chips, and focus ring.
 5. In Electron, confirm titlebar overlay colors match the titlebar (`bg-level-1`).
+6. On the phone, open Settings → Interface and pick the theme.
+   Check that screen, then a code block, for example in an assistant reply.
 
 No picker code changes are needed.
 `LightThemePicker` / `DarkThemePicker` read `LIGHT_THEMES` / `DARK_THEMES`.
@@ -215,8 +225,9 @@ Do not change app `store.ts` seed values unless that is requested.
 - [ ] `@import` in `global.css`
 - [ ] Entry in TS `LIGHT_THEMES` or `DARK_THEMES`
 - [ ] Matching entry in Rust `LIGHT_THEMES` or `DARK_THEMES`
+- [ ] Id in `INTERFACE_LIGHT_THEMES` or `INTERFACE_DARK_THEMES` in `libs/ai/src/lib/settings-changes.ts`
 - [ ] Mobile palette in `apps/mobile/src/colors.ts`
-- [ ] Display name in `docs/specs/INTERFACE-SETTINGS.md` (§Light Themes, §Dark Themes)
+- [ ] Display name in `docs/specs/INTERFACE-SETTINGS.md` (§Light Themes, §Dark Themes), then `bun run gen:help`
 - [ ] Verify block for the light/dark scheme with the new theme selected
 
 ## References
@@ -225,4 +236,6 @@ Do not change app `store.ts` seed values unless that is requested.
 - `libs/ui/src/lib/styles/scheme-light.css` / `scheme-dark.css`
 - `libs/app/src/lib/settings-interface.ts`
 - `crates/koloda/src/domain/settings_interface.rs`
+- `libs/ai/src/lib/settings-changes.ts`
+- `apps/mobile/src/colors.ts`
 - `docs/specs/INTERFACE-SETTINGS.md`

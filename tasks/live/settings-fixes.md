@@ -187,7 +187,7 @@ None.
   Commit: Hold the boot, window, and syntax colors to the themes
   Depends on: none
 
-- [ ] 5. Complete the color theme playbook (ISET-5)
+- [x] 5. Complete the color theme playbook (ISET-5)
   Goal: `ADD-COLOR-THEME.md` names every place that a new theme touches.
   - Step 7 and the checklist gain the assistant's lists in `settings-changes.ts` and `bun run gen:help`.
   - The snippet uses `satisfies Record<string, string>`.
