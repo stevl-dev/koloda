@@ -1,6 +1,6 @@
 # Learning and interface settings fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/INTERFACE-SETTINGS.md, docs/specs/LEARNING-SETTINGS.md, agents/ADD-COLOR-THEME.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, crates/koloda/src/repo/sync/README.md, agents/RUST.md, agents/I18N.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -131,13 +131,13 @@ None.
 
 ## Open questions
 
-- [ ] 1. ISET-4: does GitHub Dark on the phone keep its lighter surface?
-  Recommended: yes, as a documented exception.
+- [x] 1. ISET-4: does GitHub Dark on the phone keep its lighter surface? — Yes, as a documented exception (human,
+  2026-12-26).
   The rule would make the surface `#0d1117` on a background of about `#0b0e13`. Settings groups have no border on the
   phone, and their contrast with the background would fall from 1.09 to 1.02, so they would all but disappear.
   Atom One Dark, which follows the rule, has 1.10.
-- [ ] 2. ISET-4: does error text in the phone's light themes keep `--color-red-2`?
-  Recommended: yes, and the playbook says so.
+- [x] 2. ISET-4: does error text in the phone's light themes keep `--color-red-2`? — Yes, and the playbook says so
+  (human, 2026-12-26).
   In Atom One Light, `--color-red` on the surface has a contrast of 3.5, below the 4.5 that small text needs;
   `--color-red-2` has 5.5. In GitHub Light the two reds are nearly the same.
 
