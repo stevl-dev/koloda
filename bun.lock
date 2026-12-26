@@ -289,7 +289,6 @@
       "version": "0.0.1",
       "dependencies": {
         "@koloda/app": "workspace:*",
-        "@koloda/settings": "workspace:*",
       },
     },
     "libs/srs-react": {

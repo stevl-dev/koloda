@@ -144,8 +144,8 @@ describe("reviews", () => {
       countedTotal: 0,
       flagged: [],
     },
-  ])("daily totals: $name", async ({ total, untouched, learn, review, countedTotal, flagged }) => {
-    const result = await calculateTodaysReviewTotals(
+  ])("daily totals: $name", ({ total, untouched, learn, review, countedTotal, flagged }) => {
+    const result = calculateTodaysReviewTotals(
       {
         ...DEFAULT_LEARNING_SETTINGS,
         dailyLimits: {

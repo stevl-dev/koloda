@@ -1,11 +1,6 @@
 import { parseDayStartsAt } from "@koloda/app";
-import {
-  LEARNING_DAILY_LIMIT_TYPES,
-  isBucketOverDailyLimit,
-  isFiniteDailyLimitOver,
-  resolvedLearningSettingsValidation,
-} from "@koloda/app";
-import type { AllowedSettings } from "@koloda/settings";
+import { LEARNING_DAILY_LIMIT_TYPES, isBucketOverDailyLimit, isFiniteDailyLimitOver } from "@koloda/app";
+import type { ResolvedLearningSettings } from "@koloda/app";
 import { z } from "zod";
 import type { FSRSRevlog } from "./algorithms-fsrs";
 import { cardValidation } from "./cards";
@@ -114,11 +109,7 @@ export const reviewTotalsSchema = z.object({
   total: z.coerce.number(),
 }) satisfies z.ZodType<ReviewTotals>;
 
-export async function calculateTodaysReviewTotals(
-  learningSettings: AllowedSettings<"learning">["content"],
-  reviewTotals: ReviewTotals,
-) {
-  const { dailyLimits } = resolvedLearningSettingsValidation.parse(learningSettings);
+export function calculateTodaysReviewTotals({ dailyLimits }: ResolvedLearningSettings, reviewTotals: ReviewTotals) {
   const countedTotal = LEARNING_DAILY_LIMIT_TYPES.reduce(
     (total, type) => (dailyLimits[type].counts ? total + Number(reviewTotals[type] || 0) : total),
     0,
@@ -152,7 +143,7 @@ export async function calculateTodaysReviewTotals(
   return { dailyLimits, reviewTotals: normalizedReviewTotals, meta };
 }
 
-export type TodaysReviewTotals = Awaited<ReturnType<typeof calculateTodaysReviewTotals>>;
+export type TodaysReviewTotals = ReturnType<typeof calculateTodaysReviewTotals>;
 
 // Twin of `createUpdateCardProgress`: the submit payload must carry exactly the fields
 // Rust `InsertReviewData` deserializes — other ts-fsrs revlog keys (cardId, scheduleStatus) must not leak.

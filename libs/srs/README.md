@@ -8,7 +8,7 @@ Framework-agnostic — no React, no DB access, no conversation state.
 
 Consumed by `@koloda/db-sqlite` (repo validation), `@koloda/srs-react`,
 `@koloda/assistant-react`, `@koloda/core-react` (query types), and app query layers.
-Depends on `@koloda/app` and `@koloda/settings`.
+Depends on `@koloda/app`.
 Desktop mirrors live in `crates/koloda/src/domain/`; keep TS and Rust aligned when fields change.
 
 ## Architectural Map

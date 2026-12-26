@@ -111,7 +111,10 @@ Out:
   Decision: fixed by item 8.
   - `calculateTodaysReviewTotals` is `async` with no `await` (`libs/srs/src/lib/reviews.ts:117`), and its result type
     unwraps the promise again (`:155`).
-  - `libs/db-sqlite/src/lib/reviews.ts:74` parses content that `getSettings` has just parsed.
+  - `getSettings` and `getTodaysReviewTotals` (`libs/db-sqlite/src/lib/reviews.ts:74`) parse the settings, and
+    `calculateTodaysReviewTotals` parses them once more (`:121`).
+    The report would drop the second parse, but it is what turns optional fields into set ones; the third is the needless
+    one.
 - LSET-7. Improvement, Later: the learning document id is defined twice in `koloda`.
   Decision: fixed by item 9.
   - `crates/koloda/src/repo/sync/repair.rs:28` `LEARNING_ID` repeats `LEARNING_SYNC_ID` (`repo/settings.rs:19`), which
@@ -221,9 +224,9 @@ None.
   Commit: Test the learning settings' edges
   Depends on: none
 
-- [ ] 8. Compute today's totals synchronously on the web (LSET-6)
-  Goal: `calculateTodaysReviewTotals` returns its result directly, and `getTodaysReviewTotals` does not parse the
-  settings again.
+- [x] 8. Compute today's totals synchronously on the web (LSET-6)
+  Goal: `calculateTodaysReviewTotals` takes resolved settings, parses nothing, and returns its result directly.
+  - `libs/srs` then has no use for `@koloda/settings` and drops the dependency.
   Constraints: a missing learning row still fails with `db.get`. The desktop does not change.
   Done when: `bun run check:changed` passes.
   Commit: Drop the needless await and parse from today's totals
