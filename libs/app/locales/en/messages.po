@@ -599,7 +599,7 @@ msgstr "Title can't be empty"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.conversation-attachments.format"
-msgstr "Only images, PDF files, and UTF-8 text files are supported"
+msgstr "Only PNG, JPEG, GIF, and WebP images, PDF files, and UTF-8 text files are supported"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.conversation-attachments.pdf-too-large"

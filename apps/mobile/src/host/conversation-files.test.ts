@@ -35,6 +35,10 @@ function ascii(text: string): Uint8Array {
   return Uint8Array.from(text, (char) => char.charCodeAt(0));
 }
 
+const AVIF = new Uint8Array([
+  0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66, 0, 0, 0, 0, 0x6d, 0x69, 0x66, 0x31, 0x6d, 0x69, 0x61,
+  0x66,
+]);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
 
 function picked(name: string, bytes: Uint8Array, mimeType?: string, size?: number): DocumentPicker.DocumentPickerAsset {
@@ -84,6 +88,12 @@ describe("toAttachableFile", () => {
     await expect(tooLarge.read("image")).rejects.toMatchObject({ code: "validation.attachments.too-large" });
     await expect(toAttachableFile(picked("a.png", PNG, "image/png")).read("image")).rejects.toMatchObject({
       code: "validation.attachments.format",
+    });
+  });
+
+  it("refuses an AVIF image, which a card takes", async () => {
+    await expect(toAttachableFile(picked("a.avif", AVIF, "image/avif")).read("image")).rejects.toMatchObject({
+      code: "validation.conversation-attachments.format",
     });
   });
 

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { getConversationFileKind, readConversationFile } from "./conversation-files";
 
+const AVIF = [
+  0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66, 0, 0, 0, 0, 0x6d, 0x69, 0x66, 0x31, 0x6d, 0x69, 0x61,
+  0x66,
+];
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 describe("getConversationFileKind", () => {
@@ -25,6 +29,12 @@ describe("readConversationFile", () => {
   });
 
   it.each([
+    {
+      name: "an AVIF image",
+      file: new File([new Uint8Array(AVIF)], "a.avif", { type: "image/avif" }),
+      kind: "image" as const,
+      code: "validation.conversation-attachments.format",
+    },
     {
       name: "a PDF whose bytes are text",
       file: new File(["plain"], "a.pdf", { type: "application/pdf" }),

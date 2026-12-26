@@ -82,8 +82,10 @@ This README owns the package boundary.
   Vercel `modalities.input`, Anthropic `capabilities.image_input.supported`, LM Studio native `capabilities.vision`,
   Ollama/Cloud `/api/tags` `capabilities` including `vision`; OpenAI, DeepSeek, OpenCode Zen/Go, and xAI join
   models.dev `modalities.input` by exact id (xAI documents no list field for it).
-  Formats the provider APIs refuse, though the packages send them: DeepSeek's package throws for AVIF;
-  xAI documents JPEG and PNG only; Anthropic documents JPEG, PNG, GIF, and WebP.
+  The answer covers PNG, JPEG, GIF, and WebP, the formats a conversation takes (`CONVERSATION_IMAGE_MIMES` in
+  `@koloda/srs`): OpenAI, Anthropic, and OpenRouter document those four, and DeepSeek's package takes them;
+  none takes AVIF.
+  xAI's guide documents JPEG and PNG only, its models page WebP too; the package sends every format.
 - PDF input (`AIModel.has_pdf_input`, absent when unknown): OpenRouter `architecture.input_modalities` including
   `file`, Vercel `modalities.input` including `pdf`, Anthropic `capabilities.pdf_input.supported`;
   OpenAI and OpenCode Zen/Go join models.dev `modalities.input` (`pdf`) by exact id.

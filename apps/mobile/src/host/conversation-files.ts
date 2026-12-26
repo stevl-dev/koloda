@@ -1,5 +1,11 @@
 import { AppError } from "@koloda/app";
-import { checkFileFormat, checkFileSize, getDeclaredFileKind, isUntypedFileType } from "@koloda/assistant-react/engine";
+import {
+  checkFileFormat,
+  checkFileSize,
+  checkImageFormat,
+  getDeclaredFileKind,
+  isUntypedFileType,
+} from "@koloda/assistant-react/engine";
 import type { AttachableFile, ConversationFileKind } from "@koloda/assistant-react/engine";
 import { ATTACHMENT_MAX_BYTES, getAttachmentBytesError, sniffImageMime } from "@koloda/srs";
 import type { AddAttachmentData } from "@koloda/srs";
@@ -44,9 +50,11 @@ function readStart(file: File): Uint8Array {
   }
 }
 
-// INVARIANT: the checks desktop's `readImageFile` runs (`@koloda/core-react`); the repo runs them again on add.
+// INVARIANT: the checks desktop's `readConversationFile` runs (`@koloda/assistant-react`); the repo runs them again on
+// add.
 async function readImage(file: File, size: number): Promise<AddAttachmentData> {
   if (size > ATTACHMENT_MAX_BYTES) throw new AppError("validation.attachments.too-large");
+  checkImageFormat(readStart(file));
   const bytes = await file.bytes();
   const code = getAttachmentBytesError(bytes);
   if (code) throw new AppError(code);

@@ -9,7 +9,7 @@ export const ATTACHMENT_MIMES = ["image/png", "image/jpeg", "image/gif", "image/
 export type AttachmentMime = (typeof ATTACHMENT_MIMES)[number];
 
 // INVARIANT: SVG is a card image on the desktop and phone hosts alone. `ATTACHMENT_MIMES` stays raster: it is what the
-// web repo and the assistant accept (docs/specs/MEDIA.md).
+// web repo accepts (docs/specs/MEDIA.md).
 export const CARD_IMAGE_MIMES = [...ATTACHMENT_MIMES, "image/svg+xml"] as const;
 
 type CardImageMime = (typeof CARD_IMAGE_MIMES)[number];
@@ -77,11 +77,16 @@ export const addAttachmentSchema = addSchemaChecking(getAttachmentBytesError);
 export type AddAttachmentData = z.infer<typeof addAttachmentSchema>;
 
 // INVARIANT: the conversation store takes images under the rules of images held in a database
-// (`getAttachmentBytesError`), plus PDF and text files (docs/decisions/MEDIA-STORAGE.md). Card attachments stay
-// images, audio, and video.
+// (`getAttachmentBytesError`) except AVIF, plus PDF and text files (docs/decisions/MEDIA-STORAGE.md). Card attachments
+// stay images, audio, and video.
 export const CONVERSATION_PDF_MAX_BYTES = 20_971_520;
 export const CONVERSATION_TEXT_MAX_BYTES = 1_048_576;
 
+// WHY: no hosted provider documents AVIF input, and a refused image is sent again on every later run
+// (docs/specs/AI-MODEL-INPUT.md). Twin: `sniff_conversation_image_mime` in Rust.
+export const CONVERSATION_IMAGE_MIMES = ATTACHMENT_MIMES.filter((mime) => mime !== "image/avif");
+
+// INVARIANT: AVIF stays readable, for the images stored before the assistant refused it.
 const CONVERSATION_ATTACHMENT_MIMES = [...ATTACHMENT_MIMES, "application/pdf", "text/plain"] as const;
 
 export type ConversationAttachmentMime = (typeof CONVERSATION_ATTACHMENT_MIMES)[number];
@@ -112,11 +117,16 @@ function getConversationAttachmentBytesError(bytes: Uint8Array) {
   return getAttachmentBytesError(bytes);
 }
 
+export function sniffConversationImageMime(bytes: Uint8Array): ConversationAttachmentMime | undefined {
+  const mime = sniffImageMime(bytes);
+  return CONVERSATION_IMAGE_MIMES.find((accepted) => accepted === mime);
+}
+
 // WHY: text has no magic bytes. Any bytes that are not an image or a PDF count as text when they decode as UTF-8 and hold
 // no NUL byte, which no text file has and most binary files do. An empty file is no file of any kind.
 // Twin: `sniff_conversation_attachment_mime` in Rust.
 export function sniffConversationAttachmentMime(bytes: Uint8Array): ConversationAttachmentMime | undefined {
-  const imageMime = sniffImageMime(bytes);
+  const imageMime = sniffConversationImageMime(bytes);
   if (imageMime) return imageMime;
   if (isAscii(bytes, 0, "%PDF-")) return "application/pdf";
   if (bytes.byteLength === 0 || bytes.includes(0)) return undefined;

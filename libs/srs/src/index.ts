@@ -25,6 +25,7 @@ export {
   ATTACHMENT_MIMES,
   CARD_IMAGE_MIMES,
   CARD_MEDIA_MIMES,
+  CONVERSATION_IMAGE_MIMES,
   CONVERSATION_PDF_MAX_BYTES,
   CONVERSATION_TEXT_MAX_BYTES,
   MEDIA_SNIFF_BYTES,
@@ -37,6 +38,7 @@ export {
   getCardMediaSizeError,
   sniffCardMediaMime,
   sniffConversationAttachmentMime,
+  sniffConversationImageMime,
   sniffImageMime,
 } from "./lib/attachments";
 export type {

@@ -482,11 +482,17 @@ fn read_ebml_vint(bytes: &[u8], offset: usize, max_length: usize) -> Option<Ebml
     Some(vint)
 }
 
+// WHY: no hosted provider documents AVIF input, and a refused image is sent again on every later run
+// (docs/specs/AI-MODEL-INPUT.md). Twin: `sniffConversationImageMime` in `@koloda/srs`.
+fn sniff_conversation_image_mime(bytes: &[u8]) -> Option<&'static str> {
+    sniff_image_mime(bytes).filter(|mime| *mime != MIME_AVIF)
+}
+
 // WHY: text has no magic bytes. Any bytes that are not an image or a PDF count as text when they decode as UTF-8 and
 // hold no NUL byte, which no text file has and most binary files do. An empty file is no file of any kind.
 // Twin: `sniffConversationAttachmentMime` in `@koloda/srs`.
 pub fn sniff_conversation_attachment_mime(bytes: &[u8]) -> Option<&'static str> {
-    if let Some(mime) = sniff_image_mime(bytes) {
+    if let Some(mime) = sniff_conversation_image_mime(bytes) {
         return Some(mime);
     }
     if bytes.starts_with(b"%PDF-") {

@@ -541,6 +541,11 @@
         "expect": { "accepted": true, "stored": "image/png" }
       },
       {
+        "name": "avif",
+        "input": "00000018 66747970 61766966 00000000 6d696631 6d696166",
+        "expect": { "code": "validation.conversation-attachments.format" }
+      },
+      {
         "name": "pdf",
         "input": "25504446 2d312e37 0a25e2",
         "expect": { "accepted": true, "stored": "application/pdf" }

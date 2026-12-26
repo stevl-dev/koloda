@@ -129,7 +129,9 @@ describe("attaching files in the phone's assistant", () => {
     await attach(tooLarge, file("report.docx", null, []), file("scan", null, [], true), TEXT);
 
     expect(await screen.findByText("PDF can't be larger than 20 MB")).toBeTruthy();
-    expect(screen.getAllByText("Only images, PDF files, and UTF-8 text files are supported")).toHaveLength(1);
+    expect(
+      screen.getAllByText("Only PNG, JPEG, GIF, and WebP images, PDF files, and UTF-8 text files are supported"),
+    ).toHaveLength(1);
     expect(screen.getByText("notes.txt")).toBeTruthy();
   });
 

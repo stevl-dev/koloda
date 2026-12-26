@@ -19,6 +19,7 @@ export {
   ATTACHABLE_FILE_TYPES,
   checkFileFormat,
   checkFileSize,
+  checkImageFormat,
   getConversationFileKindOfMime,
   getDeclaredFileKind,
   getInputStates,

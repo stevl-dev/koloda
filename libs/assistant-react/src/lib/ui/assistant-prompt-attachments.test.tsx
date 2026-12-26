@@ -81,7 +81,9 @@ describe("useAssistantFileAttach", () => {
     await act(() => result.current.attach([notAnImage, new File([PNG], "b.png", { type: "image/png" })]));
 
     expect(onConversationIdChange).toHaveBeenCalledTimes(1);
-    expect(result.current.feedback.errors.map((error) => error.message)).toEqual(["validation.attachments.format"]);
+    expect(result.current.feedback.errors.map((error) => error.message)).toEqual([
+      "validation.conversation-attachments.format",
+    ]);
     vi.unstubAllGlobals();
   });
 });

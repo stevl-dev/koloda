@@ -121,7 +121,7 @@ None.
   Commit: Refresh the phone's model list after a profile edit
   Depends on: none
 
-- [ ] 2. Stop taking AVIF images in the assistant (AIM-2, per question 1)
+- [x] 2. Stop taking AVIF images in the assistant (AIM-2, per question 1)
   Goal: an AVIF file is refused when it is attached, on every host, with a message that names the accepted formats.
   - The rule is in `@koloda/srs` and in `crates/koloda`, where an assistant file is added, with shared cases in
     `attachments.json`. The composer's file dialog no longer offers AVIF.

@@ -599,7 +599,7 @@ msgstr "Название не может быть пустым"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.conversation-attachments.format"
-msgstr "Поддерживаются только изображения, PDF и текстовые файлы в UTF-8"
+msgstr "Поддерживаются только изображения PNG, JPEG, GIF и WebP, PDF и текстовые файлы в UTF-8"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.conversation-attachments.pdf-too-large"

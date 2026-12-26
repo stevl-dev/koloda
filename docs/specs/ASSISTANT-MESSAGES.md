@@ -122,7 +122,7 @@ The user can attach files to a prompt in three ways:
 
 These files are accepted:
 
-- Images: PNG, JPEG, GIF, WebP, and AVIF, up to 5 MB.
+- Images: PNG, JPEG, GIF, and WebP, up to 5 MB.
 - PDF files, up to 20 MB.
 - Text files: `.txt`, `.md`, `.markdown`, and `.csv`, or any file the system marks as text, up to 1 MB.
   The text must be UTF-8.

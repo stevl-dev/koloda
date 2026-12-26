@@ -23,6 +23,8 @@ The answer decides what the user can attach and send to that model.
 ### Relationships
 
 - A model has one answer for each input kind.
+  The answer for images covers every image format that a prompt takes.
+  A provider can still refuse one of those formats, and then the run fails.
 - The provider's answer wins over the switch.
 - An unknown model is treated as not accepting the input kind until its switch is on.
 

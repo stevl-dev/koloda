@@ -2,10 +2,11 @@ import { modelAcceptsImages, modelAcceptsPdf } from "@koloda/ai";
 import type { AIModel, AIProfile } from "@koloda/ai";
 import { AppError } from "@koloda/app";
 import {
-  ATTACHMENT_MIMES,
+  CONVERSATION_IMAGE_MIMES,
   CONVERSATION_PDF_MAX_BYTES,
   CONVERSATION_TEXT_MAX_BYTES,
   sniffConversationAttachmentMime,
+  sniffConversationImageMime,
 } from "@koloda/srs";
 
 // Which files a prompt takes, by kind, and which kinds the selected model takes (ASSISTANT-MESSAGES.md §Attaching
@@ -41,7 +42,7 @@ const PDF_MIME = "application/pdf";
 const TEXT_EXTENSIONS = [".txt", ".md", ".markdown", ".csv"];
 
 // WHY: the picker offers every kind, even one the model refuses, so the attach can say why instead of hiding it.
-export const ATTACHABLE_FILE_TYPES = [...ATTACHMENT_MIMES, PDF_MIME, "text/*", ...TEXT_EXTENSIONS];
+export const ATTACHABLE_FILE_TYPES = [...CONVERSATION_IMAGE_MIMES, PDF_MIME, "text/*", ...TEXT_EXTENSIONS];
 
 // WHY: a file is often typed by its name, so an image without an image extension arrives with an empty or generic
 // type. Its contents decide whether it is an image (MEDIA.md §Formats and Size).
@@ -88,6 +89,12 @@ export function checkFileFormat(kind: "pdf" | "text", bytes: Uint8Array): void {
   if (sniffConversationAttachmentMime(bytes) !== KIND_LIMITS[kind].mime) {
     throw new AppError("validation.conversation-attachments.format");
   }
+}
+
+// WHY: a card image can be of a format the assistant refuses, so the shared image readers do not check this. The first
+// bytes are enough (`MEDIA_SNIFF_BYTES`).
+export function checkImageFormat(start: Uint8Array): void {
+  if (!sniffConversationImageMime(start)) throw new AppError("validation.conversation-attachments.format");
 }
 
 export function getConversationFileKindOfMime(mediaType: string): ConversationFileKind {
