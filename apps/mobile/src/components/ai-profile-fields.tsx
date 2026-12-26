@@ -61,10 +61,12 @@ export type AIProfileFieldsProps = {
   onReplaceKey?: () => void;
 };
 
-type LineField = AIProfileProviderField & { type: "title" | "baseUrl" | "apiKey" };
+// WHY: named by what a line field is not, so a new field type has no label below and fails to compile, instead of
+// showing nothing on the phone.
+type LineField = AIProfileProviderField & { type: Exclude<AIProfileProviderField["type"], "headers" | "modelIds"> };
 
 function isLineField(field: AIProfileProviderField): field is LineField {
-  return field.type === "title" || field.type === "baseUrl" || field.type === "apiKey";
+  return field.type !== "headers" && field.type !== "modelIds";
 }
 
 export function AIProfileFields({

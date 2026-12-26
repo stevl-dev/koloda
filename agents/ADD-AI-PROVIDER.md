@@ -290,7 +290,10 @@ Field types are `title`, `baseUrl`, `apiKey`, `headers`, and `modelIds`.
 `modelIds` is a text area of model IDs, one per line; only `openaiCompatible` uses it.
 No new locale strings are needed.
 If the provider needs a different field, extend `AIProfileFieldType`.
-Teach `AIProfileFormFields` to render it, and add its label string.
+Teach both renderers to draw it, each with its own label string:
+`AIProfileFormFields` for desktop and web,
+and `AIProfileFields` (`apps/mobile/src/components/ai-profile-fields.tsx`) for the phone.
+The phone draws every type but `headers` and `modelIds` as one line, and a type without a label fails to compile there.
 
 ### 7. Verify Dialog Wiring
 
@@ -301,10 +304,16 @@ The picker lists whatever the host store enables (see step 8).
 Both resolve the entry added in step 6.
 Check that the add dialog renders the new fields and the edit dialog prefills them via `fromSecrets`.
 
+The phone has screens of its own over the same form config: `add-ai-profile.tsx` and `edit-ai-profile.tsx` in
+`apps/mobile/src/components`.
+Check the same two things there.
+
 ### 8. Host enablement
 
 Do not edit the app stores (`apps/*/src/app/store.ts`); they read the catalog.
 Desktop uses `AI_PROVIDERS` from `@koloda/ai` (`provider-catalog.ts`); web uses `listProvidersThatWorkInBrowser()`.
+The phone's add screen lists `AI_PROVIDERS` itself, so a new provider shows there without a change.
+The phone calls the provider from its own process under Hermes, so chat and the model list need a check on a phone.
 
 Set `worksInBrowser: true` only if the provider’s HTTP API can be called from a browser page origin (CORS headers).
 Use `false` when it cannot — the provider stays in the catalog and still works in Electron
@@ -355,5 +364,7 @@ After editing `docs/specs/AI-PROVIDERS.md`, run `bun run gen:help`; `bun run che
 | Add Form | `libs/settings-react/src/lib/ai-providers/add-ai-profile-form.tsx` | Generic add form (renders the config) |
 | Edit Form | `libs/settings-react/src/lib/ai-providers/edit-ai-profile-form.tsx` | Generic edit form (renders the config) |
 | Settings | `libs/settings-react/src/lib/settings-ai-*-profile.tsx` | Add/edit dialogs (provider picker, wiring) |
+| Phone Fields | `apps/mobile/src/components/ai-profile-fields.tsx` | The phone's renderer of the config's fields |
+| Phone Screens | `apps/mobile/src/components/{add,edit}-ai-profile.tsx` | The phone's add/edit screens (provider picker, wiring) |
 | App Stores | `apps/*/src/app/store.ts` | Desktop: `AI_PROVIDERS` from `@koloda/ai` (`provider-catalog.ts`). Web: `listProvidersThatWorkInBrowser()` |
 | Spec | `docs/specs/AI-PROVIDERS.md` | §Platform Availability lists each provider as browser or desktop-only |

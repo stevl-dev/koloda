@@ -137,7 +137,7 @@ None.
   Commit: Stop taking AVIF images in the assistant
   Depends on: none
 
-- [ ] 3. Cover the phone in the provider playbook (GCE-2, AIP-3, AIP-4)
+- [x] 3. Cover the phone in the provider playbook (GCE-2, AIP-3, AIP-4)
   Goal: a new provider or field type reaches the phone, or something says why not.
   - `AIProfileFields` treats every type but `headers` and `modelIds` as a line field, so a new type without a label is a
     type error on the phone.
