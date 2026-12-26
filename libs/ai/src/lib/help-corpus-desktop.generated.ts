@@ -1357,7 +1357,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Desktop Zoom",
         "depth": 2,
-        "markdown": "## Desktop Zoom\n\nOn the desktop the user can zoom the interface in and out.\nZoom is not on the interface settings screen, and its keys are not configurable; see HOTKEYS.md (§Scope).\n\nThe zoom keys and wheel:\n\n- Ctrl or Cmd with `+` or `=` zooms in\n- Ctrl or Cmd with `-` zooms out\n- Ctrl or Cmd with `0` resets to the default size\n- Ctrl or Cmd with the mouse wheel zooms in when scrolling up and out when scrolling down\n\nZoom works while a text field is focused.\nIt changes in steps within a fixed range.\nThe last zoom level is remembered on this device across restarts.\nIt is not part of the saved interface settings.\nThe web app leaves zoom to the browser.\n\n"
+        "markdown": "## Desktop Zoom\n\nOn the desktop the user can zoom the interface in and out.\nZoom is not on the interface settings screen, and its keys are not configurable; see HOTKEYS.md (§Scope).\n\nThe zoom keys and gestures:\n\n- Ctrl or Cmd with `+` or `=` zooms in\n- Ctrl or Cmd with `-` zooms out\n- Ctrl or Cmd with `0` resets to the default size\n- Ctrl or Cmd with the mouse wheel zooms in when scrolling up and out when scrolling down\n- A pinch on a trackpad zooms in when the fingers move apart and out when they move together\n\nZoom works while a text field is focused.\nIt changes in steps within a fixed range.\nA longer pinch or scroll takes more steps.\nThe last zoom level is remembered on this device across restarts.\nIt is not part of the saved interface settings.\nThe web app leaves zoom to the browser.\n\n"
       },
       {
         "heading": "First Setup",

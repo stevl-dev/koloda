@@ -140,15 +140,17 @@ Relative labels, such as the conversation list's "3 days ago", do not follow the
 On the desktop the user can zoom the interface in and out.
 Zoom is not on the interface settings screen, and its keys are not configurable; see HOTKEYS.md (§Scope).
 
-The zoom keys and wheel:
+The zoom keys and gestures:
 
 - Ctrl or Cmd with `+` or `=` zooms in
 - Ctrl or Cmd with `-` zooms out
 - Ctrl or Cmd with `0` resets to the default size
 - Ctrl or Cmd with the mouse wheel zooms in when scrolling up and out when scrolling down
+- A pinch on a trackpad zooms in when the fingers move apart and out when they move together
 
 Zoom works while a text field is focused.
 It changes in steps within a fixed range.
+A longer pinch or scroll takes more steps.
 The last zoom level is remembered on this device across restarts.
 It is not part of the saved interface settings.
 The web app leaves zoom to the browser.

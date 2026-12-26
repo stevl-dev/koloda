@@ -170,7 +170,7 @@ None. The entries under `apps/electron` in `tasks/DEFERRED.md` are checks by han
   Commit: Leave no pasted file behind after a quit or a crash
   Depends on: none
 
-- [ ] 4. Zoom by wheel travel, not by wheel event (DESK-6, per question 3)
+- [x] 4. Zoom by wheel travel, not by wheel event (DESK-6, per question 3)
   Goal: `useElectronZoom` adds up `deltaY` and takes one step each time the sum reaches 50 pixels, then starts from 0.
   A change of direction starts from 0 too. One event gives at most one step.
   - INTERFACE-SETTINGS.md (§Desktop Zoom) says that a trackpad pinch zooms as well, a step at a time as it goes on.

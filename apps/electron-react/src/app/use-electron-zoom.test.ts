@@ -23,19 +23,31 @@ afterEach(() => {
 
 describe("useElectronZoom", () => {
   it.each([
-    ["scrolling up zooms in", { deltaY: -1 }, "in"],
-    ["scrolling down zooms out", { deltaY: 1 }, "out"],
-    ["a sideways scroll keeps the zoom", { deltaX: 1 }, "none"],
-  ] as const)("with Ctrl, %s", (_name, delta, expected) => {
+    ["one notch up zooms in once", [-120], { in: 1, out: 0 }],
+    ["one notch down zooms out once", [120], { in: 0, out: 1 }],
+    ["travel just short of a step keeps the zoom", [-25, -24], { in: 0, out: 0 }],
+    ["a pinch zooms once for each step of travel", Array<number>(25).fill(-5), { in: 2, out: 0 }],
+    ["a turn back starts from nothing", [-40, 50], { in: 0, out: 1 }],
+  ])("with Ctrl, %s", (_name, deltas, expected) => {
     const api = stubZoomApi();
     const { unmount } = renderHook(() => useElectronZoom());
 
-    window.dispatchEvent(new WheelEvent("wheel", { ctrlKey: true, cancelable: true, ...delta }));
+    for (const deltaY of deltas) {
+      window.dispatchEvent(new WheelEvent("wheel", { ctrlKey: true, cancelable: true, deltaY }));
+    }
 
-    expect({ in: api.zoomIn.mock.calls.length, out: api.zoomOut.mock.calls.length }).toEqual({
-      in: expected === "in" ? 1 : 0,
-      out: expected === "out" ? 1 : 0,
-    });
+    expect({ in: api.zoomIn.mock.calls.length, out: api.zoomOut.mock.calls.length }).toEqual(expected);
+    unmount();
+  });
+
+  it("with Ctrl, a sideways scroll keeps the zoom", () => {
+    const api = stubZoomApi();
+    const { unmount } = renderHook(() => useElectronZoom());
+
+    window.dispatchEvent(new WheelEvent("wheel", { ctrlKey: true, cancelable: true, deltaX: 120 }));
+
+    expect(api.zoomIn).not.toHaveBeenCalled();
+    expect(api.zoomOut).not.toHaveBeenCalled();
     unmount();
   });
 
