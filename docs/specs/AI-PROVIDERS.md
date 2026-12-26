@@ -209,8 +209,9 @@ Each provider exposes a list of models fetched at runtime.
 
 ### Fetching
 
-The app fetches models when the user opens the model picker in a conversation,
-and whenever else the list is needed for that profile.
+The app fetches a profile's models when the list is first needed, such as in the model picker, and then reuses it.
+It fetches again after a profile edit, when the models dialog opens, on a retry,
+and when it is needed after some minutes without use.
 The list is sorted alphabetically by display name.
 For a provider with a base URL, the list comes from that URL, path included, just as runs do.
 A base URL that runs cannot use fails the model list too.
@@ -220,8 +221,8 @@ Each model is named by its ID, and its context size is unknown.
 Removing every model ID on edit makes the profile ask the server again.
 
 If the fetch fails or the response is malformed,
-the error is surfaced to the user in the model picker: the profile section shows an error row with a retry action.
-A conversation adds no separate banner for this failure;
+the profile's section in the model picker shows an error row with a retry action.
+A conversation adds no separate banner;
 sending is disabled while the profile's model list has not loaded successfully.
 
 ### Allowlist

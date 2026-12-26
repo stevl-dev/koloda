@@ -150,7 +150,7 @@ None.
   Commit: Cover the phone in the provider playbook
   Depends on: none
 
-- [ ] 4. Say when a model list is fetched again (FOUND-2, per question 2)
+- [x] 4. Say when a model list is fetched again (FOUND-2, per question 2)
   Goal: AI-PROVIDERS.md (§Fetching) says that a list is fetched when it is first needed and then reused.
   It names what fetches it again: an edit of the profile, the models dialog, a retry, or a while without use.
   - `bun run gen:help` runs after the change.
