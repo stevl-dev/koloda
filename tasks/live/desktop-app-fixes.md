@@ -142,7 +142,7 @@ None. The entries under `apps/electron` in `tasks/DEFERRED.md` are checks by han
   Commit: Write the app's name into the Windows executable
   Depends on: none
 
-- [ ] 2. Stop a run whose window is gone (DESK-3, FOUND-2)
+- [x] 2. Stop a run whose window is gone (DESK-3, FOUND-2)
   Goal: a chat run aborts, and an optimization cancels, when its page crashes or its window is destroyed.
   - One helper beside `sendPush` in `ipc-handlers.ts` calls back once on `destroyed` or `render-process-gone` of a
     `WebContents`, and returns a function that stops listening. Its WHY says why both events are needed.

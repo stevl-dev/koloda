@@ -34,3 +34,19 @@ export function handleIpc<C extends MainChannel = never>(handlers: IpcHandlers<N
 export function sendPush<C extends PushChannel>(contents: WebContents, channel: C, payload: PushIpc[C]) {
   contents.send(channel, payload);
 }
+
+// WHY: two events, because a crashed page leaves its `webContents` alive until the window closes: it emits
+// `render-process-gone`, and `destroyed` only later, or never while the window stays open.
+export function onPageGone(contents: WebContents, callback: () => void) {
+  const stop = () => {
+    contents.removeListener("destroyed", handleGone);
+    contents.removeListener("render-process-gone", handleGone);
+  };
+  const handleGone = () => {
+    stop();
+    callback();
+  };
+  contents.once("destroyed", handleGone);
+  contents.once("render-process-gone", handleGone);
+  return stop;
+}

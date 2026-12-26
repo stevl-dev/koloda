@@ -70,6 +70,7 @@ The three commands and the `AiStreamEvent` union are part of the `DataIpc` contr
   - `done` — final usage
   - `error` — `{ code, message }`; `AbortError` maps to code `aborted`, provider errors win over a racing abort
 - `cmd_ai_abort` `{ requestId }` — aborts only that run (one `AbortController` per `requestId`).
+  A run also aborts when its window closes or its page crashes.
 
 Functions do not cross IPC: the renderer strips them, and main recreates the assistant tool executor
 over `KolodaDb`, streaming tool events back on the same channel.
@@ -174,7 +175,7 @@ Runs queue on that thread in call order.
   (`@koloda/srs`): `notEnoughData`, `noImprovement`, `improved` with the new weights, or `cancelled`.
   - While it trains, `{ requestId, current, total }` progress goes on `OPTIMIZER_PROGRESS_CHANNEL`
     (`optimizer:progress`) to the window that started it, and to no other.
-  - Closing that window cancels the run.
+  - The run is cancelled when that window closes or its page crashes.
 - `cmd_cancel_algorithm_optimization` `{ requestId }` — flags the run and returns at once; the run resolves as
   `cancelled`. An unknown or finished `requestId` is ignored.
 - `apply_algorithm_optimization` `{ id, basedOn, weights, reschedule }` — a data command: replaces only the weights,

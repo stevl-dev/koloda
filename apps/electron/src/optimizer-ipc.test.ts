@@ -71,10 +71,14 @@ describe("optimizer runs", () => {
     expect(sender.send).toHaveBeenCalledWith(OPTIMIZER_PROGRESS_CHANNEL, { requestId: "run-1", current: 3, total: 10 });
   });
 
-  it("cancels a run when its window closes", async () => {
+  // WHY: a crashed page keeps its `webContents`, so it never emits `destroyed` while its window stays open.
+  it.each([
+    ["its window closes", (sender: Sender) => sender.destroy()],
+    ["its page crashes", (sender: Sender) => sender.emit("render-process-gone")],
+  ])("cancels a run when %s", async (_name, lose) => {
     const { db, sender, result, finish } = registered();
 
-    sender.destroy();
+    lose(sender);
     finish({ status: "cancelled" });
 
     await expect(result).resolves.toEqual({ status: "cancelled" });
@@ -86,6 +90,7 @@ describe("optimizer runs", () => {
 
     finish({ status: "cancelled" });
     await result;
+    sender.emit("render-process-gone");
     sender.destroy();
 
     expect(db.cancelAlgorithmOptimization).not.toHaveBeenCalled();

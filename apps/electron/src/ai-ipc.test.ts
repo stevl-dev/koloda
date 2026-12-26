@@ -3,6 +3,7 @@ import type { AIProfile, ChatStreamRequest } from "@koloda/ai";
 import { AIError } from "@koloda/ai";
 import { AI_SETTINGS_SAVED_CHANNEL, AI_STREAM_CHANNEL } from "@koloda/native-ipc";
 import type { AiStreamEvent } from "@koloda/native-ipc";
+import { EventEmitter } from "node:events";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerAiIpc } from "./ai-ipc";
 
@@ -58,7 +59,7 @@ function registered(commands: Commands = {}) {
   const all: Commands = { get_ai_profile_secrets: async () => SECRETS, ...commands };
   const call = (name: string, args: never) => all[name]?.(args);
   registerAiIpc({ call } as unknown as Parameters<typeof registerAiIpc>[0]);
-  const sender = { send: vi.fn(), isDestroyed: () => false };
+  const sender = Object.assign(new EventEmitter(), { send: vi.fn(), isDestroyed: () => false });
   const invoke = (channel: string, args: unknown) => electron.handlers.get(channel)?.({ sender }, args);
   const start = (requestId: string, request = REQUEST) =>
     invoke("cmd_ai_chat_stream", { requestId, profileId: "profile-1", request });
@@ -118,6 +119,53 @@ describe("desktop AI chat streams", () => {
 
     expect(events("req-a")).toEqual([{ requestId: "req-a", ...ABORTED }]);
     expect(clientChat).not.toHaveBeenCalled();
+  });
+
+  // WHY: a crashed page keeps its `webContents`, so it never emits `destroyed` while its window stays open.
+  it.each(["destroyed", "render-process-gone"])("aborts every run of a page that is gone (%s)", async (gone) => {
+    const chats = pendingChats();
+    const { start, sender } = registered();
+    await start("req-a");
+    await start("req-b");
+
+    sender.emit(gone);
+
+    expect(chats.map((chat) => chat.signal.aborted)).toEqual([true, true]);
+  });
+
+  it("never starts the chat of a page that went during the secrets read", async () => {
+    const secrets = deferred<unknown>();
+    const { start, sender } = registered({ get_ai_profile_secrets: () => secrets.promise });
+
+    const started = start("req-a");
+    sender.emit("render-process-gone");
+    secrets.resolve(SECRETS);
+    await started;
+
+    expect(clientChat).not.toHaveBeenCalled();
+  });
+
+  // WHY: a window lives for many runs; a listener left by each would pile up on it.
+  it("stops watching the page once a run finished, was aborted, or never got its secrets", async () => {
+    const chats = pendingChats();
+    let hasSecrets = true;
+    const { start, abort, sender } = registered({
+      get_ai_profile_secrets: async () => {
+        if (!hasSecrets) throw new Error("locked");
+        return SECRETS;
+      },
+    });
+
+    await start("req-a");
+    chats[0]!.finish();
+    const aborted = start("req-b");
+    abort("req-b");
+    await aborted;
+    hasSecrets = false;
+    await expect(start("req-c")).rejects.toThrow();
+    await flush();
+
+    expect(sender.eventNames()).toEqual([]);
   });
 
   it("reports a provider error that races an abort as itself", async () => {

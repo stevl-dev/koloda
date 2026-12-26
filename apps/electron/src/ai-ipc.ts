@@ -14,7 +14,7 @@ import type { AiChannel, AiStreamEvent } from "@koloda/native-ipc";
 import { AI_SETTINGS_SAVED_CHANNEL, AI_STREAM_CHANNEL } from "@koloda/native-ipc";
 import { summarizeStatistics } from "@koloda/srs/statistics-views";
 import type { WebContents } from "electron";
-import { handleIpc, sendPush } from "./ipc-handlers";
+import { handleIpc, onPageGone, sendPush } from "./ipc-handlers";
 import { command } from "./koloda-db";
 import type { KolodaDb } from "./koloda-db";
 
@@ -178,17 +178,23 @@ export function registerAiIpc(db: AiIpcDb) {
       const sender = event.sender;
       // WHY: Register before any work so cmd_ai_abort during start binds to this run.
       const controller = beginRequest(requestId);
+      // WHY: with its page gone nobody can read or stop the run, and its tools would go on writing.
+      const stopWatching = onPageGone(sender, () => controller.abort());
+      const finish = () => {
+        stopWatching();
+        endRequest(requestId, controller);
+      };
 
       let secrets: AISecrets;
       try {
         secrets = await loadSecrets(db, profileId);
       } catch (error) {
-        endRequest(requestId, controller);
+        finish();
         throwIpcError(error);
       }
 
       if (controller.signal.aborted) {
-        endRequest(requestId, controller);
+        finish();
         sendStreamEvent(sender, { requestId, type: "error", code: "aborted", message: "Aborted" });
         return;
       }
@@ -214,7 +220,7 @@ export function registerAiIpc(db: AiIpcDb) {
           const { code, message } = toStreamError(error);
           sendStreamEvent(sender, { requestId, type: "error", code, message });
         } finally {
-          endRequest(requestId, controller);
+          finish();
         }
       })();
     },
