@@ -97,6 +97,12 @@ describe("toAttachableFile", () => {
     });
   });
 
+  it("names the format of an AVIF image that is also over the cap, so the user does not shrink it in vain", async () => {
+    const file = toAttachableFile(picked("big.avif", AVIF, "image/avif", ATTACHMENT_MAX_BYTES + 1));
+
+    await expect(file.read("image")).rejects.toMatchObject({ code: "validation.conversation-attachments.format" });
+  });
+
   it("refuses a PDF whose bytes are not a PDF, and reads a text file as its bytes", async () => {
     const text = ascii("words");
 

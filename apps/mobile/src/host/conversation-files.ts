@@ -50,11 +50,11 @@ function readStart(file: File): Uint8Array {
   }
 }
 
-// INVARIANT: the checks desktop's `readConversationFile` runs (`@koloda/assistant-react`); the repo runs them again on
-// add.
+// INVARIANT: the checks desktop's `readConversationFile` runs (`@koloda/assistant-react`), in its order; the repo runs
+// them again on add.
 async function readImage(file: File, size: number): Promise<AddAttachmentData> {
-  if (size > ATTACHMENT_MAX_BYTES) throw new AppError("validation.attachments.too-large");
   checkImageFormat(readStart(file));
+  if (size > ATTACHMENT_MAX_BYTES) throw new AppError("validation.attachments.too-large");
   const bytes = await file.bytes();
   const code = getAttachmentBytesError(bytes);
   if (code) throw new AppError(code);
