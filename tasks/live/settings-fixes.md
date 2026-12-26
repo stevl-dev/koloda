@@ -210,7 +210,7 @@ None.
   Commit: Send interface settings through one write path and one atom map
   Depends on: none
 
-- [ ] 7. Test the learning settings' edges (LSET-4, LSET-5, LSET-8)
+- [x] 7. Test the learning settings' edges (LSET-4, LSET-5, LSET-8)
   Goal: three gaps in the tests are closed.
   - Phone, 12-hour clock: hour 12 saves `00:mm` in AM and `12:mm` in PM, and switching `00:30` to PM saves `12:30`.
     One case covers the 24-hour clock.

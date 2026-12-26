@@ -41,6 +41,14 @@ const RULES_BASE = {
   },
 };
 
+function keyPaths(value: object): string[] {
+  return Object.entries(value).flatMap(([key, child]) =>
+    typeof child === "object" && !Array.isArray(child)
+      ? [key, ...keyPaths(child).map((path) => `${key}.${path}`)]
+      : [key],
+  );
+}
+
 const RULE_CASES = readRuleCases("settings-learning.json", "rules");
 
 describe("learningSettingsValidation", () => {
@@ -123,8 +131,13 @@ describe.each([
 });
 
 describe("resolvedLearningSettingsValidation", () => {
-  it("has no defaults — missing fields cause failure", () => {
-    const result = resolvedLearningSettingsValidation.safeParse({});
-    expect(result.success).toBe(false);
+  it.each(keyPaths(RULES_BASE))("has no default for %s", (path) => {
+    const keys = path.split(".");
+    const last = keys.pop()!;
+    const content: Record<string, unknown> = structuredClone(RULES_BASE);
+    delete keys.reduce((parent, key) => parent[key] as Record<string, unknown>, content)[last];
+
+    const result = resolvedLearningSettingsValidation.safeParse(content);
+    expect(result.error?.issues.map((issue) => issue.path.join("."))).toEqual([path]);
   });
 });

@@ -1,5 +1,5 @@
 import type { ResolvedLearningSettings } from "@koloda/app";
-import { langAtom } from "@koloda/core-react";
+import { langAtom, timeFormatAtom } from "@koloda/core-react";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -38,10 +38,14 @@ function echo(data: string) {
   return Promise.resolve(JSON.stringify({ name: "learning", content: JSON.parse(data).content }));
 }
 
-async function renderForm(setSettings: NonNullable<FakeFacadeOverrides["setSettings"]>) {
+async function renderForm(
+  setSettings: NonNullable<FakeFacadeOverrides["setSettings"]>,
+  { data = SAVED, timeFormat = "locale" } = {},
+) {
   activateLanguage("en");
   const store = createStore();
   store.set(langAtom, "en");
+  store.set(timeFormatAtom, timeFormat);
   const getAlgorithms = () =>
     Promise.resolve(
       JSON.stringify([
@@ -66,7 +70,7 @@ async function renderForm(setSettings: NonNullable<FakeFacadeOverrides["setSetti
       <I18nProvider i18n={i18n}>
         <QueryClientProvider client={client}>
           <MobileQueriesContext.Provider value={queries}>
-            <SettingsLearning data={SAVED} />
+            <SettingsLearning data={data} />
           </MobileQueriesContext.Provider>
         </QueryClientProvider>
       </I18nProvider>
@@ -137,6 +141,38 @@ describe("SettingsLearning", () => {
     await fireEvent(screen.getByLabelText("Learn unlimited"), "valueChange", false);
 
     expect(screen.getByLabelText("Learn")).toHaveDisplayValue("200");
+  });
+
+  it.each([
+    { name: "12 AM as midnight", timeFormat: "hh:mm a", saved: "04:30", hour: "12", shown: "12", start: "00:30" },
+    { name: "12 PM as noon", timeFormat: "hh:mm a", saved: "16:30", hour: "12", shown: "12", start: "12:30" },
+    { name: "11 PM as 23", timeFormat: "hh:mm a", saved: "16:30", hour: "11", shown: "11", start: "23:30" },
+    { name: "a 24-hour 12 as noon", timeFormat: "HH:mm", saved: "04:30", hour: "12", shown: "12", start: "12:30" },
+    { name: "a 24-hour 0 as midnight", timeFormat: "HH:mm", saved: "04:30", hour: "0", shown: "00", start: "00:30" },
+  ])("saves the day start $name", async ({ timeFormat, saved, hour, shown, start }) => {
+    const setSettings = jest.fn(echo);
+    await renderForm(setSettings, { data: { ...SAVED, dayStartsAt: saved }, timeFormat });
+
+    await fireEvent.changeText(screen.getByLabelText("Hour"), hour);
+    await fireEvent(screen.getByLabelText("Hour"), "blur");
+    expect(screen.getByLabelText("Hour")).toHaveDisplayValue(shown);
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+
+    expect(JSON.parse(setSettings.mock.calls[0]![0]).content.dayStartsAt).toBe(start);
+  });
+
+  it.each([
+    { saved: "00:30", period: "PM", start: "12:30" },
+    { saved: "12:30", period: "AM", start: "00:30" },
+  ])("moves the day start $saved to $start when switched to $period", async ({ saved, period, start }) => {
+    const setSettings = jest.fn(echo);
+    await renderForm(setSettings, { data: { ...SAVED, dayStartsAt: saved }, timeFormat: "hh:mm a" });
+
+    expect(screen.getByLabelText("Hour")).toHaveDisplayValue("12");
+    await fireEvent.press(screen.getByRole("radio", { name: period }));
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+
+    expect(JSON.parse(setSettings.mock.calls[0]![0]).content.dayStartsAt).toBe(start);
   });
 
   it("enables Save only once a field changes", async () => {

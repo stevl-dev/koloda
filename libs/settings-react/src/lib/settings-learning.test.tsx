@@ -10,7 +10,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PropsWithChildren } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { LEARNING_SYNC_GROUPS } from "./learning-form";
+import { LEARNING_SYNC_GROUPS, UNLIMITED_OFF_VALUES } from "./learning-form";
 import { DailyLimitCapField, SettingsLearning } from "./settings-learning";
 
 // WORKAROUND: jsdom lacks getAnimations; react-aria's SharedElementTransition under the toggle group
@@ -191,6 +191,14 @@ const EDITOR_SYNC_GROUPS_FILE = resolve(
   dirname(fileURLToPath(import.meta.url)),
   "../../../../crates/koloda/tests/cases/editor-sync-groups.json",
 );
+
+describe("UNLIMITED_OFF_VALUES", () => {
+  // WHY: Learn starts unlimited, so it has no first-setup number to match.
+  it("fills in the first-setup numbers of Total, New, and Review", () => {
+    const { total, untouched, review } = DEFAULT_LEARNING_SETTINGS.dailyLimits;
+    expect(UNLIMITED_OFF_VALUES).toMatchObject({ total, untouched: untouched.value, review: review.value });
+  });
+});
 
 describe("LEARNING_SYNC_GROUPS", () => {
   it("refreshes the path of every edited learning field group", () => {
