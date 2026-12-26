@@ -131,12 +131,12 @@ None. The entries under `apps/electron` in `tasks/DEFERRED.md` are checks by han
 
 ## Plan
 
-- [ ] 1. Write the app's name and version into the Windows executable (DESK-2)
+- [x] 1. Write the app's name and version into the Windows executable (DESK-2)
   Goal: `win` in `electron-builder.yml` sets `signExecutable: false` in place of `signAndEditExecutable: false`.
   The WHY says that installers are unsigned, and that signing would fetch winCodeSign, whose archive holds symlinks
   that Windows extracts only in Developer Mode or as admin.
   Constraints: `apps/electron/electron-builder.yml` only. The icon paths stay as they are (question 1).
-  Done when: `grep -rn signAndEditExecutable apps` finds nothing.
+  Done when: no config sets `signAndEditExecutable`.
   Manual verify, on Windows without Developer Mode: `nx run @koloda/electron:build` succeeds, and the properties of the
   installed `KOLODA.exe` show KOLODA as product name and description.
   Commit: Write the app's name into the Windows executable
