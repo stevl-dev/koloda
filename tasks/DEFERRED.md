@@ -109,6 +109,25 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/sync-recovery-fixes.md`, items 1 and 7
   Deferred because: the human landed without reporting these checks.
 
+- Risk, Should-fix: the app has no icon on any platform.
+  Evidence: at `2dadcb9b`, `apps/electron/electron-builder.yml` names `build/icon.icns`, `build/icon.ico`, and
+  `build/icons`, and `apps/electron/build/` does not exist, so electron-builder uses Electron's icon with a warning.
+  The only Koloda artwork is the wordmark in `libs/ui/src/lib/ui/koloda-logo.tsx`.
+  Kind: skipped
+  Source: `tasks/archive/desktop-app-fixes.md`, finding FOUND-1
+  Deferred because: the human deferred it; there is no icon artwork yet.
+
+- Handoff: run the desktop checks for the desktop app fixes, on Linux or macOS and on Windows.
+  Evidence: at `2dadcb9b`, only the `zoom` and `card-images` e2e specs ran in `desktop-app-fixes`; the 50 pixels per step
+  in `apps/electron-react/src/app/use-electron-zoom.ts` are an estimate that nobody has measured.
+  Unchecked: Ctrl with one mouse wheel notch gives one zoom step, and a short trackpad pinch a step or two; a pasted
+  screenshot shows in a card field, and the `pastes` folder in the user-data directory is empty afterwards.
+  Unchecked on Windows, without Developer Mode: `nx run @koloda/electron:build` succeeds, the properties of the installed
+  `KOLODA.exe` say KOLODA, and a first start creates `%LOCALAPPDATA%\koloda\koloda.db`.
+  Kind: handoff
+  Source: `tasks/archive/desktop-app-fixes.md`, items 1, 3, 4, and 5
+  Deferred because: the human chose to land before running the checks, and no Windows machine was at hand.
+
 ## apps/mobile
 
 - Handoff: run the phone and desktop checks for the sync screens fixes.

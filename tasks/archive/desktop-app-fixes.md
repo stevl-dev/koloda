@@ -1,6 +1,6 @@
 # Desktop app fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/electron/README.md, apps/electron/IPC.md, libs/native-ipc/README.md, docs/specs/INTERFACE-SETTINGS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/RUST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -217,8 +217,23 @@ item 2, `ab0a3c3e` for item 3, `fc7f4c31` for item 4, and `14c59fca` for item 5.
 
 ## Outcome
 
-<what shipped>
+Ten of the eleven findings are fixed. FOUND-1, the missing app icon, is skipped per question 1.
 
-Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
-Change rounds: <N>
+- The Windows installer config leaves only signing off, so electron-builder writes the app's name and version into the
+  executable.
+- An assistant run aborts, and an optimization cancels, when its window closes or its page crashes.
+- Pasted files are staged in `<userData>/pastes`, which each start empties, and a clean-up that fails no longer fails the
+  paste. What an older version left in `<tmp>/koloda-pastes` stays there.
+- The wheel and a trackpad pinch zoom by a step for each 50 pixels of travel. That number is an estimate.
+- Windows data goes to `%LOCALAPPDATA%\koloda`; nothing moves an existing folder.
+- A test holds the media worker to commands that exist, and the docs say which thread runs what.
+
+Checks: the steps of `bun run check:changed` passed on the tip before Archive.
+The desktop e2e specs `zoom` and `card-images` passed (3 tests); neither turns the wheel or pastes a file without a path.
+The agent's self-review found nothing to change; no independent review ran.
+No installer was built, and nothing ran on Windows.
+The checks by hand and the app icon are in `tasks/DEFERRED.md`.
+
+Spec: docs/specs/INTERFACE-SETTINGS.md
+Review: not run
+Change rounds: 0
