@@ -14,7 +14,7 @@ type OpenRouterReasoning = {
   default_effort?: string;
 };
 
-type OpenRouterModelData = Omit<AIModel, "supported_reasoning_levels" | "default_reasoning_level"> & {
+type OpenRouterModelData = Pick<AIModel, "id" | "name" | "context_length"> & {
   reasoning?: OpenRouterReasoning;
   architecture?: { input_modalities?: unknown };
 };
@@ -34,16 +34,17 @@ export async function fetchOpenRouterModels(): Promise<AIModel[]> {
   return data.data
     .filter((model) => model.id.includes("/"))
     .map((model) => {
-      const { reasoning, ...rest } = model;
-      const efforts = reasoning?.supported_efforts;
+      const efforts = model.reasoning?.supported_efforts;
       const inputModalities = model.architecture?.input_modalities;
       return {
-        ...rest,
+        id: model.id,
+        name: model.name,
+        context_length: model.context_length,
         has_image_input: Array.isArray(inputModalities) ? inputModalities.includes("image") : undefined,
         has_pdf_input: Array.isArray(inputModalities) ? inputModalities.includes("file") : undefined,
         supported_reasoning_levels:
           efforts && efforts.length > 0 ? efforts.map((effort) => ({ effort, description: "" })) : undefined,
-        default_reasoning_level: reasoning?.default_effort,
+        default_reasoning_level: model.reasoning?.default_effort,
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));

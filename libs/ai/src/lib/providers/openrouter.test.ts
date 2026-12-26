@@ -31,6 +31,30 @@ describe("fetchOpenRouterModels", () => {
     });
   });
 
+  it("keeps only the fields of a model, not the rest of the row", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          data: [
+            {
+              id: "a/b",
+              name: "A",
+              context_length: 128_000,
+              description: "A long text",
+              pricing: { prompt: "0.1" },
+              architecture: { input_modalities: ["text"], tokenizer: "Other" },
+            },
+          ],
+        }),
+      ),
+    );
+
+    await expect(fetchOpenRouterModels()).resolves.toEqual([
+      { id: "a/b", name: "A", context_length: 128_000, has_image_input: false, has_pdf_input: false },
+    ]);
+  });
+
   it("reads image and PDF input from the input modalities, and leaves them unknown when none are reported", async () => {
     vi.stubGlobal(
       "fetch",

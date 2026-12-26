@@ -159,7 +159,7 @@ None.
   Commit: Say when a model list is fetched again
   Depends on: 1
 
-- [ ] 5. Keep only the model fields the app reads from OpenRouter (AIP-2)
+- [x] 5. Keep only the model fields the app reads from OpenRouter (AIP-2)
   Goal: `fetchOpenRouterModels` builds each model from the fields of `AIModel`, as the Vercel provider does.
   Constraints: names, context sizes, reasoning levels, and image and PDF input do not change.
   Done when: a test shows that a row's description and pricing do not reach the model, and that its context size does;
