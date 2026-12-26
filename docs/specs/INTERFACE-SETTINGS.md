@@ -15,6 +15,8 @@ They apply to the whole app, not to a single screen.
 They take effect the moment they are changed.
 
 They are edited on the interface settings screen.
+Two hotkeys also change the color scheme and the language (HOTKEYS.md (§Interface)), and the assistant can change any
+of them (ASSISTANT-SETTINGS-CHANGES.md (§Settings the Assistant Can Change)).
 Language and color scheme are also chosen during first setup, before any data exists.
 
 ## Core model
@@ -210,11 +212,11 @@ They save as §Editing and Saving says.
 
 - It offers every interface setting this spec describes.
   The scheme also sets the color of the keyboard and of dialogs.
-- Motion covers the lesson card: with motion suppressed, the card appears, leaves, and returns to the center without
-  moving.
+- Motion covers the lesson card and the template editor's rows.
+  With motion suppressed, the card appears, leaves, and returns to the center without moving, and the rows that make
+  room for a dragged one jump to their new places.
   Screen transitions and spinners follow the device instead.
-- The format choices are buttons, not selects.
-  The custom date pattern is saved when the field loses focus or the keyboard's return key is pressed.
+- The custom date pattern is saved when the field loses focus or the keyboard's return key is pressed.
 - It opens in the saved language, scheme, and themes, because it reads the settings before its first screen shows.
   Its settings stay on the phone, so the language saved there is the one last chosen on it.
 - A fresh install starts in the device language when the app offers it, otherwise English.

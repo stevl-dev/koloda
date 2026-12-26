@@ -155,7 +155,7 @@ None.
   Commit: Show a saved time format outside the presets on the phone
   Depends on: none
 
-- [ ] 2. Match the interface settings spec to the phone (ISET-1, ISET-3, ISET-7)
+- [x] 2. Match the interface settings spec to the phone (ISET-1, ISET-3, ISET-7)
   Goal: INTERFACE-SETTINGS.md says what the apps do.
   - §Mobile App loses "buttons, not selects" and keeps when the custom pattern saves.
   - Its motion bullet names the template editor's rows: with motion suppressed, rows that make room jump.

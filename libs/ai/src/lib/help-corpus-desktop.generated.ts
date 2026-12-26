@@ -1307,7 +1307,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "What it is",
         "depth": 2,
-        "markdown": "## What it is\n\nInterface settings are the user's global preferences for language and appearance.\nThey apply to the whole app, not to a single screen.\nThey take effect the moment they are changed.\n\nThey are edited on the interface settings screen.\nLanguage and color scheme are also chosen during first setup, before any data exists.\n\n"
+        "markdown": "## What it is\n\nInterface settings are the user's global preferences for language and appearance.\nThey apply to the whole app, not to a single screen.\nThey take effect the moment they are changed.\n\nThey are edited on the interface settings screen.\nTwo hotkeys also change the color scheme and the language (HOTKEYS.md (§Interface)), and the assistant can change any\nof them (ASSISTANT-SETTINGS-CHANGES.md (§Settings the Assistant Can Change)).\nLanguage and color scheme are also chosen during first setup, before any data exists.\n\n"
       },
       {
         "heading": "Core model",

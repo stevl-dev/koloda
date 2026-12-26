@@ -1357,7 +1357,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "What it is",
         "depth": 2,
-        "markdown": "## What it is\n\nInterface settings are the user's global preferences for language and appearance.\nThey apply to the whole app, not to a single screen.\nThey take effect the moment they are changed.\n\nThey are edited on the interface settings screen.\nLanguage and color scheme are also chosen during first setup, before any data exists.\n\n"
+        "markdown": "## What it is\n\nInterface settings are the user's global preferences for language and appearance.\nThey apply to the whole app, not to a single screen.\nThey take effect the moment they are changed.\n\nThey are edited on the interface settings screen.\nTwo hotkeys also change the color scheme and the language (HOTKEYS.md (§Interface)), and the assistant can change any\nof them (ASSISTANT-SETTINGS-CHANGES.md (§Settings the Assistant Can Change)).\nLanguage and color scheme are also chosen during first setup, before any data exists.\n\n"
       },
       {
         "heading": "Core model",
@@ -1427,7 +1427,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Mobile App",
         "depth": 2,
-        "markdown": "## Mobile App\n\nThe mobile app has its interface settings under Settings → Interface.\nThey save as §Editing and Saving says.\n\n- It offers every interface setting this spec describes.\n  The scheme also sets the color of the keyboard and of dialogs.\n- Motion covers the lesson card: with motion suppressed, the card appears, leaves, and returns to the center without\n  moving.\n  Screen transitions and spinners follow the device instead.\n- The format choices are buttons, not selects.\n  The custom date pattern is saved when the field loses focus or the keyboard's return key is pressed.\n- It opens in the saved language, scheme, and themes, because it reads the settings before its first screen shows.\n  Its settings stay on the phone, so the language saved there is the one last chosen on it.\n- A fresh install starts in the device language when the app offers it, otherwise English.\n  Its starter content is in that language.\n- Joining a sync space keeps the phone's interface settings.\n"
+        "markdown": "## Mobile App\n\nThe mobile app has its interface settings under Settings → Interface.\nThey save as §Editing and Saving says.\n\n- It offers every interface setting this spec describes.\n  The scheme also sets the color of the keyboard and of dialogs.\n- Motion covers the lesson card and the template editor's rows.\n  With motion suppressed, the card appears, leaves, and returns to the center without moving, and the rows that make\n  room for a dragged one jump to their new places.\n  Screen transitions and spinners follow the device instead.\n- The custom date pattern is saved when the field loses focus or the keyboard's return key is pressed.\n- It opens in the saved language, scheme, and themes, because it reads the settings before its first screen shows.\n  Its settings stay on the phone, so the language saved there is the one last chosen on it.\n- A fresh install starts in the device language when the app offers it, otherwise English.\n  Its starter content is in that language.\n- Joining a sync space keeps the phone's interface settings.\n"
       }
     ]
   },
