@@ -224,8 +224,8 @@ Run on each platform after a change to the app.
   A change saved on desktop shows here while the field is untouched.
 - [ ] In Settings → Learning, choose another default preset and template and save; "New deck" on the Decks tab starts
   on them, and desktop's new deck dialog does too after a sync.
-- [ ] With each of Atom One Light, GitHub Light, Atom One Dark, and GitHub Dark chosen and its scheme active,
-  the Lessons tab, a lesson, and Settings read well, and the tab bar and headers match the screens.
+- [ ] With each light and dark theme chosen and its scheme active, the Lessons tab, a lesson, and Settings read well,
+  and the tab bar and headers match the screens.
   Switching the scheme keeps both theme choices.
 - [ ] Tapping the card's web link opens the system browser.
 - [ ] The Lessons tab lists "All decks" first; each row's New, Learn, Review, and Total start a lesson of that type,

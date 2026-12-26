@@ -273,5 +273,5 @@ The agent's self-review found one overlong comment, now wrapped; no independent 
 No phone build and no design system app ran. Those checks by hand are in `tasks/DEFERRED.md`.
 
 Spec: docs/specs/INTERFACE-SETTINGS.md, docs/specs/LEARNING-SETTINGS.md
-Review: not run
+Review: blocking 2 (FUNCTIONAL-SPECIFICATIONS §One home per rule: INTERFACE-SETTINGS restated how the template editor's rows move with motion suppressed, which TEMPLATES holds; TESTING §One home per behavior: only a phone test covered the shared hook's own option for a saved time format), nit 2 (CODE-DOCUMENTATION `// WHY`: a false reason for a redundant Nx input of the phone's tests; item 5: the phone README's device check listed the themes by name), all fixed after landing; out of scope 1 (Atom One Dark's error text has a contrast of 4.38 on its surface)
 Change rounds: 0

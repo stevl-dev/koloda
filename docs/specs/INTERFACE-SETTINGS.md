@@ -212,9 +212,8 @@ They save as §Editing and Saving says.
 
 - It offers every interface setting this spec describes.
   The scheme also sets the color of the keyboard and of dialogs.
-- Motion covers the lesson card and the template editor's rows.
-  With motion suppressed, the card appears, leaves, and returns to the center without moving, and the rows that make
-  room for a dragged one jump to their new places.
+- Motion covers the lesson card and the template editor's rows (TEMPLATES.md (§Mobile App)).
+  With motion suppressed, the card appears, leaves, and returns to the center without moving.
   Screen transitions and spinners follow the device instead.
 - The custom date pattern is saved when the field loses focus or the keyboard's return key is pressed.
 - It opens in the saved language, scheme, and themes, because it reads the settings before its first screen shows.

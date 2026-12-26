@@ -111,6 +111,7 @@ describe("SettingsInterface", () => {
     expect(patchSettings).not.toHaveBeenCalled();
   });
 
+  // WHY: `settings-react` tests the rule on the shared hook; the phone lists its choices itself.
   it("shows a saved time pattern outside the presets as its own choice until another is picked", async () => {
     const patchSettings = jest.fn((data: string) =>
       Promise.resolve(JSON.stringify({ name: "interface", content: JSON.parse(data).content })),

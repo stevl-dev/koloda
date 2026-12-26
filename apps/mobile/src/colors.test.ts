@@ -3,8 +3,6 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DARK_PALETTES, LIGHT_PALETTES } from "./colors";
 
-// WHY: the theme files sit outside `apps/mobile`, so they are listed as inputs of its `test` target (project.json);
-// without that, Nx replays a cached pass after they change.
 const THEMES_DIR = resolve(__dirname, "../../../libs/ui/src/lib/styles/themes");
 
 function themeTokens(id: string) {

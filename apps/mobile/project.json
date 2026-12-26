@@ -149,11 +149,6 @@
         "command": "bunx jest",
         "cwd": "apps/mobile"
       },
-      "inputs": [
-        "default",
-        "^default",
-        "{workspaceRoot}/libs/ui/src/lib/styles/themes/*.css"
-      ],
       "cache": true
     },
     "lingui-extract": {
