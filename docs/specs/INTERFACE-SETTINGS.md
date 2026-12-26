@@ -149,7 +149,7 @@ The zoom keys and gestures:
 - Ctrl or Cmd with `+` or `=` zooms in
 - Ctrl or Cmd with `-` zooms out
 - Ctrl or Cmd with `0` resets to the default size
-- Ctrl or Cmd with the mouse wheel zooms in when scrolling up and out when scrolling down
+- Ctrl or Cmd with the mouse wheel zooms in when scrolling up and out when scrolling down, one step for each notch
 - A pinch on a trackpad zooms in when the fingers move apart and out when they move together
 
 Zoom works while a text field is focused.
