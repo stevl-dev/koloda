@@ -28,7 +28,16 @@ export function EditAIProfile({ profile, onModels, onDone }: EditAIProfileProps)
   const colors = useAppColors();
   const queryClient = useQueryClient();
   const { updateAIProfileMutation, removeAIProfileMutation } = useMobileQueries();
-  const update = useMutation({ ...updateAIProfileMutation(), onSuccess: () => refreshAIProfiles(queryClient) });
+  // WHY: reset, not invalidate. Model queries do not refetch on mount, so a list fetched with the old secrets would
+  // otherwise stay, also in a chat still open beneath this screen.
+  const resetModels = () => void queryClient.resetQueries({ queryKey: queryKeys.ai.models(profile.id) });
+  const update = useMutation({
+    ...updateAIProfileMutation(),
+    onSuccess: () => {
+      refreshAIProfiles(queryClient);
+      resetModels();
+    },
+  });
   const removal = useMutation({ ...removeAIProfileMutation(), onSuccess: () => refreshAIProfiles(queryClient) });
   const provider = profile.secrets.provider;
   const config = AI_PROVIDER_FORM_CONFIG[provider];
@@ -107,9 +116,8 @@ export function EditAIProfile({ profile, onModels, onDone }: EditAIProfileProps)
           <SettingsLinkRow
             label={_(msg`mobile.settings.ai.models`)}
             onPress={() => {
-              // WHY: the models screen fetches on every open (AI-PROVIDERS.md §Allowlist), and model queries do not
-              // refetch on mount, so the cached list is dropped first.
-              queryClient.removeQueries({ queryKey: queryKeys.ai.models(profile.id) });
+              // WHY: the models screen fetches on every open (AI-PROVIDERS.md §Allowlist).
+              resetModels();
               onModels();
             }}
           />

@@ -109,7 +109,7 @@ None.
 
 ## Plan
 
-- [ ] 1. Refresh the phone's model list after a profile edit (FOUND-1, AIP-1)
+- [x] 1. Refresh the phone's model list after a profile edit (FOUND-1, AIP-1)
   Goal: saving a profile on the phone resets its model list, as desktop and web do.
   - The reset belongs to the mutation, so it also runs when the save settles after the screen closed.
   - The Models row resets the list too, instead of removing it, so a chat that is still open beneath follows.

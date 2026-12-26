@@ -1,4 +1,5 @@
 import type { AIProfile } from "@koloda/ai";
+import { queryKeys } from "@koloda/core-react";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { renderWithQueries } from "../test/cards";
@@ -19,12 +20,16 @@ async function renderEdit(overrides: { removeAiProfile?: jest.Mock } = {}) {
   const updateAiProfile = jest.fn((_data: string) => Promise.resolve("{}"));
   const removeAiProfile = overrides.removeAiProfile ?? jest.fn((_data: string) => Promise.resolve());
   const onDone = jest.fn();
-  await renderWithQueries(<EditAIProfile profile={PROFILE} onModels={() => {}} onDone={onDone} />, {
+  const onModels = jest.fn();
+  const { client } = await renderWithQueries(<EditAIProfile profile={PROFILE} onModels={onModels} onDone={onDone} />, {
     updateAiProfile,
     removeAiProfile,
   });
-  return { updateAiProfile, removeAiProfile, onDone };
+  return { client, updateAiProfile, removeAiProfile, onDone, onModels };
 }
+
+const MODELS_KEY = queryKeys.ai.models(PROFILE_ID);
+const CACHED_MODELS = [{ id: "old", name: "Old model", context_length: 0 }];
 
 function answer(alert: jest.SpyInstance, choice: "Cancel" | "Delete") {
   const buttons: { text: string; onPress?: () => void }[] = alert.mock.lastCall[2];
@@ -58,6 +63,30 @@ describe("EditAIProfile", () => {
       title: "Work",
       secrets: { provider: "openrouter", apiKey: "sk-new" },
     });
+  });
+
+  it("drops the cached model list once an edit saves, so the next reader asks the provider again", async () => {
+    const { client, onDone } = await renderEdit();
+    client.setQueryData(MODELS_KEY, CACHED_MODELS);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Replace the stored key" }));
+    await fireEvent.changeText(screen.getByLabelText("API key"), "sk-new");
+    expect(client.getQueryData(MODELS_KEY)).toEqual(CACHED_MODELS);
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(client.getQueryData(MODELS_KEY)).toBeUndefined();
+  });
+
+  it("drops the cached model list before Models opens", async () => {
+    const { client, onModels } = await renderEdit();
+    client.setQueryData(MODELS_KEY, CACHED_MODELS);
+    const cachedOnOpen: unknown[] = [];
+    onModels.mockImplementation(() => cachedOnOpen.push(client.getQueryData(MODELS_KEY)));
+
+    await fireEvent.press(screen.getByRole("link", { name: "Models" }));
+
+    expect(cachedOnOpen).toEqual([undefined]);
   });
 
   it("deletes the profile only once the dialog confirms", async () => {
