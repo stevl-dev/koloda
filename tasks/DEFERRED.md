@@ -136,6 +136,14 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/desktop-app-fixes.md`, items 1, 3, 4, and 5
   Deferred because: the human chose to land before running the checks, and no Windows machine was at hand.
 
+- Handoff: run the desktop check for the assistant's image formats.
+  Evidence: at `6e2b5f19`, only unit tests and the shared cases ran in `ai-providers-fixes`.
+  Unchecked: attaching an `.avif` file in the assistant shows an error that names PNG, JPEG, GIF, and WebP, and a
+  `.webp` file attaches.
+  Kind: handoff
+  Source: `tasks/archive/ai-providers-fixes.md`, item 2
+  Deferred because: the human landed without reporting this check.
+
 ## apps/mobile
 
 - Handoff: run the phone and desktop checks for the sync screens fixes.
@@ -353,6 +361,15 @@ Entries are grouped under one heading per package directory.
   24-hour removes it; with Motion Off, the template editor's rows still jump and a graded card still leaves at once.
   Kind: handoff
   Source: `tasks/archive/settings-fixes.md`, items 1 and 6
+  Deferred because: the human landed without reporting these checks.
+
+- Handoff: run the phone checks for the AI provider fixes.
+  Evidence: at `6e2b5f19`, only unit tests with stand-ins for the file system and the façade ran in
+  `ai-providers-fixes`.
+  Unchecked: with a chat open on an OpenAI-compatible profile, changing the profile's model IDs shows the new ones in
+  the chat's model picker; attaching an `.avif` file over 5 MB shows the format error, not the size error.
+  Kind: handoff
+  Source: `tasks/archive/ai-providers-fixes.md`, items 1 and 2
   Deferred because: the human landed without reporting these checks.
 
 ## apps/web

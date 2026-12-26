@@ -117,3 +117,7 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
 - `assistant-tags`: Let the assistant read and set entry tags, and read today's lessons by tag.
   Area: `libs/ai`, `libs/assistant-react`, `apps/web`, `apps/electron`, `apps/mobile`
   Why: Tags are how users group entries across decks, and the assistant can neither see nor help with them.
+
+- `mobile-model-picker-retry`: Offer a retry in the phone's model picker when a profile's model list fails to load.
+  Area: `apps/mobile`
+  Why: AI-PROVIDERS.md (§Fetching) promises one, but the phone shows only the error, and sending stays disabled.

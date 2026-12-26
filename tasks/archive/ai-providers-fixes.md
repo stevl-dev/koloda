@@ -1,6 +1,6 @@
 # AI providers fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/AI-PROVIDERS.md, docs/specs/AI-MODEL-INPUT.md, docs/specs/ASSISTANT-MESSAGES.md, agents/ADD-AI-PROVIDER.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/MEDIA-STORAGE.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, agents/RUST.md, agents/I18N.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -171,4 +171,26 @@ Item 1 fixes a bug already on `main`, so its commit carries `Escapes: 3e1be8cc`.
 
 ## Outcome
 
-Pending.
+Every finding that holds is fixed; AIP-1 does not hold and gained the missing tests.
+
+- The phone resets a profile's model list when an edit saves and when Models opens, so a chat still open beneath lists
+  the models anew.
+- The assistant takes PNG, JPEG, GIF, and WebP on every host. An AVIF is refused with a message that names those
+  formats, also when it is over the size cap. Card images keep AVIF.
+- AI-MODEL-INPUT.md says that a provider can still refuse a format, that later runs then fail too, and how to go on.
+- A new profile field type without a label is a type error on the phone, and the provider playbook covers the phone.
+- AI-PROVIDERS.md says when a model list is fetched again.
+- OpenRouter's models hold only the fields the app reads.
+
+Checks: `bun run check:changed` passed on the content of `6e2b5f19`; after it, only files under `tasks/` changed.
+No app and no e2e suite ran, and no provider was called, so the refusals themselves stay unconfirmed.
+The checks by hand are in `tasks/DEFERRED.md`.
+
+The review also found that the phone's model picker offers no retry, which is older than this task.
+The human put it on the backlog as `mobile-model-picker-retry`.
+After the review, a further pass found that the phone checked an image's size before its format, unlike desktop, and a
+stale comment in the Rust repo; both are fixed.
+
+Spec: docs/specs/AI-MODEL-INPUT.md, docs/specs/AI-PROVIDERS.md, docs/specs/ASSISTANT-MESSAGES.md
+Review: blocking 1 (RUST §Non-negotiables), nit 3 (CODE-DOCUMENTATION §Strict Commenting Rules, FUNCTIONAL-SPECIFICATIONS, MARKDOWN §Line Length); all fixed
+Change rounds: 2
