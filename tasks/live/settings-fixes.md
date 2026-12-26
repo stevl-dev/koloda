@@ -232,7 +232,7 @@ None.
   Commit: Drop the needless await and parse from today's totals
   Depends on: none
 
-- [ ] 9. Define the learning document id once (LSET-7)
+- [x] 9. Define the learning document id once (LSET-7)
   Goal: `repair.rs` uses `LEARNING_SYNC_ID`, and `LEARNING_ID` is gone.
   Constraints: `crates/koloda` only.
   Done when: `bun run check:changed` passes.

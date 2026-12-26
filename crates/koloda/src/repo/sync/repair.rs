@@ -22,10 +22,8 @@ use crate::domain::cards::Card;
 use crate::domain::templates::InsertTemplateData;
 use crate::repo::algorithms::{insert_algorithm, replay_deck_memories, APPLY_COHORT_CARDS};
 use crate::repo::cards::scheduling_payload;
-use crate::repo::settings::learning_defaults;
+use crate::repo::settings::{learning_defaults, LEARNING_SYNC_ID};
 use crate::repo::templates::insert_template;
-
-const LEARNING_ID: &str = "learning";
 
 /// The rows a repair creates when a kind has no live row left: the host's first-run starter content.
 pub struct Starter {
@@ -55,7 +53,14 @@ pub fn repair_after_catch_up(db: &Database, starter: &Starter) -> Result<Vec<Kin
                 }
                 let successor = tombstone_successor(tx, kind, &id)?;
                 let target = repair_target(tx, kind, successor.as_deref(), None, starter, &mut changed)?;
-                repair_register(tx, Kind::SettingsLearning, LEARNING_ID, kind, &target, &mut changed)?;
+                repair_register(
+                    tx,
+                    Kind::SettingsLearning,
+                    LEARNING_SYNC_ID,
+                    kind,
+                    &target,
+                    &mut changed,
+                )?;
             }
 
             Ok(changed.0)
@@ -90,7 +95,7 @@ pub(super) fn sweep_pointers(
         repair_register(conn, Kind::Decks, &deck, kind, &target, changed)?;
     }
     if is_default_dead {
-        repair_register(conn, Kind::SettingsLearning, LEARNING_ID, kind, &target, changed)?;
+        repair_register(conn, Kind::SettingsLearning, LEARNING_SYNC_ID, kind, &target, changed)?;
     }
     Ok(())
 }
