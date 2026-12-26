@@ -56,8 +56,9 @@ The TS/Rust mirroring rationale is `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`.
   `@koloda/native-ipc`.
 - Rust addon: `src-rust/` — `koloda-electron` cdylib;
   `KolodaDb` NAPI façade over `koloda` (SQLite at `<userData>/koloda.db`).
-  Methods return Promises. Data commands run on one dedicated database thread, in call order, except the two that add
-  a card file: those run on a media thread, so a large copy does not hold up the rest.
+  Methods return Promises.
+  Data commands run on one dedicated database thread, in call order, except the two that add a card file:
+  those run on a media thread, so a large copy does not hold up the rest.
   It runs the shared sync host (`koloda_host::sync`) on the same database; its host calls that wait on the
   network run on a sync thread of their own, and product writes tell it to sync.
   `src-rust/src/sync.rs` is the desktop's event sink, which calls the renderer's listener.

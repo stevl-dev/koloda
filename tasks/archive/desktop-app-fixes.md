@@ -235,5 +235,5 @@ No installer was built, and nothing ran on Windows.
 The checks by hand and the app icon are in `tasks/DEFERRED.md`.
 
 Spec: docs/specs/INTERFACE-SETTINGS.md
-Review: not run
+Review: blocking 2 (INTERFACE-SETTINGS §Desktop Zoom: a slow wheel notch no longer zoomed on macOS; TESTING §Coverage: a paste whose folder cannot be emptied had no test), nit 2 (item 7: the host README's "They" read as the two add commands; MARKDOWN §One Sentence Per Line: two sentences on a line in the desktop README), all fixed after landing; out of scope 2 (`apps/electron/src/main.ts` still speaks of one FIFO worker; the Linux deb target has no maintainer)
 Change rounds: 0
