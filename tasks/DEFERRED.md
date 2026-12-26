@@ -22,6 +22,14 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/web-design-system-fixes.md`, item 4
   Deferred because: the human landed without reporting this check.
 
+- Handoff: check the title bar's theme select in the design system app.
+  Evidence: at `bac1d616`, `apps/design-system/src/components/theme-select.tsx` saves through
+  `useInterfaceSettingWrite`, and the app, which has no tests, did not run in `settings-fixes`.
+  Unchecked: with a light theme showing, picking a dark one switches the app to it, and back.
+  Kind: handoff
+  Source: `tasks/archive/settings-fixes.md`, item 6
+  Deferred because: the human landed without reporting this check.
+
 ## apps/electron
 
 - Handoff: run the desktop checks for the sync status lines about changes that wait for the operator or an app update.
@@ -338,6 +346,14 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/sync-stuck-fixes.md`, item 5
   Deferred because: it needs two real phones, and the human landed without reporting this check.
+
+- Handoff: run the phone checks for the interface settings fixes.
+  Evidence: at `bac1d616`, only unit tests with stand-ins for the native pickers ran in `settings-fixes`.
+  Unchecked: after the assistant sets times to show seconds, Settings → Interface shows `HH:mm:ss` selected, and picking
+  24-hour removes it; with Motion Off, the template editor's rows still jump and a graded card still leaves at once.
+  Kind: handoff
+  Source: `tasks/archive/settings-fixes.md`, items 1 and 6
+  Deferred because: the human landed without reporting these checks.
 
 ## apps/web
 

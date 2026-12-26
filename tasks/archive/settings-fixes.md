@@ -1,6 +1,6 @@
 # Learning and interface settings fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/INTERFACE-SETTINGS.md, docs/specs/LEARNING-SETTINGS.md, agents/ADD-COLOR-THEME.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, crates/koloda/src/repo/sync/README.md, agents/RUST.md, agents/I18N.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -252,4 +252,26 @@ Item 1 fixes a bug already on `main`, so its commit carries `Escapes: 63329b50`.
 
 ## Outcome
 
-Pending.
+All fourteen findings are fixed. No color changed: ISET-4 became two documented exceptions, per questions 1 and 2.
+
+- The phone shows a time format saved outside the presets as its own choice. One hook decides that for both hosts.
+- INTERFACE-SETTINGS.md matches the phone and names the other writers; LEARNING-SETTINGS.md no longer repeats three
+  rules.
+- Tests hold the phone palettes, the boot fallback, the desktop window defaults, and each theme's syntax colors to the
+  theme files. The color theme playbook names every place that a new theme touches.
+- Web and desktop apply the saved interface settings through `setInterfaceSettingAtoms`, and the design system's theme
+  select saves through the write hook.
+- The phone's Day starts at conversion was right and is now tested, as are the Unlimited-off numbers and each field of
+  the resolved learning schema.
+- Today's totals parse the settings once less, and `libs/srs` no longer depends on `@koloda/settings`.
+  LSET-6 differs from the report's fix; its entry says why.
+- `koloda` defines the learning document id once.
+
+Checks: the steps of `bun run check:changed` passed on `92787e74`; after it, only a test comment changed.
+The `settings` and `first-setup` e2e specs passed on web and desktop (8 tests).
+The agent's self-review found one overlong comment, now wrapped; no independent review ran.
+No phone build and no design system app ran. Those checks by hand are in `tasks/DEFERRED.md`.
+
+Spec: docs/specs/INTERFACE-SETTINGS.md, docs/specs/LEARNING-SETTINGS.md
+Review: not run
+Change rounds: 0
