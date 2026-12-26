@@ -1,6 +1,6 @@
 # Desktop app fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, apps/electron/README.md, apps/electron/IPC.md, libs/native-ipc/README.md, docs/specs/INTERFACE-SETTINGS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/RUST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -28,11 +28,11 @@ Done when:
 
 ## Scope
 
-In: every finding below.
+In: every finding below but FOUND-1.
 Out:
 
 - the other areas of the audit round;
-- code signing, and a workflow that builds installers;
+- code signing, an app icon, and a workflow that builds installers;
 - reopening a window whose page crashed;
 - the desktop checks that earlier tasks left in `tasks/DEFERRED.md` under `apps/electron`.
 
@@ -56,7 +56,7 @@ Out:
     and icon (`app-builder-lib/out/options/winOptions.d.ts`).
   - So the report's question, whether Windows installers are only local builds, needs no answer: one setting fits both.
 - FOUND-1. Risk, Should-fix: the app has no icon on any platform.
-  Decision: needs-decision, question 1.
+  Decision: skipped, per question 1: deferred until there is artwork.
   - `electron-builder.yml` names `build/icon.icns`, `build/icon.ico`, and `build/icons`.
     `apps/electron/build/` does not exist and never did; git history holds only the Tauri logo of the removed Tauri app.
   - electron-builder does not fail on a missing icon. It logs "application icon is not set" and uses Electron's.
@@ -100,7 +100,7 @@ Out:
     Chromium reports a pinch as a stream of Ctrl+wheel events with small `deltaY`, and a high-resolution wheel sends
     several events per notch, so one gesture can reach the limit of 3 (`apps/electron/src/preload.ts:6-8`).
 - DESK-7. Product decision, Later: on Windows the database and every card file live in the roaming profile.
-  Decision: needs-decision, question 2. Item 5 is written for a yes.
+  Decision: fixed by item 5, per question 2.
   - `apps/electron/src/main.ts:22-28` uses `app.getPath("appData")`, which is `%APPDATA%` (Roaming) on Windows.
   - Card files sit beside the database and can be 500 MiB each.
     Where roaming profiles are on, Windows copies that folder at each sign-in and sign-out.
@@ -123,17 +123,11 @@ None. The entries under `apps/electron` in `tasks/DEFERRED.md` are checks by han
 
 ## Open questions
 
-- [ ] 1. FOUND-1: where does the app icon come from? — open.
-  Recommended: the K of the wordmark on a plain tile, drawn by the agent for the human's approval, as an item of its
-  own after item 1.
-  Otherwise the human supplies the artwork, and until then the finding goes to `tasks/DEFERRED.md`.
-- [ ] 2. DESK-7: does Windows data move to `%LOCALAPPDATA%\koloda`? — open.
-  Recommended: yes, now, with no code that moves an old folder: the project is in pre-release
-  (`agents/BACKWARDS-COMPATIBILITY.md`).
-  If a Windows install holds data worth keeping, the human moves its folder by hand before the first start.
-- [ ] 3. DESK-6: is one step per 50 pixels of wheel travel fine, to be tuned once a trackpad is at hand? — open.
-  Recommended: yes. A mouse notch should still give one step, and a pinch a few.
-  Nobody has measured either yet, so the feel is a check for the human.
+- [x] 1. FOUND-1: where does the app icon come from? — Deferred (human, 2026-12-26).
+- [x] 2. DESK-7: does Windows data move to `%LOCALAPPDATA%\koloda`? — Yes, with no code that moves an old folder: the
+  project is in pre-release (`agents/BACKWARDS-COMPATIBILITY.md`) (human, 2026-12-26).
+- [x] 3. DESK-6: is one step per 50 pixels of wheel travel fine, to be tuned once a trackpad is at hand? — Yes (human,
+  2026-12-26). Nobody has measured a notch or a pinch yet, so the feel is a check by hand.
 
 ## Plan
 
@@ -149,7 +143,7 @@ None. The entries under `apps/electron` in `tasks/DEFERRED.md` are checks by han
   Depends on: none
 
 - [ ] 2. Stop a run whose window is gone (DESK-3, FOUND-2)
-  Goal: a chat run aborts, and an optimization cancels, when the page that started it crashes or its window is destroyed.
+  Goal: a chat run aborts, and an optimization cancels, when its page crashes or its window is destroyed.
   - One helper beside `sendPush` in `ipc-handlers.ts` calls back once on `destroyed` or `render-process-gone` of a
     `WebContents`, and returns a function that stops listening. Its WHY says why both events are needed.
   - `cmd_ai_chat_stream` uses it from `beginRequest` on, so a page lost during the secrets read counts too.
