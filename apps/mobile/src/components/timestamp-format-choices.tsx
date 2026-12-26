@@ -25,7 +25,7 @@ export function TimestampFormatChoices({ kind, write }: TimestampFormatChoicesPr
   const colors = useAppColors();
   const isDate = kind === "date";
   const presets = isDate ? DATE_FORMAT_PRESETS : TIME_FORMAT_PRESETS;
-  const { selection, pattern, setPattern, error, select, commit, previewValue } = useTimestampFormat({
+  const { ownOption, selection, pattern, setPattern, error, select, commit, previewValue } = useTimestampFormat({
     kind,
     presets,
     allowsCustom: isDate,
@@ -35,6 +35,7 @@ export function TimestampFormatChoices({ kind, write }: TimestampFormatChoicesPr
     { value: LOCALE_OPTION, label: _(msg`mobile.settings.interface.timestamp-format.locale`) },
     ...presets.map((preset) => ({ value: preset.value, label: preset.label ? _(preset.label) : preset.value })),
     ...(isDate ? [{ value: CUSTOM_OPTION, label: _(msg`mobile.settings.interface.date-format.custom`) }] : []),
+    ...(ownOption ? [{ value: ownOption, label: ownOption }] : []),
   ];
   const label = isDate ? _(msg`mobile.settings.interface.date-format`) : _(msg`mobile.settings.interface.time-format`);
 

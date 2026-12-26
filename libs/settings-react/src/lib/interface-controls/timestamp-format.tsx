@@ -27,7 +27,7 @@ export function TimestampFormatSection({
   const { _ } = useLingui();
   const write = useInterfaceSettingWrite();
   const allowsCustom = customLabel != null;
-  const { saved, selection, pattern, setPattern, error, select, commit, previewValue } = useTimestampFormat({
+  const { ownOption, selection, pattern, setPattern, error, select, commit, previewValue } = useTimestampFormat({
     kind,
     presets,
     allowsCustom,
@@ -42,9 +42,7 @@ export function TimestampFormatSection({
     { id: LOCALE_OPTION, text: _(localeLabel) },
     ...presets.map((preset) => ({ id: preset.value, text: preset.label ? _(preset.label) : preset.value })),
     ...(customLabel ? [{ id: CUSTOM_OPTION, text: _(customLabel) }] : []),
-    ...(!allowsCustom && saved !== LOCALE_OPTION && !presets.some((preset) => preset.value === saved)
-      ? [{ id: saved, text: saved }]
-      : []),
+    ...(ownOption ? [{ id: ownOption, text: ownOption }] : []),
   ];
 
   return (

@@ -124,6 +124,8 @@ A pattern the app cannot render is invalid.
 Choosing Custom in the date select shows a custom pattern field.
 Choosing any other date option hides it again.
 The time select has no Custom option, so time offers no pattern field.
+A saved time pattern that is not a preset, such as one the assistant set, shows as its own option until another is
+picked.
 
 Picking a preset or saving a custom pattern changes every timestamp immediately.
 That includes the cards table, card details, review history, created and updated labels on forms, chat message times,

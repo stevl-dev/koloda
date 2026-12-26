@@ -97,6 +97,9 @@ export function useTimestampFormat({ kind, presets, allowsCustom, write }: Times
     save(pattern);
   };
 
+  // WHY: the assistant can save a time pattern outside the presets, and time has no Custom option to stand for it.
+  const isOwnOption = !allowsCustom && saved !== LOCALE_OPTION && !presets.some((preset) => preset.value === saved);
+
   const previewPattern = schema.safeParse(pattern).success ? pattern : saved;
   const previewFormats =
     kind === "date"
@@ -104,5 +107,5 @@ export function useTimestampFormat({ kind, presets, allowsCustom, write }: Times
       : { dateFormat: savedDate, timeFormat: previewPattern };
   const previewValue = formatTimestamp(now, kind, previewFormats, locale);
 
-  return { saved, selection, pattern, setPattern, error, select, commit, previewValue };
+  return { ownOption: isOwnOption ? saved : null, selection, pattern, setPattern, error, select, commit, previewValue };
 }

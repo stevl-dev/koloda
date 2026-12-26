@@ -1,5 +1,5 @@
 import { DARK_THEMES, LIGHT_THEMES } from "@koloda/app";
-import { darkThemeAtom, langAtom, lightThemeAtom, schemeAtom } from "@koloda/core-react";
+import { darkThemeAtom, langAtom, lightThemeAtom, schemeAtom, timeFormatAtom } from "@koloda/core-react";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -19,13 +19,14 @@ function Background() {
   return <Text testID="background">{useAppColors().background}</Text>;
 }
 
-async function renderSettings(patchSettings: NonNullable<FakeFacadeOverrides["patchSettings"]>) {
+async function renderSettings(patchSettings: NonNullable<FakeFacadeOverrides["patchSettings"]>, timeFormat = "locale") {
   activateLanguage("en");
   const store = createStore();
   store.set(langAtom, "en");
   store.set(schemeAtom, "light");
   store.set(lightThemeAtom, "github-light");
   store.set(darkThemeAtom, "github-dark");
+  store.set(timeFormatAtom, timeFormat);
   const queries = createMobileQueries(fakeFacade({ patchSettings }));
   const client = new QueryClient({
     defaultOptions: { queries: { gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } },
@@ -109,6 +110,19 @@ describe("SettingsInterface", () => {
 
     expect(screen.getByText("Invalid date format")).toBeTruthy();
     expect(patchSettings).not.toHaveBeenCalled();
+  });
+
+  it("shows a saved time pattern outside the presets as its own choice until another is picked", async () => {
+    const patchSettings = jest.fn((data: string) =>
+      Promise.resolve(JSON.stringify({ name: "interface", content: JSON.parse(data).content })),
+    );
+    await renderSettings(patchSettings, "HH:mm:ss");
+
+    expect(screen.getByRole("radio", { name: "HH:mm:ss" })).toBeSelected();
+    await fireEvent.press(screen.getByRole("radio", { name: "24-hour" }));
+
+    expect(JSON.parse(patchSettings.mock.calls[0]![0]).content).toEqual({ timeFormat: "HH:mm" });
+    expect(screen.queryByRole("radio", { name: "HH:mm:ss" })).toBeNull();
   });
 
   it("shows the chosen dark theme while the scheme is dark, and keeps it when the scheme turns light", async () => {

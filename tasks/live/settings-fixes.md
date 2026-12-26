@@ -143,7 +143,7 @@ None.
 
 ## Plan
 
-- [ ] 1. Show a saved time format on the phone (ISET-2)
+- [x] 1. Show a saved time format on the phone (ISET-2)
   Goal: a time pattern outside the presets shows as its own choice, selected, on the phone.
   - `useTimestampFormat` says which saved pattern needs its own choice, and both hosts read it from there.
   - INTERFACE-SETTINGS.md (§Date and Time Format) says that such a pattern shows as its own option.
