@@ -337,4 +337,12 @@ mod tests {
         assert_eq!(payload["code"], "unknown");
         assert!(payload["details"].as_str().unwrap().contains("missing field"));
     }
+
+    // WHY: `call` matches these by name, so one renamed in `koloda-host` would quietly run on the database worker.
+    #[test]
+    fn media_commands_exist() {
+        for name in MEDIA_COMMANDS {
+            assert!(koloda_host::command(name).is_some(), "{name} is no host command");
+        }
+    }
 }

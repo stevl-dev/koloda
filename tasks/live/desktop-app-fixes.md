@@ -192,7 +192,7 @@ None. The entries under `apps/electron` in `tasks/DEFERRED.md` are checks by han
   Commit: Keep the desktop's Windows data out of the roaming profile
   Depends on: none
 
-- [ ] 6. Hold the media worker to commands that exist (DESK-9)
+- [x] 6. Hold the media worker to commands that exist (DESK-9)
   Goal: a unit test in `src-rust/src/lib.rs` checks that `koloda_host::command` finds each name in `MEDIA_COMMANDS`.
   Constraints: the list stays in the addon; the phone does not use it.
   Done when: `nx run @koloda/electron:test-rust` passes, and the test fails with a misspelled name.
