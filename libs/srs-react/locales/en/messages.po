@@ -1113,7 +1113,7 @@ msgstr "Desired retention"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
 msgid "statistics.retention.reviewed"
-msgstr "Review cards graded"
+msgstr "Reviews of cards in review"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
 msgid "statistics.retention.title"
@@ -1137,7 +1137,7 @@ msgstr "With subdecks"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
 msgid "statistics.time.average"
-msgstr "Average per card"
+msgstr "Average per review"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
 msgid "statistics.time.chart"

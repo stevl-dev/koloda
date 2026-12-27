@@ -1113,7 +1113,7 @@ msgstr "Желаемое запоминание"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
 msgid "statistics.retention.reviewed"
-msgstr "Оценено карточек на повторении"
+msgstr "Оценки карточек на повторении"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-retention.tsx
 msgid "statistics.retention.title"
@@ -1137,7 +1137,7 @@ msgstr "С подколодами"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
 msgid "statistics.time.average"
-msgstr "В среднем на карточку"
+msgstr "В среднем на повторение"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-time.tsx
 msgid "statistics.time.chart"

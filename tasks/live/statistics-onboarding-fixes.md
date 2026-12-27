@@ -157,7 +157,7 @@ None.
   Commit: End the retention period at today
   Depends on: none
 
-- [ ] 3. Label the review counts as reviews (STAT-1, per question 2)
+- [x] 3. Label the review counts as reviews (STAT-1, per question 2)
   Goal: the two labels say reviews, in English and Russian.
   Constraints: message ids stay. The catalogs are extracted and compiled for every app, as `agents/I18N.md` says.
   Done when: `bun run check:changed` and `bun run check:i18n` pass.
