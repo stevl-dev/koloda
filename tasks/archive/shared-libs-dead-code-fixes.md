@@ -1,6 +1,6 @@
 # Shared libraries, dead code, and package map fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/BACKWARDS-COMPATIBILITY.md, agents/TESTING.md, agents/CSS.md, agents/MARKDOWN.md, agents/VERIFY.md
 Flow: local
 
@@ -265,4 +265,31 @@ No item fixes a bug that a user can meet, so no commit carries an `Escapes:` lin
 
 ## Outcome
 
-Not started.
+All findings of the audit's area are settled, and so are the two found along the way.
+Two of them held only in part: `ButtonProps` and `FormTextField` (UIL-5) must stay exported for the type check, and
+`SavedSettingsValues` (DEAD-3) was no longer in an entry.
+
+- The deck-move test starts with an older copy of the deck in the cache, on a client with the apps' stale time.
+- `readImageFile` has a test for its size cap, its byte check, and a failed decode, and the card file test uses the
+  real function. The media-icons test is gone.
+- The main nav takes only paths of the registered router.
+- The three charts have no size props, and the number field says why its selection uses a system color.
+- Four unused symbols are deleted, and 31 more are no longer exported from their package.
+- The phone's Lingui config takes its locales from the root config.
+- The READMEs name the phone as a consumer, with the entries it imports and the rule that these stay DOM-free, and
+  their maps list the modules they left out.
+  `useElapsedSeconds` has a file of its own, so `@koloda/ai-react/activity` loads no component.
+
+Checks: in a scratch copy, the review broke the rules that the new tests guard.
+The deck-move test failed without `staleTime: 0` and with a read from the cache.
+Each check taken out of `readImageFile` failed its own case.
+The calendar's test failed with the rows in the order of the days, and with weeks from Sunday.
+A misspelled path in either menu failed the type check.
+Of the symbols listed above, only `ButtonProps` and `FormTextField` are still exported without a user outside their
+package.
+`bun run check:changed` passed on the tip before Archive.
+Nothing here changes what a user sees, so no check by hand is left.
+
+Spec: none — no user-visible behavior changed
+Review: nit 2 (item 8 Goal, item 8 Goal); both fixed
+Change rounds: 1
