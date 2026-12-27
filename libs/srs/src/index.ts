@@ -179,6 +179,7 @@ export {
   getHeatmapDays,
   getHourlyBreakdown,
   getPeriodBucket,
+  getPeriodDays,
   getPeriodStart,
   getRetention,
   getStreaks,

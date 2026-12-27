@@ -10,6 +10,7 @@ import {
   getGradesByState,
   getHeatmapDays,
   getHourlyBreakdown,
+  getPeriodDays,
   getPeriodStart,
   getRetention,
   getStreaks,
@@ -43,6 +44,18 @@ describe("getPeriodStart", () => {
 
   it("starts all time today without history", () => {
     expect(getPeriodStart([], "all", "2024-01-02")).toBe("2024-01-02");
+  });
+});
+
+describe("getPeriodDays", () => {
+  const days = [day("2023-12-31"), day("2024-01-01"), day("2024-01-30"), day("2024-01-31")];
+
+  it("keeps the days from the period's start through today", () => {
+    expect(getPeriodDays(days, "month", "2024-01-30")).toEqual([day("2024-01-01"), day("2024-01-30")]);
+  });
+
+  it("leaves out a day after today for all time too", () => {
+    expect(getPeriodDays(days, "all", "2024-01-30")).toEqual([day("2023-12-31"), day("2024-01-01"), day("2024-01-30")]);
   });
 });
 

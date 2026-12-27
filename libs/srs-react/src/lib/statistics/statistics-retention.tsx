@@ -1,5 +1,5 @@
 import { useNumberFormatter } from "@koloda/core-react";
-import { FSRS_GRADES, getGrades, getGradesByState, getPeriodStart, getRetention } from "@koloda/srs";
+import { FSRS_GRADES, getGrades, getGradesByState, getPeriodDays, getRetention } from "@koloda/srs";
 import type { Statistics, StatisticsPeriod } from "@koloda/srs";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -23,8 +23,7 @@ export function StatisticsRetention({ statistics, period }: StatisticsRetentionP
   const { _ } = useLingui();
   const formatNumber = useNumberFormatter();
   const { days, today, desiredRetention } = statistics;
-  const start = getPeriodStart(days, period, today);
-  const inPeriod = days.filter(({ date }) => date >= start);
+  const inPeriod = getPeriodDays(days, period, today);
   const retention = getRetention(inPeriod);
   const grades = getGrades(inPeriod);
   const gradesByState = getGradesByState(inPeriod);

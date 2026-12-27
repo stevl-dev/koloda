@@ -84,6 +84,12 @@ export function getPeriodStart(days: readonly StatisticsDay[], period: Statistic
   return days[0]?.date ?? today;
 }
 
+/** The days with reviews inside a period, which ends on `today` even when a synced review falls on a later day. */
+export function getPeriodDays(days: readonly StatisticsDay[], period: StatisticsPeriod, today: string) {
+  const start = getPeriodStart(days, period, today);
+  return days.filter(({ date }) => date >= start && date <= today);
+}
+
 export function getPeriodBucket(period: StatisticsPeriod) {
   return PERIOD_BUCKETS[period];
 }
@@ -281,8 +287,7 @@ export function getHeatmapDays(days: readonly StatisticsDay[], today: string) {
 /** The figures of every section for one period, without per-day rows: what the assistant reads. */
 export function summarizeStatistics(statistics: Statistics, period: StatisticsPeriod) {
   const { days, today, forecast, overdue, added, cards, desiredRetention } = statistics;
-  const start = getPeriodStart(days, period, today);
-  const inPeriod = days.filter(({ date }) => date >= start && date <= today);
+  const inPeriod = getPeriodDays(days, period, today);
   const reviews = inPeriod.reduce(
     (sum, day) => ({
       new: sum.new + day.new,
@@ -297,7 +302,7 @@ export function summarizeStatistics(statistics: Statistics, period: StatisticsPe
 
   return {
     period,
-    from: start,
+    from: getPeriodStart(days, period, today),
     today,
     reviews: { ...reviews, total: reviews.new + reviews.learning + reviews.relearning + reviews.review },
     daysStudied: inPeriod.filter((day) => reviewCount(day) > 0).length,

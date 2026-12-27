@@ -149,7 +149,7 @@ None.
   Commit: Keep learning days apart when the clock skips their start
   Depends on: none
 
-- [ ] 2. End the retention period at today (STAT-3)
+- [x] 2. End the retention period at today (STAT-3)
   Goal: one function in `@koloda/srs`, next to `getPeriodStart`, gives a period's days up to today.
   The retention section and `summarizeStatistics` both use it.
   Constraints: the other sections and the assistant's figures do not change.
