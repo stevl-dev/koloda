@@ -17,6 +17,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useAtomValue, useSetAtom } from "jotai";
+import { RESET } from "jotai/utils";
 import { useCallback, useId, useState } from "react";
 import { appSetupMutationOptions } from "../app/queries";
 
@@ -39,6 +40,13 @@ export function Setup() {
     queryClient.resetQueries({ queryKey: queryKeys.app.status() });
     navigate({ to: "/dashboard" });
   }, [queryClient, navigate]);
+
+  const handleJoined = () => {
+    // INVARIANT: a joined device has no onboarding state, though an earlier database may have left one behind.
+    // Clear it here, not when the app opens: after a quit during the first download, the app opens without this screen.
+    setOnboarding(RESET);
+    setHasJoined(true);
+  };
 
   const handleClick = () => {
     if (isPending) return;
@@ -63,7 +71,7 @@ export function Setup() {
         {isJoining && sync ? (
           <SyncFirstRunJoin
             sync={sync}
-            onJoined={() => setHasJoined(true)}
+            onJoined={handleJoined}
             onReady={openApp}
             onCancel={() => setIsJoining(false)}
           />

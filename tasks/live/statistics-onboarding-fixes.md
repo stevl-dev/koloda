@@ -202,7 +202,7 @@ None.
   Commit: Say when a first lesson's first card comes back
   Depends on: none
 
-- [ ] 8. Clear the onboarding state when a device joins at first setup (ONB-4)
+- [x] 8. Clear the onboarding state when a device joins at first setup (ONB-4)
   Goal: the setup screen removes the state as soon as the join succeeds, before the first download.
   Constraints: Start fresh still offers the intro. Joining later, from the sync settings, keeps the state.
   Done when: `bun run check:changed` passes. The write has no automated test: the app's tests run without a DOM, and
