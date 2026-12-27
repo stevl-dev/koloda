@@ -1,6 +1,6 @@
 # Faster CI
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/TESTING.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/MARKDOWN.md, agents/VERIFY.md, apps/mobile/README.md
 Flow: remote
 
@@ -134,5 +134,131 @@ Compare them with each other, not with the CI seconds above.
   Otherwise the first task branch after landing shows it, and Outcome cannot record it.
 
 ## Plan
+
+Reading the timings:
+
+- This branch changes `ci.yml`, which is in the `FULL` pattern, so its runs test every project. That is the case to measure.
+- Per-step times: `gh api repos/stevl-dev/koloda/actions/runs/<run id>/jobs`.
+- Estimated job times with warm caches: `rust` 110 s, static 110 s, components 100 s, libs 90-100 s, phone 85-120 s.
+- If one job stands out, move work between groups before reaching for new tools.
+
+- [ ] 1. Run every project through check:affected when there is no base
+  Goal: Make CI use one command per track on every run, so that `main` fills the caches branches read.
+  In `tools/check-affected.ts`, treat a missing or empty `<base>` as "every project is affected".
+  Move the choice of steps into an exported function of the track and the affected projects, so it can be tested.
+  In `ci.yml`, replace the two `if [[ -n "$BASE" ]]` branches with `bun run check:affected <track> "$BASE"`.
+  Update the usage line, the file comment, and the `ci.yml` comments that say `main` runs the full tracks.
+  Constraints: Leave `check:ts`, `check:rust-push`, and `nightly.yml` alone.
+  Keep the docs-only path in both jobs.
+  The steps for every project must cover what `check:ts` and `check:rust-push` run today, though the order differs.
+  Done when: a new `tools/check-affected.test.ts` pins the steps of both tracks for every project and for none,
+  and a push runs both jobs green with no base.
+  Commit: Run CI's full tracks through check:affected
+  Depends on: none
+
+- [ ] 2. Keep the built bindings generator in CI
+  Goal: Stop compiling `uniffi-bindgen-react-native` in the `rust` jobs.
+  Cache the one file `node_modules/uniffi-bindgen-react-native/target/debug/uniffi-bindgen-react-native`.
+  Restore it after `bun install`, and save it only on `main` when the key missed.
+  Key it on the runner's OS and architecture and the hashes of the package's `package.json` and the root
+  `rust-toolchain.toml`.
+  Let `tools/check-mobile-bindings.ts` run the generator that an environment variable names, which only CI sets.
+  When the variable is unset or the file is missing, it runs `bunx ubrn` as today.
+  Then drop the `node_modules/uniffi-bindgen-react-native` entry from `rust-cache`'s `workspaces` in all three places:
+  `ci.yml`'s `rust`, and `nightly.yml`'s `rust` and `sync-histories`.
+  In both `rust` jobs, move Cache Cargo before Install.
+  In `sync-histories`, remove the Bun setup and Install, which were there only for the cache key.
+  Constraints: Call the binary itself, from the repo root: `cargo run` would rebuild a restored copy because of the mtimes.
+  The three jobs must compute one Cargo cache key: same `workspaces`, and no `node_modules` when the cache step runs.
+  The nightly `rust` job restores the generator too and never saves it.
+  Leave `android.yml` alone. Update the comments that explain the second workspace and the step order.
+  Done when: `bun run check:mobile-bindings` passes with the variable set, unset, and naming a missing file;
+  it fails when a committed binding is edited;
+  and the `rust` job's log shows no install of Rust 1.97.1.
+  Commit: Keep the phone bindings generator between CI runs
+  Depends on: none
+
+- [ ] 3. Let the Rust tests run in parallel
+  Goal: Remove the in-process SQLite contention from CI's Rust tests.
+  In `ci.yml`, set this on the whole `rust` job, so that every cargo command in it shares one SQLite build:
+  `LIBSQLITE3_FLAGS: "-USQLITE_ENABLE_MEMORY_MANAGEMENT -DSQLITE_DEFAULT_MEMSTATUS=0"`.
+  In the root `Cargo.toml`, add `[profile.dev.package.libsqlite3-sys]` with `opt-level = 3`.
+  Constraints: Do not put the flags in `.cargo/config.toml` or in an Nx target; app builds would pick them up.
+  Do not set them in `nightly.yml`. That run rebuilds SQLite over the restored cache, which costs it a minute or two.
+  Say in a `ci.yml` comment that the Cargo cache's key covers neither the flags nor the root `Cargo.toml`:
+  a later change to either needs a new `prefix-key` in the same three jobs as item 2.
+  The profile applies to every local dev build too, which recompiles SQLite once.
+  Done when: with the flags set, `cargo test -p koloda` reports at least 421 integration tests passing in under half the
+  time it takes on `main`; and without them, the crate's tests still pass.
+  Commit: Stop SQLite locks from serializing the Rust tests on CI
+  Depends on: 2
+
+- [ ] 4. Build the affected crates' tests with one cargo command
+  Goal: In `tools/check-affected.ts`, replace the `rust` track's Nx test commands with one
+  `cargo test --no-fail-fast -p <crate> -p <crate> …` over the affected crates.
+  It includes `koloda-electron` when `@koloda/electron` is affected, and `koloda-mobile` when `@koloda/mobile` is.
+  Set `CARGO_TARGET_DIR=dist/target/koloda`, as the Nx targets do.
+  Constraints: `testCommands` in `tools/check-changed.ts` is shared with `bun run check:changed`; leave its behavior alone.
+  `runSteps` there runs only Bun, so it needs a way to run cargo with that variable.
+  Leave `check:rust-push` alone, so the nightly run still builds each crate by itself.
+  No affected crate means no cargo command; a bare `cargo test` would run the whole workspace.
+  Done when: unit tests pin the command for some crates, for both addons, for every project, and for none;
+  and the `rust` job's log shows at least 1,154 tests passing on a run without a base.
+  Commit: Build the affected crates' tests together on CI
+  Depends on: 1
+
+- [ ] 5. Run the db-sqlite test files in parallel
+  Goal: Remove `fileParallelism: false` from `libs/db-sqlite/vitest.config.mjs`, so its `maxWorkers: 2` takes effect.
+  Remove the sentence that states the setting from `agents/TESTING.md` (§Runner constraints).
+  Constraints: Keep `isolate: false`.
+  Each test opens its own named database, and each worker has its own `fake-indexeddb`.
+  If a file depends on another, fix the test instead of restoring the setting.
+  Done when: the suite passes five times in a row, uncached, with 279 tests or more.
+  Commit: Run the db-sqlite test files in parallel
+  Depends on: none
+
+- [ ] 6. Give CI a light phone bundle
+  Goal: Add a cached Nx target `bundle-check` beside `bundle` in `apps/mobile/project.json`.
+  It runs `expo export --platform all --no-bytecode --no-minify` into `dist/bundle-check`, its declared output.
+  Use it instead of `bundle` in `tools/check-affected.ts`.
+  In `ci.yml`, keep Metro's cache between runs: `metro-cache` under the system temp directory, about 80 MB.
+  Keep Jest's too, through a fixed `cacheDirectory` in the phone's Jest config.
+  Restore both on branches and save them on `main`.
+  Key them on the hash of `bun.lock` and then the run id, with a prefix restore up to the hash.
+  Constraints: Metro never prunes its cache, so the `bun.lock` hash is what starts it afresh.
+  The repository's Actions caches were at 10.3 GB on 27 Dec 2026, over GitHub's 10 GB limit, and 6.9 GB of that is 55
+  copies of `nx-ts`. New copies push out the least recently used ones, so keep these two small.
+  Keep `bundle` as it is for `check:ts`, `check:push`, and the nightly run.
+  Update `apps/mobile/README.md`, which says CI runs `bundle`.
+  Done when: a second run of `bundle-check` with the Nx cache skipped is much faster than the first;
+  and a temporary import of `node:fs` in phone code fails it.
+  Commit: Bundle the phone app without bytecode on CI
+  Depends on: 1
+
+- [ ] 7. Split the TypeScript job
+  Goal: Replace the `ts` job with four parallel jobs, each running one group of `check:affected`:
+  - static: format, lint, knip, `tsc -b`, workspace-deps, docs, i18n, and the desktop and web unit tests;
+  - components: `srs-react` and `ui`, with `NX_PARALLEL=1` and `VITEST_MAX_WORKERS=4`;
+  - libs: every other lib, with `NX_PARALLEL=2`;
+  - phone: Jest and the light bundle.
+
+  `check:affected` takes the group where it takes `ts` today. `rust` stays as it is.
+  `checks` needs all five jobs and is green only when all of them succeeded.
+  Move the setup steps the jobs share, with the `FULL` pattern, into a composite action under `.github/actions/`.
+  Extend `FULL` to cover that directory.
+  Constraints: Keep the job name `checks`.
+  Define libs as "every lib but the components", so that a new lib cannot fall between groups.
+  `VITEST_MAX_WORKERS` overrides a config's `maxWorkers` in the installed Vitest 4.1.9; set it on the components job only.
+  Only static needs the Rust toolchain, for `rustfmt`, and the dprint cache.
+  Only phone needs the Metro and Jest caches.
+  Each job has its own Nx cache key, since two jobs that save one key would drop the second.
+  On a docs-only change, static runs format and docs, and the other jobs run nothing and succeed.
+  Update what names the `ts` job: the comments in `ci.yml`, `nightly.yml`, and `tools/land.ts`,
+  `agents/TASKS.md` (§Done), and `agents/TESTING.md` (§Runner constraints).
+  Done when: unit tests show that every test project is in exactly one group, a made-up new lib included;
+  `checks` is green on the pushed tip;
+  and the TS test counts across the jobs are at least the baseline's.
+  Commit: Split the TypeScript checks into parallel jobs
+  Depends on: 1, 6
 
 ## Outcome
