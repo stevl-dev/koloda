@@ -106,7 +106,8 @@ A load failure in the intro ends it with an error instead of the finish screen; 
 A user who skipped the intro still gets help on their first real lesson, in any deck.
 
 - While cards are graded, a line under the grade buttons says the better they remembered, the later they see it.
-- The completion screen also says when the cards graded in that lesson come back, from the soonest of them.
+- The completion screen also says when the first of the cards graded in that lesson comes back.
+  It leaves that out when the card is already due.
 
 The hints belong to the first real lesson that reaches its cards on the device.
 They stay for that whole lesson, and no later lesson shows them.

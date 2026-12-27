@@ -1687,7 +1687,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Grade Hints",
         "depth": 2,
-        "markdown": "## Grade Hints\n\nA user who skipped the intro still gets help on their first real lesson, in any deck.\n\n- While cards are graded, a line under the grade buttons says the better they remembered, the later they see it.\n- The completion screen also says when the cards graded in that lesson come back, from the soonest of them.\n\nThe hints belong to the first real lesson that reaches its cards on the device.\nThey stay for that whole lesson, and no later lesson shows them.\nQuitting the app during that lesson leaves them for the next one that reaches its cards.\n\nThere are no hints in these cases:\n\n- The intro was completed.\n- The device has no onboarding state, so it was never offered the intro.\n- The lesson is the intro itself.\n\n"
+        "markdown": "## Grade Hints\n\nA user who skipped the intro still gets help on their first real lesson, in any deck.\n\n- While cards are graded, a line under the grade buttons says the better they remembered, the later they see it.\n- The completion screen also says when the first of the cards graded in that lesson comes back.\n  It leaves that out when the card is already due.\n\nThe hints belong to the first real lesson that reaches its cards on the device.\nThey stay for that whole lesson, and no later lesson shows them.\nQuitting the app during that lesson leaves them for the next one that reaches its cards.\n\nThere are no hints in these cases:\n\n- The intro was completed.\n- The device has no onboarding state, so it was never offered the intro.\n- The lesson is the intro itself.\n\n"
       }
     ]
   },

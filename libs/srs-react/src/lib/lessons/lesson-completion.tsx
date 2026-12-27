@@ -32,9 +32,11 @@ export function LessonCompletion() {
   if (request?.introPass === "second") return <LessonIntroFinish />;
 
   const message = <div className="text-xl font-semibold">{_(msg`lesson.completion.message`)}</div>;
-  if (!isGradeHintShown || nextDueAt == null) return message;
+  const now = Date.now();
+  // WHY: the distance has no sign, so a due time already past would read as one ahead.
+  if (!isGradeHintShown || nextDueAt == null || nextDueAt <= now) return message;
 
-  const distance = formatDistanceStrict(nextDueAt, Date.now(), { locale: dateFnsLocale(lang) });
+  const distance = formatDistanceStrict(nextDueAt, now, { locale: dateFnsLocale(lang) });
   return (
     <div className="flex flex-col items-center gap-2 text-center">
       {message}

@@ -193,7 +193,7 @@ None.
   Commit: Keep the grade hints for a lesson that reaches its cards
   Depends on: none
 
-- [ ] 7. Say when the first card comes back, not all of them (ONB-5, per question 2)
+- [x] 7. Say when the first card comes back, not all of them (ONB-5, per question 2)
   Goal: the completion hint speaks of the first card, in English and Russian, and is left out once that card is due.
   - ONBOARDING.md (§Grade Hints) says both, and `bun run gen:help` runs.
   Constraints: the message id stays. The catalogs are extracted and compiled for every app.
