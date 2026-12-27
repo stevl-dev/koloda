@@ -169,7 +169,7 @@ None.
   Commit: Test the rules for reading an image file
   Depends on: none
 
-- [ ] 3. Check the main nav's routes against the router (UIL-7)
+- [x] 3. Check the main nav's routes against the router (UIL-7)
   Goal: `appMenu` and `secondaryMenu` in `app.tsx` accept only paths of the registered router.
   Constraints: `LayoutNavLink` in `@koloda/ui` keeps `to: string`, since that package defines no routes.
   Done when: a misspelled path in either menu fails the type check, tried by hand and reverted;
