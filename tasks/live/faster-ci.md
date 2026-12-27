@@ -193,7 +193,7 @@ Reading the timings:
   Commit: Stop SQLite locks from serializing the Rust tests on CI
   Depends on: 2
 
-- [ ] 4. Build the affected crates' tests with one cargo command
+- [x] 4. Build the affected crates' tests with one cargo command
   Goal: In `tools/check-affected.ts`, replace the `rust` track's Nx test commands with one
   `cargo test --no-fail-fast -p <crate> -p <crate> …` over the affected crates.
   It includes `koloda-electron` when `@koloda/electron` is affected, and `koloda-mobile` when `@koloda/mobile` is.

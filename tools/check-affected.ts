@@ -3,6 +3,8 @@
  * Affected is Nx's answer for the files that differ from `<base>`: their projects, the projects that depend on
  * them, and every project whose target inputs name a changed file.
  * The ts track also builds the mobile bundle when `@koloda/mobile` is affected. Format runs in CI on its own.
+ * The rust track builds the affected crates' tests with one cargo command, so shared crates compile once.
+ * A crate that compiles only because another one enables a feature passes here and fails in the nightly run.
  * Without a base every project counts as affected. `.github/workflows/ci.yml` decides when to pass one.
  * The nightly run does not use this; it runs the tracks of `bun run check:push`.
  *
@@ -10,7 +12,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { git, loadProjects, runSteps, testCommands, TRACK_CHECKS } from "./check-changed.ts";
-import type { Project, Track } from "./check-changed.ts";
+import type { Project, Step, Track } from "./check-changed.ts";
 
 function affectedNames(files: readonly string[]): string[] {
   if (files.length === 0) return [];
@@ -23,11 +25,28 @@ function affectedNames(files: readonly string[]): string[] {
   return JSON.parse(result.stdout) as string[];
 }
 
-export function trackSteps(track: Track, affected: readonly Project[]): string[][] {
+// WHY: the crates that the apps' `test-rust` targets test (`APP_TESTS` in check-changed.ts) are not projects.
+const APP_CRATES: Readonly<Record<string, string>> = {
+  "@koloda/electron": "koloda-electron",
+  "@koloda/mobile": "koloda-mobile",
+};
+
+function crateTests(affected: readonly Project[]): Step[] {
+  const crates = affected.flatMap((project) => {
+    const isCrate = project.tags.includes("lang:rust") && project.targets.includes("test");
+    return isCrate ? [project.name] : (APP_CRATES[project.name] ?? []);
+  });
+  // INVARIANT: no crates, no command. `cargo test` without `-p` tests the whole workspace.
+  if (crates.length === 0) return [];
+  // WHY: cargo stops at the first test binary that fails, which would hide the failures of the crates after it.
+  return [{ cargo: ["test", "--no-fail-fast", ...crates.flatMap((crate) => ["-p", crate])] }];
+}
+
+export function trackSteps(track: Track, affected: readonly Project[]): Step[] {
   const hasMobile = affected.some((project) => project.name === "@koloda/mobile");
   return [
     ...TRACK_CHECKS[track].map((script) => ["run", script]),
-    ...testCommands(affected, track),
+    ...(track === "rust" ? crateTests(affected) : testCommands(affected, track)),
     ...(track === "ts" && hasMobile ? [["x", "nx", "run", "@koloda/mobile:bundle"]] : []),
   ];
 }

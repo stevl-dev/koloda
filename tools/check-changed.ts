@@ -12,6 +12,9 @@ import { createProjectGraphAsync } from "nx/src/devkit-exports";
 
 export type Track = "ts" | "rust";
 
+/** Arguments for Bun, or for cargo with the target directory the Nx Rust targets use. */
+export type Step = readonly string[] | { cargo: readonly string[] };
+
 export type Project = {
   name: string;
   root: string;
@@ -86,12 +89,15 @@ export async function loadProjects(): Promise<Project[]> {
   }));
 }
 
-export function runSteps(steps: readonly string[][]): never {
+export function runSteps(steps: readonly Step[]): never {
   const failed: string[] = [];
-  for (const args of steps) {
-    const label = `bun ${args.join(" ")}`;
+  for (const step of steps) {
+    const isCargo = "cargo" in step;
+    const args = isCargo ? step.cargo : step;
+    const label = `${isCargo ? "cargo" : "bun"} ${args.join(" ")}`;
     console.log(`\n> ${label}`);
-    const result = spawnSync(process.execPath, args, { stdio: "inherit" });
+    const env = isCargo ? { ...process.env, CARGO_TARGET_DIR: "dist/target/koloda" } : process.env;
+    const result = spawnSync(isCargo ? "cargo" : process.execPath, args, { stdio: "inherit", env });
     if (result.status !== 0) failed.push(label);
   }
   if (failed.length === 0) process.exit(0);
