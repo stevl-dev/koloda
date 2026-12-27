@@ -261,4 +261,13 @@ Reading the timings:
   Commit: Split the TypeScript checks into parallel jobs
   Depends on: 1, 6
 
+- [x] 8. Fix the sync test that item 3 made flaky
+  Goal: Make `an_edit_made_while_detached_loses_to_a_newer_one_made_elsewhere` in `crates/koloda-sync/tests/engine/`
+  independent of the millisecond its two renames fall in.
+  With `main`'s SQLite build it failed 0 of 175 runs, with item 3's 40 of 425, and once on CI.
+  Constraints: Test code only; use `set_clock_ahead`, as `27f27943` did for the same race.
+  Done when: the test passes in several hundred runs with item 3's flags, and repeated runs of the other suites pass.
+  Commit: Fix a sync test that fails within one millisecond
+  Depends on: 3
+
 ## Outcome

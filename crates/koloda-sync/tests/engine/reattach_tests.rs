@@ -328,6 +328,8 @@ fn an_edit_made_while_detached_loses_to_a_newer_one_made_elsewhere() {
     let a = &pair.space.device;
     a.engine.detach().expect("A detaches");
     rename(a, &pair, "The older name from A");
+    // WHY: in the same millisecond, the device ids would decide which name is newer.
+    set_clock_ahead(&pair.b, 1);
     rename(&pair.b, &pair, "The newer name from B");
     pair.b.engine.sync_now().expect("B syncs");
 
