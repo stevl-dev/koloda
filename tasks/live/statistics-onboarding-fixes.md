@@ -1,6 +1,6 @@
 # Statistics and onboarding fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/STATISTICS.md, docs/specs/ONBOARDING.md, docs/specs/LEARNING-SETTINGS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/RUST.md, agents/I18N.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -128,8 +128,7 @@ None.
 - [x] 1. ONB-2: is "the next one" the next lesson that reaches its cards, or the next one opened? — The next lesson that
   reaches its cards (human, 2026-12-27).
   The sentence before it in ONBOARDING.md (§Grade Hints) already ties the hints to such a lesson.
-- [ ] 2. STAT-1 and ONB-5: is this wording right, above all in Russian? — open
-  Recommended:
+- [x] 2. STAT-1 and ONB-5: is this wording right, above all in Russian? — Yes (human, 2026-12-27):
   - Average time: "Average per review", «В среднем на повторение».
   - Retention count: "Reviews of cards in review", «Оценки карточек на повторении».
   - Completion hint: "The first of these cards comes back in {distance}.",
