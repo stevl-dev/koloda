@@ -5,7 +5,6 @@ const { catalogs, ...baseConfig } = rootConfig;
 
 const config: LinguiConfig = {
   ...baseConfig,
-  locales: ["en", "ru"],
   catalogs: [
     ...(catalogs || []),
     {

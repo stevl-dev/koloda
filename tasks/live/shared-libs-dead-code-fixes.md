@@ -207,7 +207,7 @@ None.
   Commit: Drop the package exports that nothing uses
   Depends on: none
 
-- [ ] 7. Take the phone's locales from the root Lingui config (DEAD-4)
+- [x] 7. Take the phone's locales from the root Lingui config (DEAD-4)
   Goal: `apps/mobile/lingui.config.ts` no longer sets `locales`.
   Constraints: the catalogs do not change.
   Done when: `bun run check:i18n` and `bun run check:changed` pass.
