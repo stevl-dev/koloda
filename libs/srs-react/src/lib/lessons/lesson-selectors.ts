@@ -22,6 +22,9 @@ export const lessonAvailableAtom = atom((get) => get(lessonSetupAtom)?.available
 
 export const lessonHasSessionAtom = atom((get) => get(lessonStateAtom).session != null);
 
+// WHY: a load that matches no cards makes a session too, but never shows a card (LESSON-SESSION.md §Studying).
+export const lessonHasReachedCardsAtom = atom((get) => get(lessonStateAtom).session?.content != null);
+
 export const lessonContentAtom = atom((get) => get(lessonStateAtom).session?.content);
 
 export const lessonSessionCardsAtom = atom((get) => get(lessonStateAtom).session?.data.cards);

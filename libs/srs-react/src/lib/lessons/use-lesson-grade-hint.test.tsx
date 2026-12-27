@@ -23,7 +23,7 @@ const STORAGE_KEY = "koloda-onboarding";
 
 const GRADE = { again: 0, good: 2 } as const;
 
-function buildHostQueries(): Queries {
+function buildHostQueries(hasCards: boolean): Queries {
   const queries: Partial<Queries> = {
     getSettingsQuery: (name) => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     getTodayReviewTotalsQuery: () => ({
@@ -36,18 +36,19 @@ function buildHostQueries(): Queries {
     }),
     getLessonDataQuery: (params) => ({
       queryKey: queryKeys.lessons.data(params),
-      queryFn: async () => createLessonData({ cards: [createCard({ id: testId(1) }), createCard({ id: testId(2) })] }),
+      queryFn: async () =>
+        hasCards ? createLessonData({ cards: [createCard({ id: testId(1) }), createCard({ id: testId(2) })] }) : null,
     }),
     submitLessonResultMutation: () => ({ mutationFn: async () => undefined }),
   };
   return queries as Queries;
 }
 
-function renderLesson(stored: Onboarding | null) {
+function renderLesson(stored: Onboarding | null, { hasCards = true } = {}) {
   if (stored) localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
   const store = createStore();
   const queryClient = createQueryClient();
-  store.set(queriesAtom, buildHostQueries());
+  store.set(queriesAtom, buildHostQueries(hasCards));
 
   function Wrapper({ children }: PropsWithChildren) {
     return (
@@ -67,13 +68,17 @@ function renderLesson(stored: Onboarding | null) {
   return { store, closeLesson: () => act(() => result.current.closeLesson()) };
 }
 
-async function studyRealLesson(store: ReturnType<typeof createStore>) {
+async function openRealLesson(store: ReturnType<typeof createStore>) {
   act(() => {
     store.set(openLessonAtom, { type: "total", deckId: testId(7) });
   });
   await waitFor(() => {
     expect(store.get(lessonPhaseAtom)).toBe("configuring");
   });
+}
+
+async function studyRealLesson(store: ReturnType<typeof createStore>) {
+  await openRealLesson(store);
   act(() => {
     store.set(submitLessonSetupAtom);
   });
@@ -106,12 +111,7 @@ describe("useLessonGradeHint", () => {
   it("keeps the hints a quit left behind until a lesson reaches its cards", async () => {
     const { store, closeLesson } = renderLesson({ intro: "skipped", gradeHint: "showing" });
 
-    act(() => {
-      store.set(openLessonAtom, { type: "total", deckId: testId(7) });
-    });
-    await waitFor(() => {
-      expect(store.get(lessonPhaseAtom)).toBe("configuring");
-    });
+    await openRealLesson(store);
     closeLesson();
 
     await studyRealLesson(store);
@@ -119,6 +119,21 @@ describe("useLessonGradeHint", () => {
     closeLesson();
 
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual({ intro: "skipped", gradeHint: "shown" });
+  });
+
+  it("keeps the hints a quit left behind through a lesson whose load matches no cards", async () => {
+    const { store, closeLesson } = renderLesson({ intro: "skipped", gradeHint: "showing" }, { hasCards: false });
+
+    await openRealLesson(store);
+    act(() => {
+      store.set(submitLessonSetupAtom);
+    });
+    await waitFor(() => {
+      expect(store.get(lessonPhaseAtom)).toBe("finished");
+    });
+    closeLesson();
+
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual({ intro: "skipped", gradeHint: "showing" });
   });
 
   it.each([
