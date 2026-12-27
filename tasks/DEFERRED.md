@@ -663,3 +663,21 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/sync-random-histories.md`, item 6
   Deferred because: the task branch stays off GitHub until it lands.
+
+- Handoff: read the CI wait and the time of the `rust` job from the first task branches after `faster-ci` landed.
+  Evidence: at `1ceb9797`, run 52089022281 took 161 s from push to `checks`; at `3a21d191`, run 52087353784 took 206 s
+  on slower runners. The goal is under 180 s with warm caches, and the median before was 6.8 minutes.
+  On a branch that changes only TypeScript, `cargo test` now compiles both addons' tests, about 20 s by estimate.
+  Nx's cache used to skip them in 2.4 s (run 51094216786).
+  Kind: handoff
+  Source: `tasks/archive/faster-ci.md`, question 6
+  Deferred because: the human wants these numbers from real runs, which read the caches of `main`.
+
+- Handoff: check the first nightly run after `faster-ci` landed.
+  Evidence: at `1ceb9797`, the changed `.github/workflows/nightly.yml` had not run.
+  Its `rust` job should restore the Cargo and `ubrn-` caches of `main`.
+  It should compile `libsqlite3-sys` again, since it does not set the `LIBSQLITE3_FLAGS` of `ci.yml`.
+  `sync-histories` should restore the same Cargo cache and pass without Bun.
+  Kind: handoff
+  Source: `tasks/archive/faster-ci.md`, question 6
+  Deferred because: the human wants it read from a scheduled run, not from one started on the branch.

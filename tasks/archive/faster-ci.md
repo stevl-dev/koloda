@@ -1,6 +1,6 @@
 # Faster CI
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/TESTING.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/MARKDOWN.md, agents/VERIFY.md, apps/mobile/README.md
 Flow: remote
 
@@ -128,10 +128,19 @@ Compare them with each other, not with the CI seconds above.
 - [x] May CI build the crates' tests together, so that a crate that compiles only because another one enables a feature
   passes on the branch? — yes; the nightly run and `bun run check:push` still build each crate by itself.
 - [x] Which flow? — `remote`, so that timings can be read before landing.
-- [ ] Should the under-3-minutes goal be measured with warm caches before landing? — open.
-  Caches save only on `main`, so this branch's runs start cold.
-  Suggested: yes, with a throwaway commit that also saves caches on this branch, pushed twice and dropped before Archive.
-  Otherwise the first task branch after landing shows it, and Outcome cannot record it.
+- [x] Should the under-3-minutes goal be measured with warm caches before landing? — yes; measured on 27 Dec 2026.
+  A throwaway commit saved the Cargo, generator, and phone caches on this branch, and was then dropped.
+  Two runs with those caches tested every project, with no test result from the Nx cache:
+  - run 52087353784 took 206 s from push to `checks`, and went red on the test that item 8 fixes;
+  - run 52089022281 took 161 s, green: `rust` 135 s, components 115 s, static 91 s, libs 82 s, phone 41 s.
+- [x] Should more runs prove the timing goal and the changed nightly run before landing? — no; real runs will.
+  The 206 s run had slower runners (`rust` 183 s, static 128 s); the failed test cost it no time.
+  The changed `nightly.yml` has not run yet.
+  After landing, read the wait from the first branch runs.
+  Read the `rust` job of a TS-only branch too: item 4 compiles both addons' tests there, about 20 s by estimate,
+  where Nx's cache used to skip them in 2.4 s.
+  In the first nightly run, check that `rust` rebuilds SQLite without CI's flags and `sync-histories` passes without Bun.
+  `tasks/DEFERRED.md` has both as handoffs.
 
 ## Plan
 
@@ -271,3 +280,34 @@ Reading the timings:
   Depends on: 3
 
 ## Outcome
+
+Five parallel jobs now check a branch, and with warm caches a run that tests every project takes about three minutes,
+against a median of 6.8 before.
+
+- Every CI run goes through `bun run check:affected`, one group per job:
+  `rust`, `static`, `components`, `libs`, and `phone`.
+  Without a base every project counts as affected, so `main` fills the caches that branches read.
+  `checks` needs all five jobs and is still the job the ruleset requires.
+  The jobs share their setup through `.github/actions/`.
+- The `rust` job keeps the built bindings generator, builds SQLite without its global locks,
+  and builds the affected crates' tests with one cargo command.
+- Every dev build compiles SQLite optimized, so each machine recompiles it once.
+- The `phone` job bundles without bytecode and minifying (`bundle-check`) and keeps Metro's and Jest's caches.
+- The `db-sqlite` test files run in parallel.
+- A sync test that the faster SQLite made flaky now sets its clock (item 8).
+- The nightly run keeps its commands, so it still covers the three differences accepted under Open questions.
+  It restores the same Cargo cache and the generator, and `sync-histories` no longer installs Bun.
+
+The goal of under 3 minutes held in one of the two warm runs: 161 s and 206 s (question 5).
+Neither reached the 2.2 minutes of Intent.
+Two checks wait for real runs and are in `tasks/DEFERRED.md`: the wait on the next branches, and the first nightly run.
+
+Checks: CI run 52089022281 on `1ceb9797` was green, with 1,154 Rust tests passing, as in the baseline.
+On the real Nx graph, all 13 lib suites, the app unit suites, and the 7 crates each run in exactly one job.
+The steps of `bun run check:changed` passed on `1ceb9797`.
+Of those, clippy, `db-sqlite`, and the phone's Jest tests came from Nx's cache.
+After it, only `agents/TASKS.md` and files under `tasks/` changed.
+
+Spec: none — CI, checks, and test settings only; no user-visible behavior changed
+Review: nit 2 (item 4: on a TS-only branch the `rust` job compiles both addons' tests, which Nx's cache used to skip, left for real timings; Open questions: `agents/TASKS.md` §Done named one of the three differences from `check:push`, fixed); out of scope 2 (`apps/mobile/jest.config.js` still says CI runs Jest beside the Rust checks; TESTING §Runner constraints counts twelve lib test targets, and there are 13)
+Change rounds: 1
