@@ -1,4 +1,4 @@
-import { onboardingAtom } from "@koloda/core-react";
+import { langAtom, onboardingAtom } from "@koloda/core-react";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -56,13 +56,21 @@ describe("LessonCompletion", () => {
   it.each([
     {
       name: "says when the first card comes back while that is ahead",
+      lang: "en",
       secondsLater: 59,
-      hints: ["lesson.hint.next-due 1 second"],
+      hints: ["lesson.hint.next-due in 1 second"],
     },
-    { name: "gives no return time once the first card is due", secondsLater: 60, hints: [] },
-  ])("$name", ({ secondsLater, hints }) => {
+    {
+      name: "inflects the Russian unit after its preposition",
+      lang: "ru",
+      secondsLater: 59,
+      hints: ["lesson.hint.next-due через 1 секунду"],
+    },
+    { name: "gives no return time once the first card is due", lang: "en", secondsLater: 60, hints: [] },
+  ])("$name", ({ lang, secondsLater, hints }) => {
     vi.useFakeTimers({ toFake: ["Date"], now: GRADED_AT });
     const store = finishFirstRealLesson();
+    store.set(langAtom, lang);
     vi.setSystemTime(GRADED_AT.getTime() + secondsLater * 1000);
 
     render(

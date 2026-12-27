@@ -701,7 +701,7 @@ msgstr "The better you remembered, the later you will see it again."
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-completion.tsx
 msgid "lesson.hint.next-due {distance}"
-msgstr "The first of these cards comes back in {distance}."
+msgstr "The first of these cards comes back {distance}."
 
 #: ../../libs/srs-react/src/lib/lessons/lesson-init-amount-input.tsx
 msgid "lesson.init.amount-input.learn"

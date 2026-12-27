@@ -33,10 +33,11 @@ export function LessonCompletion() {
 
   const message = <div className="text-xl font-semibold">{_(msg`lesson.completion.message`)}</div>;
   const now = Date.now();
-  // WHY: the distance has no sign, so a due time already past would read as one ahead.
+  // WHY: a card already due would read as coming back "1 minute ago".
   if (!isGradeHintShown || nextDueAt == null || nextDueAt <= now) return message;
 
-  const distance = formatDistanceStrict(nextDueAt, now, { locale: dateFnsLocale(lang) });
+  // WHY: the suffix brings the preposition with it, since Russian inflects the unit that follows.
+  const distance = formatDistanceStrict(nextDueAt, now, { locale: dateFnsLocale(lang), addSuffix: true });
   return (
     <div className="flex flex-col items-center gap-2 text-center">
       {message}
