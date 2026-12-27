@@ -37,6 +37,7 @@ jobs:
     # WHY: same as ci.yml's rust job.
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      UBRN_BINARY: node_modules/uniffi-bindgen-react-native/target/debug/uniffi-bindgen-react-native
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,20 +56,24 @@ jobs:
         with:
           tool: cargo-machete@0.9.2
 
-      # WHY: before the Cargo cache, which reads the lockfile of
-      # uniffi-bindgen-react-native's workspace in node_modules.
-      - name: Install
-        run: bun install --frozen-lockfile
-
       # Dependencies only, read from main's cache; this run never saves, so it
       # does not replace the cache that branch runs restore.
+      # INVARIANT: before Install, or its key differs from ci.yml's (see there).
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: |
-            . -> dist/target/koloda
-            node_modules/uniffi-bindgen-react-native -> target
+          workspaces: . -> dist/target/koloda
           save-if: false
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      # Read from main's cache, as in ci.yml; never saved here.
+      - name: Restore bindings generator
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.UBRN_BINARY }}
+          key: ubrn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/uniffi-bindgen-react-native/package.json', 'rust-toolchain.toml') }}
 
       - name: Check rust
         env:
@@ -188,21 +193,9 @@ jobs:
           echo "reason=$reason" >> "$GITHUB_OUTPUT"
           echo "Reason to run: ${reason:-none}"
 
-      - name: Set up Bun
-        if: steps.decide.outputs.reason != ''
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
       - name: Set up Rust
         if: steps.decide.outputs.reason != ''
         run: rustup toolchain install && rustc --version
-
-      # WHY: the tests need nothing from Bun, but the key of the Cargo cache hashes a
-      # lockfile in node_modules.
-      - name: Install
-        if: steps.decide.outputs.reason != ''
-        run: bun install --frozen-lockfile
 
       # WHY: `shared-key` stands where the name of the `rust` job stands in the key of
       # the cache that main saves. The key also hashes every CARGO_ variable, so
@@ -212,9 +205,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: rust
-          workspaces: |
-            . -> dist/target/koloda
-            node_modules/uniffi-bindgen-react-native -> target
+          workspaces: . -> dist/target/koloda
           save-if: false
 
       - name: Run sync histories

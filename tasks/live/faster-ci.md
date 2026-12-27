@@ -156,7 +156,7 @@ Reading the timings:
   Commit: Run CI's full tracks through check:affected
   Depends on: none
 
-- [ ] 2. Keep the built bindings generator in CI
+- [x] 2. Keep the built bindings generator in CI
   Goal: Stop compiling `uniffi-bindgen-react-native` in the `rust` jobs.
   Cache the one file `node_modules/uniffi-bindgen-react-native/target/debug/uniffi-bindgen-react-native`.
   Restore it after `bun install`, and save it only on `main` when the key missed.

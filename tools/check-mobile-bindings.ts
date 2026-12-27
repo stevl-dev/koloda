@@ -6,7 +6,7 @@
  * Usage: bun run check:mobile-bindings
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -31,12 +31,17 @@ const scratch = mkdtempSync(join(root, "tmp", "mobile-bindings-"));
 let stale: string[] = [];
 try {
   run("cargo", ["build", "--quiet", "-p", "koloda-mobile"], { ...process.env, CARGO_TARGET_DIR: targetDir });
-  // WHY: `ubrn` builds its own CLI with `cargo run` in its package; a caller's `CARGO_TARGET_DIR` would put that
+  // WHY: `bunx ubrn` builds its own CLI with `cargo run` in its package; a caller's `CARGO_TARGET_DIR` would put that
   // build in this workspace's target directory.
   const { CARGO_TARGET_DIR: _, ...ubrnEnv } = process.env;
   const generated = join(scratch, "ts");
-  const args = ["ubrn", "generate", "jsi", "bindings", "--library", library, "--ts-dir", generated];
-  run("bunx", [...args, "--cpp-dir", join(scratch, "cpp")], ubrnEnv);
+  const args = ["generate", "jsi", "bindings", "--library", library, "--ts-dir", generated];
+  args.push("--cpp-dir", join(scratch, "cpp"));
+  // WHY: CI names the CLI binary it kept from an earlier run. `cargo run` would rebuild it, since `bun install` gives
+  // the package's sources new mtimes. Without the binary, `bunx ubrn` builds it where CI then saves it from.
+  const prebuilt = process.env.UBRN_BINARY ? resolve(root, process.env.UBRN_BINARY) : null;
+  if (prebuilt != null && existsSync(prebuilt)) run(prebuilt, args, ubrnEnv);
+  else run("bunx", ["ubrn", ...args], ubrnEnv);
   // WHY: the `bindings` target deletes the vault's TS bindings, so JS never loads that component.
   for (const name of ["koloda_mobile_vault.ts", "koloda_mobile_vault-ffi.ts"]) rmSync(join(generated, name));
 
