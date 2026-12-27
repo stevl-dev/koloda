@@ -18,14 +18,15 @@ Each app must set `appEntryAtom` before routes render and inject its `Queries` i
   and `useAssistantEngineHost`.
 - Providers: `app-providers.tsx` — root provider composition (Jotai, TanStack Query, Lingui, router)
   and i18n activation.
-- Routes: `routes/` — file-based TanStack routes (dashboard, decks, algorithms, templates, AI, settings);
-  `routeTree.gen.ts` is generated.
+- Routes: `routes/` — file-based TanStack routes (dashboard, statistics, decks, algorithms, templates,
+  AI, settings); `routeTree.gen.ts` is generated.
   Settings → Sync and its link exist only when the host sets `syncQueriesAtom`.
 - Global sync: `hooks/use-global-sync.ts` — settings rows → Jotai atoms (scheme, themes, motion, date and time
   formats, default algorithm and template) and `<html lang>`.
   It does not take the language from the saved row: the device language wins.
 - Global hotkeys: `hooks/use-app-hotkeys.ts` — the navigation scope and the app-wide ui hotkeys;
   feature scopes live in feature components.
+- Deck move: `hooks/use-move-deck.ts` — the decks route's drag to another parent; it reads the deck fresh first.
 - Page title: `hooks/use-title.ts` — joins the matched routes' loader titles; the root route calls it.
 - Assistant app links: `hooks/use-assistant-app-links.ts` — maps a `koloda:` link target to its route for the AI route.
 - Assistant settings changes: `components/app.tsx` passes `showSavedSettings` from `@koloda/settings-react` to

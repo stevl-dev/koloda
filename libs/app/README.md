@@ -19,6 +19,7 @@ Desktop mirrors live in `crates/koloda/src/domain/` (settings, hotkeys, conversa
   `settings-hotkeys.ts` — defaults, labels, zod validation.
 - Daily limits: `daily-limits.ts` — the room left under a daily limit,
   and the amounts a lesson pre-fills from the limits and today's totals.
+- Learned today: `learned-today-progress.ts` — the bar width and label of today's progress toward a limit.
 - Conversations: `conversations.ts` — `Conversation` / `ConversationListItem` types
   and active-conversation `localStorage` helpers.
 - Environment: `environment.ts` — `getAppPlatform()`.

@@ -7,6 +7,8 @@ No conversation store, no run lifecycle, no stream transport, no persistence.
 ## Where it sits
 
 Consumed by `@koloda/assistant-react` and `@koloda/settings-react` (and apps that compose those surfaces).
+`apps/mobile` imports only the subpath entries `activity` and `profiles`.
+These stay DOM-free: nothing they load may import `@koloda/ui` or a component.
 Depends on `@koloda/ai`, `@koloda/core-react`, and `@koloda/ui`.
 Conversation state, orchestration, and persistence live in `libs/assistant-react/src/lib/`.
 

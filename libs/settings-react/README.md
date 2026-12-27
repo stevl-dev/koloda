@@ -5,6 +5,9 @@ Global settings screens: interface, learning, hotkeys, AI profiles, and the setu
 ## Where it sits
 
 Consumed by `@koloda/app-react` routes and by `apps/web` / `apps/electron-react` setup screens.
+`apps/mobile` has its own screens and imports only the subpath entries: `ai-settings`, `interface-settings`,
+`learning-settings`, and `sync-status`.
+These stay DOM-free: nothing they load may import `@koloda/ui` or a component.
 Depends on `@koloda/settings`, `@koloda/app`, `@koloda/ai`, `@koloda/ai-react`,
 `@koloda/core-react`, `@koloda/srs-react`, and `@koloda/ui`.
 The Zod registry stays in `@koloda/settings`; this package owns the forms that edit those rows.
@@ -17,7 +20,8 @@ The Zod registry stays in `@koloda/settings`; this package owns the forms that e
   `<html>`; `ui-preferences-cache.ts` keeps them in `localStorage`. Each app calls it once from its store.
   `public/theme-boot.js` applies that cache before CSS loads, so the last theme paints first;
   the `theme-boot` Vite plugin (`tools/vite-plugin-theme-boot.ts`) serves it to each app.
-- Learning: `settings-learning.tsx` — defaults, limits, and day-boundary form.
+- Learning: `settings-learning.tsx` — the form for defaults, daily limits, day boundary, learn-ahead limit, and typed
+  answers; `learning-form.ts` holds its rules, which the `learning-settings` entry exports for the mobile app.
 - Assistant changes: `show-saved-settings.ts` — shows a setting the assistant saved in the open app: learning caches
   refresh, and only the interface fields the change saved reach their atoms.
   The DOM-free `interface-settings` entry exports it for the mobile app.

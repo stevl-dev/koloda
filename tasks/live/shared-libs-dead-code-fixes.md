@@ -214,7 +214,7 @@ None.
   Commit: Take the phone's locales from the root Lingui config
   Depends on: none
 
-- [ ] 8. Bring the package READMEs up to date (GCE-3, UIL-3, ONB-6, LSET-10)
+- [x] 8. Bring the package READMEs up to date (GCE-3, UIL-3, ONB-6, LSET-10)
   Goal: the READMEs of `settings-react`, `srs-react`, `ui`, and `ai-react` name `apps/mobile` as a consumer, with the
   entries it imports and the rule that these stay DOM-free.
   - `core-react` says how the phone implements `Queries`, lists the missing modules and atom, and names what it takes

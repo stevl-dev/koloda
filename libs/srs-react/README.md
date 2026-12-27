@@ -5,6 +5,9 @@ SRS feature React UI: decks, cards, lessons, templates, and algorithms.
 ## Where it sits
 
 Consumed by `@koloda/app-react` route files.
+`apps/mobile` has its own screens and imports only the subpath entries: `algorithms`, `cards`, `decks`, `lesson-state`,
+and `templates`, the rules and the lesson state that every host shares.
+These stay DOM-free: nothing they load may import `@koloda/ui` or a component.
 The design system app (`apps/design-system`) shows `LearnedToday` and `Lessons` on stub data.
 It swaps the lesson modal through the `lesson` prop of `Lessons`, opens its own modal from `lessonAtom`,
 and renders the progress header from `LessonHeaderLayout` and the `LessonProgress*View` components.

@@ -10,6 +10,7 @@ or data fetching — form/overlay chrome and query-error UI may still call app h
 Consumed by `@koloda/app-react`, `@koloda/srs-react`, `@koloda/assistant-react`,
 `@koloda/settings-react`, and app entry components.
 The design system app (`apps/design-system`) renders it standalone as a dev catalog.
+`apps/mobile` imports only `@koloda/ui/form-state`, which stays DOM-free: nothing it loads may import a component.
 Depends on `@koloda/app` (`ERROR_MESSAGES`, form error types) and
 `@koloda/core-react` (settings-backed hotkeys for Dialog, Form controls, Select, titlebar,
 and the timestamp formatter for form timestamps).
@@ -23,6 +24,7 @@ Do not "fix" it by splitting widgets or injecting binders unless a new decision 
 - Layout: `layout/` — `layout.tsx` composition plus nav, sidebar, drawer, content, header, header-scroll.
 - Form & overlay primitives: `primitives/form/`,
   `primitives/overlay/` — RAC-backed controls, dialogs, popovers, tooltips.
+  The `form-state` entry exports `useRefreshPristineFields` (§Edit forms over synced data) for the mobile app.
 - Table & misc primitives: `primitives/table/`, tabs, select, search-field, link, dnd, animations.
 - Charts: `primitives/charts/` — thin themed wrappers over `@tanstack/charts`; series paint with the
   `--fg-chart-*` tokens, and the `chart` utility maps axis text and the tooltip onto tokens.
