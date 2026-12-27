@@ -32,6 +32,5 @@ export default defineConfig({
     environment: "node",
     include: ["libs/db-sqlite/src/**/*.test.ts"],
     setupFiles: [resolve(__dirname, "src/test/setup.ts")],
-    fileParallelism: false,
   },
 });

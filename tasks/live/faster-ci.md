@@ -207,7 +207,7 @@ Reading the timings:
   Commit: Build the affected crates' tests together on CI
   Depends on: 1
 
-- [ ] 5. Run the db-sqlite test files in parallel
+- [x] 5. Run the db-sqlite test files in parallel
   Goal: Remove `fileParallelism: false` from `libs/db-sqlite/vitest.config.mjs`, so its `maxWorkers: 2` takes effect.
   Remove the sentence that states the setting from `agents/TESTING.md` (§Runner constraints).
   Constraints: Keep `isolate: false`.

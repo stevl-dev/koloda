@@ -286,7 +286,6 @@ A file-level mock there replaces a module that siblings import for real:
   and `deck-cards.test.tsx` mocks `cards-stack`, `cards-table`, and `add-card`, which have tests of their own.
 
 Other `isolate: false` libs file-mock `@lingui/react` too and pass, because no sibling imports it for real.
-`db-sqlite` also sets `fileParallelism: false`.
 
 Vitest config stays per package.
 Do not introduce a shared Vitest defaults file.
