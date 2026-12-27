@@ -86,13 +86,23 @@ describe("getLearningDayRangeAt DST", () => {
 
     expect(range).toEqual({
       from: new Date(2024, 2, 10, 2, 30, 0, 0).toISOString(),
-      to: new Date(2024, 2, 11, 3, 30, 0, 0).toISOString(),
+      to: new Date(2024, 2, 11, 2, 30, 0, 0).toISOString(),
     });
     expect(from.getHours()).toBe(3);
     expect(from.getMinutes()).toBe(30);
   });
 
-  it("skips the next-day boundary forward when setDate lands in the spring-forward gap", () => {
+  it("meets its neighbors without overlap around a boundary in the spring-forward gap", () => {
+    const beforeGap = getLearningDayRangeAt(new Date(2024, 2, 10, 1, 0, 0, 0), "02:30");
+    const gapDay = getLearningDayRangeAt(new Date(2024, 2, 10, 12, 0, 0, 0), "02:30");
+    const nextDay = getLearningDayRangeAt(new Date(2024, 2, 11, 2, 45, 0, 0), "02:30");
+
+    expect(beforeGap.from).toBe(new Date(2024, 2, 9, 2, 30, 0, 0).toISOString());
+    expect(beforeGap.to).toBe(gapDay.from);
+    expect(gapDay.to).toBe(nextDay.from);
+  });
+
+  it("skips the next-day boundary forward when it lands in the spring-forward gap", () => {
     const range = getLearningDayRangeAt(new Date(2024, 2, 9, 4, 0, 0, 0), "02:30");
     const to = new Date(range.to);
 

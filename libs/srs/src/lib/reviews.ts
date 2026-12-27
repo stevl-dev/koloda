@@ -70,20 +70,13 @@ export type InsertReviewData = z.infer<typeof insertReviewSchema>;
 export function getLearningDayRangeAt(now: Date, dayStartsAt: string) {
   const { hours, minutes } = parseDayStartsAt(dayStartsAt);
 
-  const todayBoundary = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, 0, 0);
+  // INVARIANT: must match Rust `learning_day_range_at`. Each boundary resolves `dayStartsAt` on its own calendar date,
+  // so a boundary that a DST gap moves on one date does not move its neighbors, and windows never overlap.
+  const boundaryAt = (dayOffset: number) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, hours, minutes, 0, 0);
 
-  let from: Date;
-  let to: Date;
-
-  if (now < todayBoundary) {
-    from = new Date(todayBoundary);
-    from.setDate(from.getDate() - 1);
-    to = todayBoundary;
-  } else {
-    from = todayBoundary;
-    to = new Date(todayBoundary);
-    to.setDate(to.getDate() + 1);
-  }
+  const todayBoundary = boundaryAt(0);
+  const [from, to] = now < todayBoundary ? [boundaryAt(-1), todayBoundary] : [todayBoundary, boundaryAt(1)];
 
   return {
     from: from.toISOString(),

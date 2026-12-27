@@ -238,10 +238,21 @@ fn learning_day_range_skips_forward_when_boundary_in_spring_gap() {
     let (from, to) = learning_day_range_at(now, "02:30").expect("missing hour should skip forward, not error");
 
     let expected_from = ny_datetime(2024, 3, 10, 3, 30);
-    let expected_to = ny_datetime(2024, 3, 11, 3, 30);
+    let expected_to = ny_datetime(2024, 3, 11, 2, 30);
     assert_range_ms(from, to, expected_from, expected_to);
     assert_ny_wall_clock(from, 2024, 3, 10, 3, 30);
-    assert_ny_wall_clock(to, 2024, 3, 11, 3, 30);
+    assert_ny_wall_clock(to, 2024, 3, 11, 2, 30);
+}
+
+#[test]
+fn learning_days_meet_without_overlap_around_a_boundary_in_the_spring_gap() {
+    let before_gap = learning_day_range_at(ny_datetime(2024, 3, 10, 1, 0), "02:30").expect("range should be valid");
+    let gap_day = learning_day_range_at(ny_datetime(2024, 3, 10, 12, 0), "02:30").expect("range should be valid");
+    let next_day = learning_day_range_at(ny_datetime(2024, 3, 11, 2, 45), "02:30").expect("range should be valid");
+
+    assert_eq!(before_gap.0, ny_datetime(2024, 3, 9, 2, 30).timestamp_millis());
+    assert_eq!(before_gap.1, gap_day.0);
+    assert_eq!(gap_day.1, next_day.0);
 }
 
 #[test]

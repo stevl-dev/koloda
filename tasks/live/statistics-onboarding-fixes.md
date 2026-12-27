@@ -136,7 +136,7 @@ None.
 
 ## Plan
 
-- [ ] 1. Keep learning days from overlapping when the clock skips their start (STAT-2, FOUND-1)
+- [x] 1. Keep learning days from overlapping when the clock skips their start (STAT-2, FOUND-1)
   Goal: both ends of a learning-day window come from the configured time on their own date, on both hosts.
   - `learning_day_range_at` and `getLearningDayRangeAt` resolve the previous and next boundary from Day starts at, not
     from today's shifted boundary. Their comments follow.

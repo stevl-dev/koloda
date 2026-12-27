@@ -92,6 +92,7 @@ LESSON-SESSION.md (§Default Amounts).
 
 The current learning day is the half-open window from that boundary up to the same time tomorrow.
 If the current clock time is before today's boundary, the user is still in the previous learning day.
+When the clock goes forward for daylight saving and skips that time, the day starts later on that date only.
 
 Today's review totals count every review created inside that window, except reviews marked ignored.
 Reviews are bucketed by the state recorded on the review:

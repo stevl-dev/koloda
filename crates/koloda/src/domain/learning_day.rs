@@ -1,6 +1,6 @@
 //! Learning-day `[from, to)` windows in local time — mirrors `@koloda/srs` `getLearningDayRangeAt`.
 //!
-//! Adjacent boundaries use the same wall-clock time on the adjacent calendar date (not ±86400s),
+//! Adjacent boundaries use the configured time on the adjacent calendar date (not ±86400s),
 //! so a learning day may last 23, 24, or 25 elapsed hours across DST.
 //! Must stay aligned with `settings_learning::parse_day_starts_at` (zero-padded `hh:mm`).
 
@@ -11,8 +11,8 @@ use crate::domain::settings_learning::parse_day_starts_at;
 
 pub fn learning_day_range_at<Tz: TimeZone>(now: DateTime<Tz>, day_starts_at: &str) -> Result<(i64, i64), AppError> {
     // INVARIANT: must match TS `getLearningDayRangeAt` — `dayStartsAt` is local wall-clock
-    // time and the window is `[from, to)`. Previous/next boundaries are the same clock time
-    // on the adjacent calendar date (JS `setDate(getDate() ± 1)`).
+    // time and the window is `[from, to)`. Each boundary resolves that time on its own calendar date,
+    // so a boundary that a DST gap moves on one date does not move its neighbors, and windows never overlap.
     let (hours, minutes) = parse_day_starts_at(day_starts_at)?;
 
     // INVARIANT: `parse_day_starts_at` validates `0 <= hours <= 23` and `0 <= minutes <= 59`,
@@ -23,17 +23,13 @@ pub fn learning_day_range_at<Tz: TimeZone>(now: DateTime<Tz>, day_starts_at: &st
     let tz = now.timezone();
     let today = now.date_naive();
     let today_boundary = datetime_from_naive(&tz, today.and_time(boundary_time));
-    // WHY: JS `setDate(getDate() ± 1)` copies the already-resolved wall-clock (so a
-    // spring-forward `02:30` becomes `03:30` on both the gap day and the adjacent day).
-    let boundary_date = today_boundary.date_naive();
-    let resolved_time = today_boundary.time();
 
     let (from, to) = if now < today_boundary {
-        let prev = boundary_date.pred_opt().expect("calendar date has a previous day");
-        (datetime_from_naive(&tz, prev.and_time(resolved_time)), today_boundary)
+        let prev = today.pred_opt().expect("calendar date has a previous day");
+        (datetime_from_naive(&tz, prev.and_time(boundary_time)), today_boundary)
     } else {
-        let next = boundary_date.succ_opt().expect("calendar date has a next day");
-        (today_boundary, datetime_from_naive(&tz, next.and_time(resolved_time)))
+        let next = today.succ_opt().expect("calendar date has a next day");
+        (today_boundary, datetime_from_naive(&tz, next.and_time(boundary_time)))
     };
 
     Ok((from.timestamp_millis(), to.timestamp_millis()))

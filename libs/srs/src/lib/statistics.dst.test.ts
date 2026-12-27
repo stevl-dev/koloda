@@ -50,6 +50,12 @@ describe("statistics learning days", () => {
     expect(dates(reviews, "04:00")).toEqual(["2024-03-10", "2024-03-11"]);
   });
 
+  it("ends a learning day that starts in the spring-forward gap at the configured time", () => {
+    const reviews = [review(new Date(2024, 2, 10, 12, 0)), review(new Date(2024, 2, 11, 2, 45))];
+
+    expect(dates(reviews, "02:30")).toEqual(["2024-03-10", "2024-03-11"]);
+  });
+
   it("counts a day's states, ratings, grades by state, review lapses, and time", () => {
     const at = new Date(2024, 0, 2, 12, 0);
     const reviews = [review(at, 0, 3), review(at, 1, 1), review(at, 3, 2), review(at, 2, 1), review(at, 2, 4)];
@@ -154,6 +160,14 @@ describe("statistics forecast", () => {
     expect(forecastByLearningDay(dueAts, now, "04:00")).toEqual([
       { date: "2024-07-18", count: 1 },
       { date: "2024-07-19", count: 1 },
+    ]);
+  });
+
+  it("ends a learning day that starts in the spring-forward gap at the configured time", () => {
+    const dueAts = [new Date(2024, 2, 11, 2, 45).getTime()];
+
+    expect(forecastByLearningDay(dueAts, new Date(2024, 2, 10, 12, 0), "02:30")).toEqual([
+      { date: "2024-03-11", count: 1 },
     ]);
   });
 

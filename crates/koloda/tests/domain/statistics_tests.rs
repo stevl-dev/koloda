@@ -60,6 +60,16 @@ fn a_learning_day_spans_the_daylight_saving_change() {
 }
 
 #[test]
+fn a_learning_day_that_starts_in_the_spring_gap_ends_at_the_configured_time() {
+    let reviews = [
+        review(ny(2024, 3, 10, 12, 0), 2, 3),
+        review(ny(2024, 3, 11, 2, 45), 2, 3),
+    ];
+
+    assert_eq!(dates(&reviews, "02:30"), ["2024-03-10", "2024-03-11"]);
+}
+
+#[test]
 fn a_day_counts_states_ratings_review_lapses_and_time() {
     let at = ny(2024, 1, 2, 12, 0);
     let reviews = [
@@ -230,6 +240,22 @@ fn forecast_puts_a_card_months_ahead_on_its_learning_day_across_daylight_saving(
                 count: 1
             },
         ]
+    );
+}
+
+#[test]
+fn forecast_ends_a_learning_day_that_starts_in_the_spring_gap_at_the_configured_time() {
+    let due_ats = [ny(2024, 3, 11, 2, 45).timestamp_millis()];
+
+    let forecast =
+        forecast_by_learning_day(&due_ats, ny(2024, 3, 10, 12, 0), "02:30").expect("forecast should succeed");
+
+    assert_eq!(
+        forecast,
+        [StatisticsForecastDay {
+            date: "2024-03-11".into(),
+            count: 1
+        }]
     );
 }
 
