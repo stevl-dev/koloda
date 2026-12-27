@@ -156,8 +156,9 @@ Gate: the branch lands only if all of these hold.
   It adds to `tasks/DEFERRED.md` an entry for each item the task leaves undone (§Deferred work).
 - Every commit carries `Task: <slug>`.
 - The tip is green: its CI job `checks` passed.
-  It gathers the other jobs of `.github/workflows/ci.yml`, which run the checks of `bun run check:push` in groups,
-  with a lighter phone bundle.
+  It gathers the other jobs of `.github/workflows/ci.yml`, which run the checks of `bun run check:push` in groups.
+  Three things differ, and only the nightly run covers them on GitHub:
+  the phone bundle is lighter, the crates' tests are built together, and SQLite is built with two options off.
   On a branch they test only the projects the change affects (`bun run check:affected`).
   No e2e suite run is required (`agents/VERIFY.md` §Suite runs).
 
