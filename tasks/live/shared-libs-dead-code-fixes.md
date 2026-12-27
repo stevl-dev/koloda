@@ -15,6 +15,8 @@ Settle the open findings about the shared libraries, dead code, and package maps
 - FOUND-1 was found during triage, by a new search for exports that nothing outside their package uses.
 - No app, test, or type check ran.
 - Line numbers below are at `037afdb8`.
+- FOUND-2 came last: the review of items 1 to 8 ran the search of FOUND-1 again and found it.
+  The human added it as item 11 (2026-12-27).
 
 This file restates every finding and its evidence, so neither the next session nor the archive reader needs the report.
 Nothing here changes what a user sees.
@@ -111,6 +113,11 @@ Out:
     `collapsedDecksAtom` (`libs/srs-react/src/index.ts:8`), `OverlayFrameFooter` (`libs/ui/src/index.ts:98`), and in
     `libs/srs/src/index.ts` `createFSRSScheduler` (`:20`), `updateCardProgressSchema` (`:61`), `highlightCodeToHtml`
     (`:138`), and `insertReviewSchema` (`:148`).
+- FOUND-2. Improvement, Later: three more exports have no user outside their own file.
+  Decision: fixed by item 11.
+  - They are `AiSettingsSavedEvent` (`libs/native-ipc/src/index.ts:121`), `HostDataIpc` (`:141`), and
+    `CreateConversationPersistenceHostOptions` (`libs/assistant/src/lib/conversation-persistence-host.ts:17`).
+    The search of FOUND-1 missed them.
 - DEAD-4. Improvement, Later: the mobile Lingui config repeats the root's locales.
   Decision: fixed by item 7.
   - `apps/mobile/lingui.config.ts:8` sets the list that the spread root config already carries (`lingui.config.ts:5`).
@@ -224,6 +231,35 @@ None.
   Done when: `bun run check:docs` passes.
   Commit: Name the phone and the missing modules in the package READMEs
   Depends on: 6
+
+Items 9 to 11 settle the review of `origin/main..7dd35461`, run in a fresh session on 2026-12-27.
+It raised two nits and named FOUND-2; the human asked for all three to be fixed.
+That ask is one change round.
+
+- [x] 9. Move the elapsed-time hook out of the component file
+  Goal: settle a nit against item 8, whose README rule says that nothing a DOM-free entry loads may import a component.
+  `@koloda/ai-react/activity` took `useElapsedSeconds` from `ai-chat-elapsed-time.tsx`, which also defines two
+  components that render `<span>` elements.
+  The hook moves to `libs/ai-react/src/lib/use-elapsed-seconds.ts`, and its three users import it from there.
+  Constraints: the hook and the README rule stay as they are.
+  Done when: no file that `activity` loads defines a component; `bun run check:changed` passes.
+  Commit: Move the elapsed-time hook out of the component file
+  Depends on: 8
+
+- [ ] 10. List all that core-react takes at runtime
+  Goal: settle a nit against item 8. The sentence on runtime imports in `libs/core-react/README.md` reads as the full
+  list, but leaves out `AppError` (`card-files.ts:1`, `image-files.ts:1`) and the interface defaults (`atoms.ts:2`).
+  Constraints: that README only.
+  Done when: `bun run check:docs` passes.
+  Commit: List all that core-react takes at runtime
+  Depends on: 8
+
+- [ ] 11. Drop three more exports that nothing uses (FOUND-2)
+  Goal: the three types of FOUND-2 lose `export`.
+  Constraints: no behavior changes. `apps/electron/IPC.md` and `libs/native-ipc/README.md` go on naming the types.
+  Done when: `bun run check:dead-code` and `bun run check:changed` pass.
+  Commit: Drop three more exports that nothing uses
+  Depends on: none
 
 No item fixes a bug that a user can meet, so no commit carries an `Escapes:` line.
 

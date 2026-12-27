@@ -18,9 +18,10 @@ import { useLingui } from "@lingui/react";
 import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 import { tv } from "tailwind-variants";
-import { AIChatElapsedTimeDisplay, useElapsedSeconds } from "./ai-chat-elapsed-time";
+import { AIChatElapsedTimeDisplay } from "./ai-chat-elapsed-time";
 import { reasoningLabel, toolCallDetails, toolCallLabel, toolCallSummaries } from "./ai-tool-activity-text";
 import type { AIToolCallRecord } from "./ai-tool-activity-text";
+import { useElapsedSeconds } from "./use-elapsed-seconds";
 
 /**
  * No conversation store and no tool execution. `@koloda/assistant-react` owns those.
