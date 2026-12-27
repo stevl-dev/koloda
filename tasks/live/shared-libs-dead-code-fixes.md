@@ -157,7 +157,7 @@ None.
   Commit: Test that a deck move reads the deck fresh
   Depends on: none
 
-- [ ] 2. Test the rules for reading an image file (UIL-8, UIL-9)
+- [x] 2. Test the rules for reading an image file (UIL-8, UIL-9)
   Goal: a table test in `libs/core-react/src/lib/image-files.test.ts` covers an oversized file whose bytes are never
   read, a file that is not an image, and a failed decode, each with its error code.
   It stubs only `createImageBitmap`, which Node does not have.

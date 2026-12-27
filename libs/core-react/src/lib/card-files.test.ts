@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { addCardFile, canHoldCardFile, shouldInsertFile } from "./card-files";
 
-vi.mock("./image-files", () => ({ readImageFile: vi.fn(async () => ({ bytes: new Uint8Array([1]) })) }));
-
 const ADDED = { id: "a".repeat(64) } as never;
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const OGG = new Uint8Array([0x4f, 0x67, 0x67, 0x53, 0, 0x02, 0, 0]);
@@ -29,13 +27,16 @@ describe("addCardFile", () => {
     expect(addImage).not.toHaveBeenCalled();
   });
 
-  it("sends anything but audio and video to the image path of a host that stores images alone", async () => {
+  it("sends an image read whole to the image path of a host that stores images alone, and refuses other files", async () => {
+    vi.stubGlobal("createImageBitmap", async () => ({ width: 3, height: 2, close() {} }));
     const addImage = vi.fn(async () => ADDED);
 
     await addCardFile(file(PNG, "a.png", "image/png"), addImage, null);
-    await addCardFile(file(new TextEncoder().encode("text"), "a.txt"), addImage, null);
+    await expect(addCardFile(file(new TextEncoder().encode("text"), "a.txt"), addImage, null)).rejects.toMatchObject({
+      code: "validation.attachments.format",
+    });
 
-    expect(addImage).toHaveBeenCalledTimes(2);
+    expect(addImage.mock.calls).toEqual([[{ bytes: PNG, width: 3, height: 2 }]]);
   });
 
   it("refuses audio past its cap before it is sent", async () => {
