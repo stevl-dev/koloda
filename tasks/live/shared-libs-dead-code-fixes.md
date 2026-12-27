@@ -254,7 +254,7 @@ That ask is one change round.
   Commit: List all that core-react takes at runtime
   Depends on: 8
 
-- [ ] 11. Drop three more exports that nothing uses (FOUND-2)
+- [x] 11. Drop three more exports that nothing uses (FOUND-2)
   Goal: the three types of FOUND-2 lose `export`.
   Constraints: no behavior changes. `apps/electron/IPC.md` and `libs/native-ipc/README.md` go on naming the types.
   Done when: `bun run check:dead-code` and `bun run check:changed` pass.

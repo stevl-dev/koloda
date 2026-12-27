@@ -14,7 +14,7 @@ export const SHUTDOWN_FLUSH_TIMEOUT_MS = 2000;
  */
 export const SHUTDOWN_SAVE_MAX_ATTEMPTS = 3;
 
-export type CreateConversationPersistenceHostOptions = {
+type CreateConversationPersistenceHostOptions = {
   createWrite: (conversationId: string) => () => Promise<void>;
   isStreaming: (conversationId: string) => boolean;
   getInitialPending: () => Record<string, number>;

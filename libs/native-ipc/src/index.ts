@@ -118,7 +118,7 @@ export type AiStreamEvent =
  * The changes one `change_settings` call saved, sent on `AI_SETTINGS_SAVED_CHANNEL` to the window whose run made it.
  * Not keyed by `requestId`: it is sent even after the run ended, when nothing listens for the run's stream.
  */
-export type AiSettingsSavedEvent = { changes: SettingsChange[] };
+type AiSettingsSavedEvent = { changes: SettingsChange[] };
 
 /**
  * Training progress of one `cmd_optimize_algorithm` run, sent on `OPTIMIZER_PROGRESS_CHANNEL`
@@ -138,7 +138,7 @@ export interface PushIpc {
 export type PushChannel = keyof PushIpc;
 
 /** The data commands the renderer may call, each channel named after its command (`@koloda/native-host`). */
-export type HostDataIpc = {
+type HostDataIpc = {
   [C in RendererCommandName]: { args: HostCommandArgs<C>; result: HostCommandResult<C> };
 };
 
