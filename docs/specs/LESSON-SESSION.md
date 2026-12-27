@@ -240,7 +240,7 @@ If card data fails to load after the user starts the lesson, the lesson is also 
 The content area shows the load error instead of "Done".
 The lesson also finishes with the load error when the counts, totals, or learning settings fail to load at open.
 
-A first lesson can add when its cards come back; see ONBOARDING.md (§Grade Hints).
+A first lesson can add when the first of its cards comes back; see ONBOARDING.md (§Grade Hints).
 
 The footer shows "Close", focused by default.
 Closing is in §Phases.

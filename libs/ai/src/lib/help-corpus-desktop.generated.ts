@@ -1513,7 +1513,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Completion",
         "depth": 2,
-        "markdown": "## Completion\n\nWhen every card in the session has been graded, the lesson is finished.\nThe content area shows \"Done\".\n\nIf card data fails to load after the user starts the lesson, the lesson is also finished.\nThe content area shows the load error instead of \"Done\".\nThe lesson also finishes with the load error when the counts, totals, or learning settings fail to load at open.\n\nA first lesson can add when its cards come back; see ONBOARDING.md (§Grade Hints).\n\nThe footer shows \"Close\", focused by default.\nClosing is in §Phases.\n\n"
+        "markdown": "## Completion\n\nWhen every card in the session has been graded, the lesson is finished.\nThe content area shows \"Done\".\n\nIf card data fails to load after the user starts the lesson, the lesson is also finished.\nThe content area shows the load error instead of \"Done\".\nThe lesson also finishes with the load error when the counts, totals, or learning settings fail to load at open.\n\nA first lesson can add when the first of its cards comes back; see ONBOARDING.md (§Grade Hints).\n\nThe footer shows \"Close\", focused by default.\nClosing is in §Phases.\n\n"
       },
       {
         "heading": "Early Termination",
