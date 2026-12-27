@@ -185,7 +185,7 @@ None.
   Commit: Drop the chart size props that no caller passes
   Depends on: none
 
-- [ ] 5. Say why the number field's selection uses a system color (UIL-6)
+- [x] 5. Say why the number field's selection uses a system color (UIL-6)
   Goal: a `WHY` comment on the `input` layer says that its text is transparent under the animated number, so the
   selection takes the system's highlight color to stay visible.
   Constraints: comment only.

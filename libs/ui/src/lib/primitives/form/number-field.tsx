@@ -59,6 +59,8 @@ const numberFieldInput = tv({
       hidden: "caret-transparent",
     },
     layer: {
+      // WHY: the input's own text stays transparent under the animated number, so only the background can show a
+      // selection. It is the system's highlight color, not a token, to look like a selection anywhere else.
       input: "spin-hide text-transparent selection:text-transparent selection:bg-[color:Highlight]",
       display: "pointer-events-none",
     },
