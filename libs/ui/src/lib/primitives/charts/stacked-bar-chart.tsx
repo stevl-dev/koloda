@@ -7,6 +7,8 @@ import { useMemo } from "react";
 import { chartColorPaint } from "./chart-color";
 import type { ChartSeries } from "./chart-color";
 
+const CHART_HEIGHT = 240;
+
 export type StackedBarChartRow<TKey extends string> = {
   x: string;
   series: TKey;
@@ -19,7 +21,6 @@ export type StackedBarChartProps<TKey extends string> = {
   series: readonly ChartSeries<TKey>[];
   formatX: (x: string) => string;
   formatValue: (value: number) => string;
-  height?: number;
 };
 
 export function StackedBarChart<TKey extends string>({
@@ -28,7 +29,6 @@ export function StackedBarChart<TKey extends string>({
   series,
   formatX,
   formatValue,
-  height = 240,
 }: StackedBarChartProps<TKey>) {
   const definition = useMemo(() => {
     const keys = series.map(({ key }) => key);
@@ -68,5 +68,5 @@ export function StackedBarChart<TKey extends string>({
     });
   }, [rows, series, formatX, formatValue]);
 
-  return <Chart className="chart" definition={definition} ariaLabel={ariaLabel} height={height} />;
+  return <Chart className="chart" definition={definition} ariaLabel={ariaLabel} height={CHART_HEIGHT} />;
 }

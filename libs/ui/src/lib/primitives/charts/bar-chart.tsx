@@ -7,6 +7,8 @@ import { useMemo } from "react";
 import { chartColorPaint } from "./chart-color";
 import type { ChartColor } from "./chart-color";
 
+const CHART_HEIGHT = 240;
+
 export type BarChartRow = {
   x: string;
   value: number;
@@ -18,10 +20,9 @@ export type BarChartProps = {
   color: ChartColor;
   formatX: (x: string) => string;
   formatValue: (value: number) => string;
-  height?: number;
 };
 
-export function BarChart({ ariaLabel, rows, color, formatX, formatValue, height = 240 }: BarChartProps) {
+export function BarChart({ ariaLabel, rows, color, formatX, formatValue }: BarChartProps) {
   const definition = useMemo(
     () =>
       defineChart({
@@ -43,5 +44,5 @@ export function BarChart({ ariaLabel, rows, color, formatX, formatValue, height 
     [rows, color, formatX, formatValue],
   );
 
-  return <Chart className="chart" definition={definition} ariaLabel={ariaLabel} height={height} />;
+  return <Chart className="chart" definition={definition} ariaLabel={ariaLabel} height={CHART_HEIGHT} />;
 }

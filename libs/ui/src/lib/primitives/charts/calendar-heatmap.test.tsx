@@ -2,8 +2,6 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { CalendarHeatmap } from "./calendar-heatmap";
 
-const CELL_SIZE = 10;
-
 describe("CalendarHeatmap", () => {
   it("runs each column from Monday down to Sunday, whatever weekday the days start on", () => {
     // 16 January 2027 is a Saturday.
@@ -26,12 +24,18 @@ describe("CalendarHeatmap", () => {
         days={cells.map(({ date }) => ({ date, value: 1 }))}
         formatDate={String}
         formatValue={String}
-        cellSize={CELL_SIZE}
       />,
     );
 
-    const position = (rect: Element, axis: "x" | "y") => Math.floor(Number(rect.getAttribute(axis)) / CELL_SIZE);
-    const drawn = [...container.querySelectorAll("rect")].map((rect) => [position(rect, "x"), position(rect, "y")]);
+    const rects = [...container.querySelectorAll("rect")];
+    const positions = (axis: "x" | "y") => rects.map((rect) => Number(rect.getAttribute(axis)));
+    const toIndexes = (values: number[]) => {
+      const lines = [...new Set(values)].sort((a, b) => a - b);
+      return values.map((value) => lines.indexOf(value));
+    };
+    const columns = toIndexes(positions("x"));
+    const rows = toIndexes(positions("y"));
+    const drawn = columns.map((column, index) => [column, rows[index]]);
     expect(drawn).toEqual(cells.map(({ column, row }) => [column, row]));
   });
 });

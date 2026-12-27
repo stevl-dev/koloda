@@ -4,6 +4,7 @@ import { scaleBand } from "@tanstack/charts/scales/band";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { useMemo } from "react";
 
+const CELL_SIZE = 12;
 const HEAT_LEVELS = 4;
 const HEAT_PAINTS = Array.from({ length: HEAT_LEVELS + 1 }, (_, level) => `var(--bg-chart-heat-${level})`);
 
@@ -19,7 +20,6 @@ export type CalendarHeatmapProps = {
   days: readonly CalendarHeatmapDay[];
   formatDate: (date: string) => string;
   formatValue: (value: number) => string;
-  cellSize?: number;
 };
 
 // WHY: dates parse as UTC midnight so a daylight-saving change cannot move a day to another row.
@@ -28,7 +28,7 @@ function getWeekdayOffset(days: readonly CalendarHeatmapDay[]) {
   return (new Date(Date.parse(days[0].date)).getUTCDay() + 6) % 7;
 }
 
-export function CalendarHeatmap({ ariaLabel, days, formatDate, formatValue, cellSize = 12 }: CalendarHeatmapProps) {
+export function CalendarHeatmap({ ariaLabel, days, formatDate, formatValue }: CalendarHeatmapProps) {
   const offset = getWeekdayOffset(days);
   const weeks = Math.ceil((days.length + offset) / 7);
   const definition = useMemo(() => {
@@ -64,8 +64,8 @@ export function CalendarHeatmap({ ariaLabel, days, formatDate, formatValue, cell
       className="chart"
       definition={definition}
       ariaLabel={ariaLabel}
-      width={weeks * cellSize}
-      height={7 * cellSize}
+      width={weeks * CELL_SIZE}
+      height={7 * CELL_SIZE}
     />
   );
 }

@@ -177,7 +177,7 @@ None.
   Commit: Check the main nav's routes against the router
   Depends on: none
 
-- [ ] 4. Drop the chart size props (UIL-4)
+- [x] 4. Drop the chart size props (UIL-4)
   Goal: the three charts take their sizes from constants in their own files, with today's values.
   Constraints: the calendar's test tells rows and columns by the order of the drawn positions, not by a cell size.
   It must still fail when the rows do not start on Monday.
