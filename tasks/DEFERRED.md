@@ -144,6 +144,17 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/ai-providers-fixes.md`, item 2
   Deferred because: the human landed without reporting this check.
 
+## apps/electron-react
+
+- Handoff: check on desktop that joining a space at first setup clears a leftover onboarding state.
+  Evidence: at `79b589ba`, `apps/electron-react/src/components/setup.tsx` removes the state once the join succeeds.
+  The app's tests run without a DOM, so none covers that write.
+  Unchecked: with `koloda-onboarding` set to a skipped intro and no database, join a space, quit during the download,
+  and start again; the key is gone, and no intro or grade hint shows.
+  Kind: handoff
+  Source: `tasks/archive/statistics-onboarding-fixes.md`, item 8
+  Deferred because: the human landed without reporting this check.
+
 ## apps/mobile
 
 - Handoff: run the phone and desktop checks for the sync screens fixes.
@@ -538,6 +549,26 @@ Entries are grouped under one heading per package directory.
   `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`), and a WASM `koloda` for web needs a new decision.
   Rule disagreements are covered by the shared rule cases.
 
+## libs/srs
+
+- Handoff: leave the days after today out of the longest streak.
+  Evidence: at `79b589ba`, `getStreaks` (`libs/srs/src/lib/statistics-views.ts:270`) walks every date for the longest
+  streak, while the current one ends today. With reviews on four days in a row, the last of them tomorrow, the longest
+  is 4 and the current one 3. Such a review syncs from a device whose clock runs ahead.
+  Kind: handoff
+  Source: `tasks/archive/statistics-onboarding-fixes.md`
+  Deferred because: the review found it; it is older than the task, and STAT-3 covered the retention figures only.
+
+- Handoff: keep the present moment inside its learning day when the hour that the clock skips ends at midnight.
+  Evidence: at `79b589ba`, `getLearningDayRangeAt` (`libs/srs/src/lib/reviews.ts:70`) moves a skipped start forward, so
+  23:30 on 27 March 2027 in `America/Nuuk` becomes 00:30 on the next date. From 00:00 to 00:30 today's window is then
+  00:30 to 23:30, and today's totals and daily limits miss that half hour.
+  Of all time zones over two years, with starts 30 minutes apart, only `America/Nuuk` and `America/Scoresbysund` showed
+  it, each with a start of 23:30. By reading, `crates/koloda/src/domain/learning_day.rs` does the same.
+  Kind: handoff
+  Source: `tasks/archive/statistics-onboarding-fixes.md`
+  Deferred because: it is older than the task, and takes a start between 23:01 and 23:59 in Greenland on one day a year.
+
 ## libs/srs-react
 
 - Product decision, Later: the template editors offer "Type" for a markdown field, which then acts as reveal.
@@ -643,6 +674,14 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/lost-progress-fixes.md`, items 1, 3, 5, and 7
   Deferred because: the human landed without reporting these checks.
+
+- Handoff: inflect the unit in the Russian line that says when the next card comes due.
+  Evidence: at `79b589ba`, `libs/srs-react/src/lib/lessons/lessons.tsx:54` formats the distance without its preposition,
+  so Russian reads «Следующая карточка через 1 минута.» `lesson-completion.tsx`, in the same folder, holds the fix:
+  `addSuffix`, with the preposition out of the catalogs.
+  Kind: handoff
+  Source: `tasks/archive/statistics-onboarding-fixes.md`
+  Deferred because: the review found it; it is older than the task and outside its scope.
 
 ## Repository
 

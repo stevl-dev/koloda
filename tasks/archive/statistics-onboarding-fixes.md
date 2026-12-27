@@ -1,6 +1,6 @@
 # Statistics and onboarding fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, docs/specs/STATISTICS.md, docs/specs/ONBOARDING.md, docs/specs/LEARNING-SETTINGS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/RUST.md, agents/I18N.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md
 Flow: local
 
@@ -236,22 +236,33 @@ item 1 `6d055518`, items 2 and 3 `50cf31ac`, items 5 and 8 `07321803`, items 6 a
 
 ## Outcome
 
-<what shipped>
+All ten audit findings are fixed, and so are the two found along the way.
 
-The review after item 8 added three commits:
+- Both ends of a learning day come from Day starts at on their own date, on both hosts.
+  Days no longer overlap when the clock skips that time.
+- The retention section counts days up to today, as the other sections do.
+  Two labels say reviews where they count reviews, and the calendar's rows run from Monday to Sunday.
+- STATISTICS.md points at LESSON-SESSION.md for the cap on review time.
+  The type docs name both cases without a desired retention.
+- An intro that fails to load is skipped, not completed.
+- The grade hints wait for a lesson that shows a card.
+  A quit, a close on the setup screen, and a load that matches no cards all leave them for the next one.
+- The completion hint speaks of the first card's return, and is left out once that card is due.
+  Its `{distance}` carries the preposition, so Russian inflects the unit: «через 1 минуту».
+  The sentences still read as approved in question 2.
+- Joining a space at first setup clears the onboarding state that an earlier database left behind.
 
-- A lesson whose load matches no cards has a session but never shows a card; its close now keeps the grade hints.
-- LESSON-SESSION.md (§Completion) speaks of the first card's return, as item 7 does.
-- The completion hint's `{distance}` carries its own preposition, so Russian inflects the unit: «через 1 минуту».
-  The sentences of question 2 still read as approved.
+Checks: the steps of `bun run check:changed` passed on `79b589ba`; after it, only files under `tasks/` changed.
+A headless browser script against the web dev server confirmed items 3, 6, 7, and 9 in the running app.
+In a script over ten time zones and two years, the new learning-day windows always met; the old ones overlapped in nine.
 
-Items 3, 6, and 7 were then checked in the running web app. Item 8's check on desktop is still open.
+Four things are left for later, in `tasks/DEFERRED.md`:
 
-The review also found two older problems, left for a later task:
+- item 8's check on desktop, which no test covers;
+- the same Russian error in the line that says when the next card comes due;
+- a review synced onto tomorrow's learning day, which still counts in the longest streak;
+- a Day starts at between 23:01 and 23:59 in Greenland, where the hour that the clock skips ends at midnight.
 
-- `libs/srs-react/src/lib/lessons/lessons.tsx:54` has the same Russian error: «Следующая карточка через 1 минута.»
-- `libs/srs/src/lib/statistics-views.ts:270` counts a synced review on tomorrow's learning day in the longest streak.
-
-Spec: <comma-separated paths under docs/specs/, or none — reason>
+Spec: docs/specs/LEARNING-SETTINGS.md, docs/specs/LESSON-SESSION.md, docs/specs/ONBOARDING.md, docs/specs/STATISTICS.md
 Review: blocking 1 (ONBOARDING §Grade Hints), nit 2 (FUNCTIONAL-SPECIFICATIONS §One home per rule, item 7 Goal); all fixed
-Change rounds: <N>
+Change rounds: 2
