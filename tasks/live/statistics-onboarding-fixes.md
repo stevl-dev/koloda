@@ -173,7 +173,7 @@ None.
   Commit: Correct the statistics spec and type docs
   Depends on: none
 
-- [ ] 5. Skip an intro that failed to load (ONB-1, ONB-3)
+- [x] 5. Skip an intro that failed to load (ONB-1, ONB-3)
   Goal: only a second pass without a load error completes the intro.
   Constraints: a close after the finish screen keeps "completed".
   Done when: tests in `use-lesson-intro-onboarding.test.tsx` show that the intro ends as skipped after a load failure in

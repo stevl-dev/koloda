@@ -15,8 +15,14 @@ import {
   testId,
 } from "../../test/test-helpers";
 import { openLessonAtom, selectLessonGradeAtom, submitLessonCardAtom, submitLessonSetupAtom } from "./lesson-actions";
-import { continueLessonIntroAtom } from "./lesson-intro-host";
-import { lessonPhaseAtom, lessonRequestAtom, lessonSessionCardsAtom, lessonUploadLogAtom } from "./lesson-selectors";
+import { continueLessonIntroAtom, lessonIntroHostAtom } from "./lesson-intro-host";
+import {
+  lessonLoadErrorAtom,
+  lessonPhaseAtom,
+  lessonRequestAtom,
+  lessonSessionCardsAtom,
+  lessonUploadLogAtom,
+} from "./lesson-selectors";
 import { useLessonIntroOnboarding } from "./use-lesson-intro-onboarding";
 import { useLessonSession } from "./use-lesson-session";
 
@@ -77,6 +83,60 @@ function storedOnboarding() {
   return raw ? JSON.parse(raw) : null;
 }
 
+type Store = ReturnType<typeof createStore>;
+
+async function waitForPhase(store: Store, phase: "configuring" | "studying" | "finished") {
+  await waitFor(() => {
+    expect(store.get(lessonPhaseAtom)).toBe(phase);
+  });
+}
+
+function gradeEveryCard(store: Store) {
+  const cardCount = store.get(lessonSessionCardsAtom)?.length ?? 0;
+  for (let i = 0; i < cardCount; i++) {
+    act(() => {
+      store.set(submitLessonCardAtom);
+      store.set(selectLessonGradeAtom, GRADE_GOOD);
+    });
+  }
+  return cardCount;
+}
+
+async function studyFirstPass(store: Store) {
+  await waitForPhase(store, "configuring");
+  act(() => {
+    store.set(submitLessonSetupAtom);
+  });
+  await waitForPhase(store, "studying");
+  const cardCount = gradeEveryCard(store);
+  await waitFor(() => {
+    expect(Object.keys(store.get(lessonUploadLogAtom))).toHaveLength(cardCount);
+  });
+  await waitForPhase(store, "finished");
+}
+
+function failNextCardLoad(store: Store) {
+  const host = store.get(lessonIntroHostAtom);
+  if (!host) throw new Error("the intro is not open");
+  const getLessonDataQuery: typeof host.queries.getLessonDataQuery = (params) => ({
+    ...host.queries.getLessonDataQuery(params),
+    queryFn: async () => {
+      throw new Error("cards failed to load");
+    },
+  });
+  act(() => {
+    store.set(lessonIntroHostAtom, { ...host, queries: { ...host.queries, getLessonDataQuery } });
+  });
+}
+
+async function closeAfterLoadError(store: Store, closeLesson: () => void) {
+  await waitFor(() => {
+    expect(store.get(lessonLoadErrorAtom)).toBeTruthy();
+  });
+  act(closeLesson);
+  await act(async () => {});
+}
+
 afterEach(() => {
   localStorage.clear();
 });
@@ -120,35 +180,12 @@ describe("useLessonIntroOnboarding", () => {
 
   it("marks the intro completed on its finish screen, and closing keeps it so", async () => {
     const { store, result } = renderOnboarding({ intro: "offered" });
-    await waitFor(() => {
-      expect(store.get(lessonPhaseAtom)).toBe("configuring");
-    });
-    act(() => {
-      store.set(submitLessonSetupAtom);
-    });
-    await waitFor(() => {
-      expect(store.get(lessonPhaseAtom)).toBe("studying");
-    });
-    const cardCount = store.get(lessonSessionCardsAtom)?.length ?? 0;
-    const gradeEveryCard = () => {
-      for (let i = 0; i < cardCount; i++) {
-        act(() => {
-          store.set(submitLessonCardAtom);
-          store.set(selectLessonGradeAtom, GRADE_GOOD);
-        });
-      }
-    };
-    gradeEveryCard();
-    await waitFor(() => {
-      expect(Object.keys(store.get(lessonUploadLogAtom))).toHaveLength(cardCount);
-    });
+    await studyFirstPass(store);
     act(() => {
       store.set(continueLessonIntroAtom);
     });
-    await waitFor(() => {
-      expect(store.get(lessonPhaseAtom)).toBe("studying");
-    });
-    gradeEveryCard();
+    await waitForPhase(store, "studying");
+    gradeEveryCard(store);
 
     await waitFor(() => {
       expect(storedOnboarding()).toEqual({ intro: "completed" });
@@ -161,6 +198,45 @@ describe("useLessonIntroOnboarding", () => {
 
     expect(storedOnboarding()).toEqual({ intro: "completed" });
     expect(store.get(lessonPhaseAtom)).toBe("closed");
+  });
+
+  it("skips the intro when it is closed between its passes", async () => {
+    const { store, result } = renderOnboarding({ intro: "offered" });
+    await studyFirstPass(store);
+
+    act(() => {
+      result.current.closeLesson();
+    });
+    await act(async () => {});
+
+    expect(store.get(lessonPhaseAtom)).toBe("closed");
+    expect(storedOnboarding()).toEqual({ intro: "skipped" });
+  });
+
+  it("skips the intro when its first pass fails to load", async () => {
+    const { store, result } = renderOnboarding({ intro: "offered" });
+    await waitForPhase(store, "configuring");
+
+    failNextCardLoad(store);
+    act(() => {
+      store.set(submitLessonSetupAtom);
+    });
+    await closeAfterLoadError(store, () => result.current.closeLesson());
+
+    expect(storedOnboarding()).toEqual({ intro: "skipped" });
+  });
+
+  it("skips the intro when its second pass fails to load, and does not count it as finished", async () => {
+    const { store, result } = renderOnboarding({ intro: "offered" });
+    await studyFirstPass(store);
+
+    failNextCardLoad(store);
+    act(() => {
+      store.set(continueLessonIntroAtom);
+    });
+    await closeAfterLoadError(store, () => result.current.closeLesson());
+
+    expect(storedOnboarding()).toEqual({ intro: "skipped" });
   });
 
   it("waits for an open lesson to close before it opens the intro", async () => {

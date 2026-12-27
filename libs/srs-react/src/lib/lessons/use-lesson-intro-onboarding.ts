@@ -1,7 +1,7 @@
 import { onboardingAtom } from "@koloda/core-react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect } from "react";
-import { lessonPhaseAtom, lessonRequestAtom } from "./lesson-selectors";
+import { lessonLoadErrorAtom, lessonPhaseAtom, lessonRequestAtom } from "./lesson-selectors";
 import { useOpenLessonIntro } from "./use-open-lesson-intro";
 
 // INVARIANT: mount once, beside the lesson dialog's own mount (the Dashboard); the intro opens in that dialog.
@@ -11,7 +11,10 @@ export function useLessonIntroOnboarding() {
   const phase = useAtomValue(lessonPhaseAtom);
   const request = useAtomValue(lessonRequestAtom);
   const openLessonIntro = useOpenLessonIntro();
-  const hasFinishedIntro = phase === "finished" && request?.introPass === "second";
+  const hasLoadError = useAtomValue(lessonLoadErrorAtom) != null;
+  // INVARIANT: a second pass that failed to load ends in the same phase, but shows its error instead of the finish
+  // screen, so closing it skips the intro (ONBOARDING.md §Finish Screen).
+  const hasFinishedIntro = phase === "finished" && request?.introPass === "second" && !hasLoadError;
 
   useEffect(() => {
     // WHY: an offered intro opens by itself until it is skipped or finished, so quitting mid-intro offers it again.
