@@ -246,7 +246,7 @@ That ask is one change round.
   Commit: Move the elapsed-time hook out of the component file
   Depends on: 8
 
-- [ ] 10. List all that core-react takes at runtime
+- [x] 10. List all that core-react takes at runtime
   Goal: settle a nit against item 8. The sentence on runtime imports in `libs/core-react/README.md` reads as the full
   list, but leaves out `AppError` (`card-files.ts:1`, `image-files.ts:1`) and the interface defaults (`atoms.ts:2`).
   Constraints: that README only.

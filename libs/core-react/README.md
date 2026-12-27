@@ -10,8 +10,8 @@ Consumed by `@koloda/app-react`, `@koloda/srs-react`, `@koloda/assistant-react`,
 `@koloda/ai-react`, `@koloda/ui` (form/overlay/titlebar hotkeys), and the apps.
 Each app sets `queriesAtom` and `aiRuntimeAtom` with its own implementations before the first render.
 Depends on `@koloda/app`, `@koloda/srs`, `@koloda/ai`, and `@koloda/settings`, mostly for types.
-At runtime it takes the hotkey defaults and validation and the timestamp and number formatting from `@koloda/app`,
-and the media sniffing and size caps from `@koloda/srs`.
+At runtime it takes `AppError`, the interface and hotkey defaults, the hotkey validation,
+and the timestamp and number formatting from `@koloda/app`, and the media sniffing and size caps from `@koloda/srs`.
 Web implements `Queries` with `@koloda/db-sqlite`; desktop implements it via Electron `invoke` → `koloda`.
 The phone implements the part of it that its screens call, over the UniFFI façade → `koloda`.
 
