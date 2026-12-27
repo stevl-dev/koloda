@@ -178,7 +178,7 @@ Reading the timings:
   Commit: Keep the phone bindings generator between CI runs
   Depends on: none
 
-- [ ] 3. Let the Rust tests run in parallel
+- [x] 3. Let the Rust tests run in parallel
   Goal: Remove the in-process SQLite contention from CI's Rust tests.
   In `ci.yml`, set this on the whole `rust` job, so that every cargo command in it shares one SQLite build:
   `LIBSQLITE3_FLAGS: "-USQLITE_ENABLE_MEMORY_MANAGEMENT -DSQLITE_DEFAULT_MEMSTATUS=0"`.

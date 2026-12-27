@@ -40,6 +40,14 @@ jobs:
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
       UBRN_BINARY: node_modules/uniffi-bindgen-react-native/target/debug/uniffi-bindgen-react-native
+      # WHY: libsqlite3-sys turns on memory management, and SQLite its memory
+      # statistics. Both take global locks, which run the tests of one process nearly
+      # one at a time. No crate uses either. On the whole job, so that every cargo
+      # command shares one SQLite build. The nightly run tests the app's own settings.
+      # INVARIANT: the key of Cache Cargo covers neither these flags nor the profiles
+      # in the root Cargo.toml. When either changes, give rust-cache a new `prefix-key`
+      # here and in both jobs of nightly.yml that restore it.
+      LIBSQLITE3_FLAGS: "-USQLITE_ENABLE_MEMORY_MANAGEMENT -DSQLITE_DEFAULT_MEMSTATUS=0"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
