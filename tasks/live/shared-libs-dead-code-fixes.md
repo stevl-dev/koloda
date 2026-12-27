@@ -1,6 +1,6 @@
 # Shared libraries, dead code, and package map fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/BACKWARDS-COMPATIBILITY.md, agents/TESTING.md, agents/CSS.md, agents/MARKDOWN.md, agents/VERIFY.md
 Flow: local
 
@@ -95,7 +95,7 @@ Out:
   - `getEntry`, `getEntryContentSchema`, `StatisticsReview`, and `WireError` are also used by a test beside them.
   - `SavedSettingsValues` is no longer in an entry, and a second file of its package uses it.
 - FOUND-1. Improvement, Later: 16 more exports have no user outside their package.
-  Decision: fixed by item 6, if question 1 says so.
+  Decision: fixed by item 6, per question 1.
   - The search matched every name in the package entries as a word over `libs`, `apps`, and `tools`.
     It left out the names that a test in another package uses.
   - Only their own file uses `SyncHold` (`libs/app/src/index.ts:100`), `LessonTemplateLayout`
@@ -143,8 +143,8 @@ None.
 
 ## Open questions
 
-- [ ] 1. FOUND-1: does item 6 also drop these 16 exports? — open
-  Recommended: yes. It is the same edit in the same entry files, and the next audit would report them again.
+- [x] 1. FOUND-1: does item 6 also drop these 16 exports? — Yes (human, 2026-12-27).
+  It is the same edit in the same entry files, and the next audit would report them again.
 
 ## Plan
 
