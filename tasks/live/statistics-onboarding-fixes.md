@@ -182,7 +182,7 @@ None.
   Commit: Skip an intro that failed to load
   Depends on: none
 
-- [ ] 6. Keep the grade hints for a lesson that reaches its cards (ONB-2, ONB-3, per question 1)
+- [x] 6. Keep the grade hints for a lesson that reaches its cards (ONB-2, ONB-3, per question 1)
   Goal: a close ends the hints only when the lesson had a session.
   - ONBOARDING.md (§Grade Hints) says "the next one that reaches its cards", and `bun run gen:help` runs.
   - The invariant on `gradeHint` in `libs/core-react/src/lib/onboarding.ts` follows.

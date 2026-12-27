@@ -103,6 +103,24 @@ describe("useLessonGradeHint", () => {
     expect(store.get(lessonGradeHintAtom)).toBe(false);
   });
 
+  it("keeps the hints a quit left behind until a lesson reaches its cards", async () => {
+    const { store, closeLesson } = renderLesson({ intro: "skipped", gradeHint: "showing" });
+
+    act(() => {
+      store.set(openLessonAtom, { type: "total", deckId: testId(7) });
+    });
+    await waitFor(() => {
+      expect(store.get(lessonPhaseAtom)).toBe("configuring");
+    });
+    closeLesson();
+
+    await studyRealLesson(store);
+    expect(store.get(lessonGradeHintAtom)).toBe(true);
+    closeLesson();
+
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual({ intro: "skipped", gradeHint: "shown" });
+  });
+
   it.each([
     { state: "a completed intro", stored: { intro: "completed" } as const },
     { state: "no onboarding state", stored: null },

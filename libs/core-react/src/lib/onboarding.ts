@@ -7,7 +7,8 @@ import { atomWithStorage } from "jotai/utils";
  */
 export type Onboarding = {
   intro: "offered" | "skipped" | "completed";
-  // INVARIANT: "showing" lasts while the first real lesson is open; its close makes it "shown" for good.
+  // INVARIANT: "showing" starts when the first real lesson reaches its cards, and the close of a lesson that reached
+  // its cards makes it "shown" for good. A quit during the lesson leaves it "showing" for the next such lesson.
   gradeHint?: "showing" | "shown";
 };
 

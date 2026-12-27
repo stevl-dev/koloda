@@ -110,7 +110,7 @@ A user who skipped the intro still gets help on their first real lesson, in any 
 
 The hints belong to the first real lesson that reaches its cards on the device.
 They stay for that whole lesson, and no later lesson shows them.
-Quitting the app during that lesson leaves them for the next one.
+Quitting the app during that lesson leaves them for the next one that reaches its cards.
 
 There are no hints in these cases:
 

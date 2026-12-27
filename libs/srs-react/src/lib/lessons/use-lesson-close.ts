@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback } from "react";
 import { closeLessonStateAtom } from "./lesson-actions";
-import { lessonRequestAtom } from "./lesson-selectors";
+import { lessonHasSessionAtom, lessonRequestAtom } from "./lesson-selectors";
 import { refreshAfterLesson } from "./refresh-after-lesson";
 
 type UseLessonCloseResult = {
@@ -16,6 +16,7 @@ export function useLessonClose(): UseLessonCloseResult {
   const queryClient = useQueryClient();
   const closeLessonState = useSetAtom(closeLessonStateAtom);
   const isIntro = !!useAtomValue(lessonRequestAtom)?.introPass;
+  const hasSession = useAtomValue(lessonHasSessionAtom);
   const setOnboarding = useSetAtom(onboardingAtom);
 
   const closeLesson = useCallback(() => {
@@ -25,10 +26,12 @@ export function useLessonClose(): UseLessonCloseResult {
       // INVARIANT: closing the intro before its finish screen skips it, whichever control closed it (ONBOARDING.md).
       // Reaching the finish screen already marked it completed, which a close keeps.
       if (isIntro) return current.intro === "offered" ? { ...current, intro: "skipped" } : current;
-      return current.gradeHint === "showing" ? { ...current, gradeHint: "shown" } : current;
+      // INVARIANT: only a lesson that reached its cards uses up the hints; a quit may have left them for a later one
+      // (ONBOARDING.md §Grade Hints).
+      return hasSession && current.gradeHint === "showing" ? { ...current, gradeHint: "shown" } : current;
     });
     refreshAfterLesson(queryClient);
-  }, [closeLessonState, isIntro, queryClient, setOnboarding]);
+  }, [closeLessonState, hasSession, isIntro, queryClient, setOnboarding]);
 
   return { closeLesson };
 }
