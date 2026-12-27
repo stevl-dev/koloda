@@ -73,7 +73,7 @@ export function withCompletionDefaults(options?: MockChatCompletionOptions): Moc
 }
 
 /** What a completions request is answered with; the suite's transport only delivers it. */
-export type MockCompletionResponse =
+type MockCompletionResponse =
   | { kind: "error"; status: number; body: string }
   | { kind: "json"; body: string }
   | { kind: "sse"; body: string; chunkDelayMs?: number };

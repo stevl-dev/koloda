@@ -21,7 +21,7 @@ export type SyncState =
   | { type: "syncing" }
   | { type: "stopped"; stop: SyncStop };
 
-export type SyncHold = {
+type SyncHold = {
   lane: "hot" | "cold";
   seq: number;
   reason: "corruptEnvelope" | "updateRequired";

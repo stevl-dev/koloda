@@ -17,7 +17,7 @@ export type AIToolCallRecord = {
   elapsedSeconds?: number | null;
 };
 
-export type AIToolCallDetail = { label: string; text: string };
+type AIToolCallDetail = { label: string; text: string };
 
 export function reasoningLabel(isRunning: boolean, translate: I18n["_"]): string {
   return isRunning ? translate(msg`ai.chat.tool-activity.thinking`) : translate(msg`ai.chat.tool-activity.thought`);

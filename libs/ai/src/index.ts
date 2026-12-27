@@ -8,12 +8,11 @@ export {
   getTextMessageContent,
   parseConversationAttachmentUrl,
 } from "./lib/conversations";
-export type { MessageFileRef } from "./lib/conversations";
 export { parseAppLinkTarget, replaceAppLinksWithText } from "./lib/app-links";
 export type { AppLinkScreen, AppLinkTarget } from "./lib/app-links";
 export { AIError, isAIError, toAIError, wrapAIError } from "./lib/error";
 export { formatMention, parseMentionText, replaceMentionsWithTitles } from "./lib/mentions";
-export type { Mention, MentionKind, MentionTextPart } from "./lib/mentions";
+export type { Mention, MentionKind } from "./lib/mentions";
 export { chatInputSchema } from "./lib/generation";
 export type {
   ChatInput,
@@ -34,7 +33,7 @@ export {
   saveSettingsValues,
   splitSettingsChangeField,
 } from "./lib/settings-changes";
-export type { SettingsChange, SettingsChangeField, SettingsRowValue } from "./lib/settings-changes";
+export type { SettingsChange, SettingsChangeField } from "./lib/settings-changes";
 export { AI_PROVIDERS, AI_PROVIDER_LABELS } from "./lib/provider-catalog";
 export type { AiProvider } from "./lib/provider-catalog";
 export {

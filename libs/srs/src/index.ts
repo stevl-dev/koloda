@@ -17,7 +17,7 @@ export type {
   UpdateAlgorithmData,
   UpdateAlgorithmValues,
 } from "./lib/algorithms";
-export { createFSRSScheduler, DEFAULT_FSRS_ALGORITHM, FSRS_GRADES, LEARNING_STEPS_UNITS } from "./lib/algorithms-fsrs";
+export { DEFAULT_FSRS_ALGORITHM, FSRS_GRADES, LEARNING_STEPS_UNITS } from "./lib/algorithms-fsrs";
 export type { AlgorithmFSRS } from "./lib/algorithms-fsrs";
 export {
   ATTACHMENT_MAX_BYTES,
@@ -53,13 +53,7 @@ export type {
   ConversationAttachmentMime,
   SweepAttachmentsData,
 } from "./lib/attachments";
-export {
-  cardRowSchema,
-  createCardFromCardFSRS,
-  createUpdateCardProgress,
-  getCardGrades,
-  updateCardProgressSchema,
-} from "./lib/cards";
+export { cardRowSchema, createCardFromCardFSRS, createUpdateCardProgress, getCardGrades } from "./lib/cards";
 export type {
   Card,
   CardGrade,
@@ -72,7 +66,6 @@ export {
   entryContentSchema,
   entryRowSchema,
   getCardLayouts,
-  getEntryContentSchema,
   getEntryContentValidation,
   getEntryFieldsSchema,
   getInsertEntrySchema,
@@ -108,7 +101,7 @@ export type {
   UpdateDeckValues,
 } from "./lib/decks";
 export { buildDeckTree, deckDropParent, deckPath, deckSubtreeIds, deckTreeRows } from "./lib/deck-tree";
-export type { DeckTreeNode, DeckTreeRow } from "./lib/deck-tree";
+export type { DeckTreeRow } from "./lib/deck-tree";
 export {
   LESSON_TYPES,
   LESSON_TYPE_LABELS,
@@ -129,23 +122,20 @@ export type {
   LessonResultData,
   LessonTableRow,
   LessonTemplate,
-  LessonTemplateLayout,
   LessonTemplateLayoutItem,
   LessonType,
   LessonsResult,
   TypedAnswerSegment,
 } from "./lib/lessons";
-export { highlightCodeToHtml, tokenizeCode } from "./lib/code-highlight";
-export type { CodeToken, CodeTokenKind } from "./lib/code-highlight";
+export { tokenizeCode } from "./lib/code-highlight";
+export type { CodeTokenKind } from "./lib/code-highlight";
 export { markdownToHtml, markdownToPlainText, splitAttachmentMarks } from "./lib/markdown";
-export type { PlainTextPart } from "./lib/markdown";
 export {
   calculateTodaysReviewTotals,
   cardReviewTotalsSchema,
   createReviewFromReviewFSRS,
   getCurrentLearningDayRange,
   getLearningDayRangeAt,
-  insertReviewSchema,
   reviewRowSchema,
   reviewTotalsSchema,
 } from "./lib/reviews";
@@ -205,7 +195,6 @@ export type {
   StatisticsDay,
   StatisticsForecastDay,
   StatisticsHour,
-  StatisticsReview,
   StatisticsReviewCard,
 } from "./lib/statistics";
 export { getCardDistributions } from "./lib/statistics-distributions";

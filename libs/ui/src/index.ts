@@ -95,7 +95,6 @@ export { Link, link } from "./lib/primitives/link";
 export { Dialog } from "./lib/primitives/overlay/dialog";
 export {
   OverlayFrameContent,
-  OverlayFrameFooter,
   OverlayFrameHeader,
   OverlayFrameTitle,
   overlayFrame,

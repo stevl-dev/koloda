@@ -1,6 +1,6 @@
 import type { AIModel } from "@koloda/ai";
 
-export type FilterProfileModelsForPickerOptions = {
+type FilterProfileModelsForPickerOptions = {
   models: AIModel[];
   whitelistModelIds?: string[];
   selectedModelId?: string | null;

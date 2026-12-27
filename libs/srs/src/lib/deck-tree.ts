@@ -3,7 +3,7 @@ import type { Deck } from "./decks";
 /** The fields the tree reads from a deck. */
 type TreeDeck = Pick<Deck, "id" | "parentId">;
 
-export type DeckTreeNode<T extends TreeDeck> = {
+type DeckTreeNode<T extends TreeDeck> = {
   deck: T;
   depth: number;
   children: DeckTreeNode<T>[];

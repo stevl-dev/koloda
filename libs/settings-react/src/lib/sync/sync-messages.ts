@@ -14,7 +14,7 @@ export const SYNC_STATE_LABELS = {
   stopped: msg`settings.sync.state.stopped`,
 } satisfies Record<SyncState["type"], unknown>;
 
-export type SyncStatusLines = {
+type SyncStatusLines = {
   downloadLeft: string | null;
   lastSync: string;
   pending: string | null;
@@ -62,7 +62,7 @@ export type SyncHoldText = {
   drop: { command: string; hint: string } | null;
 };
 
-export type SyncProblems = {
+type SyncProblems = {
   hold: SyncHoldText | null;
   overQuota: string | null;
   pushWaits: string | null;

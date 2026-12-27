@@ -85,7 +85,7 @@ function attachmentMark(id: string) {
   );
 }
 
-export type PlainTextPart = string | { attachmentId: string };
+type PlainTextPart = string | { attachmentId: string };
 
 export function splitAttachmentMarks(text: string): PlainTextPart[] {
   return text.split(ATTACHMENT_MARK_SPLIT).flatMap((part, i): PlainTextPart[] => {

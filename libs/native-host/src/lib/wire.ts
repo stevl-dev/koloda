@@ -13,7 +13,7 @@ import { TIMESTAMP_FIELD_KEYS } from "@koloda/app/db";
 type JsonPrimitive = string | number | boolean | null;
 type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
 
-export class WireError extends Error {
+class WireError extends Error {
   override readonly name = "WireError";
   constructor(
     message: string,

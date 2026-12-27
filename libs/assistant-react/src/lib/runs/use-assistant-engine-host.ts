@@ -48,7 +48,7 @@ export function shutdownAssistantGracefully(store: AssistantJotaiStore): Promise
 
 export type HostSignalSubscription = (onSignal: () => void) => () => void;
 
-export type AssistantHostSignals = {
+type AssistantHostSignals = {
   // INVARIANT: Shutdown is terminal; the engine accepts no run after it.
   // A host that can resume (a bfcache page, a backgrounded phone) must not fire it when it only pauses.
   subscribeShutdown?: HostSignalSubscription;

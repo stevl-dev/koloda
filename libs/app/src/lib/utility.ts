@@ -79,17 +79,6 @@ export function objectEntries<T extends object>(object: T): Entries<T>[] {
   return Object.entries(object) as any;
 }
 
-export type ObjectPropertiesMapping<K, V> = Partial<Record<keyof K, keyof V>>;
-
-export function mapObjectProperties(object: object, map: Record<string, string>) {
-  return Object.fromEntries(Object.entries(object).map(([k, v]) => [map[k] ?? k, v]));
-}
-
-export function mapObjectPropertiesReverse(object: object, map: Record<string, string>) {
-  const reverseMap = Object.fromEntries(Object.entries(map).map(([k, v]) => [v, k]));
-  return mapObjectProperties(object, reverseMap);
-}
-
 // WHY: `crypto.randomUUID` is unavailable on Electron `file://` origins; Math.random fallback is intentional.
 export function generateUUID(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {

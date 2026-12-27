@@ -10,7 +10,7 @@ export type Mention = {
   title: string;
 };
 
-export type MentionTextPart = { type: "text"; text: string } | { type: "mention"; mention: Mention };
+type MentionTextPart = { type: "text"; text: string } | { type: "mention"; mention: Mention };
 
 // `@[`, a title where `\` escapes the next character, `](`, a kind, `:`, an id, `)`.
 const MENTION_PATTERN = new RegExp(

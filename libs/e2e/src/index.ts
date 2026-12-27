@@ -62,9 +62,4 @@ export {
   pickNextCompletion,
   withCompletionDefaults,
 } from "./ai-mock";
-export type {
-  MockChatCompletionOptions,
-  MockCompletionResponse,
-  MockOpenAICompatibleHandle,
-  MockOpenAICompatibleOptions,
-} from "./ai-mock";
+export type { MockChatCompletionOptions, MockOpenAICompatibleHandle, MockOpenAICompatibleOptions } from "./ai-mock";

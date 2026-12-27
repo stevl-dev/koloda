@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cutText, deepMerge, mapObjectProperties, mapObjectPropertiesReverse } from "./utility";
+import { cutText, deepMerge } from "./utility";
 
 describe("utility", () => {
   it("deeply merges nested objects, array items, and special objects", () => {
@@ -32,20 +32,6 @@ describe("utility", () => {
       fields: [{ id: 1, title: "Prompt", type: "text" }],
       dueAt: new Date("2024-01-02T00:00:00.000Z"),
       untouched: 1,
-    });
-  });
-
-  it("maps object properties in both directions", () => {
-    const mapping = { firstName: "first_name", lastName: "last_name" };
-    const mapped = mapObjectProperties({ firstName: "John", lastName: "Doe" }, mapping);
-
-    expect(mapped).toEqual({
-      first_name: "John",
-      last_name: "Doe",
-    });
-    expect(mapObjectPropertiesReverse(mapped, mapping)).toEqual({
-      firstName: "John",
-      lastName: "Doe",
     });
   });
 

@@ -35,7 +35,7 @@ function toOption(presets: readonly TimestampFormatPreset[], allowsCustom: boole
   return allowsCustom ? CUSTOM_OPTION : value;
 }
 
-export type TimestampFormatOptions = {
+type TimestampFormatOptions = {
   kind: TimestampKind;
   presets: readonly TimestampFormatPreset[];
   allowsCustom: boolean;

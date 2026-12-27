@@ -71,8 +71,10 @@ Out:
   - The Learning bullet lists "defaults, limits, and day-boundary form".
     It leaves out learn-ahead, typed answers, `learning-form.ts`, and the `learning-settings` entry.
 - UIL-5. Improvement, Later: three exports have no consumer.
-  Decision: fixed by item 6.
-  - `ButtonProps` (`libs/ui/src/index.ts:75`) and `FormTextField` (`:88`) are used only inside `libs/ui`.
+  Decision: fixed by item 6 for the third; the first two do not hold.
+  - `ButtonProps` (`libs/ui/src/index.ts:75`) and `FormTextField` (`:88`) are named only inside `libs/ui`.
+    Item 6 showed that the types of five `srs-react` components refer to them, so the type check fails without the
+    exports (TS2883). A comment above each already said so, which the audit and the triage missed.
   - The third, `ObjectPropertiesMapping`, is part of DEAD-1.
 - DEAD-1. Improvement, Later: `mapObjectProperties`, `mapObjectPropertiesReverse`, and `ObjectPropertiesMapping` have no
   production caller.
@@ -193,13 +195,13 @@ None.
   Commit: Say why the number field's selection uses a system color
   Depends on: none
 
-- [ ] 6. Drop the exports that nothing uses (UIL-5, DEAD-1, DEAD-2, DEAD-3, and FOUND-1 per question 1)
+- [x] 6. Drop the exports that nothing uses (UIL-5, DEAD-1, DEAD-2, DEAD-3, and FOUND-1 per question 1)
   Goal: the symbols of DEAD-1 and DEAD-2 are deleted, with the test of the two mapping functions.
   The other symbols leave their package entry, and lose `export` where no other file uses them.
   - Where the entry exports the whole module, only the `export` keyword goes.
   - `WireError` loses its `export` too; its test then matches the error by name.
   Constraints: no behavior changes. A symbol that the type check needs exported, because another package's inferred type
-  names it (TS2883), stays in the entry and is noted here.
+  names it (TS2883), stays in the entry and is noted here: `ButtonProps` and `FormTextField`.
   Done when: the search of FOUND-1, run again, finds none of the listed symbols;
   `bun run check:dead-code` and `bun run check:changed` pass.
   Commit: Drop the package exports that nothing uses

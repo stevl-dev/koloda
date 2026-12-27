@@ -191,7 +191,7 @@ export function diffTypedAnswer(typed: string, correct: string, options: TypedAn
 
 export type LessonTemplateLayoutItem = Modify<TemplateLayoutItem, { field?: TemplateField }>;
 
-export type LessonTemplateLayout = { id: TemplateLayout["id"]; items: LessonTemplateLayoutItem[] };
+type LessonTemplateLayout = { id: TemplateLayout["id"]; items: LessonTemplateLayoutItem[] };
 
 // The lesson session consumes `layouts` only; titles and timestamps stay on the admin `Template`.
 // Twin of Rust `LessonTemplate` (`domain/lessons.rs`).

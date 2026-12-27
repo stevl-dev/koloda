@@ -1,7 +1,7 @@
 import { renderNodesToHtml, renderTokens, tokenize } from "@tanstack/highlight";
 import type { HighlightToken, HighlightTokenClass } from "@tanstack/highlight";
 
-export type CodeToken = HighlightToken;
+type CodeToken = HighlightToken;
 export type CodeTokenKind = HighlightTokenClass;
 
 // WHY: `marked` gives a fence's whole info string, such as `ts title="a.ts"`; the language is its first word,

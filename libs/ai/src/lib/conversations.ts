@@ -23,7 +23,7 @@ export function parseConversationAttachmentUrl(url: string): string | null {
   return CONVERSATION_ATTACHMENT_URL.exec(url)?.[1] ?? null;
 }
 
-export type MessageFileRef = MessageFile & { mediaType: string };
+type MessageFileRef = MessageFile & { mediaType: string };
 
 export function getMessageFiles(message: UIMessage): MessageFileRef[] {
   return message.parts.flatMap((part) => {

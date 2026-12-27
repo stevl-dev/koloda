@@ -3,10 +3,9 @@
 export { useConversationPersistence } from "./lib/persistence/use-conversation-persistence";
 export { useConversationSaveHost } from "./lib/persistence/use-conversation-save-host";
 export { resetAssistantEngineForTests } from "./lib/runs/assistant-persistence-host";
-export type { RunController } from "./lib/runs/run-controller";
 export { useAssistantSession } from "./lib/runs/use-assistant-session";
 export { useAssistantEngineHost } from "./lib/runs/use-assistant-engine-host";
-export type { AssistantHostSignals, HostSignalSubscription } from "./lib/runs/use-assistant-engine-host";
+export type { HostSignalSubscription } from "./lib/runs/use-assistant-engine-host";
 export { useSettingsChangeHandler } from "./lib/runs/use-settings-change-handler";
 export { getAssistantTurnCopyText, getMessageRunId, getUserMessageTimestamp } from "./lib/state/assistant-messages";
 export {
@@ -16,7 +15,6 @@ export {
   startParamlessConversationAtom,
 } from "./lib/state/conversation-actions";
 export {
-  ATTACHABLE_FILE_TYPES,
   checkFileFormat,
   checkFileSize,
   checkImageFormat,
@@ -25,7 +23,7 @@ export {
   getInputStates,
   isUntypedFileType,
 } from "./lib/state/conversation-file-rules";
-export type { ConversationFileKind, InputStates } from "./lib/state/conversation-file-rules";
+export type { ConversationFileKind } from "./lib/state/conversation-file-rules";
 export {
   activeRunConversationIdsAtom,
   assistantConversationCanCloneAtom,

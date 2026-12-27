@@ -55,7 +55,6 @@ export {
   SEED_TEMPLATE_REVEAL_BACK_FIELD_ID,
   SEED_TEMPLATE_REVEAL_FRONT_FIELD_ID,
   SEED_TEMPLATE_REVEAL_ID,
-  SEED_TEMPLATE_REVEAL_LAYOUT_ID,
   SEED_TEMPLATE_TYPE_BACK_FIELD_ID,
   SEED_TEMPLATE_TYPE_FRONT_FIELD_ID,
   SEED_TEMPLATE_TYPE_ID,
@@ -78,16 +77,8 @@ export type {
   TypedAnswerDiffStyle,
   TypedAnswerSettings,
 } from "./lib/settings-learning";
-export {
-  deepMerge,
-  generateUUID,
-  generateUuidv7,
-  mintedUuidv7,
-  mapObjectProperties,
-  mapObjectPropertiesReverse,
-  objectEntries,
-} from "./lib/utility";
-export type { DeepPartial, Modify, ObjectPropertiesMapping, UpdateData } from "./lib/utility";
+export { deepMerge, generateUUID, generateUuidv7, mintedUuidv7, objectEntries } from "./lib/utility";
+export type { DeepPartial, Modify, UpdateData } from "./lib/utility";
 export type {
   CreateSpaceData,
   ImportMode,
@@ -97,7 +88,6 @@ export type {
   PreviewRequest,
   SpacePreview,
   SyncDevice,
-  SyncHold,
   SyncState,
   SyncStatus,
   SyncStop,

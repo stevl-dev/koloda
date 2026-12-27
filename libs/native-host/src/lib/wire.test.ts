@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromWire, toWire, WireError } from "./wire";
+import { fromWire, toWire } from "./wire";
 
 describe("native host wire", () => {
   it("serializes dates to epoch ms for IPC", () => {
@@ -97,7 +97,7 @@ describe("native host wire", () => {
     ["a BigInt one past MAX_SAFE_INTEGER", BigInt(Number.MAX_SAFE_INTEGER) + 1n],
     ["a BigInt one past MIN_SAFE_INTEGER", BigInt(Number.MIN_SAFE_INTEGER) - 1n],
   ])("throws WireError for %s", (_name, value) => {
-    expect(() => toWire(value)).toThrow(WireError);
+    expect(() => toWire(value)).toThrow(expect.objectContaining({ name: "WireError" }));
   });
 
   it.each([
