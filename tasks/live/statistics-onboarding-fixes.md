@@ -164,7 +164,7 @@ None.
   Commit: Label the statistics' review counts as reviews
   Depends on: none
 
-- [ ] 4. Correct the statistics spec and type docs (STAT-4, STAT-5)
+- [x] 4. Correct the statistics spec and type docs (STAT-4, STAT-5)
   Goal: the time section points at LESSON-SESSION.md (§Grading) for the cap, and the Core model drops **Activity**.
   The three desired-retention docs also name decks with different presets.
   - `bun run gen:host-types` and `bun run gen:help` run after the change.

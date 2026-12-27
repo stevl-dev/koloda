@@ -104,7 +104,7 @@ export type Statistics = {
   cards: StatisticsCards;
   /** Learning days with cards coming due, from today over `FORECAST_DAYS` days; overdue cards count toward today. */
   forecast: StatisticsForecastDay[];
-  /** The selected deck's preset retention, in percent; null for all decks. */
+  /** The preset retention every deck in scope shares, in percent; null for all decks or mixed presets. */
   desiredRetention: number | null;
   /** Cards not new that were due before today's learning day started. */
   overdue: number;

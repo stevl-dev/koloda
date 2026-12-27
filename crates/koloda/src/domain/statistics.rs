@@ -166,7 +166,7 @@ pub struct Statistics {
     pub cards: StatisticsCards,
     /// Learning days with cards coming due, from today over `FORECAST_DAYS` days; overdue cards count toward today.
     pub forecast: Vec<StatisticsForecastDay>,
-    /// The selected deck's preset retention, in percent; none for all decks.
+    /// The preset retention every deck in scope shares, in percent; none for all decks or mixed presets.
     pub desired_retention: Option<f64>,
     /// Cards not new that were due before today's learning day started.
     pub overdue: i64,

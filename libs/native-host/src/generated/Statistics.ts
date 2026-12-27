@@ -29,7 +29,7 @@ added: Array<StatisticsAddedDay>, cards: StatisticsCards,
  */
 forecast: Array<StatisticsForecastDay>, 
 /**
- * The selected deck's preset retention, in percent; none for all decks.
+ * The preset retention every deck in scope shares, in percent; none for all decks or mixed presets.
  */
 desiredRetention: number | null, 
 /**

@@ -23,7 +23,6 @@ It shows the figures for all decks or for one deck, over a chosen period.
 - **Learning day** — the day a review counts toward; see LEARNING-SETTINGS.md (§Learning Day)
 - **Deck filter** — all decks, or one deck with or without its subdecks
 - **Period** — how far back the period-bound figures reach: a month, 3 months, a year, or all time
-- **Activity** — reviews per learning day, the last year of reviews as a calendar, and streaks
 - **Streak** — consecutive learning days with at least one review
 - **True retention** — the share of reviews of cards in review state that were not graded Again
 - **Desired retention** — the retention the deck's preset aims for; see ALGORITHMS.md
@@ -167,7 +166,7 @@ The time section shows the time spent on reviews in the period:
 - The average per review, in seconds; a dash when the period has no reviews.
 - Minutes per learning day, summed into weeks or months as the activity bars are.
 
-The time of one review is capped at an hour when it is recorded, so a card left open counts at most that.
+The time of one review has a cap, so a card left open counts at most that; see LESSON-SESSION.md (§Grading).
 
 ## Cards Added
 

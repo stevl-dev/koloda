@@ -1710,7 +1710,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Core model",
         "depth": 2,
-        "markdown": "## Core model\n\n- **Review** — one grade given to a card in a lesson, with the card's state before the grade and the time spent\n- **Learning day** — the day a review counts toward; see LEARNING-SETTINGS.md (§Learning Day)\n- **Deck filter** — all decks, or one deck with or without its subdecks\n- **Period** — how far back the period-bound figures reach: a month, 3 months, a year, or all time\n- **Activity** — reviews per learning day, the last year of reviews as a calendar, and streaks\n- **Streak** — consecutive learning days with at least one review\n- **True retention** — the share of reviews of cards in review state that were not graded Again\n- **Desired retention** — the retention the deck's preset aims for; see ALGORITHMS.md\n- **Young and mature** — a card in review is mature once it is scheduled 21 days or more apart, young before that\n- **Stability** — how many days the card's memory lasts, as the deck's preset models it; see ALGORITHMS.md\n- **Difficulty** — how hard the card is to remember, from 1 to 10, as the preset models it\n- **Retrievability** — the chance the user recalls the card now, from its memory and the time since its last review\n\n"
+        "markdown": "## Core model\n\n- **Review** — one grade given to a card in a lesson, with the card's state before the grade and the time spent\n- **Learning day** — the day a review counts toward; see LEARNING-SETTINGS.md (§Learning Day)\n- **Deck filter** — all decks, or one deck with or without its subdecks\n- **Period** — how far back the period-bound figures reach: a month, 3 months, a year, or all time\n- **Streak** — consecutive learning days with at least one review\n- **True retention** — the share of reviews of cards in review state that were not graded Again\n- **Desired retention** — the retention the deck's preset aims for; see ALGORITHMS.md\n- **Young and mature** — a card in review is mature once it is scheduled 21 days or more apart, young before that\n- **Stability** — how many days the card's memory lasts, as the deck's preset models it; see ALGORITHMS.md\n- **Difficulty** — how hard the card is to remember, from 1 to 10, as the preset models it\n- **Retrievability** — the chance the user recalls the card now, from its memory and the time since its last review\n\n"
       },
       {
         "heading": "Relationships",
@@ -1755,7 +1755,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Time",
         "depth": 2,
-        "markdown": "## Time\n\nThe time section shows the time spent on reviews in the period:\n\n- The total, in minutes.\n- The average per review, in seconds; a dash when the period has no reviews.\n- Minutes per learning day, summed into weeks or months as the activity bars are.\n\nThe time of one review is capped at an hour when it is recorded, so a card left open counts at most that.\n\n"
+        "markdown": "## Time\n\nThe time section shows the time spent on reviews in the period:\n\n- The total, in minutes.\n- The average per review, in seconds; a dash when the period has no reviews.\n- Minutes per learning day, summed into weeks or months as the activity bars are.\n\nThe time of one review has a cap, so a card left open counts at most that; see LESSON-SESSION.md (§Grading).\n\n"
       },
       {
         "heading": "Cards Added",
