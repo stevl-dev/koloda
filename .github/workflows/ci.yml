@@ -247,6 +247,21 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
 
+      # What Metro and Jest compiled for the phone. After Install, since Jest's part
+      # is in node_modules (apps/mobile/jest.config.js); Metro's path is its default.
+      # WHY: neither tool prunes its cache, so the hash of bun.lock starts it afresh.
+      - name: Restore phone caches
+        id: phone-cache
+        if: steps.scope.outputs.docs_only != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /tmp/metro-cache
+            node_modules/.cache/jest-mobile
+          key: phone-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ github.run_id }}
+          restore-keys: |
+            phone-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
+
       # The ts track and the format check, run together; both run to the end.
       - name: Check ts and format
         env:
@@ -271,6 +286,15 @@ jobs:
         with:
           path: ~/.nx
           key: ${{ steps.nx-cache.outputs.cache-primary-key }}
+
+      - name: Save phone caches
+        if: github.ref == 'refs/heads/main' && steps.scope.outputs.docs_only != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            /tmp/metro-cache
+            node_modules/.cache/jest-mobile
+          key: ${{ steps.phone-cache.outputs.cache-primary-key }}
 
       - name: Save dprint cache
         if: github.ref == 'refs/heads/main' && steps.dprint-cache.outputs.cache-hit != 'true'

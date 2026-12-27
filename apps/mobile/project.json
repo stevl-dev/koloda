@@ -137,6 +137,17 @@
         "cwd": "apps/mobile"
       }
     },
+    "bundle-check": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "outputs": [
+        "{projectRoot}/dist/bundle-check"
+      ],
+      "options": {
+        "command": "bunx expo export --platform all --no-bytecode --no-minify --output-dir dist/bundle-check",
+        "cwd": "apps/mobile"
+      }
+    },
     "typecheck": {
       "executor": "nx:run-commands",
       "options": {

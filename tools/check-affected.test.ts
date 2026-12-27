@@ -41,7 +41,7 @@ describe("trackSteps", () => {
       ["x", "nx", "run", "@koloda/web:test-unit"],
       ["x", "nx", "run", "@koloda/mobile:test"],
       ["x", "nx", "run", "@koloda/electron:test:unit"],
-      ["x", "nx", "run", "@koloda/mobile:bundle"],
+      ["x", "nx", "run", "@koloda/mobile:bundle-check"],
     ]);
   });
 

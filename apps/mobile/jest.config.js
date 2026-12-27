@@ -1,3 +1,4 @@
+const { resolve } = require("node:path");
 const { transformIgnorePatterns } = require("jest-expo/jest-preset");
 
 // WHY: Metro bundles ESM-only packages as they are, but Jest runs CommonJS, so the ESM-only packages the shared
@@ -6,6 +7,8 @@ const esmOnly = ["uuid", "marked", "immer", "ai", "@ai-sdk", "@workflow", "@tans
 
 module.exports = {
   preset: "jest-expo",
+  // WHY: CI keeps this directory between runs, and Jest's default path under the temp directory carries the user's id.
+  cacheDirectory: resolve(__dirname, "../../node_modules/.cache/jest-mobile"),
   testMatch: ["<rootDir>/src/**/*.test.ts?(x)"],
   setupFiles: ["<rootDir>/src/test/jest-setup.ts"],
   // WHY: CI runs these suites beside the Rust checks, and a file's first test pays for transforming and rendering

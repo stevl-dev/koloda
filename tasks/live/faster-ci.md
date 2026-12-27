@@ -217,7 +217,7 @@ Reading the timings:
   Commit: Run the db-sqlite test files in parallel
   Depends on: none
 
-- [ ] 6. Give CI a light phone bundle
+- [x] 6. Give CI a light phone bundle
   Goal: Add a cached Nx target `bundle-check` beside `bundle` in `apps/mobile/project.json`.
   It runs `expo export --platform all --no-bytecode --no-minify` into `dist/bundle-check`, its declared output.
   Use it instead of `bundle` in `tools/check-affected.ts`.

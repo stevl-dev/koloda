@@ -167,9 +167,11 @@ The vault's Keychain items are kept on this device only, so no backup or transfe
 - `nx run @koloda/mobile:test` — Jest unit tests; `bun run test:app-unit` runs them.
 - `nx run @koloda/mobile:typecheck`
 - `nx run @koloda/mobile:bundle` — bundles the JS for Android and iOS with `expo export`, as a release build does;
-  `bun run check:push` and CI run it.
+  `bun run check:push` and the nightly run run it.
   Debug builds load the JS from Metro, so a module Metro cannot resolve (`node:fs`, once) passes Jest and the type
-  check and fails only here.
+  check and fails only here and in `bundle-check`.
+- `nx run @koloda/mobile:bundle-check` — the same bundle without Hermes bytecode and minifying, which is much faster.
+  CI runs it on every push that affects the phone, so a failure in those two steps shows up only in the nightly run.
 - The CI workflow `Android` (`.github/workflows/android.yml`) builds the release APK for `arm64-v8a` with R8 on.
   It runs only by hand from GitHub (Actions → Android → Run workflow); pushes do not start it.
   It is not a required check, so `bun run land` does not wait for it.

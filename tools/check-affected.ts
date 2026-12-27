@@ -2,7 +2,8 @@
  * CI's check: one track of `bun run check:push`, with tests only for the projects a change affects.
  * Affected is Nx's answer for the files that differ from `<base>`: their projects, the projects that depend on
  * them, and every project whose target inputs name a changed file.
- * The ts track also builds the mobile bundle when `@koloda/mobile` is affected. Format runs in CI on its own.
+ * The ts track also builds a light mobile bundle when `@koloda/mobile` is affected: no bytecode, no minifying.
+ * `bun run check:push` and the nightly run build the full one. Format runs in CI on its own.
  * The rust track builds the affected crates' tests with one cargo command, so shared crates compile once.
  * A crate that compiles only because another one enables a feature passes here and fails in the nightly run.
  * Without a base every project counts as affected. `.github/workflows/ci.yml` decides when to pass one.
@@ -47,7 +48,7 @@ export function trackSteps(track: Track, affected: readonly Project[]): Step[] {
   return [
     ...TRACK_CHECKS[track].map((script) => ["run", script]),
     ...(track === "rust" ? crateTests(affected) : testCommands(affected, track)),
-    ...(track === "ts" && hasMobile ? [["x", "nx", "run", "@koloda/mobile:bundle"]] : []),
+    ...(track === "ts" && hasMobile ? [["x", "nx", "run", "@koloda/mobile:bundle-check"]] : []),
   ];
 }
 
