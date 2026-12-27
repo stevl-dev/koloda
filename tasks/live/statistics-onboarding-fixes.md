@@ -16,6 +16,8 @@ Settle the open findings about statistics and onboarding from the audit round of
   A scratch copy of the TypeScript window calculation, run in America/New_York, gave the windows quoted in STAT-2 and
   FOUND-1.
 - Line numbers below are at `9ee1ca72`.
+- FOUND-2 came last: a check of items 3, 6, and 7 in the running web app, after the review, showed it.
+  The human added it as item 9 (2026-12-27).
 
 This file restates every finding and its evidence, so neither the next session nor the archive reader needs the report.
 
@@ -25,7 +27,8 @@ Done when:
 - an intro that fails to load is skipped, not completed, and the grade hints wait for a lesson that reaches its cards;
 - a device that joins a space at first setup has no onboarding state, whatever an earlier database left behind;
 - the completion hint promises only the first card's return;
-- learning days never overlap, on either host, when Day starts at falls into a skipped hour.
+- learning days never overlap, on either host, when Day starts at falls into a skipped hour;
+- the rows of the statistics calendar run from Monday to Sunday.
 
 ## Scope
 
@@ -47,6 +50,14 @@ Out:
   - `:1116` says "Review cards graded", and Russian says "Оценено карточек на повторении".
     The value counts reviews. STATISTICS.md (§Retention): "How many reviews of cards in review state there were."
   - A card reviewed three times in the period adds three to each count.
+- FOUND-2. Spec violation, Should-fix: the calendar's rows start at today's weekday, not on Monday.
+  Decision: fixed by item 9.
+  - `libs/ui/src/lib/primitives/charts/calendar-heatmap.tsx:49` lists the weekdays from Monday on a scale that a
+    function returns. The chart library gives such a scale the order of the data instead, and keeps only the domain of
+    a scale passed as it is.
+  - The oldest of the 365 days falls on today's weekday, so the rows are right only on a Monday.
+    On a Saturday they run Saturday, Sunday, Monday to Friday, while each column still holds a week from Monday on.
+  - STATISTICS.md (§Activity) calls it a calendar and names no row order; the Monday start is the component's own.
 - ONB-1. Spec violation, Should-fix: a load failure in the second pass marks the intro completed.
   Decision: fixed by item 5.
   - `libs/srs-react/src/lib/lessons/use-lesson-intro-onboarding.ts:14` takes any finished second pass as the finish
@@ -212,8 +223,16 @@ None.
   Commit: Clear the onboarding state when a device joins a space
   Depends on: none
 
+- [x] 9. Keep Monday on the calendar's top row (FOUND-2)
+  Goal: the calendar's rows run from Monday to Sunday, whatever weekday its oldest day falls on.
+  Constraints: the columns and the other charts stay as they are.
+  Done when: a test draws the calendar from a Saturday on and finds each day in its column and row.
+  It fails without the fix. `bun run check:changed` passes.
+  Commit: Keep Monday on the top row of the statistics calendar
+  Depends on: none
+
 These items fix bugs already on `main`, so their commits carry an `Escapes:` line:
-item 1 `6d055518`, items 2 and 3 `50cf31ac`, items 5 and 8 `07321803`, items 6 and 7 `9bb733c5`.
+item 1 `6d055518`, items 2 and 3 `50cf31ac`, items 5 and 8 `07321803`, items 6 and 7 `9bb733c5`, item 9 `f95bda3f`.
 
 ## Outcome
 
@@ -226,7 +245,9 @@ The review after item 8 added three commits:
 - The completion hint's `{distance}` carries its own preposition, so Russian inflects the unit: «через 1 минуту».
   The sentences of question 2 still read as approved.
 
-It also found two older problems, left for a later task:
+Items 3, 6, and 7 were then checked in the running web app. Item 8's check on desktop is still open.
+
+The review also found two older problems, left for a later task:
 
 - `libs/srs-react/src/lib/lessons/lessons.tsx:54` has the same Russian error: «Следующая карточка через 1 минута.»
 - `libs/srs/src/lib/statistics-views.ts:270` counts a synced review on tomorrow's learning day in the longest streak.

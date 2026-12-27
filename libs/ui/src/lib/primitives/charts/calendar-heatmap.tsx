@@ -46,7 +46,9 @@ export function CalendarHeatmap({ ariaLabel, days, formatDate, formatValue, cell
       guides: false,
       scales: {
         x: { scale: () => scaleBand<number>() },
-        y: { scale: () => scaleBand<number>().domain([0, 1, 2, 3, 4, 5, 6]) },
+        // WHY: a scale, not a function that returns one: the chart gives a function's scale the order of the data as its
+        // domain, so the rows would start at the oldest day's weekday.
+        y: { scale: scaleBand<number>().domain([0, 1, 2, 3, 4, 5, 6]) },
       },
       tooltip: {
         use: tooltip,
