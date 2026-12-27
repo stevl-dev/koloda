@@ -148,7 +148,7 @@ None.
 
 ## Plan
 
-- [ ] 1. Test that a deck move reads the deck fresh (UIL-2)
+- [x] 1. Test that a deck move reads the deck fresh (UIL-2)
   Goal: the first case of `use-move-deck.test.tsx` starts with an older copy of the deck in the cache, on a client with
   the apps' stale time. The read returns newer values, and the saved move carries those.
   Constraints: the hook does not change, and the two failure cases stay as they are.

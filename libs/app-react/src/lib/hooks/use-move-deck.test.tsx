@@ -10,7 +10,7 @@ import { useMoveDeck } from "./use-move-deck";
 
 const DECK = { id: "deck", title: "Spanish", notes: "verbs", algorithmId: "fsrs", templateId: "basic" };
 
-function setup(readDeck: () => Promise<typeof DECK | null>) {
+function setup(readDeck: () => Promise<typeof DECK | null>, cachedDeck?: typeof DECK) {
   const updateDeck = vi.fn(async () => DECK);
   const queries = {
     getDeckQuery: (id: string) => ({ queryKey: queryKeys.decks.detail(id), queryFn: readDeck }),
@@ -18,7 +18,9 @@ function setup(readDeck: () => Promise<typeof DECK | null>) {
   } as unknown as Queries;
   const store = createStore();
   store.set(queriesAtom, queries);
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // WHY: the stale time of the apps' client; at 0 a cached deck is always read again, and the test proves nothing.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } });
+  if (cachedDeck) queryClient.setQueryData(queryKeys.decks.detail(cachedDeck.id), cachedDeck);
 
   function Wrapper({ children }: PropsWithChildren) {
     return (
@@ -33,8 +35,9 @@ function setup(readDeck: () => Promise<typeof DECK | null>) {
 }
 
 describe("useMoveDeck", () => {
-  it("saves the move with the deck's other values as read just before it", async () => {
-    const { result, updateDeck } = setup(async () => DECK);
+  it("saves the move with the deck's other values as read just before it, not as cached", async () => {
+    const changedElsewhere = { ...DECK, title: "Castilian", algorithmId: "simple" };
+    const { result, updateDeck } = setup(async () => changedElsewhere, DECK);
 
     act(() => result.current.mutate({ id: "deck", parentId: "languages" }));
 
@@ -42,7 +45,13 @@ describe("useMoveDeck", () => {
     expect(updateDeck).toHaveBeenCalledWith(
       {
         id: "deck",
-        values: { title: "Spanish", notes: "verbs", algorithmId: "fsrs", templateId: "basic", parentId: "languages" },
+        values: {
+          title: "Castilian",
+          notes: "verbs",
+          algorithmId: "simple",
+          templateId: "basic",
+          parentId: "languages",
+        },
       },
       expect.anything(),
     );
