@@ -142,7 +142,7 @@ Reading the timings:
 - Estimated job times with warm caches: `rust` 110 s, static 110 s, components 100 s, libs 90-100 s, phone 85-120 s.
 - If one job stands out, move work between groups before reaching for new tools.
 
-- [ ] 1. Run every project through check:affected when there is no base
+- [x] 1. Run every project through check:affected when there is no base
   Goal: Make CI use one command per track on every run, so that `main` fills the caches branches read.
   In `tools/check-affected.ts`, treat a missing or empty `<base>` as "every project is affected".
   Move the choice of steps into an exported function of the track and the affected projects, so it can be tested.

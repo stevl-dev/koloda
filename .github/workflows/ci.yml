@@ -12,10 +12,11 @@ name: CI
 # job, against 3m51s for rust and about 4m05s for ts on their own runners.
 # `checks` only gathers their results.
 #
-# A branch runs each track's whole-workspace checks, but tests only the projects
-# its change affects (`bun run check:affected`). Main's own run, and a change to
-# root config or to the check itself, run the full tracks.
-# The nightly run (nightly.yml) runs everything, uncached, every night.
+# Every run uses `bun run check:affected`: a track's whole-workspace checks, and
+# the tests of the projects a change affects. On main, and for a change to root
+# config or to the check itself, every project counts as affected.
+# WHY: main runs the same commands as branches, so its caches fit theirs.
+# The nightly run (nightly.yml) runs check:push's tracks, uncached, every night.
 on:
   push:
     branches: ["**"]
@@ -45,7 +46,7 @@ jobs:
       # Main only moves to checked commits, so a branch whose diff against main
       # is all markdown has checked code. Then this job runs nothing.
       # Otherwise `base` is main's tip, and the job tests only what the change
-      # affects. An empty `base` runs the full track: on main, after a failed
+      # affects. An empty `base` tests every project: on main, after a failed
       # fetch, for an empty diff, or when the diff touches a file in FULL.
       - name: Classify changes
         id: scope
@@ -67,7 +68,7 @@ jobs:
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "Markdown-only: $docs_only"
-          echo "Affected base: ${base:-none, full track}"
+          echo "Affected base: ${base:-none, every project}"
 
       - name: Set up Bun
         if: steps.scope.outputs.docs_only != 'true'
@@ -137,12 +138,7 @@ jobs:
         if: steps.scope.outputs.docs_only != 'true'
         env:
           BASE: ${{ steps.scope.outputs.base }}
-        run: |
-          if [[ -n "$BASE" ]]; then
-            bun run check:affected rust "$BASE"
-          else
-            bun run check:rust-push
-          fi
+        run: bun run check:affected rust "$BASE"
 
       - name: Save Nx cache
         if: github.ref == 'refs/heads/main' && steps.scope.outputs.docs_only != 'true'
@@ -183,7 +179,7 @@ jobs:
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "Markdown-only: $docs_only"
-          echo "Affected base: ${base:-none, full track}"
+          echo "Affected base: ${base:-none, every project}"
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -226,7 +222,7 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
 
-      # The ts and format tracks of check:push, run together; both run to the end.
+      # The ts track and the format check, run together; both run to the end.
       - name: Check ts and format
         env:
           DOCS_ONLY: ${{ steps.scope.outputs.docs_only }}
@@ -236,10 +232,8 @@ jobs:
           ts=0
           if [[ "$DOCS_ONLY" == "true" ]]; then
             bun run check:docs || ts=$?
-          elif [[ -n "$BASE" ]]; then
-            bun run check:affected ts "$BASE" || ts=$?
           else
-            bun run check:ts || ts=$?
+            bun run check:affected ts "$BASE" || ts=$?
           fi
           fmt=0
           wait "$format" || fmt=$?
