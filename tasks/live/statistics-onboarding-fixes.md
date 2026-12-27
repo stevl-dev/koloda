@@ -219,6 +219,18 @@ item 1 `6d055518`, items 2 and 3 `50cf31ac`, items 5 and 8 `07321803`, items 6 a
 
 <what shipped>
 
+The review after item 8 added three commits:
+
+- A lesson whose load matches no cards has a session but never shows a card; its close now keeps the grade hints.
+- LESSON-SESSION.md (§Completion) speaks of the first card's return, as item 7 does.
+- The completion hint's `{distance}` carries its own preposition, so Russian inflects the unit: «через 1 минуту».
+  The sentences of question 2 still read as approved.
+
+It also found two older problems, left for a later task:
+
+- `libs/srs-react/src/lib/lessons/lessons.tsx:54` has the same Russian error: «Следующая карточка через 1 минута.»
+- `libs/srs/src/lib/statistics-views.ts:270` counts a synced review on tomorrow's learning day in the longest streak.
+
 Spec: <comma-separated paths under docs/specs/, or none — reason>
-Review: <findings by tier with the rule each cites, none, or not run>
+Review: blocking 1 (ONBOARDING §Grade Hints), nit 2 (FUNCTIONAL-SPECIFICATIONS §One home per rule, item 7 Goal); all fixed
 Change rounds: <N>
