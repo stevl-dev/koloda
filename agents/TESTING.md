@@ -251,7 +251,9 @@ A full `bun run test:libs` is not required to justify a unit change.
 Lib Vitest configs use `pool: "threads"` and `maxWorkers: 2`.
 All twelve lib test targets set `cache: true`.
 `nx.json` `parallel` is `8`, so `test:libs` runs at most eight of those projects at once.
-CI's `ts` job sets `NX_PARALLEL=2`, which overrides it, so the runner's 4 vCPUs carry about four workers.
+CI's `libs` job sets `NX_PARALLEL=2`, which overrides it, so the runner's 4 vCPUs carry about four workers.
+Its `components` job, for `srs-react` and `ui`, sets `NX_PARALLEL=1` and `VITEST_MAX_WORKERS=4` instead,
+which overrides `maxWorkers`.
 
 Timeouts catch hangs; they do not measure speed.
 Every Vitest config sets `testTimeout` to 30 s when `CI` is set and 5 s otherwise.

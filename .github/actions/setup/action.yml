@@ -1,0 +1,52 @@
+name: Set up Bun and Nx
+description: Installs Bun and the packages, and restores a job's Nx cache. The job saves that cache itself.
+
+inputs:
+  nx-cache:
+    # WHY: each job keeps its own Nx cache: two jobs saving one key would drop the second.
+    description: The job's name in the key of its Nx cache
+    required: true
+
+outputs:
+  nx-cache-key:
+    description: The key to save the Nx cache under
+    value: ${{ steps.nx-cache.outputs.cache-primary-key }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: package.json
+
+    # WHY: no Bun cache. A cold install takes about 5s, less than restoring or
+    # saving the ~300 MB cache.
+    - name: Install
+      shell: bash
+      run: bun install --frozen-lockfile
+
+    # WHY: Nx 23 keeps its cache, and the database that indexes it, under
+    # ~/.nx/<workspace id>/, not .nx/cache.
+    - name: Restore Nx cache
+      id: nx-cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.nx
+        key: nx-${{ inputs.nx-cache }}-${{ runner.os }}-${{ github.run_id }}
+        restore-keys: |
+          nx-${{ inputs.nx-cache }}-${{ runner.os }}-
+
+    # WORKAROUND: Nx names its database after /etc/machine-id and ignores cached
+    # outputs that have no row in it. A database from another runner misses
+    # every task until it carries this runner's id.
+    - name: Adopt Nx cache
+      if: steps.nx-cache.outputs.cache-matched-key != ''
+      shell: bash
+      run: |
+        id=$(cat /etc/machine-id)
+        for file in "$HOME"/.nx/*/databases/*-*; do
+          [[ -e "$file" ]] || continue
+          target="$(dirname "$file")/${id:?}-$(basename "$file" | cut -d- -f2-)"
+          [[ "$file" == "$target" ]] || mv "$file" "$target"
+        done

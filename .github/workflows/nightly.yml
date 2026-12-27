@@ -99,7 +99,7 @@ jobs:
   ts:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    # WHY: same as ci.yml's ts job.
+    # WHY: same as ci.yml's libs job.
     env:
       NX_PARALLEL: 2
     steps:

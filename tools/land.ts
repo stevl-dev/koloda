@@ -3,7 +3,7 @@
  * Rebases onto origin/main, pushes the branch, waits for the CI job `checks`
  * on that exact commit, then fast-forwards main to it.
  * A push that starts no CI run within three minutes fails; `checks` itself starts only once the
- * `rust` and `ts` jobs end, so its own appearance is not timed.
+ * jobs it gathers end, so its own appearance is not timed.
  * The main ruleset only accepts commits whose `checks` passed, so this is the way onto main.
  * If main moves while checks run, it rebases and checks again. It never force-pushes main.
  *
@@ -75,7 +75,7 @@ export function checkState(runs: readonly CheckRun[]): CheckState {
   return { kind: "failure", url, conclusion: checkRun.conclusion ?? "unknown" };
 }
 
-// WHY: the start timeout waits for the workflow run, not for `checks`: that job starts only after `rust` and `ts` end,
+// WHY: the start timeout waits for the workflow run, not for `checks`: that job starts only after the others end,
 // minutes into the run.
 export function workflowRun(runs: readonly WorkflowRun[]): WorkflowRun | null {
   return runs.find((item) => item.name === WORKFLOW) ?? null;

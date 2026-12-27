@@ -7,12 +7,12 @@ name: CI
 # main's, so branches restore and only main saves. `bun run land` does not wait
 # for main's run: main only fast-forwards to checked commits.
 #
-# WHY: the rust and ts tracks of `bun run check:push` run as separate jobs.
-# On one 4-core runner they contended for CPU: an uncached run took 6m22s as one
-# job, against 3m51s for rust and about 4m05s for ts on their own runners.
-# `checks` only gathers their results.
+# WHY: five jobs, so that no step waits for another's CPU. As two, rust and ts, the
+# slower one took a median of 6.5 minutes. Runners cost nothing for a public repo.
+# `checks` only gathers their results. The jobs share their setup steps through
+# .github/actions/, and each passes its own group to check:affected.
 #
-# Every run uses `bun run check:affected`: a track's whole-workspace checks, and
+# Every run uses `bun run check:affected`: the whole-workspace checks, and
 # the tests of the projects a change affects. On main, and for a change to root
 # config or to the check itself, every project counts as affected.
 # WHY: main runs the same commands as branches, so its caches fit theirs.
@@ -52,38 +52,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Main only moves to checked commits, so a branch whose diff against main
-      # is all markdown has checked code. Then this job runs nothing.
-      # Otherwise `base` is main's tip, and the job tests only what the change
-      # affects. An empty `base` tests every project: on main, after a failed
-      # fetch, for an empty diff, or when the diff touches a file in FULL.
       - name: Classify changes
         id: scope
-        shell: bash
-        env:
-          FULL: '^(\.github/workflows/ci\.yml|tools/check-(affected|changed)\.ts|package\.json|bun\.lock|nx\.json|tsconfig\.base\.json|Cargo\.(toml|lock)|rust-toolchain\.toml)$'
-        run: |
-          docs_only=false
-          base=""
-          if git fetch --no-tags --depth=1 origin main; then
-            files=$(git diff --name-only --no-renames FETCH_HEAD HEAD || true)
-            if [[ -n "$files" ]] && ! grep -qvE '\.md$' <<< "$files"; then
-              docs_only=true
-            fi
-            if [[ "$GITHUB_REF" != refs/heads/main && -n "$files" ]] && ! grep -qE "$FULL" <<< "$files"; then
-              base=$(git rev-parse FETCH_HEAD)
-            fi
-          fi
-          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
-          echo "base=$base" >> "$GITHUB_OUTPUT"
-          echo "Markdown-only: $docs_only"
-          echo "Affected base: ${base:-none, every project}"
-
-      - name: Set up Bun
-        if: steps.scope.outputs.docs_only != 'true'
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
+        uses: ./.github/actions/scope
 
       # Installs the toolchain and components pinned in rust-toolchain.toml.
       - name: Set up Rust
@@ -109,11 +80,12 @@ jobs:
           workspaces: . -> dist/target/koloda
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      # WHY: no Bun cache. A cold install takes about 5s, less than restoring or
-      # saving the ~300 MB cache.
-      - name: Install
+      - name: Set up Bun and Nx
+        id: setup
         if: steps.scope.outputs.docs_only != 'true'
-        run: bun install --frozen-lockfile
+        uses: ./.github/actions/setup
+        with:
+          nx-cache: rust
 
       # The CLI that `bunx ubrn` compiles in check:mobile-bindings, which takes about
       # two minutes. After Install, which replaces its directory.
@@ -125,32 +97,6 @@ jobs:
         with:
           path: ${{ env.UBRN_BINARY }}
           key: ubrn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/uniffi-bindgen-react-native/package.json', 'rust-toolchain.toml') }}
-
-      # WHY: Nx 23 keeps its cache, and the database that indexes it, under
-      # ~/.nx/<workspace id>/, not .nx/cache.
-      # Each job keeps its own Nx cache: both saving one key would drop the second.
-      - name: Restore Nx cache
-        id: nx-cache
-        if: steps.scope.outputs.docs_only != 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.nx
-          key: nx-rust-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: |
-            nx-rust-${{ runner.os }}-
-
-      # WORKAROUND: Nx names its database after /etc/machine-id and ignores cached
-      # outputs that have no row in it. A database from another runner misses
-      # every task until it carries this runner's id.
-      - name: Adopt Nx cache
-        if: steps.nx-cache.outputs.cache-matched-key != ''
-        run: |
-          id=$(cat /etc/machine-id)
-          for file in "$HOME"/.nx/*/databases/*-*; do
-            [[ -e "$file" ]] || continue
-            target="$(dirname "$file")/${id:?}-$(basename "$file" | cut -d- -f2-)"
-            [[ "$file" == "$target" ]] || mv "$file" "$target"
-          done
 
       - name: Check rust
         if: steps.scope.outputs.docs_only != 'true'
@@ -170,71 +116,23 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ~/.nx
-          key: ${{ steps.nx-cache.outputs.cache-primary-key }}
+          key: ${{ steps.setup.outputs.nx-cache-key }}
 
-  ts:
+  # The whole-workspace checks, format, and the unit tests of the desktop and web apps.
+  # On a markdown-only diff it runs only the format check and the docs tests (check:docs).
+  static:
     runs-on: ubuntu-latest
-    # WHY: nx.json's parallel 8 suits a dev machine. Here each Vitest project runs two workers, so 8 put 16
-    # workers on the runner's 4 vCPUs and pushed jsdom tests past their timeouts.
-    env:
-      NX_PARALLEL: 2
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Same rules as the rust job. A markdown-only diff runs only the format
-      # check and the docs tests (check:docs).
       - name: Classify changes
         id: scope
-        shell: bash
-        env:
-          FULL: '^(\.github/workflows/ci\.yml|tools/check-(affected|changed)\.ts|package\.json|bun\.lock|nx\.json|tsconfig\.base\.json|Cargo\.(toml|lock)|rust-toolchain\.toml)$'
-        run: |
-          docs_only=false
-          base=""
-          if git fetch --no-tags --depth=1 origin main; then
-            files=$(git diff --name-only --no-renames FETCH_HEAD HEAD || true)
-            if [[ -n "$files" ]] && ! grep -qvE '\.md$' <<< "$files"; then
-              docs_only=true
-            fi
-            if [[ "$GITHUB_REF" != refs/heads/main && -n "$files" ]] && ! grep -qE "$FULL" <<< "$files"; then
-              base=$(git rev-parse FETCH_HEAD)
-            fi
-          fi
-          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
-          echo "base=$base" >> "$GITHUB_OUTPUT"
-          echo "Markdown-only: $docs_only"
-          echo "Affected base: ${base:-none, every project}"
+        uses: ./.github/actions/scope
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      # Also needed for docs-only checks: dprint runs rustfmt on every .rs file.
+      # WHY: dprint runs rustfmt on every .rs file.
       - name: Set up Rust
         run: rustup toolchain install && rustc --version
-
-      - name: Restore Nx cache
-        id: nx-cache
-        if: steps.scope.outputs.docs_only != 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.nx
-          key: nx-ts-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: |
-            nx-ts-${{ runner.os }}-
-
-      # WORKAROUND: see the rust job.
-      - name: Adopt Nx cache
-        if: steps.nx-cache.outputs.cache-matched-key != ''
-        run: |
-          id=$(cat /etc/machine-id)
-          for file in "$HOME"/.nx/*/databases/*-*; do
-            [[ -e "$file" ]] || continue
-            target="$(dirname "$file")/${id:?}-$(basename "$file" | cut -d- -f2-)"
-            [[ "$file" == "$target" ]] || mv "$file" "$target"
-          done
 
       # dprint downloads the plugins listed in dprint.json on first run.
       - name: Restore dprint cache
@@ -244,8 +142,129 @@ jobs:
           path: ~/.cache/dprint
           key: dprint-${{ runner.os }}-${{ hashFiles('dprint.json') }}
 
-      - name: Install
-        run: bun install --frozen-lockfile
+      - name: Set up Bun and Nx
+        id: setup
+        uses: ./.github/actions/setup
+        with:
+          nx-cache: static
+
+      # The checks and format run together; both run to the end.
+      - name: Check static and format
+        env:
+          DOCS_ONLY: ${{ steps.scope.outputs.docs_only }}
+          BASE: ${{ steps.scope.outputs.base }}
+        run: |
+          bun run check:format & format=$!
+          static=0
+          if [[ "$DOCS_ONLY" == "true" ]]; then
+            bun run check:docs || static=$?
+          else
+            bun run check:affected static "$BASE" || static=$?
+          fi
+          fmt=0
+          wait "$format" || fmt=$?
+          echo "static: $static, format: $fmt"
+          [[ "$static" == 0 && "$fmt" == 0 ]]
+
+      - name: Save Nx cache
+        if: github.ref == 'refs/heads/main' && steps.scope.outputs.docs_only != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.nx
+          key: ${{ steps.setup.outputs.nx-cache-key }}
+
+      - name: Save dprint cache
+        if: github.ref == 'refs/heads/main' && steps.dprint-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/dprint
+          key: ${{ steps.dprint-cache.outputs.cache-primary-key }}
+
+  components:
+    runs-on: ubuntu-latest
+    # WHY: these two suites render React and are the slowest, so they run one after the
+    # other, each on all 4 vCPUs. VITEST_MAX_WORKERS overrides their configs' two workers.
+    env:
+      NX_PARALLEL: 1
+      VITEST_MAX_WORKERS: 4
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Classify changes
+        id: scope
+        uses: ./.github/actions/scope
+
+      - name: Set up Bun and Nx
+        id: setup
+        if: steps.scope.outputs.docs_only != 'true'
+        uses: ./.github/actions/setup
+        with:
+          nx-cache: components
+
+      - name: Check components
+        if: steps.scope.outputs.docs_only != 'true'
+        env:
+          BASE: ${{ steps.scope.outputs.base }}
+        run: bun run check:affected components "$BASE"
+
+      - name: Save Nx cache
+        if: github.ref == 'refs/heads/main' && steps.scope.outputs.docs_only != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.nx
+          key: ${{ steps.setup.outputs.nx-cache-key }}
+
+  libs:
+    runs-on: ubuntu-latest
+    # WHY: nx.json's parallel 8 suits a dev machine. Here each Vitest project runs two workers, so 8 put 16
+    # workers on the runner's 4 vCPUs and pushed jsdom tests past their timeouts.
+    env:
+      NX_PARALLEL: 2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Classify changes
+        id: scope
+        uses: ./.github/actions/scope
+
+      - name: Set up Bun and Nx
+        id: setup
+        if: steps.scope.outputs.docs_only != 'true'
+        uses: ./.github/actions/setup
+        with:
+          nx-cache: libs
+
+      - name: Check libs
+        if: steps.scope.outputs.docs_only != 'true'
+        env:
+          BASE: ${{ steps.scope.outputs.base }}
+        run: bun run check:affected libs "$BASE"
+
+      - name: Save Nx cache
+        if: github.ref == 'refs/heads/main' && steps.scope.outputs.docs_only != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.nx
+          key: ${{ steps.setup.outputs.nx-cache-key }}
+
+  phone:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Classify changes
+        id: scope
+        uses: ./.github/actions/scope
+
+      - name: Set up Bun and Nx
+        id: setup
+        if: steps.scope.outputs.docs_only != 'true'
+        uses: ./.github/actions/setup
+        with:
+          nx-cache: phone
 
       # What Metro and Jest compiled for the phone. After Install, since Jest's part
       # is in node_modules (apps/mobile/jest.config.js); Metro's path is its default.
@@ -262,30 +281,18 @@ jobs:
           restore-keys: |
             phone-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
 
-      # The ts track and the format check, run together; both run to the end.
-      - name: Check ts and format
+      - name: Check phone
+        if: steps.scope.outputs.docs_only != 'true'
         env:
-          DOCS_ONLY: ${{ steps.scope.outputs.docs_only }}
           BASE: ${{ steps.scope.outputs.base }}
-        run: |
-          bun run check:format & format=$!
-          ts=0
-          if [[ "$DOCS_ONLY" == "true" ]]; then
-            bun run check:docs || ts=$?
-          else
-            bun run check:affected ts "$BASE" || ts=$?
-          fi
-          fmt=0
-          wait "$format" || fmt=$?
-          echo "ts: $ts, format: $fmt"
-          [[ "$ts" == 0 && "$fmt" == 0 ]]
+        run: bun run check:affected phone "$BASE"
 
       - name: Save Nx cache
         if: github.ref == 'refs/heads/main' && steps.scope.outputs.docs_only != 'true'
         uses: actions/cache/save@v4
         with:
           path: ~/.nx
-          key: ${{ steps.nx-cache.outputs.cache-primary-key }}
+          key: ${{ steps.setup.outputs.nx-cache-key }}
 
       - name: Save phone caches
         if: github.ref == 'refs/heads/main' && steps.scope.outputs.docs_only != 'true'
@@ -296,25 +303,21 @@ jobs:
             node_modules/.cache/jest-mobile
           key: ${{ steps.phone-cache.outputs.cache-primary-key }}
 
-      - name: Save dprint cache
-        if: github.ref == 'refs/heads/main' && steps.dprint-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.cache/dprint
-          key: ${{ steps.dprint-cache.outputs.cache-primary-key }}
-
-  # INVARIANT: green only when both tracks succeeded. `always()` makes it report
-  # on a failed or cancelled track too, so the ruleset sees red instead of a
-  # skipped job.
+  # INVARIANT: green only when every job succeeded. `always()` makes it report
+  # on a failed or cancelled job too, so the ruleset sees red instead of a
+  # skipped job. A job missing from `needs` gates nothing.
   checks:
-    needs: [rust, ts]
+    needs: [rust, static, components, libs, phone]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Require both tracks
+      - name: Require every job
         env:
           RUST: ${{ needs.rust.result }}
-          TS: ${{ needs.ts.result }}
+          STATIC: ${{ needs.static.result }}
+          COMPONENTS: ${{ needs.components.result }}
+          LIBS: ${{ needs.libs.result }}
+          PHONE: ${{ needs.phone.result }}
         run: |
-          echo "rust: $RUST, ts: $TS"
-          [[ "$RUST" == success && "$TS" == success ]]
+          echo "rust: $RUST, static: $STATIC, components: $COMPONENTS, libs: $LIBS, phone: $PHONE"
+          [[ "$RUST" == success && "$STATIC" == success && "$COMPONENTS" == success && "$LIBS" == success && "$PHONE" == success ]]

@@ -1,0 +1,39 @@
+name: Classify changes
+description: Tells a job of ci.yml whether to run at all, and which commit its change is measured against.
+
+outputs:
+  docs_only:
+    description: "'true' when the diff against main is all markdown"
+    value: ${{ steps.scope.outputs.docs_only }}
+  base:
+    description: Main's tip, or empty to test every project
+    value: ${{ steps.scope.outputs.base }}
+
+runs:
+  using: composite
+  steps:
+    # Main only moves to checked commits, so a branch whose diff against main is all
+    # markdown has checked code. Then only the static job runs: format and check:docs.
+    # Otherwise `base` is main's tip, and a job tests only what the change affects.
+    # An empty `base` tests every project: on main, after a failed fetch, for an empty
+    # diff, or when the diff touches a file in FULL.
+    - id: scope
+      shell: bash
+      env:
+        FULL: '^(\.github/(workflows/ci\.yml|actions/.*)|tools/check-(affected|changed)\.ts|package\.json|bun\.lock|nx\.json|tsconfig\.base\.json|Cargo\.(toml|lock)|rust-toolchain\.toml)$'
+      run: |
+        docs_only=false
+        base=""
+        if git fetch --no-tags --depth=1 origin main; then
+          files=$(git diff --name-only --no-renames FETCH_HEAD HEAD || true)
+          if [[ -n "$files" ]] && ! grep -qvE '\.md$' <<< "$files"; then
+            docs_only=true
+          fi
+          if [[ "$GITHUB_REF" != refs/heads/main && -n "$files" ]] && ! grep -qE "$FULL" <<< "$files"; then
+            base=$(git rev-parse FETCH_HEAD)
+          fi
+        fi
+        echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+        echo "base=$base" >> "$GITHUB_OUTPUT"
+        echo "Markdown-only: $docs_only"
+        echo "Affected base: ${base:-none, every project}"

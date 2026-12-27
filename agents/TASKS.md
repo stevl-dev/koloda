@@ -156,7 +156,8 @@ Gate: the branch lands only if all of these hold.
   It adds to `tasks/DEFERRED.md` an entry for each item the task leaves undone (§Deferred work).
 - Every commit carries `Task: <slug>`.
 - The tip is green: its CI job `checks` passed.
-  It gathers the `rust` and `ts` jobs, which run the tracks of `bun run check:push`.
+  It gathers the other jobs of `.github/workflows/ci.yml`, which run the checks of `bun run check:push` in groups,
+  with a lighter phone bundle.
   On a branch they test only the projects the change affects (`bun run check:affected`).
   No e2e suite run is required (`agents/VERIFY.md` §Suite runs).
 

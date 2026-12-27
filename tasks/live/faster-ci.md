@@ -235,7 +235,7 @@ Reading the timings:
   Commit: Bundle the phone app without bytecode on CI
   Depends on: 1
 
-- [ ] 7. Split the TypeScript job
+- [x] 7. Split the TypeScript job
   Goal: Replace the `ts` job with four parallel jobs, each running one group of `check:affected`:
   - static: format, lint, knip, `tsc -b`, workspace-deps, docs, i18n, and the desktop and web unit tests;
   - components: `srs-react` and `ui`, with `NX_PARALLEL=1` and `VITEST_MAX_WORKERS=4`;
