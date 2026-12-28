@@ -17,6 +17,7 @@ These are the exceptions:
 - Sync and preset optimization: the web demo offers neither, so their specs are desktop only.
 - The history keys in `hotkeys.spec.ts`: main binds them, and in the browser its own history keys apply.
   CDP key presses skip main's `before-input-event`, so the test sends them through `webContents.sendInputEvent`.
+- Card audio (`card-audio.spec.ts`): the web demo does not play audio or video (MEDIA.md §Audio and Video).
 - Zoom (`zoom.spec.ts`): the web app leaves zoom to the browser.
 - Graceful shutdown in `assistant-chat.spec.ts`: same title, but the desktop test closes the window through main and
   relaunches, while the web test fires `pagehide`, the browser's close path.
@@ -59,8 +60,8 @@ These are the exceptions:
 - Sync proxy: `src/sync-proxy.ts` — `startSyncProxy(targetUrl)` forwards every request and the events socket to the
   server on another loopback port, and holds each image download until `release()`.
   The sync spec's second device joins through it, so its card shows before its image arrives.
-- Specs: `src/*.spec.ts` — smoke, settings, decks, cards, templates, presets, lessons, statistics, hotkeys,
-  AI profiles, assistant chat, and sync, with an image that arrives while its card is on screen.
+- Specs: `src/*.spec.ts` — smoke, the intro lesson, settings, decks, cards, templates, presets, lessons, statistics,
+  hotkeys, AI profiles, assistant chat, and sync, with an image that arrives while its card is on screen.
 
 ### Does NOT own (prevent scope creep)
 

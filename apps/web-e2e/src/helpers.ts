@@ -6,7 +6,8 @@ export async function setupPageDefaults(page: Page) {
   await applyPageDefaults(page, "before-load");
 }
 
-export async function setupWeb(page: Page) {
+/** First setup with the defaults, up to the intro that opens over the Dashboard. */
+export async function startFresh(page: Page) {
   // WHY: `./` keeps the base path of `baseURL`; `/` would drop it.
   await page.goto("./");
   await expect(page.locator("[data-setup-screen]")).toBeVisible();
@@ -16,6 +17,10 @@ export async function setupWeb(page: Page) {
   await startButton.click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
+}
+
+export async function setupWeb(page: Page) {
+  await startFresh(page);
   await skipLessonIntro(page);
   await expect(page.getByText("Learned today", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Templates", exact: true })).toBeVisible();

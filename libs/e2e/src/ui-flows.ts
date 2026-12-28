@@ -53,6 +53,74 @@ export async function skipLessonIntro(page: Page) {
   await expect(skip).toBeHidden();
 }
 
+const INTRO_FRONTS = [
+  "What is spaced repetition?",
+  "What happens when you grade a card Again?",
+  "When should you choose Hard or Good?",
+  "When should you choose Easy?",
+  "Why grade honestly?",
+];
+
+/**
+ * Study one pass of the intro until `ending` shows, and return the fronts in the order they came (ONBOARDING.md).
+ * `gradeFor` picks the grade from a card's front and how many times it was shown before in this pass.
+ */
+async function studyIntroPass(dialog: Locator, ending: Locator, gradeFor: (front: string, seen: number) => string) {
+  const shown: string[] = [];
+  const question = dialog.getByText(/\?$/);
+  for (let step = 0; step < 2 * INTRO_FRONTS.length; step++) {
+    await expect(ending.or(question)).toBeVisible();
+    if (await ending.isVisible()) return shown;
+
+    const front = await question.innerText();
+    const card = await question.elementHandle();
+    const seen = shown.filter((item) => item === front).length;
+    await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+    await dialog.getByRole("button", { name: gradeFor(front, seen), exact: true }).click();
+    // WHY: the graded card fades out while the footer may already show the next screen's button, so a card is over
+    // only when it has left the page.
+    await card?.waitForElementState("hidden");
+    shown.push(front);
+  }
+  throw new Error(`The intro pass did not end after ${shown.length} cards`);
+}
+
+/** Take the intro from its invitation to the finish screen, grading its first card Again once. */
+export async function completeLessonIntro(page: Page) {
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("How studying works", { exact: true })).toBeVisible();
+  await expect(dialog.getByText(/^New to spaced repetition\?/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Start", exact: true }).click();
+
+  const later = dialog.getByText("Later…", { exact: true });
+  const [again] = INTRO_FRONTS;
+  const firstPass = await studyIntroPass(dialog, later, (front, seen) =>
+    front === again && seen === 0 ? "Again" : "Good",
+  );
+  // The card graded Again came back within the pass, and no other did
+  expect([...firstPass].sort()).toEqual([...INTRO_FRONTS, again].sort());
+
+  // WHY: this button fades out before the second pass's own Continue takes its place; a click on it then does nothing.
+  const continueToSecondPass = await dialog.getByRole("button", { name: "Continue", exact: true }).elementHandle();
+  await continueToSecondPass?.click();
+  await continueToSecondPass?.waitForElementState("hidden");
+  const finish = dialog.getByText(/^That is spaced repetition: the better you remember a card/);
+  const secondPass = await studyIntroPass(dialog, finish, () => "Good");
+  expect([...secondPass].sort()).toEqual([...INTRO_FRONTS].sort());
+
+  await dialog.getByRole("button", { name: "Close", exact: true }).last().click();
+  await expect(dialog).toBeHidden();
+}
+
+/** The Dashboard offers no intro: it is usable, so no dialog covers it. */
+export async function expectNoLessonIntro(page: Page) {
+  await expect(page.getByText("Learned today", { exact: true })).toBeVisible();
+  await openSection(page, "Decks");
+  await openSection(page, "Dashboard");
+  await expect(page.getByText("Learned today", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-lesson-intro-skip]")).toHaveCount(0);
+}
+
 /** Pick Русский on the first-setup screen while it is still in English. */
 export async function pickRussianAtSetup(page: Page) {
   await page.getByRole("button", { name: /Language$/ }).click();

@@ -235,7 +235,7 @@ None.
   Commit: Drive tags and two-layout entries in the e2e suites
   Depends on: none
 
-- [ ] 8. Drive the intro lesson and card audio (GCE-8)
+- [x] 8. Drive the intro lesson and card audio (GCE-8)
   Goal: a new spec in each suite runs the intro from the invitation through both passes to the finish screen.
   It grades one card "Again" and sees it return in the first pass; after a reload, the intro is not offered again.
   A desktop spec picks a WAV file, written in the test, into a markdown field.

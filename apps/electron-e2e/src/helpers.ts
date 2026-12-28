@@ -7,7 +7,8 @@ export async function setupPageDefaults(page: Page) {
   await applyPageDefaults(page, "after-load");
 }
 
-export async function setupApp(page: Page) {
+/** First setup with "Start fresh", up to the intro that opens over the Dashboard. */
+export async function startFresh(page: Page) {
   await expect(page.getByText("How do you want to start?", { exact: true })).toBeVisible();
 
   const startButton = page.getByRole("button", { name: "Start fresh", exact: true });
@@ -15,6 +16,10 @@ export async function setupApp(page: Page) {
   await startButton.click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
+}
+
+export async function setupApp(page: Page) {
+  await startFresh(page);
   await skipLessonIntro(page);
   await expect(page.getByText("Learned today", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Templates", exact: true })).toBeVisible();
