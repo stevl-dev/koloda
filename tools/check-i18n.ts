@@ -72,7 +72,6 @@ export type CompiledCatalog = Record<string, CompiledMessage>;
 
 type MessageArguments = {
   plain: Set<string>;
-  // The forms of each plural argument.
   plurals: Map<string, string[]>;
   all: Set<string>;
 };

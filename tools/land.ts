@@ -293,7 +293,6 @@ function rerunFailedJobs(sha: string): string[] {
   return names;
 }
 
-/** Returns the names of the jobs it reran. */
 async function waitForChecks(sha: string): Promise<string[]> {
   let started = Date.now();
   let hasSeenRun = false;

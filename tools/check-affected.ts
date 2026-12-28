@@ -26,9 +26,7 @@ export function affectedNames(files: readonly string[]): string[] {
   const result = spawnSync(
     "bun",
     ["x", "nx", "show", "projects", "--affected", `--files=${files.join(",")}`, "--json"],
-    {
-      encoding: "utf8",
-    },
+    { encoding: "utf8" },
   );
   if (result.status !== 0) throw new Error(`nx show projects --affected failed: ${result.stderr.trim()}`);
   return JSON.parse(result.stdout) as string[];
