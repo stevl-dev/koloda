@@ -145,6 +145,10 @@ msgid "mobile.assistant.mention.deck"
 msgstr "Колода"
 
 #: src/components/prompt-mention-input.tsx
+msgid "mobile.assistant.mention.label {title} {kind}"
+msgstr "{title}, {kind}"
+
+#: src/components/prompt-mention-input.tsx
 msgid "mobile.assistant.mention.template"
 msgstr "Шаблон"
 
@@ -798,7 +802,7 @@ msgstr "Открыть настройки синхронизации"
 
 #: src/components/lessons-list.tsx
 msgid "mobile.lessons.start {label} {count}"
-msgstr "{label} {count}"
+msgstr "{label}, {count, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}}"
 
 #: src/app/(tabs)/more/_layout.tsx
 msgid "mobile.more.title"

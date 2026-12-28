@@ -10,14 +10,13 @@ export type AIChatMissingSecretsProps = {
 
 export function AIChatMissingSecrets({ show, missingLabels }: AIChatMissingSecretsProps) {
   const { _ } = useLingui();
+  const missingFields = missingLabels.join(", ");
 
   return (
     <AnimatePresence>
       {show && (
         <Fade className="self-center w-full max-w-3xl mb-2 px-4 py-2 rounded-xl border-2 border-main bg-level-1 flex flex-col gap-1">
-          <em className="text-error not-italic">
-            {_(msg`ai.chat.profile-data-missing`)}: {missingLabels.join(", ")}
-          </em>
+          <em className="text-error not-italic">{_(msg`ai.chat.profile-data-missing ${missingFields}`)}</em>
           <span className="text-level-2 text-sm/6">{_(msg`ai.chat.profile-data-missing.hint`)}</span>
         </Fade>
       )}

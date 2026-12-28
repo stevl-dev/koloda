@@ -129,8 +129,8 @@ msgid "ai.chat.messages.label"
 msgstr "Поток сообщений"
 
 #: ../../libs/ai-react/src/lib/ai-chat-missing-secrets.tsx
-msgid "ai.chat.profile-data-missing"
-msgstr "У выбранного профиля отсутствуют необходимые данные"
+msgid "ai.chat.profile-data-missing {missingFields}"
+msgstr "У выбранного профиля отсутствуют необходимые данные: {missingFields}"
 
 #: ../../libs/ai-react/src/lib/ai-chat-missing-secrets.tsx
 msgid "ai.chat.profile-data-missing.hint"

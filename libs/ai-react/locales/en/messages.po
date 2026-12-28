@@ -129,8 +129,8 @@ msgid "ai.chat.messages.label"
 msgstr "Conversation log"
 
 #: ../../libs/ai-react/src/lib/ai-chat-missing-secrets.tsx
-msgid "ai.chat.profile-data-missing"
-msgstr "Selected AI profile is missing required data"
+msgid "ai.chat.profile-data-missing {missingFields}"
+msgstr "Selected AI profile is missing required data: {missingFields}"
 
 #: ../../libs/ai-react/src/lib/ai-chat-missing-secrets.tsx
 msgid "ai.chat.profile-data-missing.hint"

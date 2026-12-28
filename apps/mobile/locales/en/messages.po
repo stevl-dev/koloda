@@ -145,6 +145,10 @@ msgid "mobile.assistant.mention.deck"
 msgstr "Deck"
 
 #: src/components/prompt-mention-input.tsx
+msgid "mobile.assistant.mention.label {title} {kind}"
+msgstr "{title}, {kind}"
+
+#: src/components/prompt-mention-input.tsx
 msgid "mobile.assistant.mention.template"
 msgstr "Template"
 
@@ -798,7 +802,7 @@ msgstr "Open sync settings"
 
 #: src/components/lessons-list.tsx
 msgid "mobile.lessons.start {label} {count}"
-msgstr "{label} {count}"
+msgstr "{label}, {count, plural, one {# card} other {# cards}}"
 
 #: src/app/(tabs)/more/_layout.tsx
 msgid "mobile.more.title"

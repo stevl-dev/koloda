@@ -71,19 +71,19 @@ describe("LessonsList", () => {
     expect(await screen.findByText("All decks")).toBeTruthy();
     // WHY: no `dueAt` crosses; Rust reads the lessons due as of now.
     expect(JSON.parse(getLessons.mock.calls[0][0])).not.toHaveProperty("dueAt");
-    const [allDecksReview, spanishReview] = screen.getAllByRole("button", { name: "Review 7" });
+    const [allDecksReview, spanishReview] = screen.getAllByRole("button", { name: "Review, 7 cards" });
     await fireEvent.press(spanishReview);
     expect(onStart).toHaveBeenLastCalledWith("review", lessons.decks[0].id);
     await fireEvent.press(allDecksReview);
     expect(onStart).toHaveBeenLastCalledWith("review", null);
-    await fireEvent.press(screen.getByRole("button", { name: "Total 2" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Total, 2 cards" }));
     expect(onStart).toHaveBeenLastCalledWith("total", lessons.decks[1].id);
   });
 
   it("does not start a lesson of a type with nothing due", async () => {
     const { onStart } = await renderList(lessons);
 
-    await fireEvent.press(await screen.findByRole("button", { name: "Learn 0" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Learn, 0 cards" }));
     expect(onStart).not.toHaveBeenCalled();
   });
 
@@ -104,7 +104,7 @@ describe("LessonsList", () => {
 
     expect(await screen.findByText("History")).toBeTruthy();
     expect(screen.getByText("Nothing due")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Total 0" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Total, 0 cards" })).toBeNull();
   });
 
   it("points a library with no decks at the sync settings", async () => {

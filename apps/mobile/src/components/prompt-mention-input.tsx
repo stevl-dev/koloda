@@ -107,20 +107,24 @@ export function MentionList({ matches, onPick }: MentionListProps) {
       keyboardShouldPersistTaps="always"
       style={[styles.list, { borderColor: colors.border, backgroundColor: colors.surface }]}
     >
-      {matches.map((mention) => (
-        <Pressable
-          key={`${mention.kind}:${mention.id}`}
-          accessibilityRole="menuitem"
-          accessibilityLabel={`${mention.title}, ${_(MENTION_KIND_LABELS[mention.kind])}`}
-          onPress={() => onPick(mention)}
-          style={styles.row}
-        >
-          <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
-            {mention.title}
-          </Text>
-          <Text style={{ color: colors.muted }}>{_(MENTION_KIND_LABELS[mention.kind])}</Text>
-        </Pressable>
-      ))}
+      {matches.map((mention) => {
+        const { title } = mention;
+        const kind = _(MENTION_KIND_LABELS[mention.kind]);
+        return (
+          <Pressable
+            key={`${mention.kind}:${mention.id}`}
+            accessibilityRole="menuitem"
+            accessibilityLabel={_(msg`mobile.assistant.mention.label ${title} ${kind}`)}
+            onPress={() => onPick(mention)}
+            style={styles.row}
+          >
+            <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
+              {title}
+            </Text>
+            <Text style={{ color: colors.muted }}>{kind}</Text>
+          </Pressable>
+        );
+      })}
     </ScrollView>
   );
 }

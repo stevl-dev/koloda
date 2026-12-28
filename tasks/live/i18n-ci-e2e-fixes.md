@@ -186,7 +186,7 @@ None.
   Commit: Check translations for lost placeholders and plural forms
   Depends on: 1
 
-- [ ] 3. Move the separators into the messages (I18N-5)
+- [x] 3. Move the separators into the messages (I18N-5)
   Goal: the desktop message about missing profile data takes the field names as `{missingFields}`, as the phone's does.
   The phone's mention label becomes a message with `{title}` and `{kind}`.
   The phone's lesson start label says what the number counts, as in "Learn, 5 cards", with plural forms.
