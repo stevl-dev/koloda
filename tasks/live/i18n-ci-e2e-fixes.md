@@ -246,7 +246,7 @@ None.
   Commit: Drive the intro lesson and card audio in the e2e suites
   Depends on: none
 
-- [ ] 9. Drive the statistics filters (GCE-9)
+- [x] 9. Drive the statistics filters (GCE-9)
   Goal: a second case in each `statistics.spec.ts` grades cards in one of two decks.
   - The other deck shows the empty activity text, and the graded deck shows its reviews.
   - Another period keeps today's review; Retention shows the grade counts.
