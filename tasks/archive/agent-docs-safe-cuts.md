@@ -1,6 +1,6 @@
 # Safe cuts to the agent docs
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/MARKDOWN.md, agents/INDEX.md, agents/VERIFY.md, agents/TESTING.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, crates/koloda-server/README.md (§Running), apps/electron/README.md (§How to run)
 Flow: local
 
@@ -244,9 +244,27 @@ This task edits the rules it works by.
 
 ## Outcome
 
-Every plan item is done; the Archive commit fills in the rest.
+The five contradictions are gone, the waiting app checks have a file of their own, and the phone README and the
+verification guide are short.
+No app code changed, and no app, e2e suite, or emulator ran.
 
-To record in `tasks/DEFERRED.md` at Archive: one test in `tools/check-affected.test.ts` can time out on a busy machine.
-Its Nx call took 2.2 to 3.4 s alone and 6.4 s beside five other checks, and the local limit is 5 s.
+- `tasks/CHECKS.md` holds the 117 checks that wait for the human, under nine headings, one per pass.
+  Each heading starts with the setup that its checks share, and a step that nobody has tried is marked.
+  `tasks/DEFERRED.md` went from 71 entries to 31, one of them new.
+- `agents/TASKS.md` (§App checks) says how a check enters and leaves that list, and `bun run check:docs` fails on a
+  check without a source.
+- The phone's standing list is `apps/mobile/DEVICE-CHECKS.md`.
+  A new phone feature adds its checks there as well as to `tasks/CHECKS.md` (question 3).
+- The phone README's dated log is gone, and the traps that still matter are under its §Traps.
+- `agents/VERIFY.md` went from 7 KB to 4, and sends app checks to the list instead of asking for a Verify block.
+- A deferred entry may name a commit as its source, for a change without a task file.
 
+Checks: `bun run check:changed` passed on `8bf938322`; after it, only files under `tasks/` changed.
+On made-up entries, the docs test takes both forms of a source, and fails on none and on a file outside the archive.
+
+Left for later, in `tasks/DEFERRED.md`: a test in `tools/check-affected.test.ts` that can time out on a busy machine.
+The second task, `agent-docs-short-set`, is not drafted.
+
+Spec: none — only the agent docs, the check lists, and a docs test changed
 Review: blocking 3 (item 2 Constraints: the check of a sync error in the phone's log could never pass, since a deleted file brings no line; TASKS §Entry shape: a failed check or a flaky test of a small fix had no `Source:` that a deferred entry may use; TASKS §Check shape: the check of the phone's statistics tool needs desktop and sat under the emulator), nit 2 (TASKS §Check shape: sizes too near the limits; TASKS §Check shape: no value for the onboarding key); all fixed
+Change rounds: 2

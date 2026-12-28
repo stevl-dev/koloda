@@ -242,6 +242,16 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/statistics-onboarding-fixes.md`
   Deferred because: the review found it; it is older than the task and outside its scope.
 
+## tools
+
+- Handoff: give the test that asks Nx for the affected projects more time than the local limit of 5 s.
+  Evidence: at `05bbf34ae`, "finds every project that tests against the core crate" (`tools/check-affected.test.ts:90`)
+  took 2.2 to 3.4 s alone, and timed out at 6.4 s beside five other checks.
+  `tools/vitest.config.mjs:12` allows 5 s, and 30 s on CI.
+  Kind: handoff
+  Source: `tasks/archive/agent-docs-safe-cuts.md`
+  Deferred because: the task did not touch this test, and `check:changed` runs its steps one at a time.
+
 ## Repository
 
 - Handoff: tell the user why a save of changed weights can take a while on a large collection.
