@@ -87,9 +87,9 @@ export function workflowRun(runs: readonly WorkflowRun[]): WorkflowRun | null {
   return runs.find((item) => item.name === WORKFLOW) ?? null;
 }
 
-// WHY: `checks` fails whenever a job it gathers does, so its own name says nothing.
+// WHY: `checks` fails on any job that did not succeed, a cancelled one included, so its own name says nothing.
 export function failedJobs(jobs: readonly WorkflowJob[]): string[] {
-  return jobs.filter((job) => job.conclusion === "failure" && job.name !== CHECK).map((job) => job.name);
+  return jobs.filter((job) => job.conclusion !== "success" && job.name !== CHECK).map((job) => job.name);
 }
 
 export function landedMessage(sha: string, reruns: readonly string[]): string {

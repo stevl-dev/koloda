@@ -287,14 +287,14 @@ describe("waitStep", () => {
 });
 
 describe("failedJobs", () => {
-  it("names the jobs that failed, without the job that gathers them", () => {
+  it("names the jobs that did not succeed, without the job that gathers them", () => {
     const jobs = [
       { name: "rust", conclusion: "success" },
       { name: "components", conclusion: "failure" },
       { name: "phone", conclusion: "cancelled" },
       { name: "checks", conclusion: "failure" },
     ];
-    expect(failedJobs(jobs)).toEqual(["components"]);
+    expect(failedJobs(jobs)).toEqual(["components", "phone"]);
   });
 });
 
