@@ -108,7 +108,7 @@ None.
 
 ## Plan
 
-- [ ] 1. Keep the phone's preferences when a write is cut off (HOST-2)
+- [x] 1. Keep the phone's preferences when a write is cut off (HOST-2)
   Goal: `createPreferencesStorage` writes the whole text to a second file beside `preferences.json`, then moves it
   over the first, with the library's synchronous calls, so writes run in order.
   At launch it reads the second file when the first is missing or does not parse.
