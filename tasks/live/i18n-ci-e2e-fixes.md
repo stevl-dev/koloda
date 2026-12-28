@@ -1,6 +1,6 @@
 # i18n, CI, and e2e coverage fixes
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/I18N.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, libs/e2e/README.md, docs/specs/ENTRIES.md, docs/specs/CARDS.md, docs/specs/ONBOARDING.md, docs/specs/STATISTICS.md, docs/specs/MEDIA.md
 Flow: local
 
@@ -63,7 +63,7 @@ Out:
 ### Later
 
 - FOUND-1. Improvement, Later: three more labels differ in Russian between desktop and phone.
-  Decision: fixed by item 1, if question 2 says so.
+  Decision: fixed by item 1, with the words of question 2.
   - Due: phone "К повторению" (`apps/mobile/locales/ru/messages.po:354`), but "Срок" on desktop
     (`libs/srs-react/locales/ru/messages.po:236`, `:453`) and in the phone's own sort (`:603`).
   - Updated: desktop "Обновлена" (`libs/srs-react/locales/ru/messages.po:489`), phone "Изменена" or "Изменён"
@@ -114,7 +114,7 @@ Out:
   - `statistics.spec.ts` in both suites checks today's activity, a streak, and one deck choice that keeps the figures.
     No case shows a filter leaving something out, and Retention and Forecast are not driven.
 - GCE-10. Risk, Later: twelve fixed sleeps stand in for save timers.
-  Decision: needs-decision, question 3.
+  Decision: skipped, per question 3.
   - Web: `assistant-conversations.spec.ts:295`, `:388`, `:427`, `:583`, `assistant-cards.spec.ts:222`,
     `assistant-chat.spec.ts:129`. Desktop: `assistant-conversations.spec.ts:371`, `:467`, `:507`, `:665`,
     `assistant-cards.spec.ts:223`, `assistant-chat.spec.ts:143`.
@@ -146,19 +146,17 @@ None.
 
 ## Open questions
 
-- [ ] 1. I18N-1: which Russian word does each concept get? — open.
-  The human accepted "диалог", "Забывания", "Присоединиться", and "Создать копию" on 2026-12-28, before triage found
-  that the phone mostly says "подключиться" too.
-  Recommended now: "Подключиться" for joining, which changes two phone messages.
-  "Присоединиться" would change every join message on desktop, most of the phone's, and "код подключения" on both.
-  The other three stand. "Создать копию" covers presets and templates; a conversation stays "Клонировать" on both.
-- [ ] 2. FOUND-1: does item 1 also align these three labels? — open.
-  Recommended: yes, with "Срок", "Изменена" or "Изменён", and "Попробовать снова".
-- [ ] 3. GCE-10: do the fixed sleeps stay? — open.
-  Recommended: yes, skipped and deferred. The margin is at least 0.5 s, and no failure is recorded.
-  The alternative adds an attribute to the conversation row that says whether its changes are saved, only for tests.
-- [ ] 4. May the agent run the new e2e cases, filtered to their specs, once they are written? — open.
-  Recommended: yes. Without a run they are only type-checked, and a wrong web case would block the demo's deploy.
+- [x] 1. I18N-1: which Russian word does each concept get? — "диалог" for a conversation, "Ошибки" for lapses,
+  "Подключиться" for joining a space, and "Создать копию" for cloning a preset or a template (human, 2026-12-28).
+  Cloning a conversation stays "Клонировать" on both.
+- [x] 2. FOUND-1: does item 1 also align these three labels? — yes (human, 2026-12-28), with "Срок" for Due,
+  "Изменена" or "Изменён" for Updated, and "Попробовать снова" for Try again.
+- [x] 3. GCE-10: do the fixed sleeps stay? — yes, skipped and deferred (human, 2026-12-28).
+  The margin is at least 0.5 s, and triage found no record of a failure, though it did not search past CI runs.
+  If one of these tests starts to fail at random, the fix is an attribute on the conversation row that says whether its
+  changes are saved.
+- [x] 4. May the agent run the new e2e cases, filtered to their specs, once they are written? — yes, in both suites
+  (human, 2026-12-28).
 
 ## Plan
 
@@ -233,7 +231,7 @@ None.
   - A second entry without the tag disappears under the tag filter.
   - Adding a tag to the selected cards, and removing one, shows in the Tags column.
   Constraints: the two specs mirror each other; a step that both need goes to `libs/e2e/src/ui-flows.ts`.
-  Done when: both suites type-check, and the specs pass if question 4 allows the run.
+  Done when: both suites type-check, and the new specs pass when run on their own (question 4).
   Commit: Drive tags and two-layout entries in the e2e suites
   Depends on: none
 
@@ -244,7 +242,7 @@ None.
   It then finds the player in preview and in a lesson, and sees its time move after play.
   Constraints: `setupWeb` and `setupApp` skip the intro, so the intro spec needs a setup that does not.
   Do not simulate a clock; the intro has its own simulated time.
-  Done when: both suites type-check, and the specs pass if question 4 allows the run.
+  Done when: both suites type-check, and the new specs pass when run on their own (question 4).
   Commit: Drive the intro lesson and card audio in the e2e suites
   Depends on: none
 
@@ -255,7 +253,7 @@ None.
   - Forecast shows a card due in its span.
   Constraints: the existing case stays. No review can be older than today, so the case does not claim that a period
   leaves one out; the unit tests of the window do that.
-  Done when: both suites type-check, and the specs pass if question 4 allows the run.
+  Done when: both suites type-check, and the new specs pass when run on their own (question 4).
   Commit: Drive the statistics filters in the e2e suites
   Depends on: none
 
