@@ -97,7 +97,7 @@ msgstr "Удалить"
 
 #: src/components/delete-conversation.tsx
 msgid "mobile.assistant.delete.error"
-msgstr "Не удалось удалить разговор."
+msgstr "Не удалось удалить диалог."
 
 #: src/components/delete-conversation.tsx
 msgid "mobile.assistant.delete.message"
@@ -105,7 +105,7 @@ msgstr "Его сообщения будут удалены с этого тел
 
 #: src/components/delete-conversation.tsx
 msgid "mobile.assistant.delete.title"
-msgstr "Удалить этот разговор?"
+msgstr "Удалить этот диалог?"
 
 #: src/components/assistant-chat.tsx
 #: src/components/assistant-chat.tsx
@@ -114,11 +114,11 @@ msgstr "Скрыть"
 
 #: src/components/conversations-list.tsx
 msgid "mobile.assistant.empty"
-msgstr "Разговоров пока нет."
+msgstr "Диалогов пока нет."
 
 #: src/components/conversations-list.tsx
 msgid "mobile.assistant.error"
-msgstr "Не удалось загрузить разговоры."
+msgstr "Не удалось загрузить диалоги."
 
 #: src/components/conversation-files.tsx
 msgid "mobile.assistant.files.image"
@@ -134,7 +134,7 @@ msgstr "Файл"
 
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.load-error"
-msgstr "Не удалось загрузить разговор."
+msgstr "Не удалось загрузить диалог."
 
 #: src/components/prompt-mention-input.tsx
 msgid "mobile.assistant.mention.algorithm"
@@ -187,7 +187,7 @@ msgstr "Модель"
 #: src/app/conversation/[id]/index.tsx
 #: src/components/conversations-list.tsx
 msgid "mobile.assistant.new"
-msgstr "Новый разговор"
+msgstr "Новый диалог"
 
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.no-profiles"
@@ -208,7 +208,7 @@ msgstr "Его сохранённые данные повреждены."
 
 #: src/components/conversation-recovery.tsx
 msgid "mobile.assistant.recovery.reset"
-msgstr "Сбросить разговор"
+msgstr "Сбросить диалог"
 
 #: src/components/conversation-recovery.tsx
 msgid "mobile.assistant.recovery.reset.cancel"
@@ -220,7 +220,7 @@ msgstr "Сбросить"
 
 #: src/components/conversation-recovery.tsx
 msgid "mobile.assistant.recovery.reset.error"
-msgstr "Не удалось сбросить разговор. Попробуйте ещё раз."
+msgstr "Не удалось сбросить диалог. Попробуйте ещё раз."
 
 #: src/components/conversation-recovery.tsx
 msgid "mobile.assistant.recovery.reset.message"
@@ -228,11 +228,11 @@ msgstr "Его сохранённые данные будут удалены б�
 
 #: src/components/conversation-recovery.tsx
 msgid "mobile.assistant.recovery.reset.title"
-msgstr "Сбросить этот разговор?"
+msgstr "Сбросить этот диалог?"
 
 #: src/components/conversation-recovery.tsx
 msgid "mobile.assistant.recovery.title"
-msgstr "Не удалось открыть разговор"
+msgstr "Не удалось открыть диалог"
 
 #: src/components/conversation-recovery.tsx
 msgid "mobile.assistant.recovery.unsupported {found} {supported}"
@@ -301,7 +301,7 @@ msgstr "Ассистент"
 #: src/components/assistant-chat.tsx
 #: src/components/assistant-chat.tsx
 msgid "mobile.assistant.try-again"
-msgstr "Повторить"
+msgstr "Попробовать снова"
 
 #: src/components/conversations-list.tsx
 msgid "mobile.assistant.unread"
@@ -351,7 +351,7 @@ msgstr "Сложность"
 
 #: src/components/card-view.tsx
 msgid "mobile.card.due-at"
-msgstr "К повторению"
+msgstr "Срок"
 
 #: src/components/card-view.tsx
 msgid "mobile.card.edit"
@@ -367,7 +367,7 @@ msgstr "Изменение карточки"
 
 #: src/components/card-view.tsx
 msgid "mobile.card.lapses"
-msgstr "Забывания"
+msgstr "Ошибки"
 
 #: src/cards/card-media.tsx
 msgid "mobile.card.media.pause"
@@ -782,7 +782,7 @@ msgstr "Все колоды"
 
 #: src/components/lessons-list.tsx
 msgid "mobile.lessons.empty"
-msgstr "Колод пока нет. Создайте колоду на вкладке «Колоды» или присоединитесь к пространству синхронизации приложения для компьютера, чтобы перенести его библиотеку сюда."
+msgstr "Колод пока нет. Создайте колоду на вкладке «Колоды» или подключитесь к пространству синхронизации приложения для компьютера, чтобы перенести его библиотеку сюда."
 
 #: src/components/lessons-list.tsx
 msgid "mobile.lessons.error"
@@ -807,7 +807,7 @@ msgstr "Ещё"
 #: src/app/preset/[id]/clone.tsx
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.clone"
-msgstr "Клонировать алгоритм"
+msgstr "Создать копию алгоритма"
 
 #: src/components/preset-editor.tsx
 msgid "mobile.presets.created-at"
@@ -1160,7 +1160,7 @@ msgstr "{name} принимает PDF"
 
 #: src/components/ai-profile-models.tsx
 msgid "mobile.settings.ai.models.retry"
-msgstr "Повторить"
+msgstr "Попробовать снова"
 
 #: src/components/ai-profile-models.tsx
 #: src/components/ai-profile-models.tsx
@@ -1489,7 +1489,7 @@ msgstr "Также удалить устройства, появившиеся �
 
 #: src/components/sync-devices.tsx
 msgid "mobile.sync.devices.retry"
-msgstr "Повторить"
+msgstr "Попробовать снова"
 
 #: src/components/sync-devices.tsx
 msgid "mobile.sync.devices.this-device"
@@ -1607,7 +1607,7 @@ msgstr "Новый код"
 
 #: src/components/join-space.tsx
 msgid "mobile.sync.join"
-msgstr "Присоединиться"
+msgstr "Подключиться"
 
 #: src/components/leave-space.tsx
 #: src/components/leave-space.tsx
@@ -1719,7 +1719,7 @@ msgstr "Добавить {fieldTitle}"
 #: src/app/template/[id]/clone.tsx
 #: src/components/template-editor.tsx
 msgid "mobile.templates.clone"
-msgstr "Клонировать шаблон"
+msgstr "Создать копию шаблона"
 
 #: src/components/template-editor.tsx
 msgid "mobile.templates.created-at"
@@ -1876,7 +1876,7 @@ msgstr "Добавить"
 #: src/components/clone-preset.tsx
 #: src/components/clone-template.tsx
 msgid "mobile.title-form.clone"
-msgstr "Клонировать"
+msgstr "Создать копию"
 
 #: src/components/title-form.tsx
 #: src/components/title-form.tsx

@@ -160,7 +160,7 @@ None.
 
 ## Plan
 
-- [ ] 1. Use one Russian word for each concept on desktop and the phone (I18N-1, FOUND-1)
+- [x] 1. Use one Russian word for each concept on desktop and the phone (I18N-1, FOUND-1)
   Goal: the Russian messages listed under I18N-1 and FOUND-1 use the words of questions 1 and 2.
   - The phone's clone messages become "Создать копию алгоритма", "Создать копию шаблона", and "Создать копию".
   Constraints: `msgstr` lines in `ru` catalogs and the compiled catalogs only.

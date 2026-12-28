@@ -486,7 +486,7 @@ msgstr "Затрачено"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table.tsx
 msgid "cards.table.columns.updated-at"
-msgstr "Обновлена"
+msgstr "Изменена"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
 msgid "cards.table.selection.delete-confirm"
