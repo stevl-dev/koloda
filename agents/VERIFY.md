@@ -113,7 +113,8 @@ Drop a line that has nothing to list.
 - Default to **web only**.
 - Add a **desktop** path only when the diff touched desktop code.
   That is `apps/electron`, `apps/electron-react`, desktop IPC, or desktop-owned persistence.
-- Add a **mobile** path only when the diff touched `apps/mobile`; pick from `apps/mobile/README.md` (§Device checks).
+- Add a **mobile** path only when the diff touched `apps/mobile`; pick from
+  `apps/mobile/DEVICE-CHECKS.md`.
 - Do not duplicate the same path on both hosts for parity unless the change is host-specific.
 
 ## When VERIFY is in the prompt

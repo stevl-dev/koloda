@@ -175,7 +175,7 @@ This task edits the rules it works by.
   Commit: Collect the app checks by device
   Depends on: none
 
-- [ ] 3. Give the phone's device checks a file of their own
+- [x] 3. Give the phone's device checks a file of their own
   Goal: `apps/mobile/README.md` (§Device checks) moves to `apps/mobile/DEVICE-CHECKS.md` with its text unchanged.
   It stays the standing list to run after a change to the app, while `tasks/CHECKS.md` holds what waits now.
   The README keeps one line that points to it.

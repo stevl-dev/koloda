@@ -323,8 +323,8 @@ An AI provider on the host is reached the same way, on its own port.
 The mock provider of the e2e suites (`apps/electron-e2e/src/mock-openai-compatible.ts`) worked so on 3 Dec 2026, from a
 script that called it, since nothing starts it alone; its replies are fixed.
 
-- Go through the whole standing list in `apps/mobile/README.md` (§Device checks), except what needs a real phone: what
-  it says is what shows.
+- Go through the whole standing list in `apps/mobile/DEVICE-CHECKS.md`, except what needs a real phone: what it says is
+  what shows.
   It last ran on 1 Dec 2026 at `73f5ff99`, a debug build on an API 36 emulator, and what a lone phone can run passed
   except for faults fixed since: boot, the tabs, Interface, Learning, lessons, decks, cards, both editors, the AI
   profile form, and the Assistant tab without a profile.
@@ -465,7 +465,7 @@ Have ready a desktop in the same space.
   `com.expo.modules.backgroundtask.processing` from Xcode's debugger: the change is on the phone when the app opens.
   Source: `tasks/archive/ios-port.md`, at `1c484138`
 
-- Go through the whole standing list in `apps/mobile/README.md` (§Device checks): what it says is what shows.
+- Go through the whole standing list in `apps/mobile/DEVICE-CHECKS.md`: what it says is what shows.
   Only the install and the cold start have run.
   Source: `tasks/archive/ios-port.md`, at `1c484138`
 
