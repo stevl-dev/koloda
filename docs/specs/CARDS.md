@@ -259,6 +259,8 @@ The mobile app browses and changes the cards of the decks it already has.
   After each add, the form clears, stays open, and says how many cards it has added.
   Going back discards the draft without asking.
   When the system closes the app in the background, the form for that deck shows the draft again.
+  If the deck uses another template by then, the form starts empty.
+  The text of a field that the template no longer has does not come back.
   The phone keeps one such draft, the last one.
 - A deck whose template is missing offers no add, and says why.
 - The card view deletes the card's entry as ENTRIES.md (§Deleting Entries) says, asking first, and then returns to

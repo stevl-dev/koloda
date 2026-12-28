@@ -8,9 +8,10 @@ import { AddCard } from "./add-card";
 async function renderAdd({
   addEntry = returning(card("c1", "Paris", "France")),
   deck = DECK,
+  deckTemplate = template(),
   preferences = memoryPreferences(),
 } = {}) {
-  await renderWithQueries(<AddCard deck={deck} />, { getTemplate: returning(template()), addEntry }, preferences);
+  await renderWithQueries(<AddCard deck={deck} />, { getTemplate: returning(deckTemplate), addEntry }, preferences);
   await screen.findByLabelText("Front");
   return { addEntry };
 }
@@ -135,5 +136,44 @@ describe("AddCard draft", () => {
 
     await renderAdd({ preferences });
     expect(front()).toBe("Paris");
+  });
+
+  it("starts empty when the deck has another template by then, even a clone with the same fields", async () => {
+    const preferences = memoryPreferences();
+    await renderAdd({ preferences });
+    await type("Paris");
+    await closeInBackground();
+
+    const clone = template({ id: "01900000-0000-7000-8000-000000000202" });
+    await renderAdd({ preferences, deck: { ...DECK, templateId: clone.id }, deckTemplate: clone });
+
+    expect(front()).toBe("");
+  });
+
+  it("brings back only the text of fields the template still has", async () => {
+    const preferences = memoryPreferences();
+    await renderAdd({ preferences });
+    await type("Paris");
+    await fireEvent.changeText(screen.getByLabelText("Back"), "France");
+    await closeInBackground();
+
+    const deckTemplate = template({
+      isLocked: false,
+      content: {
+        fields: [{ id: FRONT, title: "Front", type: "markdown", isRequired: true }],
+        layouts: [
+          {
+            id: "01900000-0000-7000-8000-0000000000a1",
+            title: "Card 1",
+            items: [{ field: FRONT, operation: "display" }],
+          },
+        ],
+      },
+    });
+    const { addEntry } = await renderAdd({ preferences, deckTemplate });
+    await fireEvent.press(screen.getByRole("button", { name: "Add a card" }));
+
+    await screen.findByText("Cards added: 1");
+    expect(JSON.parse(addEntry.mock.calls[0][0] as string).content).toEqual({ [FRONT]: { text: "Paris" } });
   });
 });
