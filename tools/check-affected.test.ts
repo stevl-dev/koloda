@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupSteps } from "./check-affected.ts";
+import { affectedNames, groupSteps } from "./check-affected.ts";
 import type { Project } from "./check-changed.ts";
 
 const srs: Project = { name: "@koloda/srs", root: "libs/srs", tags: ["type:lib"], targets: ["test"] };
@@ -81,5 +81,17 @@ describe("groupSteps", () => {
     expect(groupSteps("components", [srs])).toEqual([]);
     expect(groupSteps("libs", [ui])).toEqual([]);
     expect(groupSteps("phone", [srs])).toEqual([]);
+  });
+});
+
+describe("affectedNames", () => {
+  // WHY: only the `inputs` globs of these projects' test targets name the crate, so this pins that Nx still reads them.
+  // Without that, a branch that changes the core crate would skip their tests.
+  it("finds every project that tests against the core crate", () => {
+    const names = affectedNames(["crates/koloda/src/lib.rs"]);
+    expect(names).toEqual(
+      expect.arrayContaining(["koloda", "koloda-host", "koloda-sync", "@koloda/electron", "@koloda/mobile"]),
+    );
+    expect(names).not.toContain("@koloda/web");
   });
 });

@@ -20,12 +20,15 @@ import { spawnSync } from "node:child_process";
 import { git, loadProjects, runSteps, testCommands, TRACK_CHECKS } from "./check-changed.ts";
 import type { Project, Step } from "./check-changed.ts";
 
-function affectedNames(files: readonly string[]): string[] {
+export function affectedNames(files: readonly string[]): string[] {
   if (files.length === 0) return [];
+  // WHY: `bun` by name, not `process.execPath`: its test runs under Node.
   const result = spawnSync(
-    process.execPath,
+    "bun",
     ["x", "nx", "show", "projects", "--affected", `--files=${files.join(",")}`, "--json"],
-    { encoding: "utf8" },
+    {
+      encoding: "utf8",
+    },
   );
   if (result.status !== 0) throw new Error(`nx show projects --affected failed: ${result.stderr.trim()}`);
   return JSON.parse(result.stdout) as string[];

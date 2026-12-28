@@ -205,7 +205,7 @@ None.
   Commit: Say which jobs a landing had to rerun
   Depends on: none
 
-- [ ] 5. Pin the Docker toolchain and the crates that a core change reaches (GCE-6, GCE-11)
+- [x] 5. Pin the Docker toolchain and the crates that a core change reaches (GCE-6, GCE-11)
   Goal: a test in `tools/` compares the `rust:` tag of `crates/koloda-server/Dockerfile` with the channel in
   `rust-toolchain.toml`.
   A case in `tools/check-affected.test.ts` asks Nx which projects a change to `crates/koloda/src/lib.rs` affects, and

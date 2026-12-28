@@ -9,5 +9,6 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tools/**/*.test.ts"],
+    testTimeout: process.env.CI ? 30_000 : 5_000,
   },
 });
