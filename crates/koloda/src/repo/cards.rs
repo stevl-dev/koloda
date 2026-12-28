@@ -163,23 +163,24 @@ pub fn reset_card_progress(db: &Database, data: ResetCardProgressData) -> Result
     })
 }
 
-// WHY: each card publishes two envelopes, so a thousand cards fill the engine's 2,000-envelope batch, as a delete
-// cohort of a thousand tombstones does. A card's pair is never split: both go through the same `Capture`.
-const RESET_COHORT_CARDS: usize = 1_000;
+// WHY: the engine's batch, which a thousand cards fill with two envelopes each. Counted in envelopes, not cards: while
+// backfill runs, a card brings its own create and its entry's create and tags too, and a thousand cards would not fit
+// one push. A card's pair is never split: both go through the same `Capture`.
+const RESET_COHORT_ENVELOPES: usize = 2_000;
 
 pub fn reset_cards_progress(db: &Database, data: ResetCardsProgressData) -> Result<(), AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
         let now = get_current_timestamp()?;
 
-        // INVARIANT: one transaction, so the reset stays whole on this device. Each chunk is its own cohort, so
+        // INVARIANT: one transaction, so the reset stays whole on this device. It may take several cohorts, so
         // another device may show part of it until its next pull (PROTOCOL.md, Cohorts).
         db.with_transaction(|tx| {
-            let graded = graded_cards(tx, &data.ids)?;
-            for chunk in graded.chunks(RESET_COHORT_CARDS) {
-                let mut capture = Capture::begin(tx)?;
-                for (id, entry_id) in chunk {
-                    reset_card(&mut capture, tx, id, entry_id, now)?;
+            let mut capture = Capture::begin(tx)?;
+            for (id, entry_id) in graded_cards(tx, &data.ids)? {
+                if capture.cohort_items() >= RESET_COHORT_ENVELOPES {
+                    capture = Capture::begin(tx)?;
                 }
+                reset_card(&mut capture, tx, &id, &entry_id, now)?;
             }
 
             Ok(())

@@ -93,6 +93,11 @@ impl<'c> Capture<'c> {
         Ok(capture)
     }
 
+    /// The envelopes in this capture's cohort so far, those that backfill brought along included.
+    pub(crate) fn cohort_items(&self) -> usize {
+        self.device.as_ref().map_or(0, |state| state.cohort_items)
+    }
+
     pub fn write(&mut self, id: &str, parent: Option<&str>, payload: &Payload) -> Result<(), AppError> {
         if let Some(role) = self
             .device

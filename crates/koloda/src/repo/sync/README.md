@@ -11,8 +11,8 @@ Cite its sections from here.
 - Call `Capture::delete` before deleting product rows; it reads descendants to forget their registers.
 - A capture refuses a write that takes its cohort past one push's caps (PROTOCOL.md §Cohorts).
   A write path that may pass them opens a new `Capture` per chunk in its transaction; `delete_entries` opens one per
-  1,000 entries, and `reset_cards_progress`, `apply_algorithm_optimization`, and `reschedule_algorithm_cards` one per
-  1,000 cards.
+  1,000 entries, and `apply_algorithm_optimization` and `reschedule_algorithm_cards` one per 1,000 cards.
+  `reset_cards_progress` opens one per 2,000 envelopes, since a card brings up to five while backfill runs.
 - Capture is a no-op until the database is enrolled, so web parity and non-sync tests are unaffected.
 - Capture seals each kind at the schema the space writes it at (`WriteSchemas`, from `sync_state.write_schemas`).
   A group the space does not write yet goes to `sync_held` as `space_schema` instead of the outbox

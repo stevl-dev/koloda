@@ -163,7 +163,7 @@ None.
   Commit: Read preset weights in Rust as TypeScript does
   Depends on: none
 
-- [ ] 6. Let a bulk reset run while the first upload does (REPO-15)
+- [x] 6. Let a bulk reset run while the first upload does (REPO-15)
   Goal: `reset_cards_progress` starts a new cohort by what the current one holds, not by a count of cards.
   It starts one once the cohort holds 2,000 envelopes, the engine's batch
   (`PUSH_ITEMS` in `crates/koloda-sync/src/push.rs`).

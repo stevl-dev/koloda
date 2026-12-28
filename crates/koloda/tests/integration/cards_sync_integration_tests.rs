@@ -1,18 +1,23 @@
+use std::collections::BTreeMap;
+
 use koloda::domain::cards::{ResetCardProgressData, ResetCardsProgressData};
 use koloda::domain::decks::DeleteDeckData;
 use koloda::domain::entries::{DeleteEntriesData, InsertEntryData, UpdateEntryData, UpdateEntryValues};
 use koloda::domain::templates::{TemplateLayout, TemplateLayoutItem, UpdateTemplateData, UpdateTemplateValues};
 use koloda::repo::sync::capture::Capture;
+use koloda::repo::sync::outbox::note_write_schemas;
+use koloda::repo::sync::SpaceRole;
 use koloda::repo::{cards, decks, entries, templates};
 use koloda_sync_proto::envelope::Refs;
 use koloda_sync_proto::payload::{CardScheduling, Delete, Payload, Review};
 use koloda_sync_proto::registry::Kind;
+use koloda_sync_proto::transport::MAX_PUSH_ITEMS;
 
 use crate::common::fixtures::{
     add_algorithm, add_card, add_deck, add_reverse_template, add_template, card_entry_id, entry_card_ids,
     insert_card_row, insert_review_row, set_card_scheduling,
 };
-use crate::common::sync::{count, enroll, enrolled_deck, outbox, replica, FakeSpace};
+use crate::common::sync::{cohort_sizes, count, enroll, enroll_as, enrolled_deck, outbox, replica, FakeSpace};
 use crate::common::{card_content, test_db, FIRST_LAYOUT_ID, SECOND_LAYOUT_ID};
 
 const ATTACHMENT: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -308,6 +313,58 @@ fn resetting_many_cards_writes_a_cohort_per_thousand_cards_in_one_transaction() 
         [2_000, 2_000, 1_000]
     );
     assert_eq!(count(&db, "SELECT COUNT(*) FROM reviews"), 0);
+}
+
+#[test]
+fn resetting_many_tagged_cards_before_backfill_reaches_them_keeps_each_cohort_inside_one_push() {
+    let db = test_db();
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let data = (0..1_000)
+        .map(|index| InsertEntryData {
+            tags: Some(vec!["verbs".to_string()]),
+            ..insert_data(&deck, &template, &format!("card {index}"), "back")
+        })
+        .collect();
+    entries::add_entries(&db, data).unwrap();
+    let ids: Vec<String> = db
+        .with_conn(|conn| {
+            conn.execute("UPDATE cards SET state = 2, reps = 3", [])?;
+            Ok(conn
+                .prepare("SELECT id FROM cards ORDER BY id")?
+                .query_map([], |row| row.get(0))?
+                .collect::<Result<_, _>>()?)
+        })
+        .unwrap();
+    enroll_as(&db, SpaceRole::Creator);
+    // The space writes `entries` at 2, as one this app creates does, so each card brings its entry's tags along.
+    note_write_schemas(&db, &BTreeMap::from([("entries".to_string(), 2)])).unwrap();
+
+    cards::reset_cards_progress(&db, ResetCardsProgressData { ids: ids.clone() }).unwrap();
+
+    let entries = outbox(&db);
+    assert!(
+        entries.len() > MAX_PUSH_ITEMS,
+        "the reset brings more than one push holds"
+    );
+    // The engine puts whole cohorts into batches of 2,000 envelopes; one card may end past that.
+    let sizes = cohort_sizes(&entries);
+    assert!(sizes.iter().all(|size| *size < 2_010), "{sizes:?}");
+    for id in &ids {
+        let commits: Vec<_> = entries
+            .iter()
+            .filter(|entry| {
+                &entry.envelope.header.id == id
+                    && matches!(entry.payload, Payload::CardReset(_) | Payload::CardScheduling(_))
+            })
+            .map(|entry| entry.envelope.header.commit_id)
+            .collect();
+        assert!(
+            matches!(commits[..], [reset, scheduling] if reset == scheduling),
+            "a card's reset and its blank scheduling share a cohort"
+        );
+    }
 }
 
 #[test]
