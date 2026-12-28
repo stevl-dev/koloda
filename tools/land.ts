@@ -10,6 +10,7 @@
  * On main or a detached HEAD, the commits are pushed to `land/<short-sha>` for checking.
  * A failed check reruns the failed jobs once (`gh run rerun <id> --failed`), in case it was a flake.
  * A second failure stops the run; fix, commit, and run it again.
+ * The last line names the jobs that were rerun, so a flake leaves a trace.
  *
  * A task's commits must pass the task gate before they are pushed (see `taskGateProblems`).
  * The human's ask to land is not checked here.
@@ -37,6 +38,11 @@ export type WorkflowRun = {
   id: number;
   name: string;
   html_url: string;
+};
+
+export type WorkflowJob = {
+  name: string;
+  conclusion: string | null;
 };
 
 type CheckState =
@@ -79,6 +85,16 @@ export function checkState(runs: readonly CheckRun[]): CheckState {
 // minutes into the run.
 export function workflowRun(runs: readonly WorkflowRun[]): WorkflowRun | null {
   return runs.find((item) => item.name === WORKFLOW) ?? null;
+}
+
+// WHY: `checks` fails whenever a job it gathers does, so its own name says nothing.
+export function failedJobs(jobs: readonly WorkflowJob[]): string[] {
+  return jobs.filter((job) => job.conclusion === "failure" && job.name !== CHECK).map((job) => job.name);
+}
+
+export function landedMessage(sha: string, reruns: readonly string[]): string {
+  const landed = `main is at ${short(sha)}`;
+  return reruns.length === 0 ? landed : `${landed}, landed after rerunning ${[...new Set(reruns)].join(", ")}`;
 }
 
 // WHY: a null state is a failed poll. It is unknown, not missing: once a run was seen, an API error must not end the
@@ -259,19 +275,31 @@ function checkTaskGate(current: string | null): void {
   }
 }
 
-function rerunFailedJobs(sha: string): void {
+// WHY: the names are only for the report, so a failed read must not stop the rerun.
+function fetchFailedJobs(runId: number): string[] {
+  const result = run("gh", ["api", `repos/{owner}/{repo}/actions/runs/${runId}/jobs?per_page=100`, "--jq", ".jobs"]);
+  const names = result.code === 0 ? failedJobs(JSON.parse(result.stdout) as WorkflowJob[]) : [];
+  return names.length > 0 ? names : ["jobs whose names could not be read"];
+}
+
+function rerunFailedJobs(sha: string): string[] {
   const workflowRuns = fetchWorkflowRuns(sha);
   const failed = workflowRuns == null ? null : workflowRun(workflowRuns);
   if (failed == null) fail(`could not find the ${WORKFLOW} run of ${short(sha)} to rerun.`);
+  // INVARIANT: read before the rerun, which replaces the failed jobs in GitHub's answer.
+  const names = fetchFailedJobs(failed.id);
   const result = run("gh", ["run", "rerun", String(failed.id), "--failed"]);
   if (result.code !== 0) fail(`gh run rerun ${failed.id} --failed failed:\n${result.stderr}`);
+  return names;
 }
 
-async function waitForChecks(sha: string): Promise<void> {
+/** Returns the names of the jobs it reran. */
+async function waitForChecks(sha: string): Promise<string[]> {
   let started = Date.now();
   let hasSeenRun = false;
   let shown = false;
   let rerunFrom: string | null = null;
+  let reruns: string[] = [];
   for (;;) {
     if (!hasSeenRun) {
       const workflowRuns = fetchWorkflowRuns(sha);
@@ -289,11 +317,11 @@ async function waitForChecks(sha: string): Promise<void> {
       hasSeenRun = true;
     }
     const step = waitStep(state, hasSeenRun, Date.now() - started, sha, rerunFrom);
-    if (step.kind === "done") return;
+    if (step.kind === "done") return reruns;
     if (step.kind === "fail") fail(step.message);
     if (step.kind === "rerun") {
       console.log(`land: \`${CHECK}\` failed on ${short(sha)}; rerunning the failed jobs once: ${step.url}`);
-      rerunFailedJobs(sha);
+      reruns = rerunFailedJobs(sha);
       rerunFrom = step.url;
       started = Date.now();
     }
@@ -301,11 +329,11 @@ async function waitForChecks(sha: string): Promise<void> {
   }
 }
 
-function finish(branch: string, current: string | null, sha: string): void {
+function finish(branch: string, current: string | null, sha: string, reruns: readonly string[]): void {
   run("git", ["push", "--quiet", "origin", "--delete", branch]);
   // WHY: moves a local main that is not checked out anywhere; harmless when it cannot.
   if (current !== "main") run("git", ["fetch", "--quiet", "origin", "main:main"]);
-  console.log(`land: main is at ${short(sha)}`);
+  console.log(`land: ${landedMessage(sha, reruns)}`);
 }
 
 async function land(): Promise<void> {
@@ -314,6 +342,7 @@ async function land(): Promise<void> {
   }
   const current = currentBranch();
   const branch = landingBranch(current, git("rev-parse", "HEAD"));
+  const reruns: string[] = [];
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     git("fetch", "--quiet", "origin");
@@ -326,11 +355,11 @@ async function land(): Promise<void> {
 
     console.log(`land: pushing ${short(sha)} to ${branch}`);
     git("push", "--quiet", "--force-with-lease", "origin", `HEAD:refs/heads/${branch}`);
-    await waitForChecks(sha);
+    reruns.push(...(await waitForChecks(sha)));
 
     const pushed = run("git", ["push", "--quiet", "origin", `${sha}:refs/heads/main`]);
     if (pushed.code === 0) {
-      finish(branch, current, sha);
+      finish(branch, current, sha, reruns);
       return;
     }
     git("fetch", "--quiet", "origin");

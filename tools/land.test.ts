@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { checkState, landingBranch, taskGateProblems, taskSlug, waitStep, workflowRun } from "./land.ts";
+import {
+  checkState,
+  failedJobs,
+  landedMessage,
+  landingBranch,
+  taskGateProblems,
+  taskSlug,
+  waitStep,
+  workflowRun,
+} from "./land.ts";
 import type { CheckRun, TaskCommit } from "./land.ts";
 
 const sha = "0123456789abcdef0123456789abcdef01234567";
@@ -274,5 +283,26 @@ describe("waitStep", () => {
   it("passes when the rerun succeeds", () => {
     const rerunUrl = "https://github.com/o/r/runs/2";
     expect(waitStep({ kind: "success", url: rerunUrl }, true, 0, sha, pending.url)).toEqual({ kind: "done" });
+  });
+});
+
+describe("failedJobs", () => {
+  it("names the jobs that failed, without the job that gathers them", () => {
+    const jobs = [
+      { name: "rust", conclusion: "success" },
+      { name: "components", conclusion: "failure" },
+      { name: "phone", conclusion: "cancelled" },
+      { name: "checks", conclusion: "failure" },
+    ];
+    expect(failedJobs(jobs)).toEqual(["components"]);
+  });
+});
+
+describe("landedMessage", () => {
+  it("names each rerun job once, and says nothing of reruns when there were none", () => {
+    expect(landedMessage(sha, [])).toBe("main is at 01234567");
+    expect(landedMessage(sha, ["components", "phone", "components"])).toBe(
+      "main is at 01234567, landed after rerunning components, phone",
+    );
   });
 });

@@ -195,7 +195,7 @@ None.
   Commit: Keep separators inside the translated messages
   Depends on: 2
 
-- [ ] 4. Name the rerun jobs when a landing ends (GCE-5)
+- [x] 4. Name the rerun jobs when a landing ends (GCE-5)
   Goal: `tools/land.ts` reads the names of the failed jobs before it reruns them.
   Its last line then says that `main` moved after rerunning those jobs; without a rerun, the line stays as it is.
   `agents/TASKS.md` (§Done) asks the session's report to name them.
