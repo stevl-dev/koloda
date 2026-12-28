@@ -237,6 +237,9 @@ Entries are grouped under one heading per package directory.
   space and staying in it after a force-quit and relaunch, a background run triggered from Xcode's debugger
   (`com.expo.modules.backgroundtask.processing`), and the README's full list (§Device checks) have not run.
   The CoreGraphics NaN warning the simulator logged while adding a deck and running a lesson is not diagnosed.
+  At `d5a8fdc4b`, `phone-host-leftover-fixes` added the check for deleting the app and installing it again.
+  No iOS build has compiled `clear` in `apps/mobile/modules/koloda-secrets/ios/KeychainVault.swift`, and no device has
+  run it on either platform.
   `docs/decisions/MOBILE-HOST.md` (§Why) says sync is not checked on iOS.
   Kind: handoff
   Source: `tasks/archive/ios-port.md`, question 5
@@ -460,6 +463,15 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/lost-progress-fixes.md`, item 9
   Deferred because: it costs only disk space, and a device that joins the same space again uses the files.
+
+- Risk, Later: an app that is killed while it removes an AI profile leaves that profile's secrets on the device.
+  Evidence: at `d5a8fdc4b`, `remove_ai_profile` in `crates/koloda/src/repo/ai.rs:381-383` drops the profile from the
+  settings first and deletes its API key and header values second, on every host.
+  The order is deliberate, as the comment above it says. Read from the code, not reproduced.
+  Kind: skipped
+  Source: `tasks/archive/phone-host-leftover-fixes.md`, finding HOST-3
+  Deferred because: listing the vault's keys at every start would cover it on the phone, but a mistake there would
+  delete a key or a sync token in use.
 
 ## crates/koloda-server
 

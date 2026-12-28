@@ -1,6 +1,6 @@
 # Phone host and leftover core and sync fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/RUST.md, agents/VERIFY.md, agents/MARKDOWN.md, agents/FUNCTIONAL-SPECIFICATIONS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/STORAGE-BUCKETS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/specs/CARDS.md, docs/specs/ENTRIES.md, docs/specs/AI-PROVIDERS.md, crates/koloda/src/repo/sync/README.md, crates/koloda-sync/README.md, crates/koloda-sync-proto/PROTOCOL.md (§Behind its own record: rollback and copies, §Cohorts, §Backfill, §Server restore, §Rejected designs)
 Flow: local
 
@@ -192,4 +192,29 @@ The audits name `727fd9c7` for REPO-15, and `36905ca7` and `88e6a394` for CORE-2
 
 ## Outcome
 
-Not started.
+All eight findings are fixed, HOST-3 only for a deleted app.
+
+- A save of the phone's own preferences that is cut off keeps the old values or the new ones.
+  The next launch finishes a move that was cut off, so a second stop loses nothing either.
+- The phone empties its secret vault when it starts with a blank database.
+- Add, Replace, and an accepted restore no longer run the phone's boot work again.
+- The phone keeps a half-typed new card when the system closes the app.
+  The form starts empty if the deck has another template by then, and the text of a removed field does not come back.
+- Rust reads a weight past the f32 range as the largest f32, and trims weights as JavaScript does.
+- A bulk reset starts a new cohort at 2,000 envelopes, so it also works while the first upload runs.
+- After a heal restore, a file looks at every receipt above its own cutoff, so it notices a copy that pushed first.
+- CARDS.md, AI-PROVIDERS.md, PROTOCOL.md, STORAGE-BUCKETS.md, and the phone's and sync READMEs describe the rules.
+
+Checks: `bun run check:changed` passed on `d5a8fdc4b`; after it, only files under `tasks/` changed.
+With the crates as at that commit, 300 random histories of each test pass (seeds 20261228 to 20261527).
+On the Android emulator (API 36, debug build), the device check for a card draft after the app is killed passed.
+No iOS build ran, so the Swift that empties the vault has not been compiled, and no device has run that step.
+
+Two things are left for later, in `tasks/DEFERRED.md`:
+
+- the secrets that a removed AI profile leaves when the app is killed between the two writes (HOST-3);
+- the iPhone check of deleting the app and installing it again.
+
+Spec: docs/specs/AI-PROVIDERS.md, docs/specs/CARDS.md
+Review: blocking 2 (FUNCTIONAL-SPECIFICATIONS §Living document: CARDS did not say when the phone's card draft does not come back; TESTING §Coverage: a draft of another template and a field the template has lost had no test), nit 1 (item 1: after a stop between the delete and the move, the next save wrote over the only copy of the preferences), all fixed; out of scope 1 (PROTOCOL §Conformance cases: no case for a copy that pushes first after a heal restore)
+Change rounds: 1
