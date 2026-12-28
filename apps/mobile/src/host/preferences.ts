@@ -15,23 +15,33 @@ function readValues(file: File): Record<string, string> | null {
   }
 }
 
+// WHY: best effort, as `localStorage` is on the other hosts: a write that fails keeps the choice for this launch only.
+function attempt(write: () => void) {
+  try {
+    write();
+  } catch {}
+}
+
 // WHY: the phone has no `localStorage`; the shared hooks read the global AI profile state synchronously, so it lives in
 // a small JSON file of the app's own that is read with `textSync`. Device-local (`docs/decisions/STORAGE-BUCKETS.md`).
 export function createPreferencesStorage(open = (name: string) => new File(Paths.document, name)): PreferencesStorage {
-  // WHY: a stop between the two steps of `save` can leave only the new file, since iOS deletes the old one before it
-  // moves the new one over it.
-  const values = readValues(open(FILE_NAME)) ?? readValues(open(NEW_FILE_NAME)) ?? {};
+  // WHY: iOS and Android both delete the old file before they move the new one over it.
+  const replaceFile = () => open(NEW_FILE_NAME).moveSync(open(FILE_NAME), { overwrite: true });
+  // WHY: a stop between that delete and the move leaves the values only in the new file, which `save` writes in place.
+  // The move is finished before the first save, so a second stop does not lose them.
+  const finishSave = () => {
+    const unfinished = readValues(open(NEW_FILE_NAME));
+    if (unfinished) attempt(replaceFile);
+    return unfinished;
+  };
+  const values = readValues(open(FILE_NAME)) ?? finishSave() ?? {};
   // INVARIANT: the whole text goes to a second file, which then replaces the first, so a write that is cut off leaves
   // the old values. The calls are synchronous, so two quick changes cannot overlap or land out of order.
-  const save = () => {
-    // WHY: best effort, as `localStorage` is on the other hosts: a write that fails keeps the choice for this launch
-    // only.
-    try {
-      const file = open(NEW_FILE_NAME);
-      file.writeSync(JSON.stringify(values));
-      file.moveSync(open(FILE_NAME), { overwrite: true });
-    } catch {}
-  };
+  const save = () =>
+    attempt(() => {
+      open(NEW_FILE_NAME).writeSync(JSON.stringify(values));
+      replaceFile();
+    });
   return {
     getItem: (key) => values[key] ?? null,
     setItem: (key, value) => {

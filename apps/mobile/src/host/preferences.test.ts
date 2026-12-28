@@ -23,7 +23,7 @@ function memoryDirectory(files: Record<string, string> = {}) {
         reach("write");
         disk.set(name, text);
       },
-      // The order iOS uses: the old file goes first.
+      // The order both platforms use: the old file goes first.
       moveSync: (to: { name: string }) => {
         reach("delete");
         disk.delete(to.name);
@@ -64,6 +64,24 @@ describe("createPreferencesStorage", () => {
     const next = createPreferencesStorage(directory.open);
 
     expect(next.getItem("choice")).toBe(expected);
+    expect(next.getItem("other")).toBe("kept");
+  });
+
+  it("keeps every value when the next launch stops at its first write, after a stop at a move", () => {
+    const directory = memoryDirectory();
+    const first = createPreferencesStorage(directory.open);
+    first.setItem("other", "kept");
+    directory.stopAt = "move";
+    first.setItem("choice", "old");
+
+    directory.stopAt = null;
+    const second = createPreferencesStorage(directory.open);
+    directory.stopAt = "write";
+    second.setItem("choice", "new");
+
+    const next = createPreferencesStorage(directory.open);
+
+    expect(next.getItem("choice")).toBe("old");
     expect(next.getItem("other")).toBe("kept");
   });
 
