@@ -59,8 +59,8 @@ export function Boot({ facade, children }: BootProps) {
       setAIProfileStateStorage(appPreferences());
       return true;
     },
-    // INVARIANT: once per launch. Add, Replace, and an accepted restore invalidate every query, which `Infinity` does not
-    // hold back; a second run would make a second AI runtime under a running assistant.
+    // INVARIANT: once per launch. Add, Replace, and an accepted restore invalidate every query, which `Infinity` does
+    // not hold back; a second run would make a second AI runtime under a running assistant.
     staleTime: "static",
   });
   useFileSweep(isSuccess);

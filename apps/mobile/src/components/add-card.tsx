@@ -43,8 +43,8 @@ function AddCardForm({ deck, template }: AddCardFormProps) {
   );
   const [restored] = useState(() => cardDraft.get(deck.id, template));
 
-  // WHY: going back discards the draft (CARDS.md §Mobile App). Android can also take the screen down while the app is in
-  // the background; the user did not leave then, so the draft stays.
+  // WHY: going back discards the draft (CARDS.md §Mobile App). Android can also take the screen down while the app is
+  // in the background; the user did not leave then, so the draft stays.
   useEffect(
     () => () => {
       if (AppState.currentState !== "background") cardDraft.clear(deck.id);

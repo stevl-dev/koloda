@@ -169,9 +169,9 @@ pub fn begin_heal(
             if is_before_bootstrap {
                 open_barrier(tx)?;
             }
-            // WHY: another copy of the file may push to the restored server first, at seqs this file saw the replaced one
-            // consume. Above the old value they would never be looked at, and a pull leaves them out (PROTOCOL.md,
-            // Devices). The cutoff counts, not `last_sender_seq`, which the copy may already have raised.
+            // WHY: another copy of the file may push to the restored server first, at seqs this file saw the replaced
+            // one consume. `standing` looks only above the observed seq, and a pull leaves the copy's writes out
+            // (PROTOCOL.md, Devices). The cutoff counts, not `last_sender_seq`, which the copy may have raised.
             tx.execute(
                 r#"
                 UPDATE sync_state
