@@ -152,4 +152,11 @@ describe("infoPlistProblems", () => {
     write("apps/mobile/locales/ru/info-plist.json", '{ "ios": { "Camera": "d", "Network": "c" } }');
     expect(infoPlistProblems(root)).toEqual([]);
   });
+
+  it("names every key for a locale without the file", () => {
+    root = mkdtempSync(join(tmpdir(), "check-i18n-"));
+    write("apps/mobile/locales/en/info-plist.json", '{ "ios": { "Network": "a" } }');
+    write("apps/mobile/locales/ru/messages.po", "");
+    expect(infoPlistProblems(root)).toEqual(["apps/mobile/locales/ru/info-plist.json: ios.Network"]);
+  });
 });

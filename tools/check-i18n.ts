@@ -158,13 +158,11 @@ function keyPaths(value: unknown, prefix = ""): string[] {
 }
 
 export function infoPlistProblems(root: string): string[] {
-  const locales = readDir(root, "apps/mobile/locales").filter((locale) =>
-    existsSync(join(root, `apps/mobile/locales/${locale}/info-plist.json`)),
-  );
   const keys = new Map(
-    locales.map((locale) => {
-      const content = readFileSync(join(root, `apps/mobile/locales/${locale}/info-plist.json`), "utf8");
-      return [locale, new Set(keyPaths(JSON.parse(content)))];
+    readDir(root, "apps/mobile/locales").map((locale) => {
+      const path = join(root, `apps/mobile/locales/${locale}/info-plist.json`);
+      // WHY: a locale without the file lacks every key; skipping it would hide that.
+      return [locale, new Set(existsSync(path) ? keyPaths(JSON.parse(readFileSync(path, "utf8"))) : [])];
     }),
   );
   const all = new Set([...keys.values()].flatMap((paths) => [...paths]));
