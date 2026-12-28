@@ -13,7 +13,7 @@ This file tells you which those are.
 
 Find your change type in the table.
 Read the listed guides, plus the task description.
-Nothing else.
+The guides hold what the code cannot tell; read whatever code and background helps beside them.
 For an audit, use the Auditing section, not the Authoring table alone.
 A task file's `Guides:` line records the set it was routed to; re-route here only when its scope changes.
 
@@ -128,6 +128,6 @@ Consult them yourself when a change crosses a boundary.
 ## Rule to remember
 
 Minimal context is the goal.
-If a guide is not relevant to the task, do not include it.
+If a guide is not relevant to the task, do not include it; if one turns out to help, read it.
 This index helps you omit, not pile on.
 A spec that is only linked from the primary spec is not in the prompt until the task actually needs it.

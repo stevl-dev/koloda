@@ -120,7 +120,7 @@ This task edits the rules it works by.
 
 ## Plan
 
-- [ ] 1. Correct the guides that contradict each other
+- [x] 1. Correct the guides that contradict each other
   Goal: settle the five places under §Contradictions.
   - Flaky tests: one guide says both halves, and the other points to it.
     Re-run the checks to get the task on, then fix the test or record it in `tasks/DEFERRED.md`.

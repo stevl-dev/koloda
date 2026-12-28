@@ -5,7 +5,7 @@ It covers unit and integration tests across `libs/`, `apps/`, and the Rust crate
 The Playwright e2e suites are out of scope; they follow their own specs in `apps/web-e2e` and `apps/electron-e2e`.
 The two suites deliberately mirror each other flow for flow; keep the platform transports separate,
 and push shared logic into `libs/e2e` only when drift between the copies starts costing.
-Agents do not run them to prove a change; see `agents/VERIFY.md`.
+Agents run them only with the human's approval, per `agents/VERIFY.md` (§Launches need approval).
 
 ## The survival question
 
@@ -74,7 +74,8 @@ A happy-path-only test of concurrent code protects nothing.
 
 Do not order events with wall-clock time: no sleeps, no busy-waits such as `while (Date.now() === t)`.
 Use fake timers for anything time-based and gated promises for ordering.
-An intermittent failure is a bug — fix it before merging rather than retrying.
+An intermittent failure is a bug.
+Re-run the checks to get the task on, then fix the test, or record it in `tasks/DEFERRED.md`.
 
 ## The TS ↔ Rust twin rule
 
@@ -249,7 +250,7 @@ A full `bun run test:libs` is not required to justify a unit change.
 ### Runner constraints
 
 Lib Vitest configs use `pool: "threads"` and `maxWorkers: 2`.
-All twelve lib test targets set `cache: true`.
+Every lib test target sets `cache: true`.
 `nx.json` `parallel` is `8`, so `test:libs` runs at most eight of those projects at once.
 CI's `libs` job sets `NX_PARALLEL=2`, which overrides it, so the runner's 4 vCPUs carry about four workers.
 Its `components` job, for `srs-react` and `ui`, sets `NX_PARALLEL=1` and `VITEST_MAX_WORKERS=4` instead,
@@ -266,7 +267,7 @@ Without it, `@nx/vite/plugin` resolves the Vite configs in the Nx process while 
 and Vite sets `NODE_ENV=development` there.
 Every task of that run inherits it: Vitest keeps it instead of `test`, and `vite build` ships React's development build.
 
-Ten of twelve libs set `isolate: false`, so their files share one worker's module registry.
+Every lib except `ui`, `srs-react`, and `native-host` sets `isolate: false`, so its files share one worker's module registry.
 A file-level `vi.mock(...)` there rewrites that import for the whole worker.
 The rewrite is not undone when the file finishes, and `vi.restoreAllMocks()` does not clear it.
 Whichever file runs first decides the module.
@@ -275,8 +276,8 @@ So a warm local run can pass while CI fails.
 `--maxWorkers=1` puts every file of a project on one worker, which makes the leak deterministic.
 Process singletons leak across files the same way; reset them in the test that depends on them.
 
-`ui` and `srs-react` keep Vitest's default isolation.
-A file-level mock there replaces a module that siblings import for real:
+`ui`, `srs-react`, and `native-host` keep Vitest's default isolation.
+In the first two, a file-level mock replaces a module that siblings import for real:
 
 - `ui`: several files mock what siblings import for real.
   `query-error.test.tsx`, `error-message.test.tsx`, and `form-errors-display.test.tsx` mock `@lingui/react`;
