@@ -131,7 +131,7 @@ None.
   Commit: Empty the phone's secret vault on a first launch
   Depends on: none
 
-- [ ] 3. Run the phone's boot work once per launch (HOST-4)
+- [x] 3. Run the phone's boot work once per launch (HOST-4)
   Goal: the boot query uses `staleTime: "static"`, as `syncStartQuery` does.
   Constraints: a boot that failed can still run again.
   Done when: a test runs the boot query, invalidates every query, and sees one run, as `start-sync.test.ts` does for the

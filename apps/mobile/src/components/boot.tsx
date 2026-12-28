@@ -59,7 +59,9 @@ export function Boot({ facade, children }: BootProps) {
       setAIProfileStateStorage(appPreferences());
       return true;
     },
-    staleTime: Infinity,
+    // INVARIANT: once per launch. Add, Replace, and an accepted restore invalidate every query, which `Infinity` does not
+    // hold back; a second run would make a second AI runtime under a running assistant.
+    staleTime: "static",
   });
   useFileSweep(isSuccess);
   // WHY: a sync that cannot start leaves the app usable; the Sync screen reports it.
