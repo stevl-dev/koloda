@@ -1069,6 +1069,37 @@ fn a_rolled_back_file_that_forks_after_a_restore_takes_a_rename_of_its_template(
 }
 
 #[test]
+fn a_file_whose_copy_pushed_first_to_a_restored_space_forks_and_takes_the_copys_writes() {
+    let pair = pair();
+    let b = &pair.b;
+    let backup = pair.space.server.backup();
+    let copy = pair.space.server.copy(b);
+    // B's own pushes reach further than the copy's will, so the copy's seqs are ones B has already seen consumed.
+    for front in ["one", "two", "three"] {
+        b.add_card(&pair.library.deck, &pair.library.template, front);
+    }
+    b.sync();
+    let old = b_id(&pair);
+    pair.space.server.restore(&backup, RestoreMode::Heal);
+    let on_copy = copy.add_card(&pair.library.deck, &pair.library.template, "on the copy");
+    copy.sync();
+
+    for _ in 0..2 {
+        b.sync();
+    }
+
+    assert_ne!(b_id(&pair), old, "B forks");
+    assert!(b.has_card(&on_copy), "B takes the copy's card");
+    let witness = pair.witness();
+    assert!(witness.has_card(&on_copy));
+    assert_eq!(
+        witness.count("SELECT COUNT(*) FROM cards"),
+        b.count("SELECT COUNT(*) FROM cards"),
+        "B's own cards reach the space too"
+    );
+}
+
+#[test]
 fn rotated_tokens_make_every_device_pair_again_without_losing_a_write() {
     let pair = pair();
     let a = pair.a();

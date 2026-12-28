@@ -115,6 +115,8 @@ included. `finish_rebase` and `finish_bootstrap` remove what the finishing lease
 - A write is re-encoded from the row with its stored stamp: creates through each repo's `create_payload`, update
   groups from the row and the register's `product_ts`, tombstones from `sync_tombstones` (which keeps an entry's
   deck and a card's entry).
+- `begin_heal` lowers `last_observed_server_seq` to the file's own cutoff, so `standing` sees what another copy of the
+  file pushed to the restored server first.
 - `begin_heal` drops the rows in flight above the restored server's `last_sender_seq` (`leave_flight`): the scan
   encodes their writes again at the schema that server takes. Rows at or below it stay for a replay.
   In a re-attach that seq is the new device's, so the old sender's cutoff counts instead.

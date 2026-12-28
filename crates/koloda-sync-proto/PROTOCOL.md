@@ -1682,6 +1682,8 @@ A client on the old epoch gets `epoch_changed` with the combined restore, then:
    A file that re-attaches meets the restore under its new device, whose `last_sender_seq` is 0, so the old device's
    cutoff takes the place of that seq.
    The re-attach reads the receipts of the rows it keeps (§Re-attach).
+   The highest seq it saw consumed drops to its own cutoff, so it looks at every receipt above that (§Devices).
+   Another copy of the file may have pushed there first, at seqs this file saw the replaced server consume.
 2. Scans its registers, origins, and tombstones, in bounded batches that resume after a relaunch.
    It enqueues every create, non-synthetic register, review, revision, and tombstone whose `(sender, sender_seq)` is
    above that sender's cutoff.

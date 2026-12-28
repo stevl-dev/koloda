@@ -175,7 +175,7 @@ None.
   Commit: Let a bulk reset run while the first upload does
   Depends on: none
 
-- [ ] 7. Notice another copy of the file after a heal restore (REPO-16)
+- [x] 7. Notice another copy of the file after a heal restore (REPO-16)
   Goal: `begin_heal` lowers `last_observed_server_seq` to the restored cutoff of the file's own sender, or to 0 when the
   restore does not list it. It never raises the value.
   PROTOCOL.md (§Server restore, Heal, step 1) says so.

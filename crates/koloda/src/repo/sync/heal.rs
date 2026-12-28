@@ -169,12 +169,16 @@ pub fn begin_heal(
             if is_before_bootstrap {
                 open_barrier(tx)?;
             }
+            // WHY: another copy of the file may push to the restored server first, at seqs this file saw the replaced one
+            // consume. Above the old value they would never be looked at, and a pull leaves them out (PROTOCOL.md,
+            // Devices). The cutoff counts, not `last_sender_seq`, which the copy may already have raised.
             tx.execute(
                 r#"
                 UPDATE sync_state
                 SET epoch = ?1,
                     cursor_hot = MIN(cursor_hot, ?2),
                     cursor_cold = MIN(cursor_cold, ?3),
+                    last_observed_server_seq = MIN(last_observed_server_seq, ?5),
                     heal_step = ?4, heal_after_id = NULL, is_checking_attachments = 1
                 WHERE id = 1
                 "#,
@@ -182,7 +186,8 @@ pub fn begin_heal(
                     epoch.as_bytes().as_slice(),
                     to_sql(head_hot)?,
                     to_sql(head_cold)?,
-                    STEPS[0].as_sql()
+                    STEPS[0].as_sql(),
+                    to_sql(own_cutoff)?
                 ],
             )?;
             Ok(())
