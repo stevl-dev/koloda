@@ -225,7 +225,7 @@ None.
   Commit: Check type, constant, and Rust names in the guides
   Depends on: none
 
-- [ ] 7. Drive tags and a two-layout entry in both suites (GCE-7)
+- [x] 7. Drive tags and a two-layout entry in both suites (GCE-7)
   Goal: a new spec in each suite adds a second layout to a template and one entry with tags to a deck that uses it.
   - The table shows two cards and their layout titles; the layout filter leaves one, and the tag filter both.
   - A second entry without the tag disappears under the tag filter.

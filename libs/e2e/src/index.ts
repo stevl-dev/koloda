@@ -16,6 +16,7 @@ export {
   createMarkdownFrontTemplate,
   createRevealTemplate,
   createTemplate,
+  createTwoLayoutTemplate,
   deleteAIProfile,
   dispatchGracefulShutdown,
   dragTo,
@@ -52,6 +53,7 @@ export {
   startNewConversation,
   submitAddAIDialog,
   submitEditAIDialog,
+  typeTags,
   waitForAssistantReady,
   waitForConversationIdFromUrl,
 } from "./ui-flows";

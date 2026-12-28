@@ -102,7 +102,9 @@ export function cardRows(page: Page): Locator {
   return page.getByRole("row").filter({ has: page.getByRole("button", { name: "Delete card" }) });
 }
 
-export async function addCard(page: Page, front: string, back: string) {
+type AddCardOptions = { tags?: string[] };
+
+export async function addCard(page: Page, front: string, back: string, { tags = [] }: AddCardOptions = {}) {
   await page.getByRole("button", { name: "Add cards" }).click();
 
   const addCardDialog = page.getByRole("dialog");
@@ -112,12 +114,22 @@ export async function addCard(page: Page, front: string, back: string) {
   await page.keyboard.type(front);
   await addCardDialog.getByRole("textbox", { name: "Back" }).click();
   await page.keyboard.type(back);
+  if (tags.length > 0) await typeTags(addCardDialog, "Tags", tags);
 
   await addCardDialog.getByRole("button", { name: "Create card" }).click();
   await expect(addCardDialog.getByRole("textbox", { name: "Front" })).toHaveValue("");
 
   await page.keyboard.press("Escape");
   await expect(addCardDialog).not.toBeVisible();
+}
+
+/** Type tags into a tags field; the space after each ends it (ENTRIES.md §Tags). */
+export async function typeTags(dialog: Locator, label: string, tags: string[]) {
+  const input = dialog.getByRole("combobox", { name: label });
+  for (const tag of tags) {
+    await input.pressSequentially(`${tag} `);
+    await expect(dialog.getByRole("row", { name: tag, exact: true })).toBeVisible();
+  }
 }
 
 type CreateDeckOptions = { parentTitle?: string; presetTitle?: string; templateTitle?: string };
@@ -271,6 +283,17 @@ export async function createRevealTemplate(page: Page, title: string) {
   await createTemplate(page, title);
   await page.getByRole("button", { name: /Action of row 2 of layout 1$/ }).click();
   await page.getByRole("option", { name: "Reveal", exact: true }).click();
+  const saveButton = page.locator("form").getByRole("button", { name: "Save", exact: true });
+  await saveButton.scrollIntoViewIfNeeded();
+  await saveButton.click();
+  await expect(saveButton).not.toBeVisible();
+}
+
+/** A template whose second layout, "Card 2", shows the same fields as its first, so an entry makes two cards. */
+export async function createTwoLayoutTemplate(page: Page, title: string) {
+  await createTemplate(page, title);
+  await page.getByRole("button", { name: "Add layout", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Layout 2", exact: true })).toBeVisible();
   const saveButton = page.locator("form").getByRole("button", { name: "Save", exact: true });
   await saveButton.scrollIntoViewIfNeeded();
   await saveButton.click();
