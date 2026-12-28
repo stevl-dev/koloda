@@ -488,7 +488,7 @@ msgstr "Удалить выбранные карточки ({selectedCount})?"
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.due {dueAt}"
-msgstr "К повторению {dueAt}"
+msgstr "Срок: {dueAt}"
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.empty"
