@@ -389,7 +389,7 @@ describe("identifiers in guides", () => {
   // INVARIANT: every shape takes two words or more. One word, such as `Flow` or `main`, can be prose or a value.
   const identifierShapes = [
     /^[a-z][a-zA-Z0-9]*[A-Z][a-zA-Z0-9]*$/, // camelCase
-    /^[A-Z]+[a-z0-9]+[A-Z][a-zA-Z0-9]*$/, // PascalCase, `AIProfile` included
+    /^(?:[A-Z]+[a-z0-9]+[A-Z]|[A-Z]{2,}[a-z])[a-zA-Z0-9]*$/, // PascalCase, `AIProfile` included
     /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/, // snake_case
     /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/, // CONSTANT_CASE
   ];
