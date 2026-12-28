@@ -50,10 +50,11 @@ Entries are grouped under one heading per package directory.
   Deferred because: the human kept mobile onboarding out of this task.
 
 - Handoff: fix the screen layouts that break on an iPhone in the release build.
-  Evidence: at `1c484138`, `apps/mobile/README.md` (§Findings) records that on an iPhone 12 (iOS 26.7.2) nearly every
-  screen's layout is broken in the release build, so no card could be added and no lesson run; not diagnosed.
-  The CoreGraphics NaN warning that the simulator logged while adding a deck and running a lesson is not diagnosed
-  either.
+  Evidence: on 13 Dec 2026, on an iPhone 12 (iOS 26.7.2) with the release build at `98ae6d8c`, nearly every screen's
+  layout was broken, so no card could be added and no lesson run; not diagnosed.
+  Not diagnosed either, and perhaps unrelated: on 12 Dec 2026, on an iPhone 16 Pro simulator (iOS 27.2, debug build),
+  CoreGraphics logged "passed an invalid numeric value (NaN, or not-a-number) to CoreGraphics API" several times while
+  a deck was added and a lesson ran, though nothing looked wrong.
   Kind: handoff
   Source: `tasks/archive/ios-port.md`, question 5
   Deferred because: the human fixes the layouts later and wanted the build proven first.

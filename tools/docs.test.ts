@@ -396,7 +396,7 @@ describe("identifiers in guides", () => {
   ]);
 
   // WHY: these names are real, but they belong to a runtime, a tool, or a file type this test does not read.
-  const outsideSource = new Set(["ANDROID_HOME", "TextDecoderStream", "client_max_body_size", "kvm_amd", "kvm_intel"]);
+  const outsideSource = new Set(["ANDROID_HOME", "client_max_body_size", "kvm_amd", "kvm_intel"]);
 
   const tracked = spawnSync(
     "git",

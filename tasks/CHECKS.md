@@ -606,8 +606,8 @@ Have ready a deck with reviewed cards and card images, and files as in §Desktop
   alt text.
   Source: `tasks/archive/media-audit-fixes.md`, at `59aa2d89`
 
-- On the phone, delete the only card that has an image from desktop, move the phone's clock two days ahead, and start the
-  app again: the image's file is gone from the `koloda.db.media` folder beside the database
+- On the phone, delete the only card that has an image from desktop, move the phone's clock two days ahead, and start
+  the app again: the image's file is gone from the `koloda.db.media` folder beside the database
   (`adb shell run-as com.koloda.app`).
   Moving the clock is untried; it stands in for the day that an unused file is kept.
   Source: `tasks/archive/media-audit-fixes.md`, at `59aa2d89`

@@ -187,7 +187,7 @@ This task edits the rules it works by.
   Commit: Move the phone's device checks out of its README
   Depends on: 2
 
-- [ ] 4. Cut the phone README's dated log
+- [x] 4. Cut the phone README's dated log
   Goal: `apps/mobile/README.md` (§Findings) goes, and what still changes what someone does stays.
   - Delete what a comment in the code already says. Drafting found each one, in `apps/mobile`:
     `src/plural-rules.ts`, `src/globals.d.ts`, `src/host/ai-runtime.ts` and its test, `jest.config.js`,

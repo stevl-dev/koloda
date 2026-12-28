@@ -183,159 +183,18 @@ iOS keeps them when the app is deleted, so a start with a blank database empties
 
 After a change to the app, the standing list to run on each platform is `DEVICE-CHECKS.md`.
 
-## Findings
+## Traps
 
-What building and running the app showed:
+What nothing in the code says, since JSON files hold no comments:
 
-- 2026-11-13, Android emulator (API 36, x86_64, debug build): the first six device checks pass, from booting to the
-  sample deck surviving a relaunch.
-  The checks after them have not run.
-  The shared libs load under Hermes, async calls cross UniFFI, and the database survives a relaunch.
-- Jest runs CommonJS, so ESM-only packages the shared libs import (`uuid`, `marked`, `immer`) go through Babel there
-  (`jest.config.js`).
-  Metro bundles them as they are.
-- `koloda`, `koloda-sync`, and `koloda-mobile` cross-build for `arm64-v8a` and `x86_64` unchanged,
-  including the sync crate's networking dependencies.
-- uniffi-bindgen-react-native links a static library by default; `native/ubrn.config.yaml` links the shared library
-  the crate builds anyway, through its shared-library setting.
-- The generated module's `build.gradle` names a ProGuard file the generator writes only for native bindings,
-  and AGP 9 fails without it; the native bindings the vault needs write it.
-- The bindings generator implements callback interfaces in TypeScript, so a Kotlin vault needs its native Kotlin
-  bindings too (`--native-bindings`), which load the library through JNA.
-- The engine has no way to stop its runner; Android freezes a backgrounded app, and the host nudges it on return.
-- Each Expo prebuild writes `react` and an empty `scripts` into `package.json`; both are kept, so builds leave the
-  tree clean.
-- Bun installs peer dependencies, so Reanimated and Worklets arrive through `expo-router`'s drawer dependency,
-  and autolinking compiles them into the app.
-- The debug APK is about 250 MB.
-- `@koloda/core-react`'s barrel loads under Hermes, so the lesson reducer imports it as it is;
-  no DOM-free subpath was needed there.
-- The lesson reducer calls `structuredClone`, which TypeScript declares only in the DOM lib.
-  Expo's runtime installs it on the device, so `src/globals.d.ts` declares it for the type check.
-- Jest cannot run Reanimated's UI runtime: its JS build needs `react-native-web`.
-  The lesson test swaps the swipe layer (`src/lesson/swipeable-card.tsx`) for a pass-through and grades with buttons.
-- Expo locks an Android app to light mode unless the app config sets an interface style, which needs
-  `expo-system-ui`; the app follows the system scheme with it.
-- 2026-11-15, Android emulator (debug build): opening the Sync tab logged React Query's missing-`queryFn` error,
-  because `SyncPanel` observed the start query with no `queryFn`.
-  It now passes `queryFn: skipToken`, which disables the query without the warning; after a reload the tab shows the join form.
-- 2026-11-15, Android emulator (debug build, fresh install): device checks 1–7 and 9 pass.
-- 2026-11-15, Android emulator, dark mode: device check 8 fails. The card's text turns light, but the debug screen and its
-  header stay light, so the text is nearly unreadable. Light mode is fine. Deferred to a later session (`tasks/DEFERRED.md`).
-- 2026-11-15, Android emulator: device check 10 passes except swipe feedback. A swipe triggers its grade, but nothing shows
-  which direction gives which grade (`src/lesson/swipeable-card.tsx:11–16`). Deferred as out of the spike's scope
-  (`tasks/DEFERRED.md`). The grade buttons, transitions, and haptics work.
-- 2026-11-15, Android emulator: device check 12 passes. The deck's counts (2 new, 4 learning, 0 review) are the same after a
-  force-quit and relaunch.
-- 2026-11-15, Android emulator: device check 20 passes. A wrong pairing code says so.
-- 2026-11-15, Android emulator: device checks 16 and 17 pass. The phone reached the host's server through
-  `adb reverse tcp:8080 tcp:8080` at `http://localhost:8080`. The desktop library arrived and its image shows in a lesson,
-  and a grade on the phone reached desktop.
-- 2026-11-15, Android emulator: after joining, the library did not arrive until the app was force-quit and relaunched.
-  At that point the server had no open bootstrap lease for the space. Not diagnosed.
-- 2026-11-15, Android emulator: the Sync tab's content started under the status bar, which covered the server address
-  field. `src/app/(tabs)/sync.tsx` now wraps the tab in `SafeAreaView` with the top edge. The Lessons tab was not checked
-  for the same overlap.
-- 2026-11-15, Android emulator: device check 18 is not met for a card created on desktop. After the phone synced it
-  (its hot cursor reached the server's head) and the app was foregrounded, the Lessons list still did not show the card.
-  It showed after a force-quit and relaunch. Not diagnosed: `refreshKinds` maps `cards` to the lessons queries that the
-  list reads, so the cause is probably in the event path. A grade made on desktop failed the same way: the phone's Lessons list did not change after the app was foregrounded.
-  The server shows the phone's hot cursor at the head (24) and the reviews at 9, so the phone had the change.
-- 2026-11-15, Android emulator: device check 19 passes. After a force-quit and relaunch, the phone is still in the space
-  and in sync.
-- 2026-11-15, Android emulator: device check 11 passes. The Good interval on a new card matches desktop.
-- Device checks 13 and 14 (release-build cold start and frame rate on a phone) are untested: no Android phone was
-  available. The handoff in `tasks/DEFERRED.md` covers them.
-- 2026-11-26: the human gave a go verdict on the emulator results, with the phone's feel, frame rate, and cold start
-  untested. `docs/decisions/MOBILE-HOST.md` records the ruling.
-- 2026-11-25, Android emulator (debug build): the two sync findings of 2026-11-15 marked "Not diagnosed" had one cause.
-  UniFFI keeps one process-wide vtable per callback interface.
-  The TS and the Kotlin bindings each register one for every callback interface in the crate.
-  The Kotlin bindings load with the vault, after JS, so every sync event went to Kotlin.
-  Kotlin dropped each one: logcat showed `UniffiHandleMap.get: Invalid handle`.
-  The sync listener callback is gone; JS now asks for events.
-- 2026-11-25, Android emulator (debug build): device check 18 passes against a second device on a fresh server.
-  A deck pushed while the app was in the background showed when it returned to the foreground, with no relaunch.
-  A deck pushed while the app was open showed within seconds.
-  After joining, the library showed without a relaunch.
-- 2026-11-25, Android emulator (debug build): after a JS reload from the dev menu, sync stopped with an error.
-  Changes stopped arriving. The cause is the same clash, on the vault.
-  The TS bindings register their `SecretVault` vtable on every JS start (`uniffiEnsureInitialized`).
-  The Kotlin bindings register theirs once per process, and Rust keeps the first vault, which holds a Kotlin handle.
-  After a reload its calls reach JS, which cannot find the handle. A force-quit recovers.
-  The vault is now a component JS never loads.
-  Since then, five dev-menu reloads in a row each kept sync idle, and every deck pushed after them showed.
-- 2026-11-29, read from the installed packages, not run on a device: the AI request path (`ai`,
-  `@ai-sdk/provider-utils`, and the providers) needs `fetch` with a streamed body, `ReadableStream`,
-  `TransformStream`, and `TextDecoderStream`.
-  Expo 58 installs `expo/fetch` as the global `fetch` and installs `TextDecoderStream`.
-  Its `node:` built-ins load only under Node, and `AbortSignal.any` and `AbortSignal.timeout` run only with a
-  timeout, which the app never sets.
-  `ai-sdk-ollama` calls `crypto.randomUUID()` for every streamed part, and Hermes has no `crypto`, so the AI runtime
-  installs one that the façade's `newId` backs (`src/host/ai-runtime.ts`).
-  Jest cannot evaluate the providers' dynamic `import()`, so the runtime's test stubs the client.
-- 2026-11-25: a device on the current engine joined the 2026-11-15 spike space and held at hot seq 14 with
-  `CorruptEnvelope` on its first pull.
-  The space predates the V1 baseline reset in `b3a1c98e`, which made `scheduled_days` a float at schema 1.
-  Its card payloads hold an integer there, so they do not decode; spaces from before the reset are to be wiped.
-- 2026-12-01, Android emulator (API 36, x86_64, debug build at `73f5ff99`), with no desktop, sync server, or AI key:
-  the checks a lone phone can run pass, except those below.
-  They cover boot, the tabs, Settings → Interface and Learning, lessons with typed answers and markdown, a long card,
-  leaving a lesson, the Decks tab, a deck's cards with search, filters, sort, selection, and the card view.
-  They also cover the preset and template editors, Settings → AI's profile form and model allowlist, and the
-  Assistant tab without a profile.
-  OpenRouter's model list loads under Hermes.
-  Not run: checks that need desktop, a server, or a working key; feel, haptics, and Motion; and the keyboard checks.
-- 2026-12-01, Android emulator: every message with an ICU plural threw "undefined cannot be used as a constructor".
-  Lingui builds an `Intl.PluralRules` for each plural, and Hermes has none.
-  It crashed deleting a deck with cards and opening a preset that decks use.
-  `src/plural-rules.ts` now installs English and Russian rules before anything formats a message;
-  both screens then work, and a preset's decks move to the chosen successor.
-- 2026-12-01, Android emulator: a swipe up never grades Easy on a revealed card that fits the screen.
-  Left, down, and right grade, and so does a swipe up at the bottom of a long card.
-  Not diagnosed. Revealing swaps Continue for the taller grade row, which shrinks the card, and `dragOwner` then
-  seems to see content taller than the viewport, so the drag scrolls.
-- 2026-12-01, Android emulator: the tab bar has labels and no icons, and Android shows only the selected tab's label
-  when there are five, so the other four tabs are blank (`src/app/(tabs)/_layout.tsx`).
-- 2026-12-01, Android emulator: the status bar's icons stay white, so they are unreadable on light screens.
-  Nothing sets a status bar style.
-- 2026-12-01, Android emulator: a template field's handle lifts the row and it follows the finger, but the next field
-  does not make room and the drop keeps the order.
-  The touches came from `adb shell input motionevent`, so a drag by hand is still to be checked.
-- 2026-12-01, Android emulator, minor:
-  the leave-lesson dialog shows an empty message area, since `Alert.alert` gets `undefined` for it;
-  Settings → Learning shows a limits error below the fold, so Save seems to do nothing;
-  choosing another provider in a new AI profile resets the typed title;
-  Metro warns of a require cycle between `assistant-engine.ts` and `conversation-runtime.ts` in `@koloda/assistant`.
-- Text typed through `adb shell input` makes Gboard treat it as a hardware keyboard and float a small toolbar, which
-  does not resize the app, so the keyboard checks need typing on the screen's keyboard.
-- 2026-12-03, Android emulator (API 36, x86_64, debug build), after the data calls moved onto `dispatch`: decks,
-  cards, templates, presets, a lesson, interface settings, an AI profile and its models, and an assistant chat that
-  ran a tool all work, and each one's deletion too; the joined decks and the saved conversation survive a relaunch.
-  The assistant ran against the e2e suites' mock OpenAI-compatible provider, reached through `adb reverse`.
-- An emulator that is killed (here by the kernel when memory ran out) boots from its last snapshot, with the app that
-  was installed then: a new build installed before the kill is gone, and the old native module fails on the new JS
-  bindings (`uniffiEnsureInitialized`: "undefined is not a function").
-  Reinstall after the emulator restarts.
-- 2026-12-04, Android emulator (API 36, x86_64, debug build), after `layouts` moved to `modify`: right after the
-  Default template's editor opened, the first field dragged below the second, the next field made room, and the drop
-  kept the new order; the field dragged back, and the first layout row dragged below the second.
-  The touches came from `adb shell input motionevent`.
-  Discard after the layout reorder put the rows back but swapped their selected operations on screen; the saved
-  template was unchanged on reopening.
-  The cause: each row is keyed by its field and its `form.Field`s by index, and a `form.Field` renamed in place keeps
-  the value under its old name until the form changes again; field titles and types did the same.
-  Each row's form fields are now keyed by position, and the same reorder and Discard then showed each row's saved
-  operation.
-- 2026-12-12, iOS simulator (iPhone 16 Pro, iOS 27.2, debug build): the app boots to the Lessons tab, a deck and
-  its cards are added, and a lesson grades a card, so async calls cross UniFFI on iOS.
-  An AI profile's key survives a force-quit and relaunch, so the Keychain vault stores and reads secrets.
-  The tab bar shows desktop's icons, and swiping back from a lesson asks with the iOS alert.
-  The app's Documents directory carries the backup exclusion after a launch.
-  The debug build responds slowly; `koloda-mobile` is unoptimized there.
-  While a deck was added and a lesson ran, CoreGraphics logged "passed an invalid numeric value (NaN, or
-  not-a-number) to CoreGraphics API" several times; nothing looked wrong. Not diagnosed.
-- 2026-12-13, iPhone 12 (iOS 26.7.2, release build at `98ae6d8c`): the app installs and opens; the cold start to the
-  Lessons tab is instant.
-  Nearly every screen's layout is broken on this phone, so no card could be added and no lesson run. Not diagnosed.
-  The other device checks have not run on iOS.
+- `--native-bindings` in `native/project.json` must stay.
+  The vault's Kotlin needs those bindings, and only they write the ProGuard file that the generated `build.gradle`
+  names; AGP 9 fails without it.
+- `react` and the empty `scripts` in `package.json` must stay.
+  Every Expo prebuild writes them, so without them a build leaves the tree changed.
+- `expo-system-ui` in `package.json` must stay, though nothing imports it.
+  Without it Android stays in light mode whatever `userInterfaceStyle` in `app.json` says.
+- An emulator that was killed boots from its last snapshot, with the app that was installed then.
+  Reinstall the app, or an old native module meets new JS bindings and fails in `uniffiEnsureInitialized`.
+- Text typed through `adb shell input` counts as a hardware keyboard, so the on-screen keyboard does not resize the app.
+  Checks of what the keyboard covers need typing on that keyboard.

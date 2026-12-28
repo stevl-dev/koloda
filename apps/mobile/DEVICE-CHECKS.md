@@ -294,8 +294,9 @@ Run on each platform after a change to the app.
   Typing right before or after it leaves it.
 - [ ] Send a prompt with a mention: the message shows it in the link color, the reply knows the deck, and Copy
   copies `@` and its title; Revert puts the mention back in the prompt, and typing after it still works.
-- [ ] Under Findings: the cold start to the Lessons tab in a release build, and a feel verdict for the phone.
-- [ ] On Android, under Findings: the swipe frame rate in the performance monitor.
+- [ ] Record in `docs/decisions/MOBILE-HOST.md` (§Why): the cold start to the Lessons tab in a release build, and a feel
+  verdict for the phone.
+- [ ] On Android, record in `docs/decisions/MOBILE-HOST.md` (§Why): the swipe frame rate in the performance monitor.
 - [ ] After a fresh install, Settings → Sync shows the engine's status (not in a space), not an error.
 - [ ] On a fresh install: on desktop, issue a pairing code; on the phone, enter the server address and the code,
   check the preview, and join.
