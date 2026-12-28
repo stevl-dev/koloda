@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::app::error::{error_codes, AppError};
+use crate::domain::common::trim_js_whitespace;
 
 pub const LEARNING_STEP_UNITS: &[&str] = &["s", "m", "h", "d"];
 pub const FSRS7_WEIGHT_COUNT: usize = 34;
@@ -80,7 +81,10 @@ impl AlgorithmFSRS {
         }
 
         for part in weight_parts.iter() {
-            if !part.trim().parse::<f64>().is_ok_and(|value| value.is_finite()) {
+            if !trim_js_whitespace(part)
+                .parse::<f64>()
+                .is_ok_and(|value| value.is_finite())
+            {
                 return Err(AppError::new(error_codes::VALIDATION_ALGORITHM_FSRS_WEIGHTS, None));
             }
         }

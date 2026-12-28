@@ -120,6 +120,16 @@
         "expect": { "accepted": true }
       },
       {
+        "name": "weights with byte order marks",
+        "input": { "weights": { "repeat": "0.5", "times": 34, "separator": ",\ufeff" } },
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "weights with next line characters",
+        "input": { "weights": { "repeat": "0.5", "times": 34, "separator": ",\u0085" } },
+        "expect": { "code": "validation.algorithm.fsrs.weights" }
+      },
+      {
         "name": "3 weights",
         "input": { "weights": "0.5,0.5,0.5" },
         "expect": { "code": "validation.algorithm.fsrs.weights" }

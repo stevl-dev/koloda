@@ -5,11 +5,12 @@ use koloda::domain::algorithms::{
 };
 use koloda::domain::algorithms_fsrs::AlgorithmFSRS;
 use koloda::domain::cards::Card;
+use koloda::domain::decks::{UpdateDeckData, UpdateDeckValues};
 use koloda::domain::optimizer::{replay_card_memories, ApplyAlgorithmOptimizationData, ReviewRecord};
 use koloda::domain::reschedule::{RescheduleCard, Rescheduler};
 use koloda::domain::settings::SettingsName;
 use koloda::repo::optimizer::get_optimization_input;
-use koloda::repo::{algorithms, cards};
+use koloda::repo::{algorithms, cards, decks};
 
 use crate::common::fixtures::{
     add_algorithm, add_algorithm_with_weights, add_deck, add_graded_card, add_template, FOUND_WEIGHTS,
@@ -888,6 +889,58 @@ fn rescheduling_a_missing_algorithm_is_refused() {
     let error = algorithms::reschedule_algorithm_cards(&db, "missing").expect_err("a missing algorithm");
 
     assert_eq!(error.code, error_codes::NOT_FOUND_ALGORITHMS_RESCHEDULE_ALGORITHM);
+}
+
+#[test]
+fn a_weight_past_f32_or_a_byte_order_mark_works_wherever_a_preset_is_used() {
+    for weights in [
+        FOUND_WEIGHTS.replacen("11.7841", "1e39", 1),
+        FOUND_WEIGHTS.replacen("11.7841", "\u{feff}11.7841", 1),
+    ] {
+        let db = test_db();
+        let saved = add_algorithm(&db, "Saved");
+        let odd = add_algorithm_with_weights(&db, "Odd", &weights);
+        let template = add_template(&db, "Basic");
+        let deck = add_deck(&db, &saved, &template, "Spanish");
+        let content = AlgorithmFSRS {
+            weights: weights.clone(),
+            ..fsrs_algorithm_content()
+        };
+
+        algorithms::update_algorithm(
+            &db,
+            UpdateAlgorithmData {
+                id: saved.clone(),
+                values: update_values("Saved", content, None),
+            },
+        )
+        .unwrap_or_else(|err| panic!("a preset saves with {weights:?}: {err:?}"));
+        algorithms::delete_algorithm(
+            &db,
+            DeleteAlgorithmData {
+                id: saved,
+                successor_id: Some(odd.clone()),
+            },
+        )
+        .unwrap_or_else(|err| panic!("a preset with {weights:?} succeeds another: {err:?}"));
+        let other = add_algorithm(&db, "Other");
+        for algorithm_id in [other, odd] {
+            decks::update_deck(
+                &db,
+                UpdateDeckData {
+                    id: deck.clone(),
+                    values: UpdateDeckValues {
+                        title: "Spanish".to_string(),
+                        algorithm_id,
+                        template_id: template.clone(),
+                        notes: None,
+                        parent_id: None,
+                    },
+                },
+            )
+            .unwrap_or_else(|err| panic!("a deck moves to a preset with {weights:?}: {err:?}"));
+        }
+    }
 }
 
 fn review_count(db: &Database) -> i64 {

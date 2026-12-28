@@ -151,7 +151,7 @@ None.
   Commit: Keep a half-typed new card when the system closes the phone app
   Depends on: 1, 3
 
-- [ ] 5. Read preset weights in Rust as TypeScript does (CORE-2, SRS-3)
+- [x] 5. Read preset weights in Rust as TypeScript does (CORE-2, SRS-3)
   Goal: `parse_weights` clamps each parsed weight to the finite f32 range.
   The FSRS crate then clips it to its bounds.
   `parse_weights` and the weights check in `algorithms_fsrs.rs` trim with `trim_js_whitespace`.

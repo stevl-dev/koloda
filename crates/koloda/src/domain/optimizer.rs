@@ -5,6 +5,7 @@
 //! count, and how days between reviews are counted, is `docs/decisions/FSRS-OPTIMIZER.md`.
 
 use std::collections::BTreeMap;
+use std::num::ParseFloatError;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use fsrs::{
@@ -16,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use crate::app::error::{error_codes, AppError};
 use crate::domain::algorithms_fsrs::{AlgorithmFSRS, FSRS7_WEIGHT_COUNT};
 use crate::domain::cards::CardState;
+use crate::domain::common::trim_js_whitespace;
 
 /// One review as the optimizer reads it.
 ///
@@ -349,10 +351,15 @@ fn optimizer_failed(err: &FSRSError) -> AppError {
     AppError::new(error_codes::ALGORITHMS_OPTIMIZER_FAILED, Some(format!("{err:?}")))
 }
 
+// WHY: validation reads f64, so a stored weight may be past f32, where it parses as infinite and the crate refuses it.
+// Clamped, it is clipped to its bounds as any other weight is, which is what ts-fsrs does with it.
 fn parse_weights(weights: &str) -> Result<Vec<f32>, AppError> {
     weights
         .split(',')
-        .map(|weight| weight.trim().parse::<f32>())
+        .map(|weight| {
+            let weight = trim_js_whitespace(weight).parse::<f32>()?;
+            Ok::<_, ParseFloatError>(weight.clamp(f32::MIN, f32::MAX))
+        })
         .collect::<Result<Vec<_>, _>>()
         .map_err(|err| AppError::new(error_codes::ALGORITHMS_OPTIMIZER_FAILED, Some(err.to_string())))
 }
