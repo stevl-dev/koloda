@@ -392,7 +392,7 @@ An entry has one of four kinds.
 - `open question`: a question still unchecked in Open questions at Archive.
 - `handoff`: work the task found or caused that its Outcome names as left for a later task,
   and that is not a numbered finding or an open question.
-  A check of a running app is not a handoff (§App checks).
+  A check of a running app is not a handoff (§App checks), but a fault that it found is.
 
 A redesign note has no kind of its own.
 An audit records one as a Later or Product decision finding (`agents/AUDIT.md` (§Finding rules)),
@@ -415,6 +415,7 @@ These lines follow, indented under it, in this order:
 - `Kind:` one of the four kinds (§Kinds).
 - `Source:` the archived task file's repo path in backticks, then `finding <n>` or `question <n>` if the item has one.
   When several tasks left the same item, it names the first; the others go in `Evidence:` or `Deferred because:`.
+  An item from a change without a task file has `commit "<subject>"` instead, as a check does (§Check shape).
 - `Deferred because:` the reason, in one line.
 
 ```markdown
@@ -427,7 +428,8 @@ These lines follow, indented under it, in this order:
   Deferred because: <the reason>.
 ```
 
-`bun run check:docs` fails when an entry has no `Source:` line, or names a file that is not in `tasks/archive/`.
+`bun run check:docs` fails when an entry has no `Source:` line in either form, or names a file that is not in
+`tasks/archive/`.
 
 ### Grouping and lookup
 
@@ -443,6 +445,7 @@ The entries for a target are those whose heading or `Evidence:` names a path ins
 The Archive commit adds an entry for each item the task leaves undone (§Done):
 skipped and needs-decision findings, the skipped part of a partly fixed finding,
 unchecked open questions, and handoffs.
+A change without a task file adds its entry, such as a flaky test that it met, in its own commit.
 An item that matches an entry already in the file updates that entry instead of adding a second one.
 A task that leaves nothing undone adds nothing.
 
@@ -510,7 +513,7 @@ A check that is already on the list is updated instead of added again.
 
 - A change that makes a check wrong updates it in the same change.
 - A check that passed is removed.
-- A check that failed is removed too, and becomes a fix or a deferred entry (§Deferred work).
+- A check that failed is removed too, and becomes a fix, or a deferred entry that keeps its `Source:` (§Deferred work).
 - Dropping a check that nobody ran gives the reason in the commit body.
 
 ## Session protocol

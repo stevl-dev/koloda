@@ -117,6 +117,10 @@ This task edits the rules it works by.
   A task adds its checks in the Archive commit.
   A small fix without a task file adds them in its own commit, and names that commit's subject as their source.
   The agent proposes commands only when the human asks for a bulk pass, and still asks before it starts anything.
+- [ ] 3. Do the checks of a new phone feature also go into `apps/mobile/DEVICE-CHECKS.md`? — open.
+  Earlier tasks added theirs there in a plan item.
+  `agents/VERIFY.md` now covers only a change to a check that is already there, and a check that passed leaves
+  `tasks/CHECKS.md`, so the standing list would stop growing.
 
 ## Plan
 
@@ -242,4 +246,6 @@ This task edits the rules it works by.
 
 ## Outcome
 
-Not started.
+Every plan item is done; the Archive commit fills in the rest.
+
+Review: blocking 3 (item 2 Constraints: the check of a sync error in the phone's log could never pass, since a deleted file brings no line; TASKS §Entry shape: a failed check or a flaky test of a small fix had no `Source:` that a deferred entry may use; TASKS §Check shape: the check of the phone's statistics tool needs desktop and sat under the emulator), nit 2 (TASKS §Check shape: sizes too near the limits; TASKS §Check shape: no value for the onboarding key); all fixed

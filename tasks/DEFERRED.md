@@ -2,7 +2,7 @@
 
 Work that finished tasks left undone on purpose.
 Each entry is a skipped or needs-decision finding, an open question, or a handoff.
-It names the archived task file it came from, its evidence, and why it was deferred.
+It names the archived task file or the commit it came from, its evidence, and why it was deferred.
 
 This is not the backlog.
 Work the human intends to do is in `tasks/BACKLOG.md`, and an item is in one of the two files, never both.

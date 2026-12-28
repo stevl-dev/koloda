@@ -27,7 +27,7 @@ For the e2e specs, run `bunx playwright test --config apps/web-e2e/playwright.co
   and nothing is inserted.
   Source: `tasks/archive/card-audio-video.md`, at `a0c528cd`
 
-- Insert an image over 5 MB into a markdown field: it is refused with the size error.
+- Insert an image of 6 MB into a markdown field: it is refused with the size error.
   Source: `tasks/archive/card-images-in-files.md`, at `388b3fbd`
 
 - Copy a PNG whose name has no extension in a file manager and paste it into a markdown field: it is inserted as an
@@ -163,8 +163,10 @@ nx run @koloda/electron:serve
 ```
 
 Have ready a deck with reviewed cards, a template with a markdown field, and an AI profile whose model can call tools.
-The file checks need images of 50 to 100 MB and of 101 MB, card audio and video in several formats, and SVG files:
+The file checks need images of 50 to 100 MB and of 110 MB, card audio and video in several formats, and SVG files:
 a normal one, one without the SVG namespace, one with a script, and one with no viewBox, width, or height.
+Keep the files that a check wants refused well past the limit: the app counts 1 MB as 1,048,576 bytes, so it takes an
+image that a file manager shows as 101 MB.
 For an e2e spec, follow `apps/electron-e2e/README.md` (§How to run) for one spec.
 
 - Pick a `.flac`, an `.aac`, and a `.weba` or sound-only `.webm` file in a markdown field: the file picker lists them.
@@ -178,11 +180,11 @@ For an e2e spec, follow `apps/electron-e2e/README.md` (§How to run) for one spe
   The cards table shows an icon for each.
   Source: `tasks/archive/card-audio-video.md`, at `a0c528cd`
 
-- Insert a video over 500 MB, an audio file over 100 MB, and a file of another format: each is refused with its error.
+- Insert a video of 530 MB, an audio file of 110 MB, and a file of another format: each is refused with its error.
   Source: `tasks/archive/card-audio-video.md`, at `a0c528cd`
 
 - Paste, drop, and pick an image of 50 to 100 MB: it shows in card preview, a lesson, and the cards table.
-  A 101 MB image is refused with the image size message.
+  A 110 MB image is refused with the image size message.
   An image embedded from a pasted link shows too.
   Source: `tasks/archive/card-images-in-files.md`, at `388b3fbd`
 
@@ -333,10 +335,6 @@ script that called it, since nothing starts it alone; its replies are fixed.
   Haptics, Motion, and the keyboard were left out, and the checks added or changed since then have not run.
   Source: `tasks/archive/mobile-app.md`, at `f49ddbd3`
 
-- Ask the assistant how the reviews of the last month went and what is overdue: a statistics tool row shows, and the
-  reply gives the reviews, the overdue cards, and the cards added, as Statistics on desktop does for that library.
-  Source: `tasks/archive/statistics-parity.md`, at `ddfdec45`
-
 - Start the app without joining a space and open Settings → AI and the Assistant at once: profiles and conversations
   show, and a stored key works.
   Source: `tasks/archive/mobile-rust-host-commands-audit.md`, at `31187e90`
@@ -363,7 +361,7 @@ script that called it, since nothing starts it alone; its replies are fixed.
   new ones.
   Source: `tasks/archive/ai-providers-fixes.md`, at `6e2b5f19`
 
-- Attach an `.avif` file over 5 MB in the assistant: the format error shows, not the size error.
+- Attach an `.avif` file of 6 MB in the assistant: the format error shows, not the size error.
   Source: `tasks/archive/ai-providers-fixes.md`, at `6e2b5f19`
 
 - In Russian, a studied card's row says "Срок: <date>", its page shows "Срок", "Ошибки", and "Изменена", and a new
@@ -514,7 +512,8 @@ sqlite3 "$KOLODA_SERVER_DATA/generations/<id>/spaces/<space>.db" \
   "UPDATE write_schema SET schema = 1 WHERE kind = 'decks'"
 ```
 
-Have ready a deck with reviewed cards and card images, and files as in §Desktop.
+Have ready a deck with reviewed cards and card images, files as in §Desktop, and an AI profile on the phone whose model
+can call tools.
 
 - With `decks` set to schema 1, move a deck on desktop: Settings → Sync says that a change waits until whoever runs the
   server allows it, and the sync indicator stays as it was.
@@ -534,7 +533,7 @@ Have ready a deck with reviewed cards and card images, and files as in §Desktop
 - Add a card video of about 500 MB on A: it goes up, comes down on B, and plays there.
   Source: `tasks/archive/card-audio-video.md`, at `a0c528cd`
 
-- Watch an image over 5 MB sync from A to B: it goes up in chunks and shows on B.
+- Watch an image of 6 MB or more sync from A to B: it goes up in chunks and shows on B.
   Source: `tasks/archive/card-images-in-files.md`, at `388b3fbd`
 
 - B is offline at first.
@@ -566,14 +565,16 @@ Have ready a deck with reviewed cards and card images, and files as in §Desktop
   Bring B online: the deck is on the successor, its cards' stability and difficulty change, and A shows the same values.
   Source: `tasks/archive/algorithm-switch-memory.md`, at `ca6916bf`
 
-- On the server, delete the stored file of a card image that the phone has not downloaded yet, then sync the phone: its
-  log (`adb logcat`) shows a line that starts with `[sync]` and says that the attachment waits to retry, and the rest of
-  the sync goes on.
-  Deleting the file is untried.
+- Take the phone offline, add a card with a new image on desktop, and wait until desktop has uploaded it.
+  On the server, run `chmod 000` on the newest file in `$KOLODA_SERVER_DATA/generations/<id>/attachments/<space>/`.
+  This step is untried with a phone.
+  Bring the phone online: its log (`adb logcat`) shows a line that starts with `[sync]` and says that the attachment
+  waits to retry, and the rest of the sync goes on.
+  Do not delete the file instead: the phone then waits for it without a line in the log.
   Source: `tasks/archive/mobile-rust-host-commands-audit.md`, at `31187e90`
 
-- Set the `koloda-onboarding` key in the desktop window's local storage to a skipped intro, with no database, and join a
-  space at first setup.
+- With no database, set the `koloda-onboarding` key in the desktop window's local storage to `{"intro":"skipped"}`, and
+  join a space at first setup.
   Quit during the download and start again: the key is gone, and no intro or grade hint shows.
   Source: `tasks/archive/statistics-onboarding-fixes.md`, at `79b589ba`
 
@@ -597,10 +598,14 @@ Have ready a deck with reviewed cards and card images, and files as in §Desktop
   or height shows at a usable size.
   Source: `tasks/archive/card-svg-images.md`, at `1902bdc5`
 
-- Sync cards with images from desktop to the phone, small ones and ones over 5 MB: they arrive as the phone's image
-  setting says and show.
+- Sync cards with images from desktop to the phone, small ones and ones of 6 MB or more: they arrive as the phone's
+  image setting says and show.
   Step through a lesson of several cards with large images: the app has no memory trouble.
   Source: `tasks/archive/card-images-in-files.md`, at `388b3fbd`
+
+- With both in sync, ask the phone's assistant how the reviews of the last month went and what is overdue: a statistics
+  tool row shows, and the reply gives the reviews, the overdue cards, and the cards added, as desktop's Statistics does.
+  Source: `tasks/archive/statistics-parity.md`, at `ddfdec45`
 
 - On the phone, ask the assistant for a deck's cards that hold an image from desktop: the reply shows the image's
   alt text.

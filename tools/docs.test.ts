@@ -209,9 +209,10 @@ describe("deferred work", () => {
           .filter((entry) => entry.startsWith("- "));
 
   // WHY: one test over all entries, because the file may hold none and Vitest fails a suite with no tests.
-  it("names an archived task file in every entry's Source line", () => {
+  it("names an archived task file or a commit in every entry's Source line", () => {
     const problems = entries.flatMap((entry) => {
       const title = entry.split("\n")[0];
+      if (/^ +Source: commit ".+"$/m.test(entry)) return [];
       const source = entry.match(/^ +Source: `([^`]+)`/m)?.[1];
       if (!source) return [`${title} has no Source line`];
       const isArchived = source.startsWith("tasks/archive/") && existsSync(join(root, source));

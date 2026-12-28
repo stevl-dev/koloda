@@ -75,7 +75,8 @@ A happy-path-only test of concurrent code protects nothing.
 Do not order events with wall-clock time: no sleeps, no busy-waits such as `while (Date.now() === t)`.
 Use fake timers for anything time-based and gated promises for ordering.
 An intermittent failure is a bug.
-Re-run the checks to get the task on, then fix the test, or record it in `tasks/DEFERRED.md`.
+Re-run the checks to get the task on, then fix the test, or record it in `tasks/DEFERRED.md` as `agents/TASKS.md`
+(§Deferred work) says.
 
 ## The TS ↔ Rust twin rule
 
