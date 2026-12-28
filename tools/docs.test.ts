@@ -240,7 +240,7 @@ describe("app checks", () => {
     const problems = checks.flatMap((check) => {
       const lines = check.split("\n");
       const source = lines.at(-1) ?? "";
-      if (/^  Source: commit "[^"]+"$/.test(source)) return [];
+      if (/^  Source: commit ".+"$/.test(source)) return [];
       const file = source.match(/^  Source: `(tasks\/archive\/[^`]+)`, at `[0-9a-f]{7,40}`$/)?.[1];
       if (!file) return [`${lines[0]} does not end with a Source line`];
       return existsSync(join(root, file)) ? [] : [`${lines[0]} names ${file}, which does not exist`];

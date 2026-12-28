@@ -21,7 +21,7 @@ nx run @koloda/web:serve
 Use a throwaway browser profile, since the app keeps its library in the browser, and choose the starter content.
 Have ready a deck with cards in each state, a template that cards use, and a few tags.
 The assistant checks need an AI profile whose model can call tools, and one of them a model with reasoning levels.
-For the e2e specs, stop the dev server and run `bunx playwright test --config apps/web-e2e/playwright.config.ts <spec>`.
+For the e2e specs, run `bunx playwright test --config apps/web-e2e/playwright.config.ts <spec>`.
 
 - Drop an audio file and a video file into a markdown field: an error says that audio and video need the desktop app,
   and nothing is inserted.
