@@ -41,7 +41,7 @@ In: the five contradictions, the app checks in `tasks/DEFERRED.md`, `apps/mobile
 §Findings), and `agents/VERIFY.md` with the lines elsewhere that name its Verify block.
 Out:
 
-- any rule change beyond questions 1 and 2 and the reading rule in `agents/INDEX.md` (contradiction 4);
+- any rule change beyond questions 1 to 3 and the reading rule in `agents/INDEX.md` (contradiction 4);
 - shortening the other guides and the playbooks, `tools/land.ts`, and the rest of `AGENTS.md`: the second task does
   that;
 - running the waiting checks, or starting an app, an emulator, or an e2e suite to try a setup step;
@@ -117,10 +117,8 @@ This task edits the rules it works by.
   A task adds its checks in the Archive commit.
   A small fix without a task file adds them in its own commit, and names that commit's subject as their source.
   The agent proposes commands only when the human asks for a bulk pass, and still asks before it starts anything.
-- [ ] 3. Do the checks of a new phone feature also go into `apps/mobile/DEVICE-CHECKS.md`? — open.
-  Earlier tasks added theirs there in a plan item.
-  `agents/VERIFY.md` now covers only a change to a check that is already there, and a check that passed leaves
-  `tasks/CHECKS.md`, so the standing list would stop growing.
+- [x] 3. Do the checks of a new phone feature also go into `apps/mobile/DEVICE-CHECKS.md`? — yes (human, 2026-12-28).
+  A check that passed leaves `tasks/CHECKS.md`, so without that the standing list would stop growing.
 
 ## Plan
 
@@ -247,5 +245,8 @@ This task edits the rules it works by.
 ## Outcome
 
 Every plan item is done; the Archive commit fills in the rest.
+
+To record in `tasks/DEFERRED.md` at Archive: one test in `tools/check-affected.test.ts` can time out on a busy machine.
+Its Nx call took 2.2 to 3.4 s alone and 6.4 s beside five other checks, and the local limit is 5 s.
 
 Review: blocking 3 (item 2 Constraints: the check of a sync error in the phone's log could never pass, since a deleted file brings no line; TASKS §Entry shape: a failed check or a flaky test of a small fix had no `Source:` that a deferred entry may use; TASKS §Check shape: the check of the phone's statistics tool needs desktop and sat under the emulator), nit 2 (TASKS §Check shape: sizes too near the limits; TASKS §Check shape: no value for the onboarding key); all fixed

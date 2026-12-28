@@ -331,8 +331,8 @@ script that called it, since nothing starts it alone; its replies are fixed.
   except for faults fixed since: boot, the tabs, Interface, Learning, lessons, decks, cards, both editors, the AI
   profile form, and the Assistant tab without a profile.
   It has never run with a desktop, a sync server, or an AI key, apart from the pairing and sync checks of November 2026
-  and a chat on the mock provider on 3 Dec.
-  Haptics, Motion, and the keyboard were left out, and the checks added or changed since then have not run.
+  and chats on the mock provider in December.
+  Haptics, Motion, and the keyboard were left out, and most checks added or changed since then have not run.
   Source: `tasks/archive/mobile-app.md`, at `f49ddbd3`
 
 - Start the app without joining a space and open Settings → AI and the Assistant at once: profiles and conversations

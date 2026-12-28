@@ -64,4 +64,6 @@ Put it under the web heading by default.
 Put it under desktop only when the diff touched `apps/electron`, `apps/electron-react`, desktop IPC, or desktop-owned
 persistence, and under a phone heading only when it touched `apps/mobile`.
 Never list the same check twice, unless the change differs per host.
-`apps/mobile/DEVICE-CHECKS.md` is the phone's standing list; a change that alters one of its checks updates it there.
+`apps/mobile/DEVICE-CHECKS.md` is the phone's standing list.
+A new phone feature adds its checks there as well as to `tasks/CHECKS.md`, which a check leaves once it has passed.
+A change that alters a check on that list updates it there.
