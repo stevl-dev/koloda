@@ -367,10 +367,17 @@ describe("identifiers in guides", () => {
     "trustedDependencies",
   ]);
 
-  const tracked = spawnSync("git", ["ls-files", "libs", "apps", "crates", "tools", ".github", "package.json"], {
-    cwd: root,
-    encoding: "utf8",
-  }).stdout.split("\n");
+  // WHY: these names are real, but they belong to a runtime, a tool, or a file type this test does not read.
+  const outsideSource = new Set(["ANDROID_HOME", "TextDecoderStream", "client_max_body_size", "kvm_amd", "kvm_intel"]);
+
+  const tracked = spawnSync(
+    "git",
+    ["ls-files", "libs", "apps", "crates", "tools", ".github", "package.json", "Cargo.toml"],
+    {
+      cwd: root,
+      encoding: "utf8",
+    },
+  ).stdout.split("\n");
   // WHY: this file is skipped: it holds the allow-list, which would make every allowed name occur.
   const sourceWords = new Set(
     tracked
@@ -379,17 +386,26 @@ describe("identifiers in guides", () => {
       .flatMap((file) => read(file).match(/[A-Za-z_$][\w$]*/g) ?? []),
   );
 
-  function camelCaseSpans(markdown: string): string[] {
+  // INVARIANT: every shape takes two words or more. One word, such as `Flow` or `main`, can be prose or a value.
+  const identifierShapes = [
+    /^[a-z][a-zA-Z0-9]*[A-Z][a-zA-Z0-9]*$/, // camelCase
+    /^[A-Z]+[a-z0-9]+[A-Z][a-zA-Z0-9]*$/, // PascalCase, `AIProfile` included
+    /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/, // snake_case
+    /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/, // CONSTANT_CASE
+  ];
+
+  function identifierSpans(markdown: string): string[] {
     const spans = [...withoutFences(markdown).matchAll(/`([^`\n]+)`/g)].map((match) => match[1]);
-    return spans.filter((span) => /^[a-z][a-zA-Z0-9]*[A-Z][a-zA-Z0-9]*$/.test(span));
+    return spans.filter((span) => identifierShapes.some((shape) => shape.test(span)));
   }
 
   it.each(guides)("%s names only identifiers that exist in source", (file) => {
-    const missing = camelCaseSpans(read(file)).filter((name) => !absentOnPurpose.has(name) && !sourceWords.has(name));
+    const isAllowed = (name: string) => absentOnPurpose.has(name) || outsideSource.has(name) || sourceWords.has(name);
+    const missing = identifierSpans(read(file)).filter((name) => !isAllowed(name));
     expect([...new Set(missing)]).toEqual([]);
   });
 
   it("allows only names that are still absent from source", () => {
-    expect([...absentOnPurpose].filter((name) => sourceWords.has(name))).toEqual([]);
+    expect([...absentOnPurpose, ...outsideSource].filter((name) => sourceWords.has(name))).toEqual([]);
   });
 });

@@ -216,7 +216,7 @@ None.
   Commit: Test the Docker toolchain and the reach of a core change
   Depends on: none
 
-- [ ] 6. Check more kinds of names in the guides (GCE-12)
+- [x] 6. Check more kinds of names in the guides (GCE-12)
   Goal: the identifier test in `tools/docs.test.ts` also takes PascalCase names of two words or more, snake_case names,
   and constants.
   The names that belong to something outside the repository get an allow-list of their own.
