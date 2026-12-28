@@ -1,9 +1,16 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { AppState } from "react-native";
+import type { AppStateStatus } from "react-native";
 import { BACK, card, DECK, DECK_ID, FRONT, renderWithQueries, returning, TEMPLATE_ID, template } from "../test/cards";
+import { memoryPreferences } from "../test/memory-preferences";
 import { AddCard } from "./add-card";
 
-async function renderAdd(addEntry = returning(card("c1", "Paris", "France"))) {
-  await renderWithQueries(<AddCard deck={DECK} />, { getTemplate: returning(template()), addEntry });
+async function renderAdd({
+  addEntry = returning(card("c1", "Paris", "France")),
+  deck = DECK,
+  preferences = memoryPreferences(),
+} = {}) {
+  await renderWithQueries(<AddCard deck={deck} />, { getTemplate: returning(template()), addEntry }, preferences);
   await screen.findByLabelText("Front");
   return { addEntry };
 }
@@ -35,5 +42,98 @@ describe("AddCard", () => {
     expect(await screen.findByText("This field can't be empty")).toBeTruthy();
     expect(addEntry).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Back").props.value).toBe("France");
+  });
+});
+
+describe("AddCard draft", () => {
+  let listeners: Set<(state: AppStateStatus) => void>;
+
+  beforeEach(() => {
+    listeners = new Set();
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+      listeners.add(listener);
+      return { remove: () => listeners.delete(listener) };
+    });
+  });
+
+  afterEach(() => {
+    AppState.currentState = "active";
+    jest.restoreAllMocks();
+  });
+
+  async function moveTo(state: AppStateStatus) {
+    AppState.currentState = state;
+    await act(async () => listeners.forEach((listener) => listener(state)));
+  }
+
+  // The system ends the app in the background; the next launch starts in the foreground.
+  async function closeInBackground() {
+    await moveTo("background");
+    await screen.unmount();
+    AppState.currentState = "active";
+  }
+
+  const front = () => screen.getByLabelText("Front").props.value as string;
+  const type = (text: string) => fireEvent.changeText(screen.getByLabelText("Front"), text);
+
+  it("shows the typed text again after the system closed the app, and adds it", async () => {
+    const preferences = memoryPreferences();
+    await renderAdd({ preferences });
+    await type("Paris");
+    await closeInBackground();
+
+    const { addEntry } = await renderAdd({ preferences });
+    expect(front()).toBe("Paris");
+    await fireEvent.press(screen.getByRole("button", { name: "Add a card" }));
+
+    await screen.findByText("Cards added: 1");
+    expect(JSON.parse(addEntry.mock.calls[0][0] as string).content).toEqual({
+      [FRONT]: { text: "Paris" },
+      [BACK]: { text: "" },
+    });
+    await closeInBackground();
+    await renderAdd({ preferences });
+    expect(front()).toBe("");
+  });
+
+  it("forgets the text when the user goes back", async () => {
+    const preferences = memoryPreferences();
+    await renderAdd({ preferences });
+    await type("Paris");
+    await moveTo("background");
+    await moveTo("active");
+    await screen.unmount();
+
+    await renderAdd({ preferences });
+
+    expect(front()).toBe("");
+  });
+
+  it("forgets the text once the user has erased it", async () => {
+    const preferences = memoryPreferences();
+    await renderAdd({ preferences });
+    await type("Paris");
+    await moveTo("background");
+    await moveTo("active");
+    await type("");
+    await closeInBackground();
+
+    await renderAdd({ preferences });
+
+    expect(front()).toBe("");
+  });
+
+  it("keeps the text for its own deck while another deck's form opens and closes", async () => {
+    const preferences = memoryPreferences();
+    await renderAdd({ preferences });
+    await type("Paris");
+    await closeInBackground();
+
+    await renderAdd({ preferences, deck: { ...DECK, id: "01900000-0000-7000-8000-000000000102" } });
+    expect(front()).toBe("");
+    await screen.unmount();
+
+    await renderAdd({ preferences });
+    expect(front()).toBe("Paris");
   });
 });

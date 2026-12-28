@@ -307,6 +307,9 @@ Run on each platform after a change to the app.
 - [ ] In a deck's cards, "Add a card" opens the deck template's fields; fill them and add: the form clears and counts
   the card, and back shows it in the list and, after a sync, on desktop.
   Adding with a required field empty shows an error under it and keeps the draft.
+- [ ] In "Add a card", type half a card, go to the home screen, and end the process with
+  `adb shell am kill com.koloda.app`; open the app and "Add a card" for the same deck: the text is there.
+  Back and "Add a card" again: the form is empty.
 - [ ] On a graded card's view, "Reset progress" asks first; Cancel keeps its progress, and "Reset progress" makes it
   New, without its reviews; an untouched card has no reset.
   Delete asks first; Cancel keeps the card, and "Delete card" returns to the list without it.

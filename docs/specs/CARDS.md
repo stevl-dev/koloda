@@ -258,6 +258,8 @@ The mobile app browses and changes the cards of the decks it already has.
 - "Add a card" on a deck's cards opens a form for the deck's current template, as ENTRIES.md (§Adding Entries) says.
   After each add, the form clears, stays open, and says how many cards it has added.
   Going back discards the draft without asking.
+  When the system closes the app in the background, the form for that deck shows the draft again.
+  The phone keeps one such draft, the last one.
 - A deck whose template is missing offers no add, and says why.
 - The card view deletes the card's entry as ENTRIES.md (§Deleting Entries) says, asking first, and then returns to
   the deck's cards.

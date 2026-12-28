@@ -139,7 +139,7 @@ None.
   Commit: Run the phone's boot work once per launch
   Depends on: none
 
-- [ ] 4. Keep a half-typed new card when the system closes the phone app (HOST-5)
+- [x] 4. Keep a half-typed new card when the system closes the phone app (HOST-5)
   Goal: when the app leaves the foreground, the Add card form saves its text to the phone's preferences, with the deck
   and the template. The form for that deck and template opens with it.
   Adding the card, or going back, removes it. A form with no text saves nothing.

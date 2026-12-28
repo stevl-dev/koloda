@@ -5,9 +5,10 @@ import type { Card, Template } from "@koloda/srs";
 import { useRefreshPristineFields } from "@koloda/ui/form-state";
 import { useLingui } from "@lingui/react";
 import { useForm } from "@tanstack/react-form";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAppColors } from "../colors";
+import { subscribeToBackground } from "../host/background-suspend";
 import { ActionButton } from "./action-button";
 
 type CardContent = Card["content"];
@@ -26,11 +27,14 @@ export type CardFormProps = {
   submitLabel: string;
   // A line above the fields, such as how many cards an edit changes.
   notice?: string;
+  // Text the user typed before the system closed the app.
+  restored?: CardContent | null;
+  onBackground?: (content: CardContent) => void;
   // INVARIANT: resolves to the content the form shows next, or rejects with the save's error.
   onSubmit: (content: CardContent) => Promise<CardContent>;
 };
 
-export function CardForm({ template, content, submitLabel, notice, onSubmit }: CardFormProps) {
+export function CardForm({ template, content, submitLabel, notice, restored, onBackground, onSubmit }: CardFormProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
   const [errors, setErrors] = useState<ErrorsByField>({});
@@ -63,6 +67,16 @@ export function CardForm({ template, content, submitLabel, notice, onSubmit }: C
   });
   const latest = useMemo(() => ({ content }), [content]);
   useRefreshPristineFields(form, latest, PHONE_SYNC_GROUPS);
+
+  // INVARIANT: restored text goes in as an edit, not as the form's default values, so a refresh does not replace it.
+  useEffect(() => {
+    for (const [id, value] of Object.entries(restored ?? {})) form.setFieldValue(`content.${id}`, value);
+  }, [form, restored]);
+
+  useEffect(
+    () => onBackground && subscribeToBackground(() => onBackground(form.state.values.content)),
+    [form, onBackground],
+  );
 
   const errorText = (key: string) =>
     errors[key]?.map((message) => (

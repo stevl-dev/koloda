@@ -46,6 +46,8 @@ import type { KolodaFacade } from "./facade";
 import { command } from "./facade";
 import { readDownloadPolicy, saveDownloadPolicy } from "./image-downloads";
 import type { DownloadKind, ImagePolicy } from "./image-downloads";
+import { createCardDraftStorage } from "./card-draft";
+import type { CardDraftStorage } from "./card-draft";
 import { appPreferences } from "./preferences";
 import type { PreferencesStorage } from "./preferences";
 import { createMobileSyncQueries } from "./sync-queries";
@@ -115,12 +117,13 @@ export type MobileQueries = Pick<
     get: (kind: DownloadKind) => ImagePolicy;
     save: (kind: DownloadKind, policy: ImagePolicy) => Promise<void>;
   };
+  cardDraft: CardDraftStorage;
   sync: MobileSyncQueries;
   // WHY: the `uuid` package cannot mint ids under Hermes, so the façade mints the ids a form adds.
   newId: () => string;
 };
 
-// WHY: `preferences` is a getter, so a test that never reads a download policy opens no preferences file.
+// WHY: `preferences` is a getter, so a test that reads no preference opens no preferences file.
 export function createMobileQueries(
   facade: KolodaFacade,
   preferences: () => PreferencesStorage = appPreferences,
@@ -323,6 +326,7 @@ export function createMobileQueries(
       get: (kind: DownloadKind) => readDownloadPolicy(preferences(), kind),
       save: (kind: DownloadKind, policy: ImagePolicy) => saveDownloadPolicy(facade, preferences(), kind, policy),
     },
+    cardDraft: createCardDraftStorage(preferences),
     submitLessonResultMutation: () => ({
       mutationFn: (data: LessonResultData) => command(facade, "submit_lesson_result", data),
     }),

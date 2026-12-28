@@ -9,10 +9,12 @@ import type { ReactElement, ReactNode } from "react";
 import { createMobileAIRuntime } from "../host/ai-runtime";
 import { createOptimizerQueries } from "../host/optimizer";
 import { createMobileQueries } from "../host/queries";
+import type { PreferencesStorage } from "../host/preferences";
 import { MobileQueriesContext, provideSharedQueries } from "../host/queries-context";
 import { activateLanguage } from "../i18n";
 import { fakeFacade } from "./fake-facade";
 import type { FakeFacadeOverrides } from "./fake-facade";
+import { memoryPreferences } from "./memory-preferences";
 
 export const DECK_ID = "01900000-0000-7000-8000-000000000101";
 export const TEMPLATE_ID = "01900000-0000-7000-8000-000000000201";
@@ -91,7 +93,7 @@ type ProvidersProps = {
   children: ReactNode;
 };
 
-export function queryProviders(overrides: FakeFacadeOverrides) {
+export function queryProviders(overrides: FakeFacadeOverrides, preferences = memoryPreferences()) {
   activateLanguage("en");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   const store = createStore();
@@ -100,7 +102,7 @@ export function queryProviders(overrides: FakeFacadeOverrides) {
   // INVARIANT: the same runtime over the same façade that boot sets, so a screen's model list reads the stubbed calls.
   store.set(aiRuntimeAtom, createMobileAIRuntime(facade));
   store.set(optimizerQueriesAtom, createOptimizerQueries(facade));
-  const queries = createMobileQueries(facade);
+  const queries = createMobileQueries(facade, () => preferences);
   provideSharedQueries(store, queries);
   function Providers({ children }: ProvidersProps) {
     return (
@@ -116,8 +118,12 @@ export function queryProviders(overrides: FakeFacadeOverrides) {
   return { client, store, Providers };
 }
 
-export async function renderWithQueries(element: ReactElement, overrides: FakeFacadeOverrides) {
-  const { client, Providers } = queryProviders(overrides);
+export async function renderWithQueries(
+  element: ReactElement,
+  overrides: FakeFacadeOverrides,
+  preferences?: PreferencesStorage,
+) {
+  const { client, Providers } = queryProviders(overrides, preferences);
   await render(element, { wrapper: Providers });
   return { client };
 }
