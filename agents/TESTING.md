@@ -267,7 +267,8 @@ Without it, `@nx/vite/plugin` resolves the Vite configs in the Nx process while 
 and Vite sets `NODE_ENV=development` there.
 Every task of that run inherits it: Vitest keeps it instead of `test`, and `vite build` ships React's development build.
 
-Every lib except `ui`, `srs-react`, and `native-host` sets `isolate: false`, so its files share one worker's module registry.
+Every lib except `ui`, `srs-react`, and `native-host` sets `isolate: false`, so its files share one worker's module
+registry.
 A file-level `vi.mock(...)` there rewrites that import for the whole worker.
 The rewrite is not undone when the file finishes, and `vi.restoreAllMocks()` does not clear it.
 Whichever file runs first decides the module.

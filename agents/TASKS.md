@@ -136,7 +136,7 @@ It is not the human's approval.
    - On a flake in a touched project, follow `agents/TESTING.md` (§Write tests for).
      A failure outside the touched projects follows `AGENTS.md` (§Verification).
 4. Then report to the human and wait.
-   - The report carries the Verify block (`agents/VERIFY.md`).
+   - The report names the app checks that the Archive commit will add (§App checks).
    - Do not archive yet; that is Done.
    - If the human asks for changes, add commits and self-review again.
 

@@ -188,9 +188,9 @@ The parity test does not read the spec, so nothing else catches a missing name.
 Then run `bun run gen:help`: the assistant's help is built from this spec, and `bun run check:docs` fails while it is
 stale.
 
-### 8. Hand off a Verify block
+### 8. Add the app checks
 
-End with a Verify block (`agents/VERIFY.md`) that covers these paths:
+Add app checks (`agents/VERIFY.md`) that cover these paths:
 
 1. Open Settings → Interface.
 2. Pick the new light and/or dark theme.
@@ -228,7 +228,7 @@ Do not change app `store.ts` seed values unless that is requested.
 - [ ] Id in `INTERFACE_LIGHT_THEMES` or `INTERFACE_DARK_THEMES` in `libs/ai/src/lib/settings-changes.ts`
 - [ ] Mobile palette in `apps/mobile/src/colors.ts`
 - [ ] Display name in `docs/specs/INTERFACE-SETTINGS.md` (§Light Themes, §Dark Themes), then `bun run gen:help`
-- [ ] Verify block for the light/dark scheme with the new theme selected
+- [ ] App checks for the light/dark scheme with the new theme selected
 
 ## References
 

@@ -52,4 +52,4 @@ It also names any transitive version change in the lockfile that the human shoul
 ### Verify
 
 Run `bun run check:push`.
-If the package runs in the app, not only in tests or tooling, add a Verify block (`agents/VERIFY.md`).
+If the package runs in the app, not only in tests or tooling, add app checks of what uses it (`agents/VERIFY.md`).

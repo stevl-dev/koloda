@@ -213,7 +213,7 @@ This task edits the rules it works by.
   Commit: Keep only the live traps in the phone README
   Depends on: 2, 3
 
-- [ ] 5. Shorten the verification guide
+- [x] 5. Shorten the verification guide
   Goal: `agents/VERIFY.md` sends app checks to `tasks/CHECKS.md` and shrinks from 7 KB to about 4.
   - Keep §Launches need approval with its command list, §Suite runs, the two lines of §Agents must not, and how to write
     a check: start state, action, what to see.

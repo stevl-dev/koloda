@@ -30,7 +30,8 @@ Adding or upgrading a dependency follows `agents/DEPENDENCIES.md`.
 ## Verification
 
 Never start an app, a Playwright suite, or an emulator without the human's approval in this session.
-After a change, propose the checks you can run, ask before running them, and list the rest for the human.
+After a change that a user can see, add its app checks to `tasks/CHECKS.md`; the human runs them in bulk.
+Propose runs only when the human asks for a bulk pass.
 `agents/VERIFY.md` says how to check a change.
 
 `bun run check:changed` is the agent's check: the fast whole-workspace checks and the tests of the touched projects.
