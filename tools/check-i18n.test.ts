@@ -2,7 +2,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { changedCatalogs, positionalPlaceholders, snapshotCatalogs } from "./check-i18n.ts";
+import {
+  changedCatalogs,
+  infoPlistProblems,
+  parseCompiledCatalog,
+  positionalPlaceholders,
+  snapshotCatalogs,
+  translationProblems,
+  unknownDesignSystemIds,
+} from "./check-i18n.ts";
 
 let root: string | null = null;
 
@@ -68,5 +76,80 @@ describe("positionalPlaceholders", () => {
       "libs/ui/locales/en/messages.po: form.created-at {0}",
       "libs/ui/locales/en/messages.po: {0, plural, other {review-count}}",
     ]);
+  });
+});
+
+describe("translationProblems", () => {
+  const cards = (forms: string[]) =>
+    ["count", "plural", Object.fromEntries(forms.map((form) => [form, ["#", " карточек"]]))] as [
+      string,
+      string,
+      Record<string, string[]>,
+    ];
+  const allForms = ["one", "few", "many", "other"];
+
+  it.each([
+    ["loses an argument", ["Deck ", ["title"]], ["Колода"], /^\{title\} is lost/],
+    ["loses a counted argument", [["count"], " cards"], ["карточки"], /^\{count\} is lost/],
+    ["invents an argument", ["Deck"], ["Колода ", ["name"]], /^\{name\} is unknown/],
+    [
+      "lacks a plural form",
+      [["count"], " cards"],
+      [cards(["one", "few", "other"])],
+      /^the plural of \{count\} lacks many/,
+    ],
+  ])("reports a translation that %s", (_, en, ru, problem) => {
+    const problems = translationProblems({ id: en as never }, { id: ru as never });
+    expect(problems).toEqual([expect.stringMatching(problem)]);
+  });
+
+  it.each([
+    ["the same argument in another place", [["title"], " deck"], ["Колода ", ["title"]]],
+    ["a plural where English has a plain argument", [["count"], " cards"], [cards(allForms)]],
+    ["a plural where English does not count", ["selected"], [cards(allForms)]],
+  ])("accepts %s", (_, en, ru) => {
+    expect(translationProblems({ id: en as never }, { id: ru as never })).toEqual([]);
+  });
+
+  it("finds an argument inside a plural form", () => {
+    const en = { id: [["count", "plural", { other: ["#", " in ", ["title"]] }]] };
+    expect(translationProblems(en as never, { id: [cards(allForms)] })).toEqual([
+      expect.stringMatching(/^\{title\} is lost/),
+    ]);
+  });
+});
+
+describe("parseCompiledCatalog", () => {
+  it("reads the messages of a file that Lingui compiled", () => {
+    const messages = { "a+1": ["Deck ", ["title"]], b: 'Plain "quoted"' };
+    const literal = JSON.stringify(JSON.stringify(messages));
+    const file = `import type{Messages}from"@lingui/core";export const messages=JSON.parse(${literal})as Messages;`;
+    expect(parseCompiledCatalog(file)).toEqual(messages);
+  });
+});
+
+describe("unknownDesignSystemIds", () => {
+  it("names an id that no lib catalog has, an app's own catalog included", () => {
+    root = mkdtempSync(join(tmpdir(), "check-i18n-"));
+    write("libs/app-react/locales/en/messages.po", 'msgid "nav.home"\nmsgstr "Home"');
+    write("apps/web/locales/en/messages.po", 'msgid "web.only"\nmsgstr "Web"');
+    write("apps/design-system/src/components/shell.tsx", "[msg`nav.home`, msg`nav.gone`, msg`web.only`]");
+
+    expect(unknownDesignSystemIds(root, snapshotCatalogs(root))).toEqual([
+      "apps/design-system/src/components/shell.tsx: nav.gone",
+      "apps/design-system/src/components/shell.tsx: web.only",
+    ]);
+  });
+});
+
+describe("infoPlistProblems", () => {
+  it("names a key that one locale lacks", () => {
+    root = mkdtempSync(join(tmpdir(), "check-i18n-"));
+    write("apps/mobile/locales/en/info-plist.json", '{ "ios": { "Network": "a", "Camera": "b" } }');
+    write("apps/mobile/locales/ru/info-plist.json", '{ "ios": { "Network": "c" } }');
+    expect(infoPlistProblems(root)).toEqual(["apps/mobile/locales/ru/info-plist.json: ios.Camera"]);
+
+    write("apps/mobile/locales/ru/info-plist.json", '{ "ios": { "Camera": "d", "Network": "c" } }');
+    expect(infoPlistProblems(root)).toEqual([]);
   });
 });

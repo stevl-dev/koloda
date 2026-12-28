@@ -23,7 +23,7 @@ msgstr "{count, plural, one {день} few {дня} many {дней} other {дн�
 
 #: ../../libs/srs-react/src/lib/templates/template-new-cards.tsx
 msgid "{count, plural, other {template.layout.new-cards}}"
-msgstr "{count, plural, one {Сохранение создаст # карточку для записей, которые уже есть у шаблона.} few {Сохранение создаст # карточки для записей, которые уже есть у шаблона.} other {Сохранение создаст # карточек для записей, которые уже есть у шаблона.}}"
+msgstr "{count, plural, one {Сохранение создаст # карточку для записей, которые уже есть у шаблона.} few {Сохранение создаст # карточки для записей, которые уже есть у шаблона.} many {Сохранение создаст # карточек для записей, которые уже есть у шаблона.} other {Сохранение создаст # карточек для записей, которые уже есть у шаблона.}}"
 
 #: ../../libs/srs-react/src/lib/algorithms/delete-algorithm.tsx
 msgid "{deckCount, plural, other {delete-algorithm.used-by-decks}}"
@@ -31,7 +31,7 @@ msgstr "{deckCount, plural, one {# колода использует} few {# к�
 
 #: ../../libs/srs-react/src/lib/cards/card-details.tsx
 msgid "{entryCardCount, plural, other {card.edit.entry-cards}}"
-msgstr "{entryCardCount, plural, one {У записи этой карточки # карточка; изменение покажется на всех.} few {У записи этой карточки # карточки; изменение покажется на всех.} other {У записи этой карточки # карточек; изменение покажется на всех.}}"
+msgstr "{entryCardCount, plural, one {У записи этой карточки # карточка; изменение покажется на всех.} few {У записи этой карточки # карточки; изменение покажется на всех.} many {У записи этой карточки # карточек; изменение покажется на всех.} other {У записи этой карточки # карточек; изменение покажется на всех.}}"
 
 #: ../../libs/srs-react/src/lib/algorithms/optimize-algorithm.tsx
 msgid "{reviewCount, plural, other {optimize-algorithm.review-count}}"

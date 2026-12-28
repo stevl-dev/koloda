@@ -170,7 +170,7 @@ None.
   Commit: Use the same Russian terms on desktop and the phone
   Depends on: none
 
-- [ ] 2. Check placeholders, plural forms, and the design system's ids (I18N-3, I18N-4)
+- [x] 2. Check placeholders, plural forms, and the design system's ids (I18N-3, I18N-4)
   Goal: `tools/check-i18n.ts` also fails, and names the message, when:
   - an argument that the English text uses is missing from the Russian one, or a plain Russian argument from
     the English;
