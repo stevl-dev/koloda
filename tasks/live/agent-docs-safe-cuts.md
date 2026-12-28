@@ -1,6 +1,6 @@
 # Safe cuts to the agent docs
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/MARKDOWN.md, agents/INDEX.md, agents/VERIFY.md, agents/TESTING.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, crates/koloda-server/README.md (§Running), apps/electron/README.md (§How to run)
 Flow: local
 
@@ -29,12 +29,11 @@ The human has decided:
 Done when:
 
 - the five contradictions under Scope are gone;
-- every app check that waits for the human is in one list, grouped by device, with the setup its checks share
-  (question 1), and none was lost on the way;
+- every app check that waits for the human is in `tasks/CHECKS.md`, grouped by device, with the setup its checks share,
+  and none was lost on the way;
 - `apps/mobile/README.md` holds neither the device checks nor the dated log, and each trap from the log that is still
   live has a home;
-- `agents/VERIFY.md` is about 4 KB instead of 7, and agrees with `AGENTS.md` on what an agent does with an app check
-  (question 2).
+- `agents/VERIFY.md` is about 4 KB instead of 7, and it and `AGENTS.md` send app checks to that file.
 
 ## Scope
 
@@ -76,8 +75,8 @@ This task edits the rules it works by.
 - `tasks/DEFERRED.md` holds 71 entries in 55 KB.
   41 of them, 36 KB, are app checks that wait for the human.
   Every task and audit that looks up its area reads past them.
-- `apps/mobile/README.md` holds the phone's standing list, to run after a change to the app (§Device checks, 120 checks,
-  30 KB), and a dated log of what building and running the app showed (§Findings, 14 KB).
+- `apps/mobile/README.md` holds the phone's standing list, to run after a change to the app (§Device checks, 30 KB, 120
+  checks), and a dated log of what building and running the app showed (§Findings, 14 KB).
 
 ### Corrections to the review
 
@@ -106,25 +105,140 @@ This task edits the rules it works by.
 - `tools/docs.test.ts:371` allows the name `TextDecoderStream` only because §Findings uses it.
 - The review did not place two sections of `agents/VERIFY.md`: §Agents must and §Hosts.
 - The review wants every check to name an archived task.
-  A small fix has no task file, so its checks have none to name (question 2).
+  A small fix has no task file, so its checks name the commit's subject instead (question 2).
 
 ## Open questions
 
-- [ ] 1. Do the waiting app checks move to a file of their own, `tasks/CHECKS.md`, grouped by device? — open.
-  Recommended: yes, with one heading per pass: web, design system, desktop, Windows, Android emulator, Android phone,
-  iPhone, two devices with a sync server, and after a deploy.
-  The alternative keeps them in `tasks/DEFERRED.md`; then only the phone's list and log leave the README.
-- [ ] 2. May an agent add the app checks of its change to that list, instead of proposing them and asking each time?
-  — open.
-  Recommended: yes, for every change. A task adds its checks in the Archive commit.
+- [x] 1. Do the waiting app checks move to a file of their own, `tasks/CHECKS.md`, grouped by device? — yes (human,
+  2026-12-28), with one heading per pass: web, design system, desktop, Windows, Android emulator, Android phone, iPhone,
+  two devices with a sync server, and after a deploy.
+- [x] 2. May an agent add the app checks of its change to that list, instead of proposing them and asking each time?
+  — yes, for every change (human, 2026-12-28).
+  A task adds its checks in the Archive commit.
   A small fix without a task file adds them in its own commit, and names that commit's subject as their source.
   The agent proposes commands only when the human asks for a bulk pass, and still asks before it starts anything.
-  One alternative is tasks only: a small fix then lists its checks in its report, as now.
-  The other keeps today's rule: propose, ask, and put on the list only what nobody ran.
 
 ## Plan
 
-Not written yet. Both questions change how the work splits into commits.
+- [ ] 1. Correct the guides that contradict each other
+  Goal: settle the five places under §Contradictions.
+  - Flaky tests: one guide says both halves, and the other points to it.
+    Re-run the checks to get the task on, then fix the test or record it in `tasks/DEFERRED.md`.
+  - The e2e suites: `agents/TESTING.md:8` says that agents run them only with approval, per `agents/VERIFY.md`.
+  - Libs with tests: drop both counts, and name `ui`, `srs-react`, and `native-host` as the libs that keep Vitest's
+    isolation. What `agents/TESTING.md:279` says about file-level mocks holds for the first two.
+  - Reading: `agents/INDEX.md:16` says that the guides hold what the code cannot tell, and that the agent reads what
+    helps. §Rule to remember says the same.
+  - CI: the comment at `apps/mobile/jest.config.js:14` drops its clause about the Rust checks and keeps the rest.
+  Constraints: no other rewording.
+  The exception in `AGENTS.md` (§Verification) for projects that the change did not touch stays.
+  Done when: `bun run check:docs` passes.
+  Commit: Correct the guides that contradict each other
+  Depends on: none
+
+- [ ] 2. Collect the app checks by device
+  Goal: `tasks/CHECKS.md` holds the 41 app checks of `tasks/DEFERRED.md`, under the headings of question 1.
+  - Each heading starts with the setup that its checks share: the command, a throwaway data folder, and the data to have
+    ready, such as decks, card media, or a server.
+    Write it as prose and fenced commands, not as list items, so that the test can take each top-level item for a check.
+    `KOLODA_USER_DATA` gives desktop its own folder, `crates/koloda-server/README.md` (§Running) starts a server, and
+    `apps/mobile/README.md` (§Running) builds the phone app.
+    The two `adb reverse` steps of §Findings go here too.
+  - A check is one list item: what to do, then what to see.
+    Its last line is ``Source: `tasks/archive/<slug>.md`, at `<commit>` ``, or `Source: commit "<subject>"` for a small
+    fix.
+    Keep what `Evidence:` says is needed to reach the state, such as a row to set in the server's database.
+    Drop `Kind:` and `Deferred because:`.
+  - Split an entry that names several devices, so that each part sits under its own heading.
+    A check that needs data from another device goes under the two-device heading, and an e2e spec to run under its app.
+  - The largest entry (`tasks/DEFERRED.md:257`) becomes one check, to run the whole standing list on the emulator.
+    It says when the list last ran and on what, from §Findings.
+    Each of the five things under §Corrections to the review becomes a check of its own.
+    Name checks by what they look at, not by an old number.
+  - The iPhone heading says that its checks wait for the broken layouts, whose entry (`:227`) stays where it is.
+    The CoreGraphics warning in the entry below it (`:234`) is no check; move it into the layouts entry.
+  - `agents/TASKS.md` gains §App checks after §Deferred work: the shape above, and how a check enters (question 2).
+    A check that passed is removed, and one that failed becomes a fix or a deferred entry.
+    A change that makes a check wrong updates it.
+    §Done names the checks beside the deferred entries, and the header of `tasks/DEFERRED.md` names the new file.
+  - `tools/docs.test.ts` gains a test beside "deferred work": each check has a `Source:` line in one of the two forms,
+    and an archived file that it names exists.
+  Constraints: lose no check.
+  The commit body says how many entries moved, and lists each check that was merged or dropped, and why.
+  The three entries about CI runs (`:730`, `:738`, `:747`) are not app checks and stay.
+  Before moving a check, see that the code still does what the check says.
+  Drafting saw only that the paths and names in all 41 entries still exist.
+  Do not start an app to try the setup; mark each step that nobody has tried.
+  After a rebase, look again: a task that landed meanwhile may have added app checks to `tasks/DEFERRED.md`.
+  Done when: `tasks/DEFERRED.md` holds no app check; the new test fails for a check with no `Source:` line and for one
+  that names a missing file; `bun run check:docs` passes.
+  Commit: Collect the app checks by device
+  Depends on: none
+
+- [ ] 3. Give the phone's device checks a file of their own
+  Goal: `apps/mobile/README.md` (§Device checks) moves to `apps/mobile/DEVICE-CHECKS.md` with its text unchanged.
+  It stays the standing list to run after a change to the app, while `tasks/CHECKS.md` holds what waits now.
+  The README keeps one line that points to it.
+  `agents/VERIFY.md:116` and the phone headings of `tasks/CHECKS.md` point to it too.
+  Constraints: `bun run check:docs` does not read `tasks/`, so correct the pointers in `tasks/CHECKS.md` and
+  `tasks/DEFERRED.md` by hand. Leave `tasks/archive/` alone.
+  Done when: no file outside `tasks/archive/` and this one points at the README's §Device checks;
+  `bun run check:docs` passes.
+  Commit: Move the phone's device checks out of its README
+  Depends on: 2
+
+- [ ] 4. Cut the phone README's dated log
+  Goal: `apps/mobile/README.md` (§Findings) goes, and what still changes what someone does stays.
+  - Delete what a comment in the code already says. Drafting found each one, in `apps/mobile`:
+    `src/plural-rules.ts`, `src/globals.d.ts`, `src/host/ai-runtime.ts` and its test, `jest.config.js`,
+    `src-rust/src/sync.rs`, `src-rust/vault/src/lib.rs`, `native/ubrn.config.yaml`, `src/lesson/lesson-screen.test.tsx`,
+    `src/lesson/use-leave-confirmation.ts`, and `src/components/template-editor.tsx`.
+  - Keep these under a short §Traps, since JSON files hold no comments and the last two have no file:
+    - `--native-bindings` in `native/project.json`: the vault's Kotlin needs those bindings, and only they write the
+      ProGuard file that the generated `build.gradle` names. AGP 9 fails without it.
+    - `react` and the empty `scripts` in `package.json`: every Expo prebuild writes them.
+    - `expo-system-ui` in `package.json`: without it Android stays in light mode.
+    - An emulator that was killed boots from its last snapshot, with the app that was installed then. Reinstall it.
+    - Text typed through `adb shell input` keeps the on-screen keyboard from resizing the app, so keyboard checks need
+      typing on that keyboard.
+  - The layouts entry in `tasks/DEFERRED.md` restates what it takes from §Findings: the phone, the iOS version, the
+    build, and, for the CoreGraphics warning, its text and the simulator it came from.
+  - The two standing checks that record "Under Findings" record in `docs/decisions/MOBILE-HOST.md` (§Why) instead.
+    That section says that they are open, and that a failure reopens the ruling.
+  - `tools/docs.test.ts` no longer allows `TextDecoderStream`.
+  - The rest is a record of passed checks and fixed bugs, and git keeps it.
+    By reading, every bug that the log calls open is fixed, except the layouts and the CoreGraphics warning.
+  Constraints: move first, delete second. The commit body lists each trap and where it went.
+  Done when: no file outside `tasks/archive/` and this one points at §Findings; `bun run check:docs` passes.
+  Commit: Keep only the live traps in the phone README
+  Depends on: 2, 3
+
+- [ ] 5. Shorten the verification guide
+  Goal: `agents/VERIFY.md` sends app checks to `tasks/CHECKS.md` and shrinks from 7 KB to about 4.
+  - Keep §Launches need approval with its command list, §Suite runs, the two lines of §Agents must not, and how to write
+    a check: start state, action, what to see.
+  - Replace §Propose agent checks and §Verify block with two rules.
+    A change that a user can see adds its checks to the list, as `agents/TASKS.md` (§App checks) says.
+    When the human asks for a bulk pass, propose one run per device: the command, what it launches, and the checks it
+    covers.
+  - Cut §Agents must to what those rules leave: run `bun run check:changed`, and add no check when no user can see the
+    change.
+  - Cut §Hosts to which heading a check goes under: web by default, desktop or the phone only when the diff touched
+    their code, and never the same check twice.
+  - Remove §Split of ownership, §When VERIFY is in the prompt, §Relationship to other guides, and §Checklist.
+    The opening changes to match.
+  - `AGENTS.md` (§Verification) says the same in place of "propose the checks you can run".
+  - These lines ask for checks in the list instead of a Verify block, and keep what to look at: `agents/TASKS.md:139`,
+    `agents/DEPENDENCIES.md:55`, `agents/ADD-HOTKEY.md:54`, `agents/ADD-HOST-COMMAND.md:44`, and
+    `agents/ADD-COLOR-THEME.md:191-201` and `:231`.
+    In `agents/TASKS.md`, the report names the checks that the Archive commit will add.
+  Constraints: the approval rule for launches does not change.
+  Keep the headings §Launches need approval and §Suite runs, which `.github/workflows/nightly.yml`,
+  `tools/check-changed.ts`, and other guides point at.
+  Leave the rest of `AGENTS.md`. It changes in this last item only, since agents load it from the branch on their own.
+  Done when: no guide or playbook asks for a Verify block; `bun run check:docs` passes.
+  Commit: Send app checks to the bulk list
+  Depends on: 2, 3
 
 ## Outcome
 
