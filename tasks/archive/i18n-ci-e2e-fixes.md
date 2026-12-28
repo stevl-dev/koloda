@@ -1,6 +1,6 @@
 # i18n, CI, and e2e coverage fixes
 
-Status: ready
+Status: done
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/I18N.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/MARKDOWN.md, apps/web-e2e/README.md, apps/electron-e2e/README.md, libs/e2e/README.md, docs/specs/ENTRIES.md, docs/specs/CARDS.md, docs/specs/ONBOARDING.md, docs/specs/STATISTICS.md, docs/specs/MEDIA.md
 Flow: local
 
@@ -261,4 +261,35 @@ No item fixes a bug in how the app works, so no commit carries an `Escapes:` lin
 
 ## Outcome
 
-Not started.
+Eleven of the twelve audit findings are fixed, three of them in part, and so is the one found during triage.
+GCE-10 is skipped.
+
+- Desktop and phone use one Russian word each for a conversation, lapses, joining a space, cloning a preset or a
+  template, a due date, the last change, and trying again.
+- `check:i18n` also fails on a lost or invented argument, on a Russian plural without all four forms, on a message id
+  of the design system that no lib has, and on an `info-plist.json` key or file that one locale lacks.
+- The desktop's message about missing profile data and the phone's mention label hold their own separators.
+  The phone's lesson buttons say what their number counts.
+- `land` ends by naming the jobs it had to rerun, cancelled ones included.
+- One test holds the Docker image to the pinned Rust version, and another pins the projects that a change to the core
+  crate reaches.
+- The names check in the guides also takes PascalCase names, snake_case names, and constants.
+- Both e2e suites drive tags, an entry with two layouts, the intro lesson, and the statistics filters.
+  The desktop suite also drives card audio.
+
+Checks: `bun run check:changed` passed on `4a9cf3282`; after it, only files under `tasks/` changed.
+The new and changed e2e specs passed when run on their own, 4 tests on web and 5 on desktop.
+In a scratch copy, `koloda-host` left Nx's list once its `crates/koloda` input was gone, which the new test would catch.
+No phone build ran, so the wording and the spoken labels on the phone are still to be checked by hand.
+
+Five things are left for later, in `tasks/DEFERRED.md`:
+
+- a lint rule for strings outside the catalogs (I18N-4);
+- joining lists with `Intl.ListFormat` (I18N-5);
+- an e2e case for card video (GCE-8);
+- the twelve fixed sleeps in the e2e suites (GCE-10);
+- the checks by hand of items 1 and 3.
+
+Spec: none — only Russian wording and spoken labels changed for the user, which is below the grain of a spec
+Review: blocking 4 (item 6 Goal: the names check skipped names that start with an acronym; MARKDOWN §Checks: it still described camelCase names only; item 1 Done when: the phone's card rows kept the dropped word for Due; CODE-DOCUMENTATION §Strict Commenting Rules: two narrating comments), nit 3 (item 4 Goal: a cancelled job was not named; item 2 Goal: a missing `info-plist.json` passed; CODE-STYLE §Change Discipline: a stray reformat), all fixed
+Change rounds: 1

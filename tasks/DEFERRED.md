@@ -144,6 +144,15 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/ai-providers-fixes.md`, item 2
   Deferred because: the human landed without reporting this check.
 
+## apps/electron-e2e
+
+- Risk, Later: no e2e case inserts or plays a card video.
+  Evidence: at `4a9cf3282`, `apps/electron-e2e/src/card-audio.spec.ts` drives a WAV file only. Video takes the same
+  insert path and the same player code (`libs/srs-react/src/lib/lessons/use-attachment-images.ts`).
+  Kind: skipped
+  Source: `tasks/archive/i18n-ci-e2e-fixes.md`, finding GCE-8
+  Deferred because: it needs an encoded video file in the repository, while the test can write a WAV itself.
+
 ## apps/electron-react
 
 - Handoff: check on desktop that joining a space at first setup clears a leftover onboarding state.
@@ -381,6 +390,17 @@ Entries are grouped under one heading per package directory.
   the chat's model picker; attaching an `.avif` file over 5 MB shows the format error, not the size error.
   Kind: handoff
   Source: `tasks/archive/ai-providers-fixes.md`, items 1 and 2
+  Deferred because: the human landed without reporting these checks.
+
+- Handoff: run the phone and web checks for the shared Russian terms and the phone's spoken labels.
+  Evidence: at `4a9cf3282`, no phone build ran in `i18n-ci-e2e-fixes`; component tests cover the spoken labels, in
+  English only.
+  Unchecked, in Russian: on the phone, a studied card's row says "Срок: <date>", and its page shows "Срок", "Ошибки",
+  and "Изменена"; a new conversation is called "Новый диалог"; with TalkBack, a lesson button reads its type and count,
+  as in "Изучение, 5 карточек", and a suggestion after `@` in the prompt reads its title, then its kind; on web, the
+  cards table's column is named "Изменена".
+  Kind: handoff
+  Source: `tasks/archive/i18n-ci-e2e-fixes.md`, items 1 and 3
   Deferred because: the human landed without reporting these checks.
 
 ## apps/web
@@ -720,3 +740,27 @@ Entries are grouped under one heading per package directory.
   Kind: handoff
   Source: `tasks/archive/faster-ci.md`, question 6
   Deferred because: the human wants it read from a scheduled run, not from one started on the branch.
+
+- Improvement, Later: no lint rule finds a user-visible string that is outside the message catalogs.
+  Evidence: at `4a9cf3282`, `.oxlintrc.json` has no Lingui rule, and `check:i18n` sees only text that goes through
+  Lingui.
+  Kind: skipped
+  Source: `tasks/archive/i18n-ci-e2e-fixes.md`, finding I18N-4
+  Deferred because: the audit left it as a separate decision.
+
+- Improvement, Later: the names of missing profile fields are joined with a comma in code, not by `Intl.ListFormat`.
+  Evidence: at `4a9cf3282`, `libs/ai-react/src/lib/ai-chat-missing-secrets.tsx:13` and
+  `apps/mobile/src/components/assistant-chat.tsx:205`.
+  Kind: skipped
+  Source: `tasks/archive/i18n-ci-e2e-fixes.md`, finding I18N-5
+  Deferred because: a comma is right in both languages, and nobody has checked that the phone's engine has it.
+
+- Risk, Later: twelve fixed sleeps in the e2e suites stand in for save timers.
+  Evidence: at `4a9cf3282`, six `waitForTimeout` calls each in `apps/web-e2e/src` and `apps/electron-e2e/src`, in
+  `assistant-conversations.spec.ts`, `assistant-cards.spec.ts`, and `assistant-chat.spec.ts`.
+  Ten wait 1.5 s for a save that comes at most 1 s after a change, and two wait 2.5 s for a retry.
+  Kind: skipped
+  Source: `tasks/archive/i18n-ci-e2e-fixes.md`, finding GCE-10
+  Deferred because: the margin is at least 0.5 s, and triage found no record of a failure.
+  If one starts to fail at random, the fix is an attribute on the conversation row that says whether its changes are
+  saved.
