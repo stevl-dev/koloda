@@ -153,7 +153,8 @@ Gate: the branch lands only if all of these hold.
 - The newest commit on `origin/main..HEAD` is the Archive commit.
   It moves the file to `tasks/archive/<slug>.md`, with `Status: done` and Outcome filled,
   including its `Spec:`, `Review:`, and `Change rounds:` lines (§File).
-  It adds to `tasks/DEFERRED.md` an entry for each item the task leaves undone (§Deferred work).
+  It adds to `tasks/DEFERRED.md` an entry for each item the task leaves undone (§Deferred work),
+  and to `tasks/CHECKS.md` the app checks of the task that nobody has run (§App checks).
 - Every commit carries `Task: <slug>`.
 - The tip is green: its CI job `checks` passed.
   It gathers the other jobs of `.github/workflows/ci.yml`, which run the checks of `bun run check:push` in groups.
@@ -169,8 +170,9 @@ On the task branch, once self-review has passed and the tip is green:
 
 1. Fill Outcome.
 2. Flip Status to `done`.
-3. Add an entry to `tasks/DEFERRED.md` for each item the task leaves undone (§Deferred work).
-4. Move `tasks/live/<slug>.md` to `tasks/archive/<slug>.md` and commit it with the entries,
+3. Add an entry to `tasks/DEFERRED.md` for each item the task leaves undone (§Deferred work),
+   and to `tasks/CHECKS.md` the app checks that nobody has run (§App checks).
+4. Move `tasks/live/<slug>.md` to `tasks/archive/<slug>.md` and commit it with the entries and checks,
    with the subject `Archive <slug> task`.
 5. Run `bun run land`.
    - It rebases onto `origin/main`, pushes the branch, and waits for `checks` on that exact tip.
@@ -390,6 +392,7 @@ An entry has one of four kinds.
 - `open question`: a question still unchecked in Open questions at Archive.
 - `handoff`: work the task found or caused that its Outcome names as left for a later task,
   and that is not a numbered finding or an open question.
+  A check of a running app is not a handoff (§App checks).
 
 A redesign note has no kind of its own.
 An audit records one as a Later or Product decision finding (`agents/AUDIT.md` (§Finding rules)),
@@ -460,6 +463,55 @@ The next audit of the area reports that entry as resolved.
 - Scheduled work lists the entries for its area to the human, in step 1 of §Session protocol.
 - An audit reads the entries for its target (`agents/AUDIT.md` (§Target and inputs)).
 - An architecture review reads the entries for its area (`agents/ARCHITECTURE-REVIEW.md` (§Target and inputs)).
+
+## App checks
+
+`tasks/CHECKS.md` holds the checks of the running apps that wait for the human, who runs them in bulk.
+A waiting check is not work left undone, so it does not go into `tasks/DEFERRED.md`.
+Its header points here and does not restate these rules.
+
+### Check shape
+
+There is one `##` heading per pass, which is one device or setup.
+The heading starts with the setup that its checks share, as prose and fenced commands and never as a list.
+Mark a setup step that nobody has tried as untried.
+
+A check is a top-level list item: what to do, then what to see.
+It includes what it takes to reach the state, such as a row to set in a database.
+Its last line is `Source:`, in one of two forms:
+
+- the archived task file's repo path and the commit that the check was written at;
+- for a change without a task file, the subject of its commit.
+
+```markdown
+- <what to do>: <what to see>.
+  Source: `tasks/archive/<slug>.md`, at `<commit>`
+
+- <what to do>: <what to see>.
+  Source: commit "<subject>"
+```
+
+A check for several devices is split, so that each part sits under its own heading.
+One that needs data from another device goes under the two-device heading.
+An e2e spec that somebody should run is a check of its app.
+
+`bun run check:docs` fails when a check does not end with such a line, or names a file that is not in `tasks/archive/`.
+
+### Adding a check
+
+An agent adds the app checks of every change it makes, without asking.
+
+- A task adds them in the Archive commit (§Done).
+- A change without a task file adds them in its own commit.
+
+A check that is already on the list is updated instead of added again.
+
+### Updating and removing a check
+
+- A change that makes a check wrong updates it in the same change.
+- A check that passed is removed.
+- A check that failed is removed too, and becomes a fix or a deferred entry (§Deferred work).
+- Dropping a check that nobody ran gives the reason in the commit body.
 
 ## Session protocol
 

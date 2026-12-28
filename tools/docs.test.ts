@@ -221,6 +221,34 @@ describe("deferred work", () => {
   });
 });
 
+describe("app checks", () => {
+  const markdown = read("tasks/CHECKS.md");
+  const firstHeading = markdown.search(/^## /m);
+  // INVARIANT: a check is a top-level list item under a `##` heading, up to the first blank line. A heading's setup is
+  // prose and fenced commands, never a list.
+  const checks =
+    firstHeading === -1
+      ? []
+      : markdown
+          .slice(firstHeading)
+          .split(/^(?=- )/m)
+          .filter((check) => check.startsWith("- "))
+          .map((check) => check.split(/\n\s*\n/)[0].trimEnd());
+
+  // WHY: one test over all checks, because the file may hold none and Vitest fails a suite with no tests.
+  it("ends every check with a Source line that names an archived task file or a commit", () => {
+    const problems = checks.flatMap((check) => {
+      const lines = check.split("\n");
+      const source = lines.at(-1) ?? "";
+      if (/^  Source: commit "[^"]+"$/.test(source)) return [];
+      const file = source.match(/^  Source: `(tasks\/archive\/[^`]+)`, at `[0-9a-f]{7,40}`$/)?.[1];
+      if (!file) return [`${lines[0]} does not end with a Source line`];
+      return existsSync(join(root, file)) ? [] : [`${lines[0]} names ${file}, which does not exist`];
+    });
+    expect(problems).toEqual([]);
+  });
+});
+
 describe("backlog", () => {
   const items = read("tasks/BACKLOG.md").split(/^## Items$/m)[1] ?? "";
   // INVARIANT: an entry is a top-level list item under `## Items`; its field lines are indented under it.

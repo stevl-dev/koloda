@@ -136,7 +136,7 @@ This task edits the rules it works by.
   Commit: Correct the guides that contradict each other
   Depends on: none
 
-- [ ] 2. Collect the app checks by device
+- [x] 2. Collect the app checks by device
   Goal: `tasks/CHECKS.md` holds the 41 app checks of `tasks/DEFERRED.md`, under the headings of question 1.
   - Each heading starts with the setup that its checks share: the command, a throwaway data folder, and the data to have
     ready, such as decks, card media, or a server.
