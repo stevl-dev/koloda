@@ -120,7 +120,7 @@ None.
   Commit: Keep the phone's preferences when a write is cut off
   Depends on: none
 
-- [ ] 2. Empty the phone's secret vault on a first launch (HOST-3)
+- [x] 2. Empty the phone's secret vault on a first launch (HOST-3)
   Goal: the `koloda-secrets` module gains `clear`, which deletes every item of its service on iOS and every entry of its
   preferences on Android. Boot calls it when `get_db_status` is `blank`, before it seeds the database.
   AI-PROVIDERS.md (§Storage) says that a reinstalled phone app starts without the old keys.

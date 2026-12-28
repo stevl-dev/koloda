@@ -45,6 +45,17 @@ final class KeychainVault: SecretVault {
     try check(status, "remove", key)
   }
 
+  // WHY: iOS keeps an app's Keychain items when the app is deleted, so a new install finds the old one's.
+  func clear() throws {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+    ]
+    let status = SecItemDelete(query as CFDictionary)
+    if status == errSecItemNotFound { return }
+    try check(status, "remove", "every secret")
+  }
+
   private func itemQuery(_ key: String) -> [String: Any] {
     [
       kSecClass as String: kSecClassGenericPassword,

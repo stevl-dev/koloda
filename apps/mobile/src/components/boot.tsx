@@ -21,7 +21,7 @@ import { appPreferences } from "../host/preferences";
 import { registerBackgroundSync } from "../host/background-sync";
 import { startSync, syncStartQuery } from "../host/start-sync";
 import { useFileSweep } from "../host/use-file-sweep";
-import { registerSecretVault } from "../../modules/koloda-secrets";
+import { clearSecretVault, registerSecretVault } from "../../modules/koloda-secrets";
 
 export type BootProps = {
   facade: KolodaFacade;
@@ -46,7 +46,7 @@ export function Boot({ facade, children }: BootProps) {
       } catch (error) {
         console.error("[secrets] the vault did not register", error);
       }
-      await seedDB(facade, _);
+      await seedDB(facade, _, clearSecretVault);
       // INVARIANT: the saved interface settings apply before the first screen shows, so it opens in their colors and
       // language.
       const row = await queryClient.fetchQuery(getSettingsQuery("interface"));

@@ -124,6 +124,7 @@ The Expo prebuild writes the Xcode project into `ios/`, which is generated and n
 iOS backup leaves the library out, for the same reason as Android's: `modules/koloda-backup` marks the app's Documents
 directory, which holds `koloda.db`, its media, and `preferences.json`, as excluded at every launch.
 The vault's Keychain items are kept on this device only, so no backup or transfer carries them.
+iOS keeps them when the app is deleted, so a start with a blank database empties the vault (`src/host/setup.ts`).
 
 ## Running
 
@@ -380,6 +381,8 @@ Run on each platform after a change to the app.
   An OpenAI-compatible address `http://example.com/v1` shows an error under the base URL and is not added;
   `http://192.168.1.10:8000/v1` is added.
   On a release build, a chat with a profile on `http://` at a local network address gets replies.
+- [ ] On an iPhone with an AI profile, and in a space, delete the app and install it again: it opens with no profiles
+  and in no space; adding a profile and joining the space work, and both are still there after a force-quit.
 - [ ] Opening a profile shows its key only as "Replace the stored key"; a title-only save keeps the key working, and
   Replace with a new key saves it.
   Delete asks first; Cancel keeps the profile, and Delete returns to the list without it.

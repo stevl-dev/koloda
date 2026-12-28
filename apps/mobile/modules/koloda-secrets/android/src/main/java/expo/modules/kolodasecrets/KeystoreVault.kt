@@ -55,6 +55,10 @@ class KeystoreVault(context: Context) : SecretVault {
     if (!preferences.edit().remove(key).commit()) throw IllegalStateException("could not remove $key")
   }
 
+  fun clear() = guard {
+    if (!preferences.edit().clear().commit()) throw IllegalStateException("could not remove every secret")
+  }
+
   // INVARIANT: the read and the generation run under one lock; two first calls racing would each generate a key,
   // and the second would replace the first, losing whatever the first encrypted.
   private fun key(): SecretKey = synchronized(keyLock) {
