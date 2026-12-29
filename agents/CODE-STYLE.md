@@ -44,7 +44,7 @@ Prefer extending the file named in the playbook over creating a new file.
 Match the import style of that exact file, including type import flavor.
 
 Thoroughness is not license to widen scope.
-When you do change a symbol, update every call site in one change (see `agents/BACKWARDS-COMPATIBILITY.md`).
+When you do change a symbol, update every call site in one change.
 That is about how completely a change is executed, not about how much you change.
 
 If pre-existing code outside the diff breaks the rules in this guide, do not fix it in this change.

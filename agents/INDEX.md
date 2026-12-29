@@ -74,7 +74,6 @@ It runs only when the human asks for one.
 Read these only when the task touches them.
 Consult them yourself when a change crosses a boundary.
 
-- `agents/BACKWARDS-COMPATIBILITY.md` — deletion policy, no shims.
 - `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md` — why TS and Rust both exist, and who owns persistence on each host.
 - `docs/decisions/HOST-COMMANDS.md` — the native hosts' data commands, defined once in Rust with generated TS types.
 - `docs/decisions/APP-ROLES.md` — which apps are products and which are demos; product-only features are allowed.

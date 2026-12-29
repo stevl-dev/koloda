@@ -31,7 +31,7 @@ Product tables and columns stay structurally equivalent on both hosts.
 | Shared product entities (cards, decks, templates, settings, …) | Both sides must agree | Update Zod (`libs/srs`, `libs/app`) and Rust domain together |
 
 When a field or invariant changes, update every owning layer in the same change.
-Prefer deleting and reshaping call sites over compatibility shims (`agents/BACKWARDS-COMPATIBILITY.md`).
+Prefer deleting and reshaping call sites over compatibility shims (`AGENTS.md`).
 
 Schema and domain edits are multi-package by default (TS libs + `koloda`, including web SQLite repos).
 Do not remove Rust validation, move FSRS scheduling into Rust, or invent adapter layers

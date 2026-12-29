@@ -1,56 +1,49 @@
-# Agents
+# Koloda
 
-Rules for every change.
-Everything else is routed from `agents/INDEX.md`; run that routing yourself.
+A local-first flashcard app. Desktop and phone are the products, the web app is a demo.
 
-## Git
+## Always
 
-- Make changes in the working tree only.
-- Commit, push, and land only when the human explicitly asks for that step.
-  - Asking for one step is not asking for the next.
-  - Exception: task branches commit and push as `agents/TASKS.md` says.
-- Do not open pull requests.
-  `bun run land` is the only way onto `main` and checks the exact commit; review happens in the session, not on GitHub.
-- Commit subjects are one short line; add a body only when the why is not obvious from the diff.
-- A commit that fixes a bug in work already on `main` carries a body line `Escapes: <commit or task slug>`,
-  naming the change that introduced the bug.
+- Never lose or silently change user data, on any device; study progress and cards above all.
+- Every device computes the same schedule. TypeScript and Rust mirror each other on purpose; change both sides.
+- The specs in `docs/specs/` say what the product does. Code and spec change in the same commit.
+- This is a pre-release: no compatibility shims or adapter layers in code. Change every caller, delete the old code.
+  Stored user data still migrates (`agents/DB.md`), and wiping it needs the human's explicit ask.
+  Ask before removing a whole library or a major state machine.
 
-## Session start
+## Finding your way
 
-On a `task/*` branch, read `tasks/live/<slug>.md` and `agents/TASKS.md` first, and follow its session protocol.
+`agents/INDEX.md` lists the guides that hold what the code can't tell you. Read what helps.
+Read `docs/decisions/` before changing structure, and search `WHY:` and `INVARIANT:` near the code you touch.
+Library behavior: trust the installed version (`node_modules`, `~/.cargo/registry/src`), not memory.
+A dependency change follows `agents/DEPENDENCIES.md`.
 
-## Libraries
+## Working
 
-What you remember about a library may describe a different version from the one installed.
-Before relying on how a library behaves (a default, an option's meaning, an error case),
-read the installed version: its types and doc comments in `node_modules`, its bundled docs, or its source.
-For crates, the source is under `~/.cargo/registry/src`.
-Adding or upgrading a dependency follows `agents/DEPENDENCIES.md`.
+- On a `task/*` branch, read `tasks/live/<slug>.md` and `agents/TASKS.md` first.
+- Agree the approach first when it changes the schema, the sync protocol, a dependency,
+  or what the user sees beyond the request.
+- Fix a bug by first making it fail in a test, at the lowest level that shows it.
+- Keep the diff to the task. Report other problems you find instead of fixing them.
 
 ## Verification
 
-Never start an app, a Playwright suite, or an emulator without the human's approval in this session.
-After a change that a user can see, add its app checks to `tasks/CHECKS.md`; the human runs them in bulk.
-Propose runs only when the human asks for a bulk pass.
-`agents/VERIFY.md` says how to check a change.
-
-`bun run check:changed` is the agent's check: the fast whole-workspace checks and the tests of the touched projects.
-A failing test in a project the change did not touch is not the change's.
-Note it in one line in the report and carry on; do not fix it, retry it, or wait on it.
-The nightly run on `main` (`.github/workflows/nightly.yml`) reports such failures.
-
-## Standing rules
-
-A standing rule, or a fact later sessions need, goes into the repository: a guide, or the task file.
-It does not go into per-user agent memory, which other machines and other tools cannot read.
-
-## Scratch
-
-Use `tmp/` (gitignored, ephemeral) for scratch and generated output.
-Durable files and commit messages must not cite `tmp/` or other ephemeral paths.
-Later sessions cannot open them, so restate what they need.
+- `bun run check:changed` passes.
+  A failing test in a project you didn't touch is not yours: name it in one line, and do not fix, retry, or wait on it.
+  The nightly run reports it.
+- Never start an app, a Playwright suite, or an emulator without the human's approval in this session.
+- After a change a user can see, add its app checks to `tasks/CHECKS.md` (`agents/VERIFY.md`).
+  The human runs them in bulk, so work can land with its checks on the list; propose runs only when asked for a pass.
+- Report what you ran and what is still unchecked.
 
 ## Landing
 
-- `main` moves only through `bun run land`; never push to it by hand.
-- If `land` stops on a failed check, report it and wait. Do not work around the gate.
+- On your `task/*` branch, commit as you go; push as `agents/TASKS.md` says.
+  Elsewhere, commit and push only when asked.
+- Land only when asked, only with `bun run land`. Never push to `main`, and do not open pull requests.
+  If `land` stops on a failed check, report it and wait; do not work around the gate.
+- Asking for one step is not asking for the next.
+- Commit subjects are one short line; add a body only when the why is not obvious from the diff.
+- A commit that fixes a bug already on `main` carries the body line `Escapes: <commit or task slug>`.
+- Lasting rules go in the repository, not in personal agent memory.
+  `tmp/` is scratch; durable files and commit messages never cite it.

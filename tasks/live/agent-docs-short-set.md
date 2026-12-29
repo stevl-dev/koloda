@@ -261,7 +261,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Shorten the decision guide
   Depends on: none
 
-- [ ] 22. Rewrite AGENTS.md
+- [x] 22. Rewrite AGENTS.md
   Goal: `AGENTS.md` states what matters in order (question 1), how to find guides, how to work, how to know it works,
   and how to land. Start from §Drafts.
   `agents/BACKWARDS-COMPATIBILITY.md` is deleted, with its index row and pointers; what still holds is here.

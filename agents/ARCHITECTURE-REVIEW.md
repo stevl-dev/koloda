@@ -14,7 +14,7 @@ It is the only place an agent may recommend a structural change.
 The prompt names one area: a package, a subsystem such as sync, or one primary spec with the code that implements it.
 If you cannot restate the area's include and exclude in a short paragraph, ask to split it.
 
-Load `agents/DECISIONS.md` and `agents/BACKWARDS-COMPATIBILITY.md`.
+Load `agents/DECISIONS.md`.
 Then read, for the area:
 
 - its primary spec, its decisions, and the README of each package in it (`Where it sits`, `Does NOT own`);
@@ -54,7 +54,7 @@ For each option, state:
 
 - the evidence it rests on: measured history, `file:line`, or cited findings;
 - the rough cost in commits and files, and the net lines it adds or removes;
-- what it puts at risk, and whether it can be undone once released (`agents/BACKWARDS-COMPATIBILITY.md`);
+- what it puts at risk, and whether it can be undone once released;
 - what it unblocks or deletes.
 
 A proposal whose only basis is taste is not a proposal.
