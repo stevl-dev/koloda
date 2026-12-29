@@ -14,6 +14,8 @@ sync internals in `src/repo/sync/README.md` and `crates/koloda-sync-proto/PROTOC
   mirrored in `allowedSettings` of `libs/settings`.
 - **FSRS state predicates**: build them from `src/repo/fsrs_sql.rs`, not from inline state integers.
 - **Review totals**: `calculate_todays_review_totals` mirrors `calculateTodaysReviewTotals` in `libs/srs`.
+- **Product writes**: open `Capture::begin` in the write's transaction, or sync never sends the change
+  (`crates/koloda/src/repo/sync/README.md` (§Sync capture)). No test catches a new write that skips it.
 - **Review writes**: `insert_review` is the single write path, for remote apply too.
 
 ## Non-negotiables

@@ -22,15 +22,17 @@ Use exactly these three.
 
 - **Blocking** — wrong, or breaks a project invariant: a correctness error, behavior against a spec,
   a layer boundary ("Does NOT own" in a README, "Do not reintroduce" in `agents/ASSISTANT-MAP.md`),
-  a missing spec or decision update, a missing trap comment, or desync between mirrors or hosts.
+  a missing spec or decision update, a missing trap comment, or desync between mirrors, hosts, or devices.
 - **Nit** — optional; never re-raised as Blocking.
 - **Out of scope** — a heads-up about something outside the diff.
 
-## Mirror and host desync
+## Mirror, host, and device desync
 
 - TypeScript and Rust must agree: provider enum, theme ids, schema, and every field both sides read
   (`docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`).
 - Web SQLite and the native hosts must agree on columns and behavior.
+- A product write in `crates/koloda` opens `Capture::begin` in its transaction, or sync never sends the change
+  (`crates/koloda/src/repo/sync/README.md` (§Sync capture)).
 
 ## Project-specific noise: do not raise
 
