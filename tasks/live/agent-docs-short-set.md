@@ -127,7 +127,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Shorten the architecture review guide
   Depends on: none
 
-- [ ] 6. Shorten ADD-AI-PROVIDER
+- [x] 6. Shorten ADD-AI-PROVIDER
   Goal: `agents/ADD-AI-PROVIDER.md` (now 17 KB) keeps the steps no check catches, the traps,
   and the choices the human makes.
   Constraints: Drop code samples, key-file tables, and steps that a named test reports.
