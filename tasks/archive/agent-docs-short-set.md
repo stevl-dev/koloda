@@ -1,6 +1,6 @@
 # A short set of agent guides
 
-Status: ready
+Status: done
 Guides: agents/TASKS.md, agents/INDEX.md, agents/MARKDOWN.md, agents/DECISIONS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md
 Flow: local
 
@@ -387,6 +387,17 @@ Done when `check:changed` passes and `tasks/CHECKS.md` lists the theme in Settin
 ## Outcome
 
 The guides and `AGENTS.md` went from about 203 KB to 84 KB.
+Only guides, comments, and tooling changed, and no app, e2e suite, or emulator ran.
+
+- `AGENTS.md` leads with the priorities of question 1, and `agents/BACKWARDS-COMPATIBILITY.md` is folded into it.
+- `agents/IMPLEMENTATION-PLAN.md` is gone.
+  A task needs no plan, approval commit, or `ready` status, and an agent commits on its own task branch unasked
+  (questions 2, 3, and 5).
+- The playbooks and area guides keep what no check catches, the traps, and the choices the human makes.
+- The cuts went deeper than planned: 84 KB against about 95, and the five playbooks 10 KB against about 20.
+- `tools/land.ts` accepts trains made under the old rules; only its messages changed.
+
+Checks: `bun run check:changed` passed on `f2a60dbee`; after it, only files under `tasks/` changed.
 
 ### Trial
 
@@ -419,3 +430,7 @@ The review compared each guide with its version on `main`. It found four Blockin
 
 It also fixed six nits.
 The trial could not show the first two, since no case added a product write or a provider.
+
+Spec: none — only agent guides, code comments, and tooling changed
+Review: blocking 4 (§Rule for every cut: the sync capture rule was gone; item 6 Constraints: the provider playbook said that nothing fails for a TypeScript-only provider; item 11 Goal: the testing guide had lost when a change needs a test; §Traps: comments, a guide, and a decision pointed at cut steps), nit 6; all fixed
+Change rounds: 1
