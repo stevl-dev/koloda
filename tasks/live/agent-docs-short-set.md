@@ -188,7 +188,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Shorten the testing guide
   Depends on: none
 
-- [ ] 12. Shorten the code style guide
+- [x] 12. Shorten the code style guide
   Goal: `agents/CODE-STYLE.md` keeps §Change Discipline, no re-exports, and what no lint rule enforces.
   Constraints: Drop what lint enforces and long examples.
   Done when: `bun run check:docs` passes.
