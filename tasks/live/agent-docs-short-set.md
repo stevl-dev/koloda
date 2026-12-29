@@ -219,7 +219,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Shorten the CSS guide
   Depends on: none
 
-- [ ] 16. Cut the obvious index rows
+- [x] 16. Cut the obvious index rows
   Goal: `agents/INDEX.md` keeps the rows that lead somewhere unexpected.
   Constraints: Drop rows whose file name already says it. Keep every decision named somewhere in `agents/`.
   Done when: `bun run check:docs` passes.
