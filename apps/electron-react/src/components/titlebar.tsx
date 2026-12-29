@@ -69,7 +69,7 @@ export function Titlebar() {
     function updateOverlay(el: HTMLElement) {
       const rootStyle = getComputedStyle(document.documentElement);
       // WHY: Electron titleBarOverlay only accepts rgba/hsla/hex — use dedicated hex tokens. Each theme bakes them in
-      // as hex (agents/ADD-COLOR-THEME.md §4), so a missing or non-hex token skips the update instead of sampling.
+      // as hex (agents/ADD-COLOR-THEME.md), so a missing or non-hex token skips the update instead of sampling.
       const color = toHexColor(rootStyle.getPropertyValue("--titlebar-overlay-color").trim());
       const symbolColor = toHexColor(rootStyle.getPropertyValue("--titlebar-overlay-symbol-color").trim());
       const height = getTitlebarNativeContentHeight(el);

@@ -147,7 +147,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Cut ADD-ASSISTANT-TOOL to what no check catches
   Depends on: none
 
-- [ ] 8. Shorten ADD-COLOR-THEME
+- [x] 8. Shorten ADD-COLOR-THEME
   Goal: `agents/ADD-COLOR-THEME.md` (now 9 KB) keeps the steps no check catches, the traps,
   and the choices the human makes.
   Start from §Drafts.

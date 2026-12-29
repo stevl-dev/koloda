@@ -1,241 +1,28 @@
-# Adding a New Color Theme
+# Adding a Color Theme
 
-**Input REQUIRED from user**: scheme (light or dark), theme id (kebab-case), display name, palette source or hex values
+Ask for the palette source if none was given. Themes usually come as a light and dark pair, each with its own id.
 
-Themes are usually added as a light/dark pair.
-Each half is a separate theme id (for example `my-light` and `my-dark`).
+Copy the closest file in `libs/ui/src/lib/styles/themes/` and import it in `global.css`.
+Add the id to `LIGHT_THEMES` or `DARK_THEMES` in `libs/app/src/lib/settings-interface.ts`, then run the tests of
+`libs/app`, `libs/ai`, and `apps/mobile`.
+They name each other place that needs it: Rust, the `theme-boot.js` `SURFACE` map, the assistant's lists,
+the phone's palette, and the syntax colors.
+(`check:changed` alone skips a package you haven't touched yet.)
 
-## Architecture
+## What no test catches
 
-Color theming has three layers:
+- The theme's name in `docs/specs/INTERFACE-SETTINGS.md` (§Light Themes, §Dark Themes); then run `bun run gen:help`.
+- The `@import` in `global.css`. Without it the theme falls back to the default.
+- Selected switches, checkboxes, and lesson-type fills: set them in the theme with `oklch(from …)`.
+  Light themes usually lighten the accent, dark themes darken it.
 
-| Layer | Path | Owns |
-| --- | --- | --- |
-| Theme | `libs/ui/src/lib/styles/themes/<id>.css` | Palette, accent-derived fills, titlebar hex, rare overrides |
-| Scheme | `libs/ui/src/lib/styles/scheme-light.css` / `scheme-dark.css` | Shared UI chrome via `color-mix` from palette anchors |
-| Bridge | `libs/ui/src/lib/styles/global.css` (`@theme`) | Tailwind token aliases |
+## Traps
 
-Do not put shared borders, input wells, or hover fills in a theme file.
-Those belong in the scheme and derive from `--color-bg` / `--color-mono-*`.
+- Shared borders, inputs, and hovers belong in `scheme-*.css`, not in a theme.
+- Only the default themes match a bare `:root`; a new theme uses its `data-*-theme` selector.
+- Titlebar colors must be hex, because Electron cannot read `oklch` or `color-mix`.
+  The symbol color is `--color-mono-1`.
+- The phone's `background`, `codeBackground`, and `border` are mixed by hand, as the scheme file mixes them.
+- Theme labels are plain strings, not Lingui messages.
 
-Do put accent-based backgrounds in the theme file.
-`color-mix` toward the surface is a poor fit for those.
-Use `oklch(from … calc(l ± N) …)` and tune per theme.
-
-## Workflow
-
-### 1. Add the theme CSS file
-
-Create `libs/ui/src/lib/styles/themes/<id>.css`.
-
-Copy an existing theme close to the new look.
-
-**Light selector:**
-
-```css
-:root.light[data-light-theme="<id>"],
-:root:not(.dark)[data-light-theme="<id>"] {
-  /* … */
-}
-```
-
-**Dark selector:**
-
-```css
-:root.dark[data-dark-theme="<id>"] {
-  /* … */
-}
-```
-
-Do not attach a new theme to bare `:root` or `:root.dark`.
-The default themes (GitHub Light and GitHub Dark) also match `:where(:root)` and `:where(:root.dark)`.
-Those are the fallbacks for an unknown theme id.
-`:where` keeps them weaker than the scheme files, so a token the default theme sets never overrides the scheme for
-another theme.
-
-### 2. Fill the required palette
-
-Every theme must define:
-
-```css
---color-bg: …;
---color-mono-1: …; /* primary text */
---color-mono-2: …; /* secondary text */
---color-mono-3: …; /* muted / disabled */
---color-cyan: …;
---color-blue: …;
---color-purple: …;
---color-green: …;
---color-red: …;
---color-red-2: …;
---color-orange: …;
---color-orange-2: …;
-```
-
-`--color-bg` is the surface anchor.
-`--color-mono-*` drive foreground steps and most `color-mix` chrome in the schemes.
-
-Every theme also defines one `--fg-syntax-<kind>` per code token kind, which colors fenced code blocks.
-The kinds are `@tanstack/highlight`'s token classes.
-`libs/ui/src/lib/styles/utilities.css` maps each class to its color.
-Take the colors from the theme's own syntax palette.
-Write `var(--color-*)` where a syntax color equals a palette anchor, and hex otherwise.
-
-### 3. Add accent-derived fills
-
-Required in the theme file (not the scheme):
-
-```css
---bg-switch-selected: …;
---border-switch-selected: oklch(from var(--bg-switch-selected) calc(l ± N) c h);
---bg-checkbox-selected: …;
---border-checkbox-selected: oklch(from var(--bg-checkbox-selected) calc(l ± N) c h);
---bg-lesson-type-blue: oklch(from var(--color-blue) calc(l ± N) c h);
---bg-lesson-type-red: oklch(from var(--color-red) calc(l ± N) …);
---bg-lesson-type-green: oklch(from var(--color-green) calc(l ± N) c h);
-```
-
-Light themes usually lighten accents for lesson-type backgrounds (`l + N`).
-Dark themes usually darken them (`l - N`).
-Selected switch/checkbox may use green or accent blue.
-Match the source design system when there is one.
-
-Start from a sibling theme’s ΔL values, then adjust visually.
-
-### 4. Add Electron titlebar colors
-
-Electron overlay APIs need hex, not `oklch` or `color-mix`.
-Runtime sampling does not work reliably — bake solid hex into the theme:
-
-```css
---titlebar-overlay-color: #……;
---titlebar-overlay-symbol-color: #……;
-```
-
-`--titlebar-overlay-color` must match **`bg-level-1` / `--color-bg`** (same hex as `--color-bg`).
-`--titlebar-overlay-symbol-color` should match `--color-mono-1`.
-
-Also add the same `--color-bg` hex to the `SURFACE` map in `libs/settings-react/public/theme-boot.js`
-so the pre-paint boot script can tint the blank page before CSS loads.
-
-### 5. Optional theme overrides
-
-Override a scheme token only when the shared formula is wrong for this palette.
-Keep overrides minimal.
-An override applies only through the theme's own `[data-*-theme="<id>"]` selector.
-
-### 6. Import the stylesheet
-
-In `libs/ui/src/lib/styles/global.css`, add:
-
-```css
-@import "./themes/<id>.css";
-```
-
-### 7. Register the theme id
-
-**TypeScript** — `libs/app/src/lib/settings-interface.ts`:
-
-```typescript
-export const LIGHT_THEMES = {
-  // …
-  "my-light": "My Light",
-} satisfies Record<string, string>;
-
-export const DARK_THEMES = {
-  // …
-  "my-dark": "My Dark",
-} satisfies Record<string, string>;
-```
-
-The id is the settings value and the `data-*-theme` attribute.
-The string is the picker label (not i18n’d today).
-
-**Rust** — `crates/koloda/src/domain/settings_interface.rs`:
-
-```rust
-pub const LIGHT_THEMES: &[&str] = &[/* … */, "my-light"];
-pub const DARK_THEMES: &[&str] = &[/* … */, "my-dark"];
-```
-
-TS and Rust registries must stay in sync.
-Zod and Rust validation both reject unknown theme ids.
-`libs/app/src/lib/settings-interface-parity.test.ts` fails when the registries, the defaults, the theme files'
-`--color-bg` and `--titlebar-overlay-color`, or `theme-boot.js` `SURFACE` disagree.
-It also fails when a theme lacks a `--fg-syntax-*` color.
-
-**Assistant** — `libs/ai/src/lib/settings-changes.ts`:
-
-Add the id to `INTERFACE_LIGHT_THEMES` or `INTERFACE_DARK_THEMES`, so that the assistant can choose the theme.
-`libs/ai/src/lib/settings-changes.test.ts` fails when these lists and the registries disagree.
-
-**Mobile** — `apps/mobile/src/colors.ts`:
-
-Add a palette under the theme id to `LIGHT_PALETTES` or `DARK_PALETTES`.
-The mobile app draws native views, so it cannot read the CSS.
-Take `surface` from `--color-bg`, `text` and `muted` from `--color-mono-1` and `--color-mono-2`,
-and the accents from the matching `--color-*`.
-`danger` is `--color-red-2` in a light theme and `--color-red` in a dark one:
-on a light surface `--color-red` can be too pale for small error text.
-Derive `background`, `codeBackground`, and `border` as the scheme file mixes them.
-Give `syntax` the same values as the theme's `--fg-syntax-*`.
-`apps/mobile/src/colors.test.ts` fails when a theme id has no mobile palette, or when a color that a palette takes
-from its theme differs from the theme file.
-
-**Spec** — `docs/specs/INTERFACE-SETTINGS.md` (§Light Themes, §Dark Themes) lists every theme by name.
-Add the display name to its scheme's list.
-The parity test does not read the spec, so nothing else catches a missing name.
-Then run `bun run gen:help`: the assistant's help is built from this spec, and `bun run check:docs` fails while it is
-stale.
-
-### 8. Add the app checks
-
-Add app checks (`agents/VERIFY.md`) that cover these paths:
-
-1. Open Settings → Interface.
-2. Pick the new light and/or dark theme.
-3. Confirm `<html data-light-theme="…">` / `data-dark-theme="…"`.
-4. Spot-check inputs, borders, switch/checkbox selected, lesson-type chips, and focus ring.
-5. In Electron, confirm titlebar overlay colors match the titlebar (`bg-level-1`).
-6. On the phone, open Settings → Interface and pick the theme.
-   Check that screen, then a code block, for example in an assistant reply.
-
-No picker code changes are needed.
-`LightThemePicker` / `DarkThemePicker` read `LIGHT_THEMES` / `DARK_THEMES`.
-
-Do not change the default theme unless the user asks.
-Do not change app `store.ts` seed values unless that is requested.
-
-## What Not To Change
-
-- Do not duplicate scheme chrome into the theme file.
-- Do not add theme labels to Lingui catalogs (labels are plain strings in the registries).
-- Do not update e2e defaults unless the default theme itself changes.
-- Do not edit `scheme-light.css` / `scheme-dark.css` for one theme’s accent fills.
-
-## Checklist
-
-- [ ] Theme CSS under `libs/ui/src/lib/styles/themes/`
-- [ ] Correct light or dark `data-*-theme` selectors (no bare `:root` for new themes)
-- [ ] Full palette (`--color-bg`, monos, accents)
-- [ ] Syntax colors (`--fg-syntax-*`), and the same values in the mobile palette's `syntax`
-- [ ] Accent-derived selected + lesson-type fills via `oklch(from …)`
-- [ ] Titlebar overlay hex pair (matched to `--color-bg` / `bg-level-1`)
-- [ ] `SURFACE` map entry in `libs/settings-react/public/theme-boot.js`
-- [ ] `@import` in `global.css`
-- [ ] Entry in TS `LIGHT_THEMES` or `DARK_THEMES`
-- [ ] Matching entry in Rust `LIGHT_THEMES` or `DARK_THEMES`
-- [ ] Id in `INTERFACE_LIGHT_THEMES` or `INTERFACE_DARK_THEMES` in `libs/ai/src/lib/settings-changes.ts`
-- [ ] Mobile palette in `apps/mobile/src/colors.ts`
-- [ ] Display name in `docs/specs/INTERFACE-SETTINGS.md` (§Light Themes, §Dark Themes), then `bun run gen:help`
-- [ ] App checks for the light/dark scheme with the new theme selected
-
-## References
-
-- `libs/ui/src/lib/styles/themes/<id>.css`
-- `libs/ui/src/lib/styles/scheme-light.css` / `scheme-dark.css`
-- `libs/app/src/lib/settings-interface.ts`
-- `crates/koloda/src/domain/settings_interface.rs`
-- `libs/ai/src/lib/settings-changes.ts`
-- `apps/mobile/src/colors.ts`
-- `docs/specs/INTERFACE-SETTINGS.md`
+Add app checks for Settings, a lesson, and a code block on desktop and the phone, and the desktop titlebar.

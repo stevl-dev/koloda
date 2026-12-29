@@ -44,7 +44,7 @@
   --bg-lesson-type-blue: oklch(from var(--color-blue) calc(l - 0.24) c h);
   --bg-lesson-type-red: oklch(from var(--color-red) calc(l - 0.24) calc(c - 0.02) h);
   --bg-lesson-type-green: oklch(from var(--color-green) calc(l - 0.2) calc(c + 0.02) h);
-  /* WHY: the Electron titlebar overlay rejects oklch, so this hex must equal --color-bg (ADD-COLOR-THEME.md §4). */
+  /* WHY: the Electron titlebar overlay rejects oklch, so this hex must equal --color-bg (agents/ADD-COLOR-THEME.md). */
   --titlebar-overlay-color: #0d1117;
   --titlebar-overlay-symbol-color: #f0f6fc;
 }
