@@ -254,7 +254,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Shorten the Markdown guide
   Depends on: none
 
-- [ ] 21. Shorten the decision guide
+- [x] 21. Shorten the decision guide
   Goal: `agents/DECISIONS.md` keeps what belongs in a decision, and the template.
   Constraints: Drop the checklist. With items 19 and 20, about 6.5 KB from 15.
   Done when: `bun run check:docs` passes.
