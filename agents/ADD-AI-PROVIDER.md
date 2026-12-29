@@ -2,18 +2,21 @@
 
 Ask for the provider key (camelCase), display name, and secret fields if they were not given.
 
-Add the label in `libs/ai/src/lib/provider-catalog.ts` and the secrets schemas in `provider-secrets.ts`
-(form, wire, and input), then copy the closest provider.
+Add the label in `libs/ai/src/lib/provider-catalog.ts`, the secrets schemas in `provider-secrets.ts`
+(form, wire, and input), and the `AISecrets` variant in `crates/koloda/src/domain/ai.rs`.
+Run `bun run gen:host-types`, then copy the closest provider.
 Types, exhaustive matches, and the pinned lists name most other places.
+Do not add a Rust provider list; the catalog is TypeScript.
 Run `bun run check:changed`, `cargo test -p koloda`, and the tests of `libs/ai` and `libs/settings-react`.
 
 ## What nothing catches
 
-- **The Rust variant.**
-  The TS pin in `libs/ai/src/lib/provider-registry.test.ts` can be updated alone, and nothing fails.
-  Add the `AISecrets` variant in `crates/koloda/src/domain/ai.rs`,
-  and extend `ai_secrets_provider_tags_match_ts_registry` in `crates/koloda/tests/domain/ai_tests.rs`.
-  Do not add a Rust provider list; the catalog is TypeScript.
+- **The Rust pin.**
+  `ai_secrets_provider_tags_match_ts_registry` in `crates/koloda/tests/domain/ai_tests.rs` lists the variants by hand
+  and passes without the new one; add it to both lists there.
+- **The effort helper's tests.**
+  `libs/ai/src/lib/chat-stream.test.ts` lists the option helpers by hand too.
+  Add the provider's helper to the tables for a non-empty and an empty effort.
 - **Secrets schemas.**
   The wire schema normalizes, so the input schema must reject what it normalizes.
   Add rows to `provider-secrets.test.ts`.

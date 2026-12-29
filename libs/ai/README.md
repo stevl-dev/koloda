@@ -128,7 +128,7 @@ Edit UI uses `hasSecrets` for Replace.
 
 - `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md` — Rust owns provider identity; this lib mirrors it
 - `agents/ASSISTANT-MAP.md` — task routing
-- `agents/ADD-AI-PROVIDER.md` — step-by-step across all 5 layers (TS types, Rust domain, Rust repo, registry, streaming)
+- `agents/ADD-AI-PROVIDER.md` — adding a provider (what no check catches, model capabilities, traps)
 - `agents/ADD-ASSISTANT-TOOL.md` — adding a chat tool (spec, executor, both host binders, activity label)
 - `docs/specs/ASSISTANT-CONVERSATIONS.md` — run lifecycle and history
 - `docs/specs/ASSISTANT-CONVERSATION-LIST.md` — conversation title rules (`computeConversationTitle`)

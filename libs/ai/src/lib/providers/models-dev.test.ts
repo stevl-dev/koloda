@@ -290,7 +290,7 @@ describe.each([
     modelsUrl: `${OPENCODE_GO_BASE_URL.replace(/\/$/, "")}/models`,
   },
 ])("$name catalog join", ({ fetchModels, catalogKey, modelsUrl }) => {
-  // WHY: ADD-AI-PROVIDER step 9 requires the same fetchModels coverage for every
+  // WHY: agents/ADD-AI-PROVIDER.md (§Model capabilities) asks for the same fetchModels coverage for every
   // provider in this family.
   function stub(options: { gateway: unknown; catalog: Response | Promise<Response> | Error }) {
     stubGatewayAndCatalog({ ...options, modelsUrl });
