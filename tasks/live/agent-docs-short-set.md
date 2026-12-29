@@ -195,7 +195,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Shorten the code style guide
   Depends on: none
 
-- [ ] 13. Shorten the comment guide
+- [x] 13. Shorten the comment guide
   Goal: `agents/CODE-DOCUMENTATION.md` keeps the comment tags with one example each, and the exceptions.
   Add a lint check for untagged comments only if it can tell the exceptions apart without a growing allow-list;
   otherwise leave it to review (about 2,236 tagged line comments and 108 untagged, roughly counted).
@@ -204,7 +204,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Shorten the comment guide
   Depends on: none
 
-- [ ] 14. Trim the layout guide
+- [x] 14. Trim the layout guide
   Goal: `agents/LAYOUT.md` keeps what the code cannot tell.
   Constraints: Under 1 KB; leave it alone if nothing goes.
   Done when: `bun run check:docs` passes.
