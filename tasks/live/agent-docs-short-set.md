@@ -102,7 +102,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Delete the planning guide
   Depends on: 1
 
-- [ ] 3. Shorten the review guide
+- [x] 3. Shorten the review guide
   Goal: `agents/REVIEW.md` keeps the noise list, mirror and host desync, and the severity words that `TASKS.md` and the
   archive use. A correctness finding gives the input that breaks it, and a failing test where one can be written.
   Constraints: Drop citing a rule for every comment, the checklist, and style findings.
