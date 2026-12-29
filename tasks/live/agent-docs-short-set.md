@@ -226,7 +226,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Cut the index to unexpected routes
   Depends on: none
 
-- [ ] 17. Shorten the assistant map
+- [x] 17. Shorten the assistant map
   Goal: `agents/ASSISTANT-MAP.md` keeps §Do not reintroduce, §Weighed and not taken, and unexpected routes.
   Constraints: `tools/docs.test.ts:389` relies on §Do not reintroduce.
   Done when: `bun run check:docs` passes.
