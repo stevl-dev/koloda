@@ -1,6 +1,6 @@
 # A short set of agent guides
 
-Status: draft
+Status: ready
 Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/INDEX.md, agents/MARKDOWN.md, agents/DECISIONS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md
 Flow: local
 
@@ -63,38 +63,44 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
 
 ## Open questions
 
-- [ ] 1. Is this the order of priorities for `AGENTS.md`: never lose study progress or edits; the same schedule on every
-  device; specs change with code; no compatibility shims? Suggested: yes. — open
-- [ ] 2. How far does the task process shrink?
-  Suggested: keep the branch, the `Task:` trailer, the task file, `land`, and Outcome.
-  Drop the Draft and Approve commits, the item template, and the rule that an item is the entire prompt. — open
-- [ ] 3. Which work still needs a written plan approved item by item?
-  Suggested: a schema change, a sync protocol change, and anything the human asks a plan for. — open
-- [ ] 4. Do `Spec:`, `Review:`, and `Change rounds:` stay in Outcome? Suggested: yes. — open
-- [ ] 5. May an agent commit on its own branch without being asked? Suggested: yes; landing still waits. — open
-- [ ] 6. Is the trial (four agent runs, no app) worth it? Suggested: yes. — open
+- [x] 1. What is the order of priorities for `AGENTS.md`? — never lose or silently change user data (study progress and
+  cards above all); the same schedule on every device; specs change with code; no compatibility shims in code,
+  while stored data still migrates.
+  All four are in `AGENTS.md`, unranked, and `agents/BACKWARDS-COMPATIBILITY.md` folds into it.
+- [x] 2. How far does the task process shrink? — keep the `task/<slug>` branch, the `Task:` trailer, the task file,
+  `land`, and Outcome.
+  The task file holds intent, scope, open questions, decisions, and what a new session needs; no plan or items are
+  required, and there is no item template.
+  The first commit adds the task file, with no other rule about it. There is no Approve commit and no `ready` status.
+  The same agent does the whole task.
+- [x] 3. Which work still needs a written plan? — none; a plan is written when the human asks for one.
+  Before a schema, sync protocol, or dependency change, or a change the user sees beyond the request,
+  the agent says what will change and waits for the human to agree.
+  Commits are small and green. How they are split is the agent's choice;
+  it serves the work and later review, audit, and analysis, and the human does not approve it.
+- [x] 4. Do `Spec:`, `Review:`, and `Change rounds:` stay in Outcome? — yes, all three stay.
+- [x] 5. May an agent commit on its own branch without being asked? — yes; landing still waits.
+- [x] 6. Is the trial (no app) worth it? — yes, with a third case that adds a color theme, six runs in all.
 
 ## Plan
 
-The items assume the suggested answers.
-
 - [ ] 1. Shorten the task guide and its gate
   Goal: `agents/TASKS.md` keeps §When a task file is required, landing, §Fix after Archive, §Deferred work, §App checks,
-  the §Backlog shapes, and audit findings kept in the task file. The process goes as questions 2 to 5 answer.
+  the §Backlog shapes, and audit findings kept in the task file. The process is as questions 2 to 5 answer.
   About 8 KB, from 24.
-  Constraints: `taskGateProblems` (`tools/land.ts:115`) and `tools/land.test.ts` change in this commit.
-  Keep the trailer, Outcome, and `Spec:` checks, and accept a train made under the old rules.
+  Constraints: The gate (`tools/land.ts:115`) keeps its checks and accepts a train made under the old rules;
+  only wording that names a dropped step changes, with `tools/land.test.ts`.
   Done when: `bun run check:docs` passes, and `bun run check:changed`.
   Commit: Shorten the task process
   Depends on: none
 
-- [ ] 2. Shorten the planning guide
-  Goal: `agents/IMPLEMENTATION-PLAN.md` keeps when a plan is needed (question 3), one item per commit, green,
-  and that open choices go to the human. About 1 KB, from 3.
-  Constraints: No template for an item.
+- [ ] 2. Delete the planning guide
+  Goal: `agents/IMPLEMENTATION-PLAN.md` is gone. What still holds (small green commits, open choices go to the human)
+  is in `agents/TASKS.md`.
+  Constraints: Remove its index row, its pointers, and its entry on this file's `Guides:` line.
   Done when: `bun run check:docs` passes.
-  Commit: Shorten the planning guide
-  Depends on: none
+  Commit: Delete the planning guide
+  Depends on: 1
 
 - [ ] 3. Shorten the review guide
   Goal: `agents/REVIEW.md` keeps the noise list, mirror and host desync, and the severity words that `TASKS.md` and the
@@ -198,11 +204,11 @@ The items assume the suggested answers.
   Commit: Shorten the comment guide
   Depends on: none
 
-- [ ] 14. Trim the compatibility and layout guides
-  Goal: `agents/BACKWARDS-COMPATIBILITY.md` keeps no shims; `agents/LAYOUT.md` keeps what the code cannot tell.
-  Constraints: Both are under 1 KB; leave a file alone if nothing goes.
+- [ ] 14. Trim the layout guide
+  Goal: `agents/LAYOUT.md` keeps what the code cannot tell.
+  Constraints: Under 1 KB; leave it alone if nothing goes.
   Done when: `bun run check:docs` passes.
-  Commit: Trim the compatibility and layout guides
+  Commit: Trim the layout guide
   Depends on: none
 
 - [ ] 15. Shorten the CSS guide
@@ -258,7 +264,8 @@ The items assume the suggested answers.
 - [ ] 22. Rewrite AGENTS.md
   Goal: `AGENTS.md` states what matters in order (question 1), how to find guides, how to work, how to know it works,
   and how to land. Start from §Drafts.
-  Constraints: Last item. Every rule of the current file is kept or named in the commit body as dropped.
+  `agents/BACKWARDS-COMPATIBILITY.md` is deleted, with its index row and pointers; what still holds is here.
+  Constraints: Last item. Every rule of both files is kept or named in the commit body as dropped.
   Done when: `bun run check:docs` passes.
   Commit: Lead AGENTS.md with what matters
   Depends on: 1 to 21
@@ -272,6 +279,12 @@ Give the same past work to a fresh agent twice: once with the docs on `main`, on
 | --- | --- |
 | `card-svg-images` | `776f948225de66f42aaf8fd98e2fbffa8a59327b` |
 | `sync-data-loss-fixes` | `7e9b8646cf26a9848655553dc56195ab25508200` |
+| Add a color theme | `5c59bb599` |
+
+The theme case has no landed answer: the themes were added before the current layout.
+Ask both runs for the same new light and dark pair, with the palette given in the prompt.
+Compare them by the tests of `libs/app`, `libs/ai`, and `apps/mobile`, and by what no test catches
+(§Drafts, `agents/ADD-COLOR-THEME.md`), each item checked against the code first.
 
 - Work where the answer is absent: in an empty folder, `git init`,
   `git fetch --depth 1 <path to the clone> <parent hash>`, and check out `FETCH_HEAD`.
@@ -279,11 +292,12 @@ Give the same past work to a fresh agent twice: once with the docs on `main`, on
 - The prompt is the archived task's Intent and the problems its Scope lists.
   Leave out decisions, answers, any trial section, and the plan.
 - No run lands, pushes, or starts an app.
+- Tell every run that approval is given for any change it would otherwise ask about.
 - Compare with what landed: behavior missed, layers or specs forgotten, tests that would not catch the bug, tokens,
   and time. The landed tests show the cases to look for; names may differ.
 - If the short set misses something the long one caught, put that rule back.
 
-Two tasks catch a bad cut, not a small difference.
+Three cases catch a bad cut, not a small difference.
 Put the result in Outcome, and show it to the human before asking to land.
 
 ## Drafts
@@ -297,12 +311,14 @@ Starting points. Change them where the code or the human disagrees.
 
 A local-first flashcard app. Desktop and phone are the products, the web app is a demo.
 
-## What matters, in order
+## Always
 
-1. Never lose or silently change a user's study progress, cards, or edits, on any device.
-2. Every device computes the same schedule. TypeScript and Rust mirror each other on purpose; change both sides.
-3. The specs in `docs/specs/` say what the product does. Code and spec change in the same commit.
-4. This is a pre-release: no compatibility shims. Change every caller and delete the old code.
+- Never lose or silently change user data, on any device; study progress and cards above all.
+- Every device computes the same schedule. TypeScript and Rust mirror each other on purpose; change both sides.
+- The specs in `docs/specs/` say what the product does. Code and spec change in the same commit.
+- This is a pre-release: no compatibility shims in code. Change every caller and delete the old code.
+  Stored user data still migrates (`agents/DB.md`), and wiping it needs the human's explicit ask.
+  Ask before removing a whole library or a major state machine.
 
 ## Finding your way
 
