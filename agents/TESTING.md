@@ -8,6 +8,7 @@ The Playwright suites have their own READMEs, and run only with approval (`agent
 A test must fail if the behavior is wrong, not only when the code changes.
 Apply a plausible bug in your head (an inverted comparison, a dropped guard) before writing the assertion.
 A bug fix adds the failing case, ideally before the fix.
+In a test file the change already edits, delete a test that fails this question; do not skip or weaken it.
 
 ## Layers and what each owns
 
@@ -32,6 +33,8 @@ It is not a license for three TypeScript homes.
 
 ## Write tests for
 
+- A behavior change in domain rules, repo SQL, settings validation, async coordination, or wire formats.
+  Pure wiring, such as exports, prop threading, or route registration, needs none.
 - A threshold at the limit and one past it, both sides of a time boundary, and what zero means.
 - Exact error codes, wire shapes, and legacy rows after a migration.
 - Races and cancellation with forced interleavings: gated promises or barriers, never sleeps or wall-clock time.
@@ -53,8 +56,8 @@ When you add a boundary case in `libs/srs` or `libs/app`, add its twin in `crate
 
 ## Sync crates
 
-The home of each sync behavior:
 Harness mechanics (`common.rs`, clocks, fakes) are in each crate's README.
+The home of each sync behavior:
 
 | Behavior | Home |
 | --- | --- |
@@ -82,7 +85,7 @@ Harness mechanics (`common.rs`, clocks, fakes) are in each crate's README.
 Agents run scoped commands for touched packages only.
 A full `bun run test:libs` is not required to justify a unit change.
 
-- A Plan item or a change: `bun run check:changed`.
+- A change: `bun run check:changed`.
   It runs oxlint, knip, `tsc -b`, `dprint check`, and the docs, i18n, and workspace-deps checks on the whole workspace.
   It adds machete, the host-types check, and clippy when Rust changed.
   Then it runs the tests of each project that owns a file changed since the merge base with `origin/main`.
