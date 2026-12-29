@@ -41,6 +41,7 @@ A dependency change follows `agents/DEPENDENCIES.md`.
 - On your `task/*` branch, commit as you go; push as `agents/TASKS.md` says.
   Elsewhere, commit and push only when asked.
 - Land only when asked, only with `bun run land`. Never push to `main`, and do not open pull requests.
+  Review happens in the session, not on GitHub.
   If `land` stops on a failed check, report it and wait; do not work around the gate.
 - Asking for one step is not asking for the next.
 - Commit subjects are one short line; add a body only when the why is not obvious from the diff.

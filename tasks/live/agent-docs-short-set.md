@@ -385,3 +385,23 @@ Done when `check:changed` passes and `tasks/CHECKS.md` lists the theme in Settin
 ```
 
 ## Outcome
+
+The guides and `AGENTS.md` went from about 203 KB to 83 KB.
+
+### Trial
+
+One run each way; times and tokens are per agent.
+
+| Case | Old docs | New docs | Result |
+| --- | --- | --- | --- |
+| SVG card images | 275k, 27 min | 256k, 26 min | New kept SVG off the image route, as landed; old did not |
+| Sync data loss | 329k, 25 min | 333k, 33 min | Same design in both |
+| Color theme | 127k, 16 min | 121k, 11 min | Both reached every required place |
+
+No case showed a rule lost by the cuts, so none was put back.
+Both sync runs published repairs after catch-up, which the original task had tried and rejected.
+
+Limits: results are the agents' own reports and a look at their diffs; the landed tests were not run against them.
+The old-docs runs read the guides of their parent commit.
+Spawned agents could see this session's project instructions, and were told to ignore them.
+No theme, hotkey, or provider case had a landed answer to compare with.
