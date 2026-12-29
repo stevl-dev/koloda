@@ -168,7 +168,7 @@ Write the report to `tmp/audits/<slug>.md`, creating the directory if needed.
 The slug names the target, for example `assistant-messages` or `core-dead-code`.
 `tmp/` is gitignored; the report is ephemeral.
 Its durable form is the task file that triages it,
-per `agents/TASKS.md` and `agents/IMPLEMENTATION-PLAN.md`.
+per `agents/TASKS.md`.
 That task file must carry every finding, fixed, skipped, or needs-decision,
 with its number, classification, severity, and `file:line`.
 See `agents/TASKS.md` §Audit-sourced tasks.

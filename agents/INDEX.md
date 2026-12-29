@@ -43,7 +43,6 @@ read those, and stay out of the rest.
 | Any Rust edit | `agents/CODE-DOCUMENTATION.md` |
 | Change adds or edits tests | add `agents/TESTING.md` |
 | Edit touches `className` | add `agents/CSS.md` |
-| Split multi-commit work into a plan (feature, audit report) | `agents/IMPLEMENTATION-PLAN.md`, `agents/TASKS.md`, plus the area guides the work needs |
 | Start or continue a task file | the task file, `agents/TASKS.md` |
 | Add, move, or drop a backlog item or its brief (`tasks/BACKLOG.md`) | `agents/TASKS.md` (§Backlog), `agents/MARKDOWN.md` |
 | Add an AI provider | `agents/ADD-AI-PROVIDER.md`, `docs/specs/AI-PROVIDERS.md`, `docs/specs/AI-MODEL-INPUT.md`, `agents/CODE-STYLE.md`, `agents/CODE-DOCUMENTATION.md`, `agents/I18N.md`, `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md` |
@@ -107,7 +106,7 @@ For a diff that spans several change types, take the union of their rows.
 Include `agents/AUDIT.md`.
 It lists the other guides an audit loads and how to bound its target: `agents/AUDIT.md` (§Target and inputs).
 
-Planning work from a finished audit report is still the Authoring row for a multi-commit plan.
+Triaging a finished audit report follows `agents/TASKS.md` (§Audit-sourced tasks).
 
 For an architecture review of one area, which may propose structural change, include `agents/ARCHITECTURE-REVIEW.md`
 instead of `agents/AUDIT.md`.

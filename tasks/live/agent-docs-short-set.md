@@ -1,7 +1,7 @@
 # A short set of agent guides
 
 Status: ready
-Guides: agents/IMPLEMENTATION-PLAN.md, agents/TASKS.md, agents/INDEX.md, agents/MARKDOWN.md, agents/DECISIONS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md
+Guides: agents/TASKS.md, agents/INDEX.md, agents/MARKDOWN.md, agents/DECISIONS.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md
 Flow: local
 
 ## Intent
@@ -94,7 +94,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Shorten the task process
   Depends on: none
 
-- [ ] 2. Delete the planning guide
+- [x] 2. Delete the planning guide
   Goal: `agents/IMPLEMENTATION-PLAN.md` is gone. What still holds (small green commits, open choices go to the human)
   is in `agents/TASKS.md`.
   Constraints: Remove its index row, its pointers, and its entry on this file's `Guides:` line.
