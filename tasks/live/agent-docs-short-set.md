@@ -211,7 +211,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Trim the layout guide
   Depends on: none
 
-- [ ] 15. Shorten the CSS guide
+- [x] 15. Shorten the CSS guide
   Goal: `agents/CSS.md` keeps §Adding a new token with its bridge table, §Behavioral utilities, and `tv` with `class`
   and `extend`. About 5 KB, from 11.
   Constraints: Drop the other examples.
