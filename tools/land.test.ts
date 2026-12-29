@@ -91,9 +91,9 @@ describe("taskGateProblems", () => {
     expect(problems).toEqual([expect.stringContaining("commit 2 must carry exactly one")]);
   });
 
-  it("requires the Draft commit to be the oldest", () => {
+  it("requires the oldest commit to add the task file", () => {
     const problems = taskGateProblems(slug, [workCommit, draftCommit, archiveCommit], archiveDone);
-    expect(problems).toEqual([expect.stringContaining("the oldest commit must be the Draft commit")]);
+    expect(problems).toEqual([expect.stringContaining("the oldest commit must add")]);
   });
 
   it("requires the Archive commit to be the newest and to move the live file", () => {

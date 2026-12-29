@@ -84,7 +84,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
 
 ## Plan
 
-- [ ] 1. Shorten the task guide and its gate
+- [x] 1. Shorten the task guide and its gate
   Goal: `agents/TASKS.md` keeps §When a task file is required, landing, §Fix after Archive, §Deferred work, §App checks,
   the §Backlog shapes, and audit findings kept in the task file. The process is as questions 2 to 5 answer.
   About 8 KB, from 24.
