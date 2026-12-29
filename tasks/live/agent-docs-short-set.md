@@ -386,7 +386,7 @@ Done when `check:changed` passes and `tasks/CHECKS.md` lists the theme in Settin
 
 ## Outcome
 
-The guides and `AGENTS.md` went from about 203 KB to 83 KB.
+The guides and `AGENTS.md` went from about 203 KB to 84 KB.
 
 ### Trial
 
@@ -405,3 +405,17 @@ Limits: results are the agents' own reports and a look at their diffs; the lande
 The old-docs runs read the guides of their parent commit.
 Spawned agents could see this session's project instructions, and were told to ignore them.
 No theme, hotkey, or provider case had a landed answer to compare with.
+
+### Review before landing
+
+The review compared each guide with its version on `main`. It found four Blocking problems, all fixed on this branch:
+
+- The sync capture rule was gone, and no test catches a new product write that skips it (§Rule for every cut).
+  It is back in `agents/RUST.md` and `agents/REVIEW.md`.
+- `agents/ADD-AI-PROVIDER.md` said that nothing fails for a provider added only in TypeScript; `tsc -b` does (item 6).
+  The playbook now names the Rust pin and the effort tests, which nothing catches.
+- `agents/TESTING.md` had lost when a change needs a test and when to delete one, which item 11 did not list.
+- Comments, a guide, and a decision still pointed at cut steps, where `check:docs` cannot see it (§Traps).
+
+It also fixed six nits.
+The trial could not show the first two, since no case added a product write or a provider.
