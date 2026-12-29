@@ -247,7 +247,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Shorten the spec guide
   Depends on: none
 
-- [ ] 20. Shorten the Markdown guide
+- [x] 20. Shorten the Markdown guide
   Goal: `agents/MARKDOWN.md` keeps one sentence per line and what no check enforces.
   Constraints: Drop what `check:docs` enforces.
   Done when: `bun run check:docs` passes.
