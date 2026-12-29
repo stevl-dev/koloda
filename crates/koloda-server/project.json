@@ -14,7 +14,7 @@
         "!{workspaceRoot}/crates/koloda-sync-proto/**/*.md"
       ],
       "options": {
-        "command": "cargo test -p koloda-server",
+        "command": "cargo nextest run -p koloda-server",
         "forwardAllArgs": false,
         "env": {
           "CARGO_TARGET_DIR": "dist/target/koloda"

@@ -32,7 +32,7 @@
         "!{workspaceRoot}/crates/koloda-sync-proto/**/*.md"
       ],
       "options": {
-        "command": "cargo test -p koloda",
+        "command": "cargo nextest run -p koloda",
         "forwardAllArgs": false,
         "env": {
           "CARGO_TARGET_DIR": "dist/target/koloda"

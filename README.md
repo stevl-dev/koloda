@@ -16,6 +16,7 @@ and some desktop features are not available there.
 
 - [Bun](https://bun.sh)
 - [Rust toolchain](https://rustup.rs) (version pinned in `rust-toolchain.toml`; rustup installs it on first build)
+- [cargo-nextest](https://nexte.st) for the Rust tests: `cargo install cargo-nextest@0.9.154 --locked`
 
 ```bash
 bun install
@@ -80,7 +81,7 @@ bun run check:rust
 
 # Rust (workspace: koloda, koloda-host, koloda-sync-proto, koloda-server, koloda-sync,
 # the Electron NAPI crate, and the mobile UniFFI crates)
-cargo test
+cargo nextest run --workspace
 ```
 
 ## Project Structure

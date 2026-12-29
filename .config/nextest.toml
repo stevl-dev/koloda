@@ -1,0 +1,3 @@
+[profile.default]
+# WHY: nextest stops at the first test that fails, which would hide the other failures of the run.
+fail-fast = false

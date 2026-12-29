@@ -10,7 +10,7 @@
       "cache": true,
       "inputs": ["rust"],
       "options": {
-        "command": "cargo test -p koloda-sync-proto",
+        "command": "cargo nextest run -p koloda-sync-proto",
         "forwardAllArgs": false,
         "env": {
           "CARGO_TARGET_DIR": "dist/target/koloda"

@@ -67,6 +67,6 @@ When modifying database schema:
    Regenerate from a migrated desktop DB with
    `cargo test -p koloda --test integration write_schema_inventory_snapshot -- --ignored`.
 6. **Verify**.
-   `cargo test -p koloda` (inventory lives in the integration crate).
+   `cargo nextest run -p koloda` (inventory lives in the integration crate).
    `bunx nx test @koloda/db-sqlite` (same JSON, web runner).
    Those tests fail if a column or FK `ON DELETE` diverges from the snapshot.

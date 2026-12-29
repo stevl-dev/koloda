@@ -7,7 +7,7 @@ Add the label in `libs/ai/src/lib/provider-catalog.ts`, the secrets schemas in `
 Run `bun run gen:host-types`, then copy the closest provider.
 Types, exhaustive matches, and the pinned lists name most other places.
 Do not add a Rust provider list; the catalog is TypeScript.
-Run `bun run check:changed`, `cargo test -p koloda`, and the tests of `libs/ai` and `libs/settings-react`.
+Run `bun run check:changed`, `cargo nextest run -p koloda`, and the tests of `libs/ai` and `libs/settings-react`.
 
 ## What nothing catches
 

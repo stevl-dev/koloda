@@ -106,10 +106,12 @@ A full `bun run test:libs` is not required to justify a unit change.
   and `nx run @koloda/mobile:test` (Jest).
   The web app's plain `test` target runs Playwright, and the desktop's runs the unit tests, then Playwright.
   See `agents/VERIFY.md`.
-- Rust: `cargo test -p koloda`.
-  Domain vs persistence: `cargo test -p koloda --test domain` / `--test integration`.
+- Rust: `cargo nextest run -p koloda`.
+  Domain vs persistence: `cargo nextest run -p koloda --test domain` / `--test integration`.
+  Nextest runs each test in its own process, so SQLite's global locks do not slow them down.
+  It runs no doctests.
   The integration harness is self-contained (in-memory SQLite); no external services.
-- Sync crates: `cargo test -p koloda-sync-proto`, `-p koloda-server`, or `-p koloda-sync`.
+- Sync crates: `cargo nextest run -p koloda-sync-proto`, `-p koloda-server`, or `-p koloda-sync`.
   The engine tests run against `koloda` and `koloda-server`, so a change in either also runs `-p koloda-sync`.
 - The four workspace crates (`koloda`, `koloda-sync-proto`, `koloda-server`, `koloda-sync`): `bun run test:rust`.
   The desktop addon is not among them: `nx run @koloda/electron:test-rust`.

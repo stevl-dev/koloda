@@ -19,6 +19,7 @@
       "{workspaceRoot}/Cargo.lock",
       "{workspaceRoot}/rust-toolchain.toml",
       "{workspaceRoot}/clippy.toml",
+      "{workspaceRoot}/.config/nextest.toml",
       "{projectRoot}/**/*",
       "!{projectRoot}/**/*.md"
     ]
