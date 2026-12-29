@@ -240,7 +240,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Shorten the Rust guide
   Depends on: none
 
-- [ ] 19. Shorten the spec guide
+- [x] 19. Shorten the spec guide
   Goal: `agents/FUNCTIONAL-SPECIFICATIONS.md` keeps what a spec is not, and one home per rule.
   Constraints: Drop what `check:docs` enforces and the checklist.
   Done when: `bun run check:docs` passes.
