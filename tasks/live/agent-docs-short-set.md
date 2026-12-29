@@ -179,7 +179,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Cut ADD-HOST-COMMAND to what no check catches
   Depends on: none
 
-- [ ] 11. Shorten the testing guide
+- [x] 11. Shorten the testing guide
   Goal: `agents/TESTING.md` keeps §The survival question, §One home per behavior, §The TS ↔ Rust twin rule, §Sync crates,
   the commands, the mock-leak trap, and the flaky-test rule of §Write tests for, which `TASKS.md` points at.
   About 9 KB, from 18.
