@@ -1,85 +1,20 @@
 # koloda Routing Guide
 
-Routes common changes inside `crates/koloda` to the right files.
-Crate layout, ownership boundaries, and "Does NOT own" live in `crates/koloda/README.md`.
-This file only tells you where to start.
-Sync modules (`src/repo/sync/`) keep their internals in `src/repo/sync/README.md`.
-
-## Task routing table
-
-| Task | Start here |
-| --- | --- |
-| Entity CRUD (new resource, or fields on an existing one) | `src/domain/<entity>.rs` + `src/repo/<entity>.rs` |
-| Add or change a validation error code | `src/app/error.rs` (`error_codes`) + the domain `validate()` that returns it |
-| Add or change a settings slice or field | `src/domain/settings_<name>.rs`, dispatched in `src/domain/settings.rs` |
-| FSRS state bucketing in SQL | `src/repo/fsrs_sql.rs` |
-| FSRS progress field bounds | `src/domain/progress.rs` |
-| Daily-limit / review-totals policy | `src/domain/reviews.rs::calculate_todays_review_totals` |
-| Review row writes | `src/repo/reviews.rs::insert_review` |
-| A product write path (sync capture) | `src/repo/sync/capture.rs::Capture` + `crates/koloda-sync-proto/PROTOCOL.md` (§Field groups and merge) |
-| Applying remote sync envelopes | `src/repo/sync/apply.rs::apply_page` + `crates/koloda-sync-proto/PROTOCOL.md` (§Field groups and merge, Apply rule) |
-| Pushing the outbox and settling outcomes | `src/repo/sync/outbox.rs` + `crates/koloda-sync-proto/PROTOCOL.md` (§Cohorts, §Push outcomes) |
-| Image uploads and fetches between devices | `src/repo/sync/attachments.rs` + `crates/koloda-sync-proto/PROTOCOL.md` (§Attachments) |
-| New stamps for pending writes | `src/repo/sync/restamp.rs` + `crates/koloda-sync-proto/PROTOCOL.md` (§Hybrid logical clock, §Cohorts) |
-| Re-bootstrap and absence cleanup | `src/repo/sync/rebase.rs` + `crates/koloda-sync-proto/PROTOCOL.md` (§Re-bootstrap) |
-| A new device id for a forked or re-attached file | `src/repo/sync/switch.rs` + `crates/koloda-sync-proto/PROTOCOL.md` (§Behind its own record) |
-| Re-pushing what a restored server lacks | `src/repo/sync/heal.rs` + `crates/koloda-sync-proto/PROTOCOL.md` (§Server restore) |
-| Discarding local data for an authoritative restore | `src/repo/sync/authoritative.rs` + `crates/koloda-sync-proto/PROTOCOL.md` (§Server restore) |
-| Enabling sync on a database that already holds rows | `src/repo/sync/backfill.rs::backfill_batch` + `crates/koloda-sync-proto/PROTOCOL.md` (§Existing rows at enable time, Backfill) |
-| Joining an existing space | `src/repo/sync/join.rs` + `crates/koloda-sync-proto/PROTOCOL.md` (§Joining) |
-| Schema / migrations | `agents/DB.md` |
-| AI provider enum / secrets redaction | `agents/ADD-AI-PROVIDER.md` |
-| Hotkeys settings | `agents/ADD-HOTKEY.md` |
-| Assistant chat persistence | `agents/ASSISTANT-MAP.md` |
+Unexpected routes in `crates/koloda`. Layout and boundaries are in `crates/koloda/README.md`,
+sync internals in `src/repo/sync/README.md` and `crates/koloda-sync-proto/PROTOCOL.md`.
 
 ## Per-task notes
 
-**Entity CRUD** — follow the chain end to end.
-
-- Types and validation in `src/domain/<entity>.rs`.
-- SQL and error wrapping in `src/repo/<entity>.rs`.
-- Test pair: `tests/domain/<entity>_tests.rs` (domain, no DB)
-  and `tests/integration/<entity>_integration_tests.rs` (repo).
-  Larger entities split these by concern.
-  Register new modules in `tests/domain/main.rs` / `tests/integration/main.rs`;
-  do not add a new `tests/*.rs` crate root.
-- Add the command to the list in `crates/koloda-host/src/commands.rs` and run `bun run gen:host-types`;
-  both hosts run it with no code of their own (`agents/ADD-HOST-COMMAND.md`).
-- TS reaches it via `invoke("<command name>")` on desktop and `command(facade, "<command name>", args)` on the phone.
-
-**Error codes** — add the const to `error_codes` in `src/app/error.rs`.
-
-- Return it from domain validation, not from repo lookup misses.
-- Keep the code string identical to the TS mirror in `libs/app/src/lib/error.ts` (`ErrorCode`).
-- Add the same string as a key in `ERROR_MESSAGES` in that file.
-- Nothing else to maintain: `libs/app/src/lib/error-parity.test.ts` parses the
-  `error_codes` consts out of `src/app/error.rs` and fails if either side drifts.
-  TS-only `ai.*` keys live only in `ERROR_MESSAGES` (allow-listed in the test).
-
-**Settings slices** — a slice module owns its struct plus `validate()` (and `fill_defaults()` where defaults exist).
-
-- `src/domain/settings.rs` holds the `SettingsName` variant and its arm in `normalize()`.
-- Storage is generic in `src/repo/settings.rs`; slices never touch SQL.
-- Mirror the registry in `libs/settings/src/index.ts` (`allowedSettings`).
-- The hotkeys slice has a dedicated walkthrough: `agents/ADD-HOTKEY.md`.
-
-**FSRS bucketing** — build every state predicate from the helpers in `src/repo/fsrs_sql.rs`
-(`eq_new`, `in_learn`, `eq_review`, `in_all_tracked`).
-
-- Do not inline state integers into lesson, review, or card queries.
-
-**Progress bounds** — validators in `src/domain/progress.rs` take the caller's error code,
-so card-progress and review namespaces stay distinct.
-
-**Review totals policy** — `calculate_todays_review_totals` in `src/domain/reviews.rs` is pure.
-
-- Keep it in sync with `calculateTodaysReviewTotals` in `libs/srs/src/lib/reviews.ts`.
-
-**Review writes** — `insert_review` in `src/repo/reviews.rs` is the single write path (`pub(crate)`).
-
-- Its callers are `submit_lesson_result` in `src/repo/lessons.rs` and remote apply in `src/repo/sync/apply.rs`.
-  Remote apply passes the review id it received.
-- A new writer goes through `insert_review` inside its own transaction, never fresh INSERT SQL.
+- **Entity CRUD**: register new test modules in `tests/domain/main.rs` / `tests/integration/main.rs`,
+  with no new `tests/*.rs` crate root.
+  Add the command in `crates/koloda-host` (`agents/ADD-HOST-COMMAND.md`).
+- **Error codes**: `error_codes` in `src/app/error.rs`, returned from domain validation, not from lookup misses.
+  Mirror the string and its message in `libs/app/src/lib/error.ts`.
+- **Settings slices**: `SettingsName` and `normalize()` in `src/domain/settings.rs`,
+  mirrored in `allowedSettings` of `libs/settings`.
+- **FSRS state predicates**: build them from `src/repo/fsrs_sql.rs`, not from inline state integers.
+- **Review totals**: `calculate_todays_review_totals` mirrors `calculateTodaysReviewTotals` in `libs/srs`.
+- **Review writes**: `insert_review` is the single write path, for remote apply too.
 
 ## Non-negotiables
 

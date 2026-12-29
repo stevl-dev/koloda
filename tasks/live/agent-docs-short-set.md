@@ -233,7 +233,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Shorten the assistant map
   Depends on: none
 
-- [ ] 18. Shorten the Rust guide
+- [x] 18. Shorten the Rust guide
   Goal: `agents/RUST.md` keeps §Non-negotiables and unexpected routes.
   Constraints: With items 16 and 17, about 13 KB from 28.
   Done when: `bun run check:docs` passes.
