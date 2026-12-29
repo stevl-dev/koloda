@@ -159,7 +159,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Cut ADD-COLOR-THEME to what no check catches
   Depends on: none
 
-- [ ] 9. Shorten ADD-HOTKEY
+- [x] 9. Shorten ADD-HOTKEY
   Goal: `agents/ADD-HOTKEY.md` (now 4 KB) keeps the steps no check catches, the traps,
   and the choices the human makes.
   Constraints: Drop code samples, key-file tables, and steps that a named test reports.

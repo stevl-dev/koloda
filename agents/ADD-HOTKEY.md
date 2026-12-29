@@ -1,74 +1,26 @@
 # Adding a New Hotkey
 
-**Input REQUIRED from user**: category, action id (camelCase), label and its translations, default binding or none,
-what the action does, and whether it must fire while a text field is focused.
+Ask for the category, action id, label and translations, default binding or none, what it does,
+and whether it fires while a text field is focused.
 
-Ask for anything missing before editing code.
-The settings screen lists hotkeys from the label maps, so it needs no change.
+Add the id and label in `libs/app/src/lib/settings-hotkeys.ts` and the id to the category's `*_KEYS` in
+`crates/koloda/src/domain/settings_hotkeys.rs`, then run the tests of `libs/app`; they name what disagrees.
+The settings screen needs no change.
 
-## Category and Runtime Scope
+## What no test catches
 
-They are different things: `docs/specs/HOTKEYS.md` (§Categories, §Runtime Scopes).
-The category groups a hotkey for settings, validation, and persistence.
-The runtime scope gates whether it fires.
+- The row in `docs/specs/HOTKEYS.md` (§Catalog); then run `bun run gen:help`.
+- The default in `DEFAULT_HOTKEYS_SETTINGS`.
+- The handler: `useAppHotkey` with the category's scope, mounted only where the action applies.
+  `ui` and `ai` pass `""` (always on), so mounting and `enabled` are their only gates.
+- A new category also needs, in Rust, a field on `HotkeysSettings` and its place in `validate()`
+  (the per-category loop and the `ui` conflict chain) and `fill_defaults()`;
+  in TS, a `RuntimeScope` and `useHotkeyScope` where the feature mounts, when it is gated;
+  and in the spec, §Categories, §Runtime Scopes, and §Scope Activation.
 
-| Category | Scope passed to `useAppHotkey` |
-| --- | --- |
-| `form` | `"form"` |
-| `navigation` | `"navigation"` |
-| `grades` | `"grades"` |
-| `ui` | `""` (always on) |
-| `ai` | `""` (always on) |
+## Traps
 
-An always-on hotkey is gated by where its handler mounts and by its `enabled` option.
+- A hotkey fires in a text field only with `ignoreInputs: false`, and then only through a chord.
+- Every enabled registration on a key fires, whatever `conflictBehavior` says; `"allow"` only silences the warning.
 
-## Add a Hotkey to an Existing Category
-
-1. **Spec**: add the row to the category's table in `docs/specs/HOTKEYS.md` (§Catalog).
-2. **TS settings** (`libs/app/src/lib/settings-hotkeys.ts`):
-   - Add the id to `hotkeys` under its category.
-   - Add its label to `HOTKEYS_LABELS`, with the message id `settings.hotkeys.<category>.<kebab-case id>`.
-   - Add its default to `DEFAULT_HOTKEYS_SETTINGS`; `[]` means no default.
-   - Validation derives from `hotkeys`, so it needs no change.
-3. **Rust** (`crates/koloda/src/domain/settings_hotkeys.rs`): add the id to the category's `*_KEYS` const.
-   `fill_defaults()` drops ids that are not listed there.
-4. **Tests**: `libs/app/src/lib/settings-hotkeys.test.ts` parses the step 3 consts from the Rust source.
-   It fails until steps 2 and 3 list the same ids, so it needs no edit.
-   - Add the id to the expected object in the TS test "fills missing categories with empty hotkey arrays".
-5. **Handler**: call `useAppHotkey(binding, callback, scope, options)` from `@koloda/core-react`.
-   Read the binding from `useHotkeysSettings()`.
-   - App-wide actions (navigation, focus, color scheme, language) go in
-     `libs/app-react/src/lib/hooks/use-app-hotkeys.ts`.
-   - A feature action goes in the component or hook that owns its state and is mounted only while it applies.
-     Examples: `libs/assistant-react/src/lib/ui/use-assistant-chat-hotkeys.ts`,
-     `libs/srs-react/src/lib/lessons/lesson-studying.tsx`.
-   - Set `ignoreInputs: false` when the hotkey must fire while a text field is focused.
-     It then fires there only through a chord (`docs/specs/HOTKEYS.md` (§Key Bindings)).
-     Leaving `ignoreInputs` out is the same as `true`: the hotkey never fires in a text field.
-     Navigation and grade hotkeys pass `ignoreInputs: true`, as their neighbors do.
-   - Set `enabled` when the action is available only in some states, such as a run being active.
-   - Every enabled registration on a key fires, whatever `conflictBehavior` says
-     (`docs/specs/HOTKEYS.md` (§Across Categories)).
-     `conflictBehavior: "allow"` only silences the library's warning; set it where a shared key is intended.
-6. **Translations**: the label lives in the `libs/app` catalogs; follow `agents/I18N.md`.
-7. **Verify**: add app checks per `agents/VERIFY.md` that cover these paths:
-   - Settings → Hotkeys shows the new row with its default binding.
-   - Pressing the binding where the action applies has its effect.
-   - Pressing it where it must not fire does nothing: another screen, a disabled scope, or a focused text field.
-
-## Add a New Category
-
-Do everything above, plus:
-
-- **Spec**: add the category to §Categories and its table to §Catalog.
-  If it needs activation gating, add its runtime scope to §Runtime Scopes and §Scope Activation.
-- **TS settings**: add the category to `hotkeys`, `HOTKEY_CATEGORY_LABELS`, `HOTKEYS_LABELS`,
-  the `hotkeysSettingsValidation` object, and `DEFAULT_HOTKEYS_SETTINGS`.
-- **Rust**: add a `*_KEYS` const and a `#[serde(default)]` field on `HotkeysSettings`.
-  Add the field to the per-category loop and the `ui` conflict chain in `validate()`, and to `fill_defaults()`.
-- **Runtime scope**, when the category is gated:
-  add it to `RuntimeScope` in `libs/core-react/src/lib/hooks/use-hotkeys-status.ts`.
-  Call `useHotkeyScope(scope, "enable", isActive)` where the feature mounts,
-  as `libs/ui/src/lib/primitives/form/form.tsx` does.
-  A feature that must silence another scope holds it with `"block"`, as the lesson does with navigation.
-- **Tests**: add the category to both twin pins and to the TS test's expected object.
+Add app checks: the row in Settings, the binding where it applies, and nothing where it must not fire.
