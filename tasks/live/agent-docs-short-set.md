@@ -120,7 +120,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Aim audits at named harms
   Depends on: none
 
-- [ ] 5. Shorten the architecture review guide
+- [x] 5. Shorten the architecture review guide
   Goal: `agents/ARCHITECTURE-REVIEW.md` keeps its inputs, at most three proposals, and what happens after the report.
   Constraints: Drop the checklist.
   Done when: `bun run check:docs` passes.

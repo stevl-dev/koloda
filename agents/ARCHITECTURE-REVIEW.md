@@ -32,15 +32,9 @@ From the history, measure:
 
 ## What to look for
 
-1. **The area as it is.**
-   Components, data flow, and boundaries as the code has them, not as the README says.
-   The report opens with this map; the human uses it to judge the proposals.
-2. **Several conventions for one problem.**
-   The same job done in two or three shapes across the area.
-3. **Friction.**
-   Files that always change together across a boundary, findings that keep coming back, deferred items piling up.
-4. **Boundaries that do not hold.**
-   A README `Does NOT own` line or a decision Ruling contradicted by imports or calls.
+The report opens with the area as the code has it, not as the README says.
+Then weigh friction: several conventions for one job, files that always change together across a boundary,
+findings that keep coming back, and boundaries a README or decision states but the code does not hold.
 
 ## Proposals
 
@@ -77,7 +71,7 @@ Structure, in this order:
 1. Title, the area, and the reviewed commit hash.
 2. Scope read: specs, decisions, packages, deferred and backlog entries, and the history range.
 3. The map: the area as it is (§What to look for).
-4. Findings for items 2–4, each with evidence.
+4. The friction found, each with evidence.
 5. Proposals, at most three, each with its options.
 
 ## After the report
@@ -93,13 +87,3 @@ The human decides each proposal.
 
 When the human asks to keep the report for later, put it on the backlog (`agents/TASKS.md` (§Backlog)):
 move the report to the item's brief path and add its entry.
-
-## Checklist
-
-- [ ] Area restated and bounded.
-- [ ] Deferred entries, backlog entries, and git history for the area read; measurements cited.
-- [ ] The map describes the code as it is.
-- [ ] At most three proposals, each a draft decision.
-- [ ] Every proposal has a seriously argued "do nothing" option.
-- [ ] Every option states evidence, cost, net lines, risk, and reversibility.
-- [ ] No code changed; report written to `tmp/audits/<slug>-architecture.md`.
