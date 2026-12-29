@@ -111,7 +111,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Make reviews prove their findings
   Depends on: none
 
-- [ ] 4. Shorten the audit guide
+- [x] 4. Shorten the audit guide
   Goal: `agents/AUDIT.md` keeps the noise list, the finding words, and where the report goes.
   An audit names the harm it looks for, such as lost progress or two devices that stay different,
   and a correctness finding gives its input and a failing test where possible.
