@@ -39,8 +39,6 @@ These are Tailwind's own per-utility namespaces, which it reads before `--color-
   For example, `fill-bg-body` reads `--fill-bg-body`.
   These bridges are grouped under "borrowed roles" in `global.css`.
 
-Never declare a one-off CSS variable inside a component. Token classes are the only sanctioned way to color things.
-
 ### Behavioral utilities
 
 Prefer these over hand-rolled equivalents. Defined in `libs/ui/src/lib/styles/utilities.css`:

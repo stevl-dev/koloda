@@ -1,5 +1,5 @@
 /* WHY: the default fallback sits in `:where` so it is weaker than the scheme files; a token set here
-   must not override the scheme for the other light themes. See ADD-COLOR-THEME.md step 1. */
+   must not override the scheme for the other light themes. See agents/ADD-COLOR-THEME.md (§Traps). */
 :where(:root),
 :root.light[data-light-theme="github-light"],
 :root:not(.dark)[data-light-theme="github-light"] {

@@ -22,7 +22,7 @@ Guides hold what the code cannot tell; read what helps.
 | Edit touches `className` | add `agents/CSS.md` |
 | Add, move, or drop a backlog item or its brief (`tasks/BACKLOG.md`) | `agents/TASKS.md` (§Backlog), `agents/MARKDOWN.md` |
 | Assistant conversation list (create, name, unread, clone, delete) | `docs/specs/ASSISTANT-CONVERSATION-LIST.md`, `agents/ASSISTANT-MAP.md` |
-| Assistant chat (anything else) | `agents/ASSISTANT-MAP.md` (it routes to one spec and the files) |
+| Assistant chat (anything else) | `agents/ASSISTANT-MAP.md` (it routes to one spec and what else the task touches) |
 | Move a card or entry between decks, change an entry's template, or move a card to another entry or layout | `docs/specs/ENTRIES.md`, `docs/decisions/FIXED-CARD-PARENTS.md` |
 | Card images (insert, formats, where they show) | `docs/specs/MEDIA.md` |
 | FSRS optimizer (fitting weights to reviews; `optimizer` modules in `crates/koloda`) | `docs/decisions/FSRS-OPTIMIZER.md`, `docs/specs/ALGORITHMS.md`, `agents/RUST.md` |
@@ -60,8 +60,8 @@ For a diff that spans several change types, take the union of their rows.
 
 ## Auditing
 
-Include `agents/AUDIT.md`.
-It lists the other guides an audit loads and how to bound its target: `agents/AUDIT.md` (§Target and inputs).
+Include `agents/AUDIT.md` and the guides the Authoring table lists for the target.
+How to bound the target is in `agents/AUDIT.md` (§Target and inputs).
 
 Triaging a finished audit report follows `agents/TASKS.md` (§Audit-sourced tasks).
 

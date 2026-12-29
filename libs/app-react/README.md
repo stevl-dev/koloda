@@ -47,6 +47,6 @@ Each app must set `appEntryAtom` before routes render and inject its `Queries` i
 
 - `agents/LAYOUT.md` — route layout patterns
 - `agents/I18N.md` — extract/compile workflow
-- `agents/ADD-HOTKEY.md` — global vs feature-scoped hotkeys
+- `agents/ADD-HOTKEY.md` — adding a hotkey (what no test catches, traps)
 - `agents/ADD-AI-PROVIDER.md` — provider form files in settings-react
 - `agents/ADD-COLOR-THEME.md`

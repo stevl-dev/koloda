@@ -16,7 +16,7 @@ Before adding, ask the human, and give:
 
 Check the name on the registry page before you name it.
 A name you remember may not exist, or may belong to an unrelated or malicious package with a similar spelling.
-In a task, the dependency goes into the plan the human approves.
+In a task, the task file records what the human approved.
 
 Then add it with the package manager (`bun add`, `cargo add`), pinned the way neighboring entries are.
 A package with an install script stays out of `trustedDependencies` unless the human approves it.

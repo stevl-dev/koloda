@@ -65,15 +65,10 @@ function headingsAndLabels(markdown: string): string[] {
 }
 
 // WHY: a pointer names a heading by its text, and a longer heading may continue after a colon or a parenthesis
-// (`§Self-review` for "Self-review (agent, before the human's ask)"). A numbered step goes by its number
-// (`§4` for "4. Add Electron titlebar colors").
+// (`§Project-specific noise` for "Project-specific noise: do not raise").
 function resolvesTo(headings: string[], name: string): boolean {
   return headings.some(
-    (heading) =>
-      heading === name ||
-      heading.startsWith(`${name}:`) ||
-      heading.startsWith(`${name} (`) ||
-      (/^\d+$/.test(name) && heading.startsWith(`${name}. `)),
+    (heading) => heading === name || heading.startsWith(`${name}:`) || heading.startsWith(`${name} (`),
   );
 }
 

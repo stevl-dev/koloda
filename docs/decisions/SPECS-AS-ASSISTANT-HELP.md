@@ -19,7 +19,7 @@
   `bun run check:docs` fails when either is stale.
 - A topic stays within 16 KB; `bun run check:docs` fails past it.
   Split a spec that outgrows it, as `agents/FUNCTIONAL-SPECIFICATIONS.md` (§Adding, updating, splitting) says.
-- Specs are still written for developers, as `agents/FUNCTIONAL-SPECIFICATIONS.md` says.
+- Specs are still written for developers.
   Do not reword a spec for the assistant.
   What a learner needs that a spec does not hold goes in `docs/help/`.
 - A help topic follows the spec rules for pointers and one home per rule: it points at a spec rather than restating it.

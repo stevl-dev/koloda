@@ -19,7 +19,8 @@ the phone's palette, and the syntax colors.
 ## Traps
 
 - Shared borders, inputs, and hovers belong in `scheme-*.css`, not in a theme.
-- Only the default themes match a bare `:root`; a new theme uses its `data-*-theme` selector.
+- Only the default themes also match without an id, through `:where(:root)` and `:where(:root.dark)`;
+  `:where` keeps them weaker than the scheme files. A new theme uses only its `data-*-theme` selector.
 - Titlebar colors must be hex, because Electron cannot read `oklch` or `color-mix`.
   The symbol color is `--color-mono-1`.
 - The phone's `background`, `codeBackground`, and `border` are mixed by hand, as the scheme file mixes them.
