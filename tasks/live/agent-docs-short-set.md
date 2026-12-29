@@ -169,7 +169,7 @@ Before dropping a rule, ask whether the code, a type, a lint rule, or a test alr
   Commit: Cut ADD-HOTKEY to what no check catches
   Depends on: none
 
-- [ ] 10. Shorten ADD-HOST-COMMAND
+- [x] 10. Shorten ADD-HOST-COMMAND
   Goal: `agents/ADD-HOST-COMMAND.md` (now 3 KB) keeps the steps no check catches, the traps,
   and the choices the human makes.
   Constraints: Drop code samples, key-file tables, and steps that a named test reports.
