@@ -1,5 +1,5 @@
 //! Random histories of three devices in one space: product writes, syncs, lost replies, crashes, old file copies,
-//! re-attaches, server restores, quotas, collections, and a schema raise. Then every limit is lifted, everything
+//! re-attaches, server restores, quotas, collections, and schema raises. Then every limit is lifted, everything
 //! syncs, and every file must hold what two devices that join last hold.
 //!
 //! `README.md` says how to run them and what they cannot see. A bug that a history finds gets a test of its own in

@@ -31,12 +31,15 @@ const RESTORE: usize = 4;
 const QUOTA: usize = 5;
 const COLLECTION: usize = 3;
 
+/// The kinds whose schema the histories raise.
+const RAISED_KINDS: [Kind; 2] = [Kind::Decks, Kind::Entries];
+
 pub struct World {
     space: Space,
     joined: Vec<Device>,
     old_files: Vec<(usize, Device)>,
-    backup: Option<TempDir>,
-    is_raised: bool,
+    backup: Option<(TempDir, u32)>,
+    raised: u32,
     rng: Rng,
     faults: Faults,
     traced: Option<usize>,
@@ -56,14 +59,14 @@ impl World {
             joined: Vec::new(),
             old_files: Vec::new(),
             backup: None,
-            is_raised: false,
+            raised: FIRST_SCHEMA,
             rng: Rng::new(seed),
             faults,
             traced,
             journal: Journal::default(),
             log: Vec::new(),
         };
-        world.set_schemas(false);
+        world.set_schemas(FIRST_SCHEMA);
         world.space.device.engine.sync_now().expect("the creator syncs");
         world.journal.record_all(&world.space.device.db);
         for _ in 1..DEVICES {
@@ -93,10 +96,11 @@ impl World {
         self.replace(index, relaunched);
     }
 
-    fn set_schemas(&self, is_raised: bool) {
-        for kind in [Kind::Decks, Kind::Entries] {
-            let schema = if is_raised { kind.spec().schema } else { FIRST_SCHEMA };
-            self.space.set_schema(kind, schema);
+    // WHY: one version at a time, as the server's `write-schema` command raises a kind; a device then also passes
+    // through the schemas between, where a space writes some of its groups and not others.
+    fn set_schemas(&self, raised: u32) {
+        for kind in RAISED_KINDS {
+            self.space.set_schema(kind, raised.min(kind.spec().schema));
         }
     }
 
@@ -176,10 +180,10 @@ impl World {
             self.note(format!("space is full: {is_full}"));
         } else if takes(COLLECTION) {
             self.go_stale(index);
-        } else if !self.is_raised && self.rng.chance(4) {
-            self.set_schemas(true);
-            self.is_raised = true;
-            self.note("schemas are raised");
+        } else if self.raised < newest_schema() && self.rng.chance(4) {
+            self.raised += 1;
+            self.set_schemas(self.raised);
+            self.note(format!("schemas are raised to {}", self.raised));
         } else if self.rng.chance(35) {
             if self.rng.chance(30) {
                 self.sync_with_writes(index);
@@ -273,11 +277,12 @@ impl World {
     }
 
     fn back_up_or_restore(&mut self) {
-        if let Some(backup) = self.backup.take() {
+        if let Some((backup, raised)) = self.backup.take() {
             self.space.server.restore(&backup, RestoreMode::Heal);
-            self.note("restore");
+            self.raised = raised;
+            self.note(format!("restore, at schema {raised}"));
         } else {
-            self.backup = Some(self.space.server.backup());
+            self.backup = Some((self.space.server.backup(), self.raised));
             self.note("backup");
         }
     }
@@ -312,10 +317,17 @@ impl World {
     /// Lifts every limit and syncs until nothing moves; returns what still does not.
     pub fn settle(&mut self) -> Vec<String> {
         self.space.server.restart_with(Storage::default());
-        self.set_schemas(true);
         self.note("settle");
         for index in 0..DEVICES {
             self.relaunch(index);
+        }
+        while self.raised < newest_schema() {
+            for index in 0..DEVICES {
+                drop(self.sync(index));
+            }
+            self.raised += 1;
+            self.set_schemas(self.raised);
+            self.note(format!("settle: schemas are raised to {}", self.raised));
         }
         let mut problems = Vec::new();
         for round in 0..SETTLE_ROUNDS {
@@ -368,6 +380,14 @@ impl World {
         let text = format!("    [{index}: {} | waiting: {}]", state.join(" "), waiting(device));
         self.note(text);
     }
+}
+
+fn newest_schema() -> u32 {
+    RAISED_KINDS
+        .map(|kind| kind.spec().schema)
+        .into_iter()
+        .max()
+        .unwrap_or(FIRST_SCHEMA)
 }
 
 /// The writes a device has yet to send, or `""`.
