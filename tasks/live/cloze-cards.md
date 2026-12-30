@@ -88,7 +88,9 @@ Agreed before the schema and protocol change.
 - [x] Cards: migration, both stores, derived ids, sync.
 - [x] Rendering: lessons, preview, card views; desktop, web, phone.
 - [x] Editors and specs.
-- [ ] Self-review; `tasks/CHECKS.md` at Archive.
+- [x] Self-review: the assistant and the no-cards message did not know cloze layouts; fixed.
+  300 random sync histories passed (seeds from 1).
+- [ ] At landing: `tasks/CHECKS.md`, and the type-in cloze backlog item (question 5).
 
 ## Outcome
 
