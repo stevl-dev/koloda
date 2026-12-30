@@ -12,6 +12,7 @@ pub mod algorithms;
 pub mod algorithms_fsrs;
 pub mod attachments;
 pub mod cards;
+pub mod cloze;
 pub mod common;
 pub mod conversations;
 pub mod decks;

@@ -10,6 +10,7 @@ mod algorithms_tests;
 mod attachments_tests;
 mod cards_progress_tests;
 mod cards_serde_tests;
+mod cloze_tests;
 mod conversations_serde_tests;
 mod decks_serde_tests;
 mod decks_validation_tests;

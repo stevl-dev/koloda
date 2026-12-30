@@ -127,6 +127,8 @@ export type {
   LessonsResult,
   TypedAnswerSegment,
 } from "./lib/lessons";
+export { getClozeNumbers, getClozeSegments } from "./lib/cloze";
+export type { ClozeSegment, ClozeSide } from "./lib/cloze";
 export { tokenizeCode } from "./lib/code-highlight";
 export type { CodeTokenKind } from "./lib/code-highlight";
 export { markdownToHtml, markdownToPlainText, splitAttachmentMarks } from "./lib/markdown";

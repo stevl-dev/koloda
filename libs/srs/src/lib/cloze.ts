@@ -1,0 +1,91 @@
+// Cloze deletions in a field's text, in Anki's syntax: `{{c1::text}}`, `{{c1::text::hint}}`, `{{c1,2::text}}`, and one
+// inside another. `getClozeNumbers` mirrors koloda `domain/cloze.rs`; `crates/koloda/tests/cases/cloze.json` holds the
+// cases both sides answer.
+
+// INVARIANT: twin of `MAX_CLOZE_NUMBER` in `crates/koloda/src/domain/cloze.rs`.
+const MAX_CLOZE_NUMBER = 500;
+const CLOZE_TOKEN = /\{\{c(\d+(?:,\d+)*)::|\}\}/g;
+
+type Deletion = { numbers: number[]; opening: string; children: ClozeNode[]; hint: string | null };
+type ClozeNode = string | Deletion;
+
+export type ClozeSegment = { text: string; isDeletion: boolean };
+export type ClozeSide = "front" | "back";
+
+// WHY: an opening that never closes, and a closing with nothing open, stay as written.
+function parseCloze(source: string): ClozeNode[] {
+  const root: ClozeNode[] = [];
+  const open: Deletion[] = [];
+  const target = () => open.at(-1)?.children ?? root;
+  let end = 0;
+  for (const match of source.matchAll(CLOZE_TOKEN)) {
+    const [token, list] = match;
+    if (list === undefined && open.length === 0) continue;
+    if (match.index > end) target().push(source.slice(end, match.index));
+    end = match.index + token.length;
+    if (list === undefined) {
+      const deletion = open.pop()!;
+      splitHint(deletion);
+      target().push(deletion);
+    } else {
+      const numbers = list
+        .split(",")
+        .map(Number)
+        .filter((number) => number >= 1 && number <= MAX_CLOZE_NUMBER);
+      open.push({ numbers, opening: token, children: [], hint: null });
+    }
+  }
+  if (end < source.length) target().push(source.slice(end));
+  while (open.length > 0) {
+    const { opening, children } = open.pop()!;
+    target().push(opening, ...children);
+  }
+  return root;
+}
+
+function splitHint(deletion: Deletion) {
+  const index = deletion.children.findIndex((child) => typeof child === "string" && child.includes("::"));
+  if (index < 0) return;
+  const text = deletion.children[index] as string;
+  const at = text.indexOf("::");
+  deletion.children[index] = text.slice(0, at);
+  deletion.hint = text.slice(at + 2);
+}
+
+/** The numbers of the text's deletions, each once, ascending: one card each. */
+export function getClozeNumbers(source: string): number[] {
+  const numbers = new Set<number>();
+  const visit = (nodes: ClozeNode[]) => {
+    for (const node of nodes) {
+      if (typeof node === "string") continue;
+      node.numbers.forEach((number) => numbers.add(number));
+      visit(node.children);
+    }
+  };
+  visit(parseCloze(source));
+  return [...numbers].sort((a, b) => a - b);
+}
+
+/**
+ * The text as the card of `number` shows it: on the front its deletions give way to their hint, on the back they show
+ * their text. Every other deletion shows its text, so a number the text lost hides nothing.
+ */
+export function getClozeSegments(source: string, number: number, side: ClozeSide): ClozeSegment[] {
+  const segments: ClozeSegment[] = [];
+  const add = (text: string, isDeletion: boolean) => {
+    if (text === "") return;
+    const last = segments.at(-1);
+    if (last && last.isDeletion === isDeletion) last.text += text;
+    else segments.push({ text, isDeletion });
+  };
+  const visit = (nodes: ClozeNode[], isDeletion: boolean) => {
+    for (const node of nodes) {
+      if (typeof node === "string") add(node, isDeletion);
+      else if (!node.numbers.includes(number)) visit(node.children, isDeletion);
+      else if (side === "front") add(`[${node.hint ?? "..."}]`, true);
+      else visit(node.children, true);
+    }
+  };
+  visit(parseCloze(source), false);
+  return segments;
+}
