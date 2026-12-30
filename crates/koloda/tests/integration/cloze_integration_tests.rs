@@ -83,8 +83,12 @@ fn an_edit_adds_the_card_of_a_new_number_and_keeps_the_card_of_a_lost_one() {
 
     set_text(&db, &entry, "{{c2::b}} {{c3::c}}");
 
-    assert_eq!(cloze_numbers(&db, &entry), [1, 3, 2]);
-    assert_eq!(entry_card_ids(&db, &entry)[..2], before);
+    // WHY: both writes can fall in one millisecond, so which card is older is not checked.
+    let mut numbers = cloze_numbers(&db, &entry);
+    numbers.sort_unstable();
+    assert_eq!(numbers, [1, 2, 3]);
+    let after = entry_card_ids(&db, &entry);
+    assert!(before.iter().all(|id| after.contains(id)), "the first cards stay");
 }
 
 #[test]
