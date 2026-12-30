@@ -41,7 +41,7 @@ describe("getClozeSegments", () => {
 
 describe("getClozeMarkdown", () => {
   it("marks each line of a deletion after its list marker", () => {
-    expect(getClozeMarkdown("{{c1::- one\n- two}}", 1, "back")).toBe("- \u2E28one\u2E29\n- \u2E28two\u2E29");
-    expect(getClozeMarkdown("a {{c1::- b}}", 1, "back")).toBe("a \u2E28- b\u2E29");
+    expect(getClozeMarkdown("{{c1::- one\n- two}}", 1, "back")).toBe("- \uE010one\uE011\n- \uE010two\uE011");
+    expect(getClozeMarkdown("a {{c1::- b}}", 1, "back")).toBe("a \uE010- b\uE011");
   });
 });

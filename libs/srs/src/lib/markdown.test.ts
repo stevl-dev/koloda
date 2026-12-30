@@ -2,7 +2,7 @@
 
 import DOMPurify from "dompurify";
 import { describe, expect, it } from "vitest";
-import { getClozeMarkdown } from "./cloze";
+import { CLOZE_MARK_SPLIT, getClozeMarkdown } from "./cloze";
 import { markdownToHtml, markdownToPlainText, splitAttachmentMarks } from "./markdown";
 
 describe("markdownToHtml", () => {
@@ -170,6 +170,11 @@ describe("markdownToHtml cloze marks", () => {
     expect(marked("{{c1::- one\n- two}}")).toEqual(["one", "two"]);
     expect(marked("| x |\n| - |\n| {{c1::y}} |")).toEqual(["y"]);
     expect(html("**{{c1::b.}}** c")).toContain("<strong>");
-    expect(html("**{{c1::b.}}** c")).not.toMatch(/[\u2E28\u2E29]/);
+    expect(html("**{{c1::b.}}** c")).not.toMatch(CLOZE_MARK_SPLIT);
+  });
+
+  it("keeps the emphasis around a deletion that touches a letter", () => {
+    expect(html("ich **{{c1::geh}}**e")).toContain("<strong>");
+    expect(html("は*{{c1::東京}}*です")).toContain("<em>");
   });
 });

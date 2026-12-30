@@ -6,11 +6,12 @@
 const MAX_CLOZE_NUMBER = 500;
 const CLOZE_TOKEN = /\{\{c(\d+(?:,\d+)*)::|\}\}/g;
 
-// WHY: a deletion is marked inside the markdown source with punctuation nobody types, so emphasis beside it still
-// reads as emphasis, and the renderer takes the marks out again.
-export const CLOZE_MARK_OPEN = "\u2E28";
-export const CLOZE_MARK_CLOSE = "\u2E29";
-export const CLOZE_MARK_SPLIT = /([\u2E28\u2E29])/;
+// WHY: a deletion is marked inside the markdown source, and the renderer takes the marks out again. Markdown reads a
+// Private Use character as a letter, so the emphasis in `**{{c1::geh}}**e` works as in `**geh**e`; beside punctuation
+// it would not. U+E000 to U+E00F are the digits of an attachment's mark (`markdown.ts`).
+export const CLOZE_MARK_OPEN = "\uE010";
+export const CLOZE_MARK_CLOSE = "\uE011";
+export const CLOZE_MARK_SPLIT = /([\uE010\uE011])/;
 // The list, heading, or quote markers a line starts with; a mark before one would turn the line into plain text.
 const BLOCK_PREFIX = /^\s*(?:(?:[-*+]|\d+[.)]|#{1,6}|>)\s+)*/;
 
