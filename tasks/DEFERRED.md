@@ -193,6 +193,15 @@ Entries are grouped under one heading per package directory.
   `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md`), and a WASM `koloda` for web needs a new decision.
   Rule disagreements are covered by the shared rule cases.
 
+## libs/native-host
+
+- Handoff: find out why `@koloda/native-host:test` failed once.
+  Evidence: at `e62a3d71f`, it failed once inside `bun run check:changed`, and its output was not kept.
+  It then passed on its own, in later full runs, and in 8 repeats, 22 tests each time.
+  Kind: handoff
+  Source: `tasks/archive/deck-description.md`
+  Deferred because: it did not fail again, so there is nothing to read the cause from.
+
 ## libs/srs
 
 - Handoff: leave the days after today out of the longest streak.

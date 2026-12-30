@@ -1,6 +1,6 @@
 # Deck description
 
-Status: draft
+Status: done
 Guides: agents/DB.md, agents/RUST.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/CSS.md, agents/I18N.md, agents/ASSISTANT-MAP.md, crates/koloda-sync-proto/PROTOCOL.md, crates/koloda/src/repo/sync/README.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/STORAGE-BUCKETS.md, apps/mobile/README.md
 Flow: local
 
@@ -57,7 +57,7 @@ The approved change, following `PROTOCOL.md` (§Schema versions):
 
 ## Progress
 
-Implementation is complete and self-reviewed. Waiting for the human to ask to land.
+Complete, reviewed twice, and landed at the human's ask.
 
 - A second review found no product bug. It moved two misplaced trap comments and added tests that fail when a move,
   a phone save, a web edit, a sync, or a heal loses or swaps the description.
@@ -65,10 +65,9 @@ Implementation is complete and self-reviewed. Waiting for the human to ask to la
   that raise schemas one version at a time.
   300 histories of each test pass (seeds 1 to 300).
 - Once, `@koloda/native-host:test` failed inside `check:changed` with no output kept; it passed on its own, in two
-  later full runs, and in 8 repeats. If it is still unexplained at Archive, record it in `tasks/DEFERRED.md` (`agents/TESTING.md`).
-- App checks to add at Archive: edit, discard, and clear a description on desktop, web, and phone, with a long one;
-  move a described deck in the list and keep its description; sync one between two devices after raising `decks`
-  to 3; ask the assistant about a deck with a description.
+  later full runs, and in 8 repeats.
+  Still unexplained, so it is in `tasks/DEFERRED.md`.
+- The app checks are in `tasks/CHECKS.md`.
 
 ## Open questions
 
@@ -76,7 +75,21 @@ None.
 
 ## Outcome
 
+A deck has an optional markdown description from its author, apart from the user's notes.
 
-Spec:
-Review:
-Change rounds: 0
+- It is edited on the deck's Details on desktop, web, and phone, and saved with the other deck values.
+  It is trimmed, a blank one is cleared, and the limit is 16,384 UTF-16 units on both hosts.
+- It syncs in its own group, `decks.description`, at `decks` schema 3, so it merges apart from the title and notes.
+  A device holds description writes until the operator raises the space's `decks` to 3
+  (rollout: server, devices, then `write-schema`).
+- The assistant reads it as the author's background, never as instructions, and no tool writes it.
+- The random sync histories raise schemas one version at a time, as the server does.
+
+Checks: `bun run check:changed` passed on the code as it lands, and so did 300 histories of each random test.
+Nobody has run the apps with it; the checks are in `tasks/CHECKS.md`.
+The check there of a space newer than the app now uses `decks` schema 4, since the app knows 3.
+One unexplained failure of `@koloda/native-host:test` is in `tasks/DEFERRED.md`.
+
+Spec: docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/DECKS.md
+Review: blocking 2 (CODE-DOCUMENTATION: two misplaced trap comments; TESTING: no test before landing saw a lost description), nit 4 (TS-RUST-DOMAIN-MIRRORING §Rule cases, a missing line in the assistant spec, schema raises that skip a version, formatting); all fixed
+Change rounds: 1
