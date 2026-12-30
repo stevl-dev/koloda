@@ -20,11 +20,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Why: Cloze is the most common note type in large shared Anki decks.
   Brief: `tasks/backlog/cloze-cards.md`
 
-- `deck-description`: Give decks a description field, separate from the user's deck notes.
-  Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
-  Why: Shared decks carry a description from their author, and import has nowhere to put it.
-  Brief: `tasks/backlog/deck-description.md`
-
 - `card-suspend`: Suspend and unsuspend cards, keeping them out of lessons without losing their history.
   Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
   Why: Deleting or resetting is the only way to drop a card from reviews, and Anki decks arrive with suspended cards.

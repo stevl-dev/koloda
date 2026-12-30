@@ -119,7 +119,7 @@ Anki's Rust serializers and upgrade helpers hold them.
 - One Koloda deck per Anki deck, under its parent, always new; a suffix if the path is taken.
   The source id is kept, so a re-import finds the deck.
 - A deck's own template (used to add cards by hand) is the note type used most in it.
-- The Anki deck's description goes to `deck-description`'s field, as markdown.
+- The Anki deck's description goes to `deck-description`'s field, as markdown, cut to its 16,384-character limit.
 - Tags come over as tags; flags and "marked" become tags (`flag:red`, `marked`).
 - Deck options are not imported yet: every deck of one import shares one new preset.
 - Source ids are kept on entries (Anki note GUID), templates (note type id), and decks (deck id).
