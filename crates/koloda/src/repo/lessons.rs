@@ -257,6 +257,8 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
             let tagged = tag_filter_sql(tag.as_deref(), &mut next_param, &mut query_params);
             let tag_condition = &tagged.condition;
 
+            // WHY: a template save makes its cards at one time, and a card's id is a hash, so without the entry's age
+            // they would come in random order.
             let query = format!(
                 r#"
             WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}{tagged_cte}, {new_cards}
@@ -264,7 +266,7 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
                 SELECT {CARD_COLUMNS}
                 FROM {CARDS_WITH_ENTRIES}
                 WHERE c.id IN (SELECT id FROM lesson_new_cards){filters_untouched}{tag_condition}
-                ORDER BY c.created_at, c.id
+                ORDER BY c.created_at, e.created_at, e.id, c.id
                 LIMIT {limit_untouched_param}
             )
 

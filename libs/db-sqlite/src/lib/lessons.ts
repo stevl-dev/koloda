@@ -204,13 +204,15 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
       amounts.review,
     ];
 
+    // WHY: a template save makes its cards at one time, so the entry's age breaks the tie, as on the native hosts,
+    // where a card's id is a hash.
     const rows = await db.all(
       `${LESSON_CTES}${tagged.cte}, ${lessonNewCardsCte("?")}
        SELECT * FROM (
          SELECT ${CARD_SELECT}
          FROM ${CARDS_WITH_ENTRIES}
          WHERE c.id IN (SELECT id FROM lesson_new_cards)${untouchedFilter.sql}${tagged.condition}
-         ORDER BY c.created_at, c.id
+         ORDER BY c.created_at, e.created_at, e.id, c.id
          LIMIT ?
        )
 

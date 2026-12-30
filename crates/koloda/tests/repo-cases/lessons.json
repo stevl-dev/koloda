@@ -813,6 +813,58 @@
         "expect": { "returns": [{ "id": "@forward", "state": 0 }, { "id": "@moreForward", "state": 0 }] }
       },
       {
+        "name": "untouched cards made at the same time, as a template save makes them, come oldest entry first",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "newest",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 0,
+            "createdAt": 30,
+            "stored": { "created_at": 40 }
+          },
+          {
+            "add": "card",
+            "as": "oldest",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 0,
+            "createdAt": 10,
+            "stored": { "created_at": 40 }
+          },
+          {
+            "add": "card",
+            "as": "middle",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 0,
+            "createdAt": 20,
+            "stored": { "created_at": 40 }
+          },
+          {
+            "add": "card",
+            "as": "middleNext",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 0,
+            "createdAt": 20,
+            "stored": { "created_at": 40 }
+          }
+        ],
+        "input": {
+          "dueAt": 1000,
+          "filters": {},
+          "amounts": { "untouched": 10, "learn": 0, "review": 0, "total": 10 }
+        },
+        "expect": {
+          "returns": [{ "id": "@oldest" }, { "id": "@middle" }, { "id": "@middleNext" }, { "id": "@newest" }]
+        }
+      },
+      {
         "name": "draws no untouched card of an entry with a card reviewed this learning day",
         "seed": [
           { "add": "algorithm", "as": "fsrs" },
