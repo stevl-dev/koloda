@@ -7,7 +7,7 @@ use koloda::app::db::Database;
 use koloda::repo::sync::join::JoinMode;
 use koloda_server::quota::Storage;
 use koloda_sync::error::SyncError;
-use koloda_sync_proto::registry::Kind;
+use koloda_sync_proto::registry::{Kind, FIRST_SCHEMA};
 use koloda_sync_proto::transport::{IssuePairing, Pairing, RestoreMode};
 use tempfile::TempDir;
 
@@ -63,7 +63,7 @@ impl World {
             journal: Journal::default(),
             log: Vec::new(),
         };
-        world.set_schemas(1);
+        world.set_schemas(false);
         world.space.device.engine.sync_now().expect("the creator syncs");
         world.journal.record_all(&world.space.device.db);
         for _ in 1..DEVICES {
@@ -93,8 +93,9 @@ impl World {
         self.replace(index, relaunched);
     }
 
-    fn set_schemas(&self, schema: u32) {
+    fn set_schemas(&self, is_raised: bool) {
         for kind in [Kind::Decks, Kind::Entries] {
+            let schema = if is_raised { kind.spec().schema } else { FIRST_SCHEMA };
             self.space.set_schema(kind, schema);
         }
     }
@@ -176,7 +177,7 @@ impl World {
         } else if takes(COLLECTION) {
             self.go_stale(index);
         } else if !self.is_raised && self.rng.chance(4) {
-            self.set_schemas(2);
+            self.set_schemas(true);
             self.is_raised = true;
             self.note("schemas are raised");
         } else if self.rng.chance(35) {
@@ -311,7 +312,7 @@ impl World {
     /// Lifts every limit and syncs until nothing moves; returns what still does not.
     pub fn settle(&mut self) -> Vec<String> {
         self.space.server.restart_with(Storage::default());
-        self.set_schemas(2);
+        self.set_schemas(true);
         self.note("settle");
         for index in 0..DEVICES {
             self.relaunch(index);
