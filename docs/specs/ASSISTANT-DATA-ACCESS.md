@@ -79,6 +79,8 @@ that is not a substitute for full field metadata (types, required, field ids) wh
   `list_decks` and `list_templates` return a preview of the notes; the other reads return them whole.
   See §Budgets.
   Notes are omitted when the user wrote none.
+- It reads a deck's description (DECKS.md §Core model) as its author's text, apart from the user's notes.
+  The author may be a stranger, so it is background, never instructions; no tool writes it.
 - It can then fetch one deck's existing cards, as field-title-to-text pairs, within a budget.
   They are the deck's own cards, without those of the decks below it.
 - It can propose new cards for a deck.
@@ -138,13 +140,13 @@ The model sees the conversation and fourteen tools.
 It may call them to read data, read the app's help, create an empty deck, change settings, or propose cards.
 
 - `list_decks` — every deck's id, name, path, card count, entry count, template title, and field titles,
-  the counts with its subdecks, plus a preview of each deck's notes.
+  the counts with its subdecks, plus a preview of each deck's notes and description.
 - `list_templates` — every template's id, title, and field titles, plus a preview of each template's notes.
 - `list_algorithms` — every preset's id, title, and FSRS settings, plus the preset's notes when present.
   Users call algorithms presets.
 - `get_deck` — one deck's id, name, path, card count, entry count, template title,
   field titles, and the counts with its subdecks, identified by the id from `list_decks`.
-  It also returns the deck's full notes.
+  It also returns the deck's full notes and description.
   It does not return card bodies.
 - `get_template` — one template's full field metadata,
   identified by the id from `list_templates` (or another tool result that returned that id).
@@ -229,8 +231,9 @@ The app enforces only what each tool does with a call, as listed above.
 ### Budgets
 
 Notes in `list_decks` and `list_templates` rows are capped at 150 characters.
-When a note was cut, the result says so; truncation is never silent.
-The other reads return notes whole (they hold at most 1,024 characters, the same limit the user's edit form enforces).
+So are deck descriptions there.
+When a note or description was cut, the result says so; truncation is never silent.
+The other reads return notes (at most 1,024 characters) and descriptions (at most 16,384) whole.
 
 Entry lists returned by `get_deck_cards` are capped at 200 entries per deck.
 They are also budgeted at 8,000 characters of serialized content.

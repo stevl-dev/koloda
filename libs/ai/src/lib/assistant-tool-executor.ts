@@ -39,7 +39,14 @@ import type { SettingsChange, SettingsRowValue } from "./settings-changes";
  */
 type AssistantToolDataSource = {
   getDecks: () => Promise<
-    Array<{ id: string; title: string; templateId: string; notes?: string | null; parentId?: string | null }>
+    Array<{
+      id: string;
+      title: string;
+      templateId: string;
+      notes?: string | null;
+      description?: string | null;
+      parentId?: string | null;
+    }>
   >;
   getTemplates: () => Promise<AssistantToolTemplate[]>;
   getAlgorithms: () => Promise<AssistantToolAlgorithm[]>;
@@ -132,6 +139,7 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
           entryCount: counts[deck.id]?.entries ?? 0,
           withSubdecks: subtreeCounts.get(deck.id),
           notes: deck.notes,
+          description: deck.description,
         })),
         templates,
       );
@@ -164,6 +172,7 @@ export function createAssistantToolExecutor(data: AssistantToolDataSource): Assi
           entryCount: counts[deck.id]?.entries ?? 0,
           withSubdecks: assistantSubtreeCounts(decks, counts).get(deck.id),
           notes: deck.notes,
+          description: deck.description,
         },
         templates,
       );

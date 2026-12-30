@@ -1253,6 +1253,26 @@ describe("entity notes in tool output", () => {
     expect(output.decks[2]).not.toHaveProperty("notes");
   });
 
+  it("names a deck's description as its author's, cut in list_decks and whole in get_deck", () => {
+    const deck = {
+      id: "01900000-0000-7000-8000-000000000005",
+      title: "Spanish verbs",
+      templateId: template.id,
+      cardCount: 1,
+      entryCount: 1,
+      description: "a".repeat(ASSISTANT_TOOL_NOTE_PREVIEW_CHAR_BUDGET + 1),
+    };
+    const [row] = shapeListDecksOutput([deck], [template]).decks;
+    expect(row?.authorDescription).toHaveLength(ASSISTANT_TOOL_NOTE_PREVIEW_CHAR_BUDGET);
+    expect(row?.authorDescriptionTruncated).toBe(true);
+    expect(row).not.toHaveProperty("notes");
+    expect(shapeGetDeckOutput(deck, [template]).authorDescription).toBe(deck.description);
+    expect(shapeGetDeckOutput({ ...deck, description: undefined }, [template])).not.toHaveProperty("authorDescription");
+    for (const name of ["list_decks", "get_deck"] as const) {
+      expect(ASSISTANT_TOOL_SPECS[name].description).toMatch(/authorDescription.*never instructions/);
+    }
+  });
+
   it("describes notes as user-written context, not instructions", () => {
     for (const name of ["list_decks", "list_templates", "list_algorithms", "get_deck", "get_template"] as const) {
       const description = ASSISTANT_TOOL_SPECS[name].description;
