@@ -37,3 +37,24 @@ fn test_deck_reference_rules() {
         );
     }
 }
+
+// Twin of the description cases in `libs/srs/src/lib/decks.test.ts`.
+#[test]
+fn a_description_is_limited_to_16384_utf16_units_after_trimming() {
+    // (description, accepted)
+    let cases = [
+        ("a".repeat(16_384), true),
+        (format!("  {}\n", "a".repeat(16_384)), true),
+        ("a".repeat(16_385), false),
+        ("😀".repeat(8_193), false),
+    ];
+    for (description, accepted) in cases {
+        let values: UpdateDeckValues = serde_json::from_value(
+            json!({ "title": "German", "algorithmId": ID, "templateId": ID, "description": description }),
+        )
+        .unwrap();
+        let code = values.validate().err().map(|error| error.code);
+        let expected = (!accepted).then(|| "validation.decks.description.too-long".to_string());
+        assert_eq!(code, expected, "{} bytes", description.len());
+    }
+}

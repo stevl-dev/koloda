@@ -3,6 +3,7 @@ import { z } from "zod";
 const ENTITY_TITLE_MAX_LENGTH = 255;
 const PROFILE_TITLE_MAX_LENGTH = 128;
 const ENTITY_NOTES_MAX_LENGTH = 1024;
+const DECK_DESCRIPTION_MAX_LENGTH = 16_384;
 
 const tooShort = "validation.common.title.too-short";
 const tooLong = "validation.common.title.too-long";
@@ -40,4 +41,17 @@ export const optionalEntityNotesSchema = z
     const trimmed = val.trim();
     return trimmed.length === 0 ? undefined : trimmed;
   }, z.string().max(ENTITY_NOTES_MAX_LENGTH, notesTooLong).optional())
+  .optional();
+
+/**
+ * Optional deck description — markdown by the deck's author. Trimmed and dropped when empty as notes are, with its own
+ * length limit.
+ */
+// INVARIANT: twin of Rust `validate_description` (crates/koloda/src/domain/decks.rs).
+export const optionalDeckDescriptionSchema = z
+  .preprocess((val: string | undefined) => {
+    if (typeof val !== "string") return undefined;
+    const trimmed = val.trim();
+    return trimmed.length === 0 ? undefined : trimmed;
+  }, z.string().max(DECK_DESCRIPTION_MAX_LENGTH, "validation.decks.description.too-long").optional())
   .optional();

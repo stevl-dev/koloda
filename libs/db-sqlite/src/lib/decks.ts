@@ -217,6 +217,7 @@ export async function updateDeck(db: DB, { id, values }: UpdateDeckData) {
       const isUnchanged =
         existing.title === payload.title &&
         (existing.notes ?? null) === (payload.notes ?? null) &&
+        (existing.description ?? null) === (payload.description ?? null) &&
         existing.algorithmId === payload.algorithmId &&
         existing.templateId === payload.templateId &&
         !isParentChanged;
@@ -227,8 +228,17 @@ export async function updateDeck(db: DB, { id, values }: UpdateDeckData) {
       const cycleRoot = isParentChanged ? await cycleRootAbove(tx, id) : null;
       const now = nowMs();
       await tx.run(
-        `UPDATE decks SET title = ?, algorithm_id = ?, template_id = ?, notes = ?, updated_at = ? WHERE id = ?`,
-        [payload.title, payload.algorithmId, payload.templateId, payload.notes ?? null, now, id],
+        `UPDATE decks SET title = ?, algorithm_id = ?, template_id = ?, notes = ?, description = ?, updated_at = ?
+         WHERE id = ?`,
+        [
+          payload.title,
+          payload.algorithmId,
+          payload.templateId,
+          payload.notes ?? null,
+          payload.description ?? null,
+          now,
+          id,
+        ],
       );
       if (isParentChanged) await tx.run(`UPDATE decks SET parent_id = ? WHERE id = ?`, [payload.parentId ?? null, id]);
       if (cycleRoot) {

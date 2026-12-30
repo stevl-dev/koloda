@@ -934,6 +934,7 @@ fn a_weight_past_f32_or_a_byte_order_mark_works_wherever_a_preset_is_used() {
                         algorithm_id,
                         template_id: template.clone(),
                         notes: None,
+                        description: None,
                         parent_id: None,
                     },
                 },

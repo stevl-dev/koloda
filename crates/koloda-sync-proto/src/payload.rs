@@ -153,6 +153,13 @@ pub struct DeckTemplate {
     pub updated_at: Option<i64>,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeckDescription {
+    pub description: Option<String>,
+    pub updated_at: Option<i64>,
+}
+
 /// A deck's parent, a soft reference: it may name a deck this device does not hold, or close a cycle.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -211,6 +218,7 @@ pub enum Payload {
     DeckAlgorithm(DeckAlgorithm),
     DeckTemplate(DeckTemplate),
     DeckParent(DeckParent),
+    DeckDescription(DeckDescription),
     TemplateCreate(DocumentCreate),
     TemplateTitle(Title),
     TemplateNotes(Notes),
@@ -284,6 +292,7 @@ impl Payload {
             Payload::DeckAlgorithm(_) => write(Kind::Decks, Group::Algorithm),
             Payload::DeckTemplate(_) => write(Kind::Decks, Group::Template),
             Payload::DeckParent(_) => write(Kind::Decks, Group::Parent),
+            Payload::DeckDescription(_) => write(Kind::Decks, Group::Description),
             Payload::TemplateCreate(_) => write(Kind::Templates, Group::Create),
             Payload::TemplateTitle(_) => write(Kind::Templates, Group::Title),
             Payload::TemplateNotes(_) => write(Kind::Templates, Group::Notes),
@@ -325,6 +334,7 @@ impl Payload {
             Payload::DeckAlgorithm(value) => value.updated_at,
             Payload::DeckTemplate(value) => value.updated_at,
             Payload::DeckParent(value) => value.updated_at,
+            Payload::DeckDescription(value) => value.updated_at,
             Payload::TemplateStructure(value) | Payload::AlgorithmContent(value) => value.updated_at,
             _ => None,
         }
@@ -387,6 +397,7 @@ impl Payload {
             Payload::DeckAlgorithm(value) => encode_cbor(value, part),
             Payload::DeckTemplate(value) => encode_cbor(value, part),
             Payload::DeckParent(value) => encode_cbor(value, part),
+            Payload::DeckDescription(value) => encode_cbor(value, part),
             Payload::TemplateCreate(value) | Payload::AlgorithmCreate(value) => encode_cbor(value, part),
             Payload::TemplateStructure(value) | Payload::AlgorithmContent(value) => encode_cbor(value, part),
             Payload::AlgorithmRevision(value) => encode_cbor(value, part),
@@ -429,6 +440,7 @@ impl Payload {
             (Kind::Decks, Some(Group::Algorithm)) => Payload::DeckAlgorithm(decode_cbor(bytes, part)?),
             (Kind::Decks, Some(Group::Template)) => Payload::DeckTemplate(decode_cbor(bytes, part)?),
             (Kind::Decks, Some(Group::Parent)) => Payload::DeckParent(decode_cbor(bytes, part)?),
+            (Kind::Decks, Some(Group::Description)) => Payload::DeckDescription(decode_cbor(bytes, part)?),
             (Kind::Templates, Some(Group::Create)) => Payload::TemplateCreate(decode_cbor(bytes, part)?),
             (Kind::Templates, Some(Group::Title)) => Payload::TemplateTitle(decode_cbor(bytes, part)?),
             (Kind::Templates, Some(Group::Notes)) => Payload::TemplateNotes(decode_cbor(bytes, part)?),

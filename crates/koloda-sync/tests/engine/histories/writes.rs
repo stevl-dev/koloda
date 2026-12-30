@@ -184,6 +184,11 @@ pub fn write(db: &Database, rng: &mut Rng, name: &str) -> Option<String> {
                 } else {
                     held.notes
                 },
+                description: if rng.chance(20) {
+                    Some("description".to_string())
+                } else {
+                    held.description
+                },
                 parent_id: rng.chance(30).then(|| if rng.chance(50) { deck(rng) } else { None }),
             };
             (

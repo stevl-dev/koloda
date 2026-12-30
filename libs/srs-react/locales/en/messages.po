@@ -567,6 +567,10 @@ msgid "deck.actions.label"
 msgstr "Actions"
 
 #: ../../libs/srs-react/src/lib/decks/deck-details.tsx
+msgid "deck.inputs.description.label"
+msgstr "Description"
+
+#: ../../libs/srs-react/src/lib/decks/deck-details.tsx
 msgid "deck.inputs.notes.label"
 msgstr "Notes"
 

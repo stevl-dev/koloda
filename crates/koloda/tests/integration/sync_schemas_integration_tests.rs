@@ -10,8 +10,8 @@ use koloda::repo::entries::get_entry;
 use koloda::repo::sync::backfill::{backfill_batch, Backfill};
 use koloda::repo::sync::outbox::{held_counts, note_write_schemas, push_batch, push_lost, settle_push};
 use koloda::repo::sync::SpaceRole;
-use koloda_sync_proto::envelope::Envelope;
-use koloda_sync_proto::payload::{DeckParent, EntryTags, Payload};
+use koloda_sync_proto::envelope::{Envelope, Header};
+use koloda_sync_proto::payload::{DeckDescription, DeckParent, EntryTags, Payload};
 use koloda_sync_proto::registry::{Group, Kind, FIRST_SCHEMA};
 use koloda_sync_proto::transport::{HeldReason, Outcome, PushOutcome};
 use uuid::Uuid;
@@ -115,7 +115,7 @@ fn a_deck_parent_waits_until_its_space_writes_schema_2() {
             envelope.header.group,
             envelope.header.schema
         ),
-        (child.as_str(), Some(Group::Parent), 2)
+        (child.as_str(), Some(Group::Parent), Kind::Decks.spec().schema)
     );
     let create = entries
         .iter()
@@ -125,6 +125,40 @@ fn a_deck_parent_waits_until_its_space_writes_schema_2() {
         (envelope.header.stamp, envelope.header.commit_id),
         (create.envelope.header.stamp, create.envelope.header.commit_id),
         "the parent keeps its commit's stamp"
+    );
+}
+
+#[test]
+fn a_backfilled_description_waits_for_schema_3_and_then_goes_out() {
+    let db = test_db();
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    db.with_conn(|conn| {
+        conn.execute("UPDATE decks SET description = 'By the author' WHERE id = ?1", [&deck])?;
+        Ok(())
+    })
+    .expect("the description is stored");
+    enroll_as(&db, SpaceRole::Creator);
+    while backfill_batch(&db, 100, usize::MAX).expect("backfill batch runs") == Backfill::Pending {}
+
+    note_write_schemas(&db, &decks_at(2)).expect("the schemas are noted");
+    let waiting: Vec<_> = held(&db).iter().map(|(_, envelope)| envelope.header.group).collect();
+    assert_eq!(waiting, [Some(Group::Description)], "schema 2 has no description");
+
+    note_write_schemas(&db, &decks_at(3)).expect("the raise is noted");
+
+    assert!(held(&db).is_empty());
+    let released = outbox(&db)
+        .into_iter()
+        .find(|entry| entry.envelope.header.group == Some(Group::Description))
+        .expect("the description is pending");
+    assert_eq!(
+        released.payload,
+        Payload::DeckDescription(DeckDescription {
+            description: Some("By the author".to_string()),
+            updated_at: None,
+        })
     );
 }
 
@@ -178,8 +212,12 @@ fn a_raise_releases_a_waiting_parent_after_its_commit_and_reseals_what_is_pendin
         );
     }
     assert_eq!(
-        released_parent.envelope.header, waiting.header,
-        "the released parent keeps its header"
+        released_parent.envelope.header,
+        Header {
+            schema: 2,
+            ..waiting.header
+        },
+        "the released parent keeps its header, at the schema the space now writes"
     );
     assert_eq!(
         released_parent.payload,

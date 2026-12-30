@@ -659,6 +659,11 @@ msgstr "{cardCount, plural, =0 {The deck and its {subdeckCount, plural, one {# s
 msgid "mobile.decks.delete.title"
 msgstr "Delete this deck?"
 
+#: src/components/deck-details.tsx
+#: src/components/deck-details.tsx
+msgid "mobile.decks.description"
+msgstr "Description"
+
 #: src/app/deck/[id]/details.tsx
 #: src/app/deck/[id]/index.tsx
 msgid "mobile.decks.details"

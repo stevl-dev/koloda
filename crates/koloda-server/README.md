@@ -92,6 +92,8 @@ A new space starts each kind at the schema its creator's app writes, so it needs
 When that app is newer than the server, the space starts at the server's schema, and needs a raise after an upgrade.
 In a space created by an app without nested decks, raise `decks` to 2 once every device runs an app with them:
 until then, devices keep moves between parent decks to themselves.
+In one created by an app without deck descriptions, raise `decks` to 3, one version at a time:
+until then, devices keep description changes to themselves.
 In one created by an app without tags, raise `entries` to 2 once every device runs an app with tags:
 until then, devices keep tag changes to themselves.
 `restore` needs `serve` stopped: it takes the directory lock, also on a machine with no server yet.

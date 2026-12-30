@@ -614,6 +614,10 @@ msgid "validation.decks.algorithm"
 msgstr "Invalid preset"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "validation.decks.description.too-long"
+msgstr "A description can be at most 16,384 characters long"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "validation.decks.parent"
 msgstr "A deck can't go inside itself or one of its subdecks"
 

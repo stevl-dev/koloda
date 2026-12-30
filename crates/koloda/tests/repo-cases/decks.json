@@ -515,6 +515,36 @@
         "expect": { "returns": { "deck": { "id": "@spanish", "title": "Español", "parentId": "@romance" } } }
       },
       {
+        "name": "saves a trimmed description apart from the notes, and clears a blank one",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          {
+            "add": "deck",
+            "as": "deck",
+            "title": "Deck",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "notes": "Old notes", "description": "Old description" }
+          }
+        ],
+        "input": {
+          "data": {
+            "id": "@deck",
+            "values": {
+              "title": "Deck",
+              "algorithmId": "@fsrs",
+              "templateId": "@basic",
+              "notes": "  ",
+              "description": "  By **the author**\n"
+            }
+          }
+        },
+        "expect": {
+          "returns": { "deck": { "id": "@deck", "notes": null, "description": "By **the author**" } }
+        }
+      },
+      {
         "name": "moves a deck with its subdecks",
         "seed": [
           { "add": "algorithm", "as": "fsrs" },

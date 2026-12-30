@@ -60,7 +60,13 @@ function DeckDetailsForm({ deck, onDeleted }: DeckDetailsFormProps) {
   const [errors, setErrors] = useState<ErrorsByField>({});
   const messageOf = (code: string) => formatAppError(new AppError(code as ErrorCode), _).message;
   const values = useMemo<UpdateDeckValues>(
-    () => ({ title: deck.title, notes: deck.notes, algorithmId: deck.algorithmId, templateId: deck.templateId }),
+    () => ({
+      title: deck.title,
+      notes: deck.notes,
+      description: deck.description,
+      algorithmId: deck.algorithmId,
+      templateId: deck.templateId,
+    }),
     [deck],
   );
 
@@ -89,6 +95,7 @@ function DeckDetailsForm({ deck, onDeleted }: DeckDetailsFormProps) {
       formApi.reset({
         title: saved.title,
         notes: saved.notes,
+        description: saved.description,
         algorithmId: saved.algorithmId,
         templateId: saved.templateId,
       });
@@ -155,6 +162,21 @@ function DeckDetailsForm({ deck, onDeleted }: DeckDetailsFormProps) {
             )}
           </form.Field>
           {errorText("notes")}
+        </View>
+        <View style={styles.field}>
+          <Text style={{ color: colors.muted }}>{_(msg`mobile.decks.description`)}</Text>
+          <form.Field name="description">
+            {(field) => (
+              <TextInput
+                accessibilityLabel={_(msg`mobile.decks.description`)}
+                multiline
+                value={field.state.value ?? ""}
+                onChangeText={field.handleChange}
+                style={[inputStyle, styles.notes]}
+              />
+            )}
+          </form.Field>
+          {errorText("description")}
         </View>
         <View style={styles.field}>
           <form.Field name="algorithmId">

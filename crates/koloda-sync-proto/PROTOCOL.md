@@ -160,7 +160,7 @@ Every field decodes into a fixed type, so nesting depth is bounded without a sep
 ## Payloads
 
 A payload is a CBOR map whose shape the header's kind, group, and `schema` decide.
-Every kind is at schema 1, except `decks`, at schema 2, which added the `parent` group,
+Every kind is at schema 1, except `decks`, at schema 3 (2 added the `parent` group, 3 the `description` group),
 and `entries`, at schema 2, which added the `tags` group.
 Optional values are encoded as null, except a delete's `successor`, which is omitted when absent.
 Unknown keys are rejected.
@@ -190,6 +190,7 @@ a revision's actor, and each learning-settings value.
 | `decks` / `algorithm` | `algorithm_id`, `updated_at` |
 | `decks` / `template` | `template_id`, `updated_at` |
 | `decks` / `parent` | `parent_id`, `updated_at` |
+| `decks` / `description` | `description`, `updated_at` |
 | `algorithm_revisions` / `row` | `algorithm_id`, `content`, `actor`, `created_at` |
 | `settings.learning` / `defaults.algorithm` | `algorithm_id` |
 | `settings.learning` / `defaults.template` | `template_id` |
@@ -282,12 +283,13 @@ Kinds, groups, ops, and lanes travel as the strings in the tables below.
 | `cards` | `scheduling` | update | `state`, `due_at`, `stability`, `stability_fast`, `difficulty`, `scheduled_days`, `learning_steps`, `reps`, `lapses`, `last_reviewed_at` | hot |
 | `cards` | `reset` | update | `wall_ms` (display time of the reset) | hot |
 | `reviews` | `row` | immutable | Every column | cold |
-| `decks` | `create` | create | Whole row as inserted, except `algorithm_id` and `template_id` | hot |
+| `decks` | `create` | create | Whole row as inserted, except `algorithm_id`, `template_id`, and `description` | hot |
 | `decks` | `title` | update | `title`, `updated_at` | hot |
 | `decks` | `notes` | update | `notes`, `updated_at` | hot |
 | `decks` | `algorithm` | update | `algorithm_id`, `updated_at` | hot |
 | `decks` | `template` | update | `template_id`, `updated_at` | hot |
 | `decks` | `parent` | update | `parent_id`, `updated_at` (since schema 2) | hot |
+| `decks` | `description` | update | `description`, `updated_at` (since schema 3) | hot |
 | `templates` | `create` | create | Whole row as inserted | hot |
 | `templates` | `title` | update | `title`, `updated_at` | hot |
 | `templates` | `notes` | update | `notes`, `updated_at` | hot |
@@ -311,7 +313,7 @@ Who writes what:
 - A grade writes `cards.scheduling` and a `reviews` row in one commit.
 - A reset writes `cards.reset` and blank `cards.scheduling` in one commit (§Deletes).
 - A deck create writes `decks.create`, `decks.algorithm`, and `decks.template` in one commit, and `decks.parent` when
-  the deck has a parent.
+  the deck has a parent, and `decks.description` when it has a description.
 - An algorithm create, or a save that changes parameters, writes the matching `algorithm_revisions` row in the
   same commit.
   Applying a remote `algorithms.content` never records a local revision.
@@ -410,7 +412,7 @@ A losing replica therefore does not keep a higher timestamp from a losing write.
 Contributing groups:
 
 - `entries.content`;
-- every deck group except `create`, `parent` included, so a move reads as an edit of the deck it moves;
+- every deck group except `create`, `parent` and `description` included, so a move reads as an edit of the deck it moves;
 - `title`, `notes`, and `structure` or `content` for templates and algorithms.
 
 `cards.scheduling`, `cards.reset`, and `entries.tags` never contribute,
@@ -469,6 +471,7 @@ The client runs it because it must be correct against any server, and it alone s
 | Tied HLC reset vs grade | One total order on `(hlc, stamp_device)` across all four envelopes; never mixed |
 | Delete deck on A, add or edit an entry in it on B | Delete wins; the entry is dropped and fenced everywhere, with its cards |
 | Rename a deck on A, edit its notes on B | Both survive; different groups |
+| Edit a deck's notes on A, its description on B | Both survive; different groups |
 | Edit an entry's content on A, change its tags on B | Both survive; different groups |
 | Change an entry's tags on A and on B | Later stamp wins `entries.tags`, the whole list; the other device's change is lost |
 | Edit a group on A while its file is out of the space, edit it later on B, pair A again | B's edit wins, as if A had only been offline |
@@ -2190,6 +2193,9 @@ device's app, then the operator's `write-schema` for `decks`.
 Until the raise, devices exchange deck titles, notes, and pointers at schema 1, and each keeps its parent moves
 waiting.
 A web database and a device that does not sync write parents with no limit.
+
+A raise of `decks` to 3, which carries descriptions, runs the same way.
+Until it, each device keeps its description changes waiting.
 
 A raise of `entries` to 2, which carries tags, runs the same way for a space created before its creator's app
 wrote it, and is independent of the `decks` raise.

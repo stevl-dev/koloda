@@ -36,6 +36,7 @@ pub enum Group {
     TypedAnswer,
     Parent,
     Tags,
+    Description,
 }
 
 /// The payload schema every kind started at. A space accepts it for a kind until the operator raises that kind
@@ -166,7 +167,7 @@ const REVIEWS: KindSpec = KindSpec {
 
 const DECKS: KindSpec = KindSpec {
     kind: Kind::Decks,
-    schema: 2,
+    schema: 3,
     lane: Lane::Hot,
     parent: None,
     has_tombstones: true,
@@ -180,6 +181,7 @@ const DECKS: KindSpec = KindSpec {
         // deleted deck or close a cycle; devices resolve both when they read the tree, so the server never checks it
         // and a deck tombstone never cascades along it (PROTOCOL.md, Groups).
         since(group(Group::Parent, Class::Update, &[], true), 2),
+        since(group(Group::Description, Class::Update, &[], true), 3),
     ],
 };
 
@@ -285,7 +287,7 @@ impl Kind {
 }
 
 impl Group {
-    const ALL: [Group; 18] = [
+    const ALL: [Group; 19] = [
         Group::Create,
         Group::Content,
         Group::Scheduling,
@@ -304,6 +306,7 @@ impl Group {
         Group::TypedAnswer,
         Group::Parent,
         Group::Tags,
+        Group::Description,
     ];
 
     pub fn as_wire(self) -> &'static str {
@@ -326,6 +329,7 @@ impl Group {
             Group::TypedAnswer => "typedAnswer",
             Group::Parent => "parent",
             Group::Tags => "tags",
+            Group::Description => "description",
         }
     }
 

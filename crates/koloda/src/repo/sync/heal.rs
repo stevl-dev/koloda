@@ -9,8 +9,8 @@ use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use std::collections::HashSet;
 
 use koloda_sync_proto::payload::{
-    seal, CardReset, DeckAlgorithm, DeckParent, DeckTemplate, Delete, EntryContent, EntryTags, InitialProductTs,
-    JsonContent, Notes, Payload, Seal, Title,
+    seal, CardReset, DeckAlgorithm, DeckDescription, DeckParent, DeckTemplate, Delete, EntryContent, EntryTags,
+    InitialProductTs, JsonContent, Notes, Payload, Seal, Title,
 };
 use koloda_sync_proto::registry::{Class, Group, Kind};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -726,6 +726,10 @@ fn update_payload(
         }),
         (Kind::Decks, Group::Template) => Payload::DeckTemplate(DeckTemplate {
             template_id: text("SELECT template_id FROM decks WHERE id = ?1")?,
+            updated_at: product_ts,
+        }),
+        (Kind::Decks, Group::Description) => Payload::DeckDescription(DeckDescription {
+            description: notes("SELECT description FROM decks WHERE id = ?1")?,
             updated_at: product_ts,
         }),
         (Kind::Decks, Group::Parent) => Payload::DeckParent(DeckParent {

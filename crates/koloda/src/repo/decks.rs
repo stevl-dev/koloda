@@ -70,7 +70,7 @@ fn sort_decks(decks: &mut [Deck]) {
 }
 
 const DECK_COLUMNS: &str =
-    "d.id, d.title, d.algorithm_id, d.template_id, d.created_at, d.updated_at, d.notes, t.parent_id";
+    "d.id, d.title, d.algorithm_id, d.template_id, d.created_at, d.updated_at, d.notes, t.parent_id, d.description";
 
 fn get_deck_row(row: &rusqlite::Row<'_>) -> Result<Deck, rusqlite::Error> {
     Ok(Deck {
@@ -82,6 +82,7 @@ fn get_deck_row(row: &rusqlite::Row<'_>) -> Result<Deck, rusqlite::Error> {
         updated_at: row.get(5)?,
         notes: row.get(6)?,
         parent_id: row.get(7)?,
+        description: row.get(8)?,
     })
 }
 
@@ -153,8 +154,9 @@ fn select_deck(conn: &Connection, id: &str) -> Result<Option<Deck>, AppError> {
     .map_err(AppError::from)
 }
 
-// INVARIANT: a deck create carries no pointers; its algorithm, template, and parent travel as same-commit update
-// groups (crates/koloda-sync-proto/PROTOCOL.md, Existence and order), the parent only when it has one. The parent is
+// INVARIANT: a deck create carries no pointers or description; its algorithm, template, parent, and description travel
+// as same-commit update groups (crates/koloda-sync-proto/PROTOCOL.md, Existence and order), the last two only when it
+// has one. The parent is
 // the stored one, not the resolved one a read gives. A legacy `updated_at` cannot be attributed to a group, so it
 // travels only as the create's floor.
 pub(crate) fn create_payloads(conn: &Connection, id: &str) -> Result<Vec<Payload>, AppError> {
@@ -184,6 +186,12 @@ pub(crate) fn create_payloads(conn: &Connection, id: &str) -> Result<Vec<Payload
     if parent_id.is_some() {
         payloads.push(Payload::DeckParent(wire::DeckParent {
             parent_id,
+            updated_at: None,
+        }));
+    }
+    if deck.description.is_some() {
+        payloads.push(Payload::DeckDescription(wire::DeckDescription {
+            description: deck.description,
             updated_at: None,
         }));
     }
@@ -367,6 +375,8 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
         let now = get_current_timestamp()?;
         let title = normalize_required_title(&data.values.title);
         let notes = normalize_optional_notes(data.values.notes.clone());
+        // WHY: trimmed and dropped when empty by the same rule as notes.
+        let description = normalize_optional_notes(data.values.description.clone());
 
         db.with_transaction(|tx| {
             let Some(original) = select_deck(tx, &data.id)? else {
@@ -374,6 +384,7 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
             };
             let title_changed = original.title != title;
             let notes_changed = original.notes != notes;
+            let description_changed = original.description != description;
             let algorithm_changed = original.algorithm_id != data.values.algorithm_id;
             let template_changed = original.template_id != data.values.template_id;
             // WHY: compared with the resolved parent, the one the user saw; a stored parent that reads as none is
@@ -400,7 +411,13 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
             };
             // INVARIANT: a save with nothing changed writes nothing. Sync derives `updated_at` from the field groups
             // (PROTOCOL.md, `updated_at`), so moving it without a captured change would show a time no other device has.
-            if !(title_changed || notes_changed || algorithm_changed || template_changed || parent.is_some()) {
+            let has_changes = title_changed
+                || notes_changed
+                || description_changed
+                || algorithm_changed
+                || template_changed
+                || parent.is_some();
+            if !has_changes {
                 return Ok(());
             }
             tx.execute(
@@ -411,8 +428,9 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
                     algorithm_id = ?2,
                     template_id = ?3,
                     notes = ?4,
-                    updated_at = ?5
-                WHERE id = ?6
+                    updated_at = ?5,
+                    description = ?6
+                WHERE id = ?7
                 "#,
                 params![
                     title,
@@ -420,6 +438,7 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
                     data.values.template_id,
                     notes,
                     now,
+                    description,
                     data.id
                 ],
             )?;
@@ -449,6 +468,16 @@ pub fn update_deck(db: &Database, data: UpdateDeckData) -> Result<Deck, AppError
             }
             if notes_changed {
                 capture.write(&data.id, None, &Payload::DeckNotes(wire::Notes { notes, updated_at }))?;
+            }
+            if description_changed {
+                capture.write(
+                    &data.id,
+                    None,
+                    &Payload::DeckDescription(wire::DeckDescription {
+                        description,
+                        updated_at,
+                    }),
+                )?;
             }
             if algorithm_changed {
                 capture.write(

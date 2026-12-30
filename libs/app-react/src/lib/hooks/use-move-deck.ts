@@ -20,8 +20,8 @@ export function useMoveDeck() {
         const fresh = await queryClient.fetchQuery({ ...getDeckQuery(id), staleTime: 0 });
         if (!fresh) throw new AppError("not-found.decks.update.deck", `Deck id: ${id}`);
         if (!update) throw new Error("updateDeckMutation has no mutationFn");
-        const { title, notes, algorithmId, templateId } = fresh;
-        return update({ id, values: { title, notes, algorithmId, templateId, parentId } }, context);
+        const { title, notes, description, algorithmId, templateId } = fresh;
+        return update({ id, values: { title, notes, description, algorithmId, templateId, parentId } }, context);
       },
     },
     ["decks"],

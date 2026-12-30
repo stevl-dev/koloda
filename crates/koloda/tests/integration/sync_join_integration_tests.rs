@@ -537,6 +537,7 @@ fn copied() -> Copied {
                 algorithm_id: later_algorithm.clone(),
                 template_id: stored.template_id,
                 notes: stored.notes,
+                description: stored.description,
                 parent_id: None,
             },
         },

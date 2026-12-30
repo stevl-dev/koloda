@@ -560,6 +560,13 @@
           "dflt_value": null
         },
         {
+          "name": "description",
+          "type": "TEXT",
+          "notnull": 0,
+          "pk": 0,
+          "dflt_value": null
+        },
+        {
           "name": "id",
           "type": "TEXT",
           "notnull": 1,

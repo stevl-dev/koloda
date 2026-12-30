@@ -13,6 +13,7 @@
       "create": null,
       "title": "title",
       "notes": "notes",
+      "description": "description",
       "algorithm": "algorithmId",
       "template": "templateId",
       "parent": "parentId"

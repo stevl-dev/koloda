@@ -146,6 +146,7 @@ fn each_group_keeps_its_class_and_updated_at_contribution() {
         ("decks", "algorithm", Class::Update, true),
         ("decks", "template", Class::Update, true),
         ("decks", "parent", Class::Update, true),
+        ("decks", "description", Class::Update, true),
         ("templates", "create", Class::Create, false),
         ("templates", "title", Class::Update, true),
         ("templates", "notes", Class::Update, true),
@@ -193,7 +194,7 @@ fn each_kind_keeps_its_schema_and_each_group_its_first_schema() {
             ("entries", 2),
             ("cards", 1),
             ("reviews", 1),
-            ("decks", 2),
+            ("decks", 3),
             ("templates", 1),
             ("algorithms", 1),
             ("algorithm_revisions", 1),
@@ -211,5 +212,12 @@ fn each_kind_keeps_its_schema_and_each_group_its_first_schema() {
                 .map(move |spec| (kind.as_wire(), spec.group.as_wire(), spec.since))
         })
         .collect();
-    assert_eq!(later, [("entries", "tags", 2), ("decks", "parent", 2)]);
+    assert_eq!(
+        later,
+        [
+            ("entries", "tags", 2),
+            ("decks", "parent", 2),
+            ("decks", "description", 3)
+        ]
+    );
 }

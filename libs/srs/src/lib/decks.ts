@@ -1,12 +1,13 @@
 import type { UpdateData } from "@koloda/app";
 import { timestampsValidation } from "@koloda/app";
 import { z } from "zod";
-import { optionalEntityNotesSchema, requiredEntityTitleSchema } from "@koloda/app";
+import { optionalDeckDescriptionSchema, optionalEntityNotesSchema, requiredEntityTitleSchema } from "@koloda/app";
 
 export const deckValidation = z.object({
   id: z.uuid(),
   title: requiredEntityTitleSchema,
   notes: optionalEntityNotesSchema,
+  description: optionalDeckDescriptionSchema,
   algorithmId: z.uuid({ message: "validation.decks.algorithm" }),
   templateId: z.uuid({ message: "validation.decks.template" }),
 });
@@ -26,7 +27,9 @@ export type DeckWithOnlyTitle = z.infer<typeof deckWithOnlyTitleSchema>;
 const parentIdSchema = z.uuid({ message: "validation.decks.parent" }).nullable().optional();
 
 // WHY: a missing or null `parentId` adds the deck at the root.
-export const insertDeckSchema = deckValidation.omit({ id: true, notes: true }).extend({ parentId: parentIdSchema });
+export const insertDeckSchema = deckValidation
+  .omit({ id: true, notes: true, description: true })
+  .extend({ parentId: parentIdSchema });
 
 export type InsertDeckData = z.infer<typeof insertDeckSchema>;
 

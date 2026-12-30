@@ -614,6 +614,10 @@ msgid "validation.decks.algorithm"
 msgstr "Недопустимый алгоритм"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "validation.decks.description.too-long"
+msgstr "Описание может содержать не более 16 384 символов"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "validation.decks.parent"
 msgstr "Колоду нельзя вложить в неё саму или в её подколоду"
 

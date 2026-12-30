@@ -2,7 +2,7 @@
 
 ## Scope
 
-Covers decks: creating with defaults, editing title, notes, algorithm, and template, nesting decks under other
+Covers decks: creating with defaults, editing title, notes, description, algorithm, and template, nesting decks under other
 decks, and cascade delete.
 It also covers how decks relate to cards, lessons, and the assistant, and the mobile app's decks.
 Does not cover card browsing, reset progress, preview, lesson session flow, algorithm or template editing, or how
@@ -12,12 +12,14 @@ Those are covered by CARDS.md, LESSON-SESSION.md, ALGORITHMS.md, TEMPLATES.md, a
 ## What it is
 
 A deck is a titled collection of cards that shares one algorithm and one current template.
-It can also carry optional notes.
+It can also carry optional notes and an optional description.
 
 ## Core model
 
 - **Deck** — a titled collection with an algorithm and a current template
 - **Notes** — optional text the user writes about the deck
+- **Description** — optional markdown from the deck's author to the people who study it, such as credits, sources,
+  and study instructions
 - **Current template** — the deck's template for new cards (§Relationships)
 - **Parent** — the deck a deck sits under, if any; a deck under another is its **subdeck**
 - **Top-level deck** — a deck with no parent
@@ -54,7 +56,7 @@ After a successful add, the dialog offers a link to open the new deck.
 Changing the form again clears that success state so another add can be submitted.
 
 Adding a deck creates no cards.
-A new deck has no notes.
+A new deck has no notes and no description.
 
 ## Editing Decks
 
@@ -66,11 +68,12 @@ On Details the user can change:
 
 - **Title**
 - **Notes**
+- **Description**
 - **Parent deck**
 - **Algorithm**
 - **Template**
 
-Saving applies title, notes, parent, algorithm, and template together.
+Saving applies title, notes, description, parent, algorithm, and template together.
 
 The parent picker leaves out the deck itself and every deck below it, so a deck cannot end up inside itself.
 Moving a deck moves its subdecks with it.
@@ -88,6 +91,14 @@ Some characters, such as emoji, count as two toward this limit.
 Changing notes does not change the deck's cards.
 It does not change how those cards are scheduled.
 See ASSISTANT-DATA-ACCESS.md (§Resources) for how the assistant reads notes.
+
+The description is optional and apart from the notes; changing one leaves the other.
+Details edits it as markdown source, and no screen renders it.
+Leading and trailing whitespace is stripped before it is saved.
+A description that is empty or contains only whitespace is not kept.
+It is limited to 16,384 characters, counted as for notes.
+Changing it does not change the deck's cards or how they are scheduled.
+See ASSISTANT-DATA-ACCESS.md (§Resources) for how the assistant reads it.
 
 A changed algorithm or template applies as §Relationships describes.
 See ALGORITHMS.md (§What it is) for when existing scheduling numbers and card memory change.

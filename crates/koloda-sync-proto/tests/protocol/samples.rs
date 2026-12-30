@@ -3,9 +3,9 @@
 
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use koloda_sync_proto::payload::{
-    AlgorithmRevision, CardCreate, CardReset, CardScheduling, DeckAlgorithm, DeckCreate, DeckParent, DeckTemplate,
-    DefaultAlgorithm, DefaultTemplate, Delete, DocumentCreate, EntryContent, EntryCreate, EntryTags, InitialProductTs,
-    JsonContent, Notes, Payload, Review, Seal, SettingValue, Title,
+    AlgorithmRevision, CardCreate, CardReset, CardScheduling, DeckAlgorithm, DeckCreate, DeckDescription, DeckParent,
+    DeckTemplate, DefaultAlgorithm, DefaultTemplate, Delete, DocumentCreate, EntryContent, EntryCreate, EntryTags,
+    InitialProductTs, JsonContent, Notes, Payload, Review, Seal, SettingValue, Title,
 };
 use koloda_sync_proto::registry::{Kind, FIRST_SCHEMA};
 
@@ -224,6 +224,28 @@ pub fn samples() -> Vec<Sample> {
             }),
         ),
         deck("decks.delete@2", 2, delete(Kind::Decks, None)),
+        deck("decks.create@3", 3, deck_create()),
+        deck("decks.title@3", 3, Payload::DeckTitle(title())),
+        deck("decks.notes@3", 3, Payload::DeckNotes(notes())),
+        deck("decks.algorithm@3", 3, deck_algorithm()),
+        deck("decks.template@3", 3, deck_template()),
+        deck(
+            "decks.parent@3",
+            3,
+            Payload::DeckParent(DeckParent {
+                parent_id: Some(DECK_ID.to_string()),
+                updated_at: Some(1_727_000_000_000),
+            }),
+        ),
+        deck(
+            "decks.description@3",
+            3,
+            Payload::DeckDescription(DeckDescription {
+                description: Some("From **the author**".to_string()),
+                updated_at: Some(1_727_000_000_000),
+            }),
+        ),
+        deck("decks.delete@3", 3, delete(Kind::Decks, None)),
         sample(
             "templates.create",
             TEMPLATE_ID,

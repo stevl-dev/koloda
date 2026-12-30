@@ -60,7 +60,7 @@ fn adding_a_deck_records_its_create_and_both_pointers_in_one_commit() {
 #[test]
 fn editing_a_deck_records_only_the_groups_that_changed() {
     type Edit = fn(&mut UpdateDeckValues, &str, &str);
-    let cases: [(Edit, Vec<Group>); 5] = [
+    let cases: [(Edit, Vec<Group>); 6] = [
         (|_, _, _| {}, vec![]),
         (
             |values, _, _| values.title = "Spanish verbs".to_string(),
@@ -69,6 +69,10 @@ fn editing_a_deck_records_only_the_groups_that_changed() {
         (
             |values, _, _| values.notes = Some("irregular".to_string()),
             vec![Group::Notes],
+        ),
+        (
+            |values, _, _| values.description = Some("by the author".to_string()),
+            vec![Group::Description],
         ),
         (
             |values, algorithm, _| values.algorithm_id = algorithm.to_string(),
@@ -89,12 +93,14 @@ fn editing_a_deck_records_only_the_groups_that_changed() {
             template,
             deck,
         } = enrolled_deck(&db);
+        raise_decks(&db);
 
         let mut values = UpdateDeckValues {
             title: "Spanish".to_string(),
             algorithm_id: algorithm,
             template_id: template,
             notes: None,
+            description: None,
             parent_id: None,
         };
         edit(&mut values, &other_algorithm, &other_template);
@@ -108,9 +114,10 @@ fn editing_a_deck_records_only_the_groups_that_changed() {
     }
 }
 
-/// Records that the space writes `decks` at schema 2, so a parent goes out with the rest.
+/// Records that the space writes `decks` at this app's schema, so every group goes out.
 fn raise_decks(db: &Database) {
-    note_write_schemas(db, &BTreeMap::from([("decks".to_string(), 2)])).expect("the schemas are noted");
+    note_write_schemas(db, &BTreeMap::from([("decks".to_string(), Kind::Decks.spec().schema)]))
+        .expect("the schemas are noted");
 }
 
 fn add_deck_under(db: &Database, fixture: &DeckFixture, title: &str, parent_id: Option<&str>) -> String {
@@ -225,6 +232,7 @@ fn moving_a_deck_records_only_its_parent_and_only_when_it_changed() {
                     algorithm_id: fixture.algorithm.clone(),
                     template_id: fixture.template.clone(),
                     notes: None,
+                    description: None,
                     parent_id: save.map(|parent| parent.map(&name)),
                 },
             },
@@ -275,6 +283,7 @@ fn moving_a_deck_out_of_a_stored_cycle_records_the_roots_parent_in_the_same_comm
                 algorithm_id: fixture.algorithm.clone(),
                 template_id: fixture.template.clone(),
                 notes: None,
+                description: None,
                 parent_id: Some(None),
             },
         },
@@ -422,6 +431,7 @@ fn moving_a_deck_with_many_cards_to_another_algorithm_writes_a_cohort_per_thousa
         algorithm_id: found,
         template_id: template,
         notes: None,
+        description: None,
         parent_id: None,
     };
 
@@ -461,6 +471,7 @@ fn move_to_same_weights(db: &Database, studied: &StudiedDeck) {
         algorithm_id: twin.id,
         template_id: studied.template.clone(),
         notes: None,
+        description: None,
         parent_id: None,
     };
     let id = studied.deck.clone();

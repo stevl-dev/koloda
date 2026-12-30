@@ -15,7 +15,12 @@ export type {
   DeleteConversationData,
   SetConversationData,
 } from "./lib/conversations";
-export { optionalEntityNotesSchema, optionalProfileTitleSchema, requiredEntityTitleSchema } from "./lib/titles";
+export {
+  optionalDeckDescriptionSchema,
+  optionalEntityNotesSchema,
+  optionalProfileTitleSchema,
+  requiredEntityTitleSchema,
+} from "./lib/titles";
 export { timestampsValidation, TIMESTAMP_FIELD_KEYS } from "./lib/db";
 export type { Timestamps } from "./lib/db";
 export { getAppPlatform } from "./lib/environment";

@@ -69,6 +69,7 @@ export const ERROR_MESSAGES = {
   "validation.decks.algorithm": msg`validation.decks.algorithm`,
   "validation.decks.template": msg`validation.decks.template`,
   "validation.decks.parent": msg`validation.decks.parent`,
+  "validation.decks.description.too-long": msg`validation.decks.description.too-long`,
   "validation.settings-learning.daily-limits.untouched-exceeds-total": msg`validation.settings-learning.daily-limits.untouched-exceeds-total`,
   "validation.settings-learning.daily-limits.learn-exceeds-total": msg`validation.settings-learning.daily-limits.learn-exceeds-total`,
   "validation.settings-learning.daily-limits.review-exceeds-total": msg`validation.settings-learning.daily-limits.review-exceeds-total`,

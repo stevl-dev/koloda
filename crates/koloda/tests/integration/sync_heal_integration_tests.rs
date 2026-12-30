@@ -95,6 +95,7 @@ fn point_deck_at(db: &Database, id: &str, algorithm: &str) {
         algorithm_id: algorithm.to_string(),
         template_id: deck.template_id,
         notes: deck.notes,
+        description: deck.description,
         parent_id: None,
     };
     update_deck(
@@ -915,6 +916,7 @@ fn decks_with_a_move() -> (Database, String, [String; 2]) {
                 algorithm_id: current.algorithm_id,
                 template_id: current.template_id,
                 notes: current.notes,
+                description: current.description,
                 parent_id: Some(Some(parent.clone())),
             },
         },

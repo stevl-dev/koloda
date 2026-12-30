@@ -64,6 +64,7 @@ fn write_deck(writer: &Database) -> Written {
                 algorithm_id: current.algorithm_id,
                 template_id: current.template_id,
                 notes: current.notes,
+                description: current.description,
                 parent_id: None,
             },
         },

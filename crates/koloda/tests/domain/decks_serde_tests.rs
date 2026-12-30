@@ -8,6 +8,7 @@ fn deck_fixture() -> Deck {
         algorithm_id: "01900000-0000-7000-8000-000000000001".to_string(),
         template_id: "01900000-0000-7000-8000-000000000002".to_string(),
         notes: None,
+        description: None,
         parent_id: Some("01900000-0000-7000-8000-000000000004".to_string()),
         created_at: 1_699_999_000_000,
         updated_at: Some(1_700_000_400_000),
