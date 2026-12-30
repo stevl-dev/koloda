@@ -28,6 +28,8 @@ Out:
 
 - Image occlusion: it needs a mask editor of its own.
 - Anki import (`anki-import`).
+- Type-in cloze (question 5).
+- A seeded cloze template (question 6).
 
 ## Context
 
@@ -51,25 +53,18 @@ Out:
 
 ## Open questions
 
-Each has a proposed answer, not yet agreed.
-
-- [ ] 1. Syntax. — open.
-  Proposed: Anki's, including hints, `c1,2`, and nesting, so import keeps text as it is.
-- [ ] 2. The card of a removed number. — open.
-  Proposed: keep it with its history, as an edit does for a layout today; it shows the text with nothing hidden.
-  Deleting it would lose study progress on a typo.
-- [ ] 3. How a layout is cloze. — open.
-  Proposed: a fourth layout item operation, `cloze`, at most one per layout.
+- [x] 1. Syntax. — Anki's, including hints, `c1,2`, and nesting, so import keeps text as it is.
+- [x] 2. The card of a removed number. — Kept with its history, as an edit does for a layout today.
+  It shows the text with nothing hidden.
+- [x] 3. How a layout is cloze. — A fourth layout item operation, `cloze`, at most one per layout.
   The other items behave as now, so an "Extra" field is a reveal item.
-- [ ] 4. Markdown. — open.
-  Proposed: a deletion may hold inline formatting, list items, or a table cell's content.
-  One that crosses a block or cell boundary is to be checked against the renderer before it is promised.
-- [ ] 5. Type-in cloze. — open.
-  Proposed: leave it out, and add it later as its own backlog item.
-- [ ] 6. A default cloze template. — open.
-  Proposed: none seeded; the user sets the operation in the template editor.
-- [ ] 7. Duplicate cards from two devices (Context). — open.
-  Proposed: decide with the sync payload change, so the card's identity is settled once.
+- [x] 4. Markdown. — A deletion may hold inline formatting, list items, or a table cell's content.
+  Check against the renderer before promising one that crosses a block or cell boundary.
+- [x] 5. Type-in cloze. — Left out; it becomes its own backlog item, added when this task lands.
+- [x] 6. A default cloze template. — None seeded; the user sets the operation in the template editor.
+- [x] 7. Duplicate cards from two devices (Context). — Settled with the sync payload change, so a card's identity is
+  decided once.
+  The rule itself is not designed yet; agree it before changing the protocol.
 
 ## Outcome
 
