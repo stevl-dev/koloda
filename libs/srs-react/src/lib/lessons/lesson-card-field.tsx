@@ -1,6 +1,7 @@
 import type { LessonTemplateLayoutItem } from "@koloda/srs";
 import { LayoutGroup } from "motion/react";
 import { tv } from "tailwind-variants";
+import { LessonCardFieldCloze } from "./lesson-card-field-cloze";
 import { fieldTypeComponents } from "./lesson-card-field-types";
 import { isLessonLayoutItemShown } from "./lesson-reducer";
 import type { LessonContent } from "./lesson-reducer";
@@ -24,6 +25,19 @@ export type LessonCardFieldProps = {
 export function LessonCardField({ params, content, onFormChange, onSubmit }: LessonCardFieldProps) {
   const { field, operation } = params;
   if (!field || !content || !isLessonLayoutItemShown(params, content.card)) return null;
+
+  if (operation === "cloze") {
+    return (
+      <div className={lessonCardContentField()}>
+        <LessonCardFieldCloze
+          value={content.card.content[field.id]?.text ?? ""}
+          type={field.type}
+          clozeNumber={content.card.clozeNumber}
+          isSubmitted={content.form.isSubmitted}
+        />
+      </div>
+    );
+  }
 
   // WHY: a markdown field has no typing input, so a "type" item on it hides its value until submit,
   // like reveal (LESSON-SESSION.md §Field Operations).

@@ -40,6 +40,7 @@ const CARDS = ["uno", "dos", "tres"].map((word, i) => ({
   reps: 0,
   lapses: 0,
   lastReviewedAt: null,
+  clozeNumber: 0,
   createdAt: "2026-11-01T00:00:00.000Z",
   updatedAt: null,
 }));
@@ -66,7 +67,12 @@ const responses = {
   getLessonData: () => lessonData("reveal"),
 };
 
-function lessonData(backOperation: "reveal" | "type", cards = CARDS, frontType: "text" | "markdown" = "text") {
+function lessonData(
+  backOperation: "reveal" | "type",
+  cards = CARDS,
+  frontType: "text" | "markdown" = "text",
+  frontOperation: "display" | "cloze" = "display",
+) {
   return Promise.resolve(
     JSON.stringify({
       cards,
@@ -78,7 +84,7 @@ function lessonData(backOperation: "reveal" | "type", cards = CARDS, frontType: 
             {
               id: "01900000-0000-7000-8000-0000000000a1",
               items: [
-                { field: { id: FRONT, title: "Front", type: frontType, isRequired: true }, operation: "display" },
+                { field: { id: FRONT, title: "Front", type: frontType, isRequired: true }, operation: frontOperation },
                 { field: { id: BACK, title: "Back", type: "text", isRequired: true }, operation: backOperation },
               ],
             },
@@ -189,6 +195,24 @@ describe("LessonScreen", () => {
     expect(await screen.findByText("uno")).toBeTruthy();
     expect(screen.queryByText("*uno*")).toBeNull();
   });
+
+  it.each(["text", "markdown"] as const)(
+    "hides a cloze card's own deletions in a %s field until submit",
+    async (type) => {
+      const cards = CARDS.map((card) => ({
+        ...card,
+        clozeNumber: 2,
+        content: { ...card.content, [FRONT]: { text: "{{c1::Paris}} is in {{c2::France::where}}" } },
+      }));
+      await renderLesson({ getLessonData: () => lessonData("reveal", cards, type, "cloze") });
+      await fireEvent.press(await screen.findByText("Start"));
+
+      expect(await screen.findByText("Paris is in [where]")).toBeTruthy();
+      await fireEvent.press(screen.getByText("Continue"));
+      expect(screen.getByText("Paris is in France")).toBeTruthy();
+      expect(screen.getByText("France")).toBeTruthy();
+    },
+  );
 
   it("keeps the input of an empty typed field, since typing nothing answers it", async () => {
     const cards = CARDS.map((card) => ({ ...card, content: { ...card.content, [BACK]: { text: "" } } }));

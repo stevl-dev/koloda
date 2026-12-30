@@ -867,7 +867,7 @@ msgstr "There has to be at least one layout"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.templates.update-locked"
-msgstr "Cards use this template, so its fields and layouts can't be removed, and its fields can't change type or required"
+msgstr "Cards use this template, so its fields and layouts can't be removed, its fields can't change type or required, and its layouts can't become cloze or stop being cloze"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "windows-credentials"

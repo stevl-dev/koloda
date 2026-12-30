@@ -2,6 +2,7 @@
 
 import DOMPurify from "dompurify";
 import { describe, expect, it } from "vitest";
+import { getClozeMarkdown } from "./cloze";
 import { markdownToHtml, markdownToPlainText, splitAttachmentMarks } from "./markdown";
 
 describe("markdownToHtml", () => {
@@ -154,5 +155,21 @@ describe("markdownToPlainText", () => {
     expect([...text].every((char) => char.charCodeAt(0) >= 0xe000)).toBe(true);
     expect(text.toLowerCase()).not.toContain(id.slice(0, 2));
     expect(text > "zzz").toBe(true);
+  });
+});
+
+describe("markdownToHtml cloze marks", () => {
+  const html = (text: string) => markdownToHtml(getClozeMarkdown(text, 1, "back"), { hasClozeMarks: true });
+  const marked = (text: string) =>
+    Array.from(new DOMParser().parseFromString(html(text), "text/html").querySelectorAll("[data-cloze]")).map(
+      (node) => node.textContent,
+    );
+
+  it("wraps a deletion through formatting, list items, and table cells, and takes the marks out", () => {
+    expect(marked("a {{c1::**b** c}} d")).toEqual(["b", " c"]);
+    expect(marked("{{c1::- one\n- two}}")).toEqual(["one", "two"]);
+    expect(marked("| x |\n| - |\n| {{c1::y}} |")).toEqual(["y"]);
+    expect(html("**{{c1::b.}}** c")).toContain("<strong>");
+    expect(html("**{{c1::b.}}** c")).not.toMatch(/[\u2E28\u2E29]/);
   });
 });

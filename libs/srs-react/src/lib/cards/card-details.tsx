@@ -27,7 +27,7 @@ import { useAtomValue } from "jotai";
 import { useEffect, useRef, useState } from "react";
 import { CardContentTextArea } from "./card-content-text-area";
 import { CardPreview } from "./card-preview";
-import { cardLayoutTitle, ENTRY_SYNC_GROUPS } from "./card-rules";
+import { cardLayoutTitle, ENTRY_SYNC_GROUPS, hasNamedCards } from "./card-rules";
 import { CardReviews } from "./card-reviews";
 import { CardState } from "./card-state";
 import { CardTagsField } from "./card-tags-field";
@@ -109,7 +109,7 @@ export function CardDetails({ card }: CardDetailsProps) {
               <form.UpdatedAt timestamp={card.updatedAt} />
             </form.Timestamps>
           </FormLayout.Section>
-          {data.content.layouts.length > 1 && (
+          {hasNamedCards(data) && (
             <FormLayout.Section term={_(msg`card.labels.layout`)}>
               <FormLayout.Section.Content>{cardLayoutTitle(card, data)}</FormLayout.Section.Content>
             </FormLayout.Section>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getClozeNumbers, getClozeSegments } from "./cloze";
+import { getClozeMarkdown, getClozeNumbers, getClozeSegments } from "./cloze";
 import { readRuleCases } from "../test/rule-cases";
 
 describe("getClozeNumbers", () => {
@@ -36,5 +36,12 @@ describe("getClozeSegments", () => {
 
   it("hides nothing for a number the text lost", () => {
     expect(front("{{c1::Paris}}", 2)).toBe("Paris");
+  });
+});
+
+describe("getClozeMarkdown", () => {
+  it("marks each line of a deletion after its list marker", () => {
+    expect(getClozeMarkdown("{{c1::- one\n- two}}", 1, "back")).toBe("- \u2E28one\u2E29\n- \u2E28two\u2E29");
+    expect(getClozeMarkdown("a {{c1::- b}}", 1, "back")).toBe("a \u2E28- b\u2E29");
   });
 });

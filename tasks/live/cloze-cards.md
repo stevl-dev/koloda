@@ -86,8 +86,9 @@ Agreed before the schema and protocol change.
 - [x] Parser: `libs/srs/src/lib/cloze.ts`, `crates/koloda/src/domain/cloze.rs`, `tests/cases/cloze.json`.
 - [x] Templates: the `cloze` operation, its validation and lock, in both languages.
 - [x] Cards: migration, both stores, derived ids, sync.
-- [ ] Rendering: lessons, preview, card views; desktop, web, phone.
-- [ ] Editors, specs, `tasks/CHECKS.md`.
+- [x] Rendering: lessons, preview, card views; desktop, web, phone.
+- [x] Editors and specs.
+- [ ] Self-review; `tasks/CHECKS.md` at Archive.
 
 ## Outcome
 

@@ -1,5 +1,5 @@
 import { DEFAULT_LEARNING_SETTINGS } from "@koloda/app";
-import { getLessonLayoutItems } from "@koloda/srs";
+import { getClozeMarkdown, getClozeSegments, getLessonLayoutItems } from "@koloda/srs";
 import { isLessonLayoutItemShown } from "@koloda/srs-react/lesson-state";
 import type { LessonContent } from "@koloda/srs-react/lesson-state";
 import { msg } from "@lingui/core/macro";
@@ -41,6 +41,25 @@ export function CardFields({ content, onSubmit, onChange }: CardFieldsProps) {
         const { field, operation } = item;
         if (!field || !isLessonLayoutItemShown(item, card)) return null;
         const text = card.content[field.id]?.text ?? "";
+        if (operation === "cloze") {
+          const side = isRevealed ? "back" : "front";
+          if (field.type === "markdown") {
+            return <CardMarkdown key={field.id} text={getClozeMarkdown(text, card.clozeNumber, side)} />;
+          }
+          return (
+            <Text key={field.id} style={[styles.text, { color: colors.text }]}>
+              {getClozeSegments(text, card.clozeNumber, side).map((segment, i) =>
+                segment.isDeletion ? (
+                  <Text key={i} style={[styles.cloze, { color: colors.link }]}>
+                    {segment.text}
+                  </Text>
+                ) : (
+                  segment.text
+                ),
+              )}
+            </Text>
+          );
+        }
         // WHY: a markdown field has no typing input, so "type" on it reveals, as on desktop.
         if (operation === "type" && field.type === "text") {
           return (
@@ -73,4 +92,5 @@ export function CardFields({ content, onSubmit, onChange }: CardFieldsProps) {
 const styles = StyleSheet.create({
   fields: { flexGrow: 1, padding: 20, gap: 16 },
   text: { fontSize: 16, lineHeight: 24 },
+  cloze: { fontWeight: "700" },
 });

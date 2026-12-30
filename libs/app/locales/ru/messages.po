@@ -851,7 +851,7 @@ msgstr "Раскладка не может быть пустой"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.templates.layout.too-many-cloze"
-msgstr "В макете может быть только одно поле с пропусками"
+msgstr "В раскладке может быть только одно поле с пропусками"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.templates.layouts.duplicate-id"
@@ -867,7 +867,7 @@ msgstr "Нужна хотя бы одна раскладка"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.templates.update-locked"
-msgstr "Шаблон используется карточками: поля и раскладки нельзя удалять, а у полей — менять тип или обязательность"
+msgstr "Шаблон используется карточками: поля и раскладки нельзя удалять, у полей — менять тип или обязательность, а раскладки — делать или переставать делать раскладками с пропусками"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "windows-credentials"

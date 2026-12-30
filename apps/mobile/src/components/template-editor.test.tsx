@@ -173,7 +173,7 @@ describe("TemplateEditor", () => {
 
     expect(
       await screen.findByText(
-        "Cards use this template, so its fields and layouts can't be removed, and its fields can't change type or required",
+        "Cards use this template, so its fields and layouts can't be removed, its fields can't change type or required, and its layouts can't become cloze or stop being cloze",
       ),
     ).toBeTruthy();
     expect(screen.queryByLabelText("Field 2 title")).toBeNull();

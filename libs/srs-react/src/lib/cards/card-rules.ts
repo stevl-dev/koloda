@@ -1,4 +1,4 @@
-import { isTagMatch, markdownToPlainText } from "@koloda/srs";
+import { isClozeLayout, isTagMatch, markdownToPlainText } from "@koloda/srs";
 import type { Card, Template } from "@koloda/srs";
 import { msg } from "@lingui/core/macro";
 
@@ -23,17 +23,26 @@ export function cardFieldText(card: Card, template: Template | undefined, index:
   return field.type === "markdown" ? markdownToPlainText(text) : text;
 }
 
-/** The title of the layout a card is studied with, on the card's own template; empty when the template lacks it. */
-export function cardLayoutTitle(card: Pick<Card, "layoutId">, template: Template | undefined): string {
-  return template?.content.layouts.find((layout) => layout.id === card.layoutId)?.title ?? "";
+/** Whether a template's cards need naming apart: it has several layouts, or a cloze one. */
+export function hasNamedCards(template: Template): boolean {
+  return template.content.layouts.length > 1 || template.content.layouts.some(isClozeLayout);
+}
+
+/**
+ * The title of the layout a card is studied with, on the card's own template, with a cloze card's number; empty when
+ * the template lacks the layout.
+ */
+export function cardLayoutTitle(card: Pick<Card, "layoutId" | "clozeNumber">, template: Template | undefined): string {
+  const title = template?.content.layouts.find((layout) => layout.id === card.layoutId)?.title ?? "";
+  return title && card.clozeNumber > 0 ? `${title} · c${card.clozeNumber}` : title;
 }
 
 /**
  * The layouts a card list shows and filters by: those of the shown cards' templates, once one of them has more than one
- * layout (CARDS.md §Table View); none otherwise. With cards of several templates, each label names its template too.
+ * layout or a cloze one (CARDS.md §Table View); none otherwise. With cards of several templates, each label names its template too.
  */
 export function cardLayoutChoices(templates: readonly Template[]): { id: string; label: string }[] {
-  if (!templates.some((template) => template.content.layouts.length > 1)) return [];
+  if (!templates.some(hasNamedCards)) return [];
   const layouts = templates.flatMap((template) => template.content.layouts.map((layout) => ({ template, layout })));
   return layouts.map(({ template, layout }) => ({
     id: layout.id,

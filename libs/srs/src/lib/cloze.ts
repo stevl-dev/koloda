@@ -6,6 +6,14 @@
 const MAX_CLOZE_NUMBER = 500;
 const CLOZE_TOKEN = /\{\{c(\d+(?:,\d+)*)::|\}\}/g;
 
+// WHY: a deletion is marked inside the markdown source with punctuation nobody types, so emphasis beside it still
+// reads as emphasis, and the renderer takes the marks out again.
+export const CLOZE_MARK_OPEN = "\u2E28";
+export const CLOZE_MARK_CLOSE = "\u2E29";
+export const CLOZE_MARK_SPLIT = /([\u2E28\u2E29])/;
+// The list, heading, or quote markers a line starts with; a mark before one would turn the line into plain text.
+const BLOCK_PREFIX = /^\s*(?:(?:[-*+]|\d+[.)]|#{1,6}|>)\s+)*/;
+
 type Deletion = { numbers: number[]; opening: string; children: ClozeNode[]; hint: string | null };
 type ClozeNode = string | Deletion;
 
@@ -88,4 +96,23 @@ export function getClozeSegments(source: string, number: number, side: ClozeSide
   };
   visit(parseCloze(source), false);
   return segments;
+}
+
+/** `getClozeSegments` as one markdown string, each line of a deletion between the marks. */
+export function getClozeMarkdown(source: string, number: number, side: ClozeSide): string {
+  let markdown = "";
+  for (const { text, isDeletion } of getClozeSegments(source, number, side)) {
+    if (!isDeletion) {
+      markdown += text;
+      continue;
+    }
+    const marked = text.split("\n").map((line, index) => {
+      const isLineStart = index > 0 || markdown === "" || markdown.endsWith("\n");
+      const prefix = isLineStart ? BLOCK_PREFIX.exec(line)![0] : "";
+      const rest = line.slice(prefix.length);
+      return rest === "" ? line : `${prefix}${CLOZE_MARK_OPEN}${rest}${CLOZE_MARK_CLOSE}`;
+    });
+    markdown += marked.join("\n");
+  }
+  return markdown;
 }

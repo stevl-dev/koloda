@@ -92,7 +92,8 @@ If the card has been graded, it also shows the due time,
 the visible scheduling numbers, review history, and a reset action.
 It always shows the creation time and a delete action.
 The update time shows once the content has been edited.
-When the card's template has more than one layout, it also shows the title of the card's layout.
+When the card's template has more than one layout or a cloze one, it also shows the title of the card's layout,
+with the cloze number of a cloze card, as "Cloze · c2".
 
 Editing the content or the tags edits the card's entry; see ENTRIES.md (§Editing Entries).
 The delete action deletes the card's entry; see ENTRIES.md (§Deleting Entries).
@@ -181,8 +182,8 @@ Sorting uses the text the cells show, and search the text the content columns sh
 Formatting marks, link addresses, and card images are not searched, nor are deck titles, layout titles, or tags: opening
 the subdeck, the layout filter, and the tag filter find those.
 
-When one of the shown cards' templates has more than one layout, the table adds a Layout column with each card's layout
-title.
+When one of the shown cards' templates has more than one layout or a cloze one, the table adds a Layout column that
+names each card's layout as §Card Details does.
 Otherwise there is no Layout column.
 
 When cards in the deck use more than one template, content columns are aligned by field position.
@@ -227,7 +228,7 @@ The mobile app browses and changes the cards of the decks it already has.
 - Each card in the list shows its first two fields on one line each, as §Table View shows a field.
   A card's image, audio, or video file shows as a symbol of its kind.
 - Each card also shows its state, and its due time once it has been graded.
-  A card whose template has more than one layout also shows its layout's title.
+  A card whose template has more than one layout or a cloze one also names its layout.
 - A deck with no cards says so.
   Pulling the list down refreshes it.
 - A search finds cards by the text their fields show, as §Table View says, ignoring case.

@@ -3,6 +3,7 @@ import DOMPurify from "dompurify";
 import { Marked } from "marked";
 import type { MarkedToken, Token } from "marked";
 import { ATTACHMENT_REF_PATTERN } from "./attachments";
+import { CLOZE_MARK_CLOSE, CLOZE_MARK_OPEN, CLOZE_MARK_SPLIT } from "./cloze";
 import { highlightCodeToHtml } from "./code-highlight";
 
 // WHY: A remote image URL is fetched as soon as the markdown is shown, so a
@@ -41,12 +42,14 @@ const APP_LINK_PREFIX = "koloda:";
 
 export type MarkdownToHtmlOptions = {
   shouldKeepAttachmentImages?: boolean;
+  /** Wraps the text between `getClozeMarkdown`'s marks in `span[data-cloze]`. */
+  hasClozeMarks?: boolean;
   resolveAppLink?: (target: string) => string | null;
 };
 
 export function markdownToHtml(
   markdown: string,
-  { shouldKeepAttachmentImages = false, resolveAppLink }: MarkdownToHtmlOptions = {},
+  { shouldKeepAttachmentImages = false, hasClozeMarks = false, resolveAppLink }: MarkdownToHtmlOptions = {},
 ): string {
   const html = cardMarkdown.parse(markdown, { async: false }) as string;
   // WHY: CSS can load a remote image via url(), from a <style> tag or a style attribute.
@@ -67,7 +70,31 @@ export function markdownToHtml(
   }
   const container = document.createElement("div");
   container.append(fragment);
+  if (hasClozeMarks) wrapClozeMarks(container);
   return container.innerHTML;
+}
+
+// WHY: a deletion may span formatting, list items, or table cells, so each text node inside it is wrapped on its own.
+function wrapClozeMarks(container: HTMLElement) {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  while (walker.nextNode()) texts.push(walker.currentNode as Text);
+  let isInside = false;
+  for (const node of texts) {
+    const parts = node.data.split(CLOZE_MARK_SPLIT).flatMap((part): (string | Node)[] => {
+      if (part === CLOZE_MARK_OPEN || part === CLOZE_MARK_CLOSE) {
+        isInside = part === CLOZE_MARK_OPEN;
+        return [];
+      }
+      // WHY: the line breaks between list items and cells are not the deletion's text.
+      if (!isInside || part.trim() === "") return [part];
+      const span = document.createElement("span");
+      span.dataset.cloze = "";
+      span.textContent = part;
+      return [span];
+    });
+    node.replaceWith(...parts);
+  }
 }
 
 // WHY: the cards table shows, searches, and sorts one string per field, so a card attachment has to be characters

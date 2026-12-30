@@ -1,4 +1,4 @@
-import { ATTACHMENT_REF_PATTERN, tokenizeCode } from "@koloda/srs";
+import { ATTACHMENT_REF_PATTERN, CLOZE_MARK_CLOSE, CLOZE_MARK_OPEN, CLOZE_MARK_SPLIT, tokenizeCode } from "@koloda/srs";
 import { Marked } from "marked";
 import type { Token, Tokens } from "marked";
 import { useMemo } from "react";
@@ -46,7 +46,27 @@ type Context = {
   colors: AppColors;
   resolveAppLink?: CardMarkdownProps["resolveAppLink"];
   shouldShowAttachments: boolean;
+  // WHY: a deletion's marks can sit in different tokens, so the walk, which reads in text order, carries this.
+  cloze: { isInside: boolean };
 };
+
+// The text with `getClozeMarkdown`'s marks taken out and what is between them highlighted.
+function paintCloze(text: string, { cloze, colors }: Context): ReactNode {
+  const parts = text.split(CLOZE_MARK_SPLIT);
+  if (parts.length === 1 && !cloze.isInside) return text;
+  return parts.map((part, i) => {
+    if (part === CLOZE_MARK_OPEN || part === CLOZE_MARK_CLOSE) {
+      cloze.isInside = part === CLOZE_MARK_OPEN;
+      return null;
+    }
+    if (!cloze.isInside || !part) return part;
+    return (
+      <Text key={i} style={[styles.strong, { color: colors.link }]}>
+        {part}
+      </Text>
+    );
+  });
+}
 
 function renderInline(tokens: Token[], context: Context): ReactNode[] {
   const { colors } = context;
@@ -54,10 +74,10 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
     switch (token.type) {
       case "text": {
         const { tokens: children, text } = token as Tokens.Text;
-        return children ? renderInline(children, context) : decodeEntities(text);
+        return children ? renderInline(children, context) : paintCloze(decodeEntities(text), context);
       }
       case "escape":
-        return (token as Tokens.Escape).text;
+        return paintCloze((token as Tokens.Escape).text, context);
       case "strong":
         return (
           <Text key={i} style={styles.strong}>
@@ -79,7 +99,7 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
       case "codespan":
         return (
           <Text key={i} style={[styles.code, { backgroundColor: colors.codeBackground }]}>
-            {(token as Tokens.Codespan).text}
+            {paintCloze((token as Tokens.Codespan).text, context)}
           </Text>
         );
       case "link": {
@@ -111,11 +131,14 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
         // never loads, so its alt shows.
         return decodeEntities((token as Tokens.Image).text);
       case "html":
-        return stripTags((token as Tokens.HTML).text);
+        return paintCloze(stripTags((token as Tokens.HTML).text), context);
       case "br":
         return "\n";
       default:
-        return "text" in token && typeof token.text === "string" ? decodeEntities(token.text) : token.raw;
+        return paintCloze(
+          "text" in token && typeof token.text === "string" ? decodeEntities(token.text) : token.raw,
+          context,
+        );
     }
   });
 }
@@ -206,10 +229,10 @@ function renderBlocks(tokens: Token[], context: Context): ReactNode[] {
               {tokenizeCode(text, lang).map(({ className, value }, n) =>
                 className ? (
                   <Text key={n} style={{ color: colors.syntax[className] }}>
-                    {value}
+                    {paintCloze(value, context)}
                   </Text>
                 ) : (
-                  value
+                  paintCloze(value, context)
                 ),
               )}
             </Text>
@@ -263,7 +286,7 @@ function renderBlocks(tokens: Token[], context: Context): ReactNode[] {
         const text = stripTags((token as Tokens.HTML).text).trim();
         return text ? (
           <Text key={i} style={[styles.body, { color: colors.text }]}>
-            {text}
+            {paintCloze(text, context)}
           </Text>
         ) : null;
       }
@@ -289,7 +312,8 @@ export type CardMarkdownProps = {
 export function CardMarkdown({ text, resolveAppLink, shouldShowAttachments = true }: CardMarkdownProps) {
   const colors = useAppColors();
   const tokens = useMemo(() => cardMarkdown.lexer(text), [text]);
-  return <View style={styles.root}>{renderBlocks(tokens, { colors, resolveAppLink, shouldShowAttachments })}</View>;
+  const context = { colors, resolveAppLink, shouldShowAttachments, cloze: { isInside: false } };
+  return <View style={styles.root}>{renderBlocks(tokens, context)}</View>;
 }
 
 const HEADING_SIZES = [

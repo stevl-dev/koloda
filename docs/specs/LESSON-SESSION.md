@@ -127,8 +127,16 @@ depending on whether the card has been submitted yet.
 - **display** — the field value is visible immediately
 - **reveal** — the field is hidden until the card is submitted, then it appears
 - **type** — the user types an answer before submit
+- **cloze** — the field shows from the start, with the card's cloze deletions hidden until submit
 
-Text fields support all three operations.
+Text fields support every operation.
+
+A cloze field shows each deletion with the card's cloze number as "[...]", or as its hint in brackets
+(ENTRIES.md (§Cloze Deletions)).
+Submitting shows the deletions' text in their place.
+Both are highlighted.
+Every other deletion shows its text, so a card whose number the text no longer has hides nothing.
+A deletion in a markdown field can hold formatting, list items, or the content of a table cell.
 For a type field, the user edits in a text area.
 The first text type field in the layout is focused automatically.
 Submitting from a type field is in §Submitting a Card.

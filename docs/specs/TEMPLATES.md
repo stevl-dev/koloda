@@ -155,6 +155,7 @@ See ASSISTANT-DATA-ACCESS.md (§Resources) for how the assistant reads notes.
 
 When the template is locked, the editor disables changing field type and required,
 hides add-field and remove-field controls, and offers no removal of a stored layout.
+It still offers every operation; saving a layout that became or stopped being cloze shows why it is refused.
 Everything else stays editable, as §Locking lists.
 Remove-field is also hidden while only one field is left.
 The learning settings default template can be edited while it remains the default.
