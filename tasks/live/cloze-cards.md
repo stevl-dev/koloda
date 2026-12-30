@@ -90,10 +90,24 @@ Agreed before the schema and protocol change.
 - [x] Editors and specs.
 - [x] Self-review: the assistant and the no-cards message did not know cloze layouts; fixed.
   300 random sync histories passed (seeds from 1).
-- [ ] At landing: `tasks/CHECKS.md`, and the type-in cloze backlog item (question 5).
+- [x] Review of `00f53a43f`: five blocking findings, fixed, and a clock-dependent test made stable.
+- [ ] Nits the review left open:
+  - A card made before V31, or given a new id by Add (`mint` in `crates/koloda/src/repo/sync/join.rs`), has no derived
+    id, so a device that edits its entry before the card arrives makes a second one.
+    Nothing repairs a space that already holds two.
+    The entry this branch removed from `tasks/DEFERRED.md` still holds for both.
+  - The `tasks/DEFERRED.md` entry on the missing card of a new layout waits for a rule that derived ids now give.
+  - A deletion around a whole code block or table row renders garbled, and LESSON-SESSION.md (§Field Operations) does
+    not say so.
+  - Stale text: card ids in `agents/DB.md` and `PROTOCOL.md` (§Primary keys), `cards.cloze_number` missing from
+    `FIXED-CARD-PARENTS.md` (§Applies when), the layout comment in `apps/mobile/src/components/deck-cards.tsx`,
+    and question 7 above.
+- [ ] At landing: `tasks/CHECKS.md`, `apps/mobile/DEVICE-CHECKS.md`, and the type-in cloze backlog item (question 5).
+  The review's fixes add two checks: bold around a deletion inside a word (`ich **{{c1::geh}}**e`) on desktop, web, and
+  the phone, and the lesson order of the cards that a new layout makes.
 
 ## Outcome
 
 Spec: none — not started
 Review: not run
-Change rounds: 0
+Change rounds: 1
