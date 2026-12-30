@@ -59,8 +59,13 @@ The approved change, following `PROTOCOL.md` (§Schema versions):
 
 Implementation is complete and self-reviewed. Waiting for the human to ask to land.
 
-- Once, `@koloda/native-host:test` failed inside `check:changed` with no output kept; it passed on its own and in two
-  later full runs. If it is still unexplained at Archive, record it in `tasks/DEFERRED.md` (`agents/TESTING.md`).
+- A second review found no product bug. It moved two misplaced trap comments and added tests that fail when a move,
+  a phone save, a web edit, a sync, or a heal loses or swaps the description.
+  The other fixes: shared cases for the length limit, the assistant's tool guidance in the spec, and random histories
+  that raise schemas one version at a time.
+  300 histories of each test pass (seeds 1 to 300).
+- Once, `@koloda/native-host:test` failed inside `check:changed` with no output kept; it passed on its own, in two
+  later full runs, and in 8 repeats. If it is still unexplained at Archive, record it in `tasks/DEFERRED.md` (`agents/TESTING.md`).
 - App checks to add at Archive: edit, discard, and clear a description on desktop, web, and phone, with a long one;
   move a described deck in the list and keep its description; sync one between two devices after raising `decks`
   to 3; ask the assistant about a deck with a description.
