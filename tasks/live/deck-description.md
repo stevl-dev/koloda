@@ -45,9 +45,9 @@ Out:
 
 ## Sync approach
 
-A sync protocol change: say exactly what changes on the wire and wait for the human to agree before writing it.
+A sync protocol change. The human approved the proposal below; ask again if the wire change differs from it.
 
-The proposal, from `PROTOCOL.md` (§Schema versions):
+The approved change, following `PROTOCOL.md` (§Schema versions):
 
 - `decks` goes from schema 2 to 3, with a new update group `description` (`description`, `updated_at`).
 - `decks` / `create` carries `description` at schema 3.
