@@ -131,7 +131,7 @@ export async function updateTemplate(db: DB, { id, values }: UpdateTemplateData)
 export async function countNewCards(db: DB, { id, layouts }: CountNewCardsData) {
   return throwKnownError("db.get", async () => {
     const missing = await getMissingTemplateCards(db, id, layouts);
-    return missing.reduce((sum, entry) => sum + entry.layouts.length, 0);
+    return missing.reduce((sum, entry) => sum + entry.cards.length, 0);
   });
 }
 

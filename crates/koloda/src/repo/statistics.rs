@@ -112,7 +112,7 @@ pub fn get_statistics(db: &Database, data: GetStatisticsData) -> Result<Statisti
                 JOIN decks d ON d.id = c.deck_id
                 WHERE {review}
                   AND (?1 IS NULL OR c.deck_id IN (SELECT value FROM json_each(?1)))
-                ORDER BY c.id
+                ORDER BY c.entry_id, c.created_at, c.id
                 "#,
                 review = fsrs_sql::eq_review("c.state"),
             ))?;

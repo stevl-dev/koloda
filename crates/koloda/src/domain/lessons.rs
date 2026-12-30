@@ -85,7 +85,7 @@ pub struct LessonTemplateLayoutItem {
     pub field: Option<TemplateField>,
     // WHY: Rust keeps a `String` and validates it on write; the union is the TS type's, held in step by
     // `libs/native-host/src/lib/generated-types.test.ts`.
-    #[cfg_attr(feature = "ts", ts(type = "\"type\" | \"display\" | \"reveal\""))]
+    #[cfg_attr(feature = "ts", ts(type = "\"type\" | \"display\" | \"reveal\" | \"cloze\""))]
     pub operation: String,
 }
 

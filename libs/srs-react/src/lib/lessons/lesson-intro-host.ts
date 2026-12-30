@@ -82,6 +82,7 @@ function createIntroCard(text: IntroCardText, index: number): Card {
     // WHY: each intro card is its own entry; the entry id reuses the card id, as the V26 migration does.
     entryId: introCardId(index),
     layoutId: INTRO_LAYOUT_ID,
+    clozeNumber: 0,
     deckId: INTRO_DECK_ID,
     templateId: INTRO_TEMPLATE_ID,
     content: {

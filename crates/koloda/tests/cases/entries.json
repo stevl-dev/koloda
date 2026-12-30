@@ -405,6 +405,111 @@
           }
         },
         "expect": { "code": "validation.entries.content.no-cards" }
+      },
+      {
+        "name": "a cloze layout makes a card per number",
+        "input": {
+          "template": {
+            "fields": [
+              { "id": "01900000-0000-7000-8000-000000000001", "title": "Text", "type": "markdown", "isRequired": true },
+              {
+                "id": "01900000-0000-7000-8000-000000000002",
+                "title": "Extra",
+                "type": "markdown",
+                "isRequired": false
+              }
+            ],
+            "layouts": [
+              {
+                "id": "01900000-0000-7000-8000-0000000000a1",
+                "title": "Cloze",
+                "items": [
+                  { "field": "01900000-0000-7000-8000-000000000001", "operation": "cloze" },
+                  { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+                ]
+              }
+            ]
+          },
+          "content": {
+            "01900000-0000-7000-8000-000000000001": { "text": "{{c2::a}} {{c1,3::b}}" },
+            "01900000-0000-7000-8000-000000000002": { "text": "" }
+          }
+        },
+        "expect": {
+          "accepted": true,
+          "stored": [
+            "01900000-0000-7000-8000-0000000000a1 1",
+            "01900000-0000-7000-8000-0000000000a1 2",
+            "01900000-0000-7000-8000-0000000000a1 3"
+          ]
+        }
+      },
+      {
+        "name": "cloze text with no number makes no card",
+        "input": {
+          "template": {
+            "fields": [
+              { "id": "01900000-0000-7000-8000-000000000001", "title": "Text", "type": "markdown", "isRequired": true },
+              {
+                "id": "01900000-0000-7000-8000-000000000002",
+                "title": "Extra",
+                "type": "markdown",
+                "isRequired": false
+              }
+            ],
+            "layouts": [
+              {
+                "id": "01900000-0000-7000-8000-0000000000a1",
+                "title": "Cloze",
+                "items": [
+                  { "field": "01900000-0000-7000-8000-000000000001", "operation": "cloze" },
+                  { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+                ]
+              }
+            ]
+          },
+          "content": {
+            "01900000-0000-7000-8000-000000000001": { "text": "plain" },
+            "01900000-0000-7000-8000-000000000002": { "text": "shown nowhere" }
+          }
+        },
+        "expect": { "code": "validation.entries.content.no-cards" }
+      },
+      {
+        "name": "a cloze layout beside a plain one",
+        "input": {
+          "template": {
+            "fields": [
+              { "id": "01900000-0000-7000-8000-000000000001", "title": "Text", "type": "markdown", "isRequired": true },
+              {
+                "id": "01900000-0000-7000-8000-000000000002",
+                "title": "Extra",
+                "type": "markdown",
+                "isRequired": false
+              }
+            ],
+            "layouts": [
+              {
+                "id": "01900000-0000-7000-8000-0000000000a1",
+                "title": "Cloze",
+                "items": [{ "field": "01900000-0000-7000-8000-000000000001", "operation": "cloze" }]
+              },
+              {
+                "id": "01900000-0000-7000-8000-0000000000a2",
+                "title": "Card",
+                "items": [{ "field": "01900000-0000-7000-8000-000000000001", "operation": "display" }]
+              }
+            ]
+          },
+          "content": {
+            "01900000-0000-7000-8000-000000000001": { "text": "{{c1::a}}" },
+            "01900000-0000-7000-8000-000000000002": { "text": "" }
+          }
+        },
+        "expect": {
+          "accepted": true,
+          "stored": ["01900000-0000-7000-8000-0000000000a1 1", "01900000-0000-7000-8000-0000000000a2"]
+        }
       }
     ]
   }

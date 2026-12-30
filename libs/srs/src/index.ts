@@ -65,7 +65,7 @@ export type {
 export {
   entryContentSchema,
   entryRowSchema,
-  getCardLayouts,
+  getEntryCards,
   getEntryContentValidation,
   getEntryFieldsSchema,
   getInsertEntrySchema,
@@ -76,6 +76,7 @@ export {
 export type {
   DeleteEntriesData,
   Entry,
+  EntryCard,
   EntryContent,
   InsertEntriesItemError,
   InsertEntriesResponse,
@@ -210,6 +211,7 @@ export {
   cloneTemplateSchema,
   getTemplateFieldTitleById,
   insertTemplateSchema,
+  isClozeLayout,
   lessonTemplateRowSchema,
   templateRowSchema,
   translateDefaultTemplateContent,

@@ -70,7 +70,7 @@ Out:
 
 Agreed before the schema and protocol change.
 
-- `cards.cloze_number` (migration V30), 0 for a card of a layout that is not cloze.
+- `cards.cloze_number` (migration V31), 0 for a card of a layout that is not cloze.
 - `cards`/`create` gains `cloze_number`, and `templates` structure the `cloze` operation, both in place at schema 1
   (`PROTOCOL.md` ruling 27).
   The migration empties the sync tables; every device syncs before upgrading, since Replace drops unsynced data.
@@ -84,8 +84,8 @@ Agreed before the schema and protocol change.
 ## Progress
 
 - [x] Parser: `libs/srs/src/lib/cloze.ts`, `crates/koloda/src/domain/cloze.rs`, `tests/cases/cloze.json`.
-- [ ] Templates: the `cloze` operation, its validation and lock, in both languages.
-- [ ] Cards: migration, both stores, derived ids, sync, server if it reads card payloads.
+- [x] Templates: the `cloze` operation, its validation and lock, in both languages.
+- [x] Cards: migration, both stores, derived ids, sync.
 - [ ] Rendering: lessons, preview, card views; desktop, web, phone.
 - [ ] Editors, specs, `tasks/CHECKS.md`.
 

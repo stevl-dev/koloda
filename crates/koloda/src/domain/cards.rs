@@ -47,6 +47,8 @@ pub struct Card {
     pub id: String,
     pub entry_id: String,
     pub layout_id: String,
+    /// The cloze number the card hides, 0 for a card of a layout that is not cloze.
+    pub cloze_number: u32,
     // WHY: a card row carries its entry's deck, template, and content, joined, so views and lessons read one row.
     pub deck_id: String,
     pub template_id: String,

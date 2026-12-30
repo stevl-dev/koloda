@@ -10,6 +10,7 @@ function validCardProgress(overrides: Record<string, unknown> = {}) {
     id: "01900000-0000-7000-8000-000000000001",
     entryId: "01900000-0000-7000-8000-000000000001",
     layoutId: "01900000-0000-7000-8000-0000000000a1",
+    clozeNumber: 0,
     deckId: "01900000-0000-7000-8000-000000000001",
     templateId: "01900000-0000-7000-8000-000000000001",
     content: { "1": { text: "Question" } },

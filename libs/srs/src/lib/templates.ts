@@ -11,7 +11,7 @@ import { z } from "zod";
 import { optionalEntityNotesSchema, requiredEntityTitleSchema } from "@koloda/app";
 
 const TEMPLATE_FIELD_TYPES = ["text", "markdown"] as const;
-const TEMPLATE_OPERATIONS = ["display", "reveal", "type"] as const;
+const TEMPLATE_OPERATIONS = ["display", "reveal", "type", "cloze"] as const;
 
 export type TemplateFieldType = (typeof TEMPLATE_FIELD_TYPES)[number];
 export type TemplateOperation = (typeof TEMPLATE_OPERATIONS)[number];
@@ -25,6 +25,7 @@ export const TEMPLATE_OPERATIONS_MESSAGES = [
   { id: "display", value: msg`templates.operations.display` },
   { id: "reveal", value: msg`templates.operations.reveal` },
   { id: "type", value: msg`templates.operations.type` },
+  { id: "cloze", value: msg`templates.operations.cloze` },
 ];
 
 const templateContentFields = z.object({
@@ -101,6 +102,15 @@ const templateContent = templateContentFields.superRefine((content, ctx) => {
         });
       }
       layoutFieldIds.add(item.field);
+    }
+
+    // INVARIANT: a cloze card is one number of one field's text (TEMPLATES.md §Layout).
+    if (layout.items.filter((item) => item.operation === "cloze").length > 1) {
+      ctx.addIssue({
+        code: "custom",
+        message: "validation.templates.layout.too-many-cloze",
+        path: ["layouts", layoutIndex, "items"],
+      });
     }
   }
 });
@@ -225,9 +235,19 @@ export function validateLockedTemplateFields(original: TemplateField[], updated:
   });
 }
 
+/** A cloze layout makes a card for each cloze number of a field, not one for the whole entry. */
+export function isClozeLayout(layout: TemplateLayout) {
+  return layout.items.some((item) => item.operation === "cloze");
+}
+
 // WHY: a layout's cards hold its review history, so a locked save keeps every stored layout (TEMPLATES.md §Locking).
+// One that became cloze, or stopped being it, would keep its cards beside the new ones, showing the same text.
 export function validateLockedTemplateLayouts(original: TemplateLayout[], updated: TemplateLayout[]) {
-  return original.every((originalLayout) => updated.some((layout) => layout.id === originalLayout.id));
+  return original.every((originalLayout) =>
+    updated.some(
+      (layout) => layout.id === originalLayout.id && isClozeLayout(layout) === isClozeLayout(originalLayout),
+    ),
+  );
 }
 
 export const cloneTemplateSchema = insertTemplateSchema.pick({ title: true }).extend({

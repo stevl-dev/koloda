@@ -82,7 +82,7 @@ export async function getStatistics(db: DB, { deckId, withSubdecks }: GetStatist
        JOIN decks d ON d.id = c.deck_id
        WHERE c.state = ${FSRS_REVIEW}
          AND (?1 IS NULL OR c.deck_id IN (SELECT value FROM json_each(?1)))
-       ORDER BY c.id`,
+       ORDER BY c.entry_id, c.created_at, c.id`,
       [deck],
     );
     const reviewCards = reviewCardRows.map((row) => ({

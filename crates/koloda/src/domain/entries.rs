@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 use crate::app::error::{error_codes, AppError};
+use crate::domain::cloze::cloze_numbers;
 use crate::domain::common::trim_js_whitespace;
 use crate::domain::templates::{TemplateContent, TemplateField, TemplateLayout};
 use crate::domain::time::{
@@ -157,7 +158,7 @@ impl UpdateEntryValues {
 /// stored of it is within the size and file limits.
 pub fn validate_entry_content(content: &EntryContent, template: &TemplateContent) -> Result<(), AppError> {
     validate_fields(content, &template.fields)?;
-    if card_layouts(&template.layouts, content).is_empty() {
+    if entry_cards(&template.layouts, content).is_empty() {
         return Err(AppError::new(error_codes::VALIDATION_ENTRIES_CONTENT_NO_CARDS, None));
     }
     validate_size(&template_content(content, &template.fields))
@@ -204,18 +205,38 @@ fn validate_fields(content: &EntryContent, template_fields: &[TemplateField]) ->
     Ok(())
 }
 
-/// The layouts that make a card for `content`, in template order: those with a display item whose field has text
-/// other than whitespace (ENTRIES.md §Cards of an Entry).
-pub fn card_layouts<'t>(layouts: &'t [TemplateLayout], content: &EntryContent) -> Vec<&'t TemplateLayout> {
+/// One card an entry makes: a layout, and for a cloze layout the cloze number, else 0.
+#[derive(Debug, Clone, Copy)]
+pub struct EntryCard<'t> {
+    pub layout: &'t TemplateLayout,
+    pub cloze_number: u32,
+}
+
+/// The cards `content` makes, in template order (ENTRIES.md §Cards of an Entry): for a cloze layout one for each
+/// cloze number of its cloze field, ascending; for another, one when a display item's field has text other than
+/// whitespace.
+pub fn entry_cards<'t>(layouts: &'t [TemplateLayout], content: &EntryContent) -> Vec<EntryCard<'t>> {
+    let text = |field: &str| content.get(field).map(|value| value.text.as_str());
     layouts
         .iter()
-        .filter(|layout| {
-            layout.items.iter().any(|item| {
-                item.operation == "display"
-                    && content
-                        .get(item.field.as_str())
-                        .is_some_and(|value| !trim_js_whitespace(&value.text).is_empty())
-            })
+        .flat_map(|layout| {
+            let numbers = match layout.cloze_field() {
+                Some(field) => text(field).map(cloze_numbers).unwrap_or_default(),
+                None => {
+                    let shows = layout.items.iter().any(|item| {
+                        item.operation == "display"
+                            && text(&item.field).is_some_and(|text| !trim_js_whitespace(text).is_empty())
+                    });
+                    if shows {
+                        vec![0]
+                    } else {
+                        Vec::new()
+                    }
+                }
+            };
+            numbers
+                .into_iter()
+                .map(move |cloze_number| EntryCard { layout, cloze_number })
         })
         .collect()
 }

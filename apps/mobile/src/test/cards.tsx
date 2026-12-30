@@ -66,6 +66,7 @@ export function card(id: string, front: string, back: string, overrides: Partial
     // WHY: each card is its own entry unless the test says otherwise; the entry id reuses the card id.
     entryId: id,
     layoutId: "01900000-0000-7000-8000-0000000000a1",
+    clozeNumber: 0,
     deckId: DECK_ID,
     templateId: TEMPLATE_ID,
     content: { [FRONT]: { text: front }, [BACK]: { text: back } },

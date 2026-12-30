@@ -7,14 +7,16 @@
 use koloda_sync_proto::payload::{self as wire, InitialProductTs, Payload};
 use koloda_sync_proto::registry::Kind;
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension};
-use std::collections::HashMap;
+use sha2::{Digest, Sha256};
+use std::collections::{HashMap, HashSet};
+use uuid::{Builder, Variant, Version};
 
 use crate::app::db::{parse_json_column, Database};
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::{get_current_timestamp, minted_uuidv7};
 use crate::domain::entries::{
-    card_layouts, template_content, AddEntriesItemError, AddEntriesItemResult, AddEntriesResponse, DeleteEntriesData,
-    Entry, EntryContent, InsertEntryData, UpdateEntriesTagsData, UpdateEntryData,
+    entry_cards, template_content, AddEntriesItemError, AddEntriesItemResult, AddEntriesResponse, DeleteEntriesData,
+    Entry, EntryCard, EntryContent, InsertEntryData, UpdateEntriesTagsData, UpdateEntryData,
 };
 use crate::domain::tags::{change_tags, library_tags, normalize_tags, respell_tags};
 use crate::domain::templates::{Template, TemplateLayout};
@@ -193,7 +195,7 @@ fn insert_entry_data(
     let now = get_current_timestamp()?;
     let stored = template_content(&data.content, &template.content.fields);
     let content = serde_json::to_string(&stored)?;
-    let layouts = card_layouts(&template.content.layouts, &stored);
+    let new_cards = entry_cards(&template.content.layouts, &stored);
     let tags = serde_json::to_string(&respell_tags(
         normalize_tags(data.tags.as_deref().unwrap_or_default()),
         &[],
@@ -214,7 +216,7 @@ fn insert_entry_data(
         for payload in create_payloads(tx, &id)? {
             capture.write(&id, Some(&data.deck_id), &payload)?;
         }
-        create_cards(&mut capture, tx, &id, &data.deck_id, &layouts, now)?;
+        create_cards(&mut capture, tx, &id, &data.deck_id, &new_cards, now)?;
 
         Ok(id)
     })?;
@@ -222,30 +224,50 @@ fn insert_entry_data(
     get_entry(db, &id)?.ok_or_else(|| AppError::new(error_codes::DB_ADD, None))
 }
 
-/// Creates the card of each of `layouts` that entry `entry_id` has no card for yet, and returns how many it created.
+// INVARIANT: a new card's id follows from its entry, layout, and cloze number, so two devices that make the same card
+// before they sync make one card: the space keeps the first create, and both devices' reviews join it
+// (PROTOCOL.md §Primary keys). Changing the recipe would split the cards two app versions make.
+fn card_id(entry_id: &str, layout_id: &str, cloze_number: u32) -> String {
+    let digest = Sha256::digest(format!("{entry_id}\n{layout_id}\n{cloze_number}"));
+    let mut bytes = [0; 16];
+    for (byte, hashed) in bytes.iter_mut().zip(digest) {
+        *byte = hashed;
+    }
+    Builder::from_bytes(bytes)
+        .with_variant(Variant::RFC4122)
+        .with_version(Version::Custom)
+        .into_uuid()
+        .to_string()
+}
+
+/// Creates each of `new_cards` that entry `entry_id` does not have yet, and returns how many it created.
 pub(crate) fn create_cards(
     capture: &mut Capture<'_>,
     conn: &Connection,
     entry_id: &str,
     deck_id: &str,
-    layouts: &[&TemplateLayout],
+    new_cards: &[EntryCard<'_>],
     now: i64,
 ) -> Result<usize, AppError> {
-    let mut has_card = conn.prepare("SELECT 1 FROM cards WHERE entry_id = ?1 AND layout_id = ?2")?;
+    let mut has_card =
+        conn.prepare("SELECT 1 FROM cards WHERE entry_id = ?1 AND layout_id = ?2 AND cloze_number = ?3")?;
     let mut created = 0;
-    for layout in layouts {
-        if has_card.exists(params![entry_id, layout.id])? {
+    for (position, card) in (0_i64..).zip(new_cards) {
+        let layout_id = card.layout.id.as_str();
+        if has_card.exists(params![entry_id, layout_id, card.cloze_number])? {
             continue;
         }
-        let id = minted_uuidv7(None);
+        let id = card_id(entry_id, layout_id, card.cloze_number);
+        // WHY: derived ids do not sort by age, so each card of one write is a millisecond younger than the one before;
+        // lists and lessons then keep them in layout and cloze-number order.
         conn.execute(
             r#"
             INSERT INTO cards (id, entry_id, deck_id, layout_id, state, due_at, stability, stability_fast,
                                difficulty, scheduled_days, learning_steps, reps, lapses, last_reviewed_at,
-                               created_at)
-            VALUES (?1, ?2, ?3, ?4, 0, NULL, 0, 0, 0, 0, 0, 0, 0, NULL, ?5)
+                               created_at, cloze_number)
+            VALUES (?1, ?2, ?3, ?4, 0, NULL, 0, 0, 0, 0, 0, 0, 0, NULL, ?5, ?6)
             "#,
-            params![id, entry_id, deck_id, layout.id, now],
+            params![id, entry_id, deck_id, layout_id, now + position, card.cloze_number],
         )?;
         capture.write(&id, Some(entry_id), &cards::create_payload(conn, &id)?)?;
         created += 1;
@@ -253,15 +275,15 @@ pub(crate) fn create_cards(
     Ok(created)
 }
 
-/// An entry of a template, with the layouts that show something of it and have no card of it yet.
+/// An entry of a template, with the cards its content makes that it does not have.
 pub(crate) struct MissingCards<'t> {
     pub entry_id: String,
     pub deck_id: String,
-    pub layouts: Vec<&'t TemplateLayout>,
+    pub cards: Vec<EntryCard<'t>>,
 }
 
-/// The cards the template's entries lack: one for each layout that shows something of an entry and has no card of
-/// it (ENTRIES.md §Cards of an Entry). Entries come oldest first, so cards created from the list keep that order.
+/// The cards the template's entries lack (ENTRIES.md §Cards of an Entry). Entries come oldest first, so cards created
+/// from the list keep that order.
 pub(crate) fn missing_template_cards<'t>(
     conn: &Connection,
     template_id: &str,
@@ -269,7 +291,7 @@ pub(crate) fn missing_template_cards<'t>(
 ) -> Result<Vec<MissingCards<'t>>, AppError> {
     let mut entries =
         conn.prepare("SELECT id, deck_id, content FROM entries WHERE template_id = ?1 ORDER BY created_at, id")?;
-    let mut card_layouts_of = conn.prepare("SELECT layout_id FROM cards WHERE entry_id = ?1")?;
+    let mut cards_of = conn.prepare("SELECT layout_id, cloze_number FROM cards WHERE entry_id = ?1")?;
     let rows = entries.query_map(params![template_id], |row| {
         let content_str: String = row.get(2)?;
         let content: EntryContent = parse_json_column(2, &content_str)?;
@@ -278,18 +300,20 @@ pub(crate) fn missing_template_cards<'t>(
     let mut missing = Vec::new();
     for row in rows {
         let (entry_id, deck_id, content) = row?;
-        let existing = card_layouts_of
-            .query_map(params![entry_id], |row| row.get::<_, String>(0))?
-            .collect::<Result<Vec<_>, _>>()?;
-        let layouts: Vec<&TemplateLayout> = card_layouts(layouts, &content)
+        let existing = cards_of
+            .query_map(params![entry_id], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, u32>(1)?))
+            })?
+            .collect::<Result<HashSet<_>, _>>()?;
+        let cards: Vec<EntryCard<'t>> = entry_cards(layouts, &content)
             .into_iter()
-            .filter(|layout| !existing.contains(&layout.id))
+            .filter(|card| !existing.contains(&(card.layout.id.clone(), card.cloze_number)))
             .collect();
-        if !layouts.is_empty() {
+        if !cards.is_empty() {
             missing.push(MissingCards {
                 entry_id,
                 deck_id,
-                layouts,
+                cards,
             });
         }
     }
@@ -313,12 +337,12 @@ pub(crate) fn create_template_cards(
     let mut in_cohort = 0;
     let mut capture = Capture::begin(tx)?;
     for entry in &missing {
-        // INVARIANT: an entry's cards share a cohort, so no cohort passes the cap by more than one entry's layouts.
-        if in_cohort > 0 && in_cohort + entry.layouts.len() > CREATE_COHORT_CARDS {
+        // INVARIANT: an entry's cards share a cohort, so no cohort passes the cap by more than one entry's cards.
+        if in_cohort > 0 && in_cohort + entry.cards.len() > CREATE_COHORT_CARDS {
             capture = Capture::begin(tx)?;
             in_cohort = 0;
         }
-        let count = create_cards(&mut capture, tx, &entry.entry_id, &entry.deck_id, &entry.layouts, now)?;
+        let count = create_cards(&mut capture, tx, &entry.entry_id, &entry.deck_id, &entry.cards, now)?;
         created += count;
         in_cohort += count;
     }
@@ -346,7 +370,7 @@ pub fn update_entry(db: &Database, data: UpdateEntryData) -> Result<Entry, AppEr
         let now = get_current_timestamp()?;
         let values_content = template_content(&data.values.content, &template.content.fields);
         let content = serde_json::to_string(&values_content)?;
-        let layouts = card_layouts(&template.content.layouts, &values_content);
+        let new_cards = entry_cards(&template.content.layouts, &values_content);
 
         db.with_transaction(|tx| {
             // WHY: the sync engine applies remote envelopes over this connection between two lock
@@ -375,7 +399,7 @@ pub fn update_entry(db: &Database, data: UpdateEntryData) -> Result<Entry, AppEr
                         updated_at: Some(now),
                     }),
                 )?;
-                create_cards(&mut capture, tx, &data.id, &current.deck_id, &layouts, now)?;
+                create_cards(&mut capture, tx, &data.id, &current.deck_id, &new_cards, now)?;
             }
             if current.tags != tags {
                 write_tags(tx, &mut capture, &data.id, &current.deck_id, &tags)?;

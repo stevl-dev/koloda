@@ -79,6 +79,7 @@ export function createCard(overrides: DeepPartial<Card> = {}): Card {
     id: testId(1),
     entryId: testId(1),
     layoutId: SEED_TEMPLATE_TYPE_LAYOUT_ID,
+    clozeNumber: 0,
     deckId: testId(1),
     templateId: testId(1),
     content: {

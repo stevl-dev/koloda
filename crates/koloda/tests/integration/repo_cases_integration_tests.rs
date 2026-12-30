@@ -188,7 +188,7 @@ fn rows_after_write(db: &Database) -> Result<Value, AppError> {
                 .collect::<Result<Vec<_>, _>>()?)
         };
         let cards = conn
-            .prepare("SELECT id, state, due_at, reps, lapses FROM cards ORDER BY id")?
+            .prepare("SELECT id, state, due_at, reps, lapses FROM cards ORDER BY entry_id, created_at, id")?
             .query_map([], |row| {
                 Ok(serde_json::json!({
                     "id": row.get::<_, String>(0)?,

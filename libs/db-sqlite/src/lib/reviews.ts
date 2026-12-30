@@ -36,7 +36,7 @@ export async function getCardReviewTotals(db: DB, { deckId, withSubdecks }: GetC
        WHERE ${sql.scope}
          AND r.is_ignored = 0
        GROUP BY r.card_id
-       ORDER BY r.card_id`,
+       ORDER BY c.entry_id, c.created_at, c.id`,
       [deckId],
     );
     return parseRows(cardReviewTotalsSchema, result);

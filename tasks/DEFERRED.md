@@ -78,17 +78,6 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/card-variants.md`
   Deferred because: closing it needs a rule for which replica creates the missing cards, so no two create the same one.
 
-- Risk, Later: nothing outside one device's code keeps an entry to one card per layout.
-  Evidence: at `50bf9a57`, `create_cards` in `crates/koloda/src/repo/entries.rs` skips only a layout whose card this
-  device already holds, the schema has no unique index on the entry and layout, and `insert_card` in
-  `crates/koloda/src/repo/sync/apply.rs` does not check for one.
-  Two devices that each make the same layout show something of an entry before they sync give it two cards of that
-  layout, with separate schedules. Unconfirmed: it needs a two-device sync test.
-  Kind: needs-decision
-  Source: `tasks/archive/templates-entries-fixes.md`, finding KOL-3
-  Deferred because: it needs a sync rule, a change to PROTOCOL.md, and a repair for spaces that already hold two cards;
-  the rule would also close the entry above.
-
 - Improvement, Later: releasing held writes looks through all later outbox rows for every pending one.
   Evidence: at `3b921c92`, `requeue` in `crates/koloda/src/repo/sync/outbox.rs:609` finds the last row of each commit
   that way, so its cost grows with the square of the unsent rows. Not measured.

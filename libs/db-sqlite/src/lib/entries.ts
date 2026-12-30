@@ -2,7 +2,7 @@ import { AppError, isAppError, mintedUuidv7, throwKnownError } from "@koloda/app
 import {
   changeTags,
   entryRowSchema,
-  getCardLayouts,
+  getEntryCards,
   getInsertEntrySchema,
   getUpdateEntrySchema,
   libraryTags,
@@ -78,7 +78,7 @@ async function insertEntry(db: DB, data: InsertEntryData, template: Template, sp
         now,
       ],
     );
-    await createCards(tx, id, validated.deckId, getCardLayouts(template.content.layouts, content), now);
+    await createCards(tx, id, validated.deckId, getEntryCards(template.content.layouts, content), now);
   });
   const entry = await getEntry(db, id);
   if (!entry) throw new Error("no row returned");
@@ -169,7 +169,7 @@ export async function updateEntry(db: DB, { id, values }: UpdateEntryData) {
     await db.transaction(async (tx) => {
       if (!isContentUnchanged) {
         await tx.run(`UPDATE entries SET content = ?, updated_at = ? WHERE id = ?`, [JSON.stringify(content), now, id]);
-        await createCards(tx, id, entry.deckId, getCardLayouts(template.content.layouts, content), now);
+        await createCards(tx, id, entry.deckId, getEntryCards(template.content.layouts, content), now);
       }
       if (!areTagsUnchanged) await tx.run(`UPDATE entries SET tags = ? WHERE id = ?`, [JSON.stringify(tags), id]);
     });

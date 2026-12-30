@@ -12,7 +12,7 @@ Images, audio, and video in card content (inserting, formats, where they show) a
 ## What it is
 
 A card is a unit of study inside a deck.
-It is an entry studied with one layout of the entry's template; see ENTRIES.md.
+It is an entry studied with one layout of the entry's template, and for a cloze layout one cloze number; see ENTRIES.md.
 It shows its entry's content, and carries its own scheduling state that determines when it comes up for review.
 
 ## Core model

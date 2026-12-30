@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCardLayouts, getEntryContentSchema, getEntryContentValidation, getInsertEntrySchema } from "./entries";
+import { getEntryCards, getEntryContentSchema, getEntryContentValidation, getInsertEntrySchema } from "./entries";
 import type { EntryContent } from "./entries";
 import type { Template, TemplateFields } from "./templates";
 import { observeRuleOutcome, readRuleCases } from "../test/rule-cases";
@@ -59,12 +59,15 @@ describe("linked file limit", () => {
   });
 });
 
-describe("getCardLayouts", () => {
+describe("getEntryCards", () => {
   it.each(readRuleCases("entries.json", "card-layouts"))("$name", (ruleCase) => {
     const { template, content } = ruleCase.input as { template: Template["content"]; content: EntryContent };
     const result = getEntryContentSchema({ content: template }).safeParse(content);
     const outcome = observeRuleOutcome(ruleCase, result, () =>
-      getCardLayouts(template.layouts, content).map((layout) => layout.id),
+      // A card of a cloze layout reads "<layout id> <number>".
+      getEntryCards(template.layouts, content).map(({ layout, clozeNumber }) =>
+        clozeNumber === 0 ? layout.id : `${layout.id} ${clozeNumber}`,
+      ),
     );
     expect(outcome).toEqual(ruleCase.expect);
   });

@@ -1,5 +1,5 @@
 use koloda::domain::entries::{
-    card_layouts, validate_entry_content, InsertEntryData, UpdateEntryValues, MAX_LINKED_FILES,
+    entry_cards, validate_entry_content, InsertEntryData, UpdateEntryValues, MAX_LINKED_FILES,
 };
 use koloda::domain::templates::{TemplateContent, TemplateField, TemplateLayout, TemplateLayoutItem};
 use serde_json::{json, Value};
@@ -52,9 +52,13 @@ fn test_card_layout_rules() {
         let content = serde_json::from_value(input["content"].clone()).unwrap();
 
         let observed = case.observe(validate_entry_content(&content, &template), || {
-            let ids: Vec<&str> = card_layouts(&template.layouts, &content)
+            // A card of a cloze layout reads "<layout id> <number>".
+            let ids: Vec<String> = entry_cards(&template.layouts, &content)
                 .into_iter()
-                .map(|layout| layout.id.as_str())
+                .map(|card| match card.cloze_number {
+                    0 => card.layout.id.clone(),
+                    number => format!("{} {number}", card.layout.id),
+                })
                 .collect();
             json!(ids)
         });

@@ -162,6 +162,7 @@ pub fn samples() -> Vec<Sample> {
             Payload::CardCreate(CardCreate {
                 entry_id: ENTRY_ID.to_string(),
                 layout_id: LAYOUT_ID.to_string(),
+                cloze_number: 2,
                 scheduling: scheduling(),
                 created_at: 1_726_000_000_000,
                 initial_product_ts: InitialProductTs::new(),

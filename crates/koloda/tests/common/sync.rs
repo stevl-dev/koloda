@@ -513,6 +513,7 @@ pub fn card_create(entry_id: &str) -> Payload {
     Payload::CardCreate(CardCreate {
         entry_id: entry_id.to_string(),
         layout_id: super::FIRST_LAYOUT_ID.to_string(),
+        cloze_number: 0,
         scheduling: blank_scheduling(),
         created_at: 1_726_000_000_000,
         initial_product_ts: InitialProductTs::new(),

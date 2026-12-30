@@ -11,7 +11,7 @@ use crate::domain::time::{
 };
 
 const FIELD_TYPES: &[&str] = &["text", "markdown"];
-const LAYOUT_OPERATIONS: &[&str] = &["display", "reveal", "type"];
+const LAYOUT_OPERATIONS: &[&str] = &["display", "reveal", "type", "cloze"];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -55,6 +55,16 @@ pub struct TemplateLayout {
     pub items: Vec<TemplateLayoutItem>,
 }
 
+impl TemplateLayout {
+    /// The field whose cloze numbers make this layout's cards; `None` for a layout that is not cloze.
+    pub fn cloze_field(&self) -> Option<&str> {
+        self.items
+            .iter()
+            .find(|item| item.operation == "cloze")
+            .map(|item| item.field.as_str())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -76,7 +86,7 @@ pub struct TemplateLayoutItem {
     pub field: String,
     // WHY: Rust keeps a `String` and validates it on write; the union is the TS type's, held in step by
     // `libs/native-host/src/lib/generated-types.test.ts`.
-    #[cfg_attr(feature = "ts", ts(type = "\"type\" | \"display\" | \"reveal\""))]
+    #[cfg_attr(feature = "ts", ts(type = "\"type\" | \"display\" | \"reveal\" | \"cloze\""))]
     pub operation: String,
 }
 
@@ -256,6 +266,14 @@ fn validate_template_content(
                 ));
             }
         }
+
+        // INVARIANT: a cloze card is one number of one field's text (TEMPLATES.md §Layout).
+        if layout.items.iter().filter(|item| item.operation == "cloze").count() > 1 {
+            return Err(AppError::new(
+                error_codes::VALIDATION_TEMPLATES_LAYOUT_TOO_MANY_CLOZE,
+                None,
+            ));
+        }
     }
 
     if let Some(orig) = original {
@@ -267,11 +285,13 @@ fn validate_template_content(
 }
 
 // WHY: a layout's cards hold its review history, so a locked save keeps every stored layout (TEMPLATES.md §Locking).
+// One that became cloze, or stopped being it, would keep its cards beside the new ones, showing the same text.
 fn validate_locked_template_layouts(original: &[TemplateLayout], updated: &[TemplateLayout]) -> Result<(), AppError> {
-    if original
-        .iter()
-        .all(|orig| updated.iter().any(|layout| layout.id == orig.id))
-    {
+    if original.iter().all(|orig| {
+        updated
+            .iter()
+            .any(|layout| layout.id == orig.id && layout.cloze_field().is_some() == orig.cloze_field().is_some())
+    }) {
         Ok(())
     } else {
         Err(AppError::new(error_codes::VALIDATION_TEMPLATES_UPDATE_LOCKED, None))

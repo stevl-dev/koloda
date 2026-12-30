@@ -150,6 +150,7 @@ fn get_card_reads_its_entry_deck_template_and_content() {
             id: card_id,
             entry_id,
             layout_id: "01900000-0000-7000-8000-0000000000a1".to_string(),
+            cloze_number: 0,
             deck_id,
             template_id,
             content: card_content("question", "answer"),

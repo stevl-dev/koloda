@@ -220,6 +220,13 @@
       "name": "cards",
       "columns": [
         {
+          "name": "cloze_number",
+          "type": "INTEGER",
+          "notnull": 1,
+          "pk": 0,
+          "dflt_value": "0"
+        },
+        {
           "name": "created_at",
           "type": "INTEGER",
           "notnull": 1,

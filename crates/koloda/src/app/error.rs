@@ -88,6 +88,7 @@ pub mod error_codes {
     pub const VALIDATION_TEMPLATES_LAYOUT_TOO_FEW: &str = "validation.templates.layout.too-few";
     pub const VALIDATION_TEMPLATES_LAYOUT_FIELD: &str = "validation.templates.layout.field";
     pub const VALIDATION_TEMPLATES_LAYOUT_OPERATION: &str = "validation.templates.layout.operation";
+    pub const VALIDATION_TEMPLATES_LAYOUT_TOO_MANY_CLOZE: &str = "validation.templates.layout.too-many-cloze";
     pub const VALIDATION_TEMPLATES_LAYOUT_MISSING_FIELD: &str = "validation.templates.layout.missing-field";
     pub const VALIDATION_TEMPLATES_LAYOUT_DUPLICATE_FIELD: &str = "validation.templates.layout.duplicate-field";
     pub const VALIDATION_TEMPLATES_UPDATE_LOCKED: &str = "validation.templates.update-locked";

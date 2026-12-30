@@ -80,6 +80,7 @@ describe("cards repository integration", () => {
       id: added.id,
       entryId: added.entryId,
       layoutId: template.content.layouts[0]!.id,
+      clozeNumber: 0,
       deckId: deck.id,
       templateId: template.id,
       content,

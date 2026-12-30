@@ -98,6 +98,10 @@ msgid "templates.layouts.default-title {number}"
 msgstr "Card {number}"
 
 #: ../../libs/srs/src/lib/templates.ts
+msgid "templates.operations.cloze"
+msgstr "Cloze"
+
+#: ../../libs/srs/src/lib/templates.ts
 msgid "templates.operations.display"
 msgstr "Display"
 

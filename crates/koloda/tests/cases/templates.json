@@ -350,6 +350,46 @@
           ]
         },
         "expect": { "code": "validation.templates.layouts.duplicate-id" }
+      },
+      {
+        "name": "a cloze layout",
+        "input": {
+          "fields": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Text", "type": "markdown", "isRequired": true },
+            { "id": "01900000-0000-7000-8000-000000000002", "title": "Extra", "type": "markdown", "isRequired": false }
+          ],
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Cloze",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "cloze" },
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+              ]
+            }
+          ]
+        },
+        "expect": { "accepted": true }
+      },
+      {
+        "name": "two cloze items in a layout",
+        "input": {
+          "fields": [
+            { "id": "01900000-0000-7000-8000-000000000001", "title": "Text", "type": "markdown", "isRequired": true },
+            { "id": "01900000-0000-7000-8000-000000000002", "title": "Extra", "type": "markdown", "isRequired": false }
+          ],
+          "layouts": [
+            {
+              "id": "01900000-0000-7000-8000-0000000000a1",
+              "title": "Cloze",
+              "items": [
+                { "field": "01900000-0000-7000-8000-000000000001", "operation": "cloze" },
+                { "field": "01900000-0000-7000-8000-000000000002", "operation": "cloze" }
+              ]
+            }
+          ]
+        },
+        "expect": { "code": "validation.templates.layout.too-many-cloze" }
       }
     ]
   },
@@ -459,6 +499,30 @@
         "name": "a removed layout",
         "input": {
           "original": ["01900000-0000-7000-8000-0000000000a1", "01900000-0000-7000-8000-0000000000a2"],
+          "updated": ["01900000-0000-7000-8000-0000000000a1"]
+        },
+        "expect": { "allowed": false }
+      },
+      {
+        "name": "a cloze layout kept",
+        "input": {
+          "original": ["01900000-0000-7000-8000-0000000000a1 cloze"],
+          "updated": ["01900000-0000-7000-8000-0000000000a1 cloze"]
+        },
+        "expect": { "allowed": true }
+      },
+      {
+        "name": "a layout turned cloze",
+        "input": {
+          "original": ["01900000-0000-7000-8000-0000000000a1"],
+          "updated": ["01900000-0000-7000-8000-0000000000a1 cloze"]
+        },
+        "expect": { "allowed": false }
+      },
+      {
+        "name": "a layout no longer cloze",
+        "input": {
+          "original": ["01900000-0000-7000-8000-0000000000a1 cloze"],
           "updated": ["01900000-0000-7000-8000-0000000000a1"]
         },
         "expect": { "allowed": false }

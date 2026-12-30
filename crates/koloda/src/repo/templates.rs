@@ -324,7 +324,7 @@ pub fn count_new_cards(db: &Database, data: CountNewCardsData) -> Result<usize, 
         db.with_conn(|conn| {
             Ok(missing_template_cards(conn, &data.id, &data.layouts)?
                 .iter()
-                .map(|entry| entry.layouts.len())
+                .map(|entry| entry.cards.len())
                 .sum())
         })
     })

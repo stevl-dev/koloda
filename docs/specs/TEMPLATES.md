@@ -63,14 +63,15 @@ The editor lists every layout, in order, and edits each one.
   The last layout cannot be removed.
 
 A layout is an ordered list of items.
-Each item shows its field with an operation the user chooses: **display**, **reveal**, or **type**.
+Each item shows its field with an operation the user chooses: **display**, **reveal**, **type**, or **cloze**.
+A layout with a cloze item is a cloze layout; it has at most one (ENTRIES.md §Cloze Deletions).
 What each operation does during study is in LESSON-SESSION.md (§Field Operations).
 
 Layout order is independent of field order.
 Reordering fields does not reorder layout items, and the reverse is also true.
 
 Layout items can be reordered.
-Their operations can be changed at any time, including when the template is locked.
+Their operations can be changed at any time, including when the template is locked, within §Locking.
 An item can be removed from one layout, and a field the layout leaves out can be added back, as a displayed item at
 the end.
 A layout's last item cannot be removed.
@@ -88,6 +89,7 @@ While locked:
 - Existing fields cannot change type or required.
 - Existing layouts cannot be removed, since their cards hold review history.
   A layout added since the last save can still be removed.
+- Existing layouts cannot become cloze layouts or stop being one.
 - Field titles can still be changed.
 - The template title can still be changed.
 - Notes can still be changed.
@@ -99,8 +101,8 @@ While unlocked, fields and layouts can be edited freely, subject to §Relationsh
 
 Saving a locked template rejects removing existing fields or layouts, or changing a field's type or required flag.
 
-Saving a locked template creates the cards its layouts now make: a layout's card for each entry it shows something of
-and that has no card of it yet (ENTRIES.md (§Cards of an Entry)).
+Saving a locked template creates the cards its layouts now make: each card an entry's content makes and does not have
+yet (ENTRIES.md (§Cards of an Entry)).
 A new layout gets its cards this way, and so does a layout that a change of items lets show something more.
 No card is removed: a layout that no longer shows anything of an entry keeps its card.
 The new cards are New, and come before the save is done; on another device they arrive with the template's change.

@@ -178,7 +178,7 @@ a revision's actor, and each learning-settings value.
 | `entries` / `create` | `deck_id`, `template_id`, `source_id`, `content`, `created_at`, `initial_product_ts`, `legacy_product_ts_floor` |
 | `entries` / `content` | `content`, `updated_at` |
 | `entries` / `tags` | `tags` |
-| `cards` / `create` | `entry_id`, `layout_id`, `scheduling` (the scheduling map below), `created_at`, `initial_product_ts`, `legacy_product_ts_floor` |
+| `cards` / `create` | `entry_id`, `layout_id`, `cloze_number`, `scheduling` (the scheduling map below), `created_at`, `initial_product_ts`, `legacy_product_ts_floor` |
 | `cards` / `scheduling` | `state`, `due_at`, `stability`, `stability_fast`, `difficulty`, `scheduled_days`, `learning_steps`, `reps`, `lapses`, `last_reviewed_at` |
 | `cards` / `reset` | `wall_ms` |
 | `reviews` / `row` | `card_id`, `rating`, `state`, `due_at`, `last_reviewed_at`, `reviewed_at`, `stability`, `stability_fast`, `difficulty`, `scheduled_days`, `learning_steps`, `time`, `is_ignored`, `created_at` |
@@ -225,10 +225,18 @@ A receiver that meets a schema it does not know decodes nothing and holds (§Sch
 
 | Table | Key | Notes |
 | --- | --- | --- |
-| `algorithms`, `templates`, `decks`, `entries`, `cards`, `reviews`, `algorithm_revisions` | UUIDv7 string | Client-minted |
+| `algorithms`, `templates`, `decks`, `entries`, `reviews`, `algorithm_revisions` | UUIDv7 string | Client-minted |
+| `cards` | UUIDv8 string | Derived from what the card is |
 | `attachments` | Lowercase hex SHA-256 of the bytes | Equal bytes are the same attachment everywhere |
 | `settings` | Name | Sync id for the learning document is `learning` |
 | `conversations` | UUID | Device-local; not synced |
+
+A new card's id is the first 16 bytes of the SHA-256 of `<entry id>\n<layout id>\n<cloze number>`, with the UUID
+version set to 8 and the variant to RFC 4122; the cloze number is 0 for a layout that is not cloze.
+Two devices that make the same card before they sync therefore write two creates of one id: the server keeps the first,
+the second is `stale`, and both devices' reviews and updates reach the one card.
+Each keeps the `created_at` of its own create.
+A web database, which does not sync, mints its card ids instead.
 
 UUIDv7 exposes creation time inside the id; that is accepted for a personal study store.
 The wire `id` is a string, so settings documents and attachment hashes fit the same header.
@@ -279,7 +287,7 @@ Kinds, groups, ops, and lanes travel as the strings in the tables below.
 | `entries` | `create` | create | Whole row as inserted, including `deck_id` and `template_id` | hot |
 | `entries` | `content` | update | `content`, `updated_at` | hot |
 | `entries` | `tags` | update | `tags` (the whole list; since schema 2) | hot |
-| `cards` | `create` | create | Whole row as inserted, including `entry_id` and `layout_id` | hot |
+| `cards` | `create` | create | Whole row as inserted, including `entry_id`, `layout_id`, and `cloze_number` | hot |
 | `cards` | `scheduling` | update | `state`, `due_at`, `stability`, `stability_fast`, `difficulty`, `scheduled_days`, `learning_steps`, `reps`, `lapses`, `last_reviewed_at` | hot |
 | `cards` | `reset` | update | `wall_ms` (display time of the reset) | hot |
 | `reviews` | `row` | immutable | Every column | cold |
@@ -572,7 +580,7 @@ A 50k-card deck delete is a single envelope, and the server and a device each re
 The server takes it under the space's writer lock, so that space's other writes wait for it; pulls and other spaces
 do not.
 
-An entry's `deck_id` and `template_id`, and a card's `entry_id` and `layout_id`, are fixed at creation and never
+An entry's `deck_id` and `template_id`, and a card's `entry_id`, `layout_id`, and `cloze_number`, are fixed at creation and never
 appear in an update group.
 That is what makes the cascade by ancestry a single envelope (`docs/decisions/FIXED-CARD-PARENTS.md`).
 
@@ -2239,7 +2247,7 @@ Change one only by a new decision, not by editing rules in passing.
 2. Product timestamps (`created_at`, `updated_at`, `last_reviewed_at`, reset time, UUIDv7 time) are never merge keys
    or distributed order.
 3. Every referenced kind publishes an immutable `create`; there is no upsert class.
-4. Envelope `parent`, an entry's `deck_id` and `template_id`, and a card's `entry_id` and `layout_id` are immutable
+4. Envelope `parent`, an entry's `deck_id` and `template_id`, and a card's `entry_id`, `layout_id`, and `cloze_number` are immutable
    (`docs/decisions/FIXED-CARD-PARENTS.md`).
 5. An entry whose deck or template is tombstoned is dropped rather than rescued, with its cards.
 6. Reviews have no tombstones; they die with their card or under `cards.reset`.
@@ -2270,7 +2278,8 @@ Change one only by a new decision, not by editing rules in passing.
 18. Notes are their own group on decks, templates, and algorithms.
     Algorithms split into `title`, `notes`, and `content`.
 19. Algorithm revisions sync as immutable rows with no parent and outlive their algorithm.
-20. UUIDv7 ids, accepting that they reveal creation time.
+20. UUIDv7 ids, accepting that they reveal creation time, except a card's, which is derived from its entry, layout,
+    and cloze number (§Primary keys).
 21. Sync bookkeeping tables are device-local, and only native hosts write them.
 22. Interface settings reach a new device only as a one-shot pairing hint.
 23. The stale-device threshold is 90 days; skew tolerance is 5 minutes.
@@ -2282,7 +2291,7 @@ Change one only by a new decision, not by editing rules in passing.
     of a document it carries, when every space is set up again (§Schema versions).
     The app migration that ships such a change empties the sync tables, so every file is in no space.
     The operator deletes the old spaces; the user creates a new space, and the other devices join it with Replace.
-    Template layouts did this.
+    Template layouts did this, and cloze cards after them.
     So did the learning settings' `typedAnswer` group, added at schema 1 without a migration of its own; every space
     was set up again after it.
 

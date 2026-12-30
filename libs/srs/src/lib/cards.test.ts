@@ -16,6 +16,7 @@ function createCard(overrides: Partial<Card> = {}): Card {
     id: ID,
     entryId: ID,
     layoutId: ID,
+    clozeNumber: 0,
     deckId: ID,
     templateId: ID,
     content: {

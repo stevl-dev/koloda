@@ -81,6 +81,7 @@ pub fn raw_entry_with_card(deck: &str, template: &str, now: i64) -> (String, Vec
     let card_create = Payload::CardCreate(CardCreate {
         entry_id: entry.clone(),
         layout_id: LAYOUT.to_string(),
+        cloze_number: 0,
         scheduling: CardScheduling {
             state: 0,
             due_at: None,

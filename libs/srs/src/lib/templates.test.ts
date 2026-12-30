@@ -32,7 +32,13 @@ describe("templates", () => {
 
   it.each(readRuleCases("templates.json", "locked-layouts"))("locked update with $name", (ruleCase) => {
     const { original, updated } = ruleCase.input as { original: string[]; updated: string[] };
-    const layouts = (ids: string[]) => ids.map((id) => ({ id, title: "Card", items: [] }));
+    // "<id> cloze" is a cloze layout.
+    const layouts = (specs: string[]) =>
+      specs.map((spec) => {
+        const [id, kind] = spec.split(" ");
+        const operation = kind === "cloze" ? ("cloze" as const) : ("display" as const);
+        return { id: id!, title: "Card", items: [{ field: FRONT.id, operation }] };
+      });
     expect({ allowed: validateLockedTemplateLayouts(layouts(original), layouts(updated)) }).toEqual(ruleCase.expect);
   });
 });

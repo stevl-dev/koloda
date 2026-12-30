@@ -8,6 +8,7 @@ fn card_fixture() -> Card {
         id: "01900000-0000-7000-8000-00000000002a".to_string(),
         entry_id: "01900000-0000-7000-8000-00000000002b".to_string(),
         layout_id: "01900000-0000-7000-8000-0000000000a1".to_string(),
+        cloze_number: 0,
         deck_id: "01900000-0000-7000-8000-000000000007".to_string(),
         template_id: "01900000-0000-7000-8000-000000000003".to_string(),
         content: [
@@ -56,6 +57,7 @@ fn test_card_serializes_wire_shape() {
             "id": "01900000-0000-7000-8000-00000000002a",
             "entryId": "01900000-0000-7000-8000-00000000002b",
             "layoutId": "01900000-0000-7000-8000-0000000000a1",
+            "clozeNumber": 0,
             "deckId": "01900000-0000-7000-8000-000000000007",
             "templateId": "01900000-0000-7000-8000-000000000003",
             "content": { "1": { "text": "front" }, "2": { "text": "back" } },
@@ -93,7 +95,7 @@ fn test_card_serializes_null_optional_fields() {
     assert_eq!(value.get("stability"), Some(&json!(12.5)));
     assert_eq!(value.get("stabilityFast"), Some(&json!(3.25)));
     assert_eq!(value.get("difficulty"), Some(&json!(4.75)));
-    assert_eq!(value.as_object().unwrap().len(), 19, "key set must not change");
+    assert_eq!(value.as_object().unwrap().len(), 20, "key set must not change");
 }
 
 #[test]

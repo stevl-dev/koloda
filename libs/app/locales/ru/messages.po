@@ -850,6 +850,10 @@ msgid "validation.templates.layout.too-few"
 msgstr "Раскладка не может быть пустой"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "validation.templates.layout.too-many-cloze"
+msgstr "В макете может быть только одно поле с пропусками"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "validation.templates.layouts.duplicate-id"
 msgstr "У двух раскладок одинаковый идентификатор"
 

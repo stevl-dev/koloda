@@ -66,24 +66,35 @@ fn test_locked_template_layout_rules() {
         { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
     ]))
     .unwrap();
-    let items = vec![TemplateLayoutItem {
-        field: fields[0].id.clone(),
-        operation: "display".to_string(),
-    }];
+    // "<id> cloze" is a cloze layout.
+    let layouts = |specs: &serde_json::Value| {
+        let specs: Vec<String> = serde_json::from_value(specs.clone()).unwrap();
+        let layouts = specs
+            .iter()
+            .enumerate()
+            .map(|(index, spec)| {
+                let (id, operation) = spec.split_once(' ').unwrap_or((spec, "display"));
+                TemplateLayout {
+                    id: id.to_string(),
+                    title: format!("Card {}", index + 1),
+                    items: vec![TemplateLayoutItem {
+                        field: fields[0].id.clone(),
+                        operation: operation.to_string(),
+                    }],
+                }
+            })
+            .collect();
+        TemplateContent {
+            fields: fields.clone(),
+            layouts,
+        }
+    };
     for case in rule_cases("templates.json", "locked-layouts") {
         let input = case.input.clone().unwrap();
-        let original = layouts_content(
-            fields.clone(),
-            serde_json::from_value(input["original"].clone()).unwrap(),
-            items.clone(),
-        );
+        let original = layouts(&input["original"]);
         let values = UpdateTemplateValues {
             title: "Updated Template".to_string(),
-            content: layouts_content(
-                fields.clone(),
-                serde_json::from_value(input["updated"].clone()).unwrap(),
-                items.clone(),
-            ),
+            content: layouts(&input["updated"]),
             notes: None,
         };
 

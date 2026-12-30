@@ -149,7 +149,7 @@ pub fn get_card_review_totals(
                 WHERE {scope}
                   AND r.is_ignored = 0
                 GROUP BY r.card_id
-                ORDER BY r.card_id
+                ORDER BY c.entry_id, c.created_at, c.id
                 "#,
             ))?;
 

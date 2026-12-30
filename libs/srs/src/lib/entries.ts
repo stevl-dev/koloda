@@ -1,6 +1,7 @@
 import type { UpdateData } from "@koloda/app";
 import { timestampsValidation } from "@koloda/app";
 import { z } from "zod";
+import { getClozeNumbers } from "./cloze";
 import { deckValidation } from "./decks";
 import type { Template, TemplateFields, TemplateLayout } from "./templates";
 import { templateValidation } from "./templates";
@@ -27,14 +28,24 @@ export const entryRowSchema = entryFieldsSchema.safeExtend(timestampsValidation.
 
 export type Entry = z.infer<typeof entryRowSchema>;
 
+/** One card an entry makes: a layout, and for a cloze layout the cloze number, else 0. */
+export type EntryCard = { layout: TemplateLayout; clozeNumber: number };
+
 /**
- * The layouts that make a card for `content`, in template order: those with a display item whose field has text
- * other than whitespace (ENTRIES.md §Cards of an Entry).
+ * The cards `content` makes, in template order (ENTRIES.md §Cards of an Entry): for a cloze layout one for each cloze
+ * number of its cloze field, ascending; for another, one when a display item's field has text other than whitespace.
  */
-export function getCardLayouts(layouts: TemplateLayout[], content: EntryContent): TemplateLayout[] {
-  return layouts.filter((layout) =>
-    layout.items.some((item) => item.operation === "display" && (content[item.field]?.text.trim() ?? "") !== ""),
-  );
+export function getEntryCards(layouts: TemplateLayout[], content: EntryContent): EntryCard[] {
+  return layouts.flatMap((layout) => {
+    const clozeItem = layout.items.find((item) => item.operation === "cloze");
+    if (clozeItem) {
+      return getClozeNumbers(content[clozeItem.field]?.text ?? "").map((clozeNumber) => ({ layout, clozeNumber }));
+    }
+    const shows = layout.items.some(
+      (item) => item.operation === "display" && (content[item.field]?.text.trim() ?? "") !== "",
+    );
+    return shows ? [{ layout, clozeNumber: 0 }] : [];
+  });
 }
 
 export function getEntryContentValidation(fields: TemplateFields) {
@@ -98,7 +109,7 @@ function getContentSizeIssue(content: EntryContent) {
 export function getEntryContentSchema(template: Pick<Template, "content">) {
   const { content } = getEntryContentValidation(template.content.fields);
   return content.superRefine((value, ctx) => {
-    if (getCardLayouts(template.content.layouts, value as EntryContent).length === 0) {
+    if (getEntryCards(template.content.layouts, value as EntryContent).length === 0) {
       ctx.addIssue({ code: "custom", message: "validation.entries.content.no-cards", path: [] });
       return;
     }

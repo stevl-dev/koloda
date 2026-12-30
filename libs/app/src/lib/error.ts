@@ -118,6 +118,7 @@ export const ERROR_MESSAGES = {
   "validation.templates.layout.too-few": msg`validation.templates.layout.too-few`,
   "validation.templates.layout.field": msg`validation.templates.layout.field`,
   "validation.templates.layout.operation": msg`validation.templates.layout.operation`,
+  "validation.templates.layout.too-many-cloze": msg`validation.templates.layout.too-many-cloze`,
   "validation.templates.layout.missing-field": msg`validation.templates.layout.missing-field`,
   "validation.templates.layout.duplicate-field": msg`validation.templates.layout.duplicate-field`,
   "validation.templates.update-locked": msg`validation.templates.update-locked`,

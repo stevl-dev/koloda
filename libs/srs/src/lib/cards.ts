@@ -16,6 +16,7 @@ const cardFieldsSchema = z.object({
   id: z.uuid(),
   entryId: z.uuid(),
   layoutId: z.string(),
+  clozeNumber: z.number().int().nonnegative(),
   deckId: deckValidation.shape.id,
   templateId: templateValidation.shape.id,
   content: entryContentSchema,

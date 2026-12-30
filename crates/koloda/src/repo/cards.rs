@@ -20,7 +20,7 @@ use crate::repo::sync::capture::Capture;
 pub(crate) const CARD_COLUMNS: &str = r#"
     c.id, c.entry_id, c.layout_id, e.deck_id, e.template_id, e.content, e.tags, c.state, c.due_at, c.stability,
     c.stability_fast, c.difficulty, c.scheduled_days, c.learning_steps, c.reps, c.lapses, c.last_reviewed_at,
-    c.created_at, e.updated_at
+    c.created_at, e.updated_at, c.cloze_number
 "#;
 
 pub(crate) const CARDS_WITH_ENTRIES: &str = "cards c JOIN entries e ON e.id = c.entry_id";
@@ -51,6 +51,7 @@ pub fn get_card_row(row: &rusqlite::Row<'_>) -> Result<Card, rusqlite::Error> {
         last_reviewed_at: row.get(16)?,
         created_at: row.get(17)?,
         updated_at: row.get(18)?,
+        cloze_number: row.get(19)?,
     })
 }
 
@@ -138,6 +139,7 @@ pub(crate) fn create_payload(conn: &Connection, id: &str) -> Result<Payload, App
         scheduling: scheduling_payload(&card),
         entry_id: card.entry_id,
         layout_id: card.layout_id,
+        cloze_number: card.cloze_number,
         created_at: card.created_at,
         initial_product_ts: InitialProductTs::new(),
         legacy_product_ts_floor: None,

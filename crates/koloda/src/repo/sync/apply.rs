@@ -598,8 +598,8 @@ fn insert_card(conn: &Connection, id: &str, create: &CardCreate) -> Result<(), A
     conn.execute(
         r#"
         INSERT INTO cards (id, entry_id, deck_id, layout_id, state, due_at, stability, stability_fast, difficulty,
-                           scheduled_days, learning_steps, reps, lapses, last_reviewed_at, created_at)
-        SELECT ?1, ?2, e.deck_id, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14
+                           scheduled_days, learning_steps, reps, lapses, last_reviewed_at, created_at, cloze_number)
+        SELECT ?1, ?2, e.deck_id, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15
         FROM entries e WHERE e.id = ?2
         "#,
         params![
@@ -616,7 +616,8 @@ fn insert_card(conn: &Connection, id: &str, create: &CardCreate) -> Result<(), A
             scheduling.reps,
             scheduling.lapses,
             scheduling.last_reviewed_at,
-            create.created_at
+            create.created_at,
+            create.cloze_number
         ],
     )?;
     Ok(())

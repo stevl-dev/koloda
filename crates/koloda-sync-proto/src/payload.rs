@@ -50,6 +50,7 @@ pub struct EntryTags {
 pub struct CardCreate {
     pub entry_id: String,
     pub layout_id: String,
+    pub cloze_number: u32,
     pub scheduling: CardScheduling,
     pub created_at: i64,
     pub initial_product_ts: InitialProductTs,

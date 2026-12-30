@@ -850,6 +850,10 @@ msgid "validation.templates.layout.too-few"
 msgstr "A layout has to have at least one item"
 
 #: ../../libs/app/src/lib/error.ts
+msgid "validation.templates.layout.too-many-cloze"
+msgstr "A layout can have only one cloze field"
+
+#: ../../libs/app/src/lib/error.ts
 msgid "validation.templates.layouts.duplicate-id"
 msgstr "Two layouts have the same id"
 
