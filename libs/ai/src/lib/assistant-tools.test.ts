@@ -51,6 +51,7 @@ describe("deck, template, algorithm, and card tool descriptions", () => {
     expect(description).toMatch(/empty cards array/i);
     expect(description).toMatch(/rejectedCount/i);
     expect(description).toMatch(/markdown table/i);
+    expect(description).toMatch(/cloze layout.*\{\{c1::/i);
   });
 
   it("tells the model list_decks returns field titles, without making it the first call for every question", () => {
@@ -976,10 +977,12 @@ describe("propose_cards output shaping", () => {
       const cloze = { items: [{ field: fields[2]!.id, operation: "cloze" }] };
       const output = shapeProposeCardsOutput(optionalDeck([cloze]), [
         { fields: { Hint: "no deletion" } },
-        { fields: { Hint: "{{c1::hidden}}" } },
+        { fields: { Hint: "{{c0::below the range}}" } },
+        { fields: { Hint: "{{c501::past the range}}" } },
+        { fields: { Hint: "{{c500::hidden}}" } },
       ]);
 
-      expect(output.cards).toEqual([{ fields: { Front: "", Back: "", Hint: "{{c1::hidden}}" } }]);
+      expect(output.cards).toEqual([{ fields: { Front: "", Back: "", Hint: "{{c500::hidden}}" } }]);
       expect(output.message).toContain("A cloze card needs a deletion such as {{c1::answer}} in: Hint.");
     });
 

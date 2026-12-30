@@ -490,7 +490,7 @@ export const ASSISTANT_TOOL_SPECS = {
   propose_cards: {
     name: "propose_cards",
     description:
-      "Create new flashcards for a deck. Call this whenever the user asks to generate, create, make, add, or invent cards, including a random card — invent original field values; do not copy or pick existing cards. If you lack the deck id or field titles, call list_decks first in this turn; do not ask the user. deckId is the target deck from list_decks, or a deck the user mentioned as @[<title>](deck:<id>). Each cards item is one entry and must include fields: a map of exact template field title to invented text. An entry makes a card for each of the template's layouts that shows something of it, so one item may make several cards; do not propose the same content again in reverse. An empty cards array does not create cards. Dropped cards are counted in rejectedCount and explained in message. If the result accepts 0 cards or rejectedCount is greater than 0, call this tool again with the titles in templateFields; never write cards as a markdown table.",
+      "Create new flashcards for a deck. Call this whenever the user asks to generate, create, make, add, or invent cards, including a random card — invent original field values; do not copy or pick existing cards. If you lack the deck id or field titles, call list_decks first in this turn; do not ask the user. deckId is the target deck from list_decks, or a deck the user mentioned as @[<title>](deck:<id>). Each cards item is one entry and must include fields: a map of exact template field title to invented text. An entry makes a card for each of the template's layouts that shows something of it, so one item may make several cards; do not propose the same content again in reverse. A cloze layout makes a card for each cloze number in its field instead: mark what each card hides there, as {{c1::answer}} or {{c1::answer::hint}}, then {{c2::…}} for the next card. An empty cards array does not create cards. Dropped cards are counted in rejectedCount and explained in message. If the result accepts 0 cards or rejectedCount is greater than 0, call this tool again with the titles in templateFields; never write cards as a markdown table.",
     inputSchema: z.object({
       deckId: z.uuid(),
       cards: z.array(proposeCardSchema),
@@ -1196,8 +1196,8 @@ function lookupProposedFieldText(inputFields: Record<string, string>, field: { i
 }
 
 // WHY: a rough twin of the cloze parser in `@koloda/srs`, which this package does not depend on. It only decides what
-// the model is asked to fix; adding the entry parses the text in full.
-const CLOZE_DELETION = /\{\{c\d+(?:,\d+)*::[\s\S]*?\}\}/;
+// the model is asked to fix; adding the entry parses the text in full. One number has to be from 1 to 500.
+const CLOZE_DELETION = /\{\{c(?:\d+,)*0*(?:[1-9]\d?|[1-4]\d\d|500)(?:,\d+)*::[\s\S]*?\}\}/;
 
 function shapeProposedCardFields(
   inputFields: Record<string, string>,
