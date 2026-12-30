@@ -1104,3 +1104,38 @@ fn only_a_restore_from_before_the_last_bootstrap_takes_a_new_snapshot() {
         }
     }
 }
+
+#[test]
+fn a_heal_sends_a_decks_description_again_apart_from_its_notes() {
+    let db = replica();
+    note_schema(&db, Kind::Decks, Kind::Decks.spec().schema);
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    update_deck(
+        &db,
+        UpdateDeckData {
+            id: deck.clone(),
+            values: UpdateDeckValues {
+                title: "Spanish".to_string(),
+                algorithm_id: algorithm,
+                template_id: template,
+                notes: Some("verbs first".to_string()),
+                description: Some("by the author".to_string()),
+                parent_id: None,
+            },
+        },
+    )
+    .expect("the deck is saved");
+    FakeSpace::default().push(&db);
+
+    heal(&db, &[]);
+    drain(&db, 100);
+
+    let rows = outbox(&db);
+    let row = &rows[position(&rows, Kind::Decks, &deck, Some(Group::Description))];
+    let Payload::DeckDescription(sent) = &row.payload else {
+        panic!("a description payload");
+    };
+    assert_eq!(sent.description.as_deref(), Some("by the author"));
+}

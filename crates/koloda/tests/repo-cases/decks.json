@@ -515,7 +515,7 @@
         "expect": { "returns": { "deck": { "id": "@spanish", "title": "Español", "parentId": "@romance" } } }
       },
       {
-        "name": "saves a trimmed description apart from the notes, and clears a blank one",
+        "name": "saves a changed description alone, trimmed",
         "seed": [
           { "add": "algorithm", "as": "fsrs" },
           { "add": "template", "as": "basic" },
@@ -535,13 +535,43 @@
               "title": "Deck",
               "algorithmId": "@fsrs",
               "templateId": "@basic",
-              "notes": "  ",
+              "notes": "Old notes",
               "description": "  By **the author**\n"
             }
           }
         },
         "expect": {
-          "returns": { "deck": { "id": "@deck", "notes": null, "description": "By **the author**" } }
+          "returns": { "deck": { "id": "@deck", "notes": "Old notes", "description": "By **the author**" } }
+        }
+      },
+      {
+        "name": "clears a blank description and keeps the notes",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          {
+            "add": "deck",
+            "as": "deck",
+            "title": "Deck",
+            "algorithmId": "@fsrs",
+            "templateId": "@basic",
+            "stored": { "notes": "Old notes", "description": "Old description" }
+          }
+        ],
+        "input": {
+          "data": {
+            "id": "@deck",
+            "values": {
+              "title": "Deck",
+              "algorithmId": "@fsrs",
+              "templateId": "@basic",
+              "notes": "Old notes",
+              "description": "  "
+            }
+          }
+        },
+        "expect": {
+          "returns": { "deck": { "id": "@deck", "notes": "Old notes", "description": null } }
         }
       },
       {

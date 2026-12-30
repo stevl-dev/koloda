@@ -6,7 +6,7 @@ import { DeckDetails } from "./deck-details";
 
 const OTHER_ALGORITHM = "01900000-0000-7000-8000-000000000302";
 const OTHER_TEMPLATE = "01900000-0000-7000-8000-000000000202";
-const SAVED_DECK = { ...DECK, notes: "Verbs first" };
+const SAVED_DECK = { ...DECK, notes: "Verbs first", description: "By the author" };
 
 type RenderOptions = {
   rejection?: unknown;
@@ -46,7 +46,7 @@ async function renderDetails({
 }
 
 describe("DeckDetails", () => {
-  it("saves the title, notes, algorithm, and template together", async () => {
+  it("saves the title, notes, algorithm, and template together, and keeps the description", async () => {
     const { updateDeck } = await renderDetails();
     await screen.findByRole("radio", { name: "Cramming" });
 
@@ -59,7 +59,13 @@ describe("DeckDetails", () => {
     await waitFor(() => expect(updateDeck).toHaveBeenCalled());
     expect(JSON.parse(updateDeck.mock.calls[0][0])).toEqual({
       id: DECK_ID,
-      values: { title: "Italian", notes: "Nouns first", algorithmId: OTHER_ALGORITHM, templateId: OTHER_TEMPLATE },
+      values: {
+        title: "Italian",
+        notes: "Nouns first",
+        description: "By the author",
+        algorithmId: OTHER_ALGORITHM,
+        templateId: OTHER_TEMPLATE,
+      },
     });
     await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDisabled());
     expect(screen.getByDisplayValue("Italian")).toBeTruthy();

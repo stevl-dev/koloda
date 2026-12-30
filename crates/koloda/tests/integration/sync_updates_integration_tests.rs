@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use koloda::app::db::Database;
 use koloda::domain::algorithms::{UpdateAlgorithmData, UpdateAlgorithmValues};
 use koloda::domain::algorithms_fsrs::AlgorithmFSRS;
@@ -9,11 +11,12 @@ use koloda::repo::algorithms::{get_algorithm, update_algorithm};
 use koloda::repo::cards::get_card;
 use koloda::repo::decks::{get_deck, update_deck};
 use koloda::repo::settings::{get_settings, set_settings};
-
+use koloda::repo::sync::outbox::note_write_schemas;
 use koloda::repo::templates::{get_template, update_template};
 use koloda_sync_proto::payload::{
     DeckCreate, DefaultAlgorithm, InitialProductTs, JsonContent, Payload, SettingValue, Title,
 };
+use koloda_sync_proto::registry::Kind;
 use serde_json::{json, Value};
 use uuid::Uuid;
 
@@ -110,6 +113,9 @@ fn every_remote_update_group_reaches_the_other_replica() {
     let mut space = FakeSpace::default();
     space.push(&a);
     space.pull(&b);
+    // WHY: a description waits on the device until the space writes `decks` at schema 3.
+    let newest = BTreeMap::from([("decks".to_string(), Kind::Decks.spec().schema)]);
+    note_write_schemas(&a, &newest).unwrap();
 
     edit_card_entry(&a, &card, card_content("adiós", "goodbye"));
     update_deck(
@@ -121,7 +127,7 @@ fn every_remote_update_group_reaches_the_other_replica() {
                 algorithm_id: SEED_ALGORITHM_SIMPLE_ID.to_string(),
                 template_id: SEED_TEMPLATE_TYPE_ID.to_string(),
                 notes: Some("verbs first".to_string()),
-                description: None,
+                description: Some("by the author".to_string()),
                 parent_id: None,
             },
         },

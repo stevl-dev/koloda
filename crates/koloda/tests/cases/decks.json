@@ -45,5 +45,32 @@
         "expect": { "code": "validation.decks.template" }
       }
     ]
+  },
+  {
+    "rule": "description",
+    "cases": [
+      { "name": "omitted", "expect": { "accepted": true, "stored": null } },
+      {
+        "name": "surrounding whitespace",
+        "input": "  By **the author**\n",
+        "expect": { "accepted": true, "stored": "By **the author**" }
+      },
+      {
+        "name": "16385 spaces, blank once trimmed",
+        "input": { "repeat": " ", "times": 16385 },
+        "expect": { "accepted": true, "stored": null }
+      },
+      { "name": "16384 ASCII chars", "input": { "repeat": "a", "times": 16384 }, "expect": { "accepted": true } },
+      {
+        "name": "16385 ASCII chars",
+        "input": { "repeat": "a", "times": 16385 },
+        "expect": { "code": "validation.decks.description.too-long" }
+      },
+      {
+        "name": "8193 emoji are 16386 UTF-16 units",
+        "input": { "repeat": "🦀", "times": 8193 },
+        "expect": { "code": "validation.decks.description.too-long" }
+      }
+    ]
   }
 ]

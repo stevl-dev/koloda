@@ -15,17 +15,10 @@ describe("deckValidation references", () => {
   });
 });
 
-// Twin of the description test in `crates/koloda/tests/domain/decks_validation_tests.rs`.
-describe("deck description", () => {
-  const values = { title: "German", algorithmId: ID, templateId: ID };
-
-  it.each([
-    ["at the limit", "a".repeat(16_384), true],
-    ["at the limit after trimming", `  ${"a".repeat(16_384)}\n`, true],
-    ["one past the limit", "a".repeat(16_385), false],
-    ["counted in UTF-16 units", "😀".repeat(8_193), false],
-  ])("%s", (_, description, isAccepted) => {
-    const result = updateDeckSchema.safeParse({ ...values, description });
-    expect(result.error?.issues[0]?.message).toBe(isAccepted ? undefined : "validation.decks.description.too-long");
+describe("updateDeckSchema description", () => {
+  it.each(readRuleCases("decks.json", "description"))("$name", (ruleCase) => {
+    const values = { title: "German", algorithmId: ID, templateId: ID, description: ruleCase.input };
+    const result = updateDeckSchema.safeParse(values);
+    expect(observeRuleOutcome(ruleCase, result, (data) => data.description)).toEqual(ruleCase.expect);
   });
 });

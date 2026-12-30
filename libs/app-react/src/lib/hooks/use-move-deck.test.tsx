@@ -8,7 +8,14 @@ import type { PropsWithChildren } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { useMoveDeck } from "./use-move-deck";
 
-const DECK = { id: "deck", title: "Spanish", notes: "verbs", algorithmId: "fsrs", templateId: "basic" };
+const DECK = {
+  id: "deck",
+  title: "Spanish",
+  notes: "verbs",
+  description: "by the author",
+  algorithmId: "fsrs",
+  templateId: "basic",
+};
 
 function setup(readDeck: () => Promise<typeof DECK | null>, cachedDeck?: typeof DECK) {
   const updateDeck = vi.fn(async () => DECK);
@@ -48,6 +55,7 @@ describe("useMoveDeck", () => {
         values: {
           title: "Castilian",
           notes: "verbs",
+          description: "by the author",
           algorithmId: "simple",
           templateId: "basic",
           parentId: "languages",

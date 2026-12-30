@@ -15,14 +15,14 @@ describe("decks repository integration", () => {
   });
 
   // Twin of `update_deck_round_trips_every_field` in `crates/koloda/tests/integration/decks_integration_tests.rs`.
-  it("round-trips every deck field through an update, and clears notes", async () => {
+  it("round-trips every deck field through an update, and clears the notes and description", async () => {
     const { db } = testDb;
     const { deck } = await seedDeckContext(db, { deck: { title: "Original" } });
     const otherAlgorithm = await seedAlgorithm(db, { title: "Other FSRS" });
     const otherTemplate = await seedTemplate(db, { title: "Other" });
     const values = { title: "Renamed", algorithmId: otherAlgorithm.id, templateId: otherTemplate.id };
 
-    await updateDeck(db, { id: deck.id, values: { ...values, notes: "Deck notes" } });
+    await updateDeck(db, { id: deck.id, values: { ...values, notes: "Deck notes", description: "By the author" } });
     const stored = await getDeck(db, deck.id);
 
     expect(stored?.updatedAt).toBeInstanceOf(Date);
@@ -30,14 +30,17 @@ describe("decks repository integration", () => {
       id: deck.id,
       ...values,
       notes: "Deck notes",
+      description: "By the author",
       parentId: null,
       createdAt: deck.createdAt,
       updatedAt: stored?.updatedAt,
     });
 
-    await updateDeck(db, { id: deck.id, values: { ...values, notes: "" } });
+    await updateDeck(db, { id: deck.id, values: { ...values, notes: "", description: "" } });
 
-    expect((await getDeck(db, deck.id))?.notes).toBeUndefined();
+    const cleared = await getDeck(db, deck.id);
+    expect(cleared?.notes).toBeUndefined();
+    expect(cleared?.description).toBeUndefined();
   });
 
   // Twin of `update_deck_with_unchanged_values_keeps_the_update_time`

@@ -1,3 +1,4 @@
+use koloda::domain::common::normalize_optional_notes;
 use koloda::domain::decks::{InsertDeckData, UpdateDeckValues};
 use serde_json::{json, Value};
 
@@ -38,23 +39,17 @@ fn test_deck_reference_rules() {
     }
 }
 
-// Twin of the description cases in `libs/srs/src/lib/decks.test.ts`.
 #[test]
-fn a_description_is_limited_to_16384_utf16_units_after_trimming() {
-    // (description, accepted)
-    let cases = [
-        ("a".repeat(16_384), true),
-        (format!("  {}\n", "a".repeat(16_384)), true),
-        ("a".repeat(16_385), false),
-        ("😀".repeat(8_193), false),
-    ];
-    for (description, accepted) in cases {
-        let values: UpdateDeckValues = serde_json::from_value(
-            json!({ "title": "German", "algorithmId": ID, "templateId": ID, "description": description }),
-        )
-        .unwrap();
-        let code = values.validate().err().map(|error| error.code);
-        let expected = (!accepted).then(|| "validation.decks.description.too-long".to_string());
-        assert_eq!(code, expected, "{} bytes", description.len());
+fn test_deck_description_rules() {
+    for case in rule_cases("decks.json", "description") {
+        let mut payload = json!({ "title": "German", "algorithmId": ID, "templateId": ID });
+        if let Some(description) = &case.input {
+            payload["description"] = description.clone();
+        }
+        let values: UpdateDeckValues = serde_json::from_value(payload).unwrap();
+        let observed = case.observe(values.validate(), || {
+            json!(normalize_optional_notes(values.description.clone()))
+        });
+        assert_eq!(observed, case.expect, "{}", case.name);
     }
 }
