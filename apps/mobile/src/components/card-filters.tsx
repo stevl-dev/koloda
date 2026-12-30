@@ -168,8 +168,8 @@ export function CardFiltersScreen({ deckId }: CardFiltersScreenProps) {
           ))}
         </Group>
       )}
-      {/* INVARIANT: the layout filter shows only when one of the cards' templates has several layouts (CARDS.md
-      §Table View). */}
+      {/* INVARIANT: the layout filter shows only when one of the cards' templates has several layouts or a cloze one
+      (CARDS.md §Table View). */}
       {layoutChoices.length > 0 && (
         <Group title={_(msg`mobile.cards.filters.layout`)}>
           {layoutChoices.map((layout) => (

@@ -226,7 +226,7 @@ A receiver that meets a schema it does not know decodes nothing and holds (§Sch
 | Table | Key | Notes |
 | --- | --- | --- |
 | `algorithms`, `templates`, `decks`, `entries`, `reviews`, `algorithm_revisions` | UUIDv7 string | Client-minted |
-| `cards` | UUIDv8 string | Derived from what the card is |
+| `cards` | UUIDv8 string | Derived from what the card is; UUIDv7 on an older or reminted card |
 | `attachments` | Lowercase hex SHA-256 of the bytes | Equal bytes are the same attachment everywhere |
 | `settings` | Name | Sync id for the learning document is `learning` |
 | `conversations` | UUID | Device-local; not synced |
@@ -237,6 +237,9 @@ Two devices that make the same card before they sync therefore write two creates
 the second is `stale`, and both devices' reviews and updates reach the one card.
 Each keeps the `created_at` of its own create.
 A web database, which does not sync, mints its card ids instead.
+
+A card from before ids were derived keeps its UUIDv7, and Add gives a card it remints a UUIDv7 (§Joining).
+A device that changes such a card's entry before the card arrives makes a second card, and nothing merges the two.
 
 UUIDv7 exposes creation time inside the id; that is accepted for a personal study store.
 The wire `id` is a string, so settings documents and attachment hashes fit the same header.
@@ -580,8 +583,8 @@ A 50k-card deck delete is a single envelope, and the server and a device each re
 The server takes it under the space's writer lock, so that space's other writes wait for it; pulls and other spaces
 do not.
 
-An entry's `deck_id` and `template_id`, and a card's `entry_id`, `layout_id`, and `cloze_number`, are fixed at creation and never
-appear in an update group.
+An entry's `deck_id` and `template_id`, and a card's `entry_id`, `layout_id`, and `cloze_number`, are fixed at creation
+and never appear in an update group.
 That is what makes the cascade by ancestry a single envelope (`docs/decisions/FIXED-CARD-PARENTS.md`).
 
 ### Reset progress
@@ -2247,8 +2250,8 @@ Change one only by a new decision, not by editing rules in passing.
 2. Product timestamps (`created_at`, `updated_at`, `last_reviewed_at`, reset time, UUIDv7 time) are never merge keys
    or distributed order.
 3. Every referenced kind publishes an immutable `create`; there is no upsert class.
-4. Envelope `parent`, an entry's `deck_id` and `template_id`, and a card's `entry_id`, `layout_id`, and `cloze_number` are immutable
-   (`docs/decisions/FIXED-CARD-PARENTS.md`).
+4. Envelope `parent`, an entry's `deck_id` and `template_id`, and a card's `entry_id`, `layout_id`, and `cloze_number`
+   are immutable (`docs/decisions/FIXED-CARD-PARENTS.md`).
 5. An entry whose deck or template is tombstoned is dropped rather than rescued, with its cards.
 6. Reviews have no tombstones; they die with their card or under `cards.reset`.
 7. Seed rows follow ordinary deletion rules.

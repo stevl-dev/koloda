@@ -144,7 +144,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
               }),
             ]
           : []),
-        // WHY: only cards of a template with several layouts need their layout named (CARDS.md §Table View).
+        // WHY: only a template with several layouts or a cloze one needs its cards named (CARDS.md §Table View).
         ...(hasLayouts
           ? [
               columnHelper.accessor((card) => cardLayoutTitle(card, templateMapRef.current.get(card.templateId)), {

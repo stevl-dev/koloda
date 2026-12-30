@@ -47,9 +47,10 @@ When modifying database schema:
    `reviews.due_at` is NOT NULL (the card's due date before the grade); `cards.due_at` is nullable (untouched cards).
    A review row is the ts-fsrs review log: its scheduling columns and `last_reviewed_at` hold the card's values before
    the grade, and `reviewed_at` is when the grade happened, not when the row was written (`created_at`).
-   Product entity ids are client-minted UUIDv7 text primary keys.
-   `attachments.id` is the exception: the repo sets it to the lowercase hex SHA-256 of the bytes
-   (`docs/decisions/MEDIA-STORAGE.md`).
+   Product entity ids are client-minted UUIDv7 text primary keys, with two exceptions.
+   The native store derives a new `cards.id` from the card's entry, layout, and cloze number
+   (`crates/koloda-sync-proto/PROTOCOL.md` §Primary keys); web mints it.
+   The repo sets `attachments.id` to the lowercase hex SHA-256 of the bytes (`docs/decisions/MEDIA-STORAGE.md`).
    `settings.id` stays `integer PRIMARY KEY AUTOINCREMENT` (rows are keyed by `name`).
    `conversations.id` stays text (v4 mint, not v7).
 2. **Refresh the embedded listing**.

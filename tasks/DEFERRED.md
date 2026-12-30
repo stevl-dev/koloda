@@ -76,7 +76,18 @@ Entries are grouped under one heading per package directory.
   `docs/specs/TEMPLATES.md:112` states the gap.
   Kind: handoff
   Source: `tasks/archive/card-variants.md`
-  Deferred because: closing it needs a rule for which replica creates the missing cards, so no two create the same one.
+  Deferred because: a card's derived id now lets several devices make the same card, but when a device should make a
+  missing one is not designed, and a card whose id is not derived would be made twice (the entry below).
+
+- Risk, Later: an entry can still get two cards of one layout or cloze number, if the first card's id is not derived.
+  Evidence: at `e8e6028e9`, a card made before migration V31 and one that Add reminted (`mint` in
+  `crates/koloda/src/repo/sync/join.rs:493`) have a UUIDv7, while `card_id` in
+  `crates/koloda/src/repo/entries.rs:230` derives a new card's id.
+  A device that edits the entry before such a card arrives makes a second card with a schedule of its own, which a
+  two-device sync test showed, and nothing merges two cards that a space already holds.
+  Kind: needs-decision
+  Source: `tasks/archive/templates-entries-fixes.md`, finding KOL-3
+  Deferred because: deriving the ids in Add changes sync, and a repair has to decide which card's progress to keep.
 
 - Improvement, Later: releasing held writes looks through all later outbox rows for every pending one.
   Evidence: at `3b921c92`, `requeue` in `crates/koloda/src/repo/sync/outbox.rs:609` finds the last row of each commit

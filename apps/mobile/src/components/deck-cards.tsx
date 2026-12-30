@@ -298,7 +298,7 @@ function CardRow({ card, template, attachmentKinds, isSelected, onPress, onLongP
         {listText(card, template, 1, attachmentKinds)}
       </Text>
       <View style={styles.meta}>
-        {/* WHY: only a template with several layouts makes cards that need their layout named (CARDS.md §Mobile App). */}
+        {/* WHY: only a template with several layouts or a cloze one needs its cards named (CARDS.md §Mobile App). */}
         {template && hasNamedCards(template) && (
           <Text style={{ color: colors.muted }}>{cardLayoutTitle(card, template)}</Text>
         )}

@@ -35,6 +35,6 @@ wrote it.
 
 - A change lets an entry move between decks or change its template, or a card move between entries or layouts, in a
   spec, either store, or the UI.
-- A change adds a write to `entries.deck_id`, `entries.template_id`, `cards.entry_id`, `cards.layout_id`, or
-  `cards.deck_id` outside creation.
+- A change adds a write to `entries.deck_id`, `entries.template_id`, `cards.entry_id`, `cards.layout_id`,
+  `cards.cloze_number`, or `cards.deck_id` outside creation.
 - Not needed for entry content, card scheduling, or reset changes that leave those columns alone.

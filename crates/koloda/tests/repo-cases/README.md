@@ -37,7 +37,8 @@ A step is `{ "add": "<kind>", "as": "<name>", ... }`.
   No write takes a card's progress, so the step's progress fields (`state`, `dueAt`, and the other scheduling
   fields) are written onto the card with plain SQL, and its `createdAt` stamps the entry as well as the card.
 - An `entry` step adds an entry through the entry add call, with a card for each layout that shows something of it.
-  Its `cards` lists a name for each card, in the order the add made them; its `createdAt` stamps the cards too.
+  Its `cards` lists a name for each card, in the order of their ids; its `createdAt` stamps the cards too.
+  On the native host that is not the order of the layouts, so a case must not rely on which card a name stands for.
   The cards are untouched; a `review` step gives one progress.
 - A `settings` step goes through the settings write; its `name` picks the row.
 - A `review` step goes through the lesson result submit, the one review write.
@@ -64,6 +65,7 @@ A step is `{ "add": "<kind>", "as": "<name>", ... }`.
 - In the result, every id a step generated reads as `"@<name>"`.
 - Ids grow in seed order on both hosts (UUIDv7, monotonic within a process),
   so a list that orders by id lists rows in the order the steps added them.
+  A card's id on the native host does not: it is derived (`crates/koloda-sync-proto/PROTOCOL.md` §Primary keys).
 - A field whose key ends in `At` holds a timestamp as epoch ms, in seeds, in `input`, and in `returns`.
 - A case about the learning day puts its cutoff off every quarter hour, as `1700003250000` (23:07:30 UTC) is.
   Time zone offsets are whole quarter hours, so a minute before it falls in the same learning day in any zone,

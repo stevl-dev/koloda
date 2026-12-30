@@ -137,6 +137,8 @@ Submitting shows the deletions' text in their place.
 Both are highlighted.
 Every other deletion shows its text, so a card whose number the text no longer has hides nothing.
 A deletion in a markdown field can hold formatting, list items, or the content of a table cell.
+One around a whole code block, table, or table row, or around a link's address, is not supported:
+the block loses its shape, or the link breaks.
 For a type field, the user edits in a text area.
 The first text type field in the layout is focused automatically.
 Submitting from a type field is in §Submitting a Card.
