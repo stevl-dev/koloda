@@ -50,11 +50,10 @@ A sync protocol change. The human approved the proposal below; ask again if the 
 The approved change, following `PROTOCOL.md` (§Schema versions):
 
 - `decks` goes from schema 2 to 3, with a new update group `description` (`description`, `updated_at`).
-- `decks` / `create` carries `description` at schema 3.
+- `decks` / `create` is unchanged. A deck that has a description sends it as a same-commit `description` update, as
+  `decks.parent` does. The human chose this over carrying it in the create, which was first approved.
 - A space created at an older schema holds description writes until the operator raises `decks`, as `decks.parent`
   did at schema 2.
-- Check what happens to a create that already has a description while the space writes schema 2, which import will
-  produce: the description must not be lost.
 
 ## Open questions
 
