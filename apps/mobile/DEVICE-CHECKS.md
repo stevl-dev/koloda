@@ -124,6 +124,14 @@ Run on each platform after a change to the app.
 - [ ] In a deck's cards, "Add a card" opens the deck template's fields; fill them and add: the form clears and counts
   the card, and back shows it in the list and, after a sync, on desktop.
   Adding with a required field empty shows an error under it and keeps the draft.
+- [ ] On a deck whose template has a cloze field, add `{{c1::Paris::city}} is the capital of {{c2::France}}`: the list
+  shows two cards, whose layout names end in c1 and c2.
+  Preview of the first shows "[city]", then Paris in its place, both in the link color; that of the second shows
+  "[...]", then France.
+  Edit the text to add `{{c3::Europe}}` and to leave Paris without its deletion: a third card appears, and the first
+  stays and hides nothing.
+  A text with no deletion shows an error that asks for one and adds nothing.
+- [ ] In a markdown cloze field, `ich **{{c1::geh}}**e` shows no asterisk, before and after the reveal.
 - [ ] In "Add a card", type half a card, go to the home screen, and end the process with
   `adb shell am kill com.koloda.app`; open the app and "Add a card" for the same deck: the text is there.
   Back and "Add a card" again: the form is empty.
@@ -178,6 +186,9 @@ Run on each platform after a change to the app.
   On a template cards use, type and required are disabled and adding and removing fields are hidden.
   With the form untouched, a rename made on desktop shows in it once the phone syncs.
   The keyboard does not cover the field being edited.
+- [ ] On a new template's editor, set one field of a layout to Cloze and save, then a second one: an error says that a
+  layout can have only one cloze field.
+  On a template cards use, setting a layout's field to Cloze and saving says why it is refused and saves nothing.
 - [ ] "New template" on More → Templates opens a title form; adding opens the new template's editor, with Front and
   Back fields named in the app's language, and back returns to More → Templates, which lists it.
   Add is disabled while the title is blank; desktop has the new template after a sync.

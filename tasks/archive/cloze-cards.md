@@ -1,6 +1,6 @@
 # Cloze cards: one card per cloze number
 
-Status: draft
+Status: done
 Guides: agents/TASKS.md, docs/specs/ENTRIES.md, docs/specs/TEMPLATES.md, docs/specs/CARDS.md, docs/specs/LESSON-SESSION.md, docs/decisions/FIXED-CARD-PARENTS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, agents/DB.md, agents/RUST.md, crates/koloda/src/repo/sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, apps/mobile/README.md, agents/I18N.md, agents/VERIFY.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md
 Flow: local
 
@@ -94,12 +94,33 @@ Agreed before the schema and protocol change.
   (§Field Operations).
   A second card beside one whose id is not derived is back in `tasks/DEFERRED.md`: a card made before V31, or
   reminted by Add.
-- [ ] At landing: `tasks/CHECKS.md`, `apps/mobile/DEVICE-CHECKS.md`, and the type-in cloze backlog item (question 5).
-  The review's fixes add two checks: bold around a deletion inside a word (`ich **{{c1::geh}}**e`) on desktop, web, and
-  the phone, and the lesson order of the cards that a new layout makes.
+- [x] At landing: `tasks/CHECKS.md`, `apps/mobile/DEVICE-CHECKS.md`, and the type-in cloze backlog item (question 5).
 
 ## Outcome
 
-Spec: none — not started
-Review: not run
+A layout can be a cloze layout, and an entry on it makes one card for each cloze number in the cloze field, on desktop,
+web, and the phone.
+
+- The syntax is Anki's, with hints, several numbers on one deletion, and nesting; numbers run from 1 to 500.
+- The front hides the card's own deletions behind "[...]" or the hint, and the back shows them; both are highlighted.
+- An edit makes the card of a new number and keeps the card of a removed one, with its progress.
+- The native store derives a new card's id from its entry, layout, and cloze number, so two devices that make the same
+  card make one.
+- A lesson takes new cards of one age by their entry, oldest first, in both stores, since derived ids have no order.
+- The assistant proposes cloze cards, and drops the ones that Add would refuse.
+
+Every device has to sync before it installs this version.
+Migration V31 empties the sync tables, so the devices need a new space, and joining one with Replace drops what was not
+synced (`PROTOCOL.md` ruling 27).
+
+Checks: `bun run check:changed` passed on the code as it lands.
+The 300 random sync histories ran before the review's fixes, which do not touch sync.
+Nobody has run the apps with it; the checks are in `tasks/CHECKS.md` and `apps/mobile/DEVICE-CHECKS.md`.
+
+Left for later, in `tasks/DEFERRED.md`: the second card beside one whose id is not derived, the missing card of a new
+layout, and a deletion around a whole block.
+Type-in cloze is `cloze-type-in` in `tasks/BACKLOG.md`.
+
+Spec: docs/specs/ASSISTANT-CARD-GENERATION.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/CARDS.md, docs/specs/ENTRIES.md, docs/specs/LESSON-SESSION.md, docs/specs/LESSONS.md, docs/specs/TEMPLATES.md
+Review: blocking 5 (LESSON-SESSION, new cards of one age in random order; ENTRIES §Cloze Deletions, a number out of range not shown as written; ASSISTANT-CARD-GENERATION, a tool description without cloze and numbers that Add refuses; emphasis lost around a deletion inside a word), all fixed; nit 4 (a deferred entry removed too early, a deletion around a whole block, the landing list, stale text), the first two deferred, the rest fixed; out of scope 1 (the size of `target/`)
 Change rounds: 2

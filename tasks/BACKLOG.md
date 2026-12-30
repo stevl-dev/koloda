@@ -111,3 +111,7 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
 - `mobile-model-picker-retry`: Offer a retry in the phone's model picker when a profile's model list fails to load.
   Area: `apps/mobile`
   Why: AI-PROVIDERS.md (§Fetching) promises one, but the phone shows only the error, and sending stays disabled.
+
+- `cloze-type-in`: Let a cloze card ask the user to type its hidden text, as Anki's `{{type:cloze:Text}}` does.
+  Area: `libs/srs`, `libs/srs-react`, `crates/koloda`, `apps/mobile`
+  Why: A cloze card can only be revealed today, and Anki decks that check the typed answer lose that check.

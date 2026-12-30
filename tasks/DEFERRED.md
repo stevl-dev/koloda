@@ -222,6 +222,16 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/statistics-onboarding-fixes.md`
   Deferred because: it is older than the task, and takes a start between 23:01 and 23:59 in Greenland on one day a year.
 
+- Improvement, Later: a cloze deletion cannot go around a whole code block, table, table row, or link address.
+  Evidence: at `57b166844`, `getClozeMarkdown` (`libs/srs/src/lib/cloze.ts:105`) puts a mark before the characters that
+  start the block, so markdown no longer reads one: a code block shows as inline code, a table as its source, and the
+  cells of a row move over by one. A mark in a link's address becomes part of it.
+  `docs/specs/LESSON-SESSION.md` (§Field Operations) says that this is not supported.
+  Kind: skipped
+  Source: `tasks/archive/cloze-cards.md`
+  Deferred because: a deletion inside the block or around the link's text works, and marking a whole block takes more
+  than marks in the text.
+
 ## libs/srs-react
 
 - Product decision, Later: the template editors offer "Type" for a markdown field, which then acts as reveal.

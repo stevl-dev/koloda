@@ -141,6 +141,42 @@ For the e2e specs, run `bunx playwright test --config apps/web-e2e/playwright.co
 - Drag a deck that has a description onto another deck: its Details tab still shows the description.
   Source: `tasks/archive/deck-description.md`, at `38588b510`
 
+- In the editor of a new template with a markdown Front and an optional Back, set Front to Cloze in its layout and
+  save: it holds after a reload.
+  Set Back to Cloze too and save: an error says that a layout can have only one cloze field.
+  Source: `tasks/archive/cloze-cards.md`, at `57b166844`
+
+- On a deck whose template has a cloze field, add `{{c1::Paris::city}} is the capital of {{c2::France}}`: the cards
+  table shows two cards, whose Layout column ends in c1 and c2.
+  Preview both: the front of c1 shows "[city]" and France, that of c2 Paris and "[...]", and Continue puts the word in
+  its place, highlighted like the brackets.
+  Add a text with no deletion: an error asks for one, and nothing is added.
+  Source: `tasks/archive/cloze-cards.md`, at `57b166844`
+
+- Edit the text `{{c1::Paris}} is the capital of {{c2::France}}` of a cloze card: put `{{c3::Europe}}` in, and leave
+  Paris without its deletion.
+  A card that ends in c3 appears, and the card of c1 stays and hides nothing in its preview.
+  Source: `tasks/archive/cloze-cards.md`, at `57b166844`
+
+- Start a New lesson on a deck with one new entry of two cloze numbers: one card comes, and the New count is then 0.
+  Source: `tasks/archive/cloze-cards.md`, at `57b166844`
+
+- Put `ich **{{c1::geh}}**e` in a markdown cloze field and preview the card: no asterisk shows, before and after
+  Continue.
+  Source: `tasks/archive/cloze-cards.md`, at `57b166844`
+
+- On a template that cards use, set a field of its layout to Cloze and save: an error says that its layouts can't become
+  cloze, and nothing is saved.
+  Source: `tasks/archive/cloze-cards.md`, at `57b166844`
+
+- Ask the assistant for three cloze cards in a deck whose template has a cloze field: the review table shows texts with
+  `{{c1::…}}`, and adding them makes their cards.
+  Source: `tasks/archive/cloze-cards.md`, at `57b166844`
+
+- In Russian, the operation's name and the errors for a second cloze field, a text with no deletion, and a layout in use
+  read well.
+  Source: `tasks/archive/cloze-cards.md`, at `57b166844`
+
 ## Design system
 
 Start the app, which opens on `http://localhost:3000`:
@@ -298,6 +334,16 @@ For an e2e spec, follow `apps/electron-e2e/README.md` (§How to run) for one spe
   what the description says, tells it apart from your notes, and does not follow it.
   Source: `tasks/archive/deck-description.md`, at `38588b510`
 
+- Make a template with a cloze field and add `{{c1::Paris::city}} is the capital of {{c2::France}}` to a deck of it: the
+  table, the preview, and a lesson show its two cards as on web.
+  Grade one, then edit the text to add `{{c3::Europe}}`: the third card appears, and the graded one keeps its progress,
+  also after a restart.
+  Source: `tasks/archive/cloze-cards.md`, at `57b166844`
+
+- On a deck of ten or more entries whose cards were all reviewed before today, add a layout to its template, save, and
+  start a New lesson: the cards come in the order in which the entries were added.
+  Source: `tasks/archive/cloze-cards.md`, at `57b166844`
+
 ## Windows
 
 Build the installer on a Windows machine without Developer Mode, then install and start the app:
@@ -424,6 +470,16 @@ script that called it, since nothing starts it alone; its replies are fixed.
 - On a deck's details, write a long description and save, change only the title and save, then clear the description and
   save: each shows after a restart as last saved, and the notes stay as they were.
   Source: `tasks/archive/deck-description.md`, at `38588b510`
+
+- In the editor of a new template, set a field to Cloze, then add `{{c1::Paris::city}} is the capital of {{c2::France}}`
+  to a deck of it: the list shows two cards, whose layout names end in c1 and c2.
+  In a lesson and in Preview, the front of c1 shows "[city]" in the link color, and the back shows Paris there.
+  Source: `tasks/archive/cloze-cards.md`, at `57b166844`
+
+- Put `ich **{{c1::geh}}**e` in a markdown cloze field and preview the card: no asterisk shows, before and after the
+  reveal.
+  No test of the phone app covers it.
+  Source: `tasks/archive/cloze-cards.md`, at `57b166844`
 
 ## Android phone
 
@@ -659,6 +715,16 @@ can call tools.
   Raise `decks` to 3 with `koloda-server write-schema`: B shows it after a sync.
   Then change the description on A and the notes on B while both are offline, and sync: both devices show both changes.
   Source: `tasks/archive/deck-description.md`, at `38588b510`
+
+- Take both devices offline, and on each edit the same cloze entry to add the same new number.
+  Bring them online: both show one card of that number.
+  Source: `tasks/archive/cloze-cards.md`, at `57b166844`
+
+- Run both devices from `44855ede6`, the version before cloze cards, in one space; study some cards and sync both.
+  Start this version on both: every card has its progress, and Settings → Sync says that the device doesn't sync.
+  Create a new space on A and join it from B with Replace: both show the same cards, and a grade on one reaches the
+  other.
+  Source: `tasks/archive/cloze-cards.md`, at `57b166844`
 
 ## After a deploy
 
