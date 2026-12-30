@@ -15,11 +15,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
 
 ## Items
 
-- `cloze-cards`: Add cloze deletions as a variant kind, one card per cloze number.
-  Area: `libs/srs`, `libs/srs-react`, `crates/koloda`, `apps/mobile`
-  Why: Cloze is the most common note type in large shared Anki decks.
-  Brief: `tasks/backlog/cloze-cards.md`
-
 - `card-suspend`: Suspend and unsuspend cards, keeping them out of lessons without losing their history.
   Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
   Why: Deleting or resetting is the only way to drop a card from reviews, and Anki decks arrive with suspended cards.
