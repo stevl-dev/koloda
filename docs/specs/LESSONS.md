@@ -42,7 +42,7 @@ Closing the dialog clears the session.
 
 ## New Cards of an Entry
 
-An entry's cards show the same content in different layouts (ENTRIES.md §Cards of an Entry).
+An entry's cards show the same content in different layouts or cloze deletions (ENTRIES.md §Cards of an Entry).
 Studying two of them on the same day would let the first give away the second, so a lesson keeps them apart:
 
 - A lesson takes at most one new card of an entry: the first the entry made.

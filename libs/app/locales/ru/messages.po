@@ -631,7 +631,7 @@ msgstr "Это поле не может быть пустым"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.entries.content.no-cards"
-msgstr "Заполните поле, которое показывает карточка"
+msgstr "Заполните поле, которое показывает карточка, или добавьте пропуск"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.entries.content.too-large"

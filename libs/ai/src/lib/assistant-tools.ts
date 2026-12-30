@@ -413,6 +413,7 @@ function proposeCardsOutputMessage(
   rejectedCount: number,
   emptyRequiredTitles: string[],
   emptyDisplayedTitles: string[],
+  clozeTitles: string[],
 ): string | undefined {
   if (rejectedCount === 0) return undefined;
   let message = acceptedCount === 0 ? PROPOSE_CARDS_RETRY_MESSAGE : proposeCardsRejectedMessage(rejectedCount);
@@ -423,6 +424,9 @@ function proposeCardsOutputMessage(
   }
   if (emptyDisplayedTitles.length > 0) {
     message += ` No layout shows a card with all of these fields empty: ${emptyDisplayedTitles.join(", ")}. Fill at least one of them in every card.`;
+  }
+  if (clozeTitles.length > 0) {
+    message += ` A cloze card needs a deletion such as {{c1::answer}} in: ${clozeTitles.join(", ")}.`;
   }
   return message;
 }
@@ -1117,14 +1121,19 @@ export function shapeProposeCardsOutput(
 ): ProposeCardsOutput {
   const { fields: templateFields, layouts } = deck.template.content;
   const displayedIds = new Set(
-    layouts.flatMap(({ items }) => items.filter(({ operation }) => operation === "display").map(({ field }) => field)),
+    layouts
+      .filter(({ items }) => !items.some(({ operation }) => operation === "cloze"))
+      .flatMap(({ items }) => items.filter(({ operation }) => operation === "display").map(({ field }) => field)),
+  );
+  const clozeIds = new Set(
+    layouts.flatMap(({ items }) => items.filter(({ operation }) => operation === "cloze").map(({ field }) => field)),
   );
   const accepted: ProposeCardsOutput["cards"] = [];
   const emptyRequiredTitles = new Set<string>();
   let hasUnshownCard = false;
   let rejectedCount = 0;
   for (const card of cards) {
-    const shaped = shapeProposedCardFields(card.fields, templateFields, displayedIds);
+    const shaped = shapeProposedCardFields(card.fields, templateFields, displayedIds, clozeIds);
     if (shaped == null || !("fields" in shaped)) {
       rejectedCount += 1;
       if (shaped && "isUnshown" in shaped) hasUnshownCard = true;
@@ -1147,6 +1156,7 @@ export function shapeProposeCardsOutput(
     rejectedCount,
     templateFields.filter((field) => emptyRequiredTitles.has(field.title)).map((field) => field.title),
     hasUnshownCard ? templateFields.filter((field) => displayedIds.has(field.id)).map((field) => field.title) : [],
+    hasUnshownCard ? templateFields.filter((field) => clozeIds.has(field.id)).map((field) => field.title) : [],
   );
   return {
     deckId: deck.id,
@@ -1185,10 +1195,15 @@ function lookupProposedFieldText(inputFields: Record<string, string>, field: { i
   return "";
 }
 
+// WHY: a rough twin of the cloze parser in `@koloda/srs`, which this package does not depend on. It only decides what
+// the model is asked to fix; adding the entry parses the text in full.
+const CLOZE_DELETION = /\{\{c\d+(?:,\d+)*::[\s\S]*?\}\}/;
+
 function shapeProposedCardFields(
   inputFields: Record<string, string>,
   fields: AssistantToolTemplate["content"]["fields"],
   displayedIds: ReadonlySet<string>,
+  clozeIds: ReadonlySet<string>,
 ): { fields: Record<string, string> } | { emptyRequiredTitles: string[] } | { isUnshown: true } | null {
   const mapped: Record<string, string> = {};
   const emptyRequiredTitles: string[] = [];
@@ -1201,7 +1216,7 @@ function shapeProposedCardFields(
     mapped[field.title] = text;
     if (text.length > 0) {
       hasNonEmpty = true;
-      if (displayedIds.has(field.id)) isShown = true;
+      if (displayedIds.has(field.id) || (clozeIds.has(field.id) && CLOZE_DELETION.test(text))) isShown = true;
     } else if (field.isRequired) emptyRequiredTitles.push(field.title);
   }
   if (!hasNonEmpty) return null;

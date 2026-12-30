@@ -66,7 +66,8 @@ that is not a substitute for full field metadata (types, required, field ids) wh
   titles.
 - Both counts are the deck's own cards.
   A deck with decks below it also has both counts for itself together with all of them.
-- An entry makes a card for each layout that shows something of it (ENTRIES.md §Cards of an Entry),
+- An entry makes a card for each layout that shows something of it, and one for each cloze number of a cloze layout
+  (ENTRIES.md §Cards of an Entry),
   so a deck can hold more cards than entries.
 - A deck's path names it from its top-level deck down, such as `Japanese › Vocab` (DECKS.md §Core model).
   A nested deck also names the deck it sits under.

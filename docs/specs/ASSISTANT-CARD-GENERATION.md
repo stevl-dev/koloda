@@ -62,6 +62,7 @@ If the model answers in text or asks the user instead, no cards are created.
 Each proposed card is a map of exact template field title to invented text.
 It is added as one entry, so it makes a card for each layout of the template that shows something of it
 (ENTRIES.md §Cards of an Entry).
+A cloze layout makes one for each cloze number in its field.
 The tool description tells the model so, and asks it not to propose the same content again in reverse.
 The write target is the deck id and template id on that tool call.
 
@@ -76,6 +77,7 @@ The result reports how many were dropped and includes a message whenever any wer
 It also carries the deck's field titles, so the model can retry those cards with them.
 When a required field was left empty, the message names it, so the model can fill it and propose again in the same turn.
 When no layout shows a card, it names the fields that the layouts display.
+For a cloze layout, it names the cloze field and asks for a deletion (ENTRIES.md §Cloze Deletions).
 See ASSISTANT-DATA-ACCESS.md (§Budgets) for the cap.
 If the tool accepts 0 cards, that message asks the model to call `propose_cards` again with those titles.
 The run itself is not failed by an empty or invalid proposal.

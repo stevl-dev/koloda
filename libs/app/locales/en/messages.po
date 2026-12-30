@@ -631,7 +631,7 @@ msgstr "This field can't be empty"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.entries.content.no-cards"
-msgstr "Fill in a field that a card shows"
+msgstr "Fill in a field that a card shows, or add a cloze deletion"
 
 #: ../../libs/app/src/lib/error.ts
 msgid "validation.entries.content.too-large"

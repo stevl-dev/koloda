@@ -972,6 +972,17 @@ describe("propose_cards output shaping", () => {
       );
     });
 
+    it("asks for a deletion when a cloze layout's field has none", () => {
+      const cloze = { items: [{ field: fields[2]!.id, operation: "cloze" }] };
+      const output = shapeProposeCardsOutput(optionalDeck([cloze]), [
+        { fields: { Hint: "no deletion" } },
+        { fields: { Hint: "{{c1::hidden}}" } },
+      ]);
+
+      expect(output.cards).toEqual([{ fields: { Front: "", Back: "", Hint: "{{c1::hidden}}" } }]);
+      expect(output.message).toContain("A cloze card needs a deletion such as {{c1::answer}} in: Hint.");
+    });
+
     it("keeps a card that any one layout shows", () => {
       const showsHint = { items: [{ field: fields[2]!.id, operation: "display" }] };
       const output = shapeProposeCardsOutput(optionalDeck([showsHint]), [{ fields: { Hint: "only this" } }]);
