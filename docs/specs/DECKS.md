@@ -2,8 +2,8 @@
 
 ## Scope
 
-Covers decks: creating with defaults, editing title, notes, description, algorithm, and template, nesting decks under other
-decks, and cascade delete.
+Covers decks: creating with defaults, editing title, notes, description, algorithm, and template,
+nesting decks under other decks, and cascade delete.
 It also covers how decks relate to cards, lessons, and the assistant, and the mobile app's decks.
 Does not cover card browsing, reset progress, preview, lesson session flow, algorithm or template editing, or how
 the assistant reads and creates decks.
