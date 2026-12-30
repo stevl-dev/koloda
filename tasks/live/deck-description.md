@@ -55,6 +55,16 @@ The approved change, following `PROTOCOL.md` (§Schema versions):
 - A space created at an older schema holds description writes until the operator raises `decks`, as `decks.parent`
   did at schema 2.
 
+## Progress
+
+Implementation is complete and self-reviewed. Waiting for the human to ask to land.
+
+- Once, `@koloda/native-host:test` failed inside `check:changed` with no output kept; it passed on its own and in two
+  later full runs. If it is still unexplained at Archive, record it in `tasks/DEFERRED.md` (`agents/TESTING.md`).
+- App checks to add at Archive: edit, discard, and clear a description on desktop, web, and phone, with a long one;
+  move a described deck in the list and keep its description; sync one between two devices after raising `decks`
+  to 3; ask the assistant about a deck with a description.
+
 ## Open questions
 
 None.
