@@ -66,6 +66,29 @@ Out:
   decided once.
   The rule itself is not designed yet; agree it before changing the protocol.
 
+## Design
+
+Agreed before the schema and protocol change.
+
+- `cards.cloze_number` (migration V30), 0 for a card of a layout that is not cloze.
+- `cards`/`create` gains `cloze_number`, and `templates` structure the `cloze` operation, both in place at schema 1
+  (`PROTOCOL.md` ruling 27).
+  The migration empties the sync tables; every device syncs before upgrading, since Replace drops unsynced data.
+- A new card's id is derived from its entry id, layout id, and cloze number (UUIDv8 from SHA-256), in Rust only.
+  Two devices that make the same card then make one card.
+  Ruling 20 (UUIDv7) changes for cards, and an entry's cards order by layout position and cloze number, not id.
+  The devices may keep different `created_at` for such a card.
+- While a template is in use, a layout cannot become or stop being cloze.
+- A cloze layout makes one card per number in its cloze field; its other items do not decide that.
+
+## Progress
+
+- [x] Parser: `libs/srs/src/lib/cloze.ts`, `crates/koloda/src/domain/cloze.rs`, `tests/cases/cloze.json`.
+- [ ] Templates: the `cloze` operation, its validation and lock, in both languages.
+- [ ] Cards: migration, both stores, derived ids, sync, server if it reads card payloads.
+- [ ] Rendering: lessons, preview, card views; desktop, web, phone.
+- [ ] Editors, specs, `tasks/CHECKS.md`.
+
 ## Outcome
 
 Spec: none — not started
