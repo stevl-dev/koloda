@@ -43,7 +43,7 @@ Guides hold what the code cannot tell; read what helps.
 | Design system app (`apps/design-system`: theme switcher, layout shell, catalog pages) | `apps/design-system/README.md`, `agents/CSS.md` |
 | Interface settings change (language, scheme, themes, motion) | `docs/specs/INTERFACE-SETTINGS.md`, `agents/I18N.md` |
 | App shell layout (narrow/wide, drawer, nav) | `agents/LAYOUT.md`, `agents/CSS.md`; add `docs/specs/INTERFACE-SETTINGS.md` when the change is an interface setting |
-| User-visible behavior (UI copy, flows, settings the user touches) | area primary spec (or `agents/ASSISTANT-MAP.md` for assistant), `agents/VERIFY.md`, plus the usual CODE-STYLE / CODE-DOCUMENTATION as for any TS/React edit |
+| User-visible behavior (UI copy, flows, settings the user touches) | area primary spec (or `agents/ASSISTANT-MAP.md` for assistant), `agents/VERIFY.md`, `agents/I18N.md` when a string is added or changed, plus the usual CODE-STYLE / CODE-DOCUMENTATION as for any TS/React edit |
 | Write or update a functional spec | `agents/FUNCTIONAL-SPECIFICATIONS.md`, `agents/MARKDOWN.md`, `docs/decisions/SPECS-AS-ASSISTANT-HELP.md` |
 | Write or update an assistant help topic (`docs/help/`, or the phone's `docs/help/mobile/`) | `docs/decisions/SPECS-AS-ASSISTANT-HELP.md`, `agents/MARKDOWN.md`, the specs it points at |
 | Playwright e2e suites (`apps/web-e2e`, `apps/electron-e2e`, `libs/e2e`) | `apps/web-e2e/README.md` or `apps/electron-e2e/README.md`, `libs/e2e/README.md`, `agents/VERIFY.md` |
@@ -77,7 +77,7 @@ Consult them yourself when a change crosses a boundary.
 - `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md` — why TS and Rust both exist, and who owns persistence on each host.
 - `docs/decisions/HOST-COMMANDS.md` — the native hosts' data commands, defined once in Rust with generated TS types.
 - `docs/decisions/APP-ROLES.md` — which apps are products and which are demos; product-only features are allowed.
-- `libs/*/README.md`, `apps/*/README.md` — per-package "Where it sits" and "Does NOT own" boundaries.
+- `libs/*/README.md`, `apps/*/README.md`, `crates/*/README.md` — per-package "Where it sits" and "Does NOT own" boundaries.
 - `apps/electron/IPC.md` — the desktop renderer ↔ main IPC channel contract.
 
 ## Rule to remember

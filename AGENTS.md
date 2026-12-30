@@ -14,6 +14,8 @@ A local-first flashcard app. Desktop and phone are the products, the web app is 
 ## Finding your way
 
 `agents/INDEX.md` lists the guides that hold what the code can't tell you. Read what helps.
+A new guide gets its route there in the same commit: when to read it, not what it says.
+`bun run check:docs` fails without one.
 Read `docs/decisions/` before changing structure, and search `WHY:` and `INVARIANT:` near the code you touch.
 Library behavior: trust the installed version (`node_modules`, `~/.cargo/registry/src`), not memory.
 A dependency change follows `agents/DEPENDENCIES.md`.

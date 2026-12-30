@@ -141,12 +141,42 @@ describe("functional specs", () => {
   });
 });
 
-describe("decisions", () => {
-  const decisions = listMarkdown("docs/decisions").map((path) => path.split("/").pop() ?? path);
-  const playbooks = listMarkdown("agents").map(read).join("\n");
+describe("routes", () => {
+  // INVARIANT: an agent starts with AGENTS.md and opens INDEX.md from there. A guide that only another guide names is
+  // never found, so a mention elsewhere is no route.
+  const routeFiles = ["AGENTS.md", "agents/INDEX.md"];
+  const guideDirs = ["agents", "docs/decisions", "docs/specs"];
+  const guides = guideDirs.flatMap(listMarkdown).filter((guide) => guide !== "agents/INDEX.md");
 
-  it.each(decisions)("%s is pointed at from INDEX or a playbook", (decision) => {
-    expect(playbooks).toContain(decision);
+  // `docs/specs/<TOPIC>.md` and `agents/ADD-*.md` are patterns: one covers every file it matches in its folder.
+  const routes = routeFiles.flatMap((file) =>
+    [...withoutFences(read(file)).matchAll(/`([^`\s]+\.md)`/g)].map((match) => match[1].replace(/<[^>]*>/g, "*")),
+  );
+
+  function covers(route: string, guide: string): boolean {
+    const parts = route.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"));
+    return new RegExp(`^${parts.join("[^/]*")}$`).test(guide);
+  }
+
+  it.each(guides)("%s has a line in agents/INDEX.md or AGENTS.md that says when to read it", (guide) => {
+    expect(routes.some((route) => covers(route, guide))).toBe(true);
+  });
+
+  // WHY: "markdown paths" skips patterns, so one left behind by a renamed folder or prefix fails only here.
+  it("has no pattern that matches no guide", () => {
+    const patterns = routes.filter(
+      (route) => route.includes("*") && guideDirs.some((dir) => route.startsWith(`${dir}/`)),
+    );
+    expect(patterns.filter((pattern) => !guides.some((guide) => covers(pattern, guide)))).toEqual([]);
+  });
+
+  // WHY: Claude Code reads a CLAUDE.md instead of AGENTS.md, and only an import loads AGENTS.md from it.
+  it("has no CLAUDE.md that hides AGENTS.md", () => {
+    const imports = { "CLAUDE.md": "@AGENTS.md", ".claude/CLAUDE.md": "@../AGENTS.md" };
+    const hiding = Object.entries(imports).filter(
+      ([file, line]) => existsSync(join(root, file)) && !read(file).split("\n").includes(line),
+    );
+    expect(hiding.map(([file, line]) => `${file} needs the line ${line}`)).toEqual([]);
   });
 });
 
