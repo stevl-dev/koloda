@@ -156,9 +156,8 @@ fn select_deck(conn: &Connection, id: &str) -> Result<Option<Deck>, AppError> {
 
 // INVARIANT: a deck create carries no pointers or description; its algorithm, template, parent, and description travel
 // as same-commit update groups (crates/koloda-sync-proto/PROTOCOL.md, Existence and order), the last two only when it
-// has one. The parent is
-// the stored one, not the resolved one a read gives. A legacy `updated_at` cannot be attributed to a group, so it
-// travels only as the create's floor.
+// has one. The parent is the stored one, not the resolved one a read gives. A legacy `updated_at` cannot be attributed
+// to a group, so it travels only as the create's floor.
 pub(crate) fn create_payloads(conn: &Connection, id: &str) -> Result<Vec<Payload>, AppError> {
     let deck = select_deck(conn, id)?.ok_or_else(|| AppError::new(error_codes::DB_GET, None))?;
     let parent_id: Option<String> =

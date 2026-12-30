@@ -819,9 +819,9 @@ fn write_group(conn: &Connection, id: &str, payload: &Payload) -> Result<(), App
         Payload::DeckNotes(group) => ("UPDATE decks SET notes = ?1 WHERE id = ?2", &group.notes),
         Payload::DeckAlgorithm(group) => ("UPDATE decks SET algorithm_id = ?1 WHERE id = ?2", &group.algorithm_id),
         Payload::DeckTemplate(group) => ("UPDATE decks SET template_id = ?1 WHERE id = ?2", &group.template_id),
+        Payload::DeckDescription(group) => ("UPDATE decks SET description = ?1 WHERE id = ?2", &group.description),
         // WHY: a soft reference, written as it came; it may name a deck this device does not hold, or close a cycle,
         // and reads resolve both (`DECK_TREE_CTES` in `repo/decks.rs`).
-        Payload::DeckDescription(group) => ("UPDATE decks SET description = ?1 WHERE id = ?2", &group.description),
         Payload::DeckParent(group) => ("UPDATE decks SET parent_id = ?1 WHERE id = ?2", &group.parent_id),
         Payload::TemplateTitle(group) => ("UPDATE templates SET title = ?1 WHERE id = ?2", &group.title),
         Payload::TemplateNotes(group) => ("UPDATE templates SET notes = ?1 WHERE id = ?2", &group.notes),

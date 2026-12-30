@@ -4,7 +4,7 @@ export const TEMPLATE_SELECT =
   "t.id, t.title, t.content, t.notes, t.created_at AS createdAt, t.updated_at AS updatedAt";
 
 export const DECK_SELECT = `d.id, d.title, d.algorithm_id AS algorithmId, d.template_id AS templateId, d.notes,
-  d.description,  t.parent_id AS parentId, d.created_at AS createdAt, d.updated_at AS updatedAt`;
+  d.description, t.parent_id AS parentId, d.created_at AS createdAt, d.updated_at AS updatedAt`;
 
 // WHY: a card's deck, template, and content are its entry's; `updatedAt` is the entry's last content change.
 // Read from `CARDS_WITH_ENTRIES`. Twin of Rust `CARD_COLUMNS` (crates/koloda/src/repo/cards.rs).
