@@ -7,7 +7,7 @@ A check that waits there is normal and holds nothing up.
 
 ## Agents must
 
-- Run `bun run check:changed`, or the scoped commands from `agents/TESTING.md` (§Running) for the packages touched.
+- Run `bun run check:changed`, or `bun run check:push` where `agents/TESTING.md` (§Running) asks for it.
 - When a user can see the change, add its checks to the list, as `agents/TASKS.md` (§App checks) says.
   Add none for wiring, exports, or anything else that no user can see.
 - When the human asks for a bulk pass, propose one run per device: the command, what it launches, whether a window

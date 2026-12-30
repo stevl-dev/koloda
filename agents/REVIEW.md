@@ -37,7 +37,8 @@ Use exactly these three.
 ## Project-specific noise: do not raise
 
 - JSDoc for ordinary APIs. Module and type orientation docs are allowed.
-- Deprecation shims, adapter layers, compatibility wrappers, optional parameters, or future-proofing branches.
+- A missing deprecation shim, adapter layer, compatibility wrapper, optional parameter, or future-proofing branch.
+  One that the diff adds is a finding (`AGENTS.md` (§Always)).
 - Collapsing the TS ↔ Rust duplication or unifying the two persistence owners.
 - FSRS staying TypeScript-side.
 - Provider HTTP calls living in `libs/ai` instead of the store.
@@ -45,6 +46,6 @@ Use exactly these three.
 - i18n for theme labels; they are plain strings in the theme registries.
 - A "cleaner" shape that contradicts a spec. If code and spec disagree, raise that as Blocking and stop.
 - A new spec, sibling specs, or an "Edge Cases" section, and a pointer (`FILE.md (§Section)`) as missing detail.
-- Renaming or reformatting adjacent code the task did not touch.
+- That adjacent code the task did not touch could be renamed or reformatted.
 - Running Playwright suites in CI `checks` or the push gate (`agents/VERIFY.md`).
 - A product-only feature, or a demo gap such as missing export or backup (`docs/decisions/APP-ROLES.md`).

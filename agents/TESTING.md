@@ -7,7 +7,7 @@ The Playwright suites have their own READMEs, and run only with approval (`agent
 
 A test must fail if the behavior is wrong, not only when the code changes.
 Apply a plausible bug in your head (an inverted comparison, a dropped guard) before writing the assertion.
-A bug fix adds the failing case, ideally before the fix.
+A bug fix starts with the failing case.
 In a test file the change already edits, delete a test that fails this question; do not skip or weaken it.
 
 ## Layers and what each owns
@@ -87,7 +87,7 @@ A full `bun run test:libs` is not required to justify a unit change.
 
 - A change: `bun run check:changed`.
   It runs oxlint, knip, `tsc -b`, `dprint check`, and the docs, i18n, and workspace-deps checks on the whole workspace.
-  It adds machete, the host-types check, and clippy when Rust changed.
+  It adds machete, the host-types and mobile-bindings checks, and clippy when Rust changed.
   Then it runs the tests of each project that owns a file changed since the merge base with `origin/main`.
   It skips dependents, the mobile bundle, and the tests of files outside every project.
   CI `checks` runs dependents and the bundle (`bun run check:affected`); the nightly run runs everything.
@@ -113,7 +113,8 @@ A full `bun run test:libs` is not required to justify a unit change.
   The integration harness is self-contained (in-memory SQLite); no external services.
 - Sync crates: `cargo nextest run -p koloda-sync-proto`, `-p koloda-server`, or `-p koloda-sync`.
   The engine tests run against `koloda` and `koloda-server`, so a change in either also runs `-p koloda-sync`.
-- The four workspace crates (`koloda`, `koloda-sync-proto`, `koloda-server`, `koloda-sync`): `bun run test:rust`.
+- The five crates under `crates/` (`koloda`, `koloda-host`, `koloda-sync-proto`, `koloda-server`, `koloda-sync`):
+  `bun run test:rust`.
   The desktop addon is not among them: `nx run @koloda/electron:test-rust`.
   Nor is the mobile façade: `nx run @koloda/mobile:test-rust`. `bun run check:push` runs both.
 
