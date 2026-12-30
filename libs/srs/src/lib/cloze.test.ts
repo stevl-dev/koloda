@@ -37,6 +37,12 @@ describe("getClozeSegments", () => {
   it("hides nothing for a number the text lost", () => {
     expect(front("{{c1::Paris}}", 2)).toBe("Paris");
   });
+
+  it("shows a deletion with no number in range as written", () => {
+    expect(front("{{c501::a::hint}} {{c1::b}}", 1)).toBe("{{c501::a::hint}} [...]");
+    expect(front("{{c0::a {{c1::b}}}}", 1)).toBe("{{c0::a [...]}}");
+    expect(front("{{c1::a {{c501::b::c}}::hint}}", 1)).toBe("[hint]");
+  });
 });
 
 describe("getClozeMarkdown", () => {

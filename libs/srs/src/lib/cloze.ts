@@ -34,7 +34,7 @@ function parseCloze(source: string): ClozeNode[] {
     end = match.index + token.length;
     if (list === undefined) {
       const deletion = open.pop()!;
-      splitHint(deletion);
+      if (deletion.numbers.length > 0) splitHint(deletion);
       target().push(deletion);
     } else {
       const numbers = list
@@ -90,6 +90,8 @@ export function getClozeSegments(source: string, number: number, side: ClozeSide
   const visit = (nodes: ClozeNode[], isDeletion: boolean) => {
     for (const node of nodes) {
       if (typeof node === "string") add(node, isDeletion);
+      // WHY: a deletion with no number in range is on no card, so it shows as written (ENTRIES.md §Cloze Deletions).
+      else if (node.numbers.length === 0) visit([node.opening, ...node.children, "}}"], isDeletion);
       else if (!node.numbers.includes(number)) visit(node.children, isDeletion);
       else if (side === "front") add(`[${node.hint ?? "..."}]`, true);
       else visit(node.children, true);
