@@ -68,15 +68,6 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/ios-port.md`
   Deferred because: the icons have to be drawn first, and desktop's settings would want them too.
 
-- Handoff: make the Android release build start with R8 on, which is the default.
-  Evidence: recorded at `9c2a006bc`: on 31 Dec 2026, on the Android 36 emulator, it crashed at launch with
-  `NoSuchMethodException: androidx.work.impl.WorkDatabase_Impl.<init>`, and with R8 off it ran.
-  The keep rule of `room-runtime` 2.6.1 names the class without its constructor.
-  Nobody has built the commit before math (`336015609`) with R8 on, so math is unlikely as the cause but not ruled out.
-  Kind: handoff
-  Source: `tasks/archive/card-math.md`
-  Deferred because: it is not of this task.
-
 - Improvement, Later: on the phone, a formula loses some spacing beside a colored operator, such as a cloze deletion.
   Evidence: at `9c2a006bc`, seen on the Android emulator with `ratex-react-native` 0.1.16; KaTeX keeps the spacing.
   Kind: skipped

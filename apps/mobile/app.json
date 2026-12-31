@@ -27,7 +27,8 @@
       "expo-router",
       "expo-background-task",
       "./plugins/with-tab-icons",
-      "./plugins/with-cleartext-traffic"
+      "./plugins/with-cleartext-traffic",
+      "./plugins/with-keep-rules"
     ],
     "updates": {
       "enabled": false
