@@ -87,29 +87,23 @@ None of these was run.
 
 ## Open questions
 
-Each has a proposed answer, not yet agreed.
+The human agreed to all of these on 2026-12-31.
 
-- [ ] 1. Delimiters. — open.
-  Proposed: `\(…\)` and `\[…\]`, plus `$$…$$` for display; not the single `$…$`.
+- [x] 1. Delimiters. — `\(…\)` and `\[…\]`, plus `$$…$$` for display; not the single `$…$`.
+  Delimiters alone make math, in any markdown field: no math field type, template setting, or schema change.
   Import then keeps Anki's text as it is.
   A single `$` would turn existing cards with prices, such as "$5 and $10", into math.
-- [ ] 2. The phone's path. — open.
-  Proposed: RaTeX, tried first in a throwaway build on Android and iOS, with inline, display, and matrix formulas.
+- [x] 2. The phone's path. — RaTeX, tried first in a throwaway build on Android and iOS, with inline, display, and matrix formulas.
   If it fails, the task stops and the human chooses between MathJax with SVG and a WebView.
-- [ ] 3. New dependencies. — open.
-  Proposed: `katex` for desktop and web, and `ratex-react-native` for the phone.
+- [x] 3. New dependencies. — `katex` for desktop and web, and `ratex-react-native` for the phone.
   Not `marked-katex-extension`: it reads only `$` delimiters and renders before the sanitizer.
-- [ ] 4. Cloze inside math. — open.
-  Proposed: support a deletion inside a formula, shown as `[...]` or its hint, and highlighted when revealed.
+- [x] 4. Cloze inside math. — support a deletion inside a formula, shown as `[...]` or its hint, and highlighted when revealed.
   Keep Anki's rule that the first `}}` closes, and say in the spec to put a space between braces.
   A smarter parser would read the same text differently from Anki.
-- [ ] 5. Assistant messages. — open.
-  Proposed: replies and reasoning show math too, and the assistant is told which delimiters cards take.
+- [x] 5. Assistant messages. — replies and reasoning show math too, and the assistant is told which delimiters cards take.
   Models often write `$…$`, which question 1 leaves as text.
-- [ ] 6. Math in the cards table. — open.
-  Proposed: the TeX source without its delimiters, so search finds it.
-- [ ] 7. Chemistry (`\ce{…}`). — open.
-  Proposed: leave it out unless both engines support it.
+- [x] 6. Math in the cards table. — the TeX source without its delimiters, so search finds it.
+- [x] 7. Chemistry (`\ce{…}`). — leave it out unless both engines support it.
   KaTeX has it as an extra, `mhchem`; RaTeX's support is not checked.
 
 ## Outcome
