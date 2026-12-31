@@ -519,6 +519,21 @@ describe("CardsTable scheduling columns", () => {
     expect(columnTexts("cards.table.columns.average-time")).toEqual(["statistics.time.seconds 22.5", "—", "—"]);
   });
 
+  it("shows a due date set before the last grade as a zero interval", async () => {
+    const overdue = createCard({
+      id: testId(410),
+      state: 2,
+      dueAt: new Date(2024, 0, 1, 5),
+      lastReviewedAt: new Date(2024, 0, 1, 15),
+    });
+    const { controls } = setup([overdue]);
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
+
+    showColumn(controls, "cards.table.columns.interval");
+
+    expect(columnTexts("cards.table.columns.interval")).toEqual(["0 seconds"]);
+  });
+
   it("sorts an untouched card last in both directions", async () => {
     const cards = [
       createCard({ id: testId(410) }),

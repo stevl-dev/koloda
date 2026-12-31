@@ -196,7 +196,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
         }),
         columnHelper.accessor(
           ({ state, dueAt, lastReviewedAt }) =>
-            state && dueAt && lastReviewedAt ? dueAt.getTime() - lastReviewedAt.getTime() : undefined,
+            state && dueAt && lastReviewedAt ? Math.max(0, dueAt.getTime() - lastReviewedAt.getTime()) : undefined,
           { id: "interval", header: _(msg`cards.table.columns.interval`), ...SCHEDULING_COLUMN, cell: renderCell },
         ),
         columnHelper.accessor(
