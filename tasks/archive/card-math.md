@@ -1,6 +1,6 @@
 # Math in cards
 
-Status: draft
+Status: done
 Guides: agents/TASKS.md, agents/DEPENDENCIES.md, docs/specs/CARDS.md, docs/specs/ENTRIES.md, docs/specs/LESSON-SESSION.md, docs/specs/ASSISTANT-MESSAGES.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/ASSISTANT-MAP.md, agents/CSS.md, agents/VERIFY.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md
 Flow: local
 
@@ -132,7 +132,7 @@ The human agreed to all of these on 2026-12-31.
 - [x] Desktop and web: `libs/srs/src/lib/math.ts` reads formulas, `math-html.ts` draws them, `docs/specs/MATH.md` is
   the spec, and the assistant's prompt names the delimiters.
 - iOS: deferred by the human on 2026-12-31, so it does not hold up landing.
-  RaTeX has never been built or run on iOS; the Archive commit adds that as an iPhone check (App checks below).
+  RaTeX has never been built or run on iOS; `tasks/CHECKS.md` has it as an iPhone check.
 - [x] Phone: `apps/mobile/src/cards/card-markdown.tsx` draws the shared math tokens with RaTeX.
   `getMathTex` (`libs/srs/src/lib/math.ts`) turns cloze marks into TeX colors for both hosts.
   Jest replaces RaTeX with a stand-in, so no test draws a formula.
@@ -149,7 +149,7 @@ The human agreed to all of these on 2026-12-31.
   A highlighted deletion changed the formula around it, in `\ce{…}`, in an exponent, and in a column of a matrix.
   One around a whole display formula lost it when a line looked like a list item.
   Math in an image's alt text showed as HTML, and a bold symbol in a deletion lost its weight.
-  The highlight was compared with the plain formula in KaTeX for all 23,800 cuts of 133 formulas; RaTeX was not run.
+  The highlight was compared with the plain formula in KaTeX for every cut of 142 formulas; RaTeX was not run.
 - Known: beside a colored operator RaTeX drops some of the spacing that KaTeX keeps.
 - Known: a deletion that parts `\sum` or `\lim` from its limits draws them beside the sign on the card that asks for it.
   One that starts or ends inside a command's name, or takes in `\over` or `\choose` but not both its sides, still
@@ -158,31 +158,37 @@ The human agreed to all of these on 2026-12-31.
   `NoSuchMethodException: androidx.work.impl.WorkDatabase_Impl.<init>`.
   The keep rule of `room-runtime` 2.6.1 names the class without its constructor.
   RaTeX is not the likely cause, but `origin/main` was not built with R8 on to prove it.
-  Tell the human; if it is not fixed by Archive, it goes to `tasks/DEFERRED.md`.
-- [ ] The app checks, added at Archive.
-
-App checks to add at Archive, to `tasks/CHECKS.md`, and the phone's also to `apps/mobile/DEVICE-CHECKS.md`:
-
-- Web and desktop: a card with an inline formula, a wide display formula, a matrix, `\ce{…}`, and a broken one, in a
-  lesson and in preview, in a light and a dark theme.
-- Web and desktop: a cloze card with a deletion inside a formula, front and back.
-  One around a bold symbol, `\(x = {{c1::\mathbf{v} }}\)`, stays bold when it is highlighted.
-- Web and desktop: `\(\ce{H2{{c1::SO4}} + {{c2::2}}H2O}\)` shows the same chemistry on both cards' backs, with the
-  deletion highlighted.
-- Desktop: a formula shows in its own typeface in the packaged app, since the fonts load from the app's files.
-- Web: the assistant answers a math question with formulas, and proposes cards with `\(…\)`.
-
-- Android and iPhone: the first two web checks, in a lesson and in the card view, and a formula in an assistant reply.
-- Android and iPhone: a long inline formula moves to a line of its own and scrolls.
-- Android and iPhone: the chemistry check above.
-- Android and iPhone, on a revealed card in a lesson: dragging a formula wider than the card sideways, slowly, quickly,
-  and past its end, scrolls it and grades nothing.
-  A swipe that starts beside it, or on a formula that fits, grades, and one up or down that starts on it still works.
-- iPhone, first of all: the app builds with `ratex-react-native`, and an inline formula, a matrix, and a broken one show.
-  If it fails, the human chooses the phone's path again (question 2).
+  It is in `tasks/DEFERRED.md`.
+- [x] Two more fixes after the review, both agreed by the human.
+  Emphasis between a formula with `<` and one with `>` showed its asterisks, as in plain text on `main`.
+  A deletion in or beside the brackets of a chemical formula, such as `\ce{Ca({{c1::OH}})2}`, was not highlighted.
+- [x] The app checks: `tasks/CHECKS.md` and `apps/mobile/DEVICE-CHECKS.md`.
 
 ## Outcome
 
-Spec: none — not started
-Review: not run
-Change rounds: 0
+Card markdown and assistant messages show TeX math as formulas on desktop, web, and the phone, with no network.
+
+- `\(…\)` is an inline formula, `\[…\]` and `$$…$$` are display formulas, and a single `$` stays text.
+  Chemistry (`\ce` and `\pu`) works too.
+- Desktop and web draw with KaTeX 0.19.6 after sanitizing, and the phone draws with RaTeX 0.1.16.
+- A formula takes the color of its text, a wide one scrolls, and one that cannot be read shows its source.
+- A cloze deletion can be a part of a formula or go around it.
+  It is highlighted by color alone, and only where a color does not change the formula (`docs/specs/MATH.md`).
+- Emphasis and strikethrough beside a formula read right.
+  Text such as `if x<1 it **converges**, if x>1 it diverges`, which showed its asterisks, does too.
+- On the phone, a sideways drag on a wide formula scrolls it and never grades, and a screen reader reads the TeX.
+- The cards table holds the TeX without its delimiters, and the assistant knows which delimiters to write.
+
+Checks: the parts of `bun run check:changed` passed on the code as it lands.
+The rest of `bun run check:push` passed at `6d14c1014`, before the last two fixes, which touch `libs/srs` and a spec.
+The highlighted formula was compared with the plain one in KaTeX for 25,560 cuts of 142 formulas (§Progress).
+The Android app ran on the emulator before the review's fixes.
+Nobody has run an app with them, and RaTeX has never been built for iOS; the checks are in `tasks/CHECKS.md` and
+`apps/mobile/DEVICE-CHECKS.md`.
+
+Left for later, in `tasks/DEFERRED.md`: the Android release build that crashes at launch with R8 on, the limits of
+`\sum` beside a highlighted deletion, and RaTeX's spacing beside a colored operator.
+
+Spec: docs/specs/ASSISTANT-SETTINGS.md, docs/specs/CARDS.md, docs/specs/ENTRIES.md, docs/specs/LESSON-SESSION.md, docs/specs/MATH.md
+Review: blocking 8 (a quick sideways drag on a wide formula grades the card; emphasis pairs with a mark inside a formula; an image's alt text shows a formula as HTML; a highlighted deletion changes a chemical formula; one in an exponent changes it too; a bold symbol loses its weight in a deletion; a deletion around a display formula loses its highlight; ASSISTANT-SETTINGS without the math delimiters), all fixed; nit 3 (the phone's label of a split line, a stale comment, the landing list), all fixed; out of scope 1 (a slow swipe up or down at the edge of a long card on Android), added to the device checks
+Change rounds: 2

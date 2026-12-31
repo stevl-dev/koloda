@@ -64,7 +64,7 @@ Run on each platform after a change to the app.
   "Continue studying" keeps the card as it was, and "End session" returns to the Lessons tab.
   On the init screen and the done screen, back leaves at once.
 - [ ] Reveal a card too long for the screen; scrolling it up and down grades nothing.
-  At its top a swipe down grades Hard, and at its bottom a swipe up grades Easy.
+  At its top a swipe down grades Hard, and at its bottom a swipe up grades Easy, also when the swipe is slow.
   Swipes, card transitions, and haptics feel native.
 - [ ] On a new card, "Good" shows the same interval as on desktop.
 - [ ] On a card whose template types an answer, the keyboard opens on the input and covers neither it nor
@@ -132,6 +132,16 @@ Run on each platform after a change to the app.
   stays and hides nothing.
   A text with no deletion shows an error that asks for one and adds nothing.
 - [ ] In a markdown cloze field, `ich **{{c1::geh}}**e` shows no asterisk, before and after the reveal.
+- [ ] A card with an inline `\(a_1 + \sqrt{2}\)`, a `$$…$$` formula wider than the card, a matrix, and
+  `\(\ce{2H2 + O2 -> 2H2O}\)` draws each in the color of the text, in a lesson, in the card view, and in an assistant
+  reply; the broken `\(\frac{a\)` shows as written.
+  An inline formula wider than the card moves to a line of its own.
+- [ ] On a revealed card, dragging a formula wider than the card sideways, slowly, quickly, and past its end, scrolls it
+  and grades nothing.
+  A sideways swipe that starts beside it, or on a formula that fits, grades, and a swipe up or down that starts on it
+  still works.
+- [ ] In a markdown cloze field, `\(\ce{H2{{c1::SO4}} + {{c2::2}}H2O}\)` shows "[...]" in the formula, then the deletion
+  in the link color, with the same chemistry on both cards.
 - [ ] In "Add a card", type half a card, go to the home screen, and end the process with
   `adb shell am kill com.koloda.app`; open the app and "Add a card" for the same deck: the text is there.
   Back and "Add a card" again: the form is empty.

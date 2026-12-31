@@ -177,6 +177,20 @@ For the e2e specs, run `bunx playwright test --config apps/web-e2e/playwright.co
   read well.
   Source: `tasks/archive/cloze-cards.md`, at `57b166844`
 
+- Put an inline `\(a_1 + \sqrt{2}\)`, a `$$…$$` formula wider than the card, a matrix, `\(\ce{2H2 + O2 -> 2H2O}\)`, and
+  the broken `\(\frac{a\)` in a markdown field; open the card's preview and study it, in a light and a dark theme: each
+  is drawn in the color of the text, the wide one scrolls sideways, and the broken one shows as written.
+  Source: `tasks/archive/card-math.md`, at `76314a854`
+
+- In a markdown cloze field, study `\(x = {{c1::\mathbf{v} }}\)` and `\(\ce{H2{{c1::SO4}} + {{c2::2}}H2O}\)`: the front
+  shows "[...]" inside the formula, and the back shows the deletion in the link color, with the "v" still bold and the
+  chemistry the same on both cards.
+  Source: `tasks/archive/card-math.md`, at `76314a854`
+
+- Ask the assistant for the quadratic formula, then for three cards on it: the reply draws the formulas, and the cards
+  have them between `\(` and `\)` in their markdown fields.
+  Source: `tasks/archive/card-math.md`, at `76314a854`
+
 ## Design system
 
 Start the app, which opens on `http://localhost:3000`:
@@ -344,6 +358,20 @@ For an e2e spec, follow `apps/electron-e2e/README.md` (§How to run) for one spe
   start a New lesson: the cards come in the order in which the entries were added.
   Source: `tasks/archive/cloze-cards.md`, at `57b166844`
 
+- Put an inline `\(a_1 + \sqrt{2}\)`, a `$$…$$` formula wider than the card, a matrix, `\(\ce{2H2 + O2 -> 2H2O}\)`, and
+  the broken `\(\frac{a\)` in a markdown field; open the card's preview and study it, in a light and a dark theme: each
+  is drawn in the color of the text, the wide one scrolls sideways, and the broken one shows as written.
+  Source: `tasks/archive/card-math.md`, at `76314a854`
+
+- In a markdown cloze field, study `\(x = {{c1::\mathbf{v} }}\)`: the back shows the "v" in the link color and still
+  bold.
+  Source: `tasks/archive/card-math.md`, at `76314a854`
+
+- Build the installer (`nx run @koloda/electron:build`, into `dist-pack/`), install and start the app offline, and open
+  a card with a formula: it is drawn in KaTeX's typeface and not in the text's, since the fonts load from the app's
+  files.
+  Source: `tasks/archive/card-math.md`, at `76314a854`
+
 ## Windows
 
 Build the installer on a Windows machine without Developer Mode, then install and start the app:
@@ -481,6 +509,27 @@ script that called it, since nothing starts it alone; its replies are fixed.
   No test of the phone app covers it.
   Source: `tasks/archive/cloze-cards.md`, at `57b166844`
 
+- Open a card with an inline `\(a_1 + \sqrt{2}\)`, a `$$…$$` formula wider than the card, a matrix,
+  `\(\ce{2H2 + O2 -> 2H2O}\)`, and the broken `\(\frac{a\)` in a lesson and in the card view, and ask the assistant for
+  a formula: each is drawn in the color of the text, the wide one scrolls sideways, and the broken one shows as written.
+  Source: `tasks/archive/card-math.md`, at `76314a854`
+
+- Put an inline formula wider than the card in the middle of a sentence: it moves to a line of its own and scrolls.
+  Source: `tasks/archive/card-math.md`, at `76314a854`
+
+- In a lesson, reveal a card with a formula wider than the card: dragging it sideways, slowly, quickly, and past its
+  end, scrolls it and grades nothing.
+  A sideways swipe that starts beside it, or on a formula that fits, grades, and a swipe up or down that starts on it
+  still works.
+  Source: `tasks/archive/card-math.md`, at `76314a854`
+
+- In a markdown cloze field, study `\(\ce{H2{{c1::SO4}} + {{c2::2}}H2O}\)`: the back shows the deletion in the link
+  color, and the chemistry is the same on both cards.
+  Source: `tasks/archive/card-math.md`, at `76314a854`
+
+- With TalkBack on, move to a line of text with a formula in it: it reads the text and the formula's TeX, once.
+  Source: `tasks/archive/card-math.md`, at `76314a854`
+
 ## Android phone
 
 Connect the phone over USB with debugging on, build the release app, and install it:
@@ -560,6 +609,22 @@ Have ready a desktop in the same space.
 - Set the phone to a time zone far from UTC: cards due before the day's start show in today's lesson, and the day of the
   assistant's statistics matches the device clock.
   Source: `tasks/archive/host-desync-fixes.md`, at `ac6d759b`
+
+- Build and start the app, which now has `ratex-react-native`, and open a card with an inline `\(a_1 + \sqrt{2}\)`, a
+  `$$…$$` formula wider than the card, a matrix, `\(\ce{2H2 + O2 -> 2H2O}\)`, and the broken `\(\frac{a\)`: each is
+  drawn in the color of the text, the wide one scrolls sideways, and the broken one shows as written.
+  RaTeX has never been built for iOS; if it fails, the human chooses the phone's path again (question 2 of the task).
+  Source: `tasks/archive/card-math.md`, at `76314a854`
+
+- In a lesson, reveal a card with a formula wider than the card: dragging it sideways, slowly, quickly, and past its
+  end, scrolls it and grades nothing.
+  A sideways swipe that starts beside it, or on a formula that fits, grades, and a swipe up or down that starts on it
+  still works.
+  Source: `tasks/archive/card-math.md`, at `76314a854`
+
+- In a markdown cloze field, study `\(\ce{H2{{c1::SO4}} + {{c2::2}}H2O}\)`: the back shows the deletion in the link
+  color, and the chemistry is the same on both cards.
+  Source: `tasks/archive/card-math.md`, at `76314a854`
 
 ## Two devices with a sync server
 

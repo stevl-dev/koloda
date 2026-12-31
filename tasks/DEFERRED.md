@@ -68,6 +68,21 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/ios-port.md`
   Deferred because: the icons have to be drawn first, and desktop's settings would want them too.
 
+- Handoff: make the Android release build start with R8 on, which is the default.
+  Evidence: recorded at `9c2a006bc`: on 31 Dec 2026, on the Android 36 emulator, it crashed at launch with
+  `NoSuchMethodException: androidx.work.impl.WorkDatabase_Impl.<init>`, and with R8 off it ran.
+  The keep rule of `room-runtime` 2.6.1 names the class without its constructor.
+  Nobody has built the commit before math (`336015609`) with R8 on, so math is unlikely as the cause but not ruled out.
+  Kind: handoff
+  Source: `tasks/archive/card-math.md`
+  Deferred because: it is not of this task.
+
+- Improvement, Later: on the phone, a formula loses some spacing beside a colored operator, such as a cloze deletion.
+  Evidence: at `9c2a006bc`, seen on the Android emulator with `ratex-react-native` 0.1.16; KaTeX keeps the spacing.
+  Kind: skipped
+  Source: `tasks/archive/card-math.md`
+  Deferred because: the formula reads the same, and the fix belongs in RaTeX.
+
 ## crates/koloda
 
 - Handoff: give an entry synced in before a template's new layout the card of that layout.
@@ -231,6 +246,15 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/cloze-cards.md`
   Deferred because: a deletion inside the block or around the link's text works, and marking a whole block takes more
   than marks in the text.
+
+- Improvement, Later: a highlighted cloze deletion that parts `\sum` or `\lim` from its limits draws them beside it.
+  Evidence: at `76314a854`, `colorDeletion` (`libs/srs/src/lib/math.ts:124`) puts the deletion in a TeX group of its
+  own, and a sign in a group takes its limits as an index. The entry's other cards show them over and under it.
+  A deletion that starts or ends inside a command's name, or that takes in `\over` or `\choose` but not both its sides,
+  changes the formula for the same reason.
+  Kind: skipped
+  Source: `tasks/archive/card-math.md`
+  Deferred because: the limits read the same, and nobody is expected to write the other two.
 
 ## libs/srs-react
 
