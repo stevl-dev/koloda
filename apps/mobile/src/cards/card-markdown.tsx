@@ -13,10 +13,11 @@ import { Marked } from "marked";
 import type { Token, Tokens } from "marked";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Linking, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Linking, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { StyleProp, TextStyle } from "react-native";
 import { getTexMetrics, RaTeXView } from "ratex-react-native";
 import { CardAttachment } from "./card-attachment";
+import { SideScroll } from "./side-scroll";
 import type { AppColors } from "../colors";
 import { useAppColors } from "../colors";
 
@@ -109,11 +110,11 @@ function renderMath(token: MathToken, context: Context, key: number): ReactNode 
   const formula = { latex, fontSize, color, displayMode: isDisplay };
   if (!isScrolling) return <RaTeXView key={key} {...formula} style={styles.inlineMath} />;
   return (
-    <ScrollView key={key} horizontal contentContainerStyle={isDisplay && styles.displayMath}>
+    <SideScroll key={key} contentContainerStyle={isDisplay && styles.displayMath}>
       <View accessible accessibilityLabel={tex.plain.trim()}>
         <RaTeXView {...formula} />
       </View>
-    </ScrollView>
+    </SideScroll>
   );
 }
 

@@ -33,10 +33,16 @@ export type ScrollRoom = { offset: number; content: number; viewport: number };
 // Who takes a drag on a card whose content may scroll: the swipe, the content's scroll, or nobody yet.
 // INVARIANT: a vertical drag scrolls while the content can still move that way, so a scroll never grades;
 // at the content's edge, or on a card that fits, it swipes as before.
-export function dragOwner(dx: number, dy: number, room: ScrollRoom): "swipe" | "scroll" | "wait" {
+// INVARIANT: a sideways drag that starts on content that scrolls sideways never grades, not even at that content's edge.
+export function dragOwner(
+  dx: number,
+  dy: number,
+  room: ScrollRoom,
+  isOnSideScroll: boolean,
+): "swipe" | "scroll" | "wait" {
   "worklet";
   if (Math.max(Math.abs(dx), Math.abs(dy)) < DRAG_SLOP) return "wait";
-  if (Math.abs(dx) >= Math.abs(dy)) return "swipe";
+  if (Math.abs(dx) >= Math.abs(dy)) return isOnSideScroll ? "scroll" : "swipe";
   // WHY: a finger moving down shows content above, which is there while the content is scrolled from its top.
   const canScroll = dy > 0 ? room.offset > 0 : room.offset + room.viewport < room.content - 1;
   return canScroll ? "scroll" : "swipe";

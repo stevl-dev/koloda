@@ -292,3 +292,5 @@ give.
 A swipe shorter than the app's distance springs back and grades nothing.
 A card too long for the screen scrolls instead: a vertical drag scrolls it while it can still scroll that way, and
 swipes only at its top or bottom edge.
+A sideways drag that starts on a formula wider than its place scrolls the formula and never grades
+(MATH.md §How a Formula Shows).

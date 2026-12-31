@@ -39,23 +39,29 @@ describe("dragOwner", () => {
   const bottom = { offset: 600, content: 1000, viewport: 400 };
 
   it("waits until the drag passes the slop", () => {
-    expect(dragOwner(DRAG_SLOP - 1, 0, middle)).toBe("wait");
-    expect(dragOwner(0, DRAG_SLOP, fits)).toBe("swipe");
+    expect(dragOwner(DRAG_SLOP - 1, 0, middle, false)).toBe("wait");
+    expect(dragOwner(0, DRAG_SLOP, fits, false)).toBe("swipe");
   });
 
   it("lets a long card's content scroll both ways from its middle", () => {
-    expect(dragOwner(0, DRAG_SLOP, middle)).toBe("scroll");
-    expect(dragOwner(0, -DRAG_SLOP, middle)).toBe("scroll");
+    expect(dragOwner(0, DRAG_SLOP, middle, false)).toBe("scroll");
+    expect(dragOwner(0, -DRAG_SLOP, middle, false)).toBe("scroll");
   });
 
   it("swipes at the content's edge in the direction it cannot scroll", () => {
-    expect(dragOwner(0, DRAG_SLOP, top)).toBe("swipe");
-    expect(dragOwner(0, -DRAG_SLOP, top)).toBe("scroll");
-    expect(dragOwner(0, -DRAG_SLOP, bottom)).toBe("swipe");
-    expect(dragOwner(0, DRAG_SLOP, bottom)).toBe("scroll");
+    expect(dragOwner(0, DRAG_SLOP, top, false)).toBe("swipe");
+    expect(dragOwner(0, -DRAG_SLOP, top, false)).toBe("scroll");
+    expect(dragOwner(0, -DRAG_SLOP, bottom, false)).toBe("swipe");
+    expect(dragOwner(0, DRAG_SLOP, bottom, false)).toBe("scroll");
   });
 
   it("swipes a horizontal drag even while the content can scroll", () => {
-    expect(dragOwner(-DRAG_SLOP, DRAG_SLOP - 1, middle)).toBe("swipe");
+    expect(dragOwner(-DRAG_SLOP, DRAG_SLOP - 1, middle, false)).toBe("swipe");
+  });
+
+  it("scrolls a sideways drag that starts on content wider than its place, and still swipes a vertical one", () => {
+    expect(dragOwner(-DRAG_SLOP, 0, fits, true)).toBe("scroll");
+    expect(dragOwner(DRAG_SLOP, 0, fits, true)).toBe("scroll");
+    expect(dragOwner(0, DRAG_SLOP, fits, true)).toBe("swipe");
   });
 });

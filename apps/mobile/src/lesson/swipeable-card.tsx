@@ -12,6 +12,7 @@ import Animated, {
 } from "react-native-reanimated";
 import type { SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { SideScrollTouchContext } from "../cards/side-scroll";
 import { useReduceMotion } from "../reduce-motion";
 import { dragOwner, SWIPE_ARROWS, swipeGrade, swipeProgress } from "./swipe-grades";
 import type { ScrollRoom } from "./swipe-grades";
@@ -47,6 +48,7 @@ export function SwipeableCard({
   const appear = useSharedValue(0);
   const startX = useSharedValue(0);
   const startY = useSharedValue(0);
+  const isOnSideScroll = useSharedValue(false);
   // WHY: the card's own drag follows the finger; the setting stops only the movement the app adds (INTERFACE-SETTINGS.md
   // §Motion).
   const reduceMotion = useReduceMotion();
@@ -60,7 +62,7 @@ export function SwipeableCard({
 
   const pan = usePanGesture({
     enabled: isEnabled,
-    // WHY: the pan decides from the content's scroll whether a vertical drag is a swipe; see `dragOwner`.
+    // WHY: the pan decides from the content's scroll whether a drag is a swipe; see `dragOwner`.
     manualActivation: true,
     onTouchesDown: (event) => {
       const touch = event.allTouches[0];
@@ -71,7 +73,12 @@ export function SwipeableCard({
     onTouchesMove: (event) => {
       const touch = event.allTouches[0];
       if (!touch) return;
-      const owner = dragOwner(touch.absoluteX - startX.value, touch.absoluteY - startY.value, scrollRoom());
+      const owner = dragOwner(
+        touch.absoluteX - startX.value,
+        touch.absoluteY - startY.value,
+        scrollRoom(),
+        isOnSideScroll.value,
+      );
       if (owner === "swipe") GestureStateManager.activate(event.handlerTag);
       else if (owner === "scroll") GestureStateManager.fail(event.handlerTag);
     },
@@ -109,7 +116,7 @@ export function SwipeableCard({
     <GestureDetector gesture={pan}>
       <Animated.View style={[styles.card, style, animatedStyle]}>
         <Animated.ScrollView {...scrollProps} contentContainerStyle={contentContainerStyle}>
-          {children}
+          <SideScrollTouchContext.Provider value={isOnSideScroll}>{children}</SideScrollTouchContext.Provider>
         </Animated.ScrollView>
         {gradeLabels.map((label, gradeIndex) => (
           <SwipeHint
