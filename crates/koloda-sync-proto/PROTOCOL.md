@@ -744,8 +744,8 @@ The next push would pick a refused cohort first again, so one past a cap would s
 A local transaction that may pass them records several commits instead.
 A bulk entry delete records one per 1,000 entries: the delete is whole on the device, and another device may show
 part of it until its next pull.
-A bulk progress reset and a bulk due date do the same, so a cohort holds 2,000 envelopes; a card's reset and blank scheduling share
-one cohort (§Reset progress).
+A bulk progress reset and a bulk due date do the same, so a cohort holds 2,000 envelopes.
+A card's reset and blank scheduling share one cohort (§Reset progress).
 
 The client records each cohort's state: `local`, `uncertain`, or `fixed`.
 Before any member is transmitted, the cohort becomes `uncertain`.
