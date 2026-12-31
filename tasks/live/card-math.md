@@ -1,0 +1,119 @@
+# Math in cards
+
+Status: draft
+Guides: agents/TASKS.md, agents/DEPENDENCIES.md, docs/specs/CARDS.md, docs/specs/ENTRIES.md, docs/specs/LESSON-SESSION.md, docs/specs/ASSISTANT-MESSAGES.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/ASSISTANT-MAP.md, agents/CSS.md, agents/VERIFY.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md
+Flow: local
+
+## Intent
+
+Show TeX math in card markdown as formulas, inline and on a line of its own, offline, on every platform.
+Math-heavy decks are unreadable without it, and `anki-import` waits on it, since Anki decks use MathJax.
+
+Scheduled from the backlog brief `tasks/backlog/card-math.md`, read at `33601560`; provenance only.
+
+Done when, on desktop, web, and the phone:
+
+- inline and display math in a markdown field shows as formulas in lessons, preview, and the phone's card view;
+- a formula takes the text color in every theme, and one wider than the card can be scrolled;
+- a formula that cannot be parsed shows its source, and the rest of the card still renders;
+- a cloze deletion inside a formula hides and reveals;
+- showing a formula contacts no other site;
+- `docs/specs/CARDS.md` (§Rendered Markdown) says what math is supported.
+
+## Scope
+
+In: one math tokenizer shared by desktop, web, and the phone; rendering on each; cloze inside math;
+the plain text of math in the cards table; assistant messages, which share the renderers; the specs.
+
+Out:
+
+- Stored data: the text stays as the user typed it, with no migration.
+- Math in text fields, which are not markdown.
+- A formula editor, a toolbar, or a live preview while typing.
+- Anki's `[latex]…[/latex]`, which an external TeX install renders to images.
+  `anki-import` decides whether it keeps the images or the source.
+
+## Context
+
+Code facts are as of `33601560`, npm facts as of 2026-12-31.
+
+- Desktop and web render through `markdownToHtml` (`libs/srs/src/lib/markdown.ts`), for cards and assistant messages.
+  The phone walks tokens of its own `Marked` instance into native views (`apps/mobile/src/cards/card-markdown.tsx`),
+  for cards and chat.
+  Both instances, and `markdownToPlainText`, must read the same math tokens.
+- Today markdown takes math apart: `\(a_1\)` shows as `(a_1)`, `\\` in a matrix becomes `\`, and `a*b*c` turns italic.
+  So math has to be a `marked` extension that runs before escapes and emphasis, not a pass over the output.
+- The sanitizer drops `style` attributes, and KaTeX's HTML output depends on them.
+  Formulas have to be rendered after sanitizing, as the `koloda:` links are, with KaTeX's `trust` off.
+  That keeps `\href` and `\includegraphics` from bringing in links and images.
+- Both content security policies already allow fonts from the app itself and inline styles.
+- Cloze runs before markdown, and three things clash with TeX:
+  - `getClozeMarkdown` puts Private Use marks (U+E010, U+E011) around a deletion.
+    Inside a formula they reach the TeX source, and `wrapClozeMarks` and `paintCloze` do not expect them there.
+  - The first `}}` closes a deletion, so `{{c1::\frac{a}{b}}}` ends one brace early:
+    the front reads `[...]}`, and the back comes out right by luck.
+    A space, `{{c1::\frac{a}{b} }}`, avoids it.
+  - `::` inside a deletion starts its hint.
+- `getClozeNumbers` has a Rust twin with shared cases (`crates/koloda/tests/cases/cloze.json`).
+  A change to how deletions are parsed changes both sides; a change to rendering alone does not touch Rust.
+- The specs feed the assistant's help (`libs/ai/src/lib/help-corpus-*.generated.ts`).
+
+### Packages
+
+| Package | Version | Weekly downloads | Notes |
+| --- | --- | --- | --- |
+| [`katex`](https://www.npmjs.com/package/katex) | 0.19.6 | 48.8M | MIT, 7 maintainers; 77 KB gzip of JS, 260 KB of woff2 fonts |
+| [`marked-katex-extension`](https://www.npmjs.com/package/marked-katex-extension) | 5.1.13 | 511K | MIT, 1 maintainer |
+| [`ratex-react-native`](https://www.npmjs.com/package/ratex-react-native) | 0.1.16 | 11K | MIT, 1 maintainer, first published 2026-03-19 |
+| [`@mathjax/src`](https://www.npmjs.com/package/@mathjax/src) | 4.1.3 | 286K | Apache-2.0, 3 maintainers |
+| [`react-native-svg`](https://www.npmjs.com/package/react-native-svg) | 15.16.2 | 15.8M | MIT; Expo 58 pins 15.16.0 |
+| [`react-native-webview`](https://www.npmjs.com/package/react-native-webview) | 17.2.0 | 9.5M | MIT; Expo 58 pins 14.0.1 |
+
+### The phone's paths
+
+KaTeX outputs HTML and MathML, and the phone has no DOM.
+
+- **RaTeX** (`ratex-react-native`): a Rust engine that draws natively with the KaTeX fonts.
+  Its README claims baseline alignment inside `<Text>`, and it needs React Native 0.84 (the app has 0.88.1).
+  It ships prebuilt binaries, about 2.3 to 3.6 MB per Android architecture.
+  It is young, has one maintainer, and is not KaTeX, so some formulas may differ from desktop.
+- **MathJax to SVG**, drawn by `react-native-svg`: well maintained, but two new packages and a different typeface.
+  Nobody has shown here that MathJax runs under Hermes, and the baseline of inline formulas is ours to compute.
+- **A WebView for the whole field**: the same KaTeX as desktop.
+  It gives up native text, players, and links in that field, and its height arrives late.
+  A WebView per formula is worse: it cannot sit inside a line of text.
+
+None of these was run.
+
+## Open questions
+
+Each has a proposed answer, not yet agreed.
+
+- [ ] 1. Delimiters. — open.
+  Proposed: `\(…\)` and `\[…\]`, plus `$$…$$` for display; not the single `$…$`.
+  Import then keeps Anki's text as it is.
+  A single `$` would turn existing cards with prices, such as "$5 and $10", into math.
+- [ ] 2. The phone's path. — open.
+  Proposed: RaTeX, tried first in a throwaway build on Android and iOS, with inline, display, and matrix formulas.
+  If it fails, the task stops and the human chooses between MathJax with SVG and a WebView.
+- [ ] 3. New dependencies. — open.
+  Proposed: `katex` for desktop and web, and `ratex-react-native` for the phone.
+  Not `marked-katex-extension`: it reads only `$` delimiters and renders before the sanitizer.
+- [ ] 4. Cloze inside math. — open.
+  Proposed: support a deletion inside a formula, shown as `[...]` or its hint, and highlighted when revealed.
+  Keep Anki's rule that the first `}}` closes, and say in the spec to put a space between braces.
+  A smarter parser would read the same text differently from Anki.
+- [ ] 5. Assistant messages. — open.
+  Proposed: replies and reasoning show math too, and the assistant is told which delimiters cards take.
+  Models often write `$…$`, which question 1 leaves as text.
+- [ ] 6. Math in the cards table. — open.
+  Proposed: the TeX source without its delimiters, so search finds it.
+- [ ] 7. Chemistry (`\ce{…}`). — open.
+  Proposed: leave it out unless both engines support it.
+  KaTeX has it as an extra, `mhchem`; RaTeX's support is not checked.
+
+## Outcome
+
+Spec: none — not started
+Review: not run
+Change rounds: 0

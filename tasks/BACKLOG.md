@@ -20,11 +20,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Why: Deleting or resetting is the only way to drop a card from reviews, and Anki decks arrive with suspended cards.
   Brief: `tasks/backlog/card-suspend.md`
 
-- `card-math`: Render math in card markdown with KaTeX, offline, on every platform.
-  Area: `libs/srs`, `libs/srs-react`, `apps/mobile`
-  Why: Math-heavy decks are unreadable without it, and Anki decks use MathJax.
-  Brief: `tasks/backlog/card-math.md`
-
 - `mobile-inline-tags`: Render `ruby`, `sub`, `sup`, and `u` in card markdown on the phone.
   Area: `apps/mobile`
   Why: Desktop renders them and the phone strips them, so furigana and chemical formulas read wrong on the phone.
