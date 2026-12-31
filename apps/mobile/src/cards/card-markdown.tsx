@@ -4,7 +4,6 @@ import {
   CLOZE_MARK_OPEN,
   CLOZE_MARK_SPLIT,
   getMathTex,
-  markdownToPlainText,
   mathMarkdown,
   tokenizeCode,
 } from "@koloda/srs";
@@ -208,15 +207,21 @@ function isScrollingMath(token: Token, { fontSize, width }: Context): token is M
 
 // WHY: a drawn formula is a blank to a screen reader, so a run that holds one is read with its TeX.
 function mathLabel(run: Token[]): string | undefined {
-  const hasMath = (tokens: Token[]): boolean =>
-    tokens.some((token) => token.type === "math" || ("tokens" in token && token.tokens && hasMath(token.tokens)));
-  if (!hasMath(run)) return undefined;
-  const text = run
-    .map((token) => token.raw)
-    .join("")
-    .replaceAll(CLOZE_MARK_OPEN, "")
-    .replaceAll(CLOZE_MARK_CLOSE, "");
-  return markdownToPlainText(text);
+  let hasMath = false;
+  // The text `renderInline` shows. The source of a token does not tell it: a parent that `liftBlocks` split keeps all of
+  // its own in every part.
+  const read = (token: Token): string => {
+    if (token.type === "math") {
+      hasMath = true;
+      return (token as MathToken).text;
+    }
+    if (token.type === "br") return "\n";
+    if (token.type === "html") return stripTags((token as Tokens.HTML).text);
+    if (token.type !== "image" && "tokens" in token && token.tokens) return token.tokens.map(read).join("");
+    return "text" in token && typeof token.text === "string" ? decodeEntities(token.text) : token.raw;
+  };
+  const label = run.map(read).join("").replaceAll(CLOZE_MARK_OPEN, "").replaceAll(CLOZE_MARK_CLOSE, "");
+  return hasMath ? label : undefined;
 }
 
 // WHY: a card image, audio, or video reference, or a scrolling formula, may sit inside emphasis or a link, where native

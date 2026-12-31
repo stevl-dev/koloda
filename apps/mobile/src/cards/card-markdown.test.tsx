@@ -322,6 +322,22 @@ describe("CardMarkdown", () => {
       expect(screen.getByLabelText("c")).toBeTruthy();
     });
 
+    it("reads each part of a line with formulas once, as it shows", async () => {
+      await renderCard(
+        [
+          String.raw`## 2. The \(L\) norm`,
+          String.raw`**a \(b\) $$c$$ d \(e\)**`,
+          String.raw`\(f\) &lt; <i>g</i> ![h](attachment:${IMAGE_ID})`,
+        ].join("\n\n"),
+        undefined,
+        { shouldShowAttachments: false },
+      );
+
+      for (const label of ["2. The L norm", "a b ", "c", " d e", "f < g h"]) {
+        expect(screen.getByLabelText(label)).toBeTruthy();
+      }
+    });
+
     it("shows a formula it cannot read as its source", async () => {
       await renderCard(String.raw`see \(\frac{a\) and \(b\)`);
 
