@@ -83,7 +83,27 @@ KaTeX outputs HTML and MathML, and the phone has no DOM.
   It gives up native text, players, and links in that field, and its height arrives late.
   A WebView per formula is worse: it cannot sit inside a line of text.
 
-None of these was run.
+Only RaTeX was run (§RaTeX trial).
+
+### RaTeX trial
+
+Run on 2026-12-31 in a throwaway app outside the workspace, with the phone's Expo 58.0.25 and React Native 0.88.1:
+a release build for x86_64 on the Android 36 emulator, `ratex-react-native` 0.1.16 against `katex` 0.19.6.
+**Android passes; iOS is not tried**, since it needs a Mac.
+
+- It builds with no changes to the Gradle project, and nothing crashed.
+- Inline formulas sit on the baseline inside nested `<Text>`, wrap with the line, and follow heading sizes.
+  They need `displayMode={false}` and `alignSelf: "baseline"`.
+- Display formulas, matrices, and cases draw correctly; a wide one scrolls inside a horizontal `ScrollView`.
+- Of 84 formulas, both engines accept the same ones but one: RaTeX refuses `\includegraphics`,
+  while KaTeX with `trust` off does not throw on it.
+  Both refuse `\sideset`, `\cancelto`, and `\newcommand` for a name that exists.
+  This compares what parses, not how each formula looks.
+- `\ce` and `\pu` parse in both; KaTeX needs its `mhchem` extra.
+- Color does not follow the surrounding text: without `color` a formula is black, so each one is passed its color.
+  `\textcolor` colors a part, which a cloze deletion can use.
+- A bad formula calls `onError`, and `getTexMetrics` returns null for it synchronously,
+  so the source can show from the first render.
 
 ## Open questions
 
@@ -94,6 +114,7 @@ The human agreed to all of these on 2026-12-31.
   Import then keeps Anki's text as it is.
   A single `$` would turn existing cards with prices, such as "$5 and $10", into math.
 - [x] 2. The phone's path. — RaTeX, tried first in a throwaway build on Android and iOS, with inline, display, and matrix formulas.
+  Android passed (§RaTeX trial); iOS is still to be tried on a Mac.
   If it fails, the task stops and the human chooses between MathJax with SVG and a WebView.
 - [x] 3. New dependencies. — `katex` for desktop and web, and `ratex-react-native` for the phone.
   Not `marked-katex-extension`: it reads only `$` delimiters and renders before the sanitizer.
@@ -104,7 +125,7 @@ The human agreed to all of these on 2026-12-31.
   Models often write `$…$`, which question 1 leaves as text.
 - [x] 6. Math in the cards table. — the TeX source without its delimiters, so search finds it.
 - [x] 7. Chemistry (`\ce{…}`). — leave it out unless both engines support it.
-  KaTeX has it as an extra, `mhchem`; RaTeX's support is not checked.
+  The trial showed that both do (§RaTeX trial), so it is in, with KaTeX's `mhchem` extra.
 
 ## Outcome
 
