@@ -1,6 +1,6 @@
 # Set due date
 
-Status: draft
+Status: done
 Guides: agents/TASKS.md, docs/specs/CARDS.md, docs/specs/ALGORITHMS.md, docs/specs/STATISTICS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/FSRS-OPTIMIZER.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/HOST-COMMANDS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/ADD-HOST-COMMAND.md, crates/koloda/src/repo/sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, agents/RUST.md, apps/mobile/README.md, agents/I18N.md, agents/CSS.md, agents/VERIFY.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md
 Flow: local
 
@@ -121,22 +121,19 @@ The human agreed to all of them.
   Measured from the font, it needs at least 976 px in English and 1,089 px in Russian.
   The table has about 760 px in a new 1280 px window, and never more than 992 px.
 
-App checks to add at Archive, to `tasks/CHECKS.md`:
-
-- Web and desktop, in a 1280 px wide window with the navigation open, in English and in Russian: with a card selected in
-  the table, the bar wraps, and the count and every button, the clear button too, are in view.
-- Web and desktop: "Set due date" on a graded card's details with `0` makes the card due at once, and with `7` due in
-  seven days; the review history shows "Due date set" with that date, and today's totals do not change.
-- Web and desktop: with a New card and several graded ones selected, the dialog counts the graded ones, `3-10` spreads
-  them over those days, `10-3` and `abc` cannot be applied, and the selection clears afterwards.
-- Desktop and phone: a due date set on one shows on the other after a sync, with its history row.
-- Android phone and iPhone: the keyboard of "Set due date" has a hyphen, and `3-10` works on a card's view and on a
-  selection.
-
-The same phone checks go to `apps/mobile/DEVICE-CHECKS.md`, whose selection check there also gains "Set due date".
-
 ## Outcome
 
-Spec: none — not started
+The user can set the due date of a graded card, or of the graded cards in a selection, on desktop, web, and the phone.
+
+- It takes a number of days from today, or a range that spreads the cards randomly.
+- A card in learning or relearning becomes a review card, and New cards are left out.
+- The history shows "Due date set" with the date.
+  That row is no review: totals, statistics, the optimizer, and the limit on an entry's new cards leave it out.
+- The date and its row reach the user's other devices, and a later reschedule replaces the date.
+
+Checks: `bun run check:changed` passed.
+Nobody has run an app since the review's fixes; the checks are in `tasks/CHECKS.md` and `apps/mobile/DEVICE-CHECKS.md`.
+
+Spec: docs/specs/ALGORITHMS.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/CARDS.md, docs/specs/ENTRIES.md, docs/specs/LESSON-SESSION.md, docs/specs/LESSONS.md, docs/specs/MATH.md, docs/specs/MEDIA.md, docs/specs/RENDERED-MARKDOWN.md
 Review: blocking 4 (a due date set today kept the entry's other new cards out of lessons until the next day; the table's interval showed a due date before the last review as a positive gap, not zero; the selection bar no longer fitted the table at the default window size; the Maximum Interval help said that no card is scheduled past it), nit 1 (two Markdown lines past 120 characters), all fixed
 Change rounds: 0

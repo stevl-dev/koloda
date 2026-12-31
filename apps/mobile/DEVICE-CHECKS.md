@@ -154,8 +154,13 @@ Run on each platform after a change to the app.
   New, without its reviews; an untouched card has no reset.
   Delete asks first; Cancel keeps the card, and "Delete card" returns to the list without it.
   Desktop loses the card after it syncs.
-- [ ] In a deck's cards, a long press selects a card and shows the count with Reset progress, Delete, and Cancel; taps
-  then select and clear cards.
+- [ ] On a graded card's view, "Set due date" with `0` makes the card due at once, and with `7` due in seven days; the
+  reviews list "Due date set" with the date, and desktop shows both after a sync.
+  An untouched card has no "Set due date".
+- [ ] With a New card and two graded ones selected, "Set due date" counts 2; `10-3` cannot be applied, and `3-10` gives
+  the two due dates in that range and ends the selection.
+- [ ] In a deck's cards, a long press selects a card and shows the count with Reset progress, Delete, Cancel, and
+  "Set due date"; taps then select and clear cards.
   Back, the back gesture, and the header's back control end the selection and stay on the deck.
   With two selected, a search that hides one counts 1, and Delete asks, then deletes only the shown one.
   With only New cards selected, Reset progress is disabled.

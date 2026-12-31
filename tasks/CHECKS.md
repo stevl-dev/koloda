@@ -191,6 +191,20 @@ For the e2e specs, run `bunx playwright test --config apps/web-e2e/playwright.co
   have them between `\(` and `\)` in their markdown fields.
   Source: `tasks/archive/card-math.md`, at `76314a854`
 
+- In a 1280 px wide window with the navigation open, select a card in the cards table, in English and in Russian: the bar
+  wraps, and the count and every button, the clear button too, are in view.
+  Source: `tasks/archive/card-set-due-date.md`, at `e6be7968e`
+
+- On a graded card's details, "Set due date" with `0` makes the card due at once, and with `7` due in seven days.
+  The review history shows "Due date set" with that date, and today's totals do not change.
+  Source: `tasks/archive/card-set-due-date.md`, at `e6be7968e`
+
+- In the cards table, select a New card and several graded ones and press "Set due date": the dialog counts the graded
+  ones, and `10-3` and `abc` cannot be applied.
+  Apply `3-10`: the graded cards are due on days in that range, the New card stays New, and the selection clears.
+  With only New cards selected, "Set due date" is disabled.
+  Source: `tasks/archive/card-set-due-date.md`, at `e6be7968e`
+
 ## Design system
 
 Start the app, which opens on `http://localhost:3000`:
@@ -541,6 +555,10 @@ script that called it, since nothing starts it alone; its replies are fixed.
   once.
   Source: `tasks/archive/mobile-inline-tags.md`, at `850ae17c7`
 
+- On a graded card's view and on a selection, type `3-10` in the days field of "Set due date": the keyboard has a hyphen,
+  and the cards get due dates in that range.
+  Source: `tasks/archive/card-set-due-date.md`, at `e6be7968e`
+
 ## Android phone
 
 Connect the phone over USB with debugging on, build the release app, and install it:
@@ -647,6 +665,10 @@ Have ready a desktop in the same space.
 - With VoiceOver on, move to a line with `H<sub>2</sub>O` and `<ruby>漢字<rt>かんじ</rt></ruby>`: it reads the whole line,
   once.
   Source: `tasks/archive/mobile-inline-tags.md`, at `850ae17c7`
+
+- On a graded card's view and on a selection, type `3-10` in the days field of "Set due date": the keyboard has a hyphen,
+  and the cards get due dates in that range.
+  Source: `tasks/archive/card-set-due-date.md`, at `e6be7968e`
 
 ## Two devices with a sync server
 
@@ -812,6 +834,10 @@ can call tools.
   Create a new space on A and join it from B with Replace: both show the same cards, and a grade on one reaches the
   other.
   Source: `tasks/archive/cloze-cards.md`, at `57b166844`
+
+- Set the due date of a graded card on desktop, and of another on the phone: after a sync each device shows both dates
+  and their "Due date set" history rows.
+  Source: `tasks/archive/card-set-due-date.md`, at `e6be7968e`
 
 ## After a deploy
 
