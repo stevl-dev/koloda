@@ -80,11 +80,15 @@ The human agreed to each proposed answer.
 
 - `apps/mobile/src/cards/inline-tags.ts` pairs the tags, and `card-markdown.tsx` draws them.
 - The tags also work in a block of raw HTML, such as a `ruby` written over several lines.
-- Alignment comes from reading React Native 0.88.1's source and the system fonts' metrics, not from a device.
-  Android puts a view's bottom on the baseline.
-  iOS raises text in a set line height but not the views in it, so the shift there subtracts that raise.
-  A base in a fallback font, such as Japanese, may sit about 1.5 dp off, since its descent differs.
-- Every step of `check:changed` passed; no app was run.
+- Seen on the Android emulator (API 36), with a card of every tag at text sizes 1, 1.3, and 2, and in a cloze preview:
+  scripts, readings, wrapping, links, tables, headings, and the labels for a screen reader are right.
+  Japanese bases sit about 1 dp low, since their font's descent differs.
+  The run found two faults, both fixed: a list marker stood too high beside a `ruby`, and at a large text size lines with
+  `ruby` overlapped, because Android enlarges big sizes less than small ones.
+- iOS was not run.
+  Its shift comes from React Native 0.88.1's source: iOS raises text in a set line height but not the views in it.
+  TalkBack was not turned on; the labels were read from the view tree.
+- Every step of `check:changed` passed.
 - `docs/specs/CARDS.md` is 84 bytes under the 16 KB limit of a help topic, so its next addition has to split it.
 
 ## Outcome

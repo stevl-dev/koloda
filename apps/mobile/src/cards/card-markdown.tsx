@@ -344,6 +344,18 @@ function hasRuby(tokens: Token[]): boolean {
   );
 }
 
+// WHY: a set line height leaves no room for a reading, and every line of a text has the same one.
+// Android enlarges big sizes less than small ones, so with enlarged text a set height is too short for the two rows, and
+// each line takes the height of what it holds.
+function rubyLineHeight({ fontSize, fontScale }: Context): number | undefined {
+  return Platform.OS === "android" && fontScale > 1 ? undefined : fontSize * RUBY_LINE;
+}
+
+// WHY: a reading pushes the first line down, away from the marker beside it.
+function startsWithRuby({ tokens: [first] }: Tokens.ListItem): boolean {
+  return !!first && "tokens" in first && !!first.tokens && hasRuby(nestInlineTags(first.tokens));
+}
+
 // WHY: native text cannot hold an image, a player, or a scrolling formula, so each splits its paragraph into text runs
 // around it.
 function renderRuns(flatTokens: Token[], outer: Context, style: StyleProp<TextStyle>): ReactNode {
@@ -356,8 +368,7 @@ function renderRuns(flatTokens: Token[], outer: Context, style: StyleProp<TextSt
   let run: Token[] = [];
   const flush = () => {
     if (run.length === 0) return;
-    // WHY: a set line height leaves no room for a reading, and every line of a text has the same one.
-    const context = hasRuby(run) ? { ...base, lineHeight: fontSize * RUBY_LINE } : base;
+    const context = hasRuby(run) ? { ...base, lineHeight: rubyLineHeight(base) } : base;
     parts.push(
       <Text
         key={parts.length}
@@ -444,7 +455,7 @@ function renderBlocks(tokens: Token[], context: Context): ReactNode[] {
         return (
           <View key={i} style={styles.list}>
             {items.map((item, n) => (
-              <View key={n} style={styles.item}>
+              <View key={n} style={[styles.item, startsWithRuby(item) && styles.rubyItem]}>
                 <Text style={[styles.body, styles.marker, { color: colors.text }]}>
                   {item.task ? (item.checked ? "☑" : "☐") : ordered ? `${first + n}.` : "•"}
                 </Text>
@@ -570,6 +581,7 @@ const styles = StyleSheet.create({
   quote: { borderLeftWidth: 3, paddingLeft: 10, gap: 8 },
   list: { gap: 4 },
   item: { flexDirection: "row", gap: 6 },
+  rubyItem: { alignItems: "baseline" },
   marker: { minWidth: 18 },
   itemBody: { flex: 1, gap: 4 },
   table: { borderWidth: 1, borderRadius: 4 },
