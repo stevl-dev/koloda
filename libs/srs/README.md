@@ -23,7 +23,8 @@ Desktop mirrors live in `crates/koloda/src/domain/`; keep TS and Rust aligned wh
 - Progress: `progress.ts` — shared progress-field bounds, error-code maps, and validation for cards and reviews.
 - Attachments: `attachments.ts` — attachment meta and add schemas, magic-byte format sniffing, size cap, ref pattern.
 - Markdown: `markdown.ts` — `markdownToHtml` (marked + DOMPurify); attachment refs render as `<img data-attachment-id>`.
-  `markdownToPlainText` reads the same markdown without formatting, for the cards table.
+  It has an entry of its own, `@koloda/srs/markdown-html`, so the phone does not load KaTeX and DOMPurify.
+  `markdown-text.ts` — `markdownToPlainText` reads the same markdown without formatting, for the cards table.
 - Math: `math.ts` — the `marked` rules that read formulas, for every host; `math-html.ts` — KaTeX, for `markdownToHtml`.
 - Code blocks: `code-highlight.ts` — token runs and span HTML from `@tanstack/highlight`,
   for `markdownToHtml` and the phone's native renderer.

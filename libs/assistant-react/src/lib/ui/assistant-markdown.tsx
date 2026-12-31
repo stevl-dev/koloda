@@ -1,6 +1,6 @@
 import { parseAppLinkTarget } from "@koloda/ai";
 import type { AppLinkTarget } from "@koloda/ai";
-import { markdownToHtml } from "@koloda/srs";
+import { markdownToHtml } from "@koloda/srs/markdown-html";
 import { createContext, useContext, useMemo } from "react";
 import type { MouseEvent } from "react";
 import { tv } from "tailwind-variants";

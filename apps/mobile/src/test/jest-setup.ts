@@ -35,6 +35,16 @@ jest.mock("expo-video", () => {
   };
 });
 
+// WHY: RaTeX reads and draws formulas in native code. Here it reads any TeX whose braces pair up.
+jest.mock("ratex-react-native", () => {
+  const { View } = jest.requireActual<typeof ReactNative>("react-native");
+  return {
+    RaTeXView: View,
+    getTexMetrics: (latex: string) =>
+      latex.split("{").length === latex.split("}").length ? { width: 10, height: 10, depth: 2 } : null,
+  };
+});
+
 // WHY: TanStack keeps a finished mutation, and a query no screen reads, for its gcTime (5 minutes by default) behind a
 // timer, and that timer kept Jest from exiting after any suite that saved something. Unref'd timers still fire, but
 // no longer hold the process open. The provider reads the global timer functions on each call, so fake timers work.

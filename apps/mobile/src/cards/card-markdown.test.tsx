@@ -1,5 +1,6 @@
 import { DEFAULT_INTERFACE_SETTINGS } from "@koloda/app";
 import { queryKeys } from "@koloda/core-react";
+import { getClozeMarkdown } from "@koloda/srs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type * as ExpoImage from "expo-image";
@@ -272,6 +273,52 @@ describe("CardMarkdown", () => {
     expect(screen.getByText('"x"')).toHaveStyle({ color: syntax.string });
     expect(screen.getByText("let b = 1;")).toBeTruthy();
     expect(screen.queryByText("let")).toBeNull();
+  });
+
+  describe("math", () => {
+    type Formula = { latex: string; color: string; fontSize: number; displayMode: boolean };
+    const formulas = () =>
+      screen
+        .root!.queryAll((node) => typeof node.props.latex === "string")
+        .map((node) => node.props as unknown as Formula);
+    const { text, link } = LIGHT_PALETTES[DEFAULT_INTERFACE_SETTINGS.lightTheme]!;
+
+    it("draws formulas in the size and color of the text around them", async () => {
+      await renderCard(String.raw`# T \(a\)` + "\n\n" + String.raw`x \(b_1*c*d\) [\(e\)](https://a.example)`);
+
+      expect(formulas()).toEqual([
+        expect.objectContaining({ latex: "a", fontSize: 26, color: text, displayMode: false }),
+        expect.objectContaining({ latex: "b_1*c*d", fontSize: 16, color: text, displayMode: false }),
+        expect.objectContaining({ latex: "e", fontSize: 16, color: link, displayMode: false }),
+      ]);
+    });
+
+    it("takes a display formula out of its text, even where attachments do not show", async () => {
+      await renderCard("one **two $$x$$ three**\n\n\\[\ny\n\\]", undefined, { shouldShowAttachments: false });
+
+      expect(formulas().map(({ latex, displayMode }) => [latex.trim(), displayMode])).toEqual([
+        ["x", true],
+        ["y", true],
+      ]);
+      expect(screen.getByText("one two ")).toBeTruthy();
+      expect(screen.getByText(" three")).toBeTruthy();
+    });
+
+    it("shows a formula it cannot read as its source", async () => {
+      await renderCard(String.raw`see \(\frac{a\) and \(b\)`);
+
+      expect(screen.getByText(/\\\(\\frac\{a\\\)/)).toBeTruthy();
+      expect(formulas().map(({ latex }) => latex)).toEqual(["b"]);
+    });
+
+    it("colors a cloze deletion inside a formula, and one around it", async () => {
+      await renderCard(getClozeMarkdown(String.raw`\(x={{c1::y}}\) {{c1::a \(z\) b}}`, 1, "back"));
+
+      expect(formulas().map(({ latex, color }) => [latex, color])).toEqual([
+        [String.raw`x=\textcolor{${link}}{y}`, text],
+        ["z", link],
+      ]);
+    });
   });
 
   it("drops raw HTML tags and shows their text", async () => {

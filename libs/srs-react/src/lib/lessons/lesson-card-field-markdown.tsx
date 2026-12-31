@@ -1,4 +1,4 @@
-import { markdownToHtml } from "@koloda/srs";
+import { markdownToHtml } from "@koloda/srs/markdown-html";
 import { useMotionSetting } from "@koloda/ui";
 import { motion } from "motion/react";
 import { useMemo, useRef } from "react";

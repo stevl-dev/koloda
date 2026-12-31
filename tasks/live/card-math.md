@@ -132,10 +132,13 @@ The human agreed to all of these on 2026-12-31.
 - [x] Desktop and web: `libs/srs/src/lib/math.ts` reads formulas, `math-html.ts` draws them, `docs/specs/MATH.md` is
   the spec, and the assistant's prompt names the delimiters.
 - [ ] iOS trial of RaTeX, on a Mac.
-- [ ] Phone: use `mathMarkdown` in `apps/mobile/src/cards/card-markdown.tsx`, draw with RaTeX, take the cloze marks out
-  of the TeX, and pass each formula its color.
-- [ ] Phone bundle: `@koloda/srs` now brings KaTeX into it, unused, through `markdownToHtml`.
-  Measure it, and move `markdownToHtml` out of the package's main entry if it costs start time.
+- [x] Phone: `apps/mobile/src/cards/card-markdown.tsx` draws the shared math tokens with RaTeX.
+  `getMathTex` (`libs/srs/src/lib/math.ts`) turns cloze marks into TeX colors for both hosts.
+  Jest replaces RaTeX with a stand-in, so no test draws a formula.
+- [x] Phone bundle: `markdownToHtml` moved to `@koloda/srs/markdown-html`, so KaTeX and DOMPurify stay out of it.
+  The unminified Android bundle went from 17.5 MB to 16.7 MB.
+- [ ] Look at the real phone app on the Android emulator: formulas in a lesson, the card view, and chat;
+  an inline formula wider than the screen; a dark theme; TalkBack, since a drawn formula carries no label.
 - [ ] Self-review, then the app checks.
 
 App checks to add at Archive:
@@ -145,6 +148,9 @@ App checks to add at Archive:
 - Web and desktop: a cloze card with a deletion inside a formula, front and back.
 - Desktop: a formula shows in its own typeface in the packaged app, since the fonts load from the app's files.
 - Web: the assistant answers a math question with formulas, and proposes cards with `\(…\)`.
+
+- Android and iPhone: the first two web checks, in a lesson and in the card view, and a formula in an assistant reply.
+- Android and iPhone: a long inline formula stays readable.
 
 ## Outcome
 

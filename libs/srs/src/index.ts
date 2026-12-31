@@ -139,7 +139,9 @@ export {
 export type { ClozeSegment, ClozeSide } from "./lib/cloze";
 export { tokenizeCode } from "./lib/code-highlight";
 export type { CodeTokenKind } from "./lib/code-highlight";
-export { markdownToHtml, markdownToPlainText, splitAttachmentMarks } from "./lib/markdown";
+export { markdownToPlainText, splitAttachmentMarks } from "./lib/markdown-text";
+export { getMathTex, mathMarkdown } from "./lib/math";
+export type { MathToken } from "./lib/math";
 export {
   calculateTodaysReviewTotals,
   cardReviewTotalsSchema,

@@ -1,15 +1,26 @@
-import { ATTACHMENT_REF_PATTERN, CLOZE_MARK_CLOSE, CLOZE_MARK_OPEN, CLOZE_MARK_SPLIT, tokenizeCode } from "@koloda/srs";
+import {
+  ATTACHMENT_REF_PATTERN,
+  CLOZE_MARK_CLOSE,
+  CLOZE_MARK_OPEN,
+  CLOZE_MARK_SPLIT,
+  getMathTex,
+  mathMarkdown,
+  tokenizeCode,
+} from "@koloda/srs";
+import type { MathToken } from "@koloda/srs";
 import { Marked } from "marked";
 import type { Token, Tokens } from "marked";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import type { StyleProp, TextStyle } from "react-native";
+import { getTexMetrics, RaTeXView } from "ratex-react-native";
 import { CardAttachment } from "./card-attachment";
 import type { AppColors } from "../colors";
 import { useAppColors } from "../colors";
 
-// INVARIANT: default options, as `libs/srs` parses card markdown, so the phone reads the same tokens as desktop.
-const cardMarkdown = new Marked();
+// INVARIANT: only the math rules and default options, as `libs/srs` parses card markdown, so the phone reads the same tokens as desktop.
+const cardMarkdown = new Marked(mathMarkdown);
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
@@ -48,6 +59,7 @@ type Context = {
   shouldShowAttachments: boolean;
   // WHY: a deletion's marks can sit in different tokens, so the walk, which reads in text order, carries this.
   cloze: { isInside: boolean };
+  fontSize: number;
 };
 
 // The text with `getClozeMarkdown`'s marks taken out and what is between them highlighted.
@@ -68,6 +80,37 @@ function paintCloze(text: string, { cloze, colors }: Context): ReactNode {
   });
 }
 
+// The formula, or its source when RaTeX cannot read it.
+function renderMath(token: MathToken, context: Context, key: number): ReactNode {
+  const { colors, cloze, fontSize } = context;
+  const { isDisplay } = token;
+  const tex = getMathTex(token.raw, cloze.isInside, colors.link);
+  // WHY: RaTeX does not take the color of the text around it.
+  const color = tex.isWholeDeletion ? colors.link : colors.text;
+  // WHY: the metrics are null at once for TeX that RaTeX cannot read; its error event would come a frame late.
+  const latex = [tex.highlighted, tex.plain].find(
+    (candidate) => candidate !== null && getTexMetrics(candidate, fontSize, isDisplay, color),
+  );
+  if (!latex) {
+    const source = paintCloze(token.raw.trim(), context);
+    return isDisplay ? (
+      <Text key={key} style={[styles.body, { color: colors.text }]}>
+        {source}
+      </Text>
+    ) : (
+      source
+    );
+  }
+  cloze.isInside = tex.isInsideCloze;
+  const formula = { latex, fontSize, color, displayMode: isDisplay };
+  if (!isDisplay) return <RaTeXView key={key} {...formula} style={styles.inlineMath} />;
+  return (
+    <ScrollView key={key} horizontal contentContainerStyle={styles.displayMath}>
+      <RaTeXView {...formula} />
+    </ScrollView>
+  );
+}
+
 function renderInline(tokens: Token[], context: Context): ReactNode[] {
   const { colors } = context;
   return tokens.map((token, i) => {
@@ -76,6 +119,8 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
         const { tokens: children, text } = token as Tokens.Text;
         return children ? renderInline(children, context) : paintCloze(decodeEntities(text), context);
       }
+      case "math":
+        return renderMath(token as MathToken, context, i);
       case "escape":
         return paintCloze((token as Tokens.Escape).text, context);
       case "strong":
@@ -104,6 +149,7 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
         );
       case "link": {
         const { href, tokens: children } = token as Tokens.Link;
+        const linkContext = { ...context, colors: { ...colors, text: colors.link } };
         // WHY: app-screen links show only in assistant replies; elsewhere such a link is its text (CARDS.md
         // §Rendered Markdown).
         if (href.startsWith(APP_LINK_SCHEME)) {
@@ -111,7 +157,7 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
           if (!open) return renderInline(children, context);
           return (
             <Text key={i} accessibilityRole="link" style={{ color: colors.link }} onPress={open}>
-              {renderInline(children, context)}
+              {renderInline(children, linkContext)}
             </Text>
           );
         }
@@ -122,7 +168,7 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
             style={{ color: colors.link }}
             onPress={isWebLink(href) ? () => void Linking.openURL(href.trim()) : undefined}
           >
-            {renderInline(children, context)}
+            {renderInline(children, linkContext)}
           </Text>
         );
       }
@@ -143,13 +189,18 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
   });
 }
 
-// WHY: a card image, audio, or video reference may sit inside emphasis or a link, where native text cannot hold it.
-// Its parent splits into the part before it and the part after it, so the reference reaches the run's top level.
-function liftCardAttachments(tokens: Token[]): Token[] {
+function isDisplayMath(token: Token): token is MathToken {
+  return token.type === "math" && (token as MathToken).isDisplay;
+}
+
+// WHY: a card image, audio, or video reference, or a display formula, may sit inside emphasis or a link, where native
+// text cannot hold it.
+// Its parent splits into the part before it and the part after it, so the block reaches the run's top level.
+function liftBlocks(tokens: Token[], isBlock: (token: Token) => boolean): Token[] {
   return tokens.flatMap((token) => {
-    if (attachmentId(token) || !("tokens" in token) || !token.tokens) return [token];
-    const children = liftCardAttachments(token.tokens);
-    if (!children.some((child) => attachmentId(child))) return [token];
+    if (isBlock(token) || !("tokens" in token) || !token.tokens) return [token];
+    const children = liftBlocks(token.tokens, isBlock);
+    if (!children.some(isBlock)) return [token];
     const parts: Token[] = [];
     let run: Token[] = [];
     const flush = () => {
@@ -157,7 +208,7 @@ function liftCardAttachments(tokens: Token[]): Token[] {
       run = [];
     };
     for (const child of children) {
-      if (attachmentId(child)) {
+      if (isBlock(child)) {
         flush();
         parts.push(child);
       } else {
@@ -169,9 +220,12 @@ function liftCardAttachments(tokens: Token[]): Token[] {
   });
 }
 
-// WHY: native text cannot hold an image or a player, so a card attachment splits its paragraph into text runs around
-// it.
-function renderRuns(tokens: Token[], context: Context, style: object): ReactNode {
+// WHY: native text cannot hold an image, a player, or a scrolling formula, so each splits its paragraph into text runs
+// around it.
+function renderRuns(tokens: Token[], outer: Context, style: StyleProp<TextStyle>): ReactNode {
+  const context = { ...outer, fontSize: StyleSheet.flatten(style)?.fontSize ?? outer.fontSize };
+  const isBlock = (token: Token) =>
+    isDisplayMath(token) || (context.shouldShowAttachments && attachmentId(token) !== null);
   const parts: ReactNode[] = [];
   let run: Token[] = [];
   const flush = () => {
@@ -183,17 +237,20 @@ function renderRuns(tokens: Token[], context: Context, style: object): ReactNode
     );
     run = [];
   };
-  for (const token of context.shouldShowAttachments ? liftCardAttachments(tokens) : tokens) {
-    const id = context.shouldShowAttachments && attachmentId(token);
-    if (!id) {
+  for (const token of liftBlocks(tokens, isBlock)) {
+    if (!isBlock(token)) {
       run.push(token);
       continue;
     }
     flush();
+    if (isDisplayMath(token)) {
+      parts.push(renderMath(token, context, parts.length));
+      continue;
+    }
     parts.push(
       <CardAttachment
         key={parts.length}
-        id={id}
+        id={attachmentId(token)!}
         alt={decodeEntities((token as Tokens.Image).text)}
         color={context.colors.text}
       />,
@@ -280,6 +337,8 @@ function renderBlocks(tokens: Token[], context: Context): ReactNode[] {
           </View>
         );
       }
+      case "math":
+        return renderMath(token as MathToken, context, i);
       case "hr":
         return <View key={i} testID="markdown-rule" style={[styles.hr, { backgroundColor: colors.border }]} />;
       case "html": {
@@ -312,7 +371,13 @@ export type CardMarkdownProps = {
 export function CardMarkdown({ text, resolveAppLink, shouldShowAttachments = true }: CardMarkdownProps) {
   const colors = useAppColors();
   const tokens = useMemo(() => cardMarkdown.lexer(text), [text]);
-  const context = { colors, resolveAppLink, shouldShowAttachments, cloze: { isInside: false } };
+  const context = {
+    colors,
+    resolveAppLink,
+    shouldShowAttachments,
+    cloze: { isInside: false },
+    fontSize: styles.body.fontSize,
+  };
   return <View style={styles.root}>{renderBlocks(tokens, context)}</View>;
 }
 
@@ -347,4 +412,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row" },
   cell: { flex: 1, padding: 6 },
   hr: { height: 1 },
+  inlineMath: { alignSelf: "baseline" },
+  displayMath: { flexGrow: 1, justifyContent: "center" },
 });

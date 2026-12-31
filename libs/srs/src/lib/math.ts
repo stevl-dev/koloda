@@ -1,4 +1,5 @@
 import type { MarkedExtension, Tokens } from "marked";
+import { CLOZE_MARK_CLOSE, CLOZE_MARK_OPEN, CLOZE_MARK_SPLIT } from "./cloze";
 
 // INVARIANT: no KaTeX here, since the phone cannot draw its HTML. Every markdown reader takes its math from these rules; each host draws it in its own way.
 
@@ -59,3 +60,46 @@ export const mathMarkdown: MarkedExtension = {
       src.replace(MASKED, (match) => (match.length === 2 ? match : `[${"a".repeat(match.length - 2)}]`)),
   },
 };
+
+export type MathTex = {
+  /** The TeX with the cloze marks taken out. */
+  plain: string;
+  /** The TeX with its deletions colored, or null when no part, or all of it, is a deletion. */
+  highlighted: string | null;
+  isWholeDeletion: boolean;
+  /** Whether a deletion is still open after the formula. */
+  isInsideCloze: boolean;
+};
+
+/**
+ * The TeX of a formula's source, delimiters included, which may carry `getClozeMarkdown`'s marks; `isInsideCloze` says
+ * whether a deletion is open before it. The highlighted TeX may not be valid where the plain one is: a deletion can cut
+ * through a group or a table cell.
+ */
+export function getMathTex(source: string, isInsideCloze: boolean, clozeColor: string): MathTex {
+  let isInside = isInsideCloze;
+  // Both delimiters of every kind are two characters long, and neither ever holds a mark.
+  const parts = source
+    .trim()
+    .slice(2, -2)
+    .split(CLOZE_MARK_SPLIT)
+    .flatMap((text) => {
+      if (text !== CLOZE_MARK_OPEN && text !== CLOZE_MARK_CLOSE) return [{ text, isDeletion: isInside }];
+      isInside = text === CLOZE_MARK_OPEN;
+      return [];
+    });
+  const hasDeletion = parts.some(({ text, isDeletion }) => isDeletion && text.trim());
+  const isWholeDeletion = hasDeletion && parts.every(({ text, isDeletion }) => isDeletion || !text.trim());
+  const highlighted = parts.reduce((tex, { text, isDeletion }) => {
+    if (!isDeletion || !text.trim()) return tex + text;
+    const colored = String.raw`\textcolor{${clozeColor}}{${text}}`;
+    // WHY: a color group keeps the spacing of an operator, but only a braced one can be an exponent or an index.
+    return tex + (/[_^]\s*$/.test(tex) ? `{${colored}}` : colored);
+  }, "");
+  return {
+    plain: parts.map(({ text }) => text).join(""),
+    highlighted: hasDeletion && !isWholeDeletion ? highlighted : null,
+    isWholeDeletion,
+    isInsideCloze: isInside,
+  };
+}

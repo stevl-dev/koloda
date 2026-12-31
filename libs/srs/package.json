@@ -11,6 +11,11 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./markdown-html": {
+      "types": "./src/lib/markdown.ts",
+      "import": "./src/lib/markdown.ts",
+      "default": "./src/lib/markdown.ts"
+    },
     "./statistics-views": {
       "types": "./src/lib/statistics-views.ts",
       "import": "./src/lib/statistics-views.ts",

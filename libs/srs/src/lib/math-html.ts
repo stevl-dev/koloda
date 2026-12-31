@@ -1,6 +1,6 @@
 import katex from "katex";
 import "katex/contrib/mhchem";
-import { CLOZE_MARK_CLOSE, CLOZE_MARK_OPEN, CLOZE_MARK_SPLIT } from "./cloze";
+import { getMathTex } from "./math";
 
 // Never a real color: it finds the elements KaTeX made of a deletion, and is taken out of them again.
 const CLOZE_COLOR = "clozedeletion";
@@ -22,41 +22,19 @@ function renderTex(tex: string, isDisplay: boolean): string | null {
 }
 
 /**
- * Draws the formula an element holds as its source, delimiters included, or leaves the source when it cannot be drawn.
- * The source may carry `getClozeMarkdown`'s marks; `isInsideCloze` says whether a deletion is open before it.
+ * Draws the formula an element holds as its source, or leaves the source when it cannot be drawn.
+ * Returns whether a cloze deletion is open after it.
  */
-export function renderMathElement(element: HTMLElement, isInsideCloze: boolean) {
-  let isInside = isInsideCloze;
-  const parts = element.textContent.split(CLOZE_MARK_SPLIT).flatMap((text) => {
-    if (text !== CLOZE_MARK_OPEN && text !== CLOZE_MARK_CLOSE) return [{ text, isDeletion: isInside }];
-    isInside = text === CLOZE_MARK_OPEN;
-    return [];
-  });
-  // Both delimiters of every kind are two characters long, and neither ever holds a mark.
-  parts[0]!.text = parts[0]!.text.slice(2);
-  parts.at(-1)!.text = parts.at(-1)!.text.slice(0, -2);
+export function renderMathElement(element: HTMLElement, isInsideCloze: boolean): boolean {
+  const tex = getMathTex(element.textContent, isInsideCloze, CLOZE_COLOR);
   const isDisplay = element.dataset.math === "display";
-  const plain = parts.map(({ text }) => text).join("");
-  const hasDeletion = parts.some(({ text, isDeletion }) => isDeletion && text.trim());
-  const isWhole = hasDeletion && parts.every(({ text, isDeletion }) => isDeletion || !text.trim());
-
-  let html: string | null = null;
-  if (hasDeletion && !isWhole) {
-    const highlighted = parts.reduce((tex, { text, isDeletion }) => {
-      if (!isDeletion || !text.trim()) return tex + text;
-      const colored = String.raw`\textcolor{${CLOZE_COLOR}}{${text}}`;
-      // WHY: a color group keeps the spacing of an operator, but only a braced one can be an exponent or an index.
-      return tex + (/[_^]\s*$/.test(tex) ? `{${colored}}` : colored);
-    }, "");
-    // WHY: a deletion that cuts through a group or a table cell is not TeX; the formula then shows with no highlight.
-    html = renderTex(highlighted, isDisplay);
-  }
-  html ??= renderTex(plain, isDisplay);
-  if (html === null) return;
+  const html = (tex.highlighted && renderTex(tex.highlighted, isDisplay)) ?? renderTex(tex.plain, isDisplay);
+  if (html === null) return tex.isInsideCloze;
   element.innerHTML = html;
-  if (isWhole) element.dataset.cloze = "";
+  if (tex.isWholeDeletion) element.dataset.cloze = "";
   for (const node of element.querySelectorAll<HTMLElement>(`[style*="${CLOZE_COLOR}"]`)) {
     node.setAttribute("style", node.getAttribute("style")!.replace(`color:${CLOZE_COLOR};`, ""));
     node.dataset.cloze = "";
   }
+  return tex.isInsideCloze;
 }

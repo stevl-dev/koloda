@@ -1,6 +1,6 @@
 import { cardMediaUrlAtom, fetchedAttachmentsAtom, queriesAtom } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
-import { markdownToHtml } from "@koloda/srs";
+import { markdownToHtml } from "@koloda/srs/markdown-html";
 import type { AttachmentContent, CardMediaMime } from "@koloda/srs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, waitFor } from "@testing-library/react";
