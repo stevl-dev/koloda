@@ -35,10 +35,14 @@ const cardMarkdown = new Marked(mathMarkdown, {
     code({ text, lang }) {
       return `<pre><code>${highlightCodeToHtml(text, lang)}</code></pre>\n`;
     },
-    image({ href, text, tokens }) {
-      const match = ATTACHMENT_REF_PATTERN.exec(href);
+    image(token) {
+      // WHY: marked builds the alt text with the math renderer above, whose HTML would show as text.
+      token.tokens = token.tokens.map((child) =>
+        child.type === "math" ? { type: "text", raw: child.raw, text: (child as MathToken).text.trim() } : child,
+      );
+      const match = ATTACHMENT_REF_PATTERN.exec(token.href);
       if (!match) return false;
-      const alt = tokens ? this.parser.parseInline(tokens, this.parser.textRenderer) : text;
+      const alt = this.parser.parseInline(token.tokens, this.parser.textRenderer);
       return `<img data-attachment-id="${match[1]}" alt="${escapeAttribute(alt)}">`;
     },
     // WHY: DOMPurify drops a `koloda:` href, so the target rides in a data attribute

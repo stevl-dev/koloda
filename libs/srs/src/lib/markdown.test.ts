@@ -80,6 +80,13 @@ describe("markdownToHtml math", () => {
     expect(sources(root)).toEqual(["x"]);
   });
 
+  it("shows a formula in an image's alt text as its TeX", () => {
+    const id = "0123456789abcdef".repeat(4);
+
+    expect(markdownToHtml(String.raw`![\(x^2\) plot](https://a.example/b.png)`)).toBe("<p>x^2 plot</p>\n");
+    expect(markdownToHtml(String.raw`![\(x^2\) plot](attachment:${id})`)).toBe("<p>x^2 plot</p>\n");
+  });
+
   it("lets TeX add no link, image, or attribute", () => {
     const root = render(
       [
