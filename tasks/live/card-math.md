@@ -114,7 +114,7 @@ The human agreed to all of these on 2026-12-31.
   Import then keeps Anki's text as it is.
   A single `$` would turn existing cards with prices, such as "$5 and $10", into math.
 - [x] 2. The phone's path. — RaTeX, tried first in a throwaway build on Android and iOS, with inline, display, and matrix formulas.
-  Android passed (§RaTeX trial); iOS is still to be tried on a Mac.
+  Android passed (§RaTeX trial); iOS is deferred (§Progress).
   If it fails, the task stops and the human chooses between MathJax with SVG and a WebView.
 - [x] 3. New dependencies. — `katex` for desktop and web, and `ratex-react-native` for the phone.
   Not `marked-katex-extension`: it reads only `$` delimiters and renders before the sanitizer.
@@ -131,7 +131,8 @@ The human agreed to all of these on 2026-12-31.
 
 - [x] Desktop and web: `libs/srs/src/lib/math.ts` reads formulas, `math-html.ts` draws them, `docs/specs/MATH.md` is
   the spec, and the assistant's prompt names the delimiters.
-- [ ] iOS trial of RaTeX, on a Mac.
+- iOS: deferred by the human on 2026-12-31, so it does not hold up landing.
+  RaTeX has never been built or run on iOS; the Archive commit adds that as an iPhone check (App checks below).
 - [x] Phone: `apps/mobile/src/cards/card-markdown.tsx` draws the shared math tokens with RaTeX.
   `getMathTex` (`libs/srs/src/lib/math.ts`) turns cloze marks into TeX colors for both hosts.
   Jest replaces RaTeX with a stand-in, so no test draws a formula.
@@ -148,7 +149,8 @@ The human agreed to all of these on 2026-12-31.
   The keep rule of `room-runtime` 2.6.1 names the class without its constructor.
   RaTeX is not the likely cause, but `origin/main` was not built with R8 on to prove it.
   Tell the human; if it is not fixed by Archive, it goes to `tasks/DEFERRED.md`.
-- [ ] Self-review, then the app checks.
+- [ ] Review: the human does it separately.
+- [ ] The app checks, added at Archive.
 
 App checks to add at Archive:
 
@@ -159,7 +161,9 @@ App checks to add at Archive:
 - Web: the assistant answers a math question with formulas, and proposes cards with `\(…\)`.
 
 - Android and iPhone: the first two web checks, in a lesson and in the card view, and a formula in an assistant reply.
-- Android and iPhone: a long inline formula stays readable.
+- Android and iPhone: a long inline formula moves to a line of its own and scrolls.
+- iPhone, first of all: the app builds with `ratex-react-native`, and an inline formula, a matrix, and a broken one show.
+  If it fails, the human chooses the phone's path again (question 2).
 
 ## Outcome
 
