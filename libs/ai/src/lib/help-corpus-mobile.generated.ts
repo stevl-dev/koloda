@@ -1689,7 +1689,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Cloze Deletions in a Formula",
         "depth": 2,
-        "markdown": "## Cloze Deletions in a Formula\n\nA deletion can be a part of a formula or go around a whole one.\n\n- It is highlighted by color alone, since a bold symbol means something else in math.\n- Some are hidden and shown, but not highlighted: one that cuts through a group in braces or spans cells of a matrix,\n  and in chemistry an index or a charge without braces, an arrow's label, and anything in \"\\pu\".\n- An exponent or an index of more than one symbol goes in braces, as it does without a deletion.\n- The first \"}}\" closes a deletion, so one that ends in a brace needs a space before it:\n\n```text\n{{c1::\\frac{a}{b} }}\nx^{ {{c1::10}} }\n```\n"
+        "markdown": "## Cloze Deletions in a Formula\n\nA deletion can be a part of a formula or go around a whole one.\n\n- It is highlighted by color alone, since a bold symbol means something else in math.\n- Some are hidden and shown, but not highlighted: one that cuts through a group in braces or spans cells of a matrix,\n  anything in \"\\pu\", and in chemistry a part whose look depends on what it touches, such as an index or a charge without\n  braces, an arrow's label, or a group beside a bond.\n- An exponent or an index of more than one symbol goes in braces, as it does without a deletion.\n- The first \"}}\" closes a deletion, so one that ends in a brace needs a space before it:\n\n```text\n{{c1::\\frac{a}{b} }}\nx^{ {{c1::10}} }\n```\n"
       }
     ]
   },

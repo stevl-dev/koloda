@@ -52,7 +52,8 @@ A deletion can be a part of a formula or go around a whole one.
 
 - It is highlighted by color alone, since a bold symbol means something else in math.
 - Some are hidden and shown, but not highlighted: one that cuts through a group in braces or spans cells of a matrix,
-  and in chemistry an index or a charge without braces, an arrow's label, and anything in "\pu".
+  anything in "\pu", and in chemistry a part whose look depends on what it touches, such as an index or a charge without
+  braces, an arrow's label, or a group beside a bond.
 - An exponent or an index of more than one symbol goes in braces, as it does without a deletion.
 - The first "}}" closes a deletion, so one that ends in a brace needs a space before it:
 

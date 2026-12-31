@@ -111,12 +111,12 @@ function getOpenGroups(tex: string): number[] | null {
 // WHY: `\ce` reads a number, a charge, or a bond by what it touches, and starts anew at a color.
 function canSplitChemistry(before: string, after: string): boolean {
   // In an arrow's label, a text, or an index.
-  const isInGroup = /[[{][^\]}]*$/.test(before);
+  const isInGroup = /(?:(?:>[CMT]?|\])\[[^\]]*|\{[^}]*)$/.test(before);
   // The `n` of `n H2O` and the numbers of `^14_6 C` belong to the element after them.
   const isInPrefix = /(?:(?:^|[^A-Za-z])[a-z]|(?:^|\s)[_^]\S*)\s*$/.test(before) && /^\s*[A-Z]/.test(after);
   if (isInGroup || isInPrefix) return false;
   if (/(?:^|\s)$/.test(before) || /^(?:$|[\s}])/.test(after)) return true;
-  const isBetweenElements = /^(?:[\dA-Za-z)\]][A-Z]|[\dA-Za-z)]\[)/.test(before.slice(-1) + after);
+  const isBetweenElements = /^(?:[\dA-Za-z()[\]][A-Z()\]]|[\dA-Za-z()[]\[)/.test(before.slice(-1) + after);
   return isBetweenElements && !/[_^]\S*$/.test(before);
 }
 
@@ -130,8 +130,10 @@ function colorDeletion(text: string, before: string, after: string, clozeColor: 
 
   const chemistryStart = getOpenGroups(before)?.find((index) => /\\(?:ce|pu)\s*$/.test(before.slice(0, index)));
   if (chemistryStart !== undefined) {
-    if (/\\pu\s*$/.test(before.slice(0, chemistryStart))) return text;
     const core = text.trim();
+    const count = (bracket: string) => core.split(bracket).length;
+    const isBracketCut = count("(") !== count(")") || count("[") !== count("]");
+    if (isBracketCut || /\\pu\s*$/.test(before.slice(0, chemistryStart))) return text;
     const [lead, trail] = text.split(core);
     const start = before.slice(chemistryStart + 1) + lead;
     const rest = trail + after;
