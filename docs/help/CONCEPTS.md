@@ -100,8 +100,8 @@ Turning it off makes gaps exact and repeatable, at the cost of uneven days.
 
 ## Maximum Interval
 
-The maximum interval is the longest gap, in days, that a card can get.
-No card is scheduled further ahead than this.
+The maximum interval is the longest gap, in days, that a grade or a reschedule can give a card.
+A due date set by hand can be further ahead; see CARDS.md (§Setting a Due Date).
 
 The built-in preset uses 36,500 days, about a hundred years, which in practice is no cap.
 A lower value keeps even well-known cards coming back, at the cost of extra reviews.
