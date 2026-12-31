@@ -22,6 +22,12 @@ import type { ReactNode } from "react";
 import { SelectionTags } from "./cards-table-selection-tags";
 import { SetDueDate } from "./set-due-date";
 
+// WHY: the bar wraps, since its buttons need more room than the table has at the default window size.
+const selectionBar = [
+  "flex flex-row flex-wrap items-center justify-center gap-x-4 gap-y-2",
+  "py-2 px-4 rounded-xl border-2 border-main bg-level-1",
+].join(" ");
+
 type CardsTableSelectionControlsProps = {
   selectedCards: Card[];
   onClearSelection: () => void;
@@ -52,7 +58,7 @@ export function CardsTableSelectionControls({ selectedCards, onClearSelection }:
 
   return (
     <Fade className="sticky bottom-16 wd:bottom-2 flex justify-center">
-      <div className="flex flex-row items-center gap-4 py-2 px-4 rounded-xl border-2 border-main bg-level-1">
+      <div className={selectionBar}>
         <div className="flex flex-row items-center gap-2">
           <AnimatedNumber value={selectedCount} />
           <span className="text-level-1">
