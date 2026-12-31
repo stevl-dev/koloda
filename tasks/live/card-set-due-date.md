@@ -70,7 +70,7 @@ Code facts are as of `7b531195b`.
 `tasks/DEFERRED.md` has one entry nearby: skipping a card graded or reset elsewhere before an open lesson shows it.
 This task does not resolve it.
 
-### Proposed split
+### Split
 
 The renderer picks each card's day and sends card ids with due times, so the random spread and the day arithmetic live
 once, in `libs/srs`.
@@ -78,35 +78,35 @@ The repos check the cards, derive `scheduled_days`, and write the row and the sc
 
 ## Open questions
 
-Each open one has a proposed answer, not yet agreed.
+The human agreed to all of them.
 
-- [ ] 1. New cards. — open.
-  Proposed: leave them out, as reset does; the dialog says how many cards it changes.
+- [x] 1. New cards. — agreed.
+  Leave them out, as reset does; the dialog says how many cards it changes.
   Turning them into review cards needs made-up memory, and bars them from the optimizer for good.
-- [ ] 2. Cards in learning or relearning. — open.
-  Proposed: they become review cards with their steps cleared, and keep their memory and lapses.
+- [x] 2. Cards in learning or relearning. — agreed.
+  They become review cards with their steps cleared, and keep their memory and lapses.
   Otherwise a card set 10 days ahead would resume a ten-minute step.
-- [ ] 3. The history row. — open.
-  Proposed: write one, with rating 0 and `is_ignored` set, no time, and `reviewed_at` as when the date was set.
+- [x] 3. The history row. — agreed.
+  Write one, with rating 0 and `is_ignored` set, no time, and `reviewed_at` as when the date was set.
   Its `due_at` and `scheduled_days` hold the values that were set, unlike a grade's row, which holds the ones before.
   A later reschedule would otherwise erase what the user chose.
   The history shows it as "Due date set" with the date.
   `anki-import` can write the same row with a past time.
 - [x] 4. Sync with devices on an older app. — no schema raise.
   There is no real data yet, so every device is updated before the feature is used.
-- [ ] 5. Reschedule after a preset change. — open.
-  Proposed: it moves hand-set dates too, and the spec says so.
+- [x] 5. Reschedule after a preset change. — agreed.
+  It moves hand-set dates too, and the spec says so.
   The user chooses it each time, though the option starts on.
-- [ ] 6. The interval, Anki's `!` suffix. — open.
-  Proposed: no suffix.
+- [x] 6. The interval, Anki's `!` suffix. — agreed.
+  No suffix.
   `scheduled_days` always becomes the days from the last review to the new due time, never below 0, so it agrees with
   the table's interval column.
   Setting a date far ahead can then make a card count as mature.
-- [ ] 7. The time of day. — open.
-  Proposed: the start of the learning day that many days ahead, so the card is there all that day.
+- [x] 7. The time of day. — agreed.
+  The start of the learning day that many days ahead, so the card is there all that day.
   `0` is the start of today, which makes the card due now and not overdue.
-- [ ] 8. The input's limits. — open.
-  Proposed: whole days from 0 to 36,500, with the range's ends in order.
+- [x] 8. The input's limits. — agreed.
+  Whole days from 0 to 36,500, with the range's ends in order.
   The preset's maximum interval does not limit it, since the user is overriding the preset.
 
 ## Outcome
