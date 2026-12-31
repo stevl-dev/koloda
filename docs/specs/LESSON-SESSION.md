@@ -139,8 +139,7 @@ Every other deletion shows its text, so a card whose number the text no longer h
 A deletion in a markdown field can hold formatting, list items, or the content of a table cell.
 One around a whole code block, table, or table row, or around a link's address, is not supported:
 the block loses its shape, or the link breaks.
-A deletion can also be part of a formula (CARDS.md (§Math)), where it is highlighted by color alone.
-One that cuts through a group in braces or a cell of a matrix is still hidden and shown, but not highlighted.
+A deletion can also be part of a formula; see MATH.md (§Cloze Deletions in a Formula).
 For a type field, the user edits in a text area.
 The first text type field in the layout is focused automatically.
 Submitting from a type field is in §Submitting a Card.

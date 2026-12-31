@@ -127,6 +127,25 @@ The human agreed to all of these on 2026-12-31.
 - [x] 7. Chemistry (`\ce{…}`). — leave it out unless both engines support it.
   The trial showed that both do (§RaTeX trial), so it is in, with KaTeX's `mhchem` extra.
 
+## Progress
+
+- [x] Desktop and web: `libs/srs/src/lib/math.ts` reads formulas, `math-html.ts` draws them, `docs/specs/MATH.md` is
+  the spec, and the assistant's prompt names the delimiters.
+- [ ] iOS trial of RaTeX, on a Mac.
+- [ ] Phone: use `mathMarkdown` in `apps/mobile/src/cards/card-markdown.tsx`, draw with RaTeX, take the cloze marks out
+  of the TeX, and pass each formula its color.
+- [ ] Phone bundle: `@koloda/srs` now brings KaTeX into it, unused, through `markdownToHtml`.
+  Measure it, and move `markdownToHtml` out of the package's main entry if it costs start time.
+- [ ] Self-review, then the app checks.
+
+App checks to add at Archive:
+
+- Web and desktop: a card with an inline formula, a wide display formula, a matrix, `\ce{…}`, and a broken one, in a
+  lesson and in preview, in a light and a dark theme.
+- Web and desktop: a cloze card with a deletion inside a formula, front and back.
+- Desktop: a formula shows in its own typeface in the packaged app, since the fonts load from the app's files.
+- Web: the assistant answers a math question with formulas, and proposes cards with `\(…\)`.
+
 ## Outcome
 
 Spec: none — not started

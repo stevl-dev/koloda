@@ -235,6 +235,13 @@ describe("markdownToHtml cloze marks", () => {
     expect(root.innerHTML).not.toContain("clozedeletion");
   });
 
+  it("keeps the spacing of a highlighted relation beside a highlighted exponent", () => {
+    const root = document.createElement("div");
+    root.innerHTML = html(String.raw`\(x^{{c1::2}}{{c1::=}}c\)`);
+
+    expect(root.querySelector(".mrel[data-cloze]")?.textContent).toBe("=");
+  });
+
   it("highlights a formula that is all deletion as a whole, over several lines", () => {
     const root = document.createElement("div");
     root.innerHTML = html("{{c1::\\[\na\n+b\n\\]}}");

@@ -36,26 +36,20 @@ export function renderMathElement(element: HTMLElement, isInsideCloze: boolean) 
   parts[0]!.text = parts[0]!.text.slice(2);
   parts.at(-1)!.text = parts.at(-1)!.text.slice(0, -2);
   const isDisplay = element.dataset.math === "display";
-  const toTex = (wrap: (text: string) => string) =>
-    parts.map(({ text, isDeletion }) => (isDeletion && text.trim() ? wrap(text) : text)).join("");
-  const plain = toTex((text) => text);
+  const plain = parts.map(({ text }) => text).join("");
   const hasDeletion = parts.some(({ text, isDeletion }) => isDeletion && text.trim());
   const isWhole = hasDeletion && parts.every(({ text, isDeletion }) => isDeletion || !text.trim());
 
   let html: string | null = null;
   if (hasDeletion && !isWhole) {
-    // WHY: a color group keeps the spacing of an operator but cannot be a bare exponent; a braced one can.
-    // One that cuts through a group or a table cell is not TeX, and the formula then shows with no highlight.
-    const color = String.raw`\textcolor{${CLOZE_COLOR}}`;
-    html =
-      renderTex(
-        toTex((text) => `${color}{${text}}`),
-        isDisplay,
-      ) ??
-      renderTex(
-        toTex((text) => `{${color}{${text}}}`),
-        isDisplay,
-      );
+    const highlighted = parts.reduce((tex, { text, isDeletion }) => {
+      if (!isDeletion || !text.trim()) return tex + text;
+      const colored = String.raw`\textcolor{${CLOZE_COLOR}}{${text}}`;
+      // WHY: a color group keeps the spacing of an operator, but only a braced one can be an exponent or an index.
+      return tex + (/[_^]\s*$/.test(tex) ? `{${colored}}` : colored);
+    }, "");
+    // WHY: a deletion that cuts through a group or a table cell is not TeX; the formula then shows with no highlight.
+    html = renderTex(highlighted, isDisplay);
   }
   html ??= renderTex(plain, isDisplay);
   if (html === null) return;

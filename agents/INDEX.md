@@ -25,6 +25,7 @@ Guides hold what the code cannot tell; read what helps.
 | Assistant chat (anything else) | `agents/ASSISTANT-MAP.md` (it routes to one spec and what else the task touches) |
 | Move a card or entry between decks, change an entry's template, or move a card to another entry or layout | `docs/specs/ENTRIES.md`, `docs/decisions/FIXED-CARD-PARENTS.md` |
 | Card images (insert, formats, where they show) | `docs/specs/MEDIA.md` |
+| Math in markdown (delimiters, KaTeX, cloze inside a formula) | `docs/specs/MATH.md`, `libs/srs/README.md` |
 | FSRS optimizer (fitting weights to reviews; `optimizer` modules in `crates/koloda`) | `docs/decisions/FSRS-OPTIMIZER.md`, `docs/specs/ALGORITHMS.md`, `agents/RUST.md` |
 | Add a write, a query key, or a query that reads another kind's rows | `docs/decisions/CACHE-REFRESH.md` |
 | Card media storage (attachments, hash ids, byte store) | `docs/decisions/MEDIA-STORAGE.md`, `docs/decisions/TS-RUST-DOMAIN-MIRRORING.md` |
