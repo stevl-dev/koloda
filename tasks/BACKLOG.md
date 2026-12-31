@@ -25,11 +25,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Why: Anki users cannot switch without losing their decks and history, and shared decks are out of reach.
   Brief: `tasks/backlog/anki-import.md`
 
-- `card-set-due-date`: Set the due date of one card or a selection of cards by hand.
-  Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `apps/mobile`
-  Why: Anki users move cards earlier or later this way, for example before an exam or after a break.
-  Brief: `tasks/backlog/card-set-due-date.md`
-
 - `lesson-review-ahead`: Start a lesson on review cards that come due within the next few days.
   Area: `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `apps/mobile`
   Why: Users get ahead before a trip or an exam, and a lesson takes only due cards today.
