@@ -1,7 +1,7 @@
 import { AppError, SEED_TEMPLATE_TYPE_BACK_FIELD_ID as BACK } from "@koloda/app";
 import { langAtom, queriesAtom, queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
-import type { Card } from "@koloda/srs";
+import type { Card, Review } from "@koloda/srs";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -48,6 +48,7 @@ async function renderDeckCard(libraryTags: string[] = []) {
     getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => libraryTags }),
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     updateEntryMutation: () => ({ mutationFn: updateCard }),
+    setCardsDueDateMutation: () => ({ mutationFn: async () => undefined }),
     resetCardProgressMutation: () => ({ mutationFn: async () => undefined }),
     deleteEntriesMutation: () => ({ mutationFn: async () => undefined }),
     addAttachmentMutation: () => ({ mutationFn: async () => null }),
@@ -190,7 +191,7 @@ describe("CardDetails form", () => {
   });
 });
 
-function renderGradedCard(resetCardProgress: () => Promise<unknown>) {
+function renderGradedCard(resetCardProgress: () => Promise<unknown>, reviews: Partial<Review>[] = []) {
   const template = createTemplate();
   const card = createCard({ templateId: template.id, state: 2, dueAt: new Date("2030-01-01T00:00:00.000Z") });
   const queries = {
@@ -203,9 +204,10 @@ function renderGradedCard(resetCardProgress: () => Promise<unknown>) {
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     getReviewsQuery: (data: { cardId: string }) => ({
       queryKey: queryKeys.reviews.card(data),
-      queryFn: async () => [],
+      queryFn: async () => reviews,
     }),
     updateEntryMutation: () => ({ mutationFn: async () => undefined }),
+    setCardsDueDateMutation: () => ({ mutationFn: async () => undefined }),
     resetCardProgressMutation: () => ({ mutationFn: resetCardProgress }),
     deleteEntriesMutation: () => ({ mutationFn: async () => undefined }),
     addAttachmentMutation: () => ({ mutationFn: async () => null }),
@@ -269,6 +271,7 @@ describe("CardDetails progress reset", () => {
         queryFn: async () => [],
       }),
       updateEntryMutation: () => ({ mutationFn: async () => undefined }),
+      setCardsDueDateMutation: () => ({ mutationFn: async () => undefined }),
       resetCardProgressMutation: () => ({
         mutationFn: async () => {
           stored = { ...stored, state: 0, dueAt: null };
@@ -361,5 +364,20 @@ describe("CardDetails layouts", () => {
 
     expect(await screen.findByText("Backward")).toBeTruthy();
     expect(screen.queryByText(/card\.edit\.entry-cards/)).toBeNull();
+  });
+});
+
+describe("CardDetails review history", () => {
+  it("names a due date set by hand among the grades", async () => {
+    renderGradedCard(
+      vi.fn(async () => undefined),
+      [
+        { id: "r1", rating: 3, isIgnored: false, createdAt: new Date(2030, 0, 1), dueAt: new Date(2030, 0, 1) },
+        { id: "r2", rating: 0, isIgnored: true, createdAt: new Date(2030, 0, 2), dueAt: new Date(2031, 4, 6) },
+      ],
+    );
+
+    expect(await screen.findByText("fsrs.grades.good")).toBeTruthy();
+    expect(screen.getByText(/^card\.reviews\.due-date-set .*2031/)).toBeTruthy();
   });
 });

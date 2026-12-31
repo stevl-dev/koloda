@@ -143,6 +143,16 @@ describe.each([
 });
 
 describe("review validation", () => {
+  it.each(readRuleCases("reviews.json", "submit"))("insertReviewSchema: $name", (ruleCase) => {
+    const result = insertReviewSchema.safeParse(validInsertReview(ruleCase.input as Record<string, unknown>));
+    expect(observeRuleOutcome(ruleCase, result, () => undefined)).toEqual(ruleCase.expect);
+  });
+
+  it.each(readRuleCases("reviews.json", "row"))("reviewRowSchema: $name", (ruleCase) => {
+    const result = reviewRowSchema.safeParse(validReview(ruleCase.input as Record<string, unknown>));
+    expect(observeRuleOutcome(ruleCase, result, () => undefined)).toEqual(ruleCase.expect);
+  });
+
   it("rejects null dueAt", () => {
     expect(reviewRowSchema.safeParse(validReview({ dueAt: null })).success).toBe(false);
     expect(insertReviewSchema.safeParse(validInsertReview({ dueAt: null })).success).toBe(false);

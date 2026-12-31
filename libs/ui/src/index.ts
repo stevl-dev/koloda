@@ -14,6 +14,7 @@ export { ArrowUpIcon } from "./lib/icons/arrow-up-icon";
 export { AttachmentIcon } from "./lib/icons/attachment-icon";
 export { AudioIcon } from "./lib/icons/audio-icon";
 export { BrainIcon } from "./lib/icons/brain-icon";
+export { CalendarIcon } from "./lib/icons/calendar-icon";
 export { CardsIcon } from "./lib/icons/cards-icon";
 export { ChevronRightIcon } from "./lib/icons/chevron-right-icon";
 export { CircleIcon } from "./lib/icons/circle-icon";

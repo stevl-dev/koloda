@@ -5,6 +5,7 @@ use koloda::app::db::Database;
 use koloda::app::error::AppError;
 use koloda::domain::cards::GetCardsParams;
 use koloda::domain::entries::InsertEntryData;
+use koloda::domain::reviews::GetReviewsData;
 use koloda::domain::settings::SettingsName;
 use koloda::domain::statistics::GetStatisticsData;
 use koloda::repo::{
@@ -134,6 +135,10 @@ fn call(db: &Database, operation: &str, input: &Value) -> Option<Result<Value, A
             cards::reset_cards_progress(db, require_ok(parse(input["data"].clone()), "data"))
                 .and_then(|()| rows_after_write(db)),
         ),
+        "setCardsDueDate" => Some(
+            cards::set_cards_due_date(db, require_ok(parse(input["data"].clone()), "data"))
+                .and_then(|()| cards_and_reviews(db, str_field(input, "deckId"))),
+        ),
         "setSettingsValues" => Some(
             settings::set_settings_values(db, require_ok(parse(input.clone()), "input"))
                 .and_then(|replaced| settings_after_write(db, &replaced)),
@@ -205,6 +210,21 @@ fn rows_after_write(db: &Database) -> Result<Value, AppError> {
             "reviews": column("SELECT card_id FROM reviews ORDER BY id")?,
         }))
     })
+}
+
+/// The deck's cards in list order, and their reviews in the same order.
+fn cards_and_reviews(db: &Database, deck_id: &str) -> Result<Value, AppError> {
+    let cards = cards::get_cards(db, deck_id, false)?;
+    let mut rows = Vec::new();
+    for card in &cards {
+        rows.extend(reviews::get_reviews(
+            db,
+            GetReviewsData {
+                card_id: card.id.clone(),
+            },
+        )?);
+    }
+    Ok(serde_json::json!({ "cards": cards, "reviews": rows }))
 }
 
 /// What a tag update left, since it returns nothing: each entry's tags, in id order.

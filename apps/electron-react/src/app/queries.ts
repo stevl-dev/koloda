@@ -34,6 +34,7 @@ import type {
   LessonResultData,
   ResetCardProgressData,
   ResetCardsProgressData,
+  SetCardsDueDateData,
   SweepAttachmentsData,
   Template,
   UpdateAlgorithmData,
@@ -184,6 +185,9 @@ export const queriesFn = (): Queries => ({
   }),
   resetCardProgressMutation: () => ({
     mutationFn: (data: ResetCardProgressData) => invoke("reset_card_progress", data),
+  }),
+  setCardsDueDateMutation: () => ({
+    mutationFn: (data: SetCardsDueDateData) => invoke("set_cards_due_date", data),
   }),
   resetCardsProgressMutation: () => ({
     mutationFn: (data: ResetCardsProgressData) => invoke("reset_cards_progress", data),

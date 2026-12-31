@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getAlgorithm, getAlgorithms } from "./algorithms";
-import { getCards, resetCardsProgress } from "./cards";
+import { getCards, resetCardsProgress, setCardsDueDate } from "./cards";
 import { getConversation, getConversations } from "./conversations";
 import type { DB } from "./db";
 import { addDeck, deleteDeck, getDeck, getDeckSubtreeTotals, getDecks, updateDeck } from "./decks";
 import { addEntry, deleteEntries, getTags, updateEntriesTags, updateEntry } from "./entries";
 import { getLessonCards, getLessons, submitLessonResult } from "./lessons";
-import { getCardReviewTotals } from "./reviews";
+import { getCardReviewTotals, getReviews } from "./reviews";
 import { getSettings, setSettingsValues } from "./settings";
 import { getStatistics } from "./statistics";
 import { getTemplate, getTemplates } from "./templates";
@@ -56,6 +56,12 @@ const OPERATIONS: Record<string, (db: DB, input: Record<string, never>) => Promi
   resetCardsProgress: async (db, input) => {
     await resetCardsProgress(db, input.data);
     return rowsAfterWrite(db);
+  },
+  setCardsDueDate: async (db, input) => {
+    await setCardsDueDate(db, input.data);
+    const cards = await getCards(db, { deckId: input.deckId });
+    const reviews = await Promise.all(cards.map((card) => getReviews(db, { cardId: card.id })));
+    return { cards, reviews: reviews.flat() };
   },
   setSettingsValues: async (db, input) => settingsAfterWrite(db, await setSettingsValues(db, { values: input.values })),
 };

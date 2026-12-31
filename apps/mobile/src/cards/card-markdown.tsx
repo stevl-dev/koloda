@@ -45,7 +45,7 @@ function stripTags(html: string): string {
   return decodeEntities(html.replace(/<[^>]*>/g, ""));
 }
 
-// WHY: only web links leave the app (docs/specs/CARDS.md §Rendered Markdown); other schemes do nothing.
+// WHY: only web links leave the app (docs/specs/RENDERED-MARKDOWN.md §Allowed Content); other schemes do nothing.
 function isWebLink(href: string): boolean {
   return /^https?:\/\//i.test(href.trim());
 }
@@ -238,8 +238,8 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
       case "link": {
         const { href, tokens: children } = token as Tokens.Link;
         const linkContext = { ...context, colors: { ...colors, text: colors.link } };
-        // WHY: app-screen links show only in assistant replies; elsewhere such a link is its text (CARDS.md
-        // §Rendered Markdown).
+        // WHY: app-screen links show only in assistant replies; elsewhere such a link is its text (RENDERED-MARKDOWN.md
+        // §Allowed Content).
         if (href.startsWith(APP_LINK_SCHEME)) {
           const open = context.resolveAppLink?.(href.slice(APP_LINK_SCHEME.length));
           if (!open) return renderInline(children, context);

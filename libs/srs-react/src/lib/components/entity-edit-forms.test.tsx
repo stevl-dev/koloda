@@ -83,6 +83,7 @@ function buildQueries(mutation: UpdateMutation, write: () => Promise<never>): Qu
     cloneAlgorithmMutation: idle,
     cloneTemplateMutation: idle,
     resetCardProgressMutation: idle,
+    setCardsDueDateMutation: idle,
     addAttachmentMutation: idle,
     [mutation]: () => ({ mutationFn: write }),
   } as unknown as Queries;

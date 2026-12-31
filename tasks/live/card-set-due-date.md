@@ -109,6 +109,12 @@ The human agreed to all of them.
   Whole days from 0 to 36,500, with the range's ends in order.
   The preset's maximum interval does not limit it, since the user is overriding the preset.
 
+## Progress
+
+- `docs/specs/CARDS.md` outgrew the 16 KB limit of a help topic with the new section.
+  Its markdown rules moved unchanged to `docs/specs/RENDERED-MARKDOWN.md`, and the pointers with them.
+- The random histories in `crates/koloda-sync` have a "set due date" step.
+
 ## Outcome
 
 Spec: none — not started

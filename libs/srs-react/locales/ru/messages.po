@@ -256,6 +256,10 @@ msgstr "Стабильность"
 msgid "card.labels.state"
 msgstr "Статус"
 
+#: ../../libs/srs-react/src/lib/cards/card-reviews.tsx
+msgid "card.reviews.due-date-set {dueAt}"
+msgstr "Задан срок: {dueAt}"
+
 #: ../../libs/srs-react/src/lib/cards/card-rules.ts
 msgid "card.state.learn"
 msgstr "Изучение"
@@ -375,6 +379,10 @@ msgstr "Удалить"
 #: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
 msgid "cards-table.selection.delete.trigger"
 msgstr "Удалить"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "cards-table.selection.due-date.message {gradedCount}"
+msgstr "Задать срок изученным карточкам среди выбранных ({gradedCount})"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
 msgid "cards-table.selection.reset.cancel"
@@ -933,6 +941,27 @@ msgstr "Сбросить"
 #: ../../libs/srs-react/src/lib/cards/reset-card-progress.tsx
 msgid "reset-card-progress.message"
 msgstr "Сбросить прогресс карточки и удалить все её повторения?"
+
+#: ../../libs/srs-react/src/lib/cards/set-due-date.tsx
+msgid "set-due-date.cancel"
+msgstr "Отмена"
+
+#: ../../libs/srs-react/src/lib/cards/set-due-date.tsx
+msgid "set-due-date.confirm"
+msgstr "Задать"
+
+#: ../../libs/srs-react/src/lib/cards/set-due-date.tsx
+msgid "set-due-date.days.hint"
+msgstr "0 — сегодня. Диапазон, например 3-10, даёт каждой карточке случайный день из него."
+
+#: ../../libs/srs-react/src/lib/cards/set-due-date.tsx
+msgid "set-due-date.days.label"
+msgstr "Дней от сегодня"
+
+#: ../../libs/srs-react/src/lib/cards/card-details.tsx
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "set-due-date.trigger"
+msgstr "Задать срок"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
 msgid "statistics.activity.calendar"

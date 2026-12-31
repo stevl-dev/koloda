@@ -1,7 +1,8 @@
 //! Card SQL — mirrors `@koloda/db-sqlite` `lib/cards.ts`.
 //!
 //! A card is an entry studied through one layout; its reads join the entry's deck, template, and content. Entries
-//! add, edit, and delete cards (`repo/entries`); this module reads them and resets their progress.
+//! add, edit, and delete cards (`repo/entries`); this module reads them, resets their progress,
+//! and sets their due dates.
 
 use koloda_sync_proto::payload::{self as wire, InitialProductTs, Payload};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -9,12 +10,15 @@ use rusqlite::{params, Connection, OptionalExtension};
 use crate::app::db::{parse_json_column, Database};
 use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::get_current_timestamp;
-use crate::domain::cards::{Card, CardCount, CardState, ResetCardProgressData, ResetCardsProgressData};
+use crate::domain::cards::{
+    Card, CardCount, CardState, ResetCardProgressData, ResetCardsProgressData, SetCardsDueDateData,
+};
 use crate::domain::entries::EntryContent;
+use crate::domain::reviews::{InsertReviewData, RATING_NONE};
 use std::collections::HashSet;
 
-use crate::repo::fsrs_sql;
 use crate::repo::sync::capture::Capture;
+use crate::repo::{fsrs_sql, reviews};
 
 /// The columns `get_card_row` reads, from `cards c` joined to its entry `e`.
 pub(crate) const CARD_COLUMNS: &str = r#"
@@ -167,8 +171,8 @@ pub fn reset_card_progress(db: &Database, data: ResetCardProgressData) -> Result
 
 // WHY: the engine's batch, which a thousand cards fill with two envelopes each. Counted in envelopes, not cards: while
 // backfill runs, a card brings its own create and its entry's create and tags too, and a thousand cards would not fit
-// one push. A card's pair is never split: both go through the same `Capture`.
-const RESET_COHORT_ENVELOPES: usize = 2_000;
+// one push. A card's pair, of a reset or of a due date, is never split: both go through the same `Capture`.
+const PROGRESS_COHORT_ENVELOPES: usize = 2_000;
 
 pub fn reset_cards_progress(db: &Database, data: ResetCardsProgressData) -> Result<(), AppError> {
     throw_known_error(error_codes::DB_UPDATE, || {
@@ -179,7 +183,7 @@ pub fn reset_cards_progress(db: &Database, data: ResetCardsProgressData) -> Resu
         db.with_transaction(|tx| {
             let mut capture = Capture::begin(tx)?;
             for (id, entry_id) in graded_cards(tx, &data.ids)? {
-                if capture.cohort_items() >= RESET_COHORT_ENVELOPES {
+                if capture.cohort_items() >= PROGRESS_COHORT_ENVELOPES {
                     capture = Capture::begin(tx)?;
                 }
                 reset_card(&mut capture, tx, &id, &entry_id, now)?;
@@ -244,6 +248,85 @@ fn reset_card(
         &Payload::CardReset(wire::CardReset { wall_ms: now }),
     )?;
     capture.write(id, Some(entry_id), &Payload::CardScheduling(scheduling_payload(&reset)))?;
+
+    Ok(())
+}
+
+const DAY_MS: f64 = 86_400_000.0;
+
+pub fn set_cards_due_date(db: &Database, data: SetCardsDueDateData) -> Result<(), AppError> {
+    throw_known_error(error_codes::DB_UPDATE, || {
+        let now = get_current_timestamp()?;
+
+        // INVARIANT: one transaction, in as many cohorts as it takes, as a reset (`reset_cards_progress`).
+        db.with_transaction(|tx| {
+            let mut capture = Capture::begin(tx)?;
+            let mut seen = HashSet::new();
+            for due in &data.cards {
+                if !seen.insert(due.id.as_str()) {
+                    continue;
+                }
+                // INVARIANT: a missing or New card is skipped, not an error (CARDS.md, Setting a Due Date).
+                let Some(card) = select_card(tx, &due.id)?.filter(|card| card.state != CardState::New.as_i32()) else {
+                    continue;
+                };
+                if capture.cohort_items() >= PROGRESS_COHORT_ENVELOPES {
+                    capture = Capture::begin(tx)?;
+                }
+                set_card_due_date(&mut capture, tx, &card, due.due_at, now)?;
+            }
+
+            Ok(())
+        })
+    })
+}
+
+fn set_card_due_date(
+    capture: &mut Capture<'_>,
+    conn: &Connection,
+    card: &Card,
+    due_at: i64,
+    now: i64,
+) -> Result<(), AppError> {
+    let scheduled_days = (due_at - card.last_reviewed_at.unwrap_or(now)).max(0) as f64 / DAY_MS;
+    let review = InsertReviewData {
+        card_id: card.id.clone(),
+        rating: RATING_NONE,
+        state: card.state,
+        due_at,
+        last_reviewed_at: card.last_reviewed_at,
+        reviewed_at: now,
+        stability: card.stability,
+        stability_fast: card.stability_fast,
+        difficulty: card.difficulty,
+        scheduled_days,
+        learning_steps: card.learning_steps,
+        time: 0,
+        is_ignored: true,
+    };
+    review.validate_row()?;
+
+    // INVARIANT: `last_reviewed_at` stays: the next grade counts the time since the last real review.
+    conn.execute(
+        &format!(
+            "UPDATE cards SET {to_review}, due_at = ?1, scheduled_days = ?2, learning_steps = 0 WHERE id = ?3",
+            to_review = fsrs_sql::eq_state("state", CardState::Review),
+        ),
+        params![due_at, scheduled_days, card.id],
+    )?;
+    let review_id = reviews::insert_review(conn, &review, now, None)?;
+
+    let updated = select_card(conn, &card.id)?.ok_or_else(|| AppError::new(error_codes::DB_UPDATE, None))?;
+    capture.write(
+        &card.id,
+        Some(&card.entry_id),
+        &Payload::CardScheduling(scheduling_payload(&updated)),
+    )?;
+    capture.write(
+        &review_id,
+        None,
+        &Payload::Review(reviews::review_payload(conn, &review_id)?),
+    )?;
 
     Ok(())
 }

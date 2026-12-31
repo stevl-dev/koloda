@@ -247,7 +247,7 @@ fn breaks_domain_rule(payload: &Payload) -> bool {
                     || review.last_reviewed_at.is_some_and(is_bad_timestamp)
                     || is_bad_timestamp(review.reviewed_at)
                     || is_bad_timestamp(review.created_at)
-                    || review_data(review).and_then(|data| data.validate()).is_err()
+                    || review_data(review).and_then(|data| data.validate_row()).is_err()
             }
             Payload::EntryCreate(create) => {
                 is_unreadable::<EntryContent>(&create.content) || is_bad_timestamp(create.created_at)
@@ -945,7 +945,7 @@ fn apply_immutable(conn: &Connection, entry: &Entry, changed: &mut Changed) -> R
                 return Ok(());
             }
             let data = review_data(review)?;
-            data.validate()?;
+            data.validate_row()?;
             insert_review(conn, &data, review.created_at, Some(id))?;
         }
         Payload::AlgorithmRevision(revision) => insert_algorithm_revision(conn, id, revision)?,

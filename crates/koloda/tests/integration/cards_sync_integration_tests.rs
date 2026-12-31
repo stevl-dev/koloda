@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use koloda::domain::cards::{ResetCardProgressData, ResetCardsProgressData};
+use koloda::domain::cards::{CardDueDate, ResetCardProgressData, ResetCardsProgressData, SetCardsDueDateData};
 use koloda::domain::decks::DeleteDeckData;
 use koloda::domain::entries::{DeleteEntriesData, InsertEntryData, UpdateEntryData, UpdateEntryValues};
 use koloda::domain::templates::{TemplateLayout, TemplateLayoutItem, UpdateTemplateData, UpdateTemplateValues};
@@ -614,4 +614,36 @@ fn a_template_save_that_creates_many_cards_writes_a_cohort_per_thousand_in_one_t
         cohorts.iter().map(|(_, size)| *size).collect::<Vec<_>>(),
         [1, 1_000, 1_000, 500]
     );
+}
+
+#[test]
+fn setting_due_dates_publishes_each_cards_scheduling_and_review_in_one_commit() {
+    let db = test_db();
+    let fixture = enrolled_deck(&db);
+    let graded: Vec<String> = (0..1_500)
+        .map(|_| insert_card_row(&db, &fixture.deck, &fixture.template, 2, None, 1_727_000_000_000))
+        .collect();
+    let before = outbox(&db).len();
+
+    let due_at = 1_900_000_000_000;
+    let cards = graded.iter().map(|id| CardDueDate { id: id.clone(), due_at }).collect();
+    cards::set_cards_due_date(&db, SetCardsDueDateData { cards }).unwrap();
+
+    let entries = outbox(&db).split_off(before);
+    assert_eq!(entries.len(), 3_000);
+    for (pair, id) in entries.chunks(2).zip(&graded) {
+        let [scheduling, review] = [&pair[0], &pair[1]];
+        assert_eq!(&scheduling.envelope.header.id, id);
+        assert!(
+            matches!(&scheduling.payload, Payload::CardScheduling(sent) if sent.due_at == Some(due_at) && sent.state == 2)
+        );
+        assert!(matches!(
+            &review.payload,
+            Payload::Review(sent) if &sent.card_id == id && sent.rating == 0 && sent.is_ignored && sent.due_at == due_at
+        ));
+        assert_eq!(scheduling.envelope.header.stamp, review.envelope.header.stamp);
+        assert_eq!(scheduling.envelope.header.commit_id, review.envelope.header.commit_id);
+    }
+    let commits: std::collections::HashSet<_> = entries.iter().map(|entry| entry.envelope.header.commit_id).collect();
+    assert_eq!(commits.len(), 2, "a cohort per thousand cards");
 }

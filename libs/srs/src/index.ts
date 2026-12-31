@@ -60,8 +60,10 @@ export type {
   GetCardsParams,
   ResetCardProgressData,
   ResetCardsProgressData,
+  SetCardsDueDateData,
   UpdateCardProgress,
 } from "./lib/cards";
+export { parseDueDays, spreadDueDates } from "./lib/due-date";
 export {
   entryContentSchema,
   entryRowSchema,
@@ -245,3 +247,4 @@ export type {
   UpdateTemplateData,
   UpdateTemplateValues,
 } from "./lib/templates";
+export { RATING_NONE } from "./lib/progress";

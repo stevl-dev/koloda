@@ -428,6 +428,10 @@ msgstr "Повторения"
 msgid "mobile.card.reviews-error"
 msgstr "Не удалось загрузить повторения."
 
+#: src/components/card-view.tsx
+msgid "mobile.card.reviews.due-date-set {dueAt}"
+msgstr "Задан срок: {dueAt}"
+
 #: src/components/edit-card.tsx
 msgid "mobile.card.save"
 msgstr "Сохранить"
@@ -489,6 +493,10 @@ msgstr "Удалить выбранные карточки ({selectedCount})?"
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.due {dueAt}"
 msgstr "Срок: {dueAt}"
+
+#: src/components/deck-cards.tsx
+msgid "mobile.cards.due-date.message {gradedCount}"
+msgstr "Задать срок изученным карточкам среди выбранных ({gradedCount})"
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.empty"
@@ -710,6 +718,26 @@ msgstr "Не удалось загрузить шаблоны."
 #: src/app/(tabs)/decks/_layout.tsx
 msgid "mobile.decks.title"
 msgstr "Колоды"
+
+#: src/components/set-due-date.tsx
+msgid "mobile.due-date.cancel"
+msgstr "Отмена"
+
+#: src/components/set-due-date.tsx
+msgid "mobile.due-date.confirm"
+msgstr "Задать"
+
+#: src/components/set-due-date.tsx
+msgid "mobile.due-date.days"
+msgstr "Дней от сегодня"
+
+#: src/components/set-due-date.tsx
+msgid "mobile.due-date.hint"
+msgstr "Дней от сегодня: 0 — сегодня. Диапазон, например 3-10, даёт каждой карточке случайный день из него."
+
+#: src/components/set-due-date.tsx
+msgid "mobile.due-date.open"
+msgstr "Задать срок"
 
 #: src/components/form-header-actions.tsx
 msgid "mobile.form.leave.discard"

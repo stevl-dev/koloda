@@ -67,5 +67,36 @@
         "divergence": "Rust `i32` upper bounds are not mirrored in Zod"
       }
     ]
+  },
+  {
+    "rule": "submit",
+    "cases": [
+      {
+        "name": "rating 0, ignored",
+        "input": { "rating": 0, "isIgnored": true },
+        "expect": { "code": "validation.reviews.rating" }
+      }
+    ]
+  },
+  {
+    "rule": "row",
+    "cases": [
+      { "name": "rating 0, ignored", "input": { "rating": 0, "isIgnored": true }, "expect": { "accepted": true } },
+      {
+        "name": "rating 0, not ignored",
+        "input": { "rating": 0, "isIgnored": false },
+        "expect": { "code": "validation.reviews.rating" }
+      },
+      {
+        "name": "rating -1, ignored",
+        "input": { "rating": -1, "isIgnored": true },
+        "expect": { "code": "validation.reviews.rating" }
+      },
+      {
+        "name": "rating 0, ignored, scheduledDays -1.0",
+        "input": { "rating": 0, "isIgnored": true, "scheduledDays": -1.0 },
+        "expect": { "code": "validation.reviews.scheduled-days" }
+      }
+    ]
   }
 ]

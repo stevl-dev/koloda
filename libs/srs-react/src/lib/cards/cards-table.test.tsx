@@ -1,7 +1,7 @@
 import { SEED_TEMPLATE_TYPE_BACK_FIELD_ID, SEED_TEMPLATE_TYPE_FRONT_FIELD_ID } from "@koloda/app";
 import { langAtom, queriesAtom, queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
-import type { Attachment, Card, CardMediaMime, CardReviewTotals, Template } from "@koloda/srs";
+import type { Attachment, Card, CardMediaMime, CardReviewTotals, SetCardsDueDateData, Template } from "@koloda/srs";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -41,6 +41,7 @@ function setup(
   let cards = initialCards;
   const deleteCards = vi.fn(async (_data: { ids: Card["entryId"][] }) => undefined);
   const resetCards = vi.fn(async (_data: { ids: Card["id"][] }) => undefined);
+  const setDueDates = vi.fn(async (_data: SetCardsDueDateData) => undefined);
   const updateTags = vi.fn(async (_data: { ids: Card["entryId"][]; add: string[]; remove: string[] }) => undefined);
   const readAttachments = vi.fn(async (ids: Attachment["id"][]) => attachments.filter((row) => ids.includes(row.id)));
   const deck = createDeck({ templateId: deckTemplateId ?? templates[0].id });
@@ -64,6 +65,7 @@ function setup(
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     deleteEntriesMutation: () => ({ mutationFn: deleteCards }),
     resetCardsProgressMutation: () => ({ mutationFn: resetCards }),
+    setCardsDueDateMutation: () => ({ mutationFn: setDueDates }),
     updateEntriesTagsMutation: () => ({ mutationFn: updateTags }),
     getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => ["Japanese", "verbs"] }),
     getAttachmentsQuery: (ids: Attachment["id"][]) => ({
@@ -101,6 +103,7 @@ function setup(
     refetchTemplates,
     deleteCards,
     resetCards,
+    setDueDates,
     updateTags,
     readAttachments,
     queryClient,
@@ -321,12 +324,36 @@ describe("CardsTable selection reset", () => {
     await waitFor(() => expect(screen.queryByText("cards-table.selection.label")).toBeNull());
   });
 
-  it("disables the reset while every selected card is New", async () => {
+  it("sets the due date of the selected graded cards, once the days are valid, and clears the selection", async () => {
+    const [learning, untouched, review] = createCards(3).map((card, index) => ({ ...card, state: [1, 0, 2][index]! }));
+    const { setDueDates } = setup([learning, untouched, review]);
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(3));
+    selectAll();
+
+    fireEvent.click(screen.getByRole("button", { name: /set-due-date.trigger/ }));
+    expect(await screen.findByText("cards-table.selection.due-date.message 2")).toBeTruthy();
+    const days = screen.getByRole("textbox", { name: "set-due-date.days.label" });
+    fireEvent.change(days, { target: { value: "10-3" } });
+    expect(screen.getByRole("button", { name: "set-due-date.confirm" })).toHaveProperty("disabled", true);
+    fireEvent.change(days, { target: { value: "7" } });
+    fireEvent.click(screen.getByRole("button", { name: "set-due-date.confirm" }));
+
+    await waitFor(() => expect(setDueDates).toHaveBeenCalledTimes(1));
+    const { cards } = setDueDates.mock.calls[0][0];
+    expect(cards.map(({ id }) => id)).toEqual([learning.id, review.id]);
+    const daysAhead = (cards[0].dueAt.getTime() - Date.now()) / 86_400_000;
+    expect(daysAhead).toBeGreaterThan(5.9);
+    expect(daysAhead).toBeLessThan(7.1);
+    await waitFor(() => expect(screen.queryByText("cards-table.selection.label")).toBeNull());
+  });
+
+  it("disables the reset and the due date while every selected card is New", async () => {
     setup(createCards(2));
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
     selectAll();
 
     expect(resetTrigger()).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: /set-due-date.trigger/ })).toHaveProperty("disabled", true);
   });
 });
 

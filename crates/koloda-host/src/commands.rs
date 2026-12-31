@@ -9,7 +9,9 @@ use koloda::domain::algorithms::{
     Algorithm, AlgorithmDeck, CloneAlgorithmData, DeleteAlgorithmData, InsertAlgorithmData, UpdateAlgorithmData,
 };
 use koloda::domain::attachments::{Attachment, SweepAttachmentsData};
-use koloda::domain::cards::{Card, CardCount, GetCardsParams, ResetCardProgressData, ResetCardsProgressData};
+use koloda::domain::cards::{
+    Card, CardCount, GetCardsParams, ResetCardProgressData, ResetCardsProgressData, SetCardsDueDateData,
+};
 use koloda::domain::conversations::{Conversation, ConversationListItem, SetConversationInput};
 use koloda::domain::decks::{Deck, DeckSubtreeTotals, DeleteDeckData, InsertDeckData, UpdateDeckData};
 use koloda::domain::entries::{
@@ -138,6 +140,8 @@ host_commands! {
         |db, data| repo::cards::reset_card_progress(db, data);
     reset_cards_progress(ResetCardsProgressData) -> (), sync: true, Renderer,
         |db, data| repo::cards::reset_cards_progress(db, data);
+    set_cards_due_date(SetCardsDueDateData) -> (), sync: true, Renderer,
+        |db, data| repo::cards::set_cards_due_date(db, data);
 
     get_algorithms(()) -> Vec<Algorithm>, sync: false, Renderer, |db, ()| repo::algorithms::get_algorithms(db);
     get_algorithm(IdArgs) -> Option<Algorithm>, sync: false, Renderer,

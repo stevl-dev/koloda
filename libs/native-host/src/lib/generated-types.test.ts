@@ -63,6 +63,7 @@ import type {
   LessonsResult as ZLessonsResult,
   ResetCardProgressData as ZResetCardProgressData,
   ResetCardsProgressData as ZResetCardsProgressData,
+  SetCardsDueDateData as ZSetCardsDueDateData,
   Review as ZReview,
   Statistics as ZStatistics,
   StatisticsAddedDay as ZStatisticsAddedDay,
@@ -160,6 +161,7 @@ import type { AlgorithmDeck as GAlgorithmDeck } from "../generated/AlgorithmDeck
 import type { ConversationListItem as GConversationListItem } from "../generated/ConversationListItem";
 import type { DeckSubtreeTotals as GDeckSubtreeTotals } from "../generated/DeckSubtreeTotals";
 import type { ResetCardsProgressData as GResetCardsProgressData } from "../generated/ResetCardsProgressData";
+import type { SetCardsDueDateData as GSetCardsDueDateData } from "../generated/SetCardsDueDateData";
 import type { SetConversationInput as GSetConversationInput } from "../generated/SetConversationInput";
 import type { TemplateDeck as GTemplateDeck } from "../generated/TemplateDeck";
 import type { UpdateEntriesTagsData as GUpdateEntriesTagsData } from "../generated/UpdateEntriesTagsData";
@@ -347,6 +349,8 @@ assignable<Json<GDeckSubtreeTotals>, Json<ZDeckSubtreeTotals>>();
 assignable<Json<ZDeckSubtreeTotals>, Json<GDeckSubtreeTotals>>();
 assignable<Json<GResetCardsProgressData>, Json<ZResetCardsProgressData>>();
 assignable<Json<ZResetCardsProgressData>, Json<GResetCardsProgressData>>();
+assignable<Json<GSetCardsDueDateData>, Json<ZSetCardsDueDateData>>();
+assignable<Json<ZSetCardsDueDateData>, Json<GSetCardsDueDateData>>();
 assignable<Json<GSetConversationInput>, Json<ZSetConversationData>>();
 assignable<Json<ZSetConversationData>, Json<GSetConversationInput>>();
 assignable<Json<GTemplateDeck>, Json<ZDeckWithOnlyTitle>>();

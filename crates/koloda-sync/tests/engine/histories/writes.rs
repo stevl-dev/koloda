@@ -4,7 +4,7 @@ use koloda::app::db::Database;
 use koloda::domain::algorithms::{
     DeleteAlgorithmData, InsertAlgorithmData, UpdateAlgorithmData, UpdateAlgorithmValues,
 };
-use koloda::domain::cards::{ResetCardsProgressData, UpdateCardProgress};
+use koloda::domain::cards::{CardDueDate, ResetCardsProgressData, SetCardsDueDateData, UpdateCardProgress};
 use koloda::domain::decks::{DeleteDeckData, InsertDeckData, UpdateDeckData, UpdateDeckValues};
 use koloda::domain::entries::{
     DeleteEntriesData, InsertEntryData, UpdateEntriesTagsData, UpdateEntryData, UpdateEntryValues,
@@ -283,6 +283,18 @@ pub fn write(db: &Database, rng: &mut Rng, name: &str) -> Option<String> {
                 .filter(|_| rng.chance(40))
                 .collect();
             ("reset", cards::reset_cards_progress(db, ResetCardsProgressData { ids }))
+        }
+        96 => {
+            let due_at = i64::try_from(system_ms()).expect("fits") + 86_400_000;
+            let cards = ids(db, "SELECT id FROM cards")
+                .into_iter()
+                .filter(|_| rng.chance(40))
+                .map(|id| CardDueDate { id, due_at })
+                .collect();
+            (
+                "set due date",
+                cards::set_cards_due_date(db, SetCardsDueDateData { cards }),
+            )
         }
         _ => {
             let patch = if rng.chance(50) {

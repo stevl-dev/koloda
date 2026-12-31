@@ -322,6 +322,8 @@ Who writes what:
 - A tag change writes `entries.tags` for each entry whose tags changed, in one commit.
 - An entry edit writes `entries.content`, and a `cards.create` for each card the edit makes.
 - A grade writes `cards.scheduling` and a `reviews` row in one commit.
+- A due date set by hand writes `cards.scheduling` and a `reviews` row with `rating` 0 and `is_ignored` set in one
+  commit.
 - A reset writes `cards.reset` and blank `cards.scheduling` in one commit (§Deletes).
 - A deck create writes `decks.create`, `decks.algorithm`, and `decks.template` in one commit, and `decks.parent` when
   the deck has a parent, and `decks.description` when it has a description.
@@ -477,6 +479,7 @@ The client runs it because it must be correct against any server, and it alone s
 | --- | --- |
 | Edit an entry on A while B grades one of its cards | Both survive; different kinds |
 | Two devices grade the same card offline | Both reviews are kept; scheduling is the later grade's, computed from its own base |
+| Set a due date on A, grade the card offline on B | As with two offline grades: `cards.scheduling` is the later stamp's; both `reviews` rows are kept |
 | Reset on A, grade on B before the reset | Reset writes blank scheduling and `cards.reset` at stamp R; R beats G, so scheduling is blank and B's review dies |
 | Reset on A, grade on B after the reset | B's grade wins scheduling by stamp; its review beats the reset stamp and survives |
 | Tied HLC reset vs grade | One total order on `(hlc, stamp_device)` across all four envelopes; never mixed |
@@ -741,7 +744,7 @@ The next push would pick a refused cohort first again, so one past a cap would s
 A local transaction that may pass them records several commits instead.
 A bulk entry delete records one per 1,000 entries: the delete is whole on the device, and another device may show
 part of it until its next pull.
-A bulk progress reset does the same, so its cohort holds 2,000 envelopes; a card's reset and blank scheduling share
+A bulk progress reset and a bulk due date do the same, so a cohort holds 2,000 envelopes; a card's reset and blank scheduling share
 one cohort (§Reset progress).
 
 The client records each cohort's state: `local`, `uncertain`, or `fixed`.
@@ -1325,7 +1328,8 @@ app's header rules, such as by carrying a ref its group lacks, is `update_requir
 A payload key it lacks is corrupt: a new payload key comes with a schema raise.
 Any other envelope that does not decode, a lane mismatch, or a payload that does not decode is corrupt.
 So is a payload that decodes but breaks a domain rule applying it would check.
-That is a review the app would refuse to record, such as a rating out of range.
+That is a review the app would refuse to record, such as a rating out of range, or a rating of 0 on a row that
+is not ignored.
 It is also a learning value or default id that this app's validation of the learning document refuses, such as a
 value that is not JSON or daily limits past their total; applied, it would break every read of the document.
 It is also a value this app's readers refuse, so that, applied, it would break every read of its kind:

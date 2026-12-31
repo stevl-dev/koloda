@@ -3,7 +3,7 @@
 ## Scope
 
 Covers formulas in rendered markdown: how they are written, what they may contain, and how they look.
-Where markdown is rendered, and what else it may contain, is in CARDS.md (§Rendered Markdown).
+Where markdown is rendered, and what else it may contain, is in RENDERED-MARKDOWN.md (§Allowed Content).
 What a cloze deletion is, and how it is written, is in ENTRIES.md (§Cloze Deletions).
 
 ## What it is

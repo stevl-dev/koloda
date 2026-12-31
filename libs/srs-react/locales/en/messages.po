@@ -256,6 +256,10 @@ msgstr "Stability"
 msgid "card.labels.state"
 msgstr "Status"
 
+#: ../../libs/srs-react/src/lib/cards/card-reviews.tsx
+msgid "card.reviews.due-date-set {dueAt}"
+msgstr "Due date set to {dueAt}"
+
 #: ../../libs/srs-react/src/lib/cards/card-rules.ts
 msgid "card.state.learn"
 msgstr "Learning"
@@ -375,6 +379,10 @@ msgstr "Delete"
 #: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
 msgid "cards-table.selection.delete.trigger"
 msgstr "Delete"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "cards-table.selection.due-date.message {gradedCount}"
+msgstr "Set the due date of the graded cards among the selected ({gradedCount})"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
 msgid "cards-table.selection.reset.cancel"
@@ -933,6 +941,27 @@ msgstr "Reset"
 #: ../../libs/srs-react/src/lib/cards/reset-card-progress.tsx
 msgid "reset-card-progress.message"
 msgstr "Reset this card's progress and delete all its reviews?"
+
+#: ../../libs/srs-react/src/lib/cards/set-due-date.tsx
+msgid "set-due-date.cancel"
+msgstr "Cancel"
+
+#: ../../libs/srs-react/src/lib/cards/set-due-date.tsx
+msgid "set-due-date.confirm"
+msgstr "Set"
+
+#: ../../libs/srs-react/src/lib/cards/set-due-date.tsx
+msgid "set-due-date.days.hint"
+msgstr "0 is today. A range such as 3-10 gives each card a random day in it."
+
+#: ../../libs/srs-react/src/lib/cards/set-due-date.tsx
+msgid "set-due-date.days.label"
+msgstr "Days from today"
+
+#: ../../libs/srs-react/src/lib/cards/card-details.tsx
+#: ../../libs/srs-react/src/lib/cards/cards-table-selection-controls.tsx
+msgid "set-due-date.trigger"
+msgstr "Set due date"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-activity.tsx
 msgid "statistics.activity.calendar"

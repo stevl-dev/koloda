@@ -50,7 +50,7 @@ Text outside the Latin alphabet takes two to four bytes a character.
 Adding or editing an entry past either limit is refused with a message that names it.
 
 In the management UI, every field is edited as plain text, including markdown fields.
-Rendered markdown appears only in preview and lessons; see CARDS.md (§Rendered Markdown).
+Rendered markdown appears only in preview and lessons; see RENDERED-MARKDOWN.md (§Allowed Content).
 
 ## Cards of an Entry
 

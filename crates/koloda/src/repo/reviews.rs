@@ -39,10 +39,10 @@ fn get_review_row(row: &Row) -> Result<Review, rusqlite::Error> {
 }
 
 // WHY pub(crate): no NAPI `cmd_*` needs a direct review insert today — the writers are
-// `submit_lesson_result` and remote sync apply, each inside its own transaction.
+// `submit_lesson_result`, `set_cards_due_date`, and remote sync apply, each inside its own transaction.
 // Keeping it internal mirrors the seed helpers (`insert_algorithm`, …) so the
 // public repo surface stays read-side.
-// INVARIANT: callers validate `data` (see `InsertReviewData::validate`) and wrap
+// INVARIANT: callers validate `data` (see `InsertReviewData::validate` and `validate_row`) and wrap
 // errors with their own operation code; this helper is a raw write primitive.
 pub(crate) fn insert_review(
     conn: &Connection,

@@ -428,6 +428,10 @@ msgstr "Reviews"
 msgid "mobile.card.reviews-error"
 msgstr "The reviews could not load."
 
+#: src/components/card-view.tsx
+msgid "mobile.card.reviews.due-date-set {dueAt}"
+msgstr "Due date set to {dueAt}"
+
 #: src/components/edit-card.tsx
 msgid "mobile.card.save"
 msgstr "Save"
@@ -489,6 +493,10 @@ msgstr "Delete the selected cards ({selectedCount})?"
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.due {dueAt}"
 msgstr "Due {dueAt}"
+
+#: src/components/deck-cards.tsx
+msgid "mobile.cards.due-date.message {gradedCount}"
+msgstr "Set the due date of the graded cards among the selected ({gradedCount})"
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.empty"
@@ -710,6 +718,26 @@ msgstr "The templates could not load."
 #: src/app/(tabs)/decks/_layout.tsx
 msgid "mobile.decks.title"
 msgstr "Decks"
+
+#: src/components/set-due-date.tsx
+msgid "mobile.due-date.cancel"
+msgstr "Cancel"
+
+#: src/components/set-due-date.tsx
+msgid "mobile.due-date.confirm"
+msgstr "Set"
+
+#: src/components/set-due-date.tsx
+msgid "mobile.due-date.days"
+msgstr "Days from today"
+
+#: src/components/set-due-date.tsx
+msgid "mobile.due-date.hint"
+msgstr "Days from today: 0 is today. A range such as 3-10 gives each card a random day in it."
+
+#: src/components/set-due-date.tsx
+msgid "mobile.due-date.open"
+msgstr "Set due date"
 
 #: src/components/form-header-actions.tsx
 msgid "mobile.form.leave.discard"

@@ -4,7 +4,7 @@
 
 Covers media in card content, images, audio, and video: inserting files, embedding links, accepted files, where media
 shows, and cleanup.
-What rendered markdown may contain in general is in CARDS.md (§Rendered Markdown).
+What rendered markdown may contain in general is in RENDERED-MARKDOWN.md (§Allowed Content).
 Card content, adding, and editing are in ENTRIES.md.
 How media reaches the user's other devices, including when a missing file shows up, is in SYNC.md.
 
@@ -168,7 +168,7 @@ On the phone, an audio or video reference shows a player in the card view, in it
 In the web app, an audio or video reference shows its alt text.
 
 Showing media never contacts another site and works offline.
-Other images follow CARDS.md (§Rendered Markdown).
+Other images follow RENDERED-MARKDOWN.md (§Allowed Content).
 
 ## Cleanup
 

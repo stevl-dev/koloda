@@ -2,11 +2,11 @@
 
 ## Scope
 
-Covers cards: scheduling state, review history, resetting progress, preview, and card views.
-It is also the home for what rendered markdown may contain, wherever the app renders it.
+Covers cards: scheduling state, review history, setting a due date, resetting progress, preview, and card views.
 Content, adding, editing, and deleting are covered by ENTRIES.md, since a card's content is its entry's.
 Does not cover deck management (DECKS.md), template management (TEMPLATES.md), lesson flow (LESSON-SESSION.md),
 the FSRS algorithm itself (ALGORITHMS.md), or AI card generation (ASSISTANT-CARD-GENERATION.md).
+What rendered markdown may contain is in RENDERED-MARKDOWN.md.
 Images, audio, and video in card content (inserting, formats, where they show) are covered by MEDIA.md.
 
 ## What it is
@@ -33,36 +33,6 @@ It shows its entry's content, and carries its own scheduling state that determin
   It does not change the entry's other cards.
 - Lock and delete rules for a template in use are in TEMPLATES.md (§Locking).
 
-## Rendered Markdown
-
-Markdown is rendered in card preview, in lessons, and in assistant messages, including reasoning.
-Rendering keeps the formatting and drops anything that could run code or reach the network on its own.
-
-- Scripts and other active content are removed.
-- Styles written into the content are removed; rendered markdown uses the app's own styles.
-- Images show only when they are card images or come from the app itself.
-  Where card images, audio, and video show is in MEDIA.md (§Where Media Shows).
-  Images from other sites or embedded in the text are not shown; their alt text shows instead.
-  Showing a card or a reply never contacts another site.
-- Links stay clickable.
-  In the desktop app, a web link opens in the system browser and the app window stays on the app.
-  Other kinds of links do nothing in the desktop app.
-  In the web app, a link follows normal browser behavior and leaves the app in the current tab.
-  In the mobile app, a web link opens in the system browser, and other kinds of links do nothing.
-- The HTML tags `<u>`, `<sub>`, `<sup>`, and `<ruby>` with `<rt>` and `<rp>` work in every app.
-  Other HTML may look different in each app; the mobile app shows only its text.
-  There, a base stays on one line with its reading, and a screen reader reads both.
-- A fenced code block shows its syntax in color when its fence names a language the app knows.
-  The language is the first word after the opening fence, such as `ts` or `python`.
-  The app knows about eighty languages, and common short names such as `bash` and `py` count as their language.
-  A block in markup such as HTML also colors the scripts and styles inside it.
-  A block with no language, or one the app does not know, shows plain, and the app does not guess a language.
-  The colors come from the color theme, light or dark, in every app.
-  In assistant reasoning, code shows in the reasoning's muted color.
-- Math written in TeX shows as formulas; see MATH.md.
-- Links to app screens show only in assistant replies; see ASSISTANT-MESSAGES.md (§Message Content).
-  Elsewhere such a link shows as its text.
-
 ## Card State
 
 A card's state is one of four values, set by the algorithm based on its review history:
@@ -85,14 +55,14 @@ On the card details view, the user sees stability, difficulty, and lapses, plus 
 The cards table can show these and the interval as columns (§Table View).
 The remaining scheduling fields are not shown in the management UI.
 
-The user does not edit these numbers directly, except through resetting progress.
+The user does not edit these numbers directly, except through setting a due date and resetting progress.
 Applying optimized weights recomputes stability and difficulty; see ALGORITHMS.md (§Optimization).
 
 ## Card Details
 
 The card details view shows the card's editable content and tags, and its state.
 If the card has been graded, it also shows the due time,
-the visible scheduling numbers, review history, and a reset action.
+the visible scheduling numbers, review history, an action to set the due date, and a reset action.
 It always shows the creation time and a delete action.
 The update time shows once the content has been edited.
 When the card's template has more than one layout or a cloze one, it also shows the title of the card's layout,
@@ -105,11 +75,38 @@ The delete action deletes the card's entry; see ENTRIES.md (§Deleting Entries).
 
 Graded cards show a review history on the details view.
 Each entry is a timestamp and a grade.
+A due date set by hand is an entry too: the timestamp of the change, and the date that was set.
 Entries are listed oldest first, by when each review was made,
 including reviews made on another device and synced later.
 Untouched cards have no review history section.
 
 Resetting progress or deleting the card's entry removes the history.
+
+## Setting a Due Date
+
+The user can set the due date of a graded card, or of a selected group of cards, by hand.
+
+- The user types a number of days from today, or a range of them, such as 3-10.
+  Each number is a whole number from 0 to 36,500, and a range starts with the smaller one.
+  Anything else cannot be applied.
+- With a range, each card gets a day of its own, drawn at random from the range, both ends included.
+- The card comes due when that learning day starts; see LEARNING-SETTINGS.md (§Learning Day).
+  0 is today's learning day, so the card is due at once.
+- The preset's maximum interval does not limit the date.
+- A card in the learn or relearn state moves to the review state and leaves its remaining steps.
+- The card's interval becomes the time from its last review to the new due time, and zero if that is negative.
+  A date far ahead can so make the card count as mature; see STATISTICS.md (§Core model).
+- Stability, difficulty, lapses, and the number of reviews stay.
+  The next grade schedules the card as usual, by the time that passed since its last review.
+- The review history shows the change; see §Review History.
+  It is not a review: daily totals, statistics, and optimization leave it out.
+- A later reschedule moves the date like any other; see ALGORITHMS.md (§Rescheduling).
+
+An untouched card has no due date to set, so the action is only available on graded cards.
+A selection's change covers only the selected cards that have been graded, and says how many they are.
+With none of them graded, it is not available.
+A card deleted or reset on another device before the user applies the date is skipped.
+After the change, the selection is cleared.
 
 ## Resetting Progress
 
@@ -197,9 +194,11 @@ Each cell resolves the value through that card's own template.
 The table supports:
 
 - selecting individual cards, or all cards on the current page at once
-- bulk delete and bulk reset on the selected cards (ENTRIES.md (§Deleting Entries), §Resetting Progress)
+- bulk delete, bulk reset, and setting the due date of the selected cards (ENTRIES.md (§Deleting Entries),
+  §Resetting Progress, §Setting a Due Date)
   - Selection survives search and filters.
-    The selection count, bulk delete, bulk reset, and tag changes cover only the selected cards that match them.
+    The selection count, bulk delete, bulk reset, due date, and tag changes cover only the selected cards that match
+    them.
 - adding tags to, and removing tags from, the selected cards' entries, each entry once (ENTRIES.md (§Tags))
   - Each opens a tags input as in ENTRIES.md (§Adding Entries); removing suggests only the tags the selection carries.
   - Removing a tag removes its children too.
@@ -271,7 +270,8 @@ The mobile app browses and changes the cards of the decks it already has.
 - The card view deletes the card's entry as ENTRIES.md (§Deleting Entries) says, asking first, and then returns to
   the deck's cards.
 - On a graded card, the card view resets progress as §Resetting Progress says, asking first.
-- A failed delete or reset shows its error on the card view.
+- On a graded card, the card view sets the due date as §Setting a Due Date says.
+- A failed delete, reset, or due date shows its error on the card view.
 - A long press on a card in the list starts selecting it.
   While selecting, a tap selects or clears a card instead of opening it, and back ends the selection.
 - The selection's count and its delete follow §Table View: they cover only the selected cards that match the search
@@ -279,5 +279,7 @@ The mobile app browses and changes the cards of the decks it already has.
   With none of them selected, the delete is not available.
   The delete asks first, and a failed one shows its error.
 - The selection's reset follows §Resetting Progress, among the selected cards that match the search and the filters.
+  A failed one shows its error.
+- The selection's due date follows §Setting a Due Date, among the same cards as the reset.
   A failed one shows its error.
 - It has no table view, stack view, or column choices.

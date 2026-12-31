@@ -1,7 +1,7 @@
 import { formatAppError } from "@koloda/app";
 import { useNumberFormatter, useTimestampFormatter, useWriteMutation } from "@koloda/core-react";
-import { FSRS_GRADES } from "@koloda/srs";
-import type { Card, Deck } from "@koloda/srs";
+import { FSRS_GRADES, RATING_NONE } from "@koloda/srs";
+import type { Card, Deck, Review } from "@koloda/srs";
 import { CARD_STATES } from "@koloda/srs-react/cards";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -12,6 +12,7 @@ import { CardMarkdown } from "../cards/card-markdown";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
+import { SetDueDate } from "./set-due-date";
 
 export type CardViewProps = {
   deckId: Deck["id"];
@@ -70,12 +71,14 @@ export function CardView({ deckId, cardId, onPreview, onEdit, onDeleted }: CardV
   const error = deletion.error ?? reset.error;
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <CardContent card={card} />
       <View style={styles.actions}>
         <ActionButton label={_(msg`mobile.card.preview`)} onPress={onPreview} />
         <ActionButton label={_(msg`mobile.card.edit`)} onPress={onEdit} />
       </View>
+      {/* INVARIANT: only a graded card takes a due date (CARDS.md §Setting a Due Date). */}
+      {card.state > 0 && <SetDueDate ids={[card.id]} />}
       <View style={styles.actions}>
         {/* INVARIANT: only a graded card resets, and it asks first (CARDS.md §Resetting Progress). */}
         {card.state > 0 && (
@@ -160,6 +163,11 @@ function CardReviews({ card }: CardPartProps) {
   const formatTimestamp = useTimestampFormatter();
   const { getReviewsQuery } = useMobileQueries();
   const reviews = useQuery(getReviewsQuery({ cardId: card.id }));
+  const title = (review: Review) => {
+    if (review.rating !== RATING_NONE) return _(FSRS_GRADES[review.rating - 1]);
+    const dueAt = formatTimestamp(review.dueAt, "date");
+    return _(msg`mobile.card.reviews.due-date-set ${dueAt}`);
+  };
 
   return (
     <Section title={_(msg`mobile.card.reviews`)}>
@@ -167,7 +175,7 @@ function CardReviews({ card }: CardPartProps) {
       {reviews.data?.map((review) => (
         <View key={review.id} style={styles.review}>
           <Text style={{ color: colors.muted }}>{formatTimestamp(review.createdAt, "datetime")}</Text>
-          <Text style={[styles.grade, { color: colors.text }]}>{_(FSRS_GRADES[review.rating - 1])}</Text>
+          <Text style={[styles.grade, { color: colors.text }]}>{title(review)}</Text>
         </View>
       ))}
     </Section>

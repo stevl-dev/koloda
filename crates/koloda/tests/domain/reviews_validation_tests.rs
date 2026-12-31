@@ -17,3 +17,23 @@ fn test_insert_review_rules() {
         assert_eq!(observed, case.expect, "{}", case.name);
     }
 }
+
+#[test]
+fn test_a_lesson_submits_no_review_without_a_rating() {
+    for case in rule_cases("reviews.json", "submit") {
+        let observed = case.parse_and_observe(case.patch(valid_review_json()), |review: InsertReviewData| {
+            review.validate().map(|()| Value::Null)
+        });
+        assert_eq!(observed, case.expect, "{}", case.name);
+    }
+}
+
+#[test]
+fn test_stored_review_rules() {
+    for case in rule_cases("reviews.json", "row") {
+        let observed = case.parse_and_observe(case.patch(valid_review_json()), |review: InsertReviewData| {
+            review.validate_row().map(|()| Value::Null)
+        });
+        assert_eq!(observed, case.expect, "{}", case.name);
+    }
+}

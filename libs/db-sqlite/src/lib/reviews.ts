@@ -1,4 +1,4 @@
-import { AppError, throwKnownError } from "@koloda/app";
+import { AppError, mintedUuidv7, throwKnownError } from "@koloda/app";
 import { learningSettingsValidation } from "@koloda/app";
 import {
   calculateTodaysReviewTotals,
@@ -7,13 +7,13 @@ import {
   reviewRowSchema,
   reviewTotalsSchema,
 } from "@koloda/srs";
-import type { GetCardsParams, GetReviewsData, GetReviewTotalsProps } from "@koloda/srs";
+import type { GetCardsParams, GetReviewsData, GetReviewTotalsProps, InsertReviewData } from "@koloda/srs";
 import { REVIEW_SELECT } from "./columns";
 import type { DB } from "./db";
 import { deckScopeSql } from "./decks";
 import { parseRow, parseRows } from "./parse-rows";
 import { getSettings } from "./settings";
-import { FSRS_LEARNING, FSRS_NEW, FSRS_RELEARNING, FSRS_REVIEW, toUnixMs } from "./sql";
+import { FSRS_LEARNING, FSRS_NEW, FSRS_RELEARNING, FSRS_REVIEW, nowMs, toUnixMs } from "./sql";
 
 export async function getReviews(db: DB, { cardId }: GetReviewsData) {
   return throwKnownError("db.get", async () => {
@@ -22,6 +22,32 @@ export async function getReviews(db: DB, { cardId }: GetReviewsData) {
     ]);
     return parseRows(reviewRowSchema, result);
   });
+}
+
+// INVARIANT: the one review write; callers validate `data` and wrap it in their own transaction.
+export async function insertReview(tx: DB, data: InsertReviewData) {
+  await tx.run(
+    `INSERT INTO reviews (id, card_id, rating, state, due_at, last_reviewed_at, reviewed_at, stability,
+                          stability_fast, difficulty, scheduled_days, learning_steps, time, is_ignored, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      mintedUuidv7(),
+      data.cardId,
+      data.rating,
+      data.state,
+      data.dueAt,
+      data.lastReviewedAt,
+      data.reviewedAt,
+      data.stability,
+      data.stabilityFast,
+      data.difficulty,
+      data.scheduledDays,
+      data.learningSteps,
+      data.time,
+      data.isIgnored,
+      nowMs(),
+    ],
+  );
 }
 
 /** Review totals of each card of deck `deckId`, and with `withSubdecks` of every deck below it. */

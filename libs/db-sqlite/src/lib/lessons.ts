@@ -1,10 +1,4 @@
-import {
-  AppError,
-  DEFAULT_DAY_STARTS_AT,
-  learningSettingsValidation,
-  mintedUuidv7,
-  throwKnownError,
-} from "@koloda/app";
+import { AppError, DEFAULT_DAY_STARTS_AT, learningSettingsValidation, throwKnownError } from "@koloda/app";
 import type {
   Deck,
   LessonAmounts,
@@ -30,8 +24,9 @@ import { CARD_SELECT, CARDS_WITH_ENTRIES } from "./columns";
 import type { DB } from "./db";
 import { DECK_CLOSURE_CTE, DECK_TREE_CTES, getDecks, sortByTitle } from "./decks";
 import { parseRows } from "./parse-rows";
+import { insertReview } from "./reviews";
 import { getSettings } from "./settings";
-import { FSRS_LEARNING, FSRS_NEW, FSRS_RELEARNING, FSRS_REVIEW, nowMs, placeholders } from "./sql";
+import { FSRS_LEARNING, FSRS_NEW, FSRS_RELEARNING, FSRS_REVIEW, placeholders } from "./sql";
 
 function lessonDeckFilter(column: string, deckIds: Deck["id"][] | undefined, prefix: "WHERE" | "AND") {
   if (!deckIds?.length) return { sql: "", params: [] as unknown[] };
@@ -343,29 +338,7 @@ export async function submitLessonResult(db: DB, data: LessonResultData) {
         ],
       );
 
-      const reviewId = mintedUuidv7();
-      await tx.run(
-        `INSERT INTO reviews (id, card_id, rating, state, due_at, last_reviewed_at, reviewed_at, stability,
-                              stability_fast, difficulty, scheduled_days, learning_steps, time, is_ignored, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          reviewId,
-          reviewData.cardId,
-          reviewData.rating,
-          reviewData.state,
-          reviewData.dueAt,
-          reviewData.lastReviewedAt,
-          reviewData.reviewedAt,
-          reviewData.stability,
-          reviewData.stabilityFast,
-          reviewData.difficulty,
-          reviewData.scheduledDays,
-          reviewData.learningSteps,
-          reviewData.time,
-          reviewData.isIgnored,
-          nowMs(),
-        ],
-      );
+      await insertReview(tx, reviewData);
     });
   });
 }

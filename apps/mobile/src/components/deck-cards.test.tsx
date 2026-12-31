@@ -218,6 +218,33 @@ describe("DeckCards", () => {
       expect(JSON.parse(resetCardsProgress.mock.calls[0][0])).toEqual({ ids: ["c3"] });
       await waitFor(() => expect(screen.queryByText(/^Selected/)).toBeNull());
     });
+
+    it("sets the due date of the graded cards among the selected ones, then ends the selection", async () => {
+      const setCardsDueDate = jest.fn((_data: string) => Promise.resolve());
+      const graded = { state: 2, dueAt: "2026-02-01T10:00:00.000Z" };
+      await renderSelectable({
+        getCards: returning([card("c1", "Paris", "France", graded), card("c2", "Berlin", "Germany")]),
+        getSettings: returning(null),
+        setCardsDueDate,
+      });
+
+      await fireEvent(screen.getByText("Paris"), "longPress");
+      await fireEvent.press(screen.getByText("Berlin"));
+      await fireEvent.press(screen.getByRole("button", { name: "Set due date" }));
+      const days = screen.getByLabelText("Days from today");
+      await fireEvent.changeText(days, "10-3");
+      expect(screen.getByRole("button", { name: "Set" }).props.accessibilityState.disabled).toBe(true);
+      await fireEvent.changeText(days, "3-10");
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Set" }).props.accessibilityState.disabled).toBe(false),
+      );
+      await fireEvent.press(screen.getByRole("button", { name: "Set" }));
+
+      await waitFor(() => expect(setCardsDueDate).toHaveBeenCalled());
+      const { cards } = JSON.parse(setCardsDueDate.mock.calls[0][0]) as { cards: { id: string }[] };
+      expect(cards.map(({ id }) => id)).toEqual(["c1"]);
+      await waitFor(() => expect(screen.queryByText(/^Selected/)).toBeNull());
+    });
   });
 
   it("says a deck opened by its id no longer exists once it was deleted", async () => {

@@ -159,7 +159,7 @@ Each mark reads apart without color.
 
 An empty typed answer, or an empty correct value, shows a muted "empty" label in its place.
 
-Markdown fields are rendered as formatted content; see CARDS.md (§Rendered Markdown).
+Markdown fields are rendered as formatted content; see RENDERED-MARKDOWN.md (§Allowed Content).
 They participate in reveal visibility through the layout, but they do not present a typing input.
 A markdown field set to type behaves like reveal: it is hidden until the card is submitted.
 
@@ -237,6 +237,8 @@ If learn-ahead appended that card again and it is not on screen yet, the lesson 
 
 A result is saved only if the card was not graded or reset since the lesson loaded it, on this device or another.
 Otherwise the card keeps its newer progress, and the save shows as failed.
+A due date set by hand meanwhile does not stop the save: the grade replaces it.
+See CARDS.md (§Setting a Due Date).
 
 Closing the lesson keeps every result.
 Results already saved stay saved, and those still waiting go on being saved after it closes, in the same order.

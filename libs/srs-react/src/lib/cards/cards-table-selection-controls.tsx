@@ -4,6 +4,7 @@ import type { Card } from "@koloda/srs";
 import {
   AnimatedNumber,
   Button,
+  CalendarIcon,
   CloseIcon,
   DeleteIcon,
   Dialog,
@@ -19,6 +20,7 @@ import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { SelectionTags } from "./cards-table-selection-tags";
+import { SetDueDate } from "./set-due-date";
 
 type CardsTableSelectionControlsProps = {
   selectedCards: Card[];
@@ -33,7 +35,8 @@ export function CardsTableSelectionControls({ selectedCards, onClearSelection }:
   const [openAction, setOpenAction] = useState<"delete" | "reset" | null>(null);
 
   const selectedCount = selectedCards.length;
-  // INVARIANT: only graded cards reset (CARDS.md §Resetting Progress); the confirmation counts those.
+  // INVARIANT: only graded cards reset or take a due date (CARDS.md §Resetting Progress, §Setting a Due Date); both
+  // dialogs count those.
   const gradedIds = selectedCards.filter((card) => card.state > 0).map((card) => card.id);
   const gradedCount = gradedIds.length;
 
@@ -74,6 +77,17 @@ export function CardsTableSelectionControls({ selectedCards, onClearSelection }:
               <TagIcon className="size-5 min-w-5" strokeWidth={1.75} aria-hidden="true" />
               <span>{_(msg`cards-table.selection.tags.remove.trigger`)}</span>
             </>
+          }
+        />
+        <SetDueDate
+          ids={gradedIds}
+          message={_(msg`cards-table.selection.due-date.message ${gradedCount}`)}
+          onSuccess={onClearSelection}
+          trigger={
+            <Button variants={{ style: "ghost" }} isDisabled={gradedCount === 0}>
+              <CalendarIcon className="size-5 min-w-5" strokeWidth={1.75} aria-hidden="true" />
+              <span>{_(msg`set-due-date.trigger`)}</span>
+            </Button>
           }
         />
         <SelectionConfirm

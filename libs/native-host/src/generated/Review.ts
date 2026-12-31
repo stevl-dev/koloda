@@ -4,6 +4,7 @@
  * One ts-fsrs review log — mirrors `@koloda/srs` `reviewRowSchema`.
  *
  * `state` through `learning_steps` and both `due_at` and `last_reviewed_at` are the card's values before the grade.
+ * A row with no rating differs, see [`RATING_NONE`].
  * `reviewed_at` is when the grade happened in the scheduler; `created_at` is when the row was written.
  */
 export type Review = { id: string, cardId: string, rating: number, state: number, dueAt: Date, lastReviewedAt: Date | null, reviewedAt: Date, stability: number, stabilityFast: number, difficulty: number, scheduledDays: number, learningSteps: number, time: number, isIgnored: boolean, createdAt: Date, };

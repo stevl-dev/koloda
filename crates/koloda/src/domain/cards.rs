@@ -150,6 +150,23 @@ pub struct ResetCardsProgressData {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+pub struct CardDueDate {
+    pub id: String,
+    #[serde(deserialize_with = "deserialize_timestamp")]
+    #[cfg_attr(feature = "ts", ts(type = "Date"))]
+    pub due_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SetCardsDueDateData {
+    pub cards: Vec<CardDueDate>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
 pub struct GetCardsParams {
     pub deck_id: String,
     /// Also reads the cards of every deck below `deck_id`.

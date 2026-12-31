@@ -12,6 +12,7 @@ import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
 import { cardMatchesFilters, countCardFilters, useCardFilters } from "./card-filters";
+import { SetDueDate } from "./set-due-date";
 import { sortCards } from "./sort-cards";
 
 export type DeckCardsProps = {
@@ -54,8 +55,8 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
     filters.sort,
     templateMap,
   );
-  // INVARIANT: the count, the delete, and the reset cover only the selected cards that match the search and filter
-  // (CARDS.md §Table View); the hidden ones stay selected. The reset takes only the graded ones among them.
+  // INVARIANT: the count, the delete, the reset, and the due date cover only the selected cards that match the search
+  // and filter (CARDS.md §Table View); the hidden ones stay selected. The last two take only the graded ones.
   const selectedCards = shown.filter((card) => selection?.includes(card.id));
   // INVARIANT: deleting a card deletes its entry, with every card of it (ENTRIES.md §Deleting Entries).
   const selectedEntries = [...new Set(selectedCards.map((card) => card.entryId))];
@@ -116,6 +117,11 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
               />
               <ActionButton label={_(msg`mobile.cards.selection-cancel`)} onPress={() => onSelectionChange(null)} />
             </View>
+            <SetDueDate
+              ids={gradedShown}
+              message={_(msg`mobile.cards.due-date.message ${gradedCount}`)}
+              onSuccess={() => onSelectionChange(null)}
+            />
             {selectionError && (
               <Text accessibilityRole="alert" style={{ color: colors.danger }}>
                 {formatAppError(selectionError, _).message}

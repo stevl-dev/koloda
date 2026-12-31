@@ -205,5 +205,155 @@
         }
       }
     ]
+  },
+  {
+    "operation": "setCardsDueDate",
+    "cases": [
+      {
+        "name": "moves graded cards to review with a history row, and skips New, missing, and repeated ones",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "learning",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "stored": {
+              "state": 1,
+              "due_at": 1700000600000,
+              "stability": 2.5,
+              "stability_fast": 1.5,
+              "difficulty": 6,
+              "scheduled_days": 0.01,
+              "learning_steps": 1,
+              "reps": 2,
+              "lapses": 1,
+              "last_reviewed_at": 1700000000000
+            }
+          },
+          {
+            "add": "card",
+            "as": "review",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "stored": {
+              "state": 2,
+              "due_at": 1900000000000,
+              "stability": 9,
+              "stability_fast": 4,
+              "difficulty": 5,
+              "scheduled_days": 12,
+              "learning_steps": 0,
+              "reps": 3,
+              "lapses": 1,
+              "last_reviewed_at": 1700000000000
+            }
+          },
+          {
+            "add": "card",
+            "as": "untouched",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "stored": { "state": 0, "due_at": null }
+          },
+          {
+            "add": "card",
+            "as": "unselected",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "stored": {
+              "state": 2,
+              "due_at": 1900000000000,
+              "stability": 9,
+              "stability_fast": 4,
+              "difficulty": 5,
+              "scheduled_days": 12,
+              "learning_steps": 0,
+              "reps": 3,
+              "lapses": 1,
+              "last_reviewed_at": 1700000000000
+            }
+          }
+        ],
+        "input": {
+          "deckId": "@deck",
+          "data": {
+            "cards": [
+              { "id": "@learning", "dueAt": 1700216000000 },
+              { "id": "@review", "dueAt": 1699999999000 },
+              { "id": "@learning", "dueAt": 1800000000000 },
+              { "id": "@untouched", "dueAt": 1700216000000 },
+              { "id": "01900000-0000-7000-8000-0000000f423f", "dueAt": 1700216000000 }
+            ]
+          }
+        },
+        "expect": {
+          "returns": {
+            "cards": [
+              {
+                "id": "@learning",
+                "state": 2,
+                "dueAt": 1700216000000,
+                "stability": 2.5,
+                "stabilityFast": 1.5,
+                "difficulty": 6,
+                "scheduledDays": 2.5,
+                "learningSteps": 0,
+                "reps": 2,
+                "lapses": 1,
+                "lastReviewedAt": 1700000000000
+              },
+              {
+                "id": "@review",
+                "state": 2,
+                "dueAt": 1699999999000,
+                "stability": 9,
+                "stabilityFast": 4,
+                "difficulty": 5,
+                "scheduledDays": 0,
+                "learningSteps": 0,
+                "reps": 3,
+                "lapses": 1,
+                "lastReviewedAt": 1700000000000
+              },
+              { "id": "@untouched", "state": 0, "dueAt": null },
+              { "id": "@unselected", "state": 2, "dueAt": 1900000000000, "scheduledDays": 12 }
+            ],
+            "reviews": [
+              {
+                "cardId": "@learning",
+                "rating": 0,
+                "state": 1,
+                "dueAt": 1700216000000,
+                "stability": 2.5,
+                "stabilityFast": 1.5,
+                "difficulty": 6,
+                "scheduledDays": 2.5,
+                "learningSteps": 1,
+                "time": 0,
+                "isIgnored": true,
+                "lastReviewedAt": 1700000000000
+              },
+              {
+                "cardId": "@review",
+                "rating": 0,
+                "state": 2,
+                "dueAt": 1699999999000,
+                "stability": 9,
+                "stabilityFast": 4,
+                "difficulty": 5,
+                "scheduledDays": 0,
+                "learningSteps": 0,
+                "time": 0,
+                "isIgnored": true,
+                "lastReviewedAt": 1700000000000
+              }
+            ]
+          }
+        }
+      }
+    ]
   }
 ]

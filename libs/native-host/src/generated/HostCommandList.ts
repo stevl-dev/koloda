@@ -14,6 +14,7 @@ export const HOST_COMMANDS = [
   { name: "get_tags", notifiesSync: false, exposure: "renderer" },
   { name: "reset_card_progress", notifiesSync: true, exposure: "renderer" },
   { name: "reset_cards_progress", notifiesSync: true, exposure: "renderer" },
+  { name: "set_cards_due_date", notifiesSync: true, exposure: "renderer" },
   { name: "get_algorithms", notifiesSync: false, exposure: "renderer" },
   { name: "get_algorithm", notifiesSync: false, exposure: "renderer" },
   { name: "get_algorithm_decks", notifiesSync: false, exposure: "renderer" },

@@ -11,6 +11,7 @@ import type { Card, Entry, UpdateEntryValues } from "@koloda/srs";
 import { getEntryFieldsSchema, updateEntrySchema as schema } from "@koloda/srs";
 import {
   Button,
+  CalendarIcon,
   Dialog,
   FormLayout,
   Label,
@@ -33,6 +34,7 @@ import { CardState } from "./card-state";
 import { CardTagsField } from "./card-tags-field";
 import { DeleteCard } from "./delete-card";
 import { ResetCardProgress } from "./reset-card-progress";
+import { SetDueDate } from "./set-due-date";
 
 type CardDetailsProps = { card: Card };
 
@@ -201,6 +203,17 @@ export function CardDetails({ card }: CardDetailsProps) {
                     templateId={card.templateId}
                   />
                 </Dialog.Root>
+                {!!card.state && (
+                  <SetDueDate
+                    ids={[card.id]}
+                    trigger={
+                      <Button variants={{ style: "primary" }}>
+                        <CalendarIcon className="size-4 min-w-4" strokeWidth={2} aria-hidden="true" />
+                        {_(msg`set-due-date.trigger`)}
+                      </Button>
+                    }
+                  />
+                )}
                 {!!card.state && <ResetCardProgress id={card.id} />}
                 <DeleteCard entryId={card.entryId} />
               </div>

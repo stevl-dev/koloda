@@ -322,3 +322,22 @@ fn a_remote_reset_drops_the_pending_local_grade_it_kills() {
     );
     assert_eq!(count(&fixture.db, "SELECT COUNT(*) FROM sync_cohorts"), cohorts - 1);
 }
+
+#[test]
+fn a_due_date_set_on_another_device_arrives_with_its_row() {
+    let fixture = local_card();
+    let remote = Uuid::now_v7();
+    let mut row = review(&fixture.card);
+    if let Payload::Review(row) = &mut row {
+        row.rating = 0;
+        row.is_ignored = true;
+    }
+    let id = "01920000-0000-7000-8000-0000000000e1";
+    apply_cold(
+        &fixture.db,
+        remote,
+        vec![sealed(id, Some(&fixture.card), stamp(remote, NEW_MS), &row)],
+    );
+
+    assert_eq!(review_ids(&fixture.db, &fixture.card), [id]);
+}

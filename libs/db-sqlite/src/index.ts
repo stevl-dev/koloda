@@ -14,7 +14,7 @@ export {
   getConversationAttachmentBytes,
   sweepConversationAttachments,
 } from "./lib/conversation-attachments";
-export { getCardCounts, getCards, resetCardProgress, resetCardsProgress } from "./lib/cards";
+export { getCardCounts, getCards, resetCardProgress, resetCardsProgress, setCardsDueDate } from "./lib/cards";
 export { deleteConversation, getConversation, getConversations, setConversation } from "./lib/conversations";
 export type { DB } from "./lib/db";
 export { addEntries, addEntry, deleteEntries, getTags, updateEntriesTags, updateEntry } from "./lib/entries";

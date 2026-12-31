@@ -5,6 +5,12 @@ const DIFFICULTY_MIN = 0;
 const DIFFICULTY_MAX = 10;
 const CARD_STATE_MIN = 0;
 const CARD_STATE_MAX = 3;
+/**
+ * The rating of a row that records a due date set by hand (CARDS.md §Setting a Due Date).
+ *
+ * INVARIANT: such a row is ignored, and its `dueAt` and `scheduledDays` are the values that were set.
+ */
+export const RATING_NONE = 0;
 const RATING_MIN = 1;
 const RATING_MAX = 4;
 

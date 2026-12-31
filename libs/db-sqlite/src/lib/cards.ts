@@ -1,14 +1,22 @@
 import { AppError, throwKnownError } from "@koloda/app";
-import { cardRowSchema } from "@koloda/srs";
-import type { Card, GetCardsParams, ResetCardProgressData, ResetCardsProgressData } from "@koloda/srs";
+import { cardRowSchema, RATING_NONE } from "@koloda/srs";
+import type {
+  Card,
+  GetCardsParams,
+  ResetCardProgressData,
+  ResetCardsProgressData,
+  SetCardsDueDateData,
+} from "@koloda/srs";
 import { CARD_SELECT, CARDS_WITH_ENTRIES } from "./columns";
 import { deckScopeSql } from "./decks";
 import type { DB } from "./db";
 import { parseRow, parseRowOrUndefined, parseRows } from "./parse-rows";
-import { FSRS_NEW, idSlices, placeholders } from "./sql";
+import { insertReview } from "./reviews";
+import { FSRS_NEW, FSRS_REVIEW, idSlices, placeholders } from "./sql";
 
 // Card SQL. A card is an entry studied through one layout; its reads join the entry's deck, template, and content.
-// Entries add, edit, and delete cards (`entries.ts`); this module reads them and resets their progress.
+// Entries add, edit, and delete cards (`entries.ts`); this module reads them, resets their progress, and sets
+// their due dates.
 
 /**
  * The cards of deck `deckId`, and with `withSubdecks` those of every deck below it, oldest entry first and each
@@ -83,6 +91,48 @@ export async function resetCardsProgress(db: DB, { ids }: ResetCardsProgressData
           FSRS_NEW,
           ...graded,
         ]);
+      }
+    });
+  });
+}
+
+const DAY_MS = 86_400_000;
+
+export async function setCardsDueDate(db: DB, { cards }: SetCardsDueDateData) {
+  return throwKnownError("db.update", async () => {
+    await db.transaction(async (tx) => {
+      const now = new Date();
+      const seen = new Set<Card["id"]>();
+      for (const { id, dueAt } of cards) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const card = await getCard(tx, id);
+        // INVARIANT: a missing or New card is skipped, not an error (CARDS.md, Setting a Due Date).
+        if (!card || card.state === FSRS_NEW) continue;
+
+        const scheduledDays = Math.max(0, dueAt.getTime() - (card.lastReviewedAt ?? now).getTime()) / DAY_MS;
+        // INVARIANT: `last_reviewed_at` stays: the next grade counts the time since the last real review.
+        await tx.run(`UPDATE cards SET state = ?, due_at = ?, scheduled_days = ?, learning_steps = 0 WHERE id = ?`, [
+          FSRS_REVIEW,
+          dueAt,
+          scheduledDays,
+          id,
+        ]);
+        await insertReview(tx, {
+          cardId: id,
+          rating: RATING_NONE,
+          state: card.state,
+          dueAt,
+          lastReviewedAt: card.lastReviewedAt,
+          reviewedAt: now,
+          stability: card.stability,
+          stabilityFast: card.stabilityFast,
+          difficulty: card.difficulty,
+          scheduledDays,
+          learningSteps: card.learningSteps,
+          time: 0,
+          isIgnored: true,
+        });
       }
     });
   });

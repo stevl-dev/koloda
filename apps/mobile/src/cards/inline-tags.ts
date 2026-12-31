@@ -1,7 +1,7 @@
 import { CLOZE_MARK_CLOSE, CLOZE_MARK_OPEN } from "@koloda/srs";
 import type { Token, Tokens } from "marked";
 
-/** An HTML tag that shows on the phone (docs/specs/CARDS.md §Rendered Markdown), with what is inside it. */
+/** An HTML tag that shows on the phone (docs/specs/RENDERED-MARKDOWN.md §Allowed Content), with what is inside it. */
 export type InlineTag = {
   type: "tag";
   tag: "ruby" | "rt" | "sub" | "sup" | "u";

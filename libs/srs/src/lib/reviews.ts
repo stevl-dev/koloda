@@ -8,6 +8,7 @@ import type { Card } from "./cards";
 import type { LessonType } from "./lessons";
 import type { ProgressFieldValues } from "./progress";
 import {
+  RATING_NONE,
   REVIEWS_PROGRESS_FIELD_CODES,
   validateProgressFields,
   validateReviewRating,
@@ -41,13 +42,21 @@ const reviewFieldsSchema = z.object({
   createdAt: z.date(),
 });
 
-function refineReview(data: ReviewRefinementValues, ctx: z.RefinementCtx) {
-  validateReviewRating(data.rating, ctx);
+function refineReviewProgress(data: ReviewRefinementValues, ctx: z.RefinementCtx) {
   validateProgressFields(data, REVIEWS_PROGRESS_FIELD_CODES, ctx);
   validateReviewTime(data.time, ctx);
 }
 
-export const reviewRowSchema = reviewFieldsSchema.superRefine(refineReview);
+function refineReview(data: ReviewRefinementValues, ctx: z.RefinementCtx) {
+  validateReviewRating(data.rating, ctx);
+  refineReviewProgress(data, ctx);
+}
+
+// Any stored review: a grade, or an ignored row with no rating. Twin of Rust `InsertReviewData::validate_row`.
+export const reviewRowSchema = reviewFieldsSchema.superRefine((data, ctx) => {
+  if (!(data.rating === RATING_NONE && data.isIgnored)) validateReviewRating(data.rating, ctx);
+  refineReviewProgress(data, ctx);
+});
 
 export type Review = z.infer<typeof reviewRowSchema>;
 
@@ -67,7 +76,8 @@ export const insertReviewSchema = reviewFieldsSchema.omit({ id: true, createdAt:
 
 export type InsertReviewData = z.infer<typeof insertReviewSchema>;
 
-export function getLearningDayRangeAt(now: Date, dayStartsAt: string) {
+/** The start of the learning day `days` after the one that holds `now`. */
+export function getLearningDayStart(now: Date, dayStartsAt: string, days: number) {
   const { hours, minutes } = parseDayStartsAt(dayStartsAt);
 
   // INVARIANT: must match Rust `learning_day_range_at`. Each boundary resolves `dayStartsAt` on its own calendar date,
@@ -75,12 +85,13 @@ export function getLearningDayRangeAt(now: Date, dayStartsAt: string) {
   const boundaryAt = (dayOffset: number) =>
     new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, hours, minutes, 0, 0);
 
-  const todayBoundary = boundaryAt(0);
-  const [from, to] = now < todayBoundary ? [boundaryAt(-1), todayBoundary] : [todayBoundary, boundaryAt(1)];
+  return boundaryAt(now < boundaryAt(0) ? days - 1 : days);
+}
 
+export function getLearningDayRangeAt(now: Date, dayStartsAt: string) {
   return {
-    from: from.toISOString(),
-    to: to.toISOString(),
+    from: getLearningDayStart(now, dayStartsAt, 0).toISOString(),
+    to: getLearningDayStart(now, dayStartsAt, 1).toISOString(),
   };
 }
 

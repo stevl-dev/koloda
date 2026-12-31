@@ -11,12 +11,17 @@ use crate::domain::time::{
     deserialize_optional_timestamp, deserialize_timestamp, serialize_optional_timestamp, serialize_timestamp,
 };
 
+/// The rating of a row that records a due date set by hand (CARDS.md, Setting a Due Date).
+///
+/// INVARIANT: such a row is ignored, and its `due_at` and `scheduled_days` are the values that were set.
+pub const RATING_NONE: i32 = 0;
 const RATING_MIN: i32 = 1;
 const RATING_MAX: i32 = 4;
 
 /// One ts-fsrs review log — mirrors `@koloda/srs` `reviewRowSchema`.
 ///
 /// `state` through `learning_steps` and both `due_at` and `last_reviewed_at` are the card's values before the grade.
+/// A row with no rating differs, see [`RATING_NONE`].
 /// `reviewed_at` is when the grade happened in the scheduler; `created_at` is when the row was written.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -84,8 +89,21 @@ pub struct InsertReviewData {
 }
 
 impl InsertReviewData {
+    /// A grade, as a lesson submits it.
     pub fn validate(&self) -> Result<(), AppError> {
         validate_rating(self.rating)?;
+        self.validate_progress()
+    }
+
+    /// Any stored review, as sync brings it: a grade, or an ignored row with no rating.
+    pub fn validate_row(&self) -> Result<(), AppError> {
+        if !(self.rating == RATING_NONE && self.is_ignored) {
+            validate_rating(self.rating)?;
+        }
+        self.validate_progress()
+    }
+
+    fn validate_progress(&self) -> Result<(), AppError> {
         validate_state(self.state, error_codes::VALIDATION_REVIEWS_STATE)?;
         validate_stability(self.stability, error_codes::VALIDATION_REVIEWS_STABILITY)?;
         validate_stability(self.stability_fast, error_codes::VALIDATION_REVIEWS_STABILITY_FAST)?;

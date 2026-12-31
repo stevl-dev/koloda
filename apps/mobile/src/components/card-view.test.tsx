@@ -61,6 +61,21 @@ describe("CardView", () => {
     expect(grades).toEqual(["Again", "Good"]);
   });
 
+  it("names a due date set by hand in the history", async () => {
+    await renderWithQueries(
+      <CardView deckId={DECK_ID} cardId="c2" onPreview={jest.fn()} onEdit={jest.fn()} onDeleted={jest.fn()} />,
+      {
+        getCards: returning([GRADED]),
+        getTemplate: returning(template()),
+        getReviews: returning([
+          { ...review("r1", 0, "2026-01-03T09:00:00.000Z"), isIgnored: true, dueAt: "2031-05-06T12:00:00.000Z" },
+        ]),
+      },
+    );
+
+    expect(await screen.findByText(/^Due date set to .*2031/)).toBeTruthy();
+  });
+
   it("says so when the card is gone from its deck", async () => {
     await renderWithQueries(
       <CardView deckId={DECK_ID} cardId="c9" onPreview={jest.fn()} onEdit={jest.fn()} onDeleted={jest.fn()} />,

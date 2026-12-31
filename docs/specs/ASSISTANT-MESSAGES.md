@@ -260,7 +260,7 @@ The conversation history sent to the AI is rebuilt from the now-shorter message 
 ## Message Content
 
 Assistant text is displayed as rendered markdown, including leftover text on a mixed turn.
-What rendered markdown may contain is in CARDS.md (§Rendered Markdown).
+What rendered markdown may contain is in RENDERED-MARKDOWN.md (§Allowed Content).
 
 Assistant text may link to a screen of the app, or to one deck, template, or preset.
 A click on such a link opens that screen in the same window, in place of the chat.
