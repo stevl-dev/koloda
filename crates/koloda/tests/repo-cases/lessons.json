@@ -409,6 +409,51 @@
         "expect": { "returns": { "total": { "untouched": 0 }, "decks": [{ "id": "@deck", "untouched": 0 }] } }
       },
       {
+        "name": "an ignored review of this learning day leaves its entry's next untouched card counted",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          {
+            "add": "template",
+            "as": "twoWay",
+            "content": {
+              "fields": [
+                { "id": "01900000-0000-7000-8000-000000000001", "title": "Front", "type": "text", "isRequired": true },
+                { "id": "01900000-0000-7000-8000-000000000002", "title": "Back", "type": "text", "isRequired": false }
+              ],
+              "layouts": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a1",
+                  "title": "Forward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "reveal" }
+                  ]
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a2",
+                  "title": "Backward",
+                  "items": [
+                    { "field": "01900000-0000-7000-8000-000000000002", "operation": "display" },
+                    { "field": "01900000-0000-7000-8000-000000000001", "operation": "reveal" }
+                  ]
+                }
+              ]
+            }
+          },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@twoWay" },
+          {
+            "add": "entry",
+            "as": "words",
+            "deckId": "@deck",
+            "templateId": "@twoWay",
+            "cards": ["forward", "backward"]
+          },
+          { "add": "review", "cardId": "@forward", "createdAt": 1700003190000, "isIgnored": true }
+        ],
+        "input": { "dueAt": 1700003250000 },
+        "expect": { "returns": { "total": { "untouched": 1 }, "decks": [{ "id": "@deck", "untouched": 1 }] } }
+      },
+      {
         "name": "a card reviewed before this learning day leaves its entry's next untouched card counted",
         "seed": [
           { "add": "algorithm", "as": "fsrs" },

@@ -49,6 +49,7 @@ Studying two of them on the same day would let the first give away the second, s
 - It takes no new card of an entry whose cards were reviewed since the current learning day started
   (LEARNING-SETTINGS.md §Learning Day).
   The entry's next new card is offered from the next learning day.
+  Setting a due date by hand is not a review and holds nothing back; see CARDS.md (§Setting a Due Date).
 
 The available "New" counts count the same cards, so they match what a lesson takes.
 Learn and review cards are not held back; each is taken when it is due.

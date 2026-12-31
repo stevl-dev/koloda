@@ -1556,7 +1556,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "New Cards of an Entry",
         "depth": 2,
-        "markdown": "## New Cards of an Entry\n\nAn entry's cards show the same content in different layouts or cloze deletions (ENTRIES.md §Cards of an Entry).\nStudying two of them on the same day would let the first give away the second, so a lesson keeps them apart:\n\n- A lesson takes at most one new card of an entry: the first the entry made.\n- It takes no new card of an entry whose cards were reviewed since the current learning day started\n  (LEARNING-SETTINGS.md §Learning Day).\n  The entry's next new card is offered from the next learning day.\n\nThe available \"New\" counts count the same cards, so they match what a lesson takes.\nLearn and review cards are not held back; each is taken when it is due.\n\n"
+        "markdown": "## New Cards of an Entry\n\nAn entry's cards show the same content in different layouts or cloze deletions (ENTRIES.md §Cards of an Entry).\nStudying two of them on the same day would let the first give away the second, so a lesson keeps them apart:\n\n- A lesson takes at most one new card of an entry: the first the entry made.\n- It takes no new card of an entry whose cards were reviewed since the current learning day started\n  (LEARNING-SETTINGS.md §Learning Day).\n  The entry's next new card is offered from the next learning day.\n  Setting a due date by hand is not a review and holds nothing back; see CARDS.md (§Setting a Due Date).\n\nThe available \"New\" counts count the same cards, so they match what a lesson takes.\nLearn and review cards are not held back; each is taken when it is due.\n\n"
       },
       {
         "heading": "Lessons Overview",

@@ -92,7 +92,7 @@ function lessonNewCardsCte(dayStart: string) {
       WHERE c.state = ${FSRS_NEW}
         AND c.entry_id NOT IN (
           SELECT s.entry_id FROM reviews r JOIN cards s ON s.id = r.card_id
-          WHERE r.created_at >= ${dayStart}
+          WHERE r.created_at >= ${dayStart} AND r.is_ignored = 0
         )
     )
     WHERE position = 1

@@ -161,7 +161,7 @@ fn lesson_new_cards_cte(day_start: &str) -> String {
                 WHERE {untouched}
                   AND c.entry_id NOT IN (
                       SELECT s.entry_id FROM reviews r JOIN cards s ON s.id = r.card_id
-                      WHERE r.created_at >= {day_start}
+                      WHERE r.created_at >= {day_start} AND r.is_ignored = 0
                   )
             )
             WHERE position = 1
