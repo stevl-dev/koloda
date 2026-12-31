@@ -90,8 +90,9 @@ export function nestInlineTags(tokens: Token[]): Token[] {
 
 /** The inline tokens of a block of raw HTML, whose text `marked` leaves unread. */
 export function htmlBlockTokens(html: string): Token[] {
+  // WHY: native text shows line breaks, so those between the outer tags would be blank lines around the text.
   return html
-    .trim()
+    .replace(/^(?:\s|<[^>]*>)+|(?:\s|<[^>]*>)+$/g, (edge) => edge.replace(/(<[^>]*>)|\s/g, "$1"))
     .split(/(<[^>]*>)/)
     .filter((part) => part !== "")
     .map((part) =>

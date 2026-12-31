@@ -355,11 +355,12 @@ describe("CardMarkdown", () => {
     });
   });
 
-  it("drops raw HTML tags and shows their text", async () => {
-    await renderCard("Inline <b>bold</b> tag.\n\n<div>Block <i>html</i></div>\n");
+  it("drops raw HTML tags and shows their text, with no blank lines around a block", async () => {
+    await renderCard("Inline <b>bold</b> tag.\n\n<div>\n  <p>Block <i>html</i></p>\n</div>\n");
 
     expect(screen.getByText("Inline bold tag.")).toBeTruthy();
-    expect(screen.getByText("Block html")).toBeTruthy();
+    // WHY: the default normalizer trims the blank lines this looks for.
+    expect(screen.getByText("Block html", { normalizer: (text) => text })).toBeTruthy();
   });
 
   describe("inline tags", () => {
