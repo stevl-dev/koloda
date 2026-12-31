@@ -78,7 +78,7 @@ The repos check the cards, derive `scheduled_days`, and write the row and the sc
 
 ## Open questions
 
-Each has a proposed answer, not yet agreed.
+Each open one has a proposed answer, not yet agreed.
 
 - [ ] 1. New cards. — open.
   Proposed: leave them out, as reset does; the dialog says how many cards it changes.
@@ -92,12 +92,8 @@ Each has a proposed answer, not yet agreed.
   A later reschedule would otherwise erase what the user chose.
   The history shows it as "Due date set" with the date.
   `anki-import` can write the same row with a past time.
-- [ ] 4. Sync with devices on an older app. — open.
-  Proposed: raise the `reviews` schema to 2, though the payload's shape stays.
-  An older app then reports that it needs an update instead of a corrupt envelope.
-  The cost: an existing space takes no reviews at schema 2 until its operator raises it, so how a device seals grades
-  and holds only the new rows meanwhile has to be worked out first.
-  The alternative is no raise, with every device updated before the feature is used.
+- [x] 4. Sync with devices on an older app. — no schema raise.
+  There is no real data yet, so every device is updated before the feature is used.
 - [ ] 5. Reschedule after a preset change. — open.
   Proposed: it moves hand-set dates too, and the spec says so.
   The user chooses it each time, though the option starts on.
