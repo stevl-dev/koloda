@@ -143,25 +143,41 @@ The human agreed to all of these on 2026-12-31.
   It showed that a wide inline formula was shrunk and cut off, and that formulas were blank to a screen reader;
   both are fixed.
   Not looked at: the assistant's chat, which uses the same component, and TalkBack itself, only its labels.
+- [x] Review in the session, 2026-12-31: eight findings and three nits, all fixed in the commits from `d67eea0e1` on.
+  A sideways drag on a wide formula could grade the card.
+  Marks around a formula paired with the ones in it.
+  A highlighted deletion changed the formula around it, in `\ce{…}`, in an exponent, and in a column of a matrix.
+  One around a whole display formula lost it when a line looked like a list item.
+  Math in an image's alt text showed as HTML, and a bold symbol in a deletion lost its weight.
+  The highlight was compared with the plain formula in KaTeX for all 23,800 cuts of 133 formulas; RaTeX was not run.
 - Known: beside a colored operator RaTeX drops some of the spacing that KaTeX keeps.
+- Known: a deletion that parts `\sum` or `\lim` from its limits draws them beside the sign on the card that asks for it.
+  One that starts or ends inside a command's name, or takes in `\over` or `\choose` but not both its sides, still
+  changes the formula there; nobody is expected to write one.
 - Found, not of this task: a release build with R8 on, the default, crashes at launch on Android with
   `NoSuchMethodException: androidx.work.impl.WorkDatabase_Impl.<init>`.
   The keep rule of `room-runtime` 2.6.1 names the class without its constructor.
   RaTeX is not the likely cause, but `origin/main` was not built with R8 on to prove it.
   Tell the human; if it is not fixed by Archive, it goes to `tasks/DEFERRED.md`.
-- [ ] Review: the human does it separately.
 - [ ] The app checks, added at Archive.
 
-App checks to add at Archive:
+App checks to add at Archive, to `tasks/CHECKS.md`, and the phone's also to `apps/mobile/DEVICE-CHECKS.md`:
 
 - Web and desktop: a card with an inline formula, a wide display formula, a matrix, `\ce{…}`, and a broken one, in a
   lesson and in preview, in a light and a dark theme.
 - Web and desktop: a cloze card with a deletion inside a formula, front and back.
+  One around a bold symbol, `\(x = {{c1::\mathbf{v} }}\)`, stays bold when it is highlighted.
+- Web and desktop: `\(\ce{H2{{c1::SO4}} + {{c2::2}}H2O}\)` shows the same chemistry on both cards' backs, with the
+  deletion highlighted.
 - Desktop: a formula shows in its own typeface in the packaged app, since the fonts load from the app's files.
 - Web: the assistant answers a math question with formulas, and proposes cards with `\(…\)`.
 
 - Android and iPhone: the first two web checks, in a lesson and in the card view, and a formula in an assistant reply.
 - Android and iPhone: a long inline formula moves to a line of its own and scrolls.
+- Android and iPhone: the chemistry check above.
+- Android and iPhone, on a revealed card in a lesson: dragging a formula wider than the card sideways, slowly, quickly,
+  and past its end, scrolls it and grades nothing.
+  A swipe that starts beside it, or on a formula that fits, grades, and one up or down that starts on it still works.
 - iPhone, first of all: the app builds with `ratex-react-native`, and an inline formula, a matrix, and a broken one show.
   If it fails, the human chooses the phone's path again (question 2).
 
