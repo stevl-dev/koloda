@@ -457,6 +457,16 @@ describe("CardMarkdown", () => {
       expect(screen.getByLabelText("漢字かんじ x2 end")).toBeTruthy();
     });
 
+    it.each([
+      ["all of it", "{{c1::<ruby>\n漢字\n<rt>かんじ</rt>\n</ruby>}}"],
+      ["its reading", "<ruby>\n漢字\n{{c1::<rt>かんじ</rt>}}\n</ruby>"],
+    ])("drops the line breaks in a ruby where a cloze deletion holds %s", async (_name, source) => {
+      await renderCard(getClozeMarkdown(source, 1, "back"));
+
+      expect(screen.getByLabelText("漢字かんじ")).toBeTruthy();
+      expect(styleOf("かんじ").color).toBe(link);
+    });
+
     it("shows a card image inside a tag, with the text on both sides", async () => {
       await renderCard(`<u>before ![pic](attachment:${IMAGE_ID}) after</u>`, () => Promise.resolve("/media/pic"));
 

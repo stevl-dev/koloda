@@ -1,3 +1,4 @@
+import { CLOZE_MARK_CLOSE, CLOZE_MARK_OPEN } from "@koloda/srs";
 import type { Token, Tokens } from "marked";
 
 /** An HTML tag that shows on the phone (docs/specs/CARDS.md §Rendered Markdown), with what is inside it. */
@@ -16,10 +17,16 @@ export function isInlineTag(token: Token): token is InlineTag {
   return token.type === "tag";
 }
 
-// WHY: line breaks written between the tags of a ruby are not a part of its text.
+const EDGE = `[\\s${CLOZE_MARK_OPEN}${CLOZE_MARK_CLOSE}]+`;
+const EDGES = new RegExp(`^${EDGE}|${EDGE}$`, "g");
+
+// WHY: line breaks written between the tags of a ruby are not a part of its text. A cloze mark beside one stays, since
+// the renderer reads it.
 function trimBreaks(token: Token): Token[] {
   if (token.type !== "text" || token.tokens) return [token];
-  const text = (token as Tokens.Text).text.replace(/^\s*\n\s*|\s*\n\s*$/g, "");
+  const text = (token as Tokens.Text).text.replace(EDGES, (edge) =>
+    edge.includes("\n") ? edge.replace(/\s/g, "") : edge,
+  );
   return text ? [{ type: "text", raw: text, text }] : [];
 }
 
