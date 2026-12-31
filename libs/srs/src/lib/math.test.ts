@@ -44,6 +44,24 @@ describe("mathMarkdown", () => {
   });
 
   it.each([
+    [
+      "formulas that look like a tag together",
+      String.raw`for \(x<1\) it **converges**, for \(x>1\) not`,
+      "**converges**",
+    ],
+    ["a formula and an arrow", String.raw`\(n<0\): *none* -> next`, "*none*"],
+    ["a formula and code that holds its mark", String.raw`\(n<0\): *a ${"`*`"} b*, \(n>0\)`, "*a `*` b*"],
+    ["a link's text", "*[a*][b]*\n\n[b]: https://a.example", "*[a*][b]*"],
+  ])("reads emphasis beside %s", (_, markdown, expected) => {
+    const found: string[] = [];
+    parser.walkTokens(parser.lexer(markdown), (token: Token) => {
+      if (token.type === "em" || token.type === "strong") found.push(token.raw);
+    });
+
+    expect(found).toEqual([expected]);
+  });
+
+  it.each([
     ["prices", "costs $5 and $10, or $$ and $$$"],
     ["an escaped delimiter", String.raw`\\(x\\)`],
     ["code", "`\\(x\\)`\n\n```\n$$x$$\n```"],

@@ -29,19 +29,21 @@ function mathToken(raw: string, text: string, isDisplay: boolean): MathToken | u
   return text.trim() ? { type: "math", raw, text, isDisplay } : undefined;
 }
 
+const maskText = (raw: string) => `[${"a".repeat(raw.length - 2)}]`;
+
 // The masked text marked looks for a closing mark in, from where `src` starts, with the formulas masked too.
-function maskFormulas(src: string, maskedSrc: string): string {
+function maskFormulas({ rules, lexer }: Tokenizer, src: string, maskedSrc: string): string {
   // WHY: marked asks at every token, and looks no further unless a mark is next.
   if (!/^[*_~]/.test(src)) return maskedSrc;
-  const rest = maskedSrc.slice(-src.length);
-  let masked = "";
-  let end = 0;
-  for (const { 0: raw, index } of src.matchAll(MASKED)) {
-    if (raw.length === 2) continue;
-    masked += `${rest.slice(end, index)}[${"a".repeat(raw.length - 2)}]`;
-    end = index + raw.length;
-  }
-  return masked + rest.slice(end);
+  // WHY: `maskedSrc` is no use here, since it takes the `<` of one formula and the `>` of the next for a tag. So the
+  // formulas go first, and then what marked masks: reference links, escapes, links, code, and tags.
+  return src
+    .replace(MASKED, (raw) => (raw.length === 2 ? raw : maskText(raw)))
+    .replace(rules.inline.reflinkSearch, (raw) =>
+      raw.slice(raw.lastIndexOf("[") + 1, -1) in lexer.tokens.links ? maskText(raw) : raw,
+    )
+    .replace(rules.inline.anyPunctuation, "++")
+    .replace(rules.inline.blockSkip, maskText);
 }
 
 /** `\(…\)` inline, `\[…\]` and `$$…$$` on a line of their own, as `MathToken`s. */
@@ -74,10 +76,10 @@ export const mathMarkdown: MarkedExtension = {
   // around it. Its `emStrongMask` hook is too late: the text it gets has lost the backslash of every `\(` and `\[`.
   tokenizer: {
     emStrong(src, maskedSrc, prevChar) {
-      return Tokenizer.prototype.emStrong.call(this, src, maskFormulas(src, maskedSrc), prevChar);
+      return Tokenizer.prototype.emStrong.call(this, src, maskFormulas(this, src, maskedSrc), prevChar);
     },
     del(src, maskedSrc, prevChar) {
-      return Tokenizer.prototype.del.call(this, src, maskFormulas(src, maskedSrc), prevChar);
+      return Tokenizer.prototype.del.call(this, src, maskFormulas(this, src, maskedSrc), prevChar);
     },
   },
 };
