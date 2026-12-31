@@ -114,9 +114,29 @@ The human agreed to all of them.
 - `docs/specs/CARDS.md` outgrew the 16 KB limit of a help topic with the new section.
   Its markdown rules moved unchanged to `docs/specs/RENDERED-MARKDOWN.md`, and the pointers with them.
 - The random histories in `crates/koloda-sync` have a "set due date" step.
+- A review in a new session found four faults and a nit, all fixed (Outcome).
+  No app was run after those fixes.
+- 300 random histories of each kind passed at seed 1 before the fixes, which touch no sync code.
+- The selection bar wraps because the new button made it too wide.
+  Measured from the font, it needs at least 976 px in English and 1,089 px in Russian.
+  The table has about 760 px in a new 1280 px window, and never more than 992 px.
+
+App checks to add at Archive, to `tasks/CHECKS.md`:
+
+- Web and desktop, in a 1280 px wide window with the navigation open, in English and in Russian: with a card selected in
+  the table, the bar wraps, and the count and every button, the clear button too, are in view.
+- Web and desktop: "Set due date" on a graded card's details with `0` makes the card due at once, and with `7` due in
+  seven days; the review history shows "Due date set" with that date, and today's totals do not change.
+- Web and desktop: with a New card and several graded ones selected, the dialog counts the graded ones, `3-10` spreads
+  them over those days, `10-3` and `abc` cannot be applied, and the selection clears afterwards.
+- Desktop and phone: a due date set on one shows on the other after a sync, with its history row.
+- Android phone and iPhone: the keyboard of "Set due date" has a hyphen, and `3-10` works on a card's view and on a
+  selection.
+
+The same phone checks go to `apps/mobile/DEVICE-CHECKS.md`, whose selection check there also gains "Set due date".
 
 ## Outcome
 
 Spec: none — not started
-Review: not run
+Review: blocking 4 (a due date set today kept the entry's other new cards out of lessons until the next day; the table's interval showed a due date before the last review as a positive gap, not zero; the selection bar no longer fitted the table at the default window size; the Maximum Interval help said that no card is scheduled past it), nit 1 (two Markdown lines past 120 characters), all fixed
 Change rounds: 0
