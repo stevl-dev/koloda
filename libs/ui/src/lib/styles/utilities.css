@@ -67,8 +67,9 @@
   overflow-y: hidden;
 }
 
-/* WHY: a bold symbol means something else in math, so a cloze deletion there shows by its color alone. */
-.katex [data-cloze] {
+/* WHY: a bold symbol means something else in math, so a cloze deletion there shows by its color alone. `:where` lets
+   KaTeX's own bold win. */
+:where(.katex) [data-cloze] {
   font-weight: inherit;
 }
 
