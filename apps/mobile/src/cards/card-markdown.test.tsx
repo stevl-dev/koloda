@@ -4,7 +4,7 @@ import { getClozeMarkdown } from "@koloda/srs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type * as ExpoImage from "expo-image";
-import { Linking, StyleSheet } from "react-native";
+import { Linking, Platform, StyleSheet } from "react-native";
 import { LIGHT_PALETTES } from "../colors";
 import { createMobileQueries } from "../host/queries";
 import { MobileQueriesContext } from "../host/queries-context";
@@ -369,6 +369,8 @@ describe("CardMarkdown", () => {
     const palette = LIGHT_PALETTES[DEFAULT_INTERFACE_SETTINGS.lightTheme]!;
     const { link } = palette;
 
+    afterEach(() => jest.restoreAllMocks());
+
     it("underlines, and keeps a strikethrough around the underline", async () => {
       await renderCard("<u>under</u> and ~~gone <U>both</U>~~");
 
@@ -398,6 +400,23 @@ describe("CardMarkdown", () => {
       expect(styleOf("かん").fontSize).toBe(8);
       expect(StyleSheet.flatten(screen.getByLabelText("漢かん字じです").props.style).lineHeight).toBe(32);
       expect(styleOf("plain").lineHeight).toBe(24);
+    });
+
+    it("leaves the height of lines with ruby to the font where Android enlarges text", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      // WHY: nothing sets the text size, since Jest's window already has a font scale of 2.
+      await renderCard("<ruby>漢<rt>かん</rt></ruby>");
+
+      expect(StyleSheet.flatten(screen.getByLabelText("漢かん").props.style).lineHeight).toBeUndefined();
+    });
+
+    it.each([
+      ["a list item", "- <ruby>漢<rt>かん</rt></ruby>", "•"],
+      ["a task", "- [x] <ruby>漢<rt>かん</rt></ruby>", "☑"],
+    ])("sets the marker of %s on the baseline of its ruby", async (_name, markdown, marker) => {
+      await renderCard(markdown);
+
+      expect(StyleSheet.flatten(screen.getByText(marker).parent!.props.style).alignItems).toBe("baseline");
     });
 
     it("reads a line with scripts or ruby once, as its text", async () => {

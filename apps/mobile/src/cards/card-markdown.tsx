@@ -352,7 +352,8 @@ function rubyLineHeight({ fontSize, fontScale }: Context): number | undefined {
 }
 
 // WHY: a reading pushes the first line down, away from the marker beside it.
-function startsWithRuby({ tokens: [first] }: Tokens.ListItem): boolean {
+function startsWithRuby({ tokens }: Tokens.ListItem): boolean {
+  const first = tokens.find(({ type }) => type !== "checkbox");
   return !!first && "tokens" in first && !!first.tokens && hasRuby(nestInlineTags(first.tokens));
 }
 
