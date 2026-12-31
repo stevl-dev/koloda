@@ -1,3 +1,4 @@
+import { Tokenizer } from "marked";
 import type { MarkedExtension, Tokens } from "marked";
 import { CLOZE_MARK_CLOSE, CLOZE_MARK_OPEN, CLOZE_MARK_SPLIT } from "./cloze";
 
@@ -27,6 +28,21 @@ function mathToken(raw: string, text: string, isDisplay: boolean): MathToken | u
   return text.trim() ? { type: "math", raw, text, isDisplay } : undefined;
 }
 
+// The masked text marked looks for a closing mark in, from where `src` starts, with the formulas masked too.
+function maskFormulas(src: string, maskedSrc: string): string {
+  // WHY: marked asks at every token, and looks no further unless a mark is next.
+  if (!/^[*_~]/.test(src)) return maskedSrc;
+  const rest = maskedSrc.slice(-src.length);
+  let masked = "";
+  let end = 0;
+  for (const { 0: raw, index } of src.matchAll(MASKED)) {
+    if (raw.length === 2) continue;
+    masked += `${rest.slice(end, index)}[${"a".repeat(raw.length - 2)}]`;
+    end = index + raw.length;
+  }
+  return masked + rest.slice(end);
+}
+
 /** `\(…\)` inline, `\[…\]` and `$$…$$` on a line of their own, as `MathToken`s. */
 export const mathMarkdown: MarkedExtension = {
   extensions: [
@@ -53,11 +69,15 @@ export const mathMarkdown: MarkedExtension = {
       },
     },
   ],
-  hooks: {
-    // WHY: marked pairs emphasis before it reads a formula, so the `*` and `_` of a formula would pair with those
-    // around it.
-    emStrongMask: (src) =>
-      src.replace(MASKED, (match) => (match.length === 2 ? match : `[${"a".repeat(match.length - 2)}]`)),
+  // WHY: marked pairs these marks before it reads a formula, so the `*`, `_`, and `~` of a formula would pair with those
+  // around it. Its `emStrongMask` hook is too late: the text it gets has lost the backslash of every `\(` and `\[`.
+  tokenizer: {
+    emStrong(src, maskedSrc, prevChar) {
+      return Tokenizer.prototype.emStrong.call(this, src, maskFormulas(src, maskedSrc), prevChar);
+    },
+    del(src, maskedSrc, prevChar) {
+      return Tokenizer.prototype.del.call(this, src, maskFormulas(src, maskedSrc), prevChar);
+    },
   },
 };
 

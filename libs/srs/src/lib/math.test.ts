@@ -20,7 +20,7 @@ describe("mathMarkdown", () => {
       String.raw`\(a\) \[b\] $$c$$`,
       [String.raw`I \(a\)`, String.raw`D \[b\]`, "D $$c$$"],
     ],
-    ["emphasis marks", String.raw`**\(a*b\)** _x \(a_1\)_`, [String.raw`I \(a*b\)`, String.raw`I \(a_1\)`]],
+    ["marks that open before it", String.raw`2*3 \(a*b\), ~5 \(1~m\)`, [String.raw`I \(a*b\)`, String.raw`I \(1~m\)`]],
     ["lines that look like blocks", "text\n\\[\na\n- b\n\n# c\n\\]\nafter", ["D \\[\na\n- b\n\n# c\n\\]"]],
     ["a line break before a parenthesis", String.raw`\(a\\(b)\)`, [String.raw`I \(a\\(b)\)`]],
     ["the formula after an unclosed one", String.raw`\(a \(b\)`, [String.raw`I \(b\)`]],
@@ -28,6 +28,19 @@ describe("mathMarkdown", () => {
     ["a table cell", "| a |\n|---|\n| \\(x_1\\) |", [String.raw`I \(x_1\)`]],
   ])("reads %s", (_, markdown, expected) => {
     expect(formulas(markdown)).toEqual(expected);
+  });
+
+  it.each([
+    ["em", String.raw`*V \(V^*\)*`],
+    ["em", String.raw`_\(a_\text{max}\)_`],
+    ["strong", String.raw`**V \[V^{**}\]**`],
+    ["strong", "**a $$x**y$$ b**"],
+    ["del", String.raw`~~a \(b~~c\)~~`],
+  ])("reads %s around a formula that holds its marks", (type, markdown) => {
+    const [paragraph] = parser.lexer(markdown);
+
+    expect(paragraph).toMatchObject({ tokens: [{ type, raw: markdown }] });
+    expect(formulas(markdown)).toHaveLength(1);
   });
 
   it.each([
