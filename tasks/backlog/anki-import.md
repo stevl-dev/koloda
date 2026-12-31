@@ -107,7 +107,7 @@ Anki's Rust serializers and upgrade helpers hold them.
 
 - HTML converts to markdown: `br` and `div` to line breaks and paragraphs, tables to GFM tables,
   `img` and `[sound:…]` to attachment references, MathJax to the math syntax `card-math` chooses.
-- `ruby`, `rt`, `rp`, `sub`, `sup`, and `u` stay as inline HTML (`tasks/backlog/mobile-inline-tags.md`).
+- `ruby`, `rt`, `rp`, `sub`, `sup`, and `u` stay as inline HTML (task `mobile-inline-tags`).
 - Styling (colors, sizes, alignment) is dropped and counted.
 - Furigana in bracket form (`漢字[かんじ]`) becomes `ruby` only in fields a template shows through
   `furigana:`, `kana:`, or `kanji:`; elsewhere brackets are text.

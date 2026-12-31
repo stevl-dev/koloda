@@ -20,11 +20,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
   Why: Deleting or resetting is the only way to drop a card from reviews, and Anki decks arrive with suspended cards.
   Brief: `tasks/backlog/card-suspend.md`
 
-- `mobile-inline-tags`: Render `ruby`, `sub`, `sup`, and `u` in card markdown on the phone.
-  Area: `apps/mobile`
-  Why: Desktop renders them and the phone strips them, so furigana and chemical formulas read wrong on the phone.
-  Brief: `tasks/backlog/mobile-inline-tags.md`
-
 - `anki-import`: Import Anki `.apkg` and `.colpkg` files with their notes, media, and review history.
   Area: `crates/koloda`, `crates/koloda-host`, `libs/srs-react`, `apps/electron`, `apps/mobile`
   Why: Anki users cannot switch without losing their decks and history, and shared decks are out of reach.
