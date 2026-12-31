@@ -3,6 +3,7 @@
 import DOMPurify from "dompurify";
 import { describe, expect, it } from "vitest";
 import { CLOZE_MARK_SPLIT, getClozeMarkdown } from "./cloze";
+import type { ClozeSide } from "./cloze";
 import { markdownToHtml } from "./markdown";
 
 describe("markdownToHtml", () => {
@@ -206,9 +207,52 @@ describe("markdownToHtml cloze marks", () => {
     expect(root.querySelector(".mrel[data-cloze]")?.textContent).toBe("=");
   });
 
+  // Every text node of the drawn formula, with the small ones of exponents, indexes, and fractions in braces.
+  const drawn = (source: string, number: number, side: ClozeSide) => {
+    const root = document.createElement("div");
+    root.innerHTML = markdownToHtml(getClozeMarkdown(source, number, side), { hasClozeMarks: true });
+    const nodes = document.createTreeWalker(root.querySelector(".katex-html")!, NodeFilter.SHOW_TEXT);
+    let result = "";
+    while (nodes.nextNode()) {
+      const { parentElement, textContent } = nodes.currentNode;
+      result += parentElement!.closest(".mtight") ? `{${textContent}}` : textContent;
+    }
+    const text = result.replaceAll("}{", "").replace(/[\u200B\s]/g, "");
+    return { text, hasHighlight: !!root.querySelector("[data-cloze]") };
+  };
+
+  it.each([
+    ["an exponent of two symbols", String.raw`x^{{c1::10}}`, true],
+    ["an exponent that is a command", String.raw`x^{{c1::\frac{a}{b} }}`, true],
+    ["an index and what follows it", String.raw`x_{{c1::\alpha y}}`, true],
+    ["a part of a chemical formula", String.raw`\ce{H2{{c1::SO4}}}`, true],
+    ["a compound with a charge", String.raw`\ce{NaCl -> Na+ + {{c1::SO4^2-}} }`, true],
+    ["an arrow", String.raw`\ce{A {{c1::->}} B}`, true],
+    ["a number of an element", String.raw`\ce {H{{c1::2}}O}`, false],
+    ["an element before its number", String.raw`\ce{ {{c1::Fe}}2O3}`, false],
+    ["a charge", String.raw`\ce{Na{{c1::+}} + Cl-}`, false],
+    ["a label of an arrow", String.raw`\ce{A ->[{{c1::H2O}}] B}`, false],
+    ["a unit", String.raw`\pu{5 {{c1::m//s}} }`, false],
+    ["a charge in braces", String.raw`\ce{SO4^{ {{c1::2-}} }}`, true],
+    ["the element of an isotope", String.raw`\ce{^14{{c1::C}} }`, false],
+    ["the amount of a compound", String.raw`\ce{ {{c1::n}} H2O}`, false],
+    ["a fraction whose brace closes the deletion", String.raw`{{c1::\frac{a}{b}}}`, true],
+    ["a part of a fraction and of its numerator", String.raw`{{c1::\frac{a}}+1}{b}`, false],
+    ["the rows of a vector", String.raw`\begin{pmatrix} {{c1::1 \\ 2}} \end{pmatrix}`, false],
+    ["a whole vector", String.raw`{{c1::\begin{pmatrix}1 \\ 2\end{pmatrix} }}`, true],
+  ])("draws %s the same on the card that asks for it and on another", (_, tex, hasHighlight) => {
+    const text = String.raw`\(${tex} {{c2::z}}\)`;
+
+    expect(drawn(text, 1, "back")).toEqual({ text: drawn(text, 2, "back").text, hasHighlight });
+  });
+
+  it("raises the whole hint of a bare exponent on the front", () => {
+    expect(drawn(String.raw`\(x^{{c1::10::ab}}\)`, 1, "front")).toEqual({ text: "x{[ab]}", hasHighlight: true });
+  });
+
   it("highlights a formula that is all deletion as a whole, over several lines", () => {
     const root = document.createElement("div");
-    root.innerHTML = html("{{c1::\\[\na\n+b\n\\]}}");
+    root.innerHTML = html("so\n{{c1::\\[\na\n- b\n\\]}}");
 
     expect(root.querySelector<HTMLElement>("[data-math]")?.dataset.cloze).toBe("");
     expect(root.querySelector(".katex")).not.toBeNull();

@@ -8,12 +8,15 @@ const CLOZE_TOKEN = /\{\{c(\d+(?:,\d+)*)::|\}\}/g;
 
 // WHY: a deletion is marked inside the markdown source, and the renderer takes the marks out again. Markdown reads a
 // Private Use character as a letter, so the emphasis in `**{{c1::geh}}**e` works as in `**geh**e`; beside punctuation
-// it would not. U+E000 to U+E00F are the digits of an attachment's mark (`markdown.ts`).
+// it would not. U+E000 to U+E00F are the digits of an attachment's mark (`markdown-text.ts`).
 export const CLOZE_MARK_OPEN = "\uE010";
 export const CLOZE_MARK_CLOSE = "\uE011";
 export const CLOZE_MARK_SPLIT = /([\uE010\uE011])/;
 // The list, heading, or quote markers a line starts with; a mark before one would turn the line into plain text.
-const BLOCK_PREFIX = /^\s*(?:(?:[-*+]|\d+[.)]|#{1,6}|>)\s+)*/;
+const BLOCK_MARKERS = String.raw`\s*(?:(?:[-*+]|\d+[.)]|#{1,6}|>)\s+)*`;
+const BLOCK_PREFIX = new RegExp(`^${BLOCK_MARKERS}`);
+/** The marks between two lines of one deletion, around the line break and the markers of the second line. */
+export const CLOZE_MARK_LINE_BREAK = new RegExp(`\uE011(\n${BLOCK_MARKERS})\uE010`, "g");
 
 type Deletion = { numbers: number[]; opening: string; children: ClozeNode[]; hint: string | null };
 type ClozeNode = string | Deletion;

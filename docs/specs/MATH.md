@@ -51,9 +51,12 @@ $$ x^2 $$                       a display formula too
 A deletion can be a part of a formula or go around a whole one.
 
 - It is highlighted by color alone, since a bold symbol means something else in math.
-- One that cuts through a group in braces or a cell of a matrix is still hidden and shown, but not highlighted.
+- Some are hidden and shown, but not highlighted: one that cuts through a group in braces or spans cells of a matrix,
+  and in chemistry an index or a charge without braces, an arrow's label, and anything in "\pu".
+- An exponent or an index of more than one symbol goes in braces, as it does without a deletion.
 - The first "}}" closes a deletion, so one that ends in a brace needs a space before it:
 
 ```text
 {{c1::\frac{a}{b} }}
+x^{ {{c1::10}} }
 ```
