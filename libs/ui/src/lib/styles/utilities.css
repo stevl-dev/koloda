@@ -61,6 +61,17 @@
   --tw-prose-pre-code: var(--fg-level-3);
 }
 
+[data-math="display"] {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* WHY: a bold symbol means something else in math, so a cloze deletion there shows by its color alone. */
+.katex [data-cloze] {
+  font-weight: inherit;
+}
+
 .th-attr {
   color: var(--fg-syntax-attr);
 }

@@ -57,8 +57,30 @@ Rendering keeps the formatting and drops anything that could run code or reach t
   A block with no language, or one the app does not know, shows plain, and the app does not guess a language.
   The colors come from the color theme, light or dark, in every app.
   In assistant reasoning, code shows in the reasoning's muted color.
+- Math written in TeX shows as formulas; see §Math.
 - Links to app screens show only in assistant replies; see ASSISTANT-MESSAGES.md (§Message Content).
   Elsewhere such a link shows as its text.
+
+### Math
+
+Delimiters mark a formula, in any rendered markdown:
+
+```text
+\( x^2 \)      a formula inside a line
+\[ x^2 \]      a formula on a line of its own
+$$ x^2 $$      the same
+```
+
+- A single "$" is text, so prices stay as written.
+- A formula with a blank line in it starts on a line of its own.
+- In a table, a "|" inside a formula is written "\|".
+- Chemistry is written with `\ce{…}`, as in `\ce{2H2 + O2 -> 2H2O}`.
+- A formula takes the color of the text around it.
+  One on a line of its own scrolls sideways when it is wider than its place.
+- A formula the app cannot read shows as it is written, and the rest of the text still renders.
+- Links and images inside a formula do not work.
+- Code shows its delimiters as text.
+- A cloze deletion can be part of a formula; see LESSON-SESSION.md (§Field Operations).
 
 ## Card State
 
@@ -175,6 +197,7 @@ The full content is in the card's preview and on its details view.
 - A text field shows as written.
 - A markdown field shows the text the rendered card would show, without formatting.
   Marks for emphasis, headings, lists, tables, and code are left out, and a link shows its text without its address.
+  A formula shows its TeX without the delimiters.
 - A card image, audio, or video file shows as MEDIA.md (§Where Media Shows) says.
   Any other image shows its alt text.
 

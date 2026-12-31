@@ -79,6 +79,8 @@ A cloze deletion marks a part of a text to be hidden, in Anki's syntax:
 ```
 
 Numbers run from 1 to 500.
+The first `}}` closes a deletion, so one that ends in a brace, as in a formula, needs a space before it:
+`{{c1::\frac{a}{b} }}`.
 An opening with no closing `}}`, and a number outside the range, make no card and show as written.
 
 ## Tags

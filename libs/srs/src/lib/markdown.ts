@@ -5,6 +5,9 @@ import type { MarkedToken, Token } from "marked";
 import { ATTACHMENT_REF_PATTERN } from "./attachments";
 import { CLOZE_MARK_CLOSE, CLOZE_MARK_OPEN, CLOZE_MARK_SPLIT } from "./cloze";
 import { highlightCodeToHtml } from "./code-highlight";
+import { mathMarkdown } from "./math";
+import type { MathToken } from "./math";
+import { renderMathElement } from "./math-html";
 
 // WHY: A remote image URL is fetched as soon as the markdown is shown, so a
 // prompt injection can carry card text out in the query string. Links stay;
@@ -17,7 +20,18 @@ const SVG_IMAGE_TAGS = new Set(["image", "feimage"]);
 
 // WHY: a dedicated instance keeps the attachment renderer out of the global `marked` defaults.
 // An attachment image has no src: the card renderer resolves `data-attachment-id` from the database.
-const cardMarkdown = new Marked({
+const cardMarkdown = new Marked(mathMarkdown, {
+  extensions: [
+    {
+      // WHY: the sanitizer drops the inline styles KaTeX's output needs, so the source goes through it
+      // and markdownToHtml draws the formula after.
+      name: "math",
+      renderer(token) {
+        const { raw, isDisplay } = token as MathToken;
+        return `<span data-math="${isDisplay ? "display" : "inline"}">${escapeAttribute(raw.trim())}</span>`;
+      },
+    },
+  ],
   renderer: {
     code({ text, lang }) {
       return `<pre><code>${highlightCodeToHtml(text, lang)}</code></pre>\n`;
@@ -70,17 +84,27 @@ export function markdownToHtml(
   }
   const container = document.createElement("div");
   container.append(fragment);
-  if (hasClozeMarks) wrapClozeMarks(container);
+  drawMathAndCloze(container, hasClozeMarks);
   return container.innerHTML;
 }
 
 // WHY: a deletion may span formatting, list items, or table cells, so each text node inside it is wrapped on its own.
-function wrapClozeMarks(container: HTMLElement) {
+// Text order also says whether a deletion is open where a formula starts.
+function drawMathAndCloze(container: HTMLElement, hasClozeMarks: boolean) {
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
   const texts: Text[] = [];
   while (walker.nextNode()) texts.push(walker.currentNode as Text);
   let isInside = false;
   for (const node of texts) {
+    const math = node.parentElement?.closest<HTMLElement>("[data-math]");
+    if (math) {
+      renderMathElement(math, isInside);
+      if (!math.contains(node)) {
+        isInside = isClozeOpenAfter(node.data, isInside);
+        continue;
+      }
+    }
+    if (!hasClozeMarks) continue;
     const parts = node.data.split(CLOZE_MARK_SPLIT).flatMap((part): (string | Node)[] => {
       if (part === CLOZE_MARK_OPEN || part === CLOZE_MARK_CLOSE) {
         isInside = part === CLOZE_MARK_OPEN;
@@ -95,6 +119,12 @@ function wrapClozeMarks(container: HTMLElement) {
     });
     node.replaceWith(...parts);
   }
+}
+
+function isClozeOpenAfter(text: string, isOpen: boolean): boolean {
+  const open = text.lastIndexOf(CLOZE_MARK_OPEN);
+  const close = text.lastIndexOf(CLOZE_MARK_CLOSE);
+  return open === close ? isOpen : open > close;
 }
 
 // WHY: the cards table shows, searches, and sorts one string per field, so a card attachment has to be characters
@@ -135,6 +165,10 @@ function tokensToPlainText(tokens: Token[]): string {
 // WHY: block-level text is padded with spaces so neighbouring blocks do not run together. Inline text is
 // not, so a word with formatting inside it stays one word. The caller collapses the extra spaces.
 function tokenToPlainText(generic: Token): string {
+  if (generic.type === "math") {
+    const { text, isDisplay } = generic as MathToken;
+    return isDisplay ? ` ${text} ` : text;
+  }
   const token = generic as MarkedToken;
   switch (token.type) {
     case "image": {
