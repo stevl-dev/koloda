@@ -1,6 +1,6 @@
 # Inline HTML tags on the phone
 
-Status: draft
+Status: done
 Guides: agents/TASKS.md, docs/specs/CARDS.md, docs/specs/MATH.md, apps/mobile/README.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/VERIFY.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md
 Flow: local
 
@@ -94,22 +94,28 @@ The human agreed to each proposed answer.
   TalkBack was not turned on; the labels were read from the view tree.
 - Every step of `check:changed` passed.
 - `docs/specs/CARDS.md` is 84 bytes under the 16 KB limit of a help topic, so its next addition has to split it.
-
 - Known: a list item that opens with a `ruby` split over several lines, or with a nested list, keeps its marker at the
   top; nobody is expected to write one.
 - Found, not of this task: a task list with blank lines between its items shows each box twice on the phone, as
   `☑ [x] one`, on `main` too.
   There `marked` puts its `checkbox` token inside the item's paragraph, and `renderInline` has no case for it.
-  If it is not fixed by Archive, it goes to `tasks/DEFERRED.md`.
-
-App checks to add at Archive, to `tasks/CHECKS.md`:
-
-- Android emulator: a list item and a task that start with a `ruby` have their marker on the line of its base.
-- Android emulator: a card with a `<div>` whose tags are on lines of their own shows its text with no blank lines around.
-- Android phone, with TalkBack, and iPhone, with VoiceOver: a line with `H<sub>2</sub>O` and a `ruby` is read once, whole.
-- iPhone: the inline tags check of `apps/mobile/DEVICE-CHECKS.md`, and the first check above.
+  It is in `tasks/DEFERRED.md`.
 
 ## Outcome
+
+Card markdown and assistant messages on the phone show `u`, `sub`, `sup`, and `ruby` with `rt` and `rp`, as desktop does.
+
+- They take the style of the text around them, and work inside and around emphasis, links, headings, lists, and tables.
+- A cloze deletion inside or around them hides and reveals, highlighted as elsewhere.
+- A tag left open ends with its parent, and one closed without being opened is dropped.
+- A line with scripts or `ruby` is labeled for a screen reader with its whole text.
+- Other HTML still shows as its text.
+
+Checks: `bun run check:changed` passed.
+The Android app ran on the emulator before the review's fixes, and nobody has run it with them.
+iOS was never run; the checks are in `tasks/CHECKS.md` and `apps/mobile/DEVICE-CHECKS.md`.
+
+Left for later, in `tasks/DEFERRED.md`: the box that shows twice in a task list with blank lines.
 
 Spec: docs/specs/CARDS.md
 Review: blocking 2 (a block of raw HTML showed blank lines around its text; the marker of a task stood too high beside a `ruby`), nit 1 (a `ruby` over several lines kept its line breaks inside a cloze deletion), all fixed; out of scope 1 (a task list with blank lines shows each box twice)

@@ -74,6 +74,14 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/card-math.md`
   Deferred because: the formula reads the same, and the fix belongs in RaTeX.
 
+- Handoff: show the box of a task once on the phone when the list has blank lines between its items.
+  Evidence: at `850ae17c7`, `- [x] one` in such a list shows as `☑ [x] one`.
+  There `marked` puts its `checkbox` token inside the item's paragraph, and `renderInline`
+  (`apps/mobile/src/cards/card-markdown.tsx:214`) has no case for it, so its source shows.
+  Kind: handoff
+  Source: `tasks/archive/mobile-inline-tags.md`
+  Deferred because: it is older than the task, whose review found it.
+
 ## crates/koloda
 
 - Handoff: give an entry synced in before a template's new layout the card of that layout.

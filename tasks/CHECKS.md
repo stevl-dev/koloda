@@ -530,6 +530,17 @@ script that called it, since nothing starts it alone; its replies are fixed.
 - With TalkBack on, move to a line of text with a formula in it: it reads the text and the formula's TeX, once.
   Source: `tasks/archive/card-math.md`, at `76314a854`
 
+- Open a card with a list item and a task that each start with `<ruby>漢字<rt>かんじ</rt></ruby>`: the bullet and the box
+  are on the line of the base.
+  Source: `tasks/archive/mobile-inline-tags.md`, at `850ae17c7`
+
+- Open a card with a `<div>` block whose tags are on lines of their own: its text shows with no blank lines around it.
+  Source: `tasks/archive/mobile-inline-tags.md`, at `850ae17c7`
+
+- With TalkBack on, move to a line with `H<sub>2</sub>O` and `<ruby>漢字<rt>かんじ</rt></ruby>`: it reads the whole line,
+  once.
+  Source: `tasks/archive/mobile-inline-tags.md`, at `850ae17c7`
+
 ## Android phone
 
 Connect the phone over USB with debugging on, build the release app, and install it:
@@ -625,6 +636,17 @@ Have ready a desktop in the same space.
 - In a markdown cloze field, study `\(\ce{H2{{c1::SO4}} + {{c2::2}}H2O}\)`: the back shows the deletion in the link
   color, and the chemistry is the same on both cards.
   Source: `tasks/archive/card-math.md`, at `76314a854`
+
+- Open a card with `H<sub>2</sub>O`, `x<sup>2</sup>`, `<u>word</u>`, a paragraph of `<ruby>漢字<rt>かんじ</rt></ruby>` long
+  enough to wrap, and a list item and a task that start with a `ruby`, at the default and the largest text size: the
+  scripts sit lower and higher than the text, each base, bullet, and box is on the line of the text beside it, and no
+  line overlaps another.
+  The shift is written from React Native's source; if views sit too low, start at `inlineViewStyle`.
+  Source: `tasks/archive/mobile-inline-tags.md`, at `850ae17c7`
+
+- With VoiceOver on, move to a line with `H<sub>2</sub>O` and `<ruby>漢字<rt>かんじ</rt></ruby>`: it reads the whole line,
+  once.
+  Source: `tasks/archive/mobile-inline-tags.md`, at `850ae17c7`
 
 ## Two devices with a sync server
 
