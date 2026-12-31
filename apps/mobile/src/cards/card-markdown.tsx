@@ -4,15 +4,16 @@ import {
   CLOZE_MARK_OPEN,
   CLOZE_MARK_SPLIT,
   getMathTex,
+  markdownToPlainText,
   mathMarkdown,
   tokenizeCode,
 } from "@koloda/srs";
 import type { MathToken } from "@koloda/srs";
 import { Marked } from "marked";
 import type { Token, Tokens } from "marked";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { StyleProp, TextStyle } from "react-native";
 import { getTexMetrics, RaTeXView } from "ratex-react-native";
 import { CardAttachment } from "./card-attachment";
@@ -60,6 +61,8 @@ type Context = {
   // WHY: a deletion's marks can sit in different tokens, so the walk, which reads in text order, carries this.
   cloze: { isInside: boolean };
   fontSize: number;
+  /** The width the text has, which an inline formula must fit. */
+  width: number;
 };
 
 // The text with `getClozeMarkdown`'s marks taken out and what is between them highlighted.
@@ -84,6 +87,7 @@ function paintCloze(text: string, { cloze, colors }: Context): ReactNode {
 function renderMath(token: MathToken, context: Context, key: number): ReactNode {
   const { colors, cloze, fontSize } = context;
   const { isDisplay } = token;
+  const isScrolling = isScrollingMath(token, context);
   const tex = getMathTex(token.raw, cloze.isInside, colors.link);
   // WHY: RaTeX does not take the color of the text around it.
   const color = tex.isWholeDeletion ? colors.link : colors.text;
@@ -93,7 +97,7 @@ function renderMath(token: MathToken, context: Context, key: number): ReactNode 
   );
   if (!latex) {
     const source = paintCloze(token.raw.trim(), context);
-    return isDisplay ? (
+    return isScrolling ? (
       <Text key={key} style={[styles.body, { color: colors.text }]}>
         {source}
       </Text>
@@ -103,10 +107,12 @@ function renderMath(token: MathToken, context: Context, key: number): ReactNode 
   }
   cloze.isInside = tex.isInsideCloze;
   const formula = { latex, fontSize, color, displayMode: isDisplay };
-  if (!isDisplay) return <RaTeXView key={key} {...formula} style={styles.inlineMath} />;
+  if (!isScrolling) return <RaTeXView key={key} {...formula} style={styles.inlineMath} />;
   return (
-    <ScrollView key={key} horizontal contentContainerStyle={styles.displayMath}>
-      <RaTeXView {...formula} />
+    <ScrollView key={key} horizontal contentContainerStyle={isDisplay && styles.displayMath}>
+      <View accessible accessibilityLabel={tex.plain.trim()}>
+        <RaTeXView {...formula} />
+      </View>
     </ScrollView>
   );
 }
@@ -189,11 +195,30 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
   });
 }
 
-function isDisplayMath(token: Token): token is MathToken {
-  return token.type === "math" && (token as MathToken).isDisplay;
+// WHY: RaTeX shrinks an inline formula wider than its line, and the line still cuts it off, so a wide one scrolls on a
+// line of its own.
+function isScrollingMath(token: Token, { fontSize, width }: Context): token is MathToken {
+  if (token.type !== "math") return false;
+  const { raw, isDisplay } = token as MathToken;
+  if (isDisplay) return true;
+  const metrics = getTexMetrics(getMathTex(raw, false, "").plain, fontSize, false);
+  return metrics !== null && metrics.width > width;
 }
 
-// WHY: a card image, audio, or video reference, or a display formula, may sit inside emphasis or a link, where native
+// WHY: a drawn formula is a blank to a screen reader, so a run that holds one is read with its TeX.
+function mathLabel(run: Token[]): string | undefined {
+  const hasMath = (tokens: Token[]): boolean =>
+    tokens.some((token) => token.type === "math" || ("tokens" in token && token.tokens && hasMath(token.tokens)));
+  if (!hasMath(run)) return undefined;
+  const text = run
+    .map((token) => token.raw)
+    .join("")
+    .replaceAll(CLOZE_MARK_OPEN, "")
+    .replaceAll(CLOZE_MARK_CLOSE, "");
+  return markdownToPlainText(text);
+}
+
+// WHY: a card image, audio, or video reference, or a scrolling formula, may sit inside emphasis or a link, where native
 // text cannot hold it.
 // Its parent splits into the part before it and the part after it, so the block reaches the run's top level.
 function liftBlocks(tokens: Token[], isBlock: (token: Token) => boolean): Token[] {
@@ -225,13 +250,13 @@ function liftBlocks(tokens: Token[], isBlock: (token: Token) => boolean): Token[
 function renderRuns(tokens: Token[], outer: Context, style: StyleProp<TextStyle>): ReactNode {
   const context = { ...outer, fontSize: StyleSheet.flatten(style)?.fontSize ?? outer.fontSize };
   const isBlock = (token: Token) =>
-    isDisplayMath(token) || (context.shouldShowAttachments && attachmentId(token) !== null);
+    isScrollingMath(token, context) || (context.shouldShowAttachments && attachmentId(token) !== null);
   const parts: ReactNode[] = [];
   let run: Token[] = [];
   const flush = () => {
     if (run.length === 0) return;
     parts.push(
-      <Text key={parts.length} style={[{ color: context.colors.text }, style]}>
+      <Text key={parts.length} style={[{ color: context.colors.text }, style]} accessibilityLabel={mathLabel(run)}>
         {renderInline(run, context)}
       </Text>,
     );
@@ -243,7 +268,7 @@ function renderRuns(tokens: Token[], outer: Context, style: StyleProp<TextStyle>
       continue;
     }
     flush();
-    if (isDisplayMath(token)) {
+    if (isScrollingMath(token, context)) {
       parts.push(renderMath(token, context, parts.length));
       continue;
     }
@@ -302,6 +327,7 @@ function renderBlocks(tokens: Token[], context: Context): ReactNode[] {
             {renderBlocks((token as Tokens.Blockquote).tokens, {
               ...context,
               colors: { ...colors, text: colors.muted },
+              width: context.width - QUOTE_INSET,
             })}
           </View>
         );
@@ -315,7 +341,9 @@ function renderBlocks(tokens: Token[], context: Context): ReactNode[] {
                 <Text style={[styles.body, styles.marker, { color: colors.text }]}>
                   {item.task ? (item.checked ? "☑" : "☐") : ordered ? `${first + n}.` : "•"}
                 </Text>
-                <View style={styles.itemBody}>{renderBlocks(item.tokens, context)}</View>
+                <View style={styles.itemBody}>
+                  {renderBlocks(item.tokens, { ...context, width: context.width - LIST_INSET })}
+                </View>
               </View>
             ))}
           </View>
@@ -329,7 +357,10 @@ function renderBlocks(tokens: Token[], context: Context): ReactNode[] {
               <View key={r} style={[styles.row, r > 0 && { borderTopColor: colors.border, borderTopWidth: 1 }]}>
                 {cells.map((cell, c) => (
                   <View key={c} style={styles.cell}>
-                    {renderRuns(cell.tokens, context, [styles.body, r === 0 && styles.strong])}
+                    {renderRuns(cell.tokens, { ...context, width: context.width / cells.length - CELL_INSET }, [
+                      styles.body,
+                      r === 0 && styles.strong,
+                    ])}
                   </View>
                 ))}
               </View>
@@ -371,15 +402,28 @@ export type CardMarkdownProps = {
 export function CardMarkdown({ text, resolveAppLink, shouldShowAttachments = true }: CardMarkdownProps) {
   const colors = useAppColors();
   const tokens = useMemo(() => cardMarkdown.lexer(text), [text]);
+  // WHY: the window's width stands in for one frame, until the layout gives the card's own.
+  const window = useWindowDimensions();
+  const [width, setWidth] = useState(window.width);
   const context = {
     colors,
+    width,
     resolveAppLink,
     shouldShowAttachments,
     cloze: { isInside: false },
     fontSize: styles.body.fontSize,
   };
-  return <View style={styles.root}>{renderBlocks(tokens, context)}</View>;
+  return (
+    <View style={styles.root} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
+      {renderBlocks(tokens, context)}
+    </View>
+  );
 }
+
+// What each block takes of the width, from its styles below.
+const QUOTE_INSET = 13;
+const LIST_INSET = 24;
+const CELL_INSET = 14;
 
 const HEADING_SIZES = [
   { fontSize: 26 },

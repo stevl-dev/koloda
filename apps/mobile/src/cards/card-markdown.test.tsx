@@ -304,6 +304,24 @@ describe("CardMarkdown", () => {
       expect(screen.getByText(" three")).toBeTruthy();
     });
 
+    it("scrolls an inline formula wider than the card on a line of its own", async () => {
+      await renderCard(String.raw`a \(bcdefghijk\) z`);
+      expect(screen.queryByLabelText("bcdefghijk")).toBeNull();
+
+      const root = screen.root!;
+      await fireEvent(root, "layout", { nativeEvent: { layout: { width: 99 } } });
+
+      expect(screen.getByLabelText("bcdefghijk")).toBeTruthy();
+      expect(formulas().map(({ latex, displayMode }) => [latex, displayMode])).toEqual([["bcdefghijk", false]]);
+    });
+
+    it("reads a formula to a screen reader as its TeX", async () => {
+      await renderCard(getClozeMarkdown(String.raw`so **\(a_1\)** is {{c1::\(b\)}}` + "\n\n$$c$$", 1, "back"));
+
+      expect(screen.getByLabelText("so a_1 is b")).toBeTruthy();
+      expect(screen.getByLabelText("c")).toBeTruthy();
+    });
+
     it("shows a formula it cannot read as its source", async () => {
       await renderCard(String.raw`see \(\frac{a\) and \(b\)`);
 

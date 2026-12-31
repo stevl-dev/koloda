@@ -1684,7 +1684,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "How a Formula Shows",
         "depth": 2,
-        "markdown": "## How a Formula Shows\n\n- It takes the color of the text around it.\n- A display formula wider than its place scrolls sideways.\n- One the app cannot read shows as it is written, and the rest of the text still renders.\n- Links and images inside a formula do not work.\n\n"
+        "markdown": "## How a Formula Shows\n\n- It takes the color of the text around it.\n- A display formula wider than its place scrolls sideways.\n  In the mobile app, an inline formula wider than its line moves to a line of its own and scrolls too.\n- A screen reader reads the TeX in the mobile app.\n- One the app cannot read shows as it is written, and the rest of the text still renders.\n- Links and images inside a formula do not work.\n\n"
       },
       {
         "heading": "Cloze Deletions in a Formula",

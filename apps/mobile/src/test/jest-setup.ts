@@ -35,13 +35,13 @@ jest.mock("expo-video", () => {
   };
 });
 
-// WHY: RaTeX reads and draws formulas in native code. Here it reads any TeX whose braces pair up.
+// WHY: RaTeX reads and draws formulas in native code. Here it reads any TeX whose braces pair up, 10 points a character.
 jest.mock("ratex-react-native", () => {
   const { View } = jest.requireActual<typeof ReactNative>("react-native");
   return {
     RaTeXView: View,
     getTexMetrics: (latex: string) =>
-      latex.split("{").length === latex.split("}").length ? { width: 10, height: 10, depth: 2 } : null,
+      latex.split("{").length === latex.split("}").length ? { width: latex.length * 10, height: 10, depth: 2 } : null,
   };
 });
 

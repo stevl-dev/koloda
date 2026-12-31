@@ -41,6 +41,8 @@ $$ x^2 $$                       a display formula too
 
 - It takes the color of the text around it.
 - A display formula wider than its place scrolls sideways.
+  In the mobile app, an inline formula wider than its line moves to a line of its own and scrolls too.
+- A screen reader reads the TeX in the mobile app.
 - One the app cannot read shows as it is written, and the rest of the text still renders.
 - Links and images inside a formula do not work.
 

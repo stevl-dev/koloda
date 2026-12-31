@@ -137,8 +137,17 @@ The human agreed to all of these on 2026-12-31.
   Jest replaces RaTeX with a stand-in, so no test draws a formula.
 - [x] Phone bundle: `markdownToHtml` moved to `@koloda/srs/markdown-html`, so KaTeX and DOMPurify stay out of it.
   The unminified Android bundle went from 17.5 MB to 16.7 MB.
-- [ ] Look at the real phone app on the Android emulator: formulas in a lesson, the card view, and chat;
-  an inline formula wider than the screen; a dark theme; TalkBack, since a drawn formula carries no label.
+- [x] The real app on the Android 36 emulator, 2026-12-31: a release build with R8 off, formulas put into the database.
+  Preview, card view, and lesson draw them, with cloze front and back in a dark theme.
+  It showed that a wide inline formula was shrunk and cut off, and that formulas were blank to a screen reader;
+  both are fixed.
+  Not looked at: the assistant's chat, which uses the same component, and TalkBack itself, only its labels.
+- Known: beside a colored operator RaTeX drops some of the spacing that KaTeX keeps.
+- Found, not of this task: a release build with R8 on, the default, crashes at launch on Android with
+  `NoSuchMethodException: androidx.work.impl.WorkDatabase_Impl.<init>`.
+  The keep rule of `room-runtime` 2.6.1 names the class without its constructor.
+  RaTeX is not the likely cause, but `origin/main` was not built with R8 on to prove it.
+  Tell the human; if it is not fixed by Archive, it goes to `tasks/DEFERRED.md`.
 - [ ] Self-review, then the app checks.
 
 App checks to add at Archive:
