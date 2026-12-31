@@ -49,7 +49,9 @@ Rendering keeps the formatting and drops anything that could run code or reach t
   Other kinds of links do nothing in the desktop app.
   In the web app, a link follows normal browser behavior and leaves the app in the current tab.
   In the mobile app, a web link opens in the system browser, and other kinds of links do nothing.
-- In the mobile app, raw HTML in card text loses its tags, and their text shows as plain text.
+- The HTML tags `<u>`, `<sub>`, `<sup>`, and `<ruby>` with `<rt>` and `<rp>` work in every app.
+  Other HTML may look different in each app; the mobile app shows only its text.
+  There, a base stays on one line with its reading, and a screen reader reads both.
 - A fenced code block shows its syntax in color when its fence names a language the app knows.
   The language is the first word after the opening fence, such as `ts` or `python`.
   The app knows about eighty languages, and common short names such as `bash` and `py` count as their language.

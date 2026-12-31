@@ -12,10 +12,12 @@ import { Marked } from "marked";
 import type { Token, Tokens } from "marked";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Linking, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { StyleProp, TextStyle } from "react-native";
 import { getTexMetrics, RaTeXView } from "ratex-react-native";
 import { CardAttachment } from "./card-attachment";
+import { htmlBlockTokens, isInlineTag, nestInlineTags } from "./inline-tags";
+import type { InlineTag } from "./inline-tags";
 import { SideScroll } from "./side-scroll";
 import type { AppColors } from "../colors";
 import { useAppColors } from "../colors";
@@ -37,7 +39,8 @@ function decodeEntities(text: string): string {
   });
 }
 
-// INVARIANT: raw HTML shows as its text with the tags dropped; nothing in it renders or loads.
+// INVARIANT: raw HTML other than the tags of `nestInlineTags` shows as its text with the tags dropped; nothing in it
+// renders or loads.
 function stripTags(html: string): string {
   return decodeEntities(html.replace(/<[^>]*>/g, ""));
 }
@@ -61,6 +64,12 @@ type Context = {
   // WHY: a deletion's marks can sit in different tokens, so the walk, which reads in text order, carries this.
   cloze: { isInside: boolean };
   fontSize: number;
+  /** The line height of the text, or undefined for the font's own. */
+  lineHeight?: number;
+  /** The system's text size setting. */
+  fontScale: number;
+  // WHY: a view inside text does not take the text's style, so the walk carries what it has to set again.
+  textStyle: TextStyle;
   /** The width the text has, which an inline formula must fit. */
   width: number;
 };
@@ -117,6 +126,91 @@ function renderMath(token: MathToken, context: Context, key: number): ReactNode 
   );
 }
 
+// WHY: a nested decoration replaces the one around it, so the two are joined.
+function withStyle(context: Context, style: TextStyle): Context {
+  const lines = [context.textStyle.textDecorationLine, style.textDecorationLine].filter(Boolean);
+  const textDecorationLine = (
+    lines.length === 2 && lines[0] !== lines[1] ? "underline line-through" : lines[0]
+  ) as TextStyle["textDecorationLine"];
+  return { ...context, textStyle: { ...context.textStyle, ...style, textDecorationLine } };
+}
+
+function renderStyled(tokens: Token[], outer: Context, style: TextStyle, key: number): ReactNode {
+  const context = withStyle(outer, style);
+  return (
+    <Text key={key} style={context.textStyle}>
+      {renderInline(tokens, context)}
+    </Text>
+  );
+}
+
+// A view in a line of text, lowered by `drop` from where its last line shares the baseline of the text around it.
+// WHY: native text puts the bottom of a view on its baseline, so the view goes down by its own text's descent.
+function inlineViewStyle({ fontSize, lineHeight, fontScale }: Context, ownFontSize: number, drop: number) {
+  // WORKAROUND: on iOS, React Native raises text to the middle of a set line height, but not the views in it.
+  const raised = Platform.OS === "ios" && lineHeight ? (lineHeight - fontSize * IOS_FONT_HEIGHT) / 2 : 0;
+  return { transform: [{ translateY: (ownFontSize * DESCENT + drop - raised) * fontScale }] };
+}
+
+// WHY: the run's label reads this text (`runLabel`), so the view must not be read again.
+const HIDDEN_FROM_READER = {
+  accessibilityElementsHidden: true,
+  importantForAccessibility: "no-hide-descendants",
+} as const;
+
+function renderScript({ tag, tokens }: InlineTag, outer: Context, key: number): ReactNode {
+  const fontSize = outer.fontSize * SCRIPT_SCALE;
+  const lineHeight = fontSize * TIGHT_LINE;
+  const drop = fontSize * (tag === "sub" ? SUB_DROP : -SUP_RISE);
+  return (
+    <View key={key} {...HIDDEN_FROM_READER} style={inlineViewStyle(outer, fontSize, drop)}>
+      <Text style={[outer.textStyle, { color: outer.colors.text, fontSize, lineHeight }]}>
+        {renderInline(tokens, { ...outer, fontSize, lineHeight })}
+      </Text>
+    </View>
+  );
+}
+
+function renderRuby({ tokens }: InlineTag, outer: Context, key: number): ReactNode {
+  const isReading = (token: Token) => isInlineTag(token) && token.tag === "rt";
+  const base = tokens.filter((token) => !isReading(token));
+  const reading = tokens.filter(isReading);
+  // WHY: `liftBlocks` may have parted a base from its reading.
+  if (base.length === 0 || reading.length === 0) return renderInline(tokens, outer);
+  const { fontSize, colors, textStyle } = outer;
+  const row = (rowTokens: Token[], rowFontSize: number) => {
+    const size = { fontSize: rowFontSize, lineHeight: rowFontSize * TIGHT_LINE };
+    return (
+      <Text style={[textStyle, styles.rubyRow, { color: colors.text, ...size }]}>
+        {renderInline(rowTokens, { ...outer, ...size })}
+      </Text>
+    );
+  };
+  // INVARIANT: the base is walked first, though it is drawn below: `context.cloze` follows the order of the text.
+  const baseRow = row(base, fontSize);
+  const readingRow = row(reading, fontSize * READING_SCALE);
+  return (
+    <View key={key} {...HIDDEN_FROM_READER} style={[styles.ruby, inlineViewStyle(outer, fontSize, 0)]}>
+      {readingRow}
+      {baseRow}
+    </View>
+  );
+}
+
+function renderTag(token: InlineTag, context: Context, key: number): ReactNode {
+  switch (token.tag) {
+    case "u":
+      return renderStyled(token.tokens, context, styles.underline, key);
+    case "sub":
+    case "sup":
+      return renderScript(token, context, key);
+    case "ruby":
+      return renderRuby(token, context, key);
+    case "rt":
+      return renderInline(token.tokens, context);
+  }
+}
+
 function renderInline(tokens: Token[], context: Context): ReactNode[] {
   const { colors } = context;
   return tokens.map((token, i) => {
@@ -130,23 +224,11 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
       case "escape":
         return paintCloze((token as Tokens.Escape).text, context);
       case "strong":
-        return (
-          <Text key={i} style={styles.strong}>
-            {renderInline((token as Tokens.Strong).tokens, context)}
-          </Text>
-        );
+        return renderStyled((token as Tokens.Strong).tokens, context, styles.strong, i);
       case "em":
-        return (
-          <Text key={i} style={styles.em}>
-            {renderInline((token as Tokens.Em).tokens, context)}
-          </Text>
-        );
+        return renderStyled((token as Tokens.Em).tokens, context, styles.em, i);
       case "del":
-        return (
-          <Text key={i} style={styles.del}>
-            {renderInline((token as Tokens.Del).tokens, context)}
-          </Text>
-        );
+        return renderStyled((token as Tokens.Del).tokens, context, styles.del, i);
       case "codespan":
         return (
           <Text key={i} style={[styles.code, { backgroundColor: colors.codeBackground }]}>
@@ -182,6 +264,8 @@ function renderInline(tokens: Token[], context: Context): ReactNode[] {
         // WHY: `renderRuns` lifts a card attachment out of the run unless attachments show as alt text; any other image
         // never loads, so its alt shows.
         return decodeEntities((token as Tokens.Image).text);
+      case "tag":
+        return renderTag(token as InlineTag, context, i);
       case "html":
         return paintCloze(stripTags((token as Tokens.HTML).text), context);
       case "br":
@@ -205,23 +289,25 @@ function isScrollingMath(token: Token, { fontSize, width }: Context): token is M
   return metrics !== null && metrics.width > width;
 }
 
-// WHY: a drawn formula is a blank to a screen reader, so a run that holds one is read with its TeX.
-function mathLabel(run: Token[]): string | undefined {
-  let hasMath = false;
+// WHY: a view in a line of text is a blank to a screen reader, so a run that holds one is read by its text, and a
+// formula by its TeX.
+function runLabel(run: Token[]): string | undefined {
+  let hasView = false;
   // The text `renderInline` shows. The source of a token does not tell it: a parent that `liftBlocks` split keeps all of
   // its own in every part.
   const read = (token: Token): string => {
     if (token.type === "math") {
-      hasMath = true;
+      hasView = true;
       return (token as MathToken).text;
     }
+    if (isInlineTag(token) && token.tag !== "u") hasView = true;
     if (token.type === "br") return "\n";
     if (token.type === "html") return stripTags((token as Tokens.HTML).text);
     if (token.type !== "image" && "tokens" in token && token.tokens) return token.tokens.map(read).join("");
     return "text" in token && typeof token.text === "string" ? decodeEntities(token.text) : token.raw;
   };
   const label = run.map(read).join("").replaceAll(CLOZE_MARK_OPEN, "").replaceAll(CLOZE_MARK_CLOSE, "");
-  return hasMath ? label : undefined;
+  return hasView ? label : undefined;
 }
 
 // WHY: a card image, audio, or video reference, or a scrolling formula, may sit inside emphasis or a link, where native
@@ -251,18 +337,33 @@ function liftBlocks(tokens: Token[], isBlock: (token: Token) => boolean): Token[
   });
 }
 
+function hasRuby(tokens: Token[]): boolean {
+  return tokens.some(
+    (token) =>
+      (isInlineTag(token) && token.tag === "ruby") || ("tokens" in token && !!token.tokens && hasRuby(token.tokens)),
+  );
+}
+
 // WHY: native text cannot hold an image, a player, or a scrolling formula, so each splits its paragraph into text runs
 // around it.
-function renderRuns(tokens: Token[], outer: Context, style: StyleProp<TextStyle>): ReactNode {
-  const context = { ...outer, fontSize: StyleSheet.flatten(style)?.fontSize ?? outer.fontSize };
+function renderRuns(flatTokens: Token[], outer: Context, style: StyleProp<TextStyle>): ReactNode {
+  const tokens = nestInlineTags(flatTokens);
+  const { fontSize = outer.fontSize, lineHeight, fontWeight } = StyleSheet.flatten(style) ?? {};
+  const base: Context = { ...outer, fontSize, lineHeight, textStyle: { fontWeight } };
   const isBlock = (token: Token) =>
-    isScrollingMath(token, context) || (context.shouldShowAttachments && attachmentId(token) !== null);
+    isScrollingMath(token, base) || (base.shouldShowAttachments && attachmentId(token) !== null);
   const parts: ReactNode[] = [];
   let run: Token[] = [];
   const flush = () => {
     if (run.length === 0) return;
+    // WHY: a set line height leaves no room for a reading, and every line of a text has the same one.
+    const context = hasRuby(run) ? { ...base, lineHeight: fontSize * RUBY_LINE } : base;
     parts.push(
-      <Text key={parts.length} style={[{ color: context.colors.text }, style]} accessibilityLabel={mathLabel(run)}>
+      <Text
+        key={parts.length}
+        style={[{ color: context.colors.text }, style, { lineHeight: context.lineHeight }]}
+        accessibilityLabel={runLabel(run)}
+      >
         {renderInline(run, context)}
       </Text>,
     );
@@ -274,8 +375,8 @@ function renderRuns(tokens: Token[], outer: Context, style: StyleProp<TextStyle>
       continue;
     }
     flush();
-    if (isScrollingMath(token, context)) {
-      parts.push(renderMath(token, context, parts.length));
+    if (isScrollingMath(token, base)) {
+      parts.push(renderMath(token, base, parts.length));
       continue;
     }
     parts.push(
@@ -283,7 +384,7 @@ function renderRuns(tokens: Token[], outer: Context, style: StyleProp<TextStyle>
         key={parts.length}
         id={attachmentId(token)!}
         alt={decodeEntities((token as Tokens.Image).text)}
-        color={context.colors.text}
+        color={base.colors.text}
       />,
     );
   }
@@ -379,12 +480,9 @@ function renderBlocks(tokens: Token[], context: Context): ReactNode[] {
       case "hr":
         return <View key={i} testID="markdown-rule" style={[styles.hr, { backgroundColor: colors.border }]} />;
       case "html": {
-        const text = stripTags((token as Tokens.HTML).text).trim();
-        return text ? (
-          <Text key={i} style={[styles.body, { color: colors.text }]}>
-            {paintCloze(text, context)}
-          </Text>
-        ) : null;
+        const { text } = token as Tokens.HTML;
+        if (!stripTags(text).trim()) return null;
+        return <View key={i}>{renderRuns(htmlBlockTokens(text), context, styles.body)}</View>;
       }
       default:
         return (
@@ -418,6 +516,8 @@ export function CardMarkdown({ text, resolveAppLink, shouldShowAttachments = tru
     shouldShowAttachments,
     cloze: { isInside: false },
     fontSize: styles.body.fontSize,
+    fontScale: window.fontScale,
+    textStyle: {},
   };
   return (
     <View style={styles.root} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
@@ -430,6 +530,17 @@ export function CardMarkdown({ text, resolveAppLink, shouldShowAttachments = tru
 const QUOTE_INSET = 13;
 const LIST_INSET = 24;
 const CELL_INSET = 14;
+
+// Shares of the font size. The scripts match what desktop's stylesheet gives `sub` and `sup`.
+const SCRIPT_SCALE = 0.75;
+const SUB_DROP = 0.25;
+const SUP_RISE = 0.5;
+const READING_SCALE = 0.5;
+const TIGHT_LINE = 1.2;
+const RUBY_LINE = 2;
+// How far a line of `TIGHT_LINE` reaches below its baseline, in the system fonts.
+const DESCENT = 0.25;
+const IOS_FONT_HEIGHT = 1.193;
 
 const HEADING_SIZES = [
   { fontSize: 26 },
@@ -450,6 +561,9 @@ const styles = StyleSheet.create({
   strong: { fontWeight: "700" },
   em: { fontStyle: "italic" },
   del: { textDecorationLine: "line-through" },
+  underline: { textDecorationLine: "underline" },
+  ruby: { alignItems: "center" },
+  rubyRow: { textAlign: "center" },
   mono: { fontFamily: "monospace", fontSize: 14 },
   code: { fontFamily: "monospace", fontSize: 14 },
   codeBlock: { padding: 10, borderRadius: 6 },

@@ -61,23 +61,34 @@ Tests under Jest cannot show it, so it needs an app run, which the human approve
 
 ## Open questions
 
-Each has a proposed answer, not yet agreed.
+The human agreed to each proposed answer.
 
-- [ ] 1. Whether these six become the documented tags of every platform, with other HTML officially unsupported. — open.
-  Proposed: the spec names the six as what works everywhere, and says other HTML may show differently per app.
+- [x] 1. Whether these six become the documented tags of every platform, with other HTML officially unsupported. —
+  The spec names the six as what works everywhere, and says other HTML may show differently per app.
   Desktop keeps rendering what it renders today.
-- [ ] 2. How a long `ruby` wraps. — open.
-  Proposed: it stays whole and moves to the next line; one wider than the line wraps inside its own view.
+- [x] 2. How a long `ruby` wraps. —
+  It stays whole and moves to the next line; one wider than the line wraps inside its own view.
   `ruby` with several `rt` splits into one view per pair, so it can wrap between them.
-- [ ] 3. Whether lines with `ruby` get taller. — open.
-  Proposed: a text run that holds `ruby` gets a larger line height for all its lines, and other runs keep theirs.
-- [ ] 4. What a screen reader reads for `ruby`. — open.
-  Proposed: the base and then the reading, as the text is written, without the `rp` parentheses.
-- [ ] 5. The cards table shows `漢字かんじ` for `ruby`, on every host. — open.
-  Proposed: leave it, since search finds both parts; changing it is a change to `libs/srs` and desktop.
+- [x] 3. Whether lines with `ruby` get taller. —
+  A text run that holds `ruby` gets a larger line height for all its lines, and other runs keep theirs.
+- [x] 4. What a screen reader reads for `ruby`. —
+  The base and then the reading, as the text is written, without the `rp` parentheses.
+- [x] 5. The cards table shows `漢字かんじ` for `ruby`, on every host. —
+  Leave it, since search finds both parts; changing it is a change to `libs/srs` and desktop.
+
+## Progress
+
+- `apps/mobile/src/cards/inline-tags.ts` pairs the tags, and `card-markdown.tsx` draws them.
+- The tags also work in a block of raw HTML, such as a `ruby` written over several lines.
+- Alignment comes from reading React Native 0.88.1's source and the system fonts' metrics, not from a device.
+  Android puts a view's bottom on the baseline.
+  iOS raises text in a set line height but not the views in it, so the shift there subtracts that raise.
+  A base in a fallback font, such as Japanese, may sit about 1.5 dp off, since its descent differs.
+- Every step of `check:changed` passed; no app was run.
+- `docs/specs/CARDS.md` is 84 bytes under the 16 KB limit of a help topic, so its next addition has to split it.
 
 ## Outcome
 
-Spec: none — not started
-Review: not run
+Spec: docs/specs/CARDS.md
+Review: none
 Change rounds: 0

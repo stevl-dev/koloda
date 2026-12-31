@@ -361,4 +361,95 @@ describe("CardMarkdown", () => {
     expect(screen.getByText("Inline bold tag.")).toBeTruthy();
     expect(screen.getByText("Block html")).toBeTruthy();
   });
+
+  describe("inline tags", () => {
+    const hidden = { includeHiddenElements: true };
+    const styleOf = (text: string) => StyleSheet.flatten(screen.getByText(text, hidden).props.style);
+    const palette = LIGHT_PALETTES[DEFAULT_INTERFACE_SETTINGS.lightTheme]!;
+    const { link } = palette;
+
+    it("underlines, and keeps a strikethrough around the underline", async () => {
+      await renderCard("<u>under</u> and ~~gone <U>both</U>~~");
+
+      expect(styleOf("under").textDecorationLine).toBe("underline");
+      expect(styleOf("both").textDecorationLine).toBe("underline line-through");
+    });
+
+    it("draws scripts smaller and shifted, in the style of the text around them", async () => {
+      await renderCard("**H<sub>2</sub>O** and [x<sup>3</sup>](https://example.com)\n\n# y<sup>4</sup>");
+
+      const shift = (text: string) =>
+        StyleSheet.flatten(screen.getByText(text, hidden).parent!.props.style).transform[0].translateY;
+      expect(styleOf("2")).toMatchObject({ fontSize: 12, fontWeight: "700" });
+      expect(styleOf("3")).toMatchObject({ fontSize: 12, color: link });
+      expect(styleOf("4")).toMatchObject({ fontSize: 19.5, fontWeight: "700" });
+      expect(shift("2")).toBeGreaterThan(0);
+      expect(shift("3")).toBeLessThan(0);
+    });
+
+    it("draws each reading above its own base, in taller lines", async () => {
+      await renderCard("<ruby>漢<rp>(</rp><rt>かん</rt><rp>)</rp>字<rt>じ</ruby>です\n\nplain");
+
+      const rows = (text: string) =>
+        screen.getByText(text, hidden).parent!.children.map((row) => (typeof row === "string" ? row : row.children));
+      expect(rows("漢")).toEqual([["かん"], ["漢"]]);
+      expect(rows("字")).toEqual([["じ"], ["字"]]);
+      expect(styleOf("かん").fontSize).toBe(8);
+      expect(StyleSheet.flatten(screen.getByLabelText("漢かん字じです").props.style).lineHeight).toBe(32);
+      expect(styleOf("plain").lineHeight).toBe(24);
+    });
+
+    it("reads a line with scripts or ruby once, as its text", async () => {
+      await renderCard("**H<sub>2</sub>O**, <ruby>水<rp>(</rp><rt>みず</rt><rp>)</rp></ruby> &amp; <u>ice</u>");
+
+      expect(screen.getByLabelText("H2O, 水みず & ice")).toBeTruthy();
+      expect(screen.queryByText("2")).toBeNull();
+      expect(screen.queryByText("みず")).toBeNull();
+    });
+
+    it.each([
+      ["a tag left open", "a <sub>b *c*", "abc"],
+      ["a closing tag alone", "a</sup> b</ruby> c", "abc"],
+      ["tags that cross", "a <sub>b <sup>c</sub> d</sup> e", "abcde"],
+      ["tags that cross emphasis", "**<u>a** b</u> c", "abc"],
+      ["a ruby and a parenthesis left open", "<ruby>a<rp>(b c", "a(bc"],
+      ["a reading outside a ruby", "a <rt>b</rt> c", "abc"],
+      ["a reading without a base", "<ruby><rt>a</rt></ruby> b", "ab"],
+    ])("loses no text to %s", async (_name, markdown, text) => {
+      await renderCard(markdown);
+
+      const read = (node: unknown): string => {
+        if (typeof node === "string") return node;
+        if (Array.isArray(node)) return node.map(read).join("");
+        return node ? read((node as { children: unknown }).children) : "";
+      };
+      expect(read(screen.toJSON()).replace(/\s/g, "")).toBe(text);
+    });
+
+    it("highlights a cloze deletion in a base alone, and one around a script", async () => {
+      await renderCard(
+        getClozeMarkdown("<ruby>{{c1::漢字}}<rt>かんじ</rt></ruby> {{c1::x<sup>2</sup>}} end", 1, "back"),
+      );
+
+      expect(styleOf("漢字").color).toBe(link);
+      expect(styleOf("かんじ").color).toBe(palette.text);
+      expect(styleOf("2").color).toBe(link);
+      expect(screen.getByLabelText("漢字かんじ x2 end")).toBeTruthy();
+    });
+
+    it("shows a card image inside a tag, with the text on both sides", async () => {
+      await renderCard(`<u>before ![pic](attachment:${IMAGE_ID}) after</u>`, () => Promise.resolve("/media/pic"));
+
+      expect(await screen.findByLabelText("pic")).toBeTruthy();
+      expect(styleOf("before ").textDecorationLine).toBe("underline");
+      expect(styleOf(" after").textDecorationLine).toBe("underline");
+    });
+
+    it("draws the tags in a block of raw HTML", async () => {
+      await renderCard("<ruby>\n漢字\n<rt>かんじ</rt>\n</ruby>\n\n<div>H<sub>2</sub>O</div>");
+
+      expect(styleOf("かんじ").fontSize).toBe(8);
+      expect(styleOf("2").fontSize).toBe(12);
+    });
+  });
 });

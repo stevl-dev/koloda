@@ -21,6 +21,11 @@ Run on each platform after a change to the app.
   in a light and a dark theme; the `html` block colors its `<script>` too.
   A block with no language shows plain.
   A reply with a fenced `ts` block in an assistant chat colors it the same way.
+- [ ] A card with `H<sub>2</sub>O`, `x<sup>2</sup>`, `<u>word</u>`, and a paragraph of
+  `<ruby>漢字<rt>かんじ</rt></ruby>` long enough to wrap shows the scripts lower and higher than the text, and each
+  reading over its base.
+  The bases sit on the baseline of the text beside them, and no line overlaps another, also with the system's largest
+  text size.
 - [ ] The card reads well with the system in light mode and in dark mode.
 - [ ] In Settings → Interface, Dark with the system light turns every screen, the tab bar, the headers, the keyboard,
   and the leave dialog dark; Light with the system dark turns them light.
