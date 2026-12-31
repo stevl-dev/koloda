@@ -85,14 +85,32 @@ The human agreed to each proposed answer.
   Japanese bases sit about 1 dp low, since their font's descent differs.
   The run found two faults, both fixed: a list marker stood too high beside a `ruby`, and at a large text size lines with
   `ruby` overlapped, because Android enlarges big sizes less than small ones.
+- A review in a new session found two faults and a nit, all fixed (Outcome).
+  No app was run after those fixes.
 - iOS was not run.
   Its shift comes from React Native 0.88.1's source: iOS raises text in a set line height but not the views in it.
+  That source creates an inline view with no font, and then places it by its font's descent.
+  If UIKit fills none in, scripts and readings sit up to about 4 pt too low at the body's size.
   TalkBack was not turned on; the labels were read from the view tree.
 - Every step of `check:changed` passed.
 - `docs/specs/CARDS.md` is 84 bytes under the 16 KB limit of a help topic, so its next addition has to split it.
 
+- Known: a list item that opens with a `ruby` split over several lines, or with a nested list, keeps its marker at the
+  top; nobody is expected to write one.
+- Found, not of this task: a task list with blank lines between its items shows each box twice on the phone, as
+  `☑ [x] one`, on `main` too.
+  There `marked` puts its `checkbox` token inside the item's paragraph, and `renderInline` has no case for it.
+  If it is not fixed by Archive, it goes to `tasks/DEFERRED.md`.
+
+App checks to add at Archive, to `tasks/CHECKS.md`:
+
+- Android emulator: a list item and a task that start with a `ruby` have their marker on the line of its base.
+- Android emulator: a card with a `<div>` whose tags are on lines of their own shows its text with no blank lines around.
+- Android phone, with TalkBack, and iPhone, with VoiceOver: a line with `H<sub>2</sub>O` and a `ruby` is read once, whole.
+- iPhone: the inline tags check of `apps/mobile/DEVICE-CHECKS.md`, and the first check above.
+
 ## Outcome
 
 Spec: docs/specs/CARDS.md
-Review: none
+Review: blocking 2 (a block of raw HTML showed blank lines around its text; the marker of a task stood too high beside a `ruby`), nit 1 (a `ruby` over several lines kept its line breaks inside a cloze deletion), all fixed; out of scope 1 (a task list with blank lines shows each box twice)
 Change rounds: 0
