@@ -58,12 +58,12 @@ Out:
 ## Open questions
 
 - [x] Does the phone's help leave out "Desktop and Web", as the desktop's help leaves out "Mobile App"? — yes
-- [ ] Should a type field on the phone take an answer of several lines? — open
-  `LESSON-SESSION.md` (§Field Operations) says that the user edits in a text area.
+- [x] Should a type field on the phone take an answer of several lines? — not in this task: the spec states the one
+  line, and the unmatched line break goes to `tasks/DEFERRED.md` as a handoff for `apps/mobile` in the Archive commit.
+  `LESSON-SESSION.md` (§Field Operations) said that the user edits in a text area.
   Desktop has one (`lesson-card-field-text.tsx`), but the phone's input holds one line
   (`apps/mobile/src/lesson/typed-answer.tsx` sets no `multiline`), and its return key submits.
   So when spaces inside the answer count, a value with a line break can never be matched there.
-  The shared line stays as it was until this is answered.
 - [x] Which specs are reshaped now? — the six above; each other spec when its shared text next changes
 
 ## Shape

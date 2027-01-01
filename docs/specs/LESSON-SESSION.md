@@ -128,7 +128,7 @@ A deletion in a markdown field can hold formatting, list items, or the content o
 One around a whole code block, table, or table row, or around a link's address, is not supported:
 the block loses its shape, or the link breaks.
 A deletion can also be part of a formula; see MATH.md (§Cloze Deletions in a Formula).
-For a type field, the user edits in a text area.
+In a type field, the user types the answer.
 The first text type field in the layout is focused automatically.
 Submitting from a type field is in §Submitting a Card.
 
@@ -238,6 +238,7 @@ Ending a lesson mid-study keeps the grades given so far; see §Persisting Result
 The lesson runs in a dialog, with its progress in the header and its buttons in the footer.
 
 - While preparing, the dialog shows its title and no content yet.
+- A type field is a text area, so an answer can have several lines.
 - Escape, the "Close popover" hotkey, and the dialog close control all close or interrupt the lesson, as §Phases says.
 - Back while cards are loading or being studied asks for the same confirmation, and the page stays.
   Leaving the page in any other way closes the lesson.
@@ -281,7 +282,9 @@ Each finished card's dot reflects save status:
 
 The lesson is a screen of its own.
 
-- In a type field, the keyboard's return key submits the card.
+- A type field holds one line, and the keyboard's return key submits the card.
+  So when spaces inside the answer count (LEARNING-SETTINGS.md §Typed Answers), a value with a line break is never
+  matched.
 - A tap on a card with no type field submits it, as "Continue" does.
   On a card with a type field, a tap beside the field only closes the keyboard.
 - A bar shows the share of cards done, beside the two counts (§Progress).
