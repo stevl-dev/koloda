@@ -962,12 +962,12 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Card State",
         "depth": 2,
-        "markdown": "## Card State\n\nA card's state is one of four values, set by the algorithm based on its review history:\n\n- **untouched** — never graded; no due time, no scheduling numbers\n- **learn** — currently in its first learning phase\n- **review** — graduated from learning and on the review schedule\n- **relearn** — failed out of review and re-learning the card\n\nA card's state is visible in the card views and on the card details view.\nThe state's visual style changes as it moves between phases.\nA suspended card shows a \"Suspended\" mark beside its state; see §Suspending Cards.\n\n"
+        "markdown": "## Card State\n\nA card's state is one of four values, set by the algorithm based on its review history:\n\n- **untouched** — never graded; no due time, no scheduling numbers\n- **learn** — currently in its first learning phase\n- **review** — graduated from learning and on the review schedule\n- **relearn** — failed out of review and re-learning the card\n\nA card's state is visible in the card views and on the card details view.\nA suspended card shows a \"Suspended\" mark beside its state; see §Suspending Cards.\n\n"
       },
       {
         "heading": "Scheduling Data",
         "depth": 2,
-        "markdown": "## Scheduling Data\n\nEach card carries the scheduling numbers the algorithm uses to compute its next due time.\nA card with no state has zero values and no due time.\nA card that has been graded has a due time and populated values for each scheduling field.\n\nOn the card details view, the user sees stability, difficulty, and lapses, plus the due time when one is set.\nThe cards table can show these and the interval as columns (CARDS-TABLE.md).\nThe remaining scheduling fields are not shown in the management UI.\n\nThe user does not edit these numbers directly, except through setting a due date and resetting progress.\nApplying optimized weights recomputes stability and difficulty; see ALGORITHMS.md (§Optimization).\n\n"
+        "markdown": "## Scheduling Data\n\nEach card carries the scheduling numbers the algorithm uses to compute its next due time.\nA card with no state has zero values and no due time.\nA card that has been graded has a due time and populated values for each scheduling field.\n\nOn the card details view, the user sees stability, difficulty, and lapses, plus the due time when one is set.\nThe remaining scheduling fields are not shown in the management UI.\n\nThe user does not edit these numbers directly, except through setting a due date and resetting progress.\nApplying optimized weights recomputes stability and difficulty; see ALGORITHMS.md (§Optimization).\n\n"
       },
       {
         "heading": "Card Details",
@@ -1000,9 +1000,14 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
         "markdown": "## Card Preview\n\nThe user can preview a card from the table or from the card details view, without saving any changes.\nPreview renders the card against its template the same way a lesson does — field operations,\nsubmit, reveal, and typed-answer comparison behave as in a lesson.\n\nPreview does not grade the card, does not save content typed in the preview, and does not create a review.\n\n"
       },
       {
-        "heading": "Card Views",
+        "heading": "Desktop and Web",
         "depth": 2,
-        "markdown": "## Card Views\n\nThe user can switch between two ways to browse a deck's cards: a table view and a stack view.\nThe chosen view is remembered while the app stays open; it is not persisted across reloads.\n\nOn narrow screens the stack view is forced and the view toggle is hidden.\n\nA deck with subdecks offers its own cards (the default) or also those of every deck below it.\nWith subdecks, the table adds a Deck column and the stack shows each card's deck title.\n\n"
+        "markdown": "## Desktop and Web\n\nThe state's visual style changes as it moves between phases.\nThe cards table can show these and the interval as columns (CARDS-TABLE.md).\n\n"
+      },
+      {
+        "heading": "Card Views",
+        "depth": 3,
+        "markdown": "### Card Views\n\nThe user can switch between two ways to browse a deck's cards: a table view and a stack view.\nThe chosen view is remembered while the app stays open; it is not persisted across reloads.\n\nOn narrow screens the stack view is forced and the view toggle is hidden.\n\nA deck with subdecks offers its own cards (the default) or also those of every deck below it.\nWith subdecks, the table adds a Deck column and the stack shows each card's deck title.\n\n"
       },
       {
         "heading": "Stack View",
@@ -1035,7 +1040,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Relationships",
         "depth": 3,
-        "markdown": "### Relationships\n\n- The table shows the same cards as the stack view; see CARDS.md (§Card Views).\n- A filter or a search hides selected cards without deselecting them; see §Selection.\n\n"
+        "markdown": "### Relationships\n\n- The table shows the same cards as the stack view; see CARDS.md.\n- A filter or a search hides selected cards without deselecting them; see §Selection.\n\n"
       },
       {
         "heading": "Columns",

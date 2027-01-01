@@ -46,7 +46,6 @@ A card's state is one of four values, set by the algorithm based on its review h
 - **relearn** — failed out of review and re-learning the card
 
 A card's state is visible in the card views and on the card details view.
-The state's visual style changes as it moves between phases.
 A suspended card shows a "Suspended" mark beside its state; see §Suspending Cards.
 
 ## Scheduling Data
@@ -56,7 +55,6 @@ A card with no state has zero values and no due time.
 A card that has been graded has a due time and populated values for each scheduling field.
 
 On the card details view, the user sees stability, difficulty, and lapses, plus the due time when one is set.
-The cards table can show these and the interval as columns (CARDS-TABLE.md).
 The remaining scheduling fields are not shown in the management UI.
 
 The user does not edit these numbers directly, except through setting a due date and resetting progress.
@@ -162,7 +160,12 @@ submit, reveal, and typed-answer comparison behave as in a lesson.
 
 Preview does not grade the card, does not save content typed in the preview, and does not create a review.
 
-## Card Views
+## Desktop and Web
+
+The state's visual style changes as it moves between phases.
+The cards table can show these and the interval as columns (CARDS-TABLE.md).
+
+### Card Views
 
 The user can switch between two ways to browse a deck's cards: a table view and a stack view.
 The chosen view is remembered while the app stays open; it is not persisted across reloads.

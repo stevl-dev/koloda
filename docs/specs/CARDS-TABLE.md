@@ -18,7 +18,7 @@ The mobile app has no table; what its list shares with the table is in CARDS.md.
 
 ### Relationships
 
-- The table shows the same cards as the stack view; see CARDS.md (§Card Views).
+- The table shows the same cards as the stack view; see CARDS.md.
 - A filter or a search hides selected cards without deselecting them; see §Selection.
 
 ## Columns
