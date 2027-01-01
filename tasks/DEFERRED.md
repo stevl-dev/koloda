@@ -82,6 +82,24 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/mobile-inline-tags.md`
   Deferred because: it is older than the task, whose review found it.
 
+- Handoff: show the layout name of a card on the phone's card view.
+  Evidence: at `5524afef`, `apps/mobile/src/components/card-view.tsx` names no layout, while the phone's list
+  (`apps/mobile/src/components/deck-cards.tsx:311`) and desktop's card details
+  (`libs/srs-react/src/lib/cards/card-details.tsx:117`) do.
+  `docs/specs/CARDS.md` (§Mobile App) states the difference.
+  Kind: handoff
+  Source: `tasks/archive/specs-platform-shape.md`, question 2
+  Deferred because: the human kept app changes out of this task, which only reshaped specs.
+
+- Handoff: let a type field on the phone take an answer of several lines.
+  Evidence: at `5524afef`, the input in `apps/mobile/src/lesson/typed-answer.tsx:65` holds one line, and its return
+  key submits; desktop has a text area (`libs/srs-react/src/lib/lessons/lesson-card-field-text.tsx:49`).
+  So when spaces inside the answer count, a value with a line break is never matched on the phone, as
+  `docs/specs/LESSON-SESSION.md` (§Mobile App) says.
+  Kind: handoff
+  Source: `tasks/archive/specs-platform-shape.md`, question 3
+  Deferred because: the human kept app changes out of this task, which only reshaped specs.
+
 ## crates/koloda
 
 - Handoff: give an entry synced in before a template's new layout the card of that layout.

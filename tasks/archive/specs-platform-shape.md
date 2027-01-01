@@ -1,6 +1,6 @@
 # Specs in shared and per-app sections
 
-Status: draft
+Status: done
 Guides: agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, agents/DECISIONS.md, agents/TESTING.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/APP-ROLES.md
 Flow: local
 
@@ -333,8 +333,20 @@ Dropped: in :140, that the next-card time leaves a suspended card out; `LESSONS.
 
 ## Outcome
 
-Not finished.
+Six specs now say first what holds in every app, then what only desktop and web do, then what only the phone does:
+`LESSONS.md`, `LESSON-SESSION.md`, `DECKS.md`, `CARDS.md`, `TEMPLATES.md`, and `ALGORITHMS.md`.
+No app behaves differently.
 
-Spec: to be filled at Archive
+- `agents/FUNCTIONAL-SPECIFICATIONS.md` (§Shape) holds the shape.
+  Another spec takes it when its shared text next changes, unless the phone lacks its feature.
+- The phone assistant's help leaves out each `## Desktop and Web` section, and the help generator refuses phone help
+  that points into one.
+- Left for later, in `tasks/DEFERRED.md`: the phone's card view does not show the layout name, and its type field holds
+  one line.
+
+Checks: `bun run check:changed` passed.
+Nobody ran an app, and no app check waits, since no screen changed.
+
+Spec: docs/specs/ALGORITHMS.md, docs/specs/CARDS-TABLE.md, docs/specs/CARDS.md, docs/specs/DECKS.md, docs/specs/HOTKEYS.md, docs/specs/LESSON-SESSION.md, docs/specs/LESSONS.md, docs/specs/MEDIA.md, docs/specs/ONBOARDING.md, docs/specs/TEMPLATES.md
 Review: blocking 3 (`CARDS.md` said that no app shows the interval, which the desktop table does; `LESSON-SESSION.md` and the phone's app map each pointed at a section that no longer has the rule), nit 5 (a stale pointer in a comment of `libs/srs`; no exception in the guide for a feature the phone lacks; the layout's name stated three times; an "It" that lost its subject; three differences stated only for desktop), all fixed
 Change rounds: 0
