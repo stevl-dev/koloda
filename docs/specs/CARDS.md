@@ -189,6 +189,7 @@ There is no filtering, selection, or pagination in the stack view.
 
 The card details view is the card view, a screen that the deck's cards open.
 
+- The state is plain text that looks the same in every phase.
 - A deck on the Decks tab opens that deck's own cards, as DECKS.md (§Mobile App) says.
 - Each card in the list shows its first two fields on one line each, as CARDS-TABLE.md (§Cells) shows a field.
   A card's image, audio, or video file shows as a symbol of its kind.
@@ -252,4 +253,4 @@ The card details view is the card view, a screen that the deck's cards open.
 - The selection's suspend follows §Suspending Cards, among the selected cards that match the search and the filters.
   With none of them selected, it is not available.
   A failed one shows its error.
-- It has no table view, stack view, or column choices.
+- The phone has no table view, stack view, or column choices.

@@ -184,6 +184,7 @@ Decks cannot be moved: there is no parent picker, a new deck is top-level, and a
   Each rejected field shows its error under that field.
 - A change synced from another device shows in a field the user has not touched yet.
 - A deck deleted on another device while its details are open says it no longer exists.
+  Opening a missing or invalid deck link says the same.
 - Details deletes the deck as §Deleting Decks says, in a dialog that counts the deck's subdecks and cards.
   Once deleted, the app returns to the Decks tab, without asking about unsaved edits.
   A failed delete shows its error on the details, and the deck stays.

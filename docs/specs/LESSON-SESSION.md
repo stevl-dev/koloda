@@ -281,6 +281,7 @@ Each finished card's dot reflects save status:
 
 The lesson is a screen of its own.
 
+- While preparing, the screen shows a spinner.
 - A type field holds one line, and the keyboard's return key submits the card.
   So when spaces inside the answer count (LEARNING-SETTINGS.md §Typed Answers), a value with a line break is never
   matched.
