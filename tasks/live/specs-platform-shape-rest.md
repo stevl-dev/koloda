@@ -49,8 +49,8 @@ Desktop code is in `libs/assistant-react/src/lib/ui/`.
 
 To Desktop and Web:
 
-- The sidebar, its empty state, "New Conversation" with its hotkey, and the AI route: `assistant-conversations-list.tsx`,
-  `assistant-new-conversation-button.tsx`, `use-assistant-chat-hotkeys.ts`.
+- The sidebar, its empty state, "New Conversation" with its hotkey, and the AI route:
+  `assistant-conversations-list.tsx`, `assistant-new-conversation-button.tsx`, `use-assistant-chat-hotkeys.ts`.
   The phone has a tab, says that the list is empty, and always offers the button (`components/conversations-list.tsx`).
 - The conversation menu: `conversation-header-menu.tsx`; the phone's Clone and Delete are in the header
   (`app/conversation/[id]/index.tsx`).
@@ -126,3 +126,10 @@ Shared, though worded for desktop:
 
 To Mobile App: everything about the phone under §Platform Availability.
 Its pointers to the shared sections are dropped, since those now hold for the phone as written.
+
+## Progress
+
+The four specs, the limit, and the pointers are done, and the self-review is complete.
+It found one nit, fixed: `SYNC.md` said twice that the device name starts as the computer's name.
+No app check is planned, since no screen changes.
+What is left is the human's word to land.

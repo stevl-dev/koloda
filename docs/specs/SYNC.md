@@ -246,7 +246,6 @@ The web demo has no sync, so this section is about the desktop app.
 
 The user creates a space from Settings → Sync, on a device that has never been in a space.
 They enter the server's address, its setup token, a name for the space, and a name for this device.
-The device name starts as the computer's name.
 Each name has 1 to 100 characters, without surrounding spaces.
 
 The setup token goes to the server once and is not kept.
