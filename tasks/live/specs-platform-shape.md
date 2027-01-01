@@ -1,0 +1,194 @@
+# Specs in shared and per-app sections
+
+Status: draft
+Guides: agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, agents/DECISIONS.md, agents/TESTING.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/APP-ROLES.md
+Flow: local
+
+## Intent
+
+Keep one spec per feature, and make clear in it which rules are shared and which belong to one app.
+Today a spec states its shared rules in desktop words ("Dashboard", "dialog", "badge"), and `## Mobile App` lists the
+phone's exceptions to them.
+A reader cannot tell a shared rule from a desktop one without reading both.
+
+In the new shape, a spec first says what holds in every app, in words that fit every app.
+Then come `## Desktop and Web` and `## Mobile App`, each with what is true only there.
+
+This lands before the Android redesign, whose tasks edit the same specs.
+Mixed together, moved text would hide the rules that really change.
+
+Done when:
+
+- the six specs in scope have the new shape, and no app behaves differently;
+- every rule of the old text is still stated, and each one whose reach changed was checked against the code;
+- the phone assistant's help leaves out each `## Desktop and Web` section;
+- the shape is written down in `agents/FUNCTIONAL-SPECIFICATIONS.md`;
+- `bun run check:changed` passes, which includes the docs checks.
+
+## Scope
+
+Line references in this file are to `5524afef`.
+
+In:
+
+- The shape rule in `agents/FUNCTIONAL-SPECIFICATIONS.md` (§Shape).
+- The help generator, its tests, and `docs/decisions/SPECS-AS-ASSISTANT-HELP.md` (§Help).
+- Six specs, with what moves to Desktop and Web in each:
+
+| Spec | What moves |
+| --- | --- |
+| `LESSONS.md` | The Dashboard's tree and column sort, badges, the next-card line, narrowing to a tag, §Hotkeys |
+| `LESSON-SESSION.md` | The dialog, Escape and "Close popover", Back (:56-58), the tag choice at init (:69-72), focus, Enter and Space, the two progress summaries and the dots |
+| `DECKS.md` | The Cards and Details tabs, the parent picker, the sidebar tree with its collapsing and dragging, the link after an add, Discard |
+| `CARDS.md` | §Card Views with §Stack View, and the lines that place something in the table or on the details view |
+| `TEMPLATES.md`, `ALGORITHMS.md` | The link after an add or a clone, and Discard |
+
+- Pointer fixes in specs that are otherwise out (§Help).
+
+Out:
+
+- Any change to a rule or to an app, any edit of the Android or iPhone redesign, and the style guide.
+- `HOTKEYS.md`, `ONBOARDING.md`, `CARDS-TABLE.md`, `STATISTICS.md`: the phone does not have these features, so their
+  desktop words are right.
+- `AI-PROVIDERS.md` and `SYNC.md`: 7 and 14 bytes below the 16 KB limit for a help topic, so not even a heading fits.
+  They keep their shape until they are split.
+- Every other spec: each is reshaped when its shared text next changes.
+  `ASSISTANT-CONVERSATION-LIST.md` has the most desktop text of these, so it is the next one to do.
+
+## Open questions
+
+- [x] Does the phone's help leave out "Desktop and Web", as the desktop's help leaves out "Mobile App"? — yes
+- [x] Which specs are reshaped now? — the six above; each other spec when its shared text next changes
+
+## Shape
+
+The text for `agents/FUNCTIONAL-SPECIFICATIONS.md` (§Shape), which is its one home once written there:
+
+```markdown
+- When apps differ, the spec ends with `## Desktop and Web`, then `## Mobile App`. Both headings are exact:
+  each app's help leaves out the other's section (`docs/decisions/SPECS-AS-ASSISTANT-HELP.md`).
+- Everything before them holds in every app, and names no screen, control, key, or gesture that only some apps have.
+- A rule that differs is stated in each of the two sections, not in one as an exception to the other.
+  A section also says what its app leaves out.
+- A difference between the web demo and the two products stays beside its rule and names the app.
+  So does one between Android and iOS, inside Mobile App.
+```
+
+Applying it:
+
+- Neutral words: "the lessons overview" for the Dashboard and the Lessons tab, "the lesson" for its dialog,
+  "a count" for a badge, "the deck list" for the sidebar, "the form" for an add dialog.
+- `ALGORITHMS.md` says in several places that desktop and the phone do something and the web app does not
+  (:22-25, :115-118, :136-137, :207, :225). Those lines fit neither section, so they stay where they are.
+- In Mobile App, keep the lines that say what the phone does not have, such as "A lesson cannot be narrowed to a tag."
+  They are all the phone's help knows of it, and `docs/decisions/APP-ROLES.md` asks for them.
+  Drop a phone line only if the shared text now says the same and it adds no place or step.
+- When the phone later gets a desktop feature, its rule moves up into the shared part.
+- `DECKS.md`, `TEMPLATES.md`, and `ALGORITHMS.md` repeat the title rule, the notes rule, and the add-dialog link on
+  purpose, so they change together.
+- These edits are for the people and agents who read the specs; do not choose words for the assistant.
+
+`LESSONS.md` (§Lessons Overview) in the new shape, in part:
+
+```markdown
+## Lessons Overview
+
+The lessons overview lists the decks with their available counts for "New", "Learn", "Review", and "Total".
+A first row aggregates the same counts across all decks.
+[…]
+A count above zero starts a lesson of its type for that deck, or for all decks on the first row.
+A count of zero starts nothing.
+
+## Desktop and Web
+
+The overview is on the Dashboard, and a lesson runs in a dialog.
+
+- Each count is a badge; a badge with zero is disabled and shows "0".
+- The decks show as the deck list's tree and share its collapsed decks (DECKS.md §Listing and Navigation).
+  Sorting by a column lists the decks flat until the sort is cleared.
+
+## Mobile App
+
+The overview is the Lessons tab, and a lesson is a screen of its own.
+
+- The rows are flat, by title.
+  A row with nothing due says so instead of showing its counts.
+  The tab shows no rows, not even the all-decks row, while the library has no decks.
+```
+
+## Keeping every rule
+
+The risk is not lost text but a sentence that quietly claims more, or less, than before.
+Apps behave the same unless the spec names a difference (`docs/decisions/APP-ROLES.md`).
+So a line left in the shared part says that the phone does it, and a line moved out says that it does not.
+The words alone do not tell which:
+
+- `LESSONS.md:108`, "Only one lesson dialog can be active", reads as desktop but is shared: `open` in
+  `libs/srs-react/src/lib/lessons/lesson-reducer.ts` ignores a second open, and both apps use that reducer.
+- `LESSON-SESSION.md:194`, "'Good' is focused by default", reads as shared but is not: the phone's grade buttons take
+  no focus (`apps/mobile/src/lesson/lesson-card.tsx:60-76`).
+
+So each spec takes two commits:
+
+1. Move: whole lines go under the new headings, without rewording.
+   This then shows only headings, pointer fixes, and blank lines:
+
+   ```bash
+   f=docs/specs/LESSONS.md
+   norm() { sed 's/^[ -]*//' | sort; }
+   diff <(git show HEAD^:$f | norm) <(git show HEAD:$f | norm)
+   ```
+
+2. Reword: change desktop words to neutral ones, split mixed sentences, and drop repeats.
+   That diff is short enough to review sentence by sentence.
+
+For each line whose reach changes, read the phone's code and the desktop's, and record it in §Reach changes.
+If an app does not do what its spec says, leave the line as it is and add it to Open questions.
+
+## Help
+
+- `tools/generate-help-corpus.ts`: `withoutMobileSections` (:102-119) takes the app and the heading to leave out, and
+  its error names that app.
+  `buildHelpCorpus` also calls it for the phone, after the phone's own topics replace the shared ones.
+  Update the comment at :121, and add the phone's cases to `tools/generate-help-corpus.test.ts`.
+- `docs/decisions/SPECS-AS-ASSISTANT-HELP.md`: change what the mobile corpus leaves out.
+- The generator then refuses phone help that points into a left-out section, subsections included.
+  These pointers break when their target moves, so fix each in the same commit as the move:
+  - to `LESSONS.md (§Hotkeys)`: `HOTKEYS.md:18`, `MEDIA.md:154`, `LESSON-SESSION.md:203`;
+  - to `CARDS.md (§Card Views)`: `CARDS-TABLE.md:21`.
+
+  Point at the file alone, or move the line under Desktop and Web where its spec is in scope.
+- The generator compares heading text across all topics, not per file, and matches the start of a name.
+  So give a new `###` under either app section a name that no other spec uses.
+- Keep the names of headings: code comments and e2e specs point at them.
+  A moved section becomes a `###` under Desktop and Web; `check:docs` accepts any level, so `LESSONS.md (§Hotkeys)`
+  still resolves in code.
+- Run `bun run gen:help` in every commit that touches a spec.
+- A topic stays within 16 KB: `ALGORITHMS.md` has 1.5 KB left, `CARDS.md` 2.0, and `LESSON-SESSION.md` 2.6.
+
+## Order
+
+1. The shape in the guide, with the generator, its tests, and the decision.
+   No spec changes yet, and neither help module does.
+2. `LESSONS.md`. Show it to the human before going on.
+3. `LESSON-SESSION.md`.
+4. `DECKS.md`, `TEMPLATES.md`, and `ALGORITHMS.md` together.
+5. `CARDS.md`.
+
+`Spec:` in Outcome names every spec a commit touched, those with only a pointer fix included, or `land` refuses.
+No app check is planned, since no screen changes; the phone assistant's help does,
+and the generator's tests cover that.
+
+## Reach changes
+
+Each line whose reach changed: where it went, and the code that shows it.
+
+None yet.
+
+## Outcome
+
+Not finished.
+
+Spec: to be filled at Archive
+Review: not run
+Change rounds: 0
