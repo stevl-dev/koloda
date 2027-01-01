@@ -327,5 +327,6 @@ const styles = StyleSheet.create({
   selectionActions: { flexDirection: "row", gap: 12 },
   row: { paddingVertical: 12, paddingHorizontal: 16, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth },
   first: { fontSize: 16 },
-  meta: { flexDirection: "row", gap: 12 },
+  // WHY: the state, the "Suspended" mark, and the due time are wider together than a small phone.
+  meta: { flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 4 },
 });
