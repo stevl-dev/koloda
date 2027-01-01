@@ -2,7 +2,7 @@
 
 ## Scope
 
-Covers the lessons overview and today's progress on the Dashboard, starting a lesson, and lesson hotkeys.
+Covers the lessons overview and today's progress, starting a lesson, and lesson hotkeys.
 Does not cover a lesson once it is open: amounts, studying, grading, learn-ahead, progress, results, and completion.
 Those are LESSON-SESSION.md.
 Does not cover deck or template editing, FSRS algorithm internals, or hotkey binding configuration.
@@ -17,7 +17,7 @@ For each card the user reveals or types answers, then grades the card.
 Each grade updates the card's scheduling and records a review.
 
 A lesson can target one deck or all decks at once.
-Closing the dialog clears the session.
+Closing the lesson clears the session.
 
 ## Core model
 
@@ -35,10 +35,10 @@ Closing the dialog clears the session.
 ### Relationships
 
 - Available counts come from the user's decks and due times.
-- A suspended card is in no lesson, no count, and no next-card time; see CARDS.md (§Suspending Cards).
+- A suspended card is in no lesson and no count; see CARDS.md (§Suspending Cards).
 - An entry offers at most one new card at a time; see §New Cards of an Entry.
-- Today's review totals and daily limits appear on the Dashboard and at init; see §Today's Progress.
-- A badge starts a lesson session for its deck and type; see §Lessons Overview.
+- Today's review totals and daily limits appear with the lessons overview and at init; see §Today's Progress.
+- A count starts a lesson session for its deck and type; see §Lessons Overview.
 
 ## New Cards of an Entry
 
@@ -56,52 +56,51 @@ Learn and review cards are not held back; each is taken when it is due.
 
 ## Lessons Overview
 
-The Dashboard lists every deck with available counts for "New", "Learn", "Review", and "Total".
+The lessons overview lists the decks with their available counts for "New", "Learn", "Review", and "Total".
 A first row aggregates the same counts across all decks.
 
 A deck's counts include its subdecks' cards (DECKS.md §Core model); the all-decks row counts each card once.
 The "New" count counts only the new cards a lesson would take (§New Cards of an Entry).
 
-A badge with a non-zero count starts a lesson of that type for that deck (or for all decks on the aggregate row).
+A count above zero starts a lesson of its type for that deck, or for all decks on the first row.
+A count of zero starts nothing.
 
-The counts refresh every minute while the Dashboard is open, so a card shows soon after it comes due.
+The counts refresh every minute while the overview is open, so a card shows soon after it comes due.
 
 ## Today's Progress
 
-The Dashboard shows how many cards of each type have already been studied today, against that type's daily limit.
+The lessons overview also shows how many cards of each type have already been studied today,
+against that type's daily limit.
 New, Learn, Review, and Total are each shown.
 The same figures are shown at lesson init; see LESSON-SESSION.md (§Init).
 
 What counts as today and how Total is summed are LEARNING-SETTINGS.md (§Learning Day).
 What unlimited and a limit of zero mean is LEARNING-SETTINGS.md (§Daily Limits).
 
-These figures refresh with the counts, every minute while the Dashboard is open, so they start over with the
+These figures refresh with the counts, every minute while the overview is open, so they start over with the
 learning day.
 Closing a lesson refreshes them too.
 
 ## Starting a Lesson
 
-Clicking an enabled badge opens the lesson dialog.
-The click carries a lesson type and an optional deck.
-
+Choosing a count above zero opens a lesson, with that count's type and an optional deck.
 The lesson takes cards from that deck and every deck below it, or from all decks when no deck is set.
 
-Closing the lesson restores them and refreshes the available counts and today's review totals.
+Closing the lesson refreshes the available counts and today's review totals.
 
-Only one lesson dialog can be active.
+Only one lesson can be active.
 If a lesson is already open, a second start request is ignored.
 
 ## Desktop and Web
 
-It runs in a dialog.
-Navigation hotkeys are off while the dialog is open.
+The overview is on the Dashboard, and a lesson runs in a dialog.
+Navigation hotkeys are off while the dialog is open, and closing it restores them.
 How Escape and the "Close popover" hotkey close the dialog is in LESSON-SESSION.md (§Phases).
 
 The decks show as the deck list's tree and share its collapsed decks (DECKS.md §Listing and Navigation).
 Sorting by a column lists the decks flat until the sort is cleared.
 
-Each count is a badge.
-A badge with zero is disabled and shows "0".
+Each count is a badge; a badge with zero is disabled and shows "0".
 
 When every count is zero, the Dashboard says when the next card comes due, such as "Next card in 14 hours".
 That is the soonest learn or review card not yet due and not suspended, in any deck.
@@ -138,19 +137,15 @@ Overlapping a configurable hotkey with a system key is HOTKEYS.md.
 
 ## Mobile App
 
-The mobile app lists and starts lessons with fewer choices than the desktop and web apps.
-How it runs a lesson is LESSON-SESSION.md (§Mobile App).
+The overview is the Lessons tab, and a lesson is a screen of its own.
+How the phone runs a lesson is LESSON-SESSION.md (§Mobile App).
 
-- Its Lessons tab lists the same rows as the Dashboard (§Lessons Overview), with the all-decks row first.
-  Its rows are flat, by title.
-  Each count starts a lesson of its type, as a badge does; a count of zero starts nothing.
+- The rows are flat, by title.
   A row with nothing due says so instead of showing its counts.
   The tab shows no rows, not even the all-decks row, while the library has no decks.
-  Its counts refresh every minute, as the Dashboard's do, and when the user returns to the app.
-  Pulling the list down refreshes them too.
-  It does not say when the next card comes due.
-  A deck's title opens nothing there; its cards open from the Decks tab, as DECKS.md (§Mobile App) says.
-- Above the list, the Lessons tab shows today's progress (§Today's Progress).
-  It refreshes with the counts, and when the list is pulled down.
+- A deck's title opens nothing there; its cards open from the Decks tab, as DECKS.md (§Mobile App) says.
+- Today's progress is above the list.
+- The counts and today's progress also refresh when the user returns to the app, and when the list is pulled down.
+- The tab does not say when the next card comes due.
 - There are no lesson hotkeys.
 - A lesson cannot be narrowed to a tag.

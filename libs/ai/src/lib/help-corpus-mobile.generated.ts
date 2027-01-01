@@ -1648,18 +1648,18 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
   {
     "id": "lessons",
     "title": "Lessons",
-    "summary": "Covers the lessons overview and today's progress on the Dashboard, starting a lesson, and lesson hotkeys.",
+    "summary": "Covers the lessons overview and today's progress, starting a lesson, and lesson hotkeys.",
     "intro": "# Lessons\n\n",
     "sections": [
       {
         "heading": "Scope",
         "depth": 2,
-        "markdown": "## Scope\n\nCovers the lessons overview and today's progress on the Dashboard, starting a lesson, and lesson hotkeys.\nDoes not cover a lesson once it is open: amounts, studying, grading, learn-ahead, progress, results, and completion.\nThose are LESSON-SESSION.md.\nDoes not cover deck or template editing, FSRS algorithm internals, or hotkey binding configuration.\nDoes not define daily limits, the learning-day window, or how today's review totals are counted.\nThose are LEARNING-SETTINGS.md.\n\n"
+        "markdown": "## Scope\n\nCovers the lessons overview and today's progress, starting a lesson, and lesson hotkeys.\nDoes not cover a lesson once it is open: amounts, studying, grading, learn-ahead, progress, results, and completion.\nThose are LESSON-SESSION.md.\nDoes not cover deck or template editing, FSRS algorithm internals, or hotkey binding configuration.\nDoes not define daily limits, the learning-day window, or how today's review totals are counted.\nThose are LEARNING-SETTINGS.md.\n\n"
       },
       {
         "heading": "What it is",
         "depth": 2,
-        "markdown": "## What it is\n\nA lesson is a study session.\nThe user picks how many cards of each type to study, then works through them one by one.\nFor each card the user reveals or types answers, then grades the card.\nEach grade updates the card's scheduling and records a review.\n\nA lesson can target one deck or all decks at once.\nClosing the dialog clears the session.\n\n"
+        "markdown": "## What it is\n\nA lesson is a study session.\nThe user picks how many cards of each type to study, then works through them one by one.\nFor each card the user reveals or types answers, then grades the card.\nEach grade updates the card's scheduling and records a review.\n\nA lesson can target one deck or all decks at once.\nClosing the lesson clears the session.\n\n"
       },
       {
         "heading": "Core model",
@@ -1669,7 +1669,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Relationships",
         "depth": 3,
-        "markdown": "### Relationships\n\n- Available counts come from the user's decks and due times.\n- A suspended card is in no lesson, no count, and no next-card time; see CARDS.md (§Suspending Cards).\n- An entry offers at most one new card at a time; see §New Cards of an Entry.\n- Today's review totals and daily limits appear on the Dashboard and at init; see §Today's Progress.\n- A badge starts a lesson session for its deck and type; see §Lessons Overview.\n\n"
+        "markdown": "### Relationships\n\n- Available counts come from the user's decks and due times.\n- A suspended card is in no lesson and no count; see CARDS.md (§Suspending Cards).\n- An entry offers at most one new card at a time; see §New Cards of an Entry.\n- Today's review totals and daily limits appear with the lessons overview and at init; see §Today's Progress.\n- A count starts a lesson session for its deck and type; see §Lessons Overview.\n\n"
       },
       {
         "heading": "New Cards of an Entry",
@@ -1679,22 +1679,22 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Lessons Overview",
         "depth": 2,
-        "markdown": "## Lessons Overview\n\nThe Dashboard lists every deck with available counts for \"New\", \"Learn\", \"Review\", and \"Total\".\nA first row aggregates the same counts across all decks.\n\nA deck's counts include its subdecks' cards (DECKS.md §Core model); the all-decks row counts each card once.\nThe \"New\" count counts only the new cards a lesson would take (§New Cards of an Entry).\n\nA badge with a non-zero count starts a lesson of that type for that deck (or for all decks on the aggregate row).\n\nThe counts refresh every minute while the Dashboard is open, so a card shows soon after it comes due.\n\n"
+        "markdown": "## Lessons Overview\n\nThe lessons overview lists the decks with their available counts for \"New\", \"Learn\", \"Review\", and \"Total\".\nA first row aggregates the same counts across all decks.\n\nA deck's counts include its subdecks' cards (DECKS.md §Core model); the all-decks row counts each card once.\nThe \"New\" count counts only the new cards a lesson would take (§New Cards of an Entry).\n\nA count above zero starts a lesson of its type for that deck, or for all decks on the first row.\nA count of zero starts nothing.\n\nThe counts refresh every minute while the overview is open, so a card shows soon after it comes due.\n\n"
       },
       {
         "heading": "Today's Progress",
         "depth": 2,
-        "markdown": "## Today's Progress\n\nThe Dashboard shows how many cards of each type have already been studied today, against that type's daily limit.\nNew, Learn, Review, and Total are each shown.\nThe same figures are shown at lesson init; see LESSON-SESSION.md (§Init).\n\nWhat counts as today and how Total is summed are LEARNING-SETTINGS.md (§Learning Day).\nWhat unlimited and a limit of zero mean is LEARNING-SETTINGS.md (§Daily Limits).\n\nThese figures refresh with the counts, every minute while the Dashboard is open, so they start over with the\nlearning day.\nClosing a lesson refreshes them too.\n\n"
+        "markdown": "## Today's Progress\n\nThe lessons overview also shows how many cards of each type have already been studied today,\nagainst that type's daily limit.\nNew, Learn, Review, and Total are each shown.\nThe same figures are shown at lesson init; see LESSON-SESSION.md (§Init).\n\nWhat counts as today and how Total is summed are LEARNING-SETTINGS.md (§Learning Day).\nWhat unlimited and a limit of zero mean is LEARNING-SETTINGS.md (§Daily Limits).\n\nThese figures refresh with the counts, every minute while the overview is open, so they start over with the\nlearning day.\nClosing a lesson refreshes them too.\n\n"
       },
       {
         "heading": "Starting a Lesson",
         "depth": 2,
-        "markdown": "## Starting a Lesson\n\nClicking an enabled badge opens the lesson dialog.\nThe click carries a lesson type and an optional deck.\n\nThe lesson takes cards from that deck and every deck below it, or from all decks when no deck is set.\n\nClosing the lesson restores them and refreshes the available counts and today's review totals.\n\nOnly one lesson dialog can be active.\nIf a lesson is already open, a second start request is ignored.\n\n"
+        "markdown": "## Starting a Lesson\n\nChoosing a count above zero opens a lesson, with that count's type and an optional deck.\nThe lesson takes cards from that deck and every deck below it, or from all decks when no deck is set.\n\nClosing the lesson refreshes the available counts and today's review totals.\n\nOnly one lesson can be active.\nIf a lesson is already open, a second start request is ignored.\n\n"
       },
       {
         "heading": "Mobile App",
         "depth": 2,
-        "markdown": "## Mobile App\n\nThe mobile app lists and starts lessons with fewer choices than the desktop and web apps.\nHow it runs a lesson is LESSON-SESSION.md (§Mobile App).\n\n- Its Lessons tab lists the same rows as the Dashboard (§Lessons Overview), with the all-decks row first.\n  Its rows are flat, by title.\n  Each count starts a lesson of its type, as a badge does; a count of zero starts nothing.\n  A row with nothing due says so instead of showing its counts.\n  The tab shows no rows, not even the all-decks row, while the library has no decks.\n  Its counts refresh every minute, as the Dashboard's do, and when the user returns to the app.\n  Pulling the list down refreshes them too.\n  It does not say when the next card comes due.\n  A deck's title opens nothing there; its cards open from the Decks tab, as DECKS.md (§Mobile App) says.\n- Above the list, the Lessons tab shows today's progress (§Today's Progress).\n  It refreshes with the counts, and when the list is pulled down.\n- There are no lesson hotkeys.\n- A lesson cannot be narrowed to a tag.\n"
+        "markdown": "## Mobile App\n\nThe overview is the Lessons tab, and a lesson is a screen of its own.\nHow the phone runs a lesson is LESSON-SESSION.md (§Mobile App).\n\n- The rows are flat, by title.\n  A row with nothing due says so instead of showing its counts.\n  The tab shows no rows, not even the all-decks row, while the library has no decks.\n- A deck's title opens nothing there; its cards open from the Decks tab, as DECKS.md (§Mobile App) says.\n- Today's progress is above the list.\n- The counts and today's progress also refresh when the user returns to the app, and when the list is pulled down.\n- The tab does not say when the next card comes due.\n- There are no lesson hotkeys.\n- A lesson cannot be narrowed to a tag.\n"
       }
     ]
   },

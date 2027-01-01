@@ -183,7 +183,37 @@ and the generator's tests cover that.
 
 Each line whose reach changed: where it went, and the code that shows it.
 
-None yet.
+### `LESSONS.md`
+
+Lines are those of `5524afef`.
+Desktop code is in `libs/srs-react/src/lib/lessons/`, the phone's in `apps/mobile/src/`.
+
+To Desktop and Web:
+
+- :20, a lesson runs in a dialog: `lesson.tsx`; the phone pushes a screen (`app/(tabs)/index.tsx`, `app/lesson.tsx`).
+- :65-66, the tree, its collapsed decks, and the column sort: `lessons-table.tsx`; the phone's rows are a flat list
+  with no sort (`components/lessons-list.tsx`).
+- :68 and :70, a badge, and "0" on a disabled one: `lesson-badge.tsx`; a phone row with nothing due hides its counts.
+- :74-77, the next-card line, and its mention in :39: `lessons.tsx` (`LessonsNextDue`); the phone's list never reads `nextDueAt`.
+- :99-101, narrowing to a tag, now §Narrowing to a Tag: `lesson-init-tag.tsx`; the phone's `lesson/lesson-init.tsx`
+  offers no tag.
+- :103-106 and §Hotkeys: the phone has no hotkeys.
+
+Shared, though worded for desktop or stated twice:
+
+- :21 and :104, closing clears the session and refreshes counts and totals: both apps close through
+  `closeLessonStateAtom` and `refreshAfterLesson` (`use-lesson-close.ts`, `lesson/lesson-screen.tsx`).
+- :69, a count starts a lesson of its type, and a zero starts nothing: `lesson-badge.tsx`;
+  `components/lessons-list.tsx` disables a zero.
+- :72 and :88, the refresh every minute: `lessons.tsx` and `libs/srs-react/src/lib/components/learned-today.tsx`;
+  `components/lessons-list.tsx` uses the same interval for both.
+- :81-82, today's progress for all four types: the same `learned-today.tsx`; `components/learned-today.tsx`.
+- :108-109, one active lesson: `open` in `lesson-reducer.ts`.
+
+Phone line made exact:
+
+- :143-148 said the counts refresh on return to the app, and today's progress "with the counts".
+  `components/lessons-list.tsx` refetches both on return and on a pull, so one line now says so.
 
 ## Outcome
 
