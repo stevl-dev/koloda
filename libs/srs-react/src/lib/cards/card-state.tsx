@@ -24,8 +24,9 @@ export function CardState({ card }: CardStateProps) {
   const { _ } = useLingui();
   const state = CARD_STATES[card.state];
 
+  // WHY: no wrap, since a second line would make the card's table row taller than the others (CARDS-TABLE.md §Cells).
   return (
-    <div className="flex flex-row flex-wrap gap-1">
+    <div className="flex flex-row gap-1">
       {state && <div className={cardState({ state: state.state })}>{_(state.t)}</div>}
       {card.isSuspended && <div className={cardState({ state: "suspended" })}>{_(msg`card.suspended`)}</div>}
     </div>
