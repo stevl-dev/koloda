@@ -14,6 +14,14 @@ const decks = parseTopic(
     "",
     "Edit a deck.",
     "",
+    "## Desktop and Web",
+    "",
+    "The sidebar lists decks.",
+    "",
+    "### Collapsing",
+    "",
+    "Collapse a deck.",
+    "",
     "## Mobile App",
     "",
     "The phone edits decks too.",
@@ -40,11 +48,23 @@ const headings = (topics: ReturnType<typeof buildHelpCorpus>, id: string) =>
 
 describe("buildHelpCorpus", () => {
   it("leaves each Mobile App section and its subsections out of the desktop help, and keeps the next section", () => {
-    expect(headings(buildHelpCorpus([decks], "desktop"), "decks")).toEqual(["Scope", "Editing", "Deleting"]);
+    expect(headings(buildHelpCorpus([decks], "desktop"), "decks")).toEqual([
+      "Scope",
+      "Editing",
+      "Desktop and Web",
+      "Collapsing",
+      "Deleting",
+    ]);
   });
 
-  it("keeps Mobile App sections in the mobile help", () => {
-    expect(headings(buildHelpCorpus([decks], "mobile"), "decks")).toContain("Reordering");
+  it("leaves each Desktop and Web section and its subsections out of the mobile help, and keeps the next section", () => {
+    expect(headings(buildHelpCorpus([decks], "mobile"), "decks")).toEqual([
+      "Scope",
+      "Editing",
+      "Mobile App",
+      "Reordering",
+      "Deleting",
+    ]);
   });
 
   it("serves a phone variant in place of the shared topic only on mobile", () => {
@@ -77,5 +97,19 @@ describe("buildHelpCorpus", () => {
       "docs/specs/CARDS.md: points at §Reordering, which the desktop help leaves out",
     );
     expect(buildHelpCorpus([decks, pointer], "mobile")).toHaveLength(2);
+  });
+
+  it("rejects mobile text that points at a section the mobile help leaves out", () => {
+    const pointer = parseTopic("docs/help/APP-MAP.md", "# App Map\n\nDecks fold as §Collapsing in Decks says.\n");
+    const phoneTopic = { ...pointer, path: "docs/help/mobile/APP-MAP.md" };
+
+    for (const topic of [pointer, phoneTopic]) {
+      expect(() => buildHelpCorpus([decks, topic], "mobile")).toThrow(
+        `${topic.path}: points at §Collapsing, which the mobile help leaves out`,
+      );
+    }
+    expect(buildHelpCorpus([decks, pointer], "desktop")).toHaveLength(2);
+    // The phone never reads a shared topic that its own one replaces, so that topic may point there.
+    expect(buildHelpCorpus([decks, pointer, phoneAppMap], "mobile")).toHaveLength(2);
   });
 });

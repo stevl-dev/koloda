@@ -6,9 +6,9 @@
   Every file in either directory is a topic; there is no allow-list.
 - Each app's assistant reads a corpus of its own, so it names its own screens without asking which app it is in.
   - The desktop corpus, which the web demo shares, leaves out each spec's `## Mobile App` section.
-    Desktop text must not point at a section it leaves out.
-  - The mobile corpus keeps those sections.
+  - The mobile corpus leaves out each spec's `## Desktop and Web` section.
     A topic in `docs/help/mobile/` replaces the shared topic of the same id, and only there.
+  - A corpus must not point at a section it leaves out, subsections included; the generator refuses one that does.
 - Each corpus ships inside its app as a generated module, `libs/ai/src/lib/help-corpus-desktop.generated.ts`
   or `libs/ai/src/lib/help-corpus-mobile.generated.ts`.
   So its text reaches the user and the AI provider.

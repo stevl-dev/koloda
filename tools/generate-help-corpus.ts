@@ -22,7 +22,10 @@ const CORPUS_NAMES = {
   mobile: { constant: "MOBILE_HELP_CORPUS", idType: "MobileHelpTopicId" },
 } as const satisfies Record<HelpApp, { constant: string; idType: string }>;
 
-const MOBILE_SECTION = "Mobile App";
+const OTHER_APP_SECTIONS = {
+  desktop: "Mobile App",
+  mobile: "Desktop and Web",
+} as const satisfies Record<HelpApp, string>;
 
 type Section = { heading: string; depth: 2 | 3; markdown: string };
 
@@ -99,12 +102,12 @@ function assertUniqueIds(topics: SourceTopic[]): SourceTopic[] {
   return sorted;
 }
 
-function withoutMobileSections(topics: SourceTopic[]): SourceTopic[] {
+function withoutOtherAppSections(topics: SourceTopic[], app: HelpApp): SourceTopic[] {
   const dropped = new Set<string>();
   const kept = topics.map((topic) => {
     let isDropping = false;
     const sections = topic.sections.filter((section) => {
-      if (section.depth === 2) isDropping = section.heading === MOBILE_SECTION;
+      if (section.depth === 2) isDropping = section.heading === OTHER_APP_SECTIONS[app];
       if (isDropping) dropped.add(section.heading);
       return !isDropping;
     });
@@ -113,20 +116,22 @@ function withoutMobileSections(topics: SourceTopic[]): SourceTopic[] {
   for (const topic of kept) {
     const text = topic.intro + topic.sections.map((section) => section.markdown).join("");
     const pointer = [...dropped].find((heading) => text.includes(`§${heading}`));
-    if (pointer) throw new Error(`${topic.path}: points at §${pointer}, which the desktop help leaves out`);
+    if (pointer) throw new Error(`${topic.path}: points at §${pointer}, which the ${app} help leaves out`);
   }
   return kept;
 }
 
-// INVARIANT: desktop (and the web demo) read the shared sources without their Mobile App sections; mobile reads them
-// whole, with each `docs/help/mobile/` topic in place of the shared topic of the same id.
+// INVARIANT: each app reads the shared sources without the other's section: desktop (and the web demo) without
+// Mobile App, mobile without Desktop and Web. Mobile also reads each `docs/help/mobile/` topic in place of the shared
+// topic of the same id.
 export function buildHelpCorpus(sources: SourceTopic[], app: HelpApp): SourceTopic[] {
   const isMobileSource = (topic: SourceTopic) => topic.path.startsWith(`${MOBILE_DIR}/`);
   const shared = assertUniqueIds(sources.filter((topic) => !isMobileSource(topic)));
-  if (app === "desktop") return withoutMobileSections(shared);
+  if (app === "desktop") return withoutOtherAppSections(shared, app);
   const variants = assertUniqueIds(sources.filter(isMobileSource));
   const variantIds = new Set(variants.map((topic) => topic.id));
-  return assertUniqueIds([...shared.filter((topic) => !variantIds.has(topic.id)), ...variants]);
+  const replaced = assertUniqueIds([...shared.filter((topic) => !variantIds.has(topic.id)), ...variants]);
+  return withoutOtherAppSections(replaced, app);
 }
 
 export function renderHelpCorpus(topics: SourceTopic[], app: HelpApp): string {
