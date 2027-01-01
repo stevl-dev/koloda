@@ -713,6 +713,7 @@ fn update_payload(
             let card = cards::select_card(conn, id)?.ok_or_else(|| protocol_error("a healed card exists"))?;
             Payload::CardScheduling(cards::scheduling_payload(&card))
         }
+        (Kind::Cards, Group::Suspended) => Payload::CardSuspended(cards::suspended_payload(conn, id)?),
         // WHY: no column keeps a reset's wall time; the display time of a reset that is not stored comes from its
         // stamp's wall part, as for a reset applied from its header (PROTOCOL.md, Corrupt envelopes).
         (Kind::Cards, Group::Reset) => Payload::CardReset(CardReset {

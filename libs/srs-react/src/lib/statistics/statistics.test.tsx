@@ -50,7 +50,7 @@ function statistics(overrides: Partial<StatisticsData> = {}): StatisticsData {
     days: [],
     hours: [],
     added: [],
-    cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 },
+    cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0, suspended: 0 },
     forecast: [],
     desiredRetention: null,
     overdue: 0,
@@ -235,7 +235,7 @@ describe("Statistics", () => {
   });
 
   it("counts the collection by state", async () => {
-    const cards = { new: 5, learning: 2, relearning: 1, review: 9, young: 4, mature: 5 };
+    const cards = { new: 5, learning: 2, relearning: 1, review: 9, young: 4, mature: 5, suspended: 3 };
     renderStatistics(() => statistics({ cards }));
 
     await screen.findByText("statistics.collection.young");
@@ -243,6 +243,7 @@ describe("Statistics", () => {
     expect(figure("card.state.review")).toBe("9");
     expect(figure("statistics.collection.young")).toBe("4");
     expect(figure("statistics.collection.mature")).toBe("5");
+    expect(figure("statistics.collection.suspended")).toBe("3");
   });
 
   it("draws the distributions of the cards in review with their averages", async () => {

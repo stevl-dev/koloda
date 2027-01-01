@@ -8,14 +8,21 @@ import type { CardDueFilter, CardTagChoice } from "./card-rules";
 const INITIAL_FILTERS = {
   state: [],
   dueAt: { isOverdue: false, isNotDue: false },
+  isSuspended: [],
   templateIds: [],
   layoutIds: [],
   tags: [],
 };
 
+const SUSPENDED_CHOICES = [
+  { value: true, t: msg`cards-table.filters.suspended.values.true` },
+  { value: false, t: msg`cards-table.filters.suspended.values.false` },
+];
+
 export type CardsTableFilters = {
   state: number[];
   dueAt: CardDueFilter;
+  isSuspended: boolean[];
   templateIds: Template["id"][];
   layoutIds: string[];
   tags: string[];
@@ -27,7 +34,7 @@ type FilterChoices = {
   tags?: CardTagChoice[];
 };
 
-// WHY: one template needs no filter; the dialog offers one only for several (CARDS.md §Table View).
+// WHY: one template needs no filter; the dialog offers one only for several (CARDS-TABLE.md §Filters).
 function isTemplateFilterShown(templates: Template[] | undefined): templates is Template[] {
   return !!templates && templates.length > 1;
 }
@@ -179,6 +186,28 @@ export function CardsTableFilters({ filters, setFilters, templates, layouts = []
               <Checkbox.Indicator />
               <Checkbox.Label>{_(msg`cards-table.filters.due-at.values.false`)}</Checkbox.Label>
             </Checkbox>
+          </div>
+          <div>
+            <h3 className="text-level-1 leading-10 font-semibold tracking-wide">
+              {_(msg`cards-table.filters.suspended`)}
+            </h3>
+            {SUSPENDED_CHOICES.map(({ value, t }) => (
+              <Checkbox
+                isSelected={filters.isSuspended.includes(value)}
+                onChange={(isSelected) =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    isSuspended: isSelected
+                      ? [...prev.isSuspended, value]
+                      : prev.isSuspended.filter((chosen) => chosen !== value),
+                  }))
+                }
+                key={t.id}
+              >
+                <Checkbox.Indicator />
+                <Checkbox.Label>{_(t)}</Checkbox.Label>
+              </Checkbox>
+            ))}
           </div>
           <Button variants={{ style: "primary" }} onPress={resetFilters}>
             {_(msg`cards-table.filters.reset`)}

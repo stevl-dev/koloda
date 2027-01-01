@@ -43,12 +43,13 @@ export async function getStatistics(db: DB, { deckId, withSubdecks }: GetStatist
 
     const cards = await db.get(
       `SELECT
-         COUNT(*) FILTER (WHERE state = ${FSRS_NEW}) AS new,
-         COUNT(*) FILTER (WHERE state = ${FSRS_LEARNING}) AS learning,
-         COUNT(*) FILTER (WHERE state = ${FSRS_RELEARNING}) AS relearning,
-         COUNT(*) FILTER (WHERE state = ${FSRS_REVIEW}) AS review,
-         COUNT(*) FILTER (WHERE state = ${FSRS_REVIEW} AND scheduled_days < ?2) AS young,
-         COUNT(*) FILTER (WHERE state = ${FSRS_REVIEW} AND scheduled_days >= ?2) AS mature
+         COUNT(*) FILTER (WHERE state = ${FSRS_NEW} AND is_suspended = 0) AS new,
+         COUNT(*) FILTER (WHERE state = ${FSRS_LEARNING} AND is_suspended = 0) AS learning,
+         COUNT(*) FILTER (WHERE state = ${FSRS_RELEARNING} AND is_suspended = 0) AS relearning,
+         COUNT(*) FILTER (WHERE state = ${FSRS_REVIEW} AND is_suspended = 0) AS review,
+         COUNT(*) FILTER (WHERE state = ${FSRS_REVIEW} AND is_suspended = 0 AND scheduled_days < ?2) AS young,
+         COUNT(*) FILTER (WHERE state = ${FSRS_REVIEW} AND is_suspended = 0 AND scheduled_days >= ?2) AS mature,
+         COUNT(*) FILTER (WHERE is_suspended = 1) AS suspended
        FROM cards
        WHERE (?1 IS NULL OR deck_id IN (SELECT value FROM json_each(?1)))`,
       [deck, MATURE_INTERVAL_DAYS],
@@ -60,6 +61,7 @@ export async function getStatistics(db: DB, { deckId, withSubdecks }: GetStatist
       `SELECT due_at AS dueAt
        FROM cards
        WHERE NOT (state = ${FSRS_NEW})
+         AND is_suspended = 0
          AND due_at IS NOT NULL
          AND due_at < ?2
          AND (?1 IS NULL OR deck_id IN (SELECT value FROM json_each(?1)))`,
@@ -81,6 +83,7 @@ export async function getStatistics(db: DB, { deckId, withSubdecks }: GetStatist
        FROM cards c
        JOIN decks d ON d.id = c.deck_id
        WHERE c.state = ${FSRS_REVIEW}
+         AND c.is_suspended = 0
          AND (?1 IS NULL OR c.deck_id IN (SELECT value FROM json_each(?1)))
        ORDER BY c.entry_id, c.created_at, c.id`,
       [deck],
@@ -130,6 +133,7 @@ export async function getStatistics(db: DB, { deckId, withSubdecks }: GetStatist
         review: Number(cards?.review ?? 0),
         young: Number(cards?.young ?? 0),
         mature: Number(cards?.mature ?? 0),
+        suspended: Number(cards?.suspended ?? 0),
       },
       forecast: forecastByLearningDay(dueAts, now, dayStartsAt),
       desiredRetention: algorithm?.content.retention ?? null,

@@ -97,6 +97,7 @@ export function createCard(overrides: DeepPartial<Card> = {}): Card {
     reps: 0,
     lapses: 0,
     lastReviewedAt: null,
+    isSuspended: false,
     createdAt: DEFAULT_DATE,
     updatedAt: null,
   };

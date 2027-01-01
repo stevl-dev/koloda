@@ -61,6 +61,7 @@ export type {
   ResetCardProgressData,
   ResetCardsProgressData,
   SetCardsDueDateData,
+  SetCardsSuspendedData,
   UpdateCardProgress,
 } from "./lib/cards";
 export { parseDueDays, spreadDueDates } from "./lib/due-date";

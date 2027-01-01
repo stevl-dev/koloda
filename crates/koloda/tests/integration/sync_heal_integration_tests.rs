@@ -21,7 +21,7 @@ use koloda::repo::sync::restamp::restamp_local_cohorts;
 use koloda::repo::sync::switch::switch_device;
 use koloda_sync_proto::envelope::{digest, Envelope};
 use koloda_sync_proto::payload::{
-    DeckParent, Delete, DocumentCreate, EntryCreate, EntryTags, InitialProductTs, Payload,
+    CardSuspended, DeckParent, Delete, DocumentCreate, EntryCreate, EntryTags, InitialProductTs, Payload,
 };
 use koloda_sync_proto::registry::{Group, Kind, Op};
 use koloda_sync_proto::transport::{HeldReason, Outcome, PushOutcome};
@@ -30,6 +30,7 @@ use uuid::Uuid;
 
 use crate::common::fixtures::{
     add_algorithm, add_card, add_deck, add_entry, add_template, card_entry_id, delete_card_entry, edit_card_entry,
+    entry_card_ids,
 };
 use crate::common::sync::{
     apply, count, device, enroll, hot_page, origin, outbox, register, replica, sealed, stamp, starter, FakeSpace,
@@ -320,6 +321,38 @@ fn a_re_pushed_tags_write_carries_the_rows_tags() {
     );
     assert_eq!(rows[0].payload, tags, "the tags go out as the row stores them");
     assert_eq!(rows[0].envelope.header.stamp, stamp(remote, 1_800_000_000_000));
+}
+
+#[test]
+fn a_re_pushed_suspend_carries_the_rows_value() {
+    let db = replica();
+    let own = device(&db);
+    note_write_schemas(
+        &db,
+        &std::collections::BTreeMap::from([(Kind::Cards.as_wire().to_string(), 2)]),
+    )
+    .expect("the schemas are noted");
+    let algorithm = add_algorithm(&db, "FSRS");
+    let template = add_template(&db, "Basic");
+    let deck = add_deck(&db, &algorithm, &template, "Spanish");
+    let entry = add_entry(&db, &deck, &template, "hola");
+    let card = entry_card_ids(&db, &entry).remove(0);
+    let mut space = FakeSpace::default();
+    space.push(&db);
+    let remote = Uuid::now_v7();
+    let suspended = Payload::CardSuspended(CardSuspended { is_suspended: true });
+    let envelope = sealed(&card, Some(&entry), stamp(remote, 1_800_000_000_000), &suspended);
+    apply(&db, &hot_page(remote, vec![envelope], 1)).expect("the suspend applies");
+
+    heal(&db, &[(own, 1 << 40), (remote, 0)]);
+    drain(&db, 100);
+
+    let rows = outbox(&db);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(
+        (rows[0].envelope.header.id.as_str(), &rows[0].payload),
+        (card.as_str(), &suspended)
+    );
 }
 
 #[test]

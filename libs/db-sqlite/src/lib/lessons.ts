@@ -81,7 +81,7 @@ async function getLearningDayStart(db: DB, at: Date) {
 /**
  * `lesson_new_cards(id)`: the untouched cards a lesson may take, one per entry, the entry's first by creation; none
  * from an entry with a card reviewed since `dayStart`, the learning day's start placeholder (LESSONS.md §New Cards of
- * an Entry). Twin of Rust `lesson_new_cards_cte`.
+ * an Entry). A suspended card is passed over, so the entry's next one takes its place. Twin of Rust `lesson_new_cards_cte`.
  */
 function lessonNewCardsCte(dayStart: string) {
   return `
@@ -89,7 +89,7 @@ function lessonNewCardsCte(dayStart: string) {
     SELECT id FROM (
       SELECT c.id, ROW_NUMBER() OVER (PARTITION BY c.entry_id ORDER BY c.created_at, c.id) AS position
       FROM cards c
-      WHERE c.state = ${FSRS_NEW}
+      WHERE c.state = ${FSRS_NEW} AND c.is_suspended = 0
         AND c.entry_id NOT IN (
           SELECT s.entry_id FROM reviews r JOIN cards s ON s.id = r.card_id
           WHERE r.created_at >= ${dayStart} AND r.is_ignored = 0
@@ -108,7 +108,7 @@ const ownAmountsCte = (tagCondition: string) => `${lessonNewCardsCte("?2")},
            COALESCE(SUM(CASE WHEN c.state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}) AND c.due_at < ?1 THEN 1 END), 0),
            COALESCE(SUM(CASE WHEN c.state = ${FSRS_REVIEW} AND c.due_at < ?1 THEN 1 END), 0)
     FROM decks d
-    LEFT JOIN cards c ON c.deck_id = d.id${tagCondition}
+    LEFT JOIN cards c ON c.deck_id = d.id AND c.is_suspended = 0${tagCondition}
     GROUP BY d.id
   )
 `;
@@ -153,7 +153,8 @@ export async function getLessons(db: DB, dueAt: Date, filters: LessonFilters = {
     const nextDue = await db.get(
       `${LESSON_CTES}${nextDueTagged.cte}
        SELECT MIN(c.due_at) AS next_due_at FROM cards c
-       WHERE c.state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}, ${FSRS_REVIEW}) AND c.due_at >= ?1${cardFilter.sql}${nextDueTagged.condition}`,
+       WHERE c.is_suspended = 0
+         AND c.state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}, ${FSRS_REVIEW}) AND c.due_at >= ?1${cardFilter.sql}${nextDueTagged.condition}`,
       [dueAt.getTime(), ...nextDueTagged.params, ...cardFilter.params],
     );
 
@@ -216,7 +217,8 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
        SELECT * FROM (
          SELECT ${CARD_SELECT}
          FROM ${CARDS_WITH_ENTRIES}
-         WHERE c.state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}) AND c.due_at < ?${learnFilter.sql}${tagged.condition}
+         WHERE c.is_suspended = 0
+           AND c.state IN (${FSRS_LEARNING}, ${FSRS_RELEARNING}) AND c.due_at < ?${learnFilter.sql}${tagged.condition}
          ORDER BY c.due_at
          LIMIT ?
        )
@@ -226,7 +228,7 @@ export async function getLessonCards(db: DB, dueAt: Date, filters: LessonFilters
        SELECT * FROM (
          SELECT ${CARD_SELECT}
          FROM ${CARDS_WITH_ENTRIES}
-         WHERE c.state = ${FSRS_REVIEW} AND c.due_at < ?${reviewFilter.sql}${tagged.condition}
+         WHERE c.is_suspended = 0 AND c.state = ${FSRS_REVIEW} AND c.due_at < ?${reviewFilter.sql}${tagged.condition}
          ORDER BY c.due_at
          LIMIT ?
        )`,

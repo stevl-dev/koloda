@@ -36,6 +36,7 @@ Closing the dialog clears the session.
 ### Relationships
 
 - Available counts come from the user's decks and due times.
+- A suspended card is in no lesson, no count, and no next-card time; see CARDS.md (§Suspending Cards).
 - An entry offers at most one new card at a time; see §New Cards of an Entry.
 - Today's review totals and daily limits appear on the Dashboard and at init; see §Today's Progress.
 - A badge starts a lesson session for its deck and type; see §Lessons Overview.
@@ -45,7 +46,7 @@ Closing the dialog clears the session.
 An entry's cards show the same content in different layouts or cloze deletions (ENTRIES.md §Cards of an Entry).
 Studying two of them on the same day would let the first give away the second, so a lesson keeps them apart:
 
-- A lesson takes at most one new card of an entry: the first the entry made.
+- A lesson takes at most one new card of an entry: the first the entry made that is not suspended.
 - It takes no new card of an entry whose cards were reviewed since the current learning day started
   (LEARNING-SETTINGS.md §Learning Day).
   The entry's next new card is offered from the next learning day.
@@ -71,7 +72,7 @@ A badge with zero is disabled and shows "0".
 The counts refresh every minute while the Dashboard is open, so a card shows soon after it comes due.
 
 When every count is zero, the Dashboard says when the next card comes due, such as "Next card in 14 hours".
-That is the soonest learn or review card not yet due, in any deck.
+That is the soonest learn or review card not yet due and not suspended, in any deck.
 New cards do not count, since they are never due.
 With no such card, the Dashboard shows only the zeros.
 

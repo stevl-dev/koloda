@@ -14,6 +14,7 @@ import { ActionButton } from "./action-button";
 import { cardMatchesFilters, countCardFilters, useCardFilters } from "./card-filters";
 import { SetDueDate } from "./set-due-date";
 import { sortCards } from "./sort-cards";
+import { SuspendCards } from "./suspend-cards";
 
 export type DeckCardsProps = {
   deck: Deck;
@@ -55,8 +56,8 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
     filters.sort,
     templateMap,
   );
-  // INVARIANT: the count, the delete, the reset, and the due date cover only the selected cards that match the search
-  // and filter (CARDS.md §Table View); the hidden ones stay selected. The last two take only the graded ones.
+  // INVARIANT: the count and every action cover only the selected cards that match the search and filter (CARDS-TABLE.md
+  // §Selection); the hidden ones stay selected. The reset and the due date take only the graded ones.
   const selectedCards = shown.filter((card) => selection?.includes(card.id));
   // INVARIANT: deleting a card deletes its entry, with every card of it (ENTRIES.md §Deleting Entries).
   const selectedEntries = [...new Set(selectedCards.map((card) => card.entryId))];
@@ -122,6 +123,7 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
               message={_(msg`mobile.cards.due-date.message ${gradedCount}`)}
               onSuccess={() => onSelectionChange(null)}
             />
+            <SuspendCards cards={selectedCards} />
             {selectionError && (
               <Text accessibilityRole="alert" style={{ color: colors.danger }}>
                 {formatAppError(selectionError, _).message}
@@ -309,6 +311,7 @@ function CardRow({ card, template, attachmentKinds, isSelected, onPress, onLongP
           <Text style={{ color: colors.muted }}>{cardLayoutTitle(card, template)}</Text>
         )}
         {state && <Text style={{ color: colors.text }}>{_(state.t)}</Text>}
+        {card.isSuspended && <Text style={{ color: colors.muted }}>{_(msg`mobile.card.suspended`)}</Text>}
         {dueAt && <Text style={{ color: colors.muted }}>{_(msg`mobile.cards.due ${dueAt}`)}</Text>}
       </View>
     </Pressable>

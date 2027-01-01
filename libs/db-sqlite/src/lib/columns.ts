@@ -12,7 +12,7 @@ export const CARD_SELECT = `c.id, c.entry_id AS entryId, c.layout_id AS layoutId
   e.template_id AS templateId, e.content, e.tags, c.state, c.due_at AS dueAt, c.stability, c.stability_fast AS stabilityFast,
   c.difficulty, c.scheduled_days AS scheduledDays, c.learning_steps AS learningSteps, c.reps, c.lapses,
   c.last_reviewed_at AS lastReviewedAt, c.created_at AS createdAt, e.updated_at AS updatedAt,
-  c.cloze_number AS clozeNumber`;
+  c.cloze_number AS clozeNumber, c.is_suspended AS isSuspended`;
 
 export const CARDS_WITH_ENTRIES = "cards c JOIN entries e ON e.id = c.entry_id";
 

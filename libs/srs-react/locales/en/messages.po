@@ -276,6 +276,10 @@ msgstr "Review"
 msgid "card.state.untouched"
 msgstr "New"
 
+#: ../../libs/srs-react/src/lib/cards/card-state.tsx
+msgid "card.suspended"
+msgstr "Suspended"
+
 #: ../../libs/srs-react/src/lib/cards/card-tags-field.tsx
 msgid "card.tags.label"
 msgstr "Tags"
@@ -331,6 +335,18 @@ msgstr "Layout"
 #: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
 msgid "cards-table.filters.reset"
 msgstr "Reset filters"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
+msgid "cards-table.filters.suspended"
+msgstr "Suspension"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
+msgid "cards-table.filters.suspended.values.false"
+msgstr "Not suspended"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
+msgid "cards-table.filters.suspended.values.true"
+msgstr "Suspended"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
 msgid "cards-table.filters.tags"
@@ -1008,6 +1024,10 @@ msgid "statistics.collection.mature"
 msgstr "Mature"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-collection.tsx
+msgid "statistics.collection.suspended"
+msgstr "Suspended"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-collection.tsx
 msgid "statistics.collection.title"
 msgstr "Collection"
 
@@ -1197,6 +1217,14 @@ msgstr "Total"
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.title"
 msgstr "Statistics"
+
+#: ../../libs/srs-react/src/lib/cards/suspend-cards.tsx
+msgid "suspend-cards.suspend"
+msgstr "Suspend"
+
+#: ../../libs/srs-react/src/lib/cards/suspend-cards.tsx
+msgid "suspend-cards.unsuspend"
+msgstr "Unsuspend"
 
 #: ../../libs/srs-react/src/lib/templates/template-picker.tsx
 msgid "template-picker.label"

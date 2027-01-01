@@ -444,6 +444,11 @@ msgstr "Stability"
 msgid "mobile.card.state"
 msgstr "State"
 
+#: src/components/card-view.tsx
+#: src/components/deck-cards.tsx
+msgid "mobile.card.suspended"
+msgstr "Suspended"
+
 #: src/app/deck/[id]/card/[cardId]/index.tsx
 msgid "mobile.card.title"
 msgstr "Card"
@@ -514,12 +519,20 @@ msgid "mobile.cards.filters.due"
 msgstr "Due"
 
 #: src/components/card-filters.tsx
+msgid "mobile.cards.filters.is-suspended"
+msgstr "Suspended"
+
+#: src/components/card-filters.tsx
 msgid "mobile.cards.filters.layout"
 msgstr "Layout"
 
 #: src/components/card-filters.tsx
 msgid "mobile.cards.filters.not-due"
 msgstr "Not yet due"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.not-suspended"
+msgstr "Not suspended"
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.filters.open"
@@ -540,6 +553,10 @@ msgstr "Reset"
 #: src/components/card-filters.tsx
 msgid "mobile.cards.filters.state"
 msgstr "State"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.suspended"
+msgstr "Suspension"
 
 #: src/components/card-filters.tsx
 msgid "mobile.cards.filters.template"
@@ -621,6 +638,14 @@ msgstr "State"
 #: src/components/card-filters.tsx
 msgid "mobile.cards.sort.updated-at"
 msgstr "Updated"
+
+#: src/components/suspend-cards.tsx
+msgid "mobile.cards.suspend"
+msgstr "Suspend"
+
+#: src/components/suspend-cards.tsx
+msgid "mobile.cards.unsuspend"
+msgstr "Unsuspend"
 
 #: src/components/add-deck.tsx
 msgid "mobile.decks.add"

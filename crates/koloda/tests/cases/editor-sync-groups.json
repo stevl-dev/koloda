@@ -5,7 +5,7 @@
   },
   {
     "kind": "cards",
-    "groups": { "create": null, "scheduling": null, "reset": null }
+    "groups": { "create": null, "scheduling": null, "reset": null, "suspended": null }
   },
   {
     "kind": "decks",

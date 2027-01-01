@@ -355,6 +355,20 @@ pub fn device(db: &Database) -> Uuid {
         .expect("database is enrolled")
 }
 
+pub fn held(db: &Database) -> Vec<(String, Envelope)> {
+    db.with_conn(|conn| {
+        let rows = conn
+            .prepare("SELECT reason, envelope FROM sync_held ORDER BY sender_seq")?
+            .query_map([], |row| Ok((row.get(0)?, row.get::<_, Vec<u8>>(1)?)))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    })
+    .expect("held rows read")
+    .into_iter()
+    .map(|(reason, bytes)| (reason, Envelope::decode(&bytes).expect("a held envelope decodes")))
+    .collect()
+}
+
 pub fn cursor(db: &Database, lane: Lane) -> i64 {
     let column = match lane {
         Lane::Hot => "cursor_hot",

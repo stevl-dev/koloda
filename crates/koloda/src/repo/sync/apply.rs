@@ -816,6 +816,7 @@ fn write_group(conn: &Connection, id: &str, payload: &Payload) -> Result<(), App
         // WHY: a reset has no product column of its own; its effects on scheduling and reviews run once its register
         // wins (`cut_off_at_reset`).
         Payload::CardReset(_) => return Ok(()),
+        Payload::CardSuspended(group) => ("UPDATE cards SET is_suspended = ?1 WHERE id = ?2", &group.is_suspended),
         Payload::DeckTitle(group) => ("UPDATE decks SET title = ?1 WHERE id = ?2", &group.title),
         Payload::DeckNotes(group) => ("UPDATE decks SET notes = ?1 WHERE id = ?2", &group.notes),
         Payload::DeckAlgorithm(group) => ("UPDATE decks SET algorithm_id = ?1 WHERE id = ?2", &group.algorithm_id),

@@ -269,6 +269,13 @@
           "dflt_value": null
         },
         {
+          "name": "is_suspended",
+          "type": "INTEGER",
+          "notnull": 1,
+          "pk": 0,
+          "dflt_value": "0"
+        },
+        {
           "name": "lapses",
           "type": "INTEGER",
           "notnull": 0,

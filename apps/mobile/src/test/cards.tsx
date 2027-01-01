@@ -80,6 +80,7 @@ export function card(id: string, front: string, back: string, overrides: Partial
     reps: 0,
     lapses: 0,
     lastReviewedAt: null,
+    isSuspended: false,
     createdAt: "2026-01-02T00:00:00.000Z",
     updatedAt: null,
     ...overrides,

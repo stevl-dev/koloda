@@ -5,7 +5,7 @@ export type Card = { id: string, entryId: string, layoutId: string,
 /**
  * The cloze number the card hides, 0 for a card of a layout that is not cloze.
  */
-clozeNumber: number, deckId: string, templateId: string, content: { [key in string]: EntryContentField }, tags: Array<string>, state: number, dueAt: Date | null, stability: number, stabilityFast: number, difficulty: number, scheduledDays: number, learningSteps: number, reps: number, lapses: number, lastReviewedAt: Date | null, createdAt: Date, 
+clozeNumber: number, deckId: string, templateId: string, content: { [key in string]: EntryContentField }, tags: Array<string>, state: number, dueAt: Date | null, stability: number, stabilityFast: number, difficulty: number, scheduledDays: number, learningSteps: number, reps: number, lapses: number, lastReviewedAt: Date | null, isSuspended: boolean, createdAt: Date, 
 /**
  * The entry's last content change.
  */

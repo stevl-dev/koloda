@@ -276,6 +276,10 @@ msgstr "Повтор"
 msgid "card.state.untouched"
 msgstr "Новая"
 
+#: ../../libs/srs-react/src/lib/cards/card-state.tsx
+msgid "card.suspended"
+msgstr "Приостановлена"
+
 #: ../../libs/srs-react/src/lib/cards/card-tags-field.tsx
 msgid "card.tags.label"
 msgstr "Теги"
@@ -331,6 +335,18 @@ msgstr "Раскладка"
 #: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
 msgid "cards-table.filters.reset"
 msgstr "Сбросить фильтры"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
+msgid "cards-table.filters.suspended"
+msgstr "Приостановка"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
+msgid "cards-table.filters.suspended.values.false"
+msgstr "Не приостановлена"
+
+#: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
+msgid "cards-table.filters.suspended.values.true"
+msgstr "Приостановлена"
 
 #: ../../libs/srs-react/src/lib/cards/cards-table-filters.tsx
 msgid "cards-table.filters.tags"
@@ -1008,6 +1024,10 @@ msgid "statistics.collection.mature"
 msgstr "Зрелые"
 
 #: ../../libs/srs-react/src/lib/statistics/statistics-collection.tsx
+msgid "statistics.collection.suspended"
+msgstr "Приостановленные"
+
+#: ../../libs/srs-react/src/lib/statistics/statistics-collection.tsx
 msgid "statistics.collection.title"
 msgstr "Коллекция"
 
@@ -1197,6 +1217,14 @@ msgstr "Всего"
 #: ../../libs/srs-react/src/lib/statistics/statistics.tsx
 msgid "statistics.title"
 msgstr "Статистика"
+
+#: ../../libs/srs-react/src/lib/cards/suspend-cards.tsx
+msgid "suspend-cards.suspend"
+msgstr "Приостановить"
+
+#: ../../libs/srs-react/src/lib/cards/suspend-cards.tsx
+msgid "suspend-cards.unsuspend"
+msgstr "Возобновить"
 
 #: ../../libs/srs-react/src/lib/templates/template-picker.tsx
 msgid "template-picker.label"

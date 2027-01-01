@@ -18,7 +18,7 @@ use uuid::Uuid;
 
 use crate::common::fixtures::{add_algorithm, add_deck, add_entry, add_template};
 use crate::common::sync::{
-    apply, copy_of, count, enroll_as, hot_page, outbox, register, replica, sealed, stamp, starter, FakeSpace,
+    apply, copy_of, count, enroll_as, held, hot_page, outbox, register, replica, sealed, stamp, starter, FakeSpace,
 };
 use crate::common::test_db;
 
@@ -55,20 +55,6 @@ fn stored_parent(db: &Database, deck: &str) -> Option<String> {
 }
 
 /// `(reason, envelope)` of each held write, in seq order.
-fn held(db: &Database) -> Vec<(String, Envelope)> {
-    db.with_conn(|conn| {
-        let rows = conn
-            .prepare("SELECT reason, envelope FROM sync_held ORDER BY sender_seq")?
-            .query_map([], |row| Ok((row.get(0)?, row.get::<_, Vec<u8>>(1)?)))?
-            .collect::<Result<Vec<_>, _>>()?;
-        Ok(rows)
-    })
-    .expect("held rows read")
-    .into_iter()
-    .map(|(reason, bytes)| (reason, Envelope::decode(&bytes).expect("a held envelope decodes")))
-    .collect()
-}
-
 /// A creator whose deck `child` was stored under `parent` before it enrolled, backfilled and not yet pushed.
 fn backfilled_subdeck() -> (Database, String, String) {
     let db = test_db();

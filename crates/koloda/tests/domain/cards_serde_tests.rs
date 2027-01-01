@@ -38,6 +38,7 @@ fn card_fixture() -> Card {
         reps: 3,
         lapses: 1,
         last_reviewed_at: Some(1_699_999_400_000),
+        is_suspended: true,
         created_at: 1_699_999_000_000,
         updated_at: Some(1_700_000_400_000),
     }
@@ -72,6 +73,7 @@ fn test_card_serializes_wire_shape() {
             "reps": 3,
             "lapses": 1,
             "lastReviewedAt": "2023-11-14T22:03:20+00:00",
+            "isSuspended": true,
             "createdAt": "2023-11-14T21:56:40+00:00",
             "updatedAt": "2023-11-14T22:20:00+00:00",
         })
@@ -95,7 +97,7 @@ fn test_card_serializes_null_optional_fields() {
     assert_eq!(value.get("stability"), Some(&json!(12.5)));
     assert_eq!(value.get("stabilityFast"), Some(&json!(3.25)));
     assert_eq!(value.get("difficulty"), Some(&json!(4.75)));
-    assert_eq!(value.as_object().unwrap().len(), 20, "key set must not change");
+    assert_eq!(value.as_object().unwrap().len(), 21, "key set must not change");
 }
 
 #[test]

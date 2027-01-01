@@ -33,6 +33,7 @@ const cardFieldsSchema = z.object({
   reps: z.int().default(0),
   lapses: z.int().default(0),
   lastReviewedAt: z.nullable(z.date()).default(null),
+  isSuspended: z.boolean().default(false),
 });
 
 function refineCardProgress(data: ProgressFieldValues, ctx: z.RefinementCtx) {
@@ -154,3 +155,4 @@ export function createUpdateCardProgress(cardId: Card["id"], input: FSRSCard): U
 export type ResetCardProgressData = { id: Card["id"] };
 export type ResetCardsProgressData = { ids: Card["id"][] };
 export type SetCardsDueDateData = { cards: { id: Card["id"]; dueAt: Date }[] };
+export type SetCardsSuspendedData = { ids: Card["id"][]; isSuspended: boolean };

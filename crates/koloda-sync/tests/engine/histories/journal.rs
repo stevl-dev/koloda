@@ -10,7 +10,7 @@ use super::writes::{write, Rng};
 
 /// The column each field group shows its value in. A card's memory is left out: a replay under another algorithm
 /// changes it with no user write.
-const COLUMNS: [(&str, &str, &str); 16] = [
+const COLUMNS: [(&str, &str, &str); 17] = [
     ("algorithms", "title", "title"),
     ("algorithms", "notes", "notes"),
     ("algorithms", "content", "content"),
@@ -27,6 +27,7 @@ const COLUMNS: [(&str, &str, &str); 16] = [
     ("entries", "tags", "tags"),
     ("cards", "scheduling", "reps"),
     ("cards", "reset", "''"),
+    ("cards", "suspended", "is_suspended"),
 ];
 const NO_COLUMN: &str = "no column";
 

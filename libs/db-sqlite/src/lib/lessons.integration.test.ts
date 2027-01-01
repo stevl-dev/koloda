@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getCards } from "./cards";
+import { getCards, setCardsSuspended } from "./cards";
 import { updateDeck } from "./decks";
-import { getLessonData, submitLessonResult } from "./lessons";
+import { getLessonCards, getLessonData, submitLessonResult } from "./lessons";
 import { getReviews } from "./reviews";
 import type { TestDb } from "../test/test-helpers";
 import { addCard, createCardContent, createTestDb, seedDeckContext, seedTemplate } from "../test/test-helpers";
@@ -16,6 +16,25 @@ describe("lessons repository integration", () => {
   afterEach(async () => {
     vi.useRealTimers();
     await testDb.close();
+  });
+
+  it("draws the next new card of an entry whose first is suspended", async () => {
+    const { db } = testDb;
+    const template = await seedTemplate(db);
+    const [layout] = template.content.layouts;
+    const second = { ...layout!, id: "01900000-0000-7000-8000-0000000000a9", title: "Second" };
+    const twoLayouts = await seedTemplate(db, { content: { ...template.content, layouts: [layout!, second] } });
+    const { deck } = await seedDeckContext(db, { deck: { templateId: twoLayouts.id } });
+    const first = await addCard(db, {
+      deckId: deck.id,
+      templateId: twoLayouts.id,
+      content: createCardContent(twoLayouts),
+    });
+    await setCardsSuspended(db, { ids: [first.id], isSuspended: true });
+
+    const drawn = await getLessonCards(db, new Date(), {}, { untouched: 5, learn: 0, review: 0, total: 5 });
+
+    expect(drawn.map((card) => card.layoutId)).toEqual([second.id]);
   });
 
   it("assembles lesson cards, decks, templates, and algorithms together", async () => {

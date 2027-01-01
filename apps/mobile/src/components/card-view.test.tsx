@@ -175,6 +175,31 @@ describe("CardView", () => {
       expect(resetCardProgress).not.toHaveBeenCalled();
     });
 
+    it("suspends an untouched card", async () => {
+      const setCardsSuspended = returning(null);
+      await renderActions(card("c1", "Paris", "France"), { setCardsSuspended });
+
+      await fireEvent.press(screen.getByRole("button", { name: "Suspend" }));
+
+      await waitFor(() => expect(setCardsSuspended).toHaveBeenCalled());
+      expect(JSON.parse(setCardsSuspended.mock.calls[0][0] as string)).toEqual({ ids: ["c1"], isSuspended: true });
+    });
+
+    it("marks a suspended card, and offers to unsuspend it", async () => {
+      await renderActions(card("c1", "Paris", "France", { isSuspended: true }));
+      expect(screen.getByRole("button", { name: "Unsuspend" })).toBeTruthy();
+      expect(screen.getByText("New · Suspended")).toBeTruthy();
+    });
+
+    it("shows a failed suspend's error on the view", async () => {
+      const setCardsSuspended = jest.fn(() => Promise.reject(new Error("disk full")));
+      await renderActions(card("c1", "Paris", "France"), { setCardsSuspended });
+
+      await fireEvent.press(screen.getByRole("button", { name: "Suspend" }));
+
+      expect(await screen.findByRole("alert")).toBeTruthy();
+    });
+
     it("offers no reset on an untouched card", async () => {
       await renderActions(card("c1", "Paris", "France"));
 

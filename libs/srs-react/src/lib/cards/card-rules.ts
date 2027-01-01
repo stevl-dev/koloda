@@ -39,7 +39,7 @@ export function cardLayoutTitle(card: Pick<Card, "layoutId" | "clozeNumber">, te
 
 /**
  * The layouts a card list shows and filters by: those of the shown cards' templates, once one of them has more than one
- * layout or a cloze one (CARDS.md §Table View); none otherwise. With cards of several templates, each label names its template too.
+ * layout or a cloze one (CARDS-TABLE.md §Filters); none otherwise. With cards of several templates, each label names its template too.
  */
 export function cardLayoutChoices(templates: readonly Template[]): { id: string; label: string }[] {
   if (!templates.some(hasNamedCards)) return [];
@@ -56,7 +56,7 @@ export type CardDueFilter = {
 };
 
 // INVARIANT: an untouched card has no due time and counts as not yet due, never as overdue; a card due exactly now
-// is overdue (CARDS.md §Table View). With both choices or neither, every card matches.
+// is overdue (CARDS-TABLE.md §Filters). With both choices or neither, every card matches.
 export function cardMatchesDueFilter(dueAt: Card["dueAt"], { isOverdue, isNotDue }: CardDueFilter, now: Date): boolean {
   if (isOverdue === isNotDue) return true;
   const isDue = dueAt !== null && new Date(dueAt).getTime() <= now.getTime();
@@ -75,7 +75,7 @@ function compareTagPaths(a: string[], b: string[]): number {
 }
 
 /**
- * The tags a card list filters by (CARDS.md §Table View): the shown cards' tags as a tree by `::`, each parent before
+ * The tags a card list filters by (CARDS-TABLE.md §Filters): the shown cards' tags as a tree by `::`, each parent before
  * its children and siblings by name. A parent no card carries itself is listed too, so its children can be chosen
  * together. Each tag, and each parent, takes the spelling of the first card tag that names it, as the library does.
  */

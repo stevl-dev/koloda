@@ -60,6 +60,8 @@ export type StatisticsCards = {
   review: number;
   young: number;
   mature: number;
+  /** Suspended cards, whatever their state; the other counts leave them out. */
+  suspended: number;
 };
 
 /** The reviews of one local hour of the day within one learning day. */

@@ -21,6 +21,7 @@ export function StatisticsCollection({ statistics }: StatisticsCollectionProps) 
         <StatisticsFigure label={_(CARD_STATES[2].t)} value={formatNumber(cards.review)} />
         <StatisticsFigure label={_(msg`statistics.collection.young`)} value={formatNumber(cards.young)} />
         <StatisticsFigure label={_(msg`statistics.collection.mature`)} value={formatNumber(cards.mature)} />
+        <StatisticsFigure label={_(msg`statistics.collection.suspended`)} value={formatNumber(cards.suspended)} />
       </div>
     </StatisticsSection>
   );

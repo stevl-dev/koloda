@@ -39,6 +39,7 @@ export { ModelsIcon } from "./lib/icons/models-icon";
 export { MoonIcon } from "./lib/icons/moon-icon";
 export { MoreIcon } from "./lib/icons/more-icon";
 export { NewConversationIcon } from "./lib/icons/new-conversation-icon";
+export { PauseIcon } from "./lib/icons/pause-icon";
 export { PendingIcon } from "./lib/icons/pending-icon";
 export { PlayIcon } from "./lib/icons/play-icon";
 export { PreviewIcon } from "./lib/icons/preview-icon";

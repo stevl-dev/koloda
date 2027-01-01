@@ -89,6 +89,8 @@ pub struct StatisticsCards {
     /// Review cards scheduled less than `MATURE_INTERVAL_DAYS` apart.
     pub young: i64,
     pub mature: i64,
+    /// Suspended cards, whatever their state; the other counts leave them out.
+    pub suspended: i64,
 }
 
 /// The reviews of one local hour of the day within one learning day.

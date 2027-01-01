@@ -1,3 +1,5 @@
+import type { Card } from "@koloda/srs";
+import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { tv } from "tailwind-variants";
 import { CARD_STATES } from "./card-rules";
@@ -10,16 +12,22 @@ const cardState = tv({
       learn: "border-fg-lesson-type-red bg-lesson-type-red/10 text-lesson-type-red",
       review: "border-fg-lesson-type-green bg-lesson-type-green/10 text-lesson-type-green",
       relearn: "border-fg-lesson-type-red bg-lesson-type-red/10 text-lesson-type-red",
+      suspended: "border-main text-level-3",
     },
   },
 });
 
-type CardStateProps = { value: number };
+type CardStateProps = { card: Pick<Card, "state" | "isSuspended"> };
 
-export function CardState({ value }: CardStateProps) {
+/** The card's state, and beside it a mark when the card is suspended. */
+export function CardState({ card }: CardStateProps) {
   const { _ } = useLingui();
+  const state = CARD_STATES[card.state];
 
-  if (!CARD_STATES[value]) return null;
-
-  return <div className={cardState({ state: CARD_STATES[value].state })}>{_(CARD_STATES[value].t)}</div>;
+  return (
+    <div className="flex flex-row flex-wrap gap-1">
+      {state && <div className={cardState({ state: state.state })}>{_(state.t)}</div>}
+      {card.isSuspended && <div className={cardState({ state: "suspended" })}>{_(msg`card.suspended`)}</div>}
+    </div>
+  );
 }

@@ -171,7 +171,15 @@ function simulateDeck({ seed, cards: cardCount, startDaysAgo, newPerDay }: DeckP
     if (day.new + day.learning + day.relearning + day.review > 0) days.push(day);
   }
 
-  const collection: StatisticsCards = { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 };
+  const collection: StatisticsCards = {
+    new: 0,
+    learning: 0,
+    relearning: 0,
+    review: 0,
+    young: 0,
+    mature: 0,
+    suspended: 0,
+  };
   const forecast = Array.from({ length: FORECAST_DAYS }, () => 0);
   // WHY: a generator of its own, so the memory states leave the reviews above as they were.
   const memoryRandom = mulberry32(seed + 1);
@@ -211,7 +219,7 @@ function toForecastDays(counts: readonly number[]): StatisticsForecastDay[] {
 
 function sumDecks() {
   const byDate = new Map<string, StatisticsDay>();
-  const cards: StatisticsCards = { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 };
+  const cards: StatisticsCards = { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0, suspended: 0 };
   const forecast = Array.from({ length: FORECAST_DAYS }, () => 0);
   const reviewCards: StatisticsReviewCard[] = [];
   let overdue = 0;
@@ -279,7 +287,7 @@ export function sampleStatistics(deckId?: string): Statistics {
       days: [],
       hours: [],
       added: [],
-      cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 },
+      cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0, suspended: 0 },
       forecast: [],
       desiredRetention: DESIRED_RETENTION,
       overdue: 0,

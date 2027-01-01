@@ -47,7 +47,7 @@ export function CardsTableCell({ cell }: CardsTableCellProps) {
   if (id === "state") {
     return (
       <Table.CellContent>
-        <CardState value={value as number} />
+        <CardState card={card} />
       </Table.CellContent>
     );
   }

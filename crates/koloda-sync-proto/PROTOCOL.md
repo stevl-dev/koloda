@@ -161,7 +161,7 @@ Every field decodes into a fixed type, so nesting depth is bounded without a sep
 
 A payload is a CBOR map whose shape the header's kind, group, and `schema` decide.
 Every kind is at schema 1, except `decks`, at schema 3 (2 added the `parent` group, 3 the `description` group),
-and `entries`, at schema 2, which added the `tags` group.
+`entries`, at schema 2, which added the `tags` group, and `cards`, at schema 2, which added the `suspended` group.
 Optional values are encoded as null, except a delete's `successor`, which is omitted when absent.
 Unknown keys are rejected.
 One logical payload has one encoding, the one sealing writes.
@@ -181,6 +181,7 @@ a revision's actor, and each learning-settings value.
 | `cards` / `create` | `entry_id`, `layout_id`, `cloze_number`, `scheduling` (the scheduling map below), `created_at`, `initial_product_ts`, `legacy_product_ts_floor` |
 | `cards` / `scheduling` | `state`, `due_at`, `stability`, `stability_fast`, `difficulty`, `scheduled_days`, `learning_steps`, `reps`, `lapses`, `last_reviewed_at` |
 | `cards` / `reset` | `wall_ms` |
+| `cards` / `suspended` | `is_suspended` |
 | `reviews` / `row` | `card_id`, `rating`, `state`, `due_at`, `last_reviewed_at`, `reviewed_at`, `stability`, `stability_fast`, `difficulty`, `scheduled_days`, `learning_steps`, `time`, `is_ignored`, `created_at` |
 | `decks` / `create` | `title`, `notes`, `created_at`, `initial_product_ts`, `legacy_product_ts_floor` |
 | `templates`, `algorithms` / `create` | `title`, `notes`, `content`, `created_at`, `initial_product_ts`, `legacy_product_ts_floor` |
@@ -293,6 +294,7 @@ Kinds, groups, ops, and lanes travel as the strings in the tables below.
 | `cards` | `create` | create | Whole row as inserted, including `entry_id`, `layout_id`, and `cloze_number` | hot |
 | `cards` | `scheduling` | update | `state`, `due_at`, `stability`, `stability_fast`, `difficulty`, `scheduled_days`, `learning_steps`, `reps`, `lapses`, `last_reviewed_at` | hot |
 | `cards` | `reset` | update | `wall_ms` (display time of the reset) | hot |
+| `cards` | `suspended` | update | `is_suspended` (since schema 2) | hot |
 | `reviews` | `row` | immutable | Every column | cold |
 | `decks` | `create` | create | Whole row as inserted, except `algorithm_id`, `template_id`, and `description` | hot |
 | `decks` | `title` | update | `title`, `updated_at` | hot |
@@ -325,6 +327,8 @@ Who writes what:
 - A due date set by hand writes `cards.scheduling` and a `reviews` row with `rating` 0 and `is_ignored` set in one
   commit.
 - A reset writes `cards.reset` and blank `cards.scheduling` in one commit (§Deletes).
+- Suspending or unsuspending cards writes `cards.suspended` for each card it changes, in one commit.
+  A grade, a due date, and a reset never write it.
 - A deck create writes `decks.create`, `decks.algorithm`, and `decks.template` in one commit, and `decks.parent` when
   the deck has a parent, and `decks.description` when it has a description.
 - An algorithm create, or a save that changes parameters, writes the matching `algorithm_revisions` row in the
@@ -428,8 +432,8 @@ Contributing groups:
 - every deck group except `create`, `parent` and `description` included, so a move reads as an edit of the deck it moves;
 - `title`, `notes`, and `structure` or `content` for templates and algorithms.
 
-`cards.scheduling`, `cards.reset`, and `entries.tags` never contribute,
-so a grade, a reset, or a tag change never looks like an edit.
+`cards.scheduling`, `cards.reset`, `cards.suspended`, and `entries.tags` never contribute,
+so a grade, a reset, a suspend, or a tag change never looks like an edit.
 A pre-sync entity may have a legacy `updated_at` that cannot be attributed to a group.
 Its create carries that value as a `legacy_product_ts_floor`.
 The column is then the max of that floor and current contributions.
@@ -483,6 +487,8 @@ The client runs it because it must be correct against any server, and it alone s
 | Reset on A, grade on B before the reset | Reset writes blank scheduling and `cards.reset` at stamp R; R beats G, so scheduling is blank and B's review dies |
 | Reset on A, grade on B after the reset | B's grade wins scheduling by stamp; its review beats the reset stamp and survives |
 | Tied HLC reset vs grade | One total order on `(hlc, stamp_device)` across all four envelopes; never mixed |
+| Suspend a card on A, grade or reset it on B | Both survive; different groups, so the card stays suspended |
+| Suspend a card on A, unsuspend it on B | Later stamp wins `cards.suspended` |
 | Delete deck on A, add or edit an entry in it on B | Delete wins; the entry is dropped and fenced everywhere, with its cards |
 | Rename a deck on A, edit its notes on B | Both survive; different groups |
 | Edit a deck's notes on A, its description on B | Both survive; different groups |
@@ -744,7 +750,7 @@ The next push would pick a refused cohort first again, so one past a cap would s
 A local transaction that may pass them records several commits instead.
 A bulk entry delete records one per 1,000 entries: the delete is whole on the device, and another device may show
 part of it until its next pull.
-A bulk progress reset and a bulk due date do the same, so a cohort holds 2,000 envelopes.
+A bulk progress reset, a bulk due date, and a bulk suspend do the same, so a cohort holds 2,000 envelopes.
 A card's reset and blank scheduling share one cohort (§Reset progress).
 
 The client records each cohort's state: `local`, `uncertain`, or `fixed`.
@@ -2216,6 +2222,9 @@ A raise of `entries` to 2, which carries tags, runs the same way for a space cre
 wrote it, and is independent of the `decks` raise.
 Until it, devices exchange entries, their content, and their cards at schema 1, and each keeps its tag changes
 waiting.
+
+A raise of `cards` to 2, which carries suspended cards, runs the same way, independent of the others.
+Until it, devices exchange cards, grades, and resets at schema 1, and each keeps its suspend changes waiting.
 
 A client that meets an unknown `schema` or `kind` holds that lane at that envelope.
 A `hot` hold also stops `cold`.

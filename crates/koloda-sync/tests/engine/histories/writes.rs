@@ -4,7 +4,9 @@ use koloda::app::db::Database;
 use koloda::domain::algorithms::{
     DeleteAlgorithmData, InsertAlgorithmData, UpdateAlgorithmData, UpdateAlgorithmValues,
 };
-use koloda::domain::cards::{CardDueDate, ResetCardsProgressData, SetCardsDueDateData, UpdateCardProgress};
+use koloda::domain::cards::{
+    CardDueDate, ResetCardsProgressData, SetCardsDueDateData, SetCardsSuspendedData, UpdateCardProgress,
+};
 use koloda::domain::decks::{DeleteDeckData, InsertDeckData, UpdateDeckData, UpdateDeckValues};
 use koloda::domain::entries::{
     DeleteEntriesData, InsertEntryData, UpdateEntriesTagsData, UpdateEntryData, UpdateEntryValues,
@@ -294,6 +296,17 @@ pub fn write(db: &Database, rng: &mut Rng, name: &str) -> Option<String> {
             (
                 "set due date",
                 cards::set_cards_due_date(db, SetCardsDueDateData { cards }),
+            )
+        }
+        97 => {
+            let ids = ids(db, "SELECT id FROM cards")
+                .into_iter()
+                .filter(|_| rng.chance(40))
+                .collect();
+            let is_suspended = rng.chance(60);
+            (
+                "suspend",
+                cards::set_cards_suspended(db, SetCardsSuspendedData { ids, is_suspended }),
             )
         }
         _ => {

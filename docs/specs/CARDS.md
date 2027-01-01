@@ -2,8 +2,10 @@
 
 ## Scope
 
-Covers cards: scheduling state, review history, setting a due date, resetting progress, preview, and card views.
+Covers cards: scheduling state, review history, setting a due date, resetting progress, suspending,
+preview, and card views.
 Content, adding, editing, and deleting are covered by ENTRIES.md, since a card's content is its entry's.
+The table view is covered by CARDS-TABLE.md.
 Does not cover deck management (DECKS.md), template management (TEMPLATES.md), lesson flow (LESSON-SESSION.md),
 the FSRS algorithm itself (ALGORITHMS.md), or AI card generation (ASSISTANT-CARD-GENERATION.md).
 What rendered markdown may contain is in RENDERED-MARKDOWN.md.
@@ -20,6 +22,7 @@ It shows its entry's content, and carries its own scheduling state that determin
 - **Card** — the unit of study; an entry and a layout, with scheduling state
 - **Card state** — where the card sits in the spaced-repetition flow (see §Card State)
 - **Card content** — its entry's content; see ENTRIES.md (§Content)
+- **Suspended card** — a card the user keeps out of lessons; see §Suspending Cards
 - **Scheduling data** — numbers that drive when the card comes up next, populated by the algorithm
 
 ### Relationships
@@ -44,6 +47,7 @@ A card's state is one of four values, set by the algorithm based on its review h
 
 A card's state is visible in the card views and on the card details view.
 The state's visual style changes as it moves between phases.
+A suspended card shows a "Suspended" mark beside its state; see §Suspending Cards.
 
 ## Scheduling Data
 
@@ -52,7 +56,7 @@ A card with no state has zero values and no due time.
 A card that has been graded has a due time and populated values for each scheduling field.
 
 On the card details view, the user sees stability, difficulty, and lapses, plus the due time when one is set.
-The cards table can show these and the interval as columns (§Table View).
+The cards table can show these and the interval as columns (CARDS-TABLE.md).
 The remaining scheduling fields are not shown in the management UI.
 
 The user does not edit these numbers directly, except through setting a due date and resetting progress.
@@ -63,7 +67,7 @@ Applying optimized weights recomputes stability and difficulty; see ALGORITHMS.m
 The card details view shows the card's editable content and tags, and its state.
 If the card has been graded, it also shows the due time,
 the visible scheduling numbers, review history, an action to set the due date, and a reset action.
-It always shows the creation time and a delete action.
+It always shows the creation time, an action to suspend or unsuspend the card, and a delete action.
 The update time shows once the content has been edited.
 When the card's template has more than one layout or a cloze one, it also shows the title of the card's layout,
 with the cloze number of a cloze card, as "Cloze · c2".
@@ -117,6 +121,7 @@ The card's content stays the same; only its scheduling is wiped.
 - Review history: see §Review History.
 - The card becomes indistinguishable from a freshly added card,
   except for its creation time, its update time, and its content.
+- A suspended card stays suspended.
 
 Reset is only available on cards that have been graded.
 Reset asks for confirmation.
@@ -126,6 +131,28 @@ Its confirmation says how many cards it resets.
 With none of them graded, the reset is not available.
 A card deleted or reset on another device before the user confirms is skipped.
 After the reset, the selection is cleared.
+
+## Suspending Cards
+
+The user can suspend a card, or a selected group of cards, to keep it out of lessons without losing anything.
+Any card can be suspended, an untouched one too.
+
+- A suspended card is in no lesson and in no lesson count, and the next-card time leaves it out; see LESSONS.md.
+- It keeps its content, state, schedule, and review history.
+  Unsuspending brings it back with the due time it has, so a card whose due time passed meanwhile is due at once.
+- Only the chosen card is suspended, not the entry's other cards.
+- The user can still edit, preview, reset, and delete it, and set its due date.
+  None of these unsuspends it.
+- Optimization, applied weights, and rescheduling treat it like any other card; see ALGORITHMS.md.
+  So a reschedule can move its due time.
+- A lesson that was already open when the card was suspended still shows it.
+  The grade is saved, and the card stays suspended.
+- A grade made on another device does not unsuspend it.
+- Statistics count it apart; see STATISTICS.md (§Collection).
+
+One action covers a selection: it suspends while any selected card is not suspended, and unsuspends when all are.
+Neither direction asks for confirmation, and the selection stays.
+A card deleted on another device meanwhile is skipped.
 
 ## Card Preview
 
@@ -145,76 +172,6 @@ On narrow screens the stack view is forced and the view toggle is hidden.
 A deck with subdecks offers its own cards (the default) or also those of every deck below it.
 With subdecks, the table adds a Deck column and the stack shows each card's deck title.
 
-### Table View
-
-The table view shows every card in a paginated, sortable table.
-Each row shows the card's content, its state, and its due time (if scheduled).
-The creation and update time columns start hidden; the user can show them like any other column.
-A Tags column, also hidden at first, lists each card's tags (ENTRIES.md (§Tags)), separated by spaces.
-Per-row actions let the user preview, edit, or delete the card.
-
-Scheduling columns also start hidden:
-
-- lapses
-- reviews: how many times the card was graded
-- difficulty
-- stability
-- interval: the time from the card's last grade to its due time
-- time spent: the total time of the card's reviews, in minutes
-- average time: the time spent per review, in seconds
-
-The reviews and the two time columns leave out reviews marked ignored, as statistics do (STATISTICS.md (§Relationships)).
-An untouched card shows a dash in every scheduling column.
-A graded card whose reviews are all ignored shows 0 reviews and 0 time spent, and a dash for its average.
-Sorting by a scheduling column puts the cards that show a dash last, in either direction.
-
-Each content cell shows its value on one line.
-A value that does not fit is cut short with an ellipsis, so every row has the same height.
-The full content is in the card's preview and on its details view.
-
-- A text field shows as written.
-- A markdown field shows the text the rendered card would show, without formatting.
-  Marks for emphasis, headings, lists, tables, and code are left out, and a link shows its text without its address.
-  A formula shows its TeX without the delimiters.
-- A card image, audio, or video file shows as MEDIA.md (§Where Media Shows) says.
-  Any other image shows its alt text.
-
-Sorting uses the text the cells show, and search the text the content columns show.
-Formatting marks, link addresses, and card images are not searched, nor are deck titles, layout titles, or tags: opening
-the subdeck, the layout filter, and the tag filter find those.
-
-When one of the shown cards' templates has more than one layout or a cloze one, the table adds a Layout column that
-names each card's layout as §Card Details does.
-Otherwise there is no Layout column.
-
-When cards in the deck use more than one template, content columns are aligned by field position.
-If titles at a position agree, that title is the column header; otherwise the header is a positional label.
-Each cell resolves the value through that card's own template.
-
-The table supports:
-
-- selecting individual cards, or all cards on the current page at once
-- bulk delete, bulk reset, and setting the due date of the selected cards (ENTRIES.md (§Deleting Entries),
-  §Resetting Progress, §Setting a Due Date)
-  - Selection survives search and filters.
-    The selection count, bulk delete, bulk reset, due date, and tag changes cover only the selected cards that match
-    them.
-- adding tags to, and removing tags from, the selected cards' entries, each entry once (ENTRIES.md (§Tags))
-  - Each opens a tags input as in ENTRIES.md (§Adding Entries); removing suggests only the tags the selection carries.
-  - Removing a tag removes its children too.
-  - The selection stays after a tag change.
-- filtering by state, by due status (overdue or not yet due), and by template when more than one template is in use
-  - An untouched card has no due time and matches "not yet due", not "overdue"
-- filtering by layout, when the table shows the Layout column
-  - The choices are the layouts of the shown cards' templates.
-    With cards of more than one template, each choice names its template too.
-- filtering by tag, when a shown card has tags
-  - The choices are the shown cards' tags as a tree by "::", with a parent that only its children name.
-  - A card matches when it carries any chosen tag, or a child of one.
-- full-text search across the card content
-- showing, hiding, and reordering columns
-- pagination with a chosen page size
-
 ### Stack View
 
 The stack view shows one card at a time using the card details view, so it names the card's layout as §Card Details
@@ -228,20 +185,22 @@ There is no filtering, selection, or pagination in the stack view.
 The mobile app browses and changes the cards of the decks it already has.
 
 - A deck on the Decks tab opens that deck's own cards, as DECKS.md (§Mobile App) says.
-- Each card in the list shows its first two fields on one line each, as §Table View shows a field.
+- Each card in the list shows its first two fields on one line each, as CARDS-TABLE.md (§Cells) shows a field.
   A card's image, audio, or video file shows as a symbol of its kind.
-- Each card also shows its state, and its due time once it has been graded.
+- Each card also shows its state, a "Suspended" mark when it is suspended, and its due time once it has been graded.
   A card whose template has more than one layout or a cloze one also names its layout.
 - A deck with no cards says so.
   Pulling the list down refreshes it.
-- A search finds cards by the text their fields show, as §Table View says, ignoring case.
+- A search finds cards by the text their fields show, as CARDS-TABLE.md (§Sorting and Search) says,
+  ignoring case.
 - The filters and the sort are on a screen of their own, opened from the deck's cards.
   The button that opens it counts the filters and the sort that are on.
-- The filters filter by state, by due status, by template, and by layout, as §Table View says.
+- The filters filter by state, by due status, by suspended or not, by template, and by layout, as
+  CARDS-TABLE.md (§Filters) says.
   Within each, a card matches any chosen value; with none chosen, every card matches.
 - The sort orders the list by one field position, the state, the due time, the creation time, or the update time,
   ascending or descending.
-  Field positions are named as §Table View names its content columns, and a field sorts by the text the list shows.
+  Field positions are named as CARDS-TABLE.md (§Columns) names its content columns, and a field sorts by the text the list shows.
   A card with no due time or no update time sorts as the earliest.
   Cards that tie keep their order, and with no sort chosen the list is in the order the cards were added.
 - Reset clears the filters and the sort.
@@ -271,15 +230,19 @@ The mobile app browses and changes the cards of the decks it already has.
   the deck's cards.
 - On a graded card, the card view resets progress as §Resetting Progress says, asking first.
 - On a graded card, the card view sets the due date as §Setting a Due Date says.
-- A failed delete, reset, or due date shows its error on the card view.
+- The card view suspends and unsuspends the card as §Suspending Cards says.
+- A failed delete, reset, due date, or suspend shows its error on the card view.
 - A long press on a card in the list starts selecting it.
   While selecting, a tap selects or clears a card instead of opening it, and back ends the selection.
-- The selection's count and its delete follow §Table View: they cover only the selected cards that match the search
-  and the filters.
+- The selection's count and its delete follow CARDS-TABLE.md (§Selection): they cover only the selected cards that
+  match the search and the filters.
   With none of them selected, the delete is not available.
   The delete asks first, and a failed one shows its error.
 - The selection's reset follows §Resetting Progress, among the selected cards that match the search and the filters.
   A failed one shows its error.
 - The selection's due date follows §Setting a Due Date, among the same cards as the reset.
+  A failed one shows its error.
+- The selection's suspend follows §Suspending Cards, among the selected cards that match the search and the filters.
+  With none of them selected, it is not available.
   A failed one shows its error.
 - It has no table view, stack view, or column choices.

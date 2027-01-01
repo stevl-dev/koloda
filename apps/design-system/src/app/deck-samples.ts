@@ -49,6 +49,7 @@ function untouchedCard(index: number, front: string, back: string, createdAt: st
     reps: 0,
     lapses: 0,
     lastReviewedAt: null,
+    isSuspended: false,
     createdAt: new Date(createdAt),
     updatedAt: null,
   };

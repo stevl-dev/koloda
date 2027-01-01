@@ -85,6 +85,7 @@ describe("cards repository integration", () => {
       templateId: template.id,
       content,
       tags: [],
+      isSuspended: false,
       createdAt: expect.any(Date),
       updatedAt: null,
     });

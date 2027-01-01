@@ -31,7 +31,7 @@ function statistics(reviewCards: StatisticsReviewCard[]): Statistics {
     days: [],
     hours: [],
     added: [],
-    cards: { new: 0, learning: 0, relearning: 0, review: reviewCards.length, young: 0, mature: 0 },
+    cards: { new: 0, learning: 0, relearning: 0, review: reviewCards.length, young: 0, mature: 0, suspended: 0 },
     forecast: [],
     desiredRetention: null,
     overdue: 0,

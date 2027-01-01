@@ -353,6 +353,124 @@
             ]
           }
         }
+      },
+      {
+        "name": "leaves a suspended card suspended",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "card",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 2,
+            "dueAt": 1700000000000,
+            "lastReviewedAt": 1690000000000,
+            "stored": { "is_suspended": 1 }
+          }
+        ],
+        "input": { "deckId": "@deck", "data": { "cards": [{ "id": "@card", "dueAt": 1800000000000 }] } },
+        "expect": { "returns": { "cards": [{ "id": "@card", "dueAt": 1800000000000, "isSuspended": true }] } }
+      }
+    ]
+  },
+  {
+    "operation": "setCardsSuspended",
+    "cases": [
+      {
+        "name": "suspends cards in any state and keeps their schedule, and skips missing and repeated ones",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          { "add": "card", "as": "new", "deckId": "@deck", "templateId": "@basic", "state": 0 },
+          {
+            "add": "card",
+            "as": "review",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 2,
+            "dueAt": 1800000000000,
+            "stability": 9,
+            "stabilityFast": 4,
+            "difficulty": 5,
+            "scheduledDays": 12,
+            "reps": 3,
+            "lapses": 1,
+            "lastReviewedAt": 1700000000000
+          },
+          {
+            "add": "card",
+            "as": "other",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 2,
+            "dueAt": 1800000000000
+          }
+        ],
+        "input": {
+          "deckId": "@deck",
+          "data": { "ids": ["@new", "@review", "@review", "01900000-0000-7000-8000-00000000dead"], "isSuspended": true }
+        },
+        "expect": {
+          "returns": {
+            "cards": [
+              { "id": "@new", "state": 0, "dueAt": null, "isSuspended": true },
+              {
+                "id": "@review",
+                "state": 2,
+                "dueAt": 1800000000000,
+                "stability": 9,
+                "stabilityFast": 4,
+                "difficulty": 5,
+                "scheduledDays": 12,
+                "reps": 3,
+                "lapses": 1,
+                "lastReviewedAt": 1700000000000,
+                "isSuspended": true
+              },
+              { "id": "@other", "isSuspended": false }
+            ],
+            "reviews": []
+          }
+        }
+      },
+      {
+        "name": "unsuspends cards, with the due time they had",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "card",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 2,
+            "dueAt": 1800000000000,
+            "stored": { "is_suspended": 1 }
+          },
+          {
+            "add": "card",
+            "as": "still",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 2,
+            "dueAt": 1800000000000,
+            "stored": { "is_suspended": 1 }
+          }
+        ],
+        "input": { "deckId": "@deck", "data": { "ids": ["@card"], "isSuspended": false } },
+        "expect": {
+          "returns": {
+            "cards": [
+              { "id": "@card", "state": 2, "dueAt": 1800000000000, "isSuspended": false },
+              { "id": "@still", "isSuspended": true }
+            ]
+          }
+        }
       }
     ]
   }

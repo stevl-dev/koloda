@@ -49,6 +49,7 @@ async function renderDeckCard(libraryTags: string[] = []) {
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     updateEntryMutation: () => ({ mutationFn: updateCard }),
     setCardsDueDateMutation: () => ({ mutationFn: async () => undefined }),
+    setCardsSuspendedMutation: () => ({ mutationFn: async () => undefined }),
     resetCardProgressMutation: () => ({ mutationFn: async () => undefined }),
     deleteEntriesMutation: () => ({ mutationFn: async () => undefined }),
     addAttachmentMutation: () => ({ mutationFn: async () => null }),
@@ -208,6 +209,7 @@ function renderGradedCard(resetCardProgress: () => Promise<unknown>, reviews: Pa
     }),
     updateEntryMutation: () => ({ mutationFn: async () => undefined }),
     setCardsDueDateMutation: () => ({ mutationFn: async () => undefined }),
+    setCardsSuspendedMutation: () => ({ mutationFn: async () => undefined }),
     resetCardProgressMutation: () => ({ mutationFn: resetCardProgress }),
     deleteEntriesMutation: () => ({ mutationFn: async () => undefined }),
     addAttachmentMutation: () => ({ mutationFn: async () => null }),
@@ -272,6 +274,7 @@ describe("CardDetails progress reset", () => {
       }),
       updateEntryMutation: () => ({ mutationFn: async () => undefined }),
       setCardsDueDateMutation: () => ({ mutationFn: async () => undefined }),
+      setCardsSuspendedMutation: () => ({ mutationFn: async () => undefined }),
       resetCardProgressMutation: () => ({
         mutationFn: async () => {
           stored = { ...stored, state: 0, dueAt: null };
@@ -332,6 +335,7 @@ describe("CardDetails layouts", () => {
       }),
       getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
       updateEntryMutation: () => ({ mutationFn: async () => undefined }),
+      setCardsSuspendedMutation: () => ({ mutationFn: async () => undefined }),
       deleteEntriesMutation: () => ({ mutationFn: async () => undefined }),
       addAttachmentMutation: () => ({ mutationFn: async () => null }),
     } as unknown as Queries;

@@ -192,7 +192,7 @@ There is no automatic optimization; it runs only when the user starts it.
 
 Rescheduling moves each card's due time to where the algorithm's parameters would set it now.
 
-- It reschedules the cards in decks that use the algorithm, in review state.
+- It reschedules the cards in decks that use the algorithm, in review state, suspended ones included.
 - New, learning, and relearning cards keep their schedule, and so does a review card that has no last review.
 - Each card's new interval comes from its memory and the algorithm's desired retention, counted from its last review.
   Fuzz and the maximum interval apply as they do to a grade, and no card gets less than a day.

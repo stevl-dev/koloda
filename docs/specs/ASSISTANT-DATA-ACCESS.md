@@ -113,7 +113,7 @@ that is not a substitute for full field metadata (types, required, field ids) wh
   reviews by the card's state before the grade, days studied, streaks, true retention, the grades given,
   and the time spent.
   It also reads the overdue cards, the cards coming due over the next 30 days, the cards added in the period,
-  and how many cards are in each state.
+  how many cards are in each state, and how many are suspended.
   It reads them summed over the period, not day by day.
 
 Past days' reviews are read only through those statistics, never one review at a time.

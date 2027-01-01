@@ -6,6 +6,7 @@ import type {
   ResetCardProgressData,
   ResetCardsProgressData,
   SetCardsDueDateData,
+  SetCardsSuspendedData,
 } from "@koloda/srs";
 import { CARD_SELECT, CARDS_WITH_ENTRIES } from "./columns";
 import { deckScopeSql } from "./decks";
@@ -15,8 +16,8 @@ import { insertReview } from "./reviews";
 import { FSRS_NEW, FSRS_REVIEW, idSlices, placeholders } from "./sql";
 
 // Card SQL. A card is an entry studied through one layout; its reads join the entry's deck, template, and content.
-// Entries add, edit, and delete cards (`entries.ts`); this module reads them, resets their progress, and sets
-// their due dates.
+// Entries add, edit, and delete cards (`entries.ts`); this module reads them, resets their progress, sets their
+// due dates, and suspends them.
 
 /**
  * The cards of deck `deckId`, and with `withSubdecks` those of every deck below it, oldest entry first and each
@@ -133,6 +134,20 @@ export async function setCardsDueDate(db: DB, { cards }: SetCardsDueDateData) {
           time: 0,
           isIgnored: true,
         });
+      }
+    });
+  });
+}
+
+export async function setCardsSuspended(db: DB, { ids, isSuspended }: SetCardsSuspendedData) {
+  return throwKnownError("db.update", async () => {
+    await db.transaction(async (tx) => {
+      // INVARIANT: a missing card is skipped, not an error (CARDS.md, Suspending Cards).
+      for (const slice of idSlices(ids)) {
+        await tx.run(`UPDATE cards SET is_suspended = ? WHERE id IN (${placeholders(slice.length)})`, [
+          isSuspended,
+          ...slice,
+        ]);
       }
     });
   });

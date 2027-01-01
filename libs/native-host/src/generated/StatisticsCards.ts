@@ -4,4 +4,8 @@ export type StatisticsCards = { new: number, learning: number, relearning: numbe
 /**
  * Review cards scheduled less than `MATURE_INTERVAL_DAYS` apart.
  */
-young: number, mature: number, };
+young: number, mature: number, 
+/**
+ * Suspended cards, whatever their state; the other counts leave them out.
+ */
+suspended: number, };

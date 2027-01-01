@@ -13,6 +13,7 @@ import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
 import { SetDueDate } from "./set-due-date";
+import { SuspendCards } from "./suspend-cards";
 
 export type CardViewProps = {
   deckId: Deck["id"];
@@ -79,6 +80,7 @@ export function CardView({ deckId, cardId, onPreview, onEdit, onDeleted }: CardV
       </View>
       {/* INVARIANT: only a graded card takes a due date (CARDS.md §Setting a Due Date). */}
       {card.state > 0 && <SetDueDate ids={[card.id]} />}
+      <SuspendCards cards={[card]} />
       <View style={styles.actions}>
         {/* INVARIANT: only a graded card resets, and it asks first (CARDS.md §Resetting Progress). */}
         {card.state > 0 && (
@@ -141,7 +143,11 @@ function CardDetails({ card }: CardPartProps) {
 
   return (
     <>
-      {state && <Section title={_(msg`mobile.card.state`)}>{value(_(state.t))}</Section>}
+      {state && (
+        <Section title={_(msg`mobile.card.state`)}>
+          {value(card.isSuspended ? `${_(state.t)} · ${_(msg`mobile.card.suspended`)}` : _(state.t))}
+        </Section>
+      )}
       {isGraded && card.dueAt && (
         <Section title={_(msg`mobile.card.due-at`)}>{value(formatTimestamp(card.dueAt, "datetime"))}</Section>
       )}

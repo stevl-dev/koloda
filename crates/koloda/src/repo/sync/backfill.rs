@@ -439,7 +439,15 @@ fn entity(conn: &Connection, step: Step, id: &str) -> Result<Entity, AppError> {
             );
             entries::create_payloads(conn, id)?
         }
-        Step::Cards => vec![cards::create_payload(conn, id)?],
+        Step::Cards => {
+            // WHY: as for an entry's tags: the suspended group beside the create needs the entry in its header.
+            parent = Some(
+                conn.query_row("SELECT entry_id FROM cards WHERE id = ?1", params![id], |row| {
+                    row.get(0)
+                })?,
+            );
+            cards::create_payloads(conn, id)?
+        }
         Step::Learning => learning_payloads(conn)?,
         Step::Reviews => vec![Payload::Review(reviews::review_payload(conn, id)?)],
         Step::Scheduling => {

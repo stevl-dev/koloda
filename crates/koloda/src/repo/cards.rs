@@ -2,7 +2,7 @@
 //!
 //! A card is an entry studied through one layout; its reads join the entry's deck, template, and content. Entries
 //! add, edit, and delete cards (`repo/entries`); this module reads them, resets their progress,
-//! and sets their due dates.
+//! sets their due dates, and suspends them.
 
 use koloda_sync_proto::payload::{self as wire, InitialProductTs, Payload};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -12,6 +12,7 @@ use crate::app::error::{error_codes, throw_known_error, AppError};
 use crate::app::utility::get_current_timestamp;
 use crate::domain::cards::{
     Card, CardCount, CardState, ResetCardProgressData, ResetCardsProgressData, SetCardsDueDateData,
+    SetCardsSuspendedData,
 };
 use crate::domain::entries::EntryContent;
 use crate::domain::reviews::{InsertReviewData, RATING_NONE};
@@ -24,7 +25,7 @@ use crate::repo::{fsrs_sql, reviews};
 pub(crate) const CARD_COLUMNS: &str = r#"
     c.id, c.entry_id, c.layout_id, e.deck_id, e.template_id, e.content, e.tags, c.state, c.due_at, c.stability,
     c.stability_fast, c.difficulty, c.scheduled_days, c.learning_steps, c.reps, c.lapses, c.last_reviewed_at,
-    c.created_at, e.updated_at, c.cloze_number
+    c.created_at, e.updated_at, c.cloze_number, c.is_suspended
 "#;
 
 pub(crate) const CARDS_WITH_ENTRIES: &str = "cards c JOIN entries e ON e.id = c.entry_id";
@@ -56,6 +57,7 @@ pub fn get_card_row(row: &rusqlite::Row<'_>) -> Result<Card, rusqlite::Error> {
         created_at: row.get(17)?,
         updated_at: row.get(18)?,
         cloze_number: row.get(19)?,
+        is_suspended: row.get(20)?,
     })
 }
 
@@ -148,6 +150,24 @@ pub(crate) fn create_payload(conn: &Connection, id: &str) -> Result<Payload, App
         initial_product_ts: InitialProductTs::new(),
         legacy_product_ts_floor: None,
     }))
+}
+
+// INVARIANT: the suspend is not the create's: a suspended card writes it in the same commit, so it waits for `cards`
+// schema 2 while the create goes out (PROTOCOL.md, Groups).
+pub(crate) fn create_payloads(conn: &Connection, id: &str) -> Result<Vec<Payload>, AppError> {
+    let mut payloads = vec![create_payload(conn, id)?];
+    let suspended = suspended_payload(conn, id)?;
+    if suspended.is_suspended {
+        payloads.push(Payload::CardSuspended(suspended));
+    }
+    Ok(payloads)
+}
+
+pub(crate) fn suspended_payload(conn: &Connection, id: &str) -> Result<wire::CardSuspended, AppError> {
+    let is_suspended = conn.query_row("SELECT is_suspended FROM cards WHERE id = ?1", params![id], |row| {
+        row.get(0)
+    })?;
+    Ok(wire::CardSuspended { is_suspended })
 }
 
 pub fn reset_card_progress(db: &Database, data: ResetCardProgressData) -> Result<Card, AppError> {
@@ -329,4 +349,38 @@ fn set_card_due_date(
     )?;
 
     Ok(())
+}
+
+pub fn set_cards_suspended(db: &Database, data: SetCardsSuspendedData) -> Result<(), AppError> {
+    throw_known_error(error_codes::DB_UPDATE, || {
+        // INVARIANT: one transaction, in as many cohorts as it takes, as a reset (`reset_cards_progress`).
+        db.with_transaction(|tx| {
+            let mut capture = Capture::begin(tx)?;
+            // INVARIANT: a missing card is skipped, not an error, and so is one already as asked (CARDS.md, Suspending
+            // Cards): sending an unchanged value could overwrite another device's newer change.
+            let mut update = tx.prepare(
+                "UPDATE cards SET is_suspended = ?1 WHERE id = ?2 AND is_suspended <> ?1 RETURNING entry_id",
+            )?;
+            for id in &data.ids {
+                let entry_id: Option<String> = update
+                    .query_row(params![data.is_suspended, id], |row| row.get(0))
+                    .optional()?;
+                let Some(entry_id) = entry_id else {
+                    continue;
+                };
+                if capture.cohort_items() >= PROGRESS_COHORT_ENVELOPES {
+                    capture = Capture::begin(tx)?;
+                }
+                capture.write(
+                    id,
+                    Some(&entry_id),
+                    &Payload::CardSuspended(wire::CardSuspended {
+                        is_suspended: data.is_suspended,
+                    }),
+                )?;
+            }
+
+            Ok(())
+        })
+    })
 }

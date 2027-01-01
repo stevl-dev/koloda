@@ -69,7 +69,7 @@ const STATISTICS_SUMMARY: AssistantToolStatisticsSummary = {
   time: { total: 330_000, average: 30_000 },
   due: { overdue: 1, today: 3, next7Days: 10, next30Days: 25 },
   cardsAdded: 6,
-  cards: { new: 4, learning: 1, relearning: 1, review: 20, young: 12, mature: 8 },
+  cards: { new: 4, learning: 1, relearning: 1, review: 20, young: 12, mature: 8, suspended: 0 },
 };
 
 const settingsRows = {

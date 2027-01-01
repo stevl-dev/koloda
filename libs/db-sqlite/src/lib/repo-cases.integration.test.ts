@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getAlgorithm, getAlgorithms } from "./algorithms";
-import { getCards, resetCardsProgress, setCardsDueDate } from "./cards";
+import { getCards, resetCardsProgress, setCardsDueDate, setCardsSuspended } from "./cards";
 import { getConversation, getConversations } from "./conversations";
 import type { DB } from "./db";
 import { addDeck, deleteDeck, getDeck, getDeckSubtreeTotals, getDecks, updateDeck } from "./decks";
@@ -59,12 +59,21 @@ const OPERATIONS: Record<string, (db: DB, input: Record<string, never>) => Promi
   },
   setCardsDueDate: async (db, input) => {
     await setCardsDueDate(db, input.data);
-    const cards = await getCards(db, { deckId: input.deckId });
-    const reviews = await Promise.all(cards.map((card) => getReviews(db, { cardId: card.id })));
-    return { cards, reviews: reviews.flat() };
+    return cardsAndReviews(db, input.deckId);
+  },
+  setCardsSuspended: async (db, input) => {
+    await setCardsSuspended(db, input.data);
+    return cardsAndReviews(db, input.deckId);
   },
   setSettingsValues: async (db, input) => settingsAfterWrite(db, await setSettingsValues(db, { values: input.values })),
 };
+
+/** The deck's cards in list order, and their reviews in the same order. */
+async function cardsAndReviews(db: DB, deckId: string) {
+  const cards = await getCards(db, { deckId });
+  const reviews = await Promise.all(cards.map((card) => getReviews(db, { cardId: card.id })));
+  return { cards, reviews: reviews.flat() };
+}
 
 /** The values a settings write replaced, the rows it saved, and both rows after it. */
 async function settingsAfterWrite(db: DB, replaced: unknown[]) {

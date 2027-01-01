@@ -437,6 +437,70 @@
         ],
         "input": { "deckId": "@parent" },
         "expect": { "returns": { "desiredRetention": 90 } }
+      },
+      {
+        "name": "counts suspended cards apart from every state, the forecast, and the cards in review, but among those added",
+        "seed": [
+          { "add": "settings" },
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "a",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 0,
+            "stored": { "is_suspended": 1 }
+          },
+          {
+            "add": "card",
+            "as": "b",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 1,
+            "dueAt": 1600000000000,
+            "stored": { "is_suspended": 1 }
+          },
+          {
+            "add": "card",
+            "as": "c",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 2,
+            "dueAt": 1600000000000,
+            "scheduledDays": 30,
+            "stored": { "is_suspended": 1 }
+          },
+          {
+            "add": "card",
+            "as": "d",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 3,
+            "dueAt": 1600000000000,
+            "stored": { "is_suspended": 1 }
+          },
+          {
+            "add": "card",
+            "as": "e",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 2,
+            "dueAt": 1600000000000,
+            "scheduledDays": 3
+          }
+        ],
+        "input": {},
+        "expect": {
+          "returns": {
+            "cards": { "new": 0, "learning": 0, "relearning": 0, "review": 1, "young": 1, "mature": 0, "suspended": 4 },
+            "added": [{ "count": 5 }],
+            "forecast": [{ "count": 1 }],
+            "overdue": 1,
+            "reviewCards": [{ "scheduledDays": 3 }]
+          }
+        }
       }
     ]
   }

@@ -321,7 +321,7 @@ export type AssistantToolStatisticsSummary = {
   time: { total: number; average: number | null };
   due: { overdue: number; today: number; next7Days: number; next30Days: number };
   cardsAdded: number;
-  cards: ReviewStateCounts & { young: number; mature: number };
+  cards: ReviewStateCounts & { young: number; mature: number; suspended: number };
 };
 
 type StatisticsOutput = Omit<AssistantToolStatisticsSummary, "retention" | "desiredRetention" | "time"> & {
@@ -556,7 +556,7 @@ export const ASSISTANT_TOOL_SPECS = {
   get_statistics: {
     name: "get_statistics",
     description: [
-      "Read the user's study statistics over a period: reviews by the card's state before the grade, days studied, the current and longest streak of consecutive days with reviews, true retention (the percentage of reviews of cards in review state not graded Again) next to the deck preset's desired retention, the grades given, and the time spent. It also reads how many cards are overdue (due before today's learning day started) and how many come due today and over the next 7 and 30 days, how many cards were added in the period, and how many cards are in each state now, with review cards split into young (scheduled under 21 days apart) and mature.",
+      "Read the user's study statistics over a period: reviews by the card's state before the grade, days studied, the current and longest streak of consecutive days with reviews, true retention (the percentage of reviews of cards in review state not graded Again) next to the deck preset's desired retention, the grades given, and the time spent. It also reads how many cards are overdue (due before today's learning day started) and how many come due today and over the next 7 and 30 days, how many cards were added in the period, and how many cards are in each state now, with review cards split into young (scheduled under 21 days apart) and mature. Cards the user suspended are kept out of lessons: they are counted only as suspended, not in any state or due count.",
       "Call this when the user asks how their studying is going, about their retention, streak, workload, progress, or time spent; do not ask the user.",
       "period is month (the last 30 days, the default), quarter (90 days), year (365 days), or all; for all, cards added counts every card. Streaks, due and overdue cards, and card counts do not depend on the period.",
       "Pass deckId, from list_decks or a deck the user mentioned as @[<title>](deck:<id>), for one deck with every deck below it; desired retention is given only then, and only when those decks share one preset. Without it the figures cover all decks.",

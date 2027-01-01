@@ -8,6 +8,7 @@ mod algorithms_sync_integration_tests;
 mod attachment_files_integration_tests;
 mod attachments_integration_tests;
 mod cards_integration_tests;
+mod cards_suspend_integration_tests;
 mod cards_sync_integration_tests;
 mod cloze_integration_tests;
 mod conversation_attachments_integration_tests;

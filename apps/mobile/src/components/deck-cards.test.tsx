@@ -245,6 +245,24 @@ describe("DeckCards", () => {
       expect(cards.map(({ id }) => id)).toEqual(["c1"]);
       await waitFor(() => expect(screen.queryByText(/^Selected/)).toBeNull());
     });
+
+    it("suspends a mixed selection and keeps it", async () => {
+      const setCardsSuspended = jest.fn((_data: string) => Promise.resolve());
+      await renderSelectable({
+        getCards: returning([card("c1", "Paris", "France", { isSuspended: true }), card("c2", "Berlin", "Germany")]),
+        setCardsSuspended,
+      });
+      expect(screen.getAllByText("Suspended")).toHaveLength(1);
+
+      await fireEvent(screen.getByText("Paris"), "longPress");
+      expect(screen.getByRole("button", { name: "Unsuspend" })).toBeTruthy();
+      await fireEvent.press(screen.getByText("Berlin"));
+      await fireEvent.press(screen.getByRole("button", { name: "Suspend" }));
+
+      await waitFor(() => expect(setCardsSuspended).toHaveBeenCalled());
+      expect(JSON.parse(setCardsSuspended.mock.calls[0][0])).toEqual({ ids: ["c1", "c2"], isSuspended: true });
+      expect(screen.getByText("Selected: 2")).toBeTruthy();
+    });
   });
 
   it("says a deck opened by its id no longer exists once it was deleted", async () => {

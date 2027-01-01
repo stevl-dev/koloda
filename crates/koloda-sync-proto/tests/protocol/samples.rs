@@ -3,9 +3,9 @@
 
 use koloda_sync_proto::hlc::{DeviceId, Hlc, Stamp};
 use koloda_sync_proto::payload::{
-    AlgorithmRevision, CardCreate, CardReset, CardScheduling, DeckAlgorithm, DeckCreate, DeckDescription, DeckParent,
-    DeckTemplate, DefaultAlgorithm, DefaultTemplate, Delete, DocumentCreate, EntryContent, EntryCreate, EntryTags,
-    InitialProductTs, JsonContent, Notes, Payload, Review, Seal, SettingValue, Title,
+    AlgorithmRevision, CardCreate, CardReset, CardScheduling, CardSuspended, DeckAlgorithm, DeckCreate,
+    DeckDescription, DeckParent, DeckTemplate, DefaultAlgorithm, DefaultTemplate, Delete, DocumentCreate, EntryContent,
+    EntryCreate, EntryTags, InitialProductTs, JsonContent, Notes, Payload, Review, Seal, SettingValue, Title,
 };
 use koloda_sync_proto::registry::{Kind, FIRST_SCHEMA};
 
@@ -123,6 +123,30 @@ pub fn samples() -> Vec<Sample> {
         },
         payload,
     };
+    let card = |name, parent: Option<&str>, schema, payload| Sample {
+        name,
+        seal: Seal {
+            schema,
+            ..seal_for(CARD_ID, parent)
+        },
+        payload,
+    };
+    let card_create = || {
+        Payload::CardCreate(CardCreate {
+            entry_id: ENTRY_ID.to_string(),
+            layout_id: LAYOUT_ID.to_string(),
+            cloze_number: 2,
+            scheduling: scheduling(),
+            created_at: 1_726_000_000_000,
+            initial_product_ts: InitialProductTs::new(),
+            legacy_product_ts_floor: Some(1_726_400_000_000),
+        })
+    };
+    let card_reset = || {
+        Payload::CardReset(CardReset {
+            wall_ms: 1_727_000_000_000,
+        })
+    };
     let entry_create = || {
         Payload::EntryCreate(EntryCreate {
             deck_id: DECK_ID.to_string(),
@@ -155,35 +179,30 @@ pub fn samples() -> Vec<Sample> {
             }),
         ),
         entry("entries.delete@2", Some(DECK_ID), 2, delete(Kind::Entries, None)),
-        sample(
-            "cards.create",
-            CARD_ID,
-            None,
-            Payload::CardCreate(CardCreate {
-                entry_id: ENTRY_ID.to_string(),
-                layout_id: LAYOUT_ID.to_string(),
-                cloze_number: 2,
-                scheduling: scheduling(),
-                created_at: 1_726_000_000_000,
-                initial_product_ts: InitialProductTs::new(),
-                legacy_product_ts_floor: Some(1_726_400_000_000),
-            }),
-        ),
-        sample(
+        card("cards.create", None, 1, card_create()),
+        card(
             "cards.scheduling",
-            CARD_ID,
             Some(ENTRY_ID),
+            1,
             Payload::CardScheduling(scheduling()),
         ),
-        sample(
-            "cards.reset",
-            CARD_ID,
+        card("cards.reset", Some(ENTRY_ID), 1, card_reset()),
+        card("cards.delete", Some(ENTRY_ID), 1, delete(Kind::Cards, None)),
+        card("cards.create@2", None, 2, card_create()),
+        card(
+            "cards.scheduling@2",
             Some(ENTRY_ID),
-            Payload::CardReset(CardReset {
-                wall_ms: 1_727_000_000_000,
-            }),
+            2,
+            Payload::CardScheduling(scheduling()),
         ),
-        sample("cards.delete", CARD_ID, Some(ENTRY_ID), delete(Kind::Cards, None)),
+        card("cards.reset@2", Some(ENTRY_ID), 2, card_reset()),
+        card(
+            "cards.suspended@2",
+            Some(ENTRY_ID),
+            2,
+            Payload::CardSuspended(CardSuspended { is_suspended: true }),
+        ),
+        card("cards.delete@2", Some(ENTRY_ID), 2, delete(Kind::Cards, None)),
         sample(
             "reviews.row",
             "01920000-0000-7000-8000-000000000005",

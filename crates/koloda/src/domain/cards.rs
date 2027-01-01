@@ -83,6 +83,8 @@ pub struct Card {
     )]
     #[cfg_attr(feature = "ts", ts(type = "Date | null"))]
     pub last_reviewed_at: Option<i64>,
+    #[serde(default)]
+    pub is_suspended: bool,
     // WHY: accepts the RFC 3339 string `serialize_timestamp` emits, so the wire shape round-trips.
     #[serde(
         default = "default_now",
@@ -162,6 +164,14 @@ pub struct CardDueDate {
 #[serde(rename_all = "camelCase")]
 pub struct SetCardsDueDateData {
     pub cards: Vec<CardDueDate>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SetCardsSuspendedData {
+    pub ids: Vec<String>,
+    pub is_suspended: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -80,6 +80,12 @@ pub struct CardReset {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct CardSuspended {
+    pub is_suspended: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Review {
     pub card_id: String,
     pub rating: i64,
@@ -212,6 +218,7 @@ pub enum Payload {
     CardCreate(CardCreate),
     CardScheduling(CardScheduling),
     CardReset(CardReset),
+    CardSuspended(CardSuspended),
     Review(Review),
     DeckCreate(DeckCreate),
     DeckTitle(Title),
@@ -286,6 +293,7 @@ impl Payload {
             Payload::CardCreate(_) => write(Kind::Cards, Group::Create),
             Payload::CardScheduling(_) => write(Kind::Cards, Group::Scheduling),
             Payload::CardReset(_) => write(Kind::Cards, Group::Reset),
+            Payload::CardSuspended(_) => write(Kind::Cards, Group::Suspended),
             Payload::Review(_) => write(Kind::Reviews, Group::Row),
             Payload::DeckCreate(_) => write(Kind::Decks, Group::Create),
             Payload::DeckTitle(_) => write(Kind::Decks, Group::Title),
@@ -387,6 +395,7 @@ impl Payload {
             Payload::CardCreate(value) => encode_cbor(value, part),
             Payload::CardScheduling(value) => encode_cbor(value, part),
             Payload::CardReset(value) => encode_cbor(value, part),
+            Payload::CardSuspended(value) => encode_cbor(value, part),
             Payload::Review(value) => encode_cbor(value, part),
             Payload::DeckCreate(value) => encode_cbor(value, part),
             Payload::DeckTitle(value) | Payload::TemplateTitle(value) | Payload::AlgorithmTitle(value) => {
@@ -434,6 +443,7 @@ impl Payload {
             (Kind::Cards, Some(Group::Create)) => Payload::CardCreate(decode_cbor(bytes, part)?),
             (Kind::Cards, Some(Group::Scheduling)) => Payload::CardScheduling(decode_cbor(bytes, part)?),
             (Kind::Cards, Some(Group::Reset)) => Payload::CardReset(decode_cbor(bytes, part)?),
+            (Kind::Cards, Some(Group::Suspended)) => Payload::CardSuspended(decode_cbor(bytes, part)?),
             (Kind::Reviews, Some(Group::Row)) => Payload::Review(decode_cbor(bytes, part)?),
             (Kind::Decks, Some(Group::Create)) => Payload::DeckCreate(decode_cbor(bytes, part)?),
             (Kind::Decks, Some(Group::Title)) => Payload::DeckTitle(decode_cbor(bytes, part)?),

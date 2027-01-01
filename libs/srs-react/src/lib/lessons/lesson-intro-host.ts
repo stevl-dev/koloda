@@ -100,6 +100,7 @@ function createIntroCard(text: IntroCardText, index: number): Card {
     reps: 0,
     lapses: 0,
     lastReviewedAt: null,
+    isSuspended: false,
     createdAt: new Date(0),
     updatedAt: null,
   };

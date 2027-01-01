@@ -32,7 +32,7 @@ const QUOTA: usize = 5;
 const COLLECTION: usize = 3;
 
 /// The kinds whose schema the histories raise.
-const RAISED_KINDS: [Kind; 2] = [Kind::Decks, Kind::Entries];
+const RAISED_KINDS: [Kind; 3] = [Kind::Decks, Kind::Entries, Kind::Cards];
 
 pub struct World {
     space: Space,

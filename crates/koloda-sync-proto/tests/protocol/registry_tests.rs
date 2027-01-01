@@ -139,6 +139,7 @@ fn each_group_keeps_its_class_and_updated_at_contribution() {
         ("cards", "create", Class::Create, false),
         ("cards", "scheduling", Class::Update, false),
         ("cards", "reset", Class::Update, false),
+        ("cards", "suspended", Class::Update, false),
         ("reviews", "row", Class::Immutable, false),
         ("decks", "create", Class::Create, false),
         ("decks", "title", Class::Update, true),
@@ -192,7 +193,7 @@ fn each_kind_keeps_its_schema_and_each_group_its_first_schema() {
         schemas,
         [
             ("entries", 2),
-            ("cards", 1),
+            ("cards", 2),
             ("reviews", 1),
             ("decks", 3),
             ("templates", 1),
@@ -216,6 +217,7 @@ fn each_kind_keeps_its_schema_and_each_group_its_first_schema() {
         later,
         [
             ("entries", "tags", 2),
+            ("cards", "suspended", 2),
             ("decks", "parent", 2),
             ("decks", "description", 3)
         ]

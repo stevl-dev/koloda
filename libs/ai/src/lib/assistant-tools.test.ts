@@ -394,7 +394,7 @@ describe("get_statistics", () => {
         time: { total: 100_000, average: 33_333.3 },
         due: { overdue: 2, today: 0, next7Days: 0, next30Days: 0 },
         cardsAdded: 5,
-        cards: { new: 0, learning: 0, relearning: 0, review: 1, young: 1, mature: 0 },
+        cards: { new: 0, learning: 0, relearning: 0, review: 1, young: 1, mature: 0, suspended: 0 },
       },
       { id: deckId, title: "Spanish" },
     );
@@ -422,7 +422,7 @@ describe("get_statistics", () => {
       time: { total: 0, average: null },
       due: { overdue: 0, today: 0, next7Days: 0, next30Days: 0 },
       cardsAdded: 0,
-      cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0 },
+      cards: { new: 0, learning: 0, relearning: 0, review: 0, young: 0, mature: 0, suspended: 0 },
     });
 
     expect(output.retention).toEqual({ reviewed: 0, recalled: 0, percent: null, desiredPercent: null });

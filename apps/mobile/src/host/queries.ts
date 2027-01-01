@@ -34,6 +34,7 @@ import type {
   ResetCardProgressData,
   ResetCardsProgressData,
   SetCardsDueDateData,
+  SetCardsSuspendedData,
   SweepAttachmentsData,
   Template,
   UpdateAlgorithmData,
@@ -87,6 +88,7 @@ export type MobileQueries = Pick<
   | "resetCardProgressMutation"
   | "resetCardsProgressMutation"
   | "setCardsDueDateMutation"
+  | "setCardsSuspendedMutation"
   | "getLessonsQuery"
   | "getLessonDataQuery"
   | "submitLessonResultMutation"
@@ -225,6 +227,9 @@ export function createMobileQueries(
     }),
     setCardsDueDateMutation: () => ({
       mutationFn: (data: SetCardsDueDateData) => command(facade, "set_cards_due_date", data),
+    }),
+    setCardsSuspendedMutation: () => ({
+      mutationFn: (data: SetCardsSuspendedData) => command(facade, "set_cards_suspended", data),
     }),
     resetCardsProgressMutation: () => ({
       mutationFn: (data: ResetCardsProgressData) => command(facade, "reset_cards_progress", data),

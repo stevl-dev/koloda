@@ -70,6 +70,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
     averageTime: false,
     templateId: false,
     layoutId: false,
+    isSuspended: false,
     createdAt: false,
     updatedAt: false,
     tags: false,
@@ -78,6 +79,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
   const [filters, setFilters] = useState({
     state: [] as CardState[],
     dueAt: { isOverdue: false, isNotDue: false },
+    isSuspended: [] as boolean[],
     templateIds: [] as Template["id"][],
     layoutIds: [] as string[],
     tags: [] as string[],
@@ -137,14 +139,14 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
                 id: "deck",
                 header: _(msg`cards.table.columns.deck`),
                 enableHiding: false,
-                // WHY: search matches the card content only (CARDS.md §Table View).
+                // WHY: search matches the card content only (CARDS-TABLE.md §Sorting and Search).
                 enableGlobalFilter: false,
                 size: 14,
                 cell: renderCell,
               }),
             ]
           : []),
-        // WHY: only a template with several layouts or a cloze one needs its cards named (CARDS.md §Table View).
+        // WHY: only a template with several layouts or a cloze one needs its cards named (CARDS-TABLE.md §Columns).
         ...(hasLayouts
           ? [
               columnHelper.accessor((card) => cardLayoutTitle(card, templateMapRef.current.get(card.templateId)), {
@@ -231,6 +233,14 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
           filterFn: (row, columnId, filterValue: string[]) =>
             filterValue.length === 0 || filterValue.includes(row.getValue(columnId)),
         }),
+        // WHY: the State column shows the mark; this column only filters.
+        columnHelper.accessor("isSuspended", {
+          enableHiding: false,
+          enableGlobalFilter: false,
+          enableSorting: false,
+          filterFn: (row, columnId, filterValue: boolean[]) =>
+            filterValue.length === 0 || filterValue.includes(row.getValue(columnId)),
+        }),
         columnHelper.accessor("createdAt", {
           header: _(msg`cards.table.columns.created-at`),
           enableGlobalFilter: false,
@@ -243,7 +253,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
           size: 14,
           cell: renderCell,
         }),
-        // WHY: sort reads the text the cell shows; search leaves tags out (CARDS.md §Table View).
+        // WHY: sort reads the text the cell shows; search leaves tags out (CARDS-TABLE.md §Sorting and Search).
         columnHelper.accessor((card) => card.tags.join(" "), {
           id: "tags",
           header: _(msg`cards.table.columns.tags`),
@@ -294,6 +304,7 @@ export function CardsTable({ deckId, withSubdecks = false, controlsNode }: Cards
       columnFilters: [
         { id: "state", value: offeredFilters.state },
         { id: "dueAt", value: offeredFilters.dueAt },
+        { id: "isSuspended", value: offeredFilters.isSuspended },
         { id: "templateId", value: offeredFilters.templateIds },
         { id: "layoutId", value: offeredFilters.layoutIds },
         { id: "tags", value: offeredFilters.tags },

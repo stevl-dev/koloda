@@ -38,6 +38,7 @@ function setup(initialCards: Card[]) {
     getSettingsQuery: (name: "hotkeys") => ({ queryKey: queryKeys.settings.detail(name), queryFn: async () => null }),
     updateEntryMutation: () => ({ mutationFn: async () => undefined }),
     setCardsDueDateMutation: () => ({ mutationFn: async () => undefined }),
+    setCardsSuspendedMutation: () => ({ mutationFn: async () => undefined }),
     resetCardProgressMutation: () => ({ mutationFn: async () => undefined }),
     deleteEntriesMutation: () => ({ mutationFn: async () => undefined }),
     addAttachmentMutation: () => ({ mutationFn: async () => null }),

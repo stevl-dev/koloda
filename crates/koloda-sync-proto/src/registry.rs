@@ -37,6 +37,7 @@ pub enum Group {
     Parent,
     Tags,
     Description,
+    Suspended,
 }
 
 /// The payload schema every kind started at. A space accepts it for a kind until the operator raises that kind
@@ -145,7 +146,7 @@ const ENTRIES: KindSpec = KindSpec {
 // value the server never checks (`docs/decisions/FIXED-CARD-PARENTS.md`).
 const CARDS: KindSpec = KindSpec {
     kind: Kind::Cards,
-    schema: FIRST_SCHEMA,
+    schema: 2,
     lane: Lane::Hot,
     parent: Some(Kind::Entries),
     has_tombstones: true,
@@ -153,6 +154,8 @@ const CARDS: KindSpec = KindSpec {
         group(Group::Create, Class::Create, &[], false),
         group(Group::Scheduling, Class::Update, &[], false),
         group(Group::Reset, Class::Update, &[], false),
+        // WHY: apart from `scheduling`, so a grade on another device does not undo a suspend.
+        since(group(Group::Suspended, Class::Update, &[], false), 2),
     ],
 };
 
@@ -287,7 +290,7 @@ impl Kind {
 }
 
 impl Group {
-    const ALL: [Group; 19] = [
+    const ALL: [Group; 20] = [
         Group::Create,
         Group::Content,
         Group::Scheduling,
@@ -307,6 +310,7 @@ impl Group {
         Group::Parent,
         Group::Tags,
         Group::Description,
+        Group::Suspended,
     ];
 
     pub fn as_wire(self) -> &'static str {
@@ -330,6 +334,7 @@ impl Group {
             Group::Parent => "parent",
             Group::Tags => "tags",
             Group::Description => "description",
+            Group::Suspended => "suspended",
         }
     }
 

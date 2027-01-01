@@ -96,6 +96,8 @@ In one created by an app without deck descriptions, raise `decks` to 3, one vers
 until then, devices keep description changes to themselves.
 In one created by an app without tags, raise `entries` to 2 once every device runs an app with tags:
 until then, devices keep tag changes to themselves.
+In one created by an app without suspended cards, raise `cards` to 2 once every device runs an app with them:
+until then, devices keep suspend changes to themselves.
 `restore` needs `serve` stopped: it takes the directory lock, also on a machine with no server yet.
 It copies the backup into a new generation and checks every copied file against the manifest.
 Each space gets a fresh epoch and a restore point; the old generation's newer points and revocations carry forward.

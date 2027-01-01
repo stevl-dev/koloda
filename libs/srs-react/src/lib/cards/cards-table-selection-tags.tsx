@@ -18,7 +18,7 @@ type SelectionTagsProps = {
 };
 
 /**
- * Adds tags to, or removes them from, the entries of the selected cards (CARDS.md §Table View), each entry once.
+ * Adds tags to, or removes them from, the entries of the selected cards (CARDS-TABLE.md §Selection), each entry once.
  * Removing a tag removes its children too (ENTRIES.md §Tags).
  */
 export function SelectionTags({ action, selectedCards, trigger }: SelectionTagsProps) {

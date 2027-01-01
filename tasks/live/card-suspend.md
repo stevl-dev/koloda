@@ -98,6 +98,12 @@ The human agreed to all of them.
   One button: "Suspend" while any selected card is not suspended, and "Unsuspend" when all of them are.
   Neither asks for confirmation, since both can be undone, and the selection stays.
 
+## Progress
+
+- `docs/specs/CARDS.md` outgrew the 16 KB limit of a help topic with the new section.
+  Its table section moved to `docs/specs/CARDS-TABLE.md`, under headings of its own, and the pointers with it.
+- The random histories in `crates/koloda-sync` have a "suspend" step.
+
 ## Outcome
 
 Spec: none — not started

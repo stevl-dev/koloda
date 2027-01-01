@@ -125,6 +125,7 @@ For a year the bars sum weeks, starting on Monday, as the activity bars do.
 
 Cards that are already overdue count toward today.
 New cards are left out, since they are not due until they are studied.
+Suspended cards are left out, the overdue ones too, since no lesson shows them.
 The section also shows the cards due today, the overdue cards, and the cards due over the span.
 A card is overdue when it came due before today's learning day started.
 The forecast does not follow the period.
@@ -135,6 +136,7 @@ When no card comes due over the span, the section says so instead of showing a c
 
 The collection section counts the cards by their state now: new, learning, relearning, and review.
 It splits the cards in review into young and mature.
+Suspended cards are a figure of their own, left out of the others; see CARDS.md (§Suspending Cards).
 It does not follow the period.
 
 ## Distributions

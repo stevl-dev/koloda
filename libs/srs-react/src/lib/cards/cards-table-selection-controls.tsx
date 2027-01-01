@@ -21,6 +21,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { SelectionTags } from "./cards-table-selection-tags";
 import { SetDueDate } from "./set-due-date";
+import { SuspendCards } from "./suspend-cards";
 
 // WHY: the bar wraps, since its buttons need more room than the table has at the default window size.
 const selectionBar = [
@@ -96,6 +97,7 @@ export function CardsTableSelectionControls({ selectedCards, onClearSelection }:
             </Button>
           }
         />
+        <SuspendCards cards={selectedCards} style="ghost" />
         <SelectionConfirm
           trigger={
             <>

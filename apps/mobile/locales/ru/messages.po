@@ -444,6 +444,11 @@ msgstr "Стабильность"
 msgid "mobile.card.state"
 msgstr "Состояние"
 
+#: src/components/card-view.tsx
+#: src/components/deck-cards.tsx
+msgid "mobile.card.suspended"
+msgstr "Приостановлена"
+
 #: src/app/deck/[id]/card/[cardId]/index.tsx
 msgid "mobile.card.title"
 msgstr "Карточка"
@@ -514,12 +519,20 @@ msgid "mobile.cards.filters.due"
 msgstr "Срок"
 
 #: src/components/card-filters.tsx
+msgid "mobile.cards.filters.is-suspended"
+msgstr "Приостановлена"
+
+#: src/components/card-filters.tsx
 msgid "mobile.cards.filters.layout"
 msgstr "Раскладка"
 
 #: src/components/card-filters.tsx
 msgid "mobile.cards.filters.not-due"
 msgstr "Срок не наступил"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.not-suspended"
+msgstr "Не приостановлена"
 
 #: src/components/deck-cards.tsx
 msgid "mobile.cards.filters.open"
@@ -540,6 +553,10 @@ msgstr "Сбросить"
 #: src/components/card-filters.tsx
 msgid "mobile.cards.filters.state"
 msgstr "Состояние"
+
+#: src/components/card-filters.tsx
+msgid "mobile.cards.filters.suspended"
+msgstr "Приостановка"
 
 #: src/components/card-filters.tsx
 msgid "mobile.cards.filters.template"
@@ -621,6 +638,14 @@ msgstr "Состояние"
 #: src/components/card-filters.tsx
 msgid "mobile.cards.sort.updated-at"
 msgstr "Изменена"
+
+#: src/components/suspend-cards.tsx
+msgid "mobile.cards.suspend"
+msgstr "Приостановить"
+
+#: src/components/suspend-cards.tsx
+msgid "mobile.cards.unsuspend"
+msgstr "Возобновить"
 
 #: src/components/add-deck.tsx
 msgid "mobile.decks.add"

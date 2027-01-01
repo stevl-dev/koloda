@@ -168,6 +168,7 @@ function buildQueries(): Queries {
     resetCardProgressMutation: () => ({ mutationFn: async () => undefined }),
     resetCardsProgressMutation: () => ({ mutationFn: unused }),
     setCardsDueDateMutation: () => ({ mutationFn: unused }),
+    setCardsSuspendedMutation: () => ({ mutationFn: unused }),
     getLessonsQuery: (filters) => ({
       queryKey: queryKeys.lessons.all(filters),
       queryFn: async () => ({

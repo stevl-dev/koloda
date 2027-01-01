@@ -1,7 +1,15 @@
 import { SEED_TEMPLATE_TYPE_BACK_FIELD_ID, SEED_TEMPLATE_TYPE_FRONT_FIELD_ID } from "@koloda/app";
 import { langAtom, queriesAtom, queryKeys } from "@koloda/core-react";
 import type { Queries } from "@koloda/core-react";
-import type { Attachment, Card, CardMediaMime, CardReviewTotals, SetCardsDueDateData, Template } from "@koloda/srs";
+import type {
+  Attachment,
+  Card,
+  CardMediaMime,
+  CardReviewTotals,
+  SetCardsDueDateData,
+  SetCardsSuspendedData,
+  Template,
+} from "@koloda/srs";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -41,6 +49,7 @@ function setup(
   let cards = initialCards;
   const deleteCards = vi.fn(async (_data: { ids: Card["entryId"][] }) => undefined);
   const resetCards = vi.fn(async (_data: { ids: Card["id"][] }) => undefined);
+  const setSuspended = vi.fn(async (_data: SetCardsSuspendedData) => undefined);
   const setDueDates = vi.fn(async (_data: SetCardsDueDateData) => undefined);
   const updateTags = vi.fn(async (_data: { ids: Card["entryId"][]; add: string[]; remove: string[] }) => undefined);
   const readAttachments = vi.fn(async (ids: Attachment["id"][]) => attachments.filter((row) => ids.includes(row.id)));
@@ -66,6 +75,7 @@ function setup(
     deleteEntriesMutation: () => ({ mutationFn: deleteCards }),
     resetCardsProgressMutation: () => ({ mutationFn: resetCards }),
     setCardsDueDateMutation: () => ({ mutationFn: setDueDates }),
+    setCardsSuspendedMutation: () => ({ mutationFn: setSuspended }),
     updateEntriesTagsMutation: () => ({ mutationFn: updateTags }),
     getTagsQuery: () => ({ queryKey: queryKeys.tags.all(), queryFn: async () => ["Japanese", "verbs"] }),
     getAttachmentsQuery: (ids: Attachment["id"][]) => ({
@@ -104,6 +114,7 @@ function setup(
     deleteCards,
     resetCards,
     setDueDates,
+    setSuspended,
     updateTags,
     readAttachments,
     queryClient,
@@ -203,7 +214,7 @@ function resetTrigger() {
   return screen.getByRole("button", { name: /cards-table.selection.reset.trigger/ });
 }
 
-function toggleTemplateFilter(controls: HTMLElement, title: string) {
+function toggleFilter(controls: HTMLElement, title: string) {
   fireEvent.click(within(controls).getByRole("button", { name: "cards-table.filters.trigger" }));
   fireEvent.click(screen.getByRole("checkbox", { name: title }));
   fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
@@ -272,15 +283,15 @@ describe("CardsTable selection", () => {
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(3));
     selectAll();
 
-    toggleTemplateFilter(controls, t1.title);
+    toggleFilter(controls, t1.title);
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
     expect(selectionCount()).toBe("2");
 
-    toggleTemplateFilter(controls, t1.title);
+    toggleFilter(controls, t1.title);
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(3));
     expect(rowCheckbox("other question").checked).toBe(true);
 
-    toggleTemplateFilter(controls, t1.title);
+    toggleFilter(controls, t1.title);
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
     await bulkDelete();
 
@@ -345,6 +356,42 @@ describe("CardsTable selection reset", () => {
     expect(daysAhead).toBeGreaterThan(5.9);
     expect(daysAhead).toBeLessThan(7.1);
     await waitFor(() => expect(screen.queryByText("cards-table.selection.label")).toBeNull());
+  });
+
+  it("suspends a mixed selection, unsuspends one that is all suspended, and keeps the selection", async () => {
+    const [first, second] = createCards(2);
+    const { controls, setSuspended } = setup([{ ...first!, isSuspended: true }, second!]);
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+    selectAll();
+
+    fireEvent.click(screen.getByRole("button", { name: "suspend-cards.suspend" }));
+    await waitFor(() => expect(setSuspended).toHaveBeenCalledTimes(1));
+    const call = setSuspended.mock.calls[0]![0];
+    expect(call.isSuspended).toBe(true);
+    expect([...call.ids].sort()).toEqual([first!.id, second!.id]);
+    expect(selectionCount()).toBe("2");
+
+    fireEvent.change(within(controls).getByRole("searchbox"), { target: { value: "card 1" } });
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "suspend-cards.unsuspend" }));
+    await waitFor(() => expect(setSuspended).toHaveBeenCalledTimes(2));
+    expect(setSuspended.mock.calls[1]![0]).toEqual({ ids: [first!.id], isSuspended: false });
+  });
+
+  it("marks suspended cards, and filters by them", async () => {
+    const [first, second] = createCards(2);
+    const { controls } = setup([{ ...first!, isSuspended: true }, second!]);
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
+    expect(screen.getAllByText("card.suspended")).toHaveLength(1);
+
+    toggleFilter(controls, "cards-table.filters.suspended.values.false");
+    await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
+    expect(screen.queryByText("card.suspended")).toBeNull();
+
+    toggleFilter(controls, "cards-table.filters.suspended.values.false");
+    toggleFilter(controls, "cards-table.filters.suspended.values.true");
+    await waitFor(() => expect(screen.queryByText("card.suspended")).toBeTruthy());
+    expect(bodyRowTexts()).toHaveLength(1);
   });
 
   it("disables the reset and the due date while every selected card is New", async () => {
@@ -612,7 +659,7 @@ describe("CardsTable layouts", () => {
     expect(headerTexts()).toContain("cards.table.columns.layout");
     expect(screen.getAllByRole("cell", { name: "Backward" })).toHaveLength(1);
 
-    toggleTemplateFilter(controls, "Backward");
+    toggleFilter(controls, "Backward");
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
     expect(screen.getByRole("cell", { name: "Backward" })).toBeTruthy();
   });
@@ -713,7 +760,7 @@ describe("CardsTable filters whose choice is gone", () => {
     });
     const { controls, refetchCards } = setup([first!, second!, other], { templates: [t1, t2] });
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(3));
-    toggleTemplateFilter(controls, t2.title);
+    toggleFilter(controls, t2.title);
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
 
     await refetchCards([first!, second!]);
@@ -728,7 +775,7 @@ describe("CardsTable filters whose choice is gone", () => {
     const cards = [forward!, { ...backward!, entryId: forward!.entryId, layoutId: testId(300) }];
     const { controls, refetchCards, refetchTemplates } = setup(cards, { templates: [template] });
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
-    toggleTemplateFilter(controls, "Backward");
+    toggleFilter(controls, "Backward");
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
 
     template.content.layouts.pop();
@@ -743,7 +790,7 @@ describe("CardsTable filters whose choice is gone", () => {
     const [verbs, plain] = createCards(2);
     const { controls, refetchCards } = setup([{ ...verbs!, tags: ["verbs"] }, plain!]);
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(2));
-    toggleTemplateFilter(controls, "verbs");
+    toggleFilter(controls, "verbs");
     await waitFor(() => expect(bodyRowTexts()).toHaveLength(1));
 
     await refetchCards([verbs!, plain!]);

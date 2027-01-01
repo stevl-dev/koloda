@@ -110,6 +110,19 @@ describe("Filtering a deck's cards", () => {
     expect(screen.getByText("Paris")).toBeTruthy();
   });
 
+  it("shows suspended cards, or the others", async () => {
+    await renderList([card("c1", "Paris", "France", { isSuspended: true }), card("c2", "Berlin", "Germany")]);
+
+    await choose("Suspended");
+    expect(screen.getByText("Paris")).toBeTruthy();
+    expect(screen.queryByText("Berlin")).toBeNull();
+
+    await choose("Suspended");
+    await choose("Not suspended");
+    expect(screen.queryByText("Paris")).toBeNull();
+    expect(screen.getByText("Berlin")).toBeTruthy();
+  });
+
   it("filters by template when the deck's cards use more than one", async () => {
     await renderList();
 

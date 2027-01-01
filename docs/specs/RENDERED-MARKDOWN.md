@@ -4,7 +4,7 @@
 
 Covers what rendered markdown may contain, wherever the app renders it.
 Does not cover formulas (MATH.md), or images, audio, and video in card content (MEDIA.md).
-How the cards table shows a markdown field without formatting is in CARDS.md (§Table View).
+How the cards table shows a markdown field without formatting is in CARDS-TABLE.md (§Cells).
 
 ## What it is
 

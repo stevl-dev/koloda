@@ -643,6 +643,59 @@
         ],
         "input": { "dueAt": 1000, "filters": { "tag": "grammar" } },
         "expect": { "returns": { "total": { "untouched": 0, "learn": 0, "review": 0, "total": 0 } } }
+      },
+      {
+        "name": "suspended cards count in no amount and no next due time",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "a",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 0,
+            "stored": { "is_suspended": 1 }
+          },
+          {
+            "add": "card",
+            "as": "b",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 1,
+            "dueAt": 900,
+            "stored": { "is_suspended": 1 }
+          },
+          {
+            "add": "card",
+            "as": "c",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 2,
+            "dueAt": 800,
+            "stored": { "is_suspended": 1 }
+          },
+          { "add": "card", "as": "d", "deckId": "@deck", "templateId": "@basic", "state": 2, "dueAt": 800 },
+          {
+            "add": "card",
+            "as": "e",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 2,
+            "dueAt": 1100,
+            "stored": { "is_suspended": 1 }
+          },
+          { "add": "card", "as": "f", "deckId": "@deck", "templateId": "@basic", "state": 2, "dueAt": 1200 }
+        ],
+        "input": { "dueAt": 1000 },
+        "expect": {
+          "returns": {
+            "total": { "untouched": 0, "learn": 0, "review": 1, "total": 1 },
+            "decks": [{ "id": "@deck", "untouched": 0, "learn": 0, "review": 1, "total": 1 }],
+            "nextDueAt": 1200
+          }
+        }
       }
     ]
   },
@@ -1112,6 +1165,44 @@
           "amounts": { "untouched": 5, "learn": 5, "review": 5, "total": 15 }
         },
         "expect": { "returns": [{ "id": "@irregularNew", "state": 0 }, { "id": "@languagesDue", "state": 2 }] }
+      },
+      {
+        "name": "draws no suspended card",
+        "seed": [
+          { "add": "algorithm", "as": "fsrs" },
+          { "add": "template", "as": "basic" },
+          { "add": "deck", "as": "deck", "algorithmId": "@fsrs", "templateId": "@basic" },
+          {
+            "add": "card",
+            "as": "a",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 0,
+            "stored": { "is_suspended": 1 }
+          },
+          { "add": "card", "as": "b", "deckId": "@deck", "templateId": "@basic", "state": 0 },
+          {
+            "add": "card",
+            "as": "c",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 1,
+            "dueAt": 900,
+            "stored": { "is_suspended": 1 }
+          },
+          {
+            "add": "card",
+            "as": "d",
+            "deckId": "@deck",
+            "templateId": "@basic",
+            "state": 2,
+            "dueAt": 800,
+            "stored": { "is_suspended": 1 }
+          },
+          { "add": "card", "as": "e", "deckId": "@deck", "templateId": "@basic", "state": 2, "dueAt": 900 }
+        ],
+        "input": { "dueAt": 1000, "filters": {}, "amounts": { "untouched": 5, "learn": 5, "review": 5, "total": 15 } },
+        "expect": { "returns": [{ "id": "@b" }, { "id": "@e" }] }
       }
     ]
   },

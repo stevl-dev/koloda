@@ -61,12 +61,13 @@ pub fn get_statistics(db: &Database, data: GetStatisticsData) -> Result<Statisti
                 &format!(
                     r#"
                     SELECT
-                        COUNT(*) FILTER (WHERE {new}) AS new,
-                        COUNT(*) FILTER (WHERE {learning}) AS learning,
-                        COUNT(*) FILTER (WHERE {relearning}) AS relearning,
-                        COUNT(*) FILTER (WHERE {review}) AS review,
-                        COUNT(*) FILTER (WHERE {review} AND scheduled_days < ?2) AS young,
-                        COUNT(*) FILTER (WHERE {review} AND scheduled_days >= ?2) AS mature
+                        COUNT(*) FILTER (WHERE {new} AND is_suspended = 0) AS new,
+                        COUNT(*) FILTER (WHERE {learning} AND is_suspended = 0) AS learning,
+                        COUNT(*) FILTER (WHERE {relearning} AND is_suspended = 0) AS relearning,
+                        COUNT(*) FILTER (WHERE {review} AND is_suspended = 0) AS review,
+                        COUNT(*) FILTER (WHERE {review} AND is_suspended = 0 AND scheduled_days < ?2) AS young,
+                        COUNT(*) FILTER (WHERE {review} AND is_suspended = 0 AND scheduled_days >= ?2) AS mature,
+                        COUNT(*) FILTER (WHERE is_suspended = 1) AS suspended
                     FROM cards
                     WHERE (?1 IS NULL OR deck_id IN (SELECT value FROM json_each(?1)))
                     "#,
@@ -84,6 +85,7 @@ pub fn get_statistics(db: &Database, data: GetStatisticsData) -> Result<Statisti
                         review: row.get(3)?,
                         young: row.get(4)?,
                         mature: row.get(5)?,
+                        suspended: row.get(6)?,
                     })
                 },
             )?;
@@ -95,6 +97,7 @@ pub fn get_statistics(db: &Database, data: GetStatisticsData) -> Result<Statisti
                 SELECT due_at
                 FROM cards
                 WHERE NOT ({new})
+                  AND is_suspended = 0
                   AND due_at IS NOT NULL
                   AND due_at < ?2
                   AND (?1 IS NULL OR deck_id IN (SELECT value FROM json_each(?1)))
@@ -111,6 +114,7 @@ pub fn get_statistics(db: &Database, data: GetStatisticsData) -> Result<Statisti
                 FROM cards c
                 JOIN decks d ON d.id = c.deck_id
                 WHERE {review}
+                  AND c.is_suspended = 0
                   AND (?1 IS NULL OR c.deck_id IN (SELECT value FROM json_each(?1)))
                 ORDER BY c.entry_id, c.created_at, c.id
                 "#,

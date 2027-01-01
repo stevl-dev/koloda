@@ -35,6 +35,7 @@ import { CardTagsField } from "./card-tags-field";
 import { DeleteCard } from "./delete-card";
 import { ResetCardProgress } from "./reset-card-progress";
 import { SetDueDate } from "./set-due-date";
+import { SuspendCards } from "./suspend-cards";
 
 type CardDetailsProps = { card: Card };
 
@@ -150,7 +151,7 @@ export function CardDetails({ card }: CardDetailsProps) {
           </form.Field>
           <FormLayout.Section term={_(msg`card.labels.state`)}>
             <FormLayout.Section.Content>
-              <CardState value={card.state} />
+              <CardState card={card} />
             </FormLayout.Section.Content>
           </FormLayout.Section>
           {!!card.state && !!card.dueAt && (
@@ -214,6 +215,7 @@ export function CardDetails({ card }: CardDetailsProps) {
                     }
                   />
                 )}
+                <SuspendCards cards={[card]} style="primary" />
                 {!!card.state && <ResetCardProgress id={card.id} />}
                 <DeleteCard entryId={card.entryId} />
               </div>

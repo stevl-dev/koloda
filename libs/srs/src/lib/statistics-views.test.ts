@@ -287,7 +287,7 @@ describe("summarizeStatistics", () => {
         { date: "2024-03-02", count: 2 },
         { date: "2024-03-31", count: 1 },
       ],
-      cards: { new: 1, learning: 0, relearning: 0, review: 3, young: 2, mature: 1 },
+      cards: { new: 1, learning: 0, relearning: 0, review: 3, young: 2, mature: 1, suspended: 0 },
       forecast: [
         { date: "2024-03-31", count: 2 },
         { date: "2024-04-06", count: 3 },

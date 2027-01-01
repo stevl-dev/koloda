@@ -165,6 +165,7 @@ fn get_card_reads_its_entry_deck_template_and_content() {
             reps: 0,
             lapses: 0,
             last_reviewed_at: None,
+            is_suspended: false,
             created_at: card.created_at,
             updated_at: None,
         }

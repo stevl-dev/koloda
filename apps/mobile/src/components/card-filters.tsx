@@ -22,6 +22,7 @@ import type { CardSort, CardSortKey } from "./sort-cards";
 export type CardFilters = {
   states: Card["state"][];
   due: CardDueFilter;
+  suspended: boolean[];
   templateIds: Template["id"][];
   layoutIds: Card["layoutId"][];
   sort: CardSort | null;
@@ -30,6 +31,7 @@ export type CardFilters = {
 export const NO_CARD_FILTERS: CardFilters = {
   states: [],
   due: { isOverdue: false, isNotDue: false },
+  suspended: [],
   templateIds: [],
   layoutIds: [],
   sort: null,
@@ -53,11 +55,12 @@ export function useCardFilters(deckId: Deck["id"]) {
   return [filters, setFilters] as const;
 }
 
-export function countCardFilters({ states, due, templateIds, layoutIds, sort }: CardFilters): number {
+export function countCardFilters({ states, due, suspended, templateIds, layoutIds, sort }: CardFilters): number {
   return (
     states.length +
     Number(due.isOverdue) +
     Number(due.isNotDue) +
+    suspended.length +
     templateIds.length +
     layoutIds.length +
     Number(sort !== null)
@@ -67,12 +70,13 @@ export function countCardFilters({ states, due, templateIds, layoutIds, sort }: 
 // INVARIANT: within a group any chosen value matches, and a group with none chosen lets every card through.
 export function cardMatchesFilters(
   card: Card,
-  { states, due, templateIds, layoutIds }: CardFilters,
+  { states, due, suspended, templateIds, layoutIds }: CardFilters,
   now: Date,
 ): boolean {
   return (
     (states.length === 0 || states.includes(card.state)) &&
     cardMatchesDueFilter(card.dueAt, due, now) &&
+    (suspended.length === 0 || suspended.includes(card.isSuspended)) &&
     (templateIds.length === 0 || templateIds.includes(card.templateId)) &&
     (layoutIds.length === 0 || layoutIds.includes(card.layoutId))
   );
@@ -155,7 +159,19 @@ export function CardFiltersScreen({ deckId }: CardFiltersScreenProps) {
           onPress={() => setFilters({ ...filters, due: { ...filters.due, isNotDue: !filters.due.isNotDue } })}
         />
       </Group>
-      {/* INVARIANT: the template filter shows only when the deck's cards use more than one (CARDS.md §Table View). */}
+      <Group title={_(msg`mobile.cards.filters.suspended`)}>
+        <Choice
+          label={_(msg`mobile.cards.filters.is-suspended`)}
+          isChecked={filters.suspended.includes(true)}
+          onPress={() => setFilters({ ...filters, suspended: toggle(filters.suspended, true) })}
+        />
+        <Choice
+          label={_(msg`mobile.cards.filters.not-suspended`)}
+          isChecked={filters.suspended.includes(false)}
+          onPress={() => setFilters({ ...filters, suspended: toggle(filters.suspended, false) })}
+        />
+      </Group>
+      {/* INVARIANT: the template filter shows only when the deck's cards use more than one (CARDS-TABLE.md §Filters). */}
       {templates.length > 1 && (
         <Group title={_(msg`mobile.cards.filters.template`)}>
           {templates.map((template) => (
@@ -169,7 +185,7 @@ export function CardFiltersScreen({ deckId }: CardFiltersScreenProps) {
         </Group>
       )}
       {/* INVARIANT: the layout filter shows only when one of the cards' templates has several layouts or a cloze one
-      (CARDS.md §Table View). */}
+      (CARDS-TABLE.md §Filters). */}
       {layoutChoices.length > 0 && (
         <Group title={_(msg`mobile.cards.filters.layout`)}>
           {layoutChoices.map((layout) => (

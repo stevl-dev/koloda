@@ -103,7 +103,7 @@ pub fn get_lessons(db: &Database, params: GetLessonsParams) -> Result<LessonsRes
             let next_due_query = format!(
                 "WITH RECURSIVE {DECK_TREE_CTES}, {DECK_CLOSURE_CTE}{tagged_cte}
                 SELECT MIN(c.due_at) FROM cards c
-                WHERE ({learn} OR {review}) AND c.due_at >= ?1{card_filters}{tag_condition}",
+                WHERE c.is_suspended = 0 AND ({learn} OR {review}) AND c.due_at >= ?1{card_filters}{tag_condition}",
                 tagged_cte = tagged.cte,
                 tag_condition = tagged.condition,
                 learn = fsrs_sql::in_learn("c.state"),
@@ -151,14 +151,14 @@ fn learning_day_start(db: &Database, at: i64) -> Result<i64, AppError> {
 
 /// `lesson_new_cards(id)`: the untouched cards a lesson may take, one per entry, the entry's first by creation;
 /// none from an entry with a card reviewed since `day_start`, the learning day's start placeholder
-/// (LESSONS.md §New Cards of an Entry).
+/// (LESSONS.md §New Cards of an Entry). A suspended card is passed over, so the entry's next one takes its place.
 fn lesson_new_cards_cte(day_start: &str) -> String {
     format!(
         "lesson_new_cards(id) AS (
             SELECT id FROM (
                 SELECT c.id, ROW_NUMBER() OVER (PARTITION BY c.entry_id ORDER BY c.created_at, c.id) AS position
                 FROM cards c
-                WHERE {untouched}
+                WHERE {untouched} AND c.is_suspended = 0
                   AND c.entry_id NOT IN (
                       SELECT s.entry_id FROM reviews r JOIN cards s ON s.id = r.card_id
                       WHERE r.created_at >= {day_start} AND r.is_ignored = 0
@@ -182,7 +182,7 @@ fn own_amounts_cte(due_at: &str, day_start: &str, tag_condition: &str) -> String
                    COALESCE(SUM(CASE WHEN {learn} AND c.due_at < {due_at} THEN 1 END), 0),
                    COALESCE(SUM(CASE WHEN {review} AND c.due_at < {due_at} THEN 1 END), 0)
             FROM decks d
-            LEFT JOIN cards c ON c.deck_id = d.id{tag_condition}
+            LEFT JOIN cards c ON c.deck_id = d.id AND c.is_suspended = 0{tag_condition}
             GROUP BY d.id
         )",
         new_cards = lesson_new_cards_cte(day_start),
@@ -292,8 +292,16 @@ pub fn get_lesson_cards(db: &Database, params: &GetLessonDataParams) -> Result<V
             "#,
                 tagged_cte = tagged.cte,
                 new_cards = lesson_new_cards_cte("?1"),
-                learn_due = format_args!("{} AND c.due_at < {}", fsrs_sql::in_learn("c.state"), due_at_param),
-                review_due = format_args!("{} AND c.due_at < {}", fsrs_sql::eq_review("c.state"), due_at_param),
+                learn_due = format_args!(
+                    "{} AND c.is_suspended = 0 AND c.due_at < {}",
+                    fsrs_sql::in_learn("c.state"),
+                    due_at_param
+                ),
+                review_due = format_args!(
+                    "{} AND c.is_suspended = 0 AND c.due_at < {}",
+                    fsrs_sql::eq_review("c.state"),
+                    due_at_param
+                ),
             );
 
             let sql_params: Vec<&dyn rusqlite::ToSql> =

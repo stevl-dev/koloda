@@ -12,7 +12,7 @@ import type { SqlRow, SqlValue } from "./db";
 // integers, which the string check below lets through.
 const DATE_KEYS: ReadonlySet<string> = new Set(TIMESTAMP_FIELD_KEYS);
 const JSON_KEYS = new Set(["content", "state", "tags"]);
-const BOOL_KEYS = new Set(["isIgnored", "isLocked", "hasTurns", "isUnread"]);
+const BOOL_KEYS = new Set(["isIgnored", "isSuspended", "isLocked", "hasTurns", "isUnread"]);
 
 function asNumber(value: SqlValue): number {
   return Number(value);

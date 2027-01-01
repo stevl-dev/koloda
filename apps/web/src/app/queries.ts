@@ -31,6 +31,7 @@ import type {
   ResetCardProgressData,
   ResetCardsProgressData,
   SetCardsDueDateData,
+  SetCardsSuspendedData,
   SweepAttachmentsData,
   Template,
   UpdateAlgorithmData,
@@ -85,6 +86,7 @@ import {
   resetCardProgress,
   resetCardsProgress,
   setCardsDueDate,
+  setCardsSuspended,
   setConversation,
   setSettings,
   setSettingsValues,
@@ -204,6 +206,9 @@ export const queriesFn = (db: DB): Queries => ({
   resetCardProgressMutation: () => ({ mutationFn: (data: ResetCardProgressData) => resetCardProgress(db, data) }),
   setCardsDueDateMutation: () => ({
     mutationFn: (data: SetCardsDueDateData) => setCardsDueDate(db, data),
+  }),
+  setCardsSuspendedMutation: () => ({
+    mutationFn: (data: SetCardsSuspendedData) => setCardsSuspended(db, data),
   }),
   resetCardsProgressMutation: () => ({ mutationFn: (data: ResetCardsProgressData) => resetCardsProgress(db, data) }),
   getLessonsQuery: (filters?: LessonFilters) => ({

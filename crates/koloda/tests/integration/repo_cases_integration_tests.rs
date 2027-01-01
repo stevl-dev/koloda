@@ -139,6 +139,10 @@ fn call(db: &Database, operation: &str, input: &Value) -> Option<Result<Value, A
             cards::set_cards_due_date(db, require_ok(parse(input["data"].clone()), "data"))
                 .and_then(|()| cards_and_reviews(db, str_field(input, "deckId"))),
         ),
+        "setCardsSuspended" => Some(
+            cards::set_cards_suspended(db, require_ok(parse(input["data"].clone()), "data"))
+                .and_then(|()| cards_and_reviews(db, str_field(input, "deckId"))),
+        ),
         "setSettingsValues" => Some(
             settings::set_settings_values(db, require_ok(parse(input.clone()), "input"))
                 .and_then(|replaced| settings_after_write(db, &replaced)),
