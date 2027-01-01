@@ -95,7 +95,7 @@ If a lesson is already open, a second start request is ignored.
 
 The overview is on the Dashboard, and a lesson runs in a dialog.
 Navigation hotkeys are off while the dialog is open, and closing it restores them.
-How Escape and the "Close popover" hotkey close the dialog is in LESSON-SESSION.md (§Phases).
+How Escape and the "Close popover" hotkey close the dialog is in LESSON-SESSION.md (§Desktop and Web).
 
 The decks show as the deck list's tree and share its collapsed decks (DECKS.md §Listing and Navigation).
 Sorting by a column lists the decks flat until the sort is cleared.
@@ -109,7 +109,7 @@ With no such card, the Dashboard shows only the zeros.
 
 ### Narrowing to a Tag
 
-Before studying, the user can narrow the lesson to a tag (ENTRIES.md (§Tags)); see LESSON-SESSION.md (§Init).
+Before studying, the user can narrow the lesson to a tag (ENTRIES.md (§Tags)); see LESSON-SESSION.md (§Desktop and Web).
 A lesson on a tag takes only the cards whose entry carries the tag or one of its children, from the same decks.
 The new cards of an entry (§New Cards of an Entry) and the daily limits apply as without a tag.
 
@@ -129,7 +129,7 @@ Configurable hotkeys:
 System keys are not configurable and are not checked for conflicts:
 
 - `Escape` closes or interrupts the lesson; see LESSON-SESSION.md (§Phases).
-- `Enter` or `Space` submit the current card; see LESSON-SESSION.md (§Submitting a Card).
+- `Enter` or `Space` submit the current card; see LESSON-SESSION.md (§Keyboard and Focus).
 
 A focused audio or video player on a card does not take these keys: Space submits rather than starting playback.
 

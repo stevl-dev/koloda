@@ -116,7 +116,7 @@ test("terminates lesson mid-study with confirmation and returns to dashboard", a
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 
-// LESSONS.md (§Hotkeys) and LESSON-SESSION.md (§Submitting a Card, §Early Termination) with the default bindings.
+// LESSONS.md (§Hotkeys) and LESSON-SESSION.md (§Keyboard and Focus, §Early Termination) with the default bindings.
 test("drives a lesson by keyboard: Space submits, a grade key grades, and Close popover closes", async ({ page }) => {
   const deckTitle = "E2E Keyboard Deck";
 
@@ -171,7 +171,7 @@ test("drives a lesson by keyboard: Space submits, a grade key grades, and Close 
   await expect(lessonDialog).not.toBeVisible();
 });
 
-// LESSON-SESSION.md (§Submitting a Card): with no type field, "Continue" has focus when each card appears.
+// LESSON-SESSION.md (§Keyboard and Focus): with no type field, "Continue" has focus when each card appears.
 test("focuses Continue on each card without a type field, after a grade too", async ({ page }) => {
   const templateTitle = "E2E Reveal Template";
   const deckTitle = "E2E Reveal Deck";

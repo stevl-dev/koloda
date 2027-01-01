@@ -1581,12 +1581,12 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Phases",
         "depth": 2,
-        "markdown": "## Phases\n\nA lesson moves through six phases: closed, preparing, configuring, loading cards, studying, and finished.\n\n- **closed** — no lesson is open.\n- **preparing** — the dialog has opened and the app is loading the available counts and today's review totals.\n  The dialog shows its title and no content yet.\n- **configuring** — the init screen is shown with the loaded counts.\n  The user edits the amounts for the lesson.\n- **loading cards** — the user pressed Start and the cards for the chosen amounts are being loaded.\n- **studying** — the cards are shown and graded one by one.\n- **finished** — every card in the session has been graded,\n  or the session ended with nothing to study; the completion screen is shown.\n\nEscape, the \"Close popover\" hotkey, and the dialog close control all close or interrupt the lesson.\nThe effect depends on the phase.\n\n- In **preparing** and **configuring**, the dialog closes immediately.\n  The lesson does not start.\n- In **loading cards** and **studying**, the dialog asks for confirmation before closing.\n- In **finished**, the dialog closes immediately.\n\nOn the desktop and web, Back while cards are loading or being studied asks for the same confirmation,\nand the page stays.\nLeaving the page in any other way closes the lesson.\n\n"
+        "markdown": "## Phases\n\nA lesson moves through six phases: closed, preparing, configuring, loading cards, studying, and finished.\n\n- **closed** — no lesson is open.\n- **preparing** — the dialog has opened and the app is loading the available counts and today's review totals.\n- **configuring** — the init screen is shown with the loaded counts.\n  The user edits the amounts for the lesson.\n- **loading cards** — the user pressed Start and the cards for the chosen amounts are being loaded.\n- **studying** — the cards are shown and graded one by one.\n- **finished** — every card in the session has been graded,\n  or the session ended with nothing to study; the completion screen is shown.\n\nThe effect depends on the phase.\n\n- In **preparing** and **configuring**, the dialog closes immediately.\n  The lesson does not start.\n- In **loading cards** and **studying**, the dialog asks for confirmation before closing.\n- In **finished**, the dialog closes immediately.\n\n"
       },
       {
         "heading": "Init",
         "depth": 2,
-        "markdown": "## Init\n\nBefore studying begins, the user sees an init screen.\nIt shows, for each card type:\n\n- the amount that will be studied\n- how many cards of that type are available\n- today's learned count and daily limit; see LESSONS.md (§Today's Progress)\n\nWhen a card in the lesson's decks has tags, the init screen also offers a tag choice, set to every card at first.\nIt lists the tags of the cards in those decks as a tree by \"::\".\nChoosing a tag counts the available cards again for it, and sets the amounts again as §Default Amounts says;\n\"Start\" waits for those counts.\n\n\"New\", \"Learn\", and \"Review\" amounts are editable number fields.\nEach field is capped at the available count for that type.\nThe \"Total\" amount is the sum of the three and is not edited directly.\n\nThe \"Start\" button is disabled while the \"Total\" amount is zero.\nClosing from init is in §Phases.\n\n"
+        "markdown": "## Init\n\nBefore studying begins, the user sees an init screen.\nIt shows, for each card type:\n\n- the amount that will be studied\n- how many cards of that type are available\n- today's learned count and daily limit; see LESSONS.md (§Today's Progress)\n\n\"New\", \"Learn\", and \"Review\" amounts are editable number fields.\nEach field is capped at the available count for that type.\nThe \"Total\" amount is the sum of the three and is not edited directly.\n\nThe \"Start\" button is disabled while the \"Total\" amount is zero.\nClosing from init is in §Phases.\n\n"
       },
       {
         "heading": "Default Amounts",
@@ -1606,12 +1606,12 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Submitting a Card",
         "depth": 3,
-        "markdown": "### Submitting a Card\n\nWhile the card is not yet submitted, the footer shows \"Continue\".\nPressing \"Continue\" submits the card.\nEnter or Space also submit, unless focus is in a text input or textarea — then those single-key shortcuts are ignored.\nFrom a type field, Enter without modifiers still submits the card.\nSpace in a type field inserts a space.\n\nSubmit reveals hidden fields, swaps type inputs for the answer comparison, and shows the grade buttons.\n\nSubmit does nothing if the card is already submitted.\n\nIf there is no type field to focus, \"Continue\" is focused when the card appears.\n\n"
+        "markdown": "### Submitting a Card\n\nWhile the card is not yet submitted, the footer shows \"Continue\".\nPressing \"Continue\" submits the card.\n\nSubmit reveals hidden fields, swaps type inputs for the answer comparison, and shows the grade buttons.\n\nSubmit does nothing if the card is already submitted.\n\n"
       },
       {
         "heading": "Grading",
         "depth": 2,
-        "markdown": "## Grading\n\nAfter a card is submitted, the footer shows four grades: \"Again\", \"Hard\", \"Good\", and \"Easy\".\nEach button shows how soon the card would be due if that grade is chosen.\nThat time counts from the moment the grade is chosen, however long the card was on screen.\n\"Good\" is focused by default.\n\nChoosing a grade:\n\n1. Records how long the card was on screen, capped at one hour\n2. Builds the updated card schedule and a review entry from the chosen grade\n3. Queues that result to be saved\n4. Advances to the next card, or finishes the lesson if none remain\n\nGrade hotkeys are in LESSONS.md.\nA first lesson can add a line under the grades; see ONBOARDING.md (§Grade Hints).\n\n"
+        "markdown": "## Grading\n\nAfter a card is submitted, the footer shows four grades: \"Again\", \"Hard\", \"Good\", and \"Easy\".\nEach button shows how soon the card would be due if that grade is chosen.\nThat time counts from the moment the grade is chosen, however long the card was on screen.\n\nChoosing a grade:\n\n1. Records how long the card was on screen, capped at one hour\n2. Builds the updated card schedule and a review entry from the chosen grade\n3. Queues that result to be saved\n4. Advances to the next card, or finishes the lesson if none remain\n\n"
       },
       {
         "heading": "Learn Ahead",
@@ -1621,7 +1621,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Progress",
         "depth": 2,
-        "markdown": "## Progress\n\nWhile studying, the header shows two summaries:\n\n- done counts on one side — \"New\", \"Learn\", \"Review\", and their sum\n- pending counts on the other — \"Total\" first, then the per-type breakdown\n\nProgress dots represent every card currently in the session, including cards appended by learn-ahead.\nThe current card is highlighted.\nProgress counts follow each card's scheduling state when it appears in the session list.\n\nEach finished card's dot reflects save status:\n\n- success when the result was saved\n- error when saving failed\n- pending when not yet saved or not yet graded\n\n"
+        "markdown": "## Progress\n\nProgress dots represent every card currently in the session, including cards appended by learn-ahead.\n\n"
       },
       {
         "heading": "Persisting Results",
@@ -1631,7 +1631,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Completion",
         "depth": 2,
-        "markdown": "## Completion\n\nWhen every card in the session has been graded, the lesson is finished.\nThe content area shows \"Done\".\n\nIf card data fails to load after the user starts the lesson, the lesson is also finished.\nThe content area shows the load error instead of \"Done\".\nThe lesson also finishes with the load error when the counts, totals, or learning settings fail to load at open.\n\nA first lesson can add when the first of its cards comes back; see ONBOARDING.md (§Grade Hints).\n\nThe footer shows \"Close\", focused by default.\nClosing is in §Phases.\n\n"
+        "markdown": "## Completion\n\nWhen every card in the session has been graded, the lesson is finished.\nThe content area shows \"Done\".\n\nIf card data fails to load after the user starts the lesson, the lesson is also finished.\nThe content area shows the load error instead of \"Done\".\nThe lesson also finishes with the load error when the counts, totals, or learning settings fail to load at open.\n\nThe footer shows \"Close\", focused by default.\nClosing is in §Phases.\n\n"
       },
       {
         "heading": "Early Termination",
@@ -1828,7 +1828,7 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Offering the Intro",
         "depth": 2,
-        "markdown": "## Offering the Intro\n\nWhile the onboarding state is offered, the intro dialog opens by itself whenever the Dashboard opens.\nRight after a fresh first setup, the app lands on the Dashboard, so the dialog opens at once.\n\nThe dialog never opens over a lesson that is already open.\nIt opens once that lesson closes.\n\nThe state changes only by skipping or finishing the intro.\n\n- Skipping makes it skipped.\n- Going to another page of the app before the finish screen skips it too, since that closes the intro\n  (LESSON-SESSION.md (§Phases)).\n- Reaching the finish screen makes it completed.\n- Quitting the app during the intro leaves it offered, so the dialog opens again at the next start.\n\nOnce skipped or completed, the intro is not offered again, and there is no way to replay it.\n\n"
+        "markdown": "## Offering the Intro\n\nWhile the onboarding state is offered, the intro dialog opens by itself whenever the Dashboard opens.\nRight after a fresh first setup, the app lands on the Dashboard, so the dialog opens at once.\n\nThe dialog never opens over a lesson that is already open.\nIt opens once that lesson closes.\n\nThe state changes only by skipping or finishing the intro.\n\n- Skipping makes it skipped.\n- Going to another page of the app before the finish screen skips it too, since that closes the intro\n  (LESSON-SESSION.md).\n- Reaching the finish screen makes it completed.\n- Quitting the app during the intro leaves it offered, so the dialog opens again at the next start.\n\nOnce skipped or completed, the intro is not offered again, and there is no way to replay it.\n\n"
       },
       {
         "heading": "Invitation",
