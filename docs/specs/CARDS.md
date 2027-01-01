@@ -200,7 +200,8 @@ The mobile app browses and changes the cards of the decks it already has.
   Within each, a card matches any chosen value; with none chosen, every card matches.
 - The sort orders the list by one field position, the state, the due time, the creation time, or the update time,
   ascending or descending.
-  Field positions are named as CARDS-TABLE.md (§Columns) names its content columns, and a field sorts by the text the list shows.
+  Field positions are named as CARDS-TABLE.md (§Columns) names its content columns, and a field sorts by the text the
+  list shows.
   A card with no due time or no update time sorts as the earliest.
   Cards that tie keep their order, and with no sort chosen the list is in the order the cards were added.
 - Reset clears the filters and the sort.

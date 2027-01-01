@@ -54,7 +54,6 @@ fn stored_parent(db: &Database, deck: &str) -> Option<String> {
         .expect("the parent reads")
 }
 
-/// `(reason, envelope)` of each held write, in seq order.
 /// A creator whose deck `child` was stored under `parent` before it enrolled, backfilled and not yet pushed.
 fn backfilled_subdeck() -> (Database, String, String) {
     let db = test_db();

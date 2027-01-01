@@ -355,6 +355,7 @@ pub fn device(db: &Database) -> Uuid {
         .expect("database is enrolled")
 }
 
+/// `(reason, envelope)` of each held write, in seq order.
 pub fn held(db: &Database) -> Vec<(String, Envelope)> {
     db.with_conn(|conn| {
         let rows = conn

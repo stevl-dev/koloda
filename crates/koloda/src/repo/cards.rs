@@ -190,8 +190,9 @@ pub fn reset_card_progress(db: &Database, data: ResetCardProgressData) -> Result
 }
 
 // WHY: the engine's batch, which a thousand cards fill with two envelopes each. Counted in envelopes, not cards: while
-// backfill runs, a card brings its own create and its entry's create and tags too, and a thousand cards would not fit
-// one push. A card's pair, of a reset or of a due date, is never split: both go through the same `Capture`.
+// backfill runs, a card brings its own create and suspension and its entry's create and tags too, and a thousand cards
+// would not fit one push. A card's pair, of a reset or of a due date, is never split: both go through the same
+// `Capture`.
 const PROGRESS_COHORT_ENVELOPES: usize = 2_000;
 
 pub fn reset_cards_progress(db: &Database, data: ResetCardsProgressData) -> Result<(), AppError> {
