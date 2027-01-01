@@ -46,7 +46,7 @@ A graded card whose reviews are all ignored shows 0 reviews and 0 time spent, an
 Sorting by a scheduling column puts the cards that show a dash last, in either direction.
 
 When one of the shown cards' templates has more than one layout or a cloze one, the table adds a Layout column that
-names each card's layout as CARDS.md (§Card Details) does.
+names each card's layout, with the cloze number of a cloze card, as "Cloze · c2".
 Otherwise there is no Layout column.
 
 When cards in the deck use more than one template, content columns are aligned by field position.

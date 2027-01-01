@@ -67,8 +67,6 @@ If the card has been graded, it also shows the due time,
 the visible scheduling numbers, review history, an action to set the due date, and a reset action.
 It always shows the creation time, an action to suspend or unsuspend the card, and a delete action.
 The update time shows once the content has been edited.
-When the card's template has more than one layout or a cloze one, it also shows the title of the card's layout,
-with the cloze number of a cloze card, as "Cloze · c2".
 
 Editing the content edits the card's entry; see ENTRIES.md (§Editing Entries).
 The delete action deletes the card's entry; see ENTRIES.md (§Deleting Entries).
@@ -164,6 +162,8 @@ Preview does not grade the card, does not save content typed in the preview, and
 
 - The state's visual style changes as the card moves between phases.
 - The card details view edits the content in place, and the entry's tags too (ENTRIES.md §Tags).
+- When the card's template has more than one layout or a cloze one, the card details view also shows the title of the
+  card's layout, with the cloze number of a cloze card, as "Cloze · c2".
 - The cards table can show the visible scheduling numbers, the due time, and the interval as columns (CARDS-TABLE.md).
 - The table offers the preview too.
 
@@ -179,8 +179,7 @@ With subdecks, the table adds a Deck column and the stack shows each card's deck
 
 ### Stack View
 
-The stack view shows one card at a time using the card details view, so it names the card's layout as §Card Details
-says.
+The stack view shows one card at a time using the card details view, so it names the card's layout too.
 The user moves between cards with previous and next buttons.
 A counter shows the current position and the total number of cards.
 There is no filtering, selection, or pagination in the stack view.
@@ -193,7 +192,8 @@ The card details view is the card view, a screen that the deck's cards open.
 - Each card in the list shows its first two fields on one line each, as CARDS-TABLE.md (§Cells) shows a field.
   A card's image, audio, or video file shows as a symbol of its kind.
 - Each card also shows its state, a "Suspended" mark when it is suspended, and its due time once it has been graded.
-  A card whose template has more than one layout or a cloze one also names its layout.
+  A card whose template has more than one layout or a cloze one also names its layout, with the cloze number of a
+  cloze card, as "Cloze · c2".
 - A deck with no cards says so.
   Pulling the list down refreshes it.
 - A search finds cards by the text their fields show, as CARDS-TABLE.md (§Sorting and Search) says,
@@ -216,6 +216,7 @@ The card details view is the card view, a screen that the deck's cards open.
   It shows each field with its title, a markdown field rendered as in a lesson, and nothing is edited in place.
 - The card view shows the state, the creation time, and the update time once the content has been edited.
   A graded card also shows its due time, the scheduling numbers §Scheduling Data names, and its review history.
+  It does not name the card's layout, which the list does.
 - A card deleted on another device while its view is open says it no longer exists.
 - Preview on the card view previews the card as §Card Preview says, and back returns to the card view.
   The list offers no preview.

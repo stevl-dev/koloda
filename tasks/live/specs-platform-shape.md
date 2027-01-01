@@ -58,12 +58,12 @@ Out:
 ## Open questions
 
 - [x] Does the phone's help leave out "Desktop and Web", as the desktop's help leaves out "Mobile App"? — yes
-- [ ] Should the phone's card view name the card's layout? — open
-  `CARDS.md` (§Card Details) says that the view shows the layout's title when the template has more than one layout or
+- [x] Should the phone's card view name the card's layout? — not in this task: the spec states the difference, and the
+  fix goes to `tasks/DEFERRED.md` as a handoff for `apps/mobile` in the Archive commit.
+  `CARDS.md` (§Card Details) said that the view shows the layout's title when the template has more than one layout or
   a cloze one.
   Desktop does (`card-details.tsx`), and so does the phone's card list (`components/deck-cards.tsx`), but the phone's
-  card view does not (`components/card-view.tsx`), and no line says so.
-  The shared line stays as it was until this is answered.
+  card view does not (`components/card-view.tsx`), and no line said so.
 - [x] Should a type field on the phone take an answer of several lines? — not in this task: the spec states the one
   line, and the unmatched line break goes to `tasks/DEFERRED.md` as a handoff for `apps/mobile` in the Archive commit.
   `LESSON-SESSION.md` (§Field Operations) said that the user edits in a text area.
@@ -309,6 +309,7 @@ To Desktop and Web:
 - :59, scheduling numbers as table columns: the phone has no table.
 - :67 and :75, editing in place and tags: `card-details.tsx`; the phone's card view is read-only and has no tags
   (`components/card-view.tsx`, `components/edit-card.tsx`).
+- :72-73, the layout's title on the details view: `card-details.tsx`; see Open questions.
 - :159, the preview from the table: `cards-table-cell-preview-card.tsx`; the phone's list offers none.
 - :165-181, the table and stack views and the choice of subdecks: `decks/deck-cards.tsx`, `cards-stack.tsx`.
   Mobile App already said that the phone has neither view, and that a deck opens its own cards only.
