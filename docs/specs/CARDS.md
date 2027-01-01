@@ -29,7 +29,7 @@ It shows its entry's content, and carries its own scheduling state that determin
 
 - A card's entry, layout, deck, and template are fixed; see ENTRIES.md (§Relationships).
   A card does not store a template of its own: its template is its entry's.
-  Table, edit, preview, and lessons resolve the template per card.
+  Every place that shows a card, lessons included, resolves the template per card.
 - A card's deck's algorithm defines the scheduling data.
   Cards do not store an algorithm of their own; see DECKS.md (§Relationships).
 - Grading a card updates its state, scheduling data, and due time, and creates a review record.
@@ -45,7 +45,7 @@ A card's state is one of four values, set by the algorithm based on its review h
 - **review** — graduated from learning and on the review schedule
 - **relearn** — failed out of review and re-learning the card
 
-A card's state is visible in the card views and on the card details view.
+A card's state is visible where the deck's cards are browsed and on the card details view.
 A suspended card shows a "Suspended" mark beside its state; see §Suspending Cards.
 
 ## Scheduling Data
@@ -62,7 +62,7 @@ Applying optimized weights recomputes stability and difficulty; see ALGORITHMS.m
 
 ## Card Details
 
-The card details view shows the card's editable content and tags, and its state.
+The card details view shows the card's content and its state.
 If the card has been graded, it also shows the due time,
 the visible scheduling numbers, review history, an action to set the due date, and a reset action.
 It always shows the creation time, an action to suspend or unsuspend the card, and a delete action.
@@ -70,7 +70,7 @@ The update time shows once the content has been edited.
 When the card's template has more than one layout or a cloze one, it also shows the title of the card's layout,
 with the cloze number of a cloze card, as "Cloze · c2".
 
-Editing the content or the tags edits the card's entry; see ENTRIES.md (§Editing Entries).
+Editing the content edits the card's entry; see ENTRIES.md (§Editing Entries).
 The delete action deletes the card's entry; see ENTRIES.md (§Deleting Entries).
 
 ## Review History
@@ -135,7 +135,7 @@ After the reset, the selection is cleared.
 The user can suspend a card, or a selected group of cards, to keep it out of lessons without losing anything.
 Any card can be suspended, an untouched one too.
 
-- A suspended card is in no lesson and in no lesson count, and the next-card time leaves it out; see LESSONS.md.
+- A suspended card is in no lesson and in no lesson count; see LESSONS.md.
 - It keeps its content, state, schedule, and review history.
   Unsuspending brings it back with the due time it has, so a card whose due time passed meanwhile is due at once.
 - Only the chosen card is suspended, not the entry's other cards.
@@ -154,7 +154,7 @@ A card deleted on another device meanwhile is skipped.
 
 ## Card Preview
 
-The user can preview a card from the table or from the card details view, without saving any changes.
+The user can preview a card from the card details view, without saving any changes.
 Preview renders the card against its template the same way a lesson does — field operations,
 submit, reveal, and typed-answer comparison behave as in a lesson.
 
@@ -162,8 +162,10 @@ Preview does not grade the card, does not save content typed in the preview, and
 
 ## Desktop and Web
 
-The state's visual style changes as it moves between phases.
-The cards table can show these and the interval as columns (CARDS-TABLE.md).
+- The state's visual style changes as the card moves between phases.
+- The card details view edits the content in place, and the entry's tags too (ENTRIES.md §Tags).
+- The cards table can show the visible scheduling numbers, the due time, and the interval as columns (CARDS-TABLE.md).
+- The table offers the preview too.
 
 ### Card Views
 
@@ -185,7 +187,7 @@ There is no filtering, selection, or pagination in the stack view.
 
 ## Mobile App
 
-The mobile app browses and changes the cards of the decks it already has.
+The card details view is the card view, a screen that the deck's cards open.
 
 - A deck on the Decks tab opens that deck's own cards, as DECKS.md (§Mobile App) says.
 - Each card in the list shows its first two fields on one line each, as CARDS-TABLE.md (§Cells) shows a field.
@@ -211,7 +213,7 @@ The mobile app browses and changes the cards of the decks it already has.
 - The list applies the search and the filters together, sorted, and says so when no card matches.
   The search, the filters, and the sort last while the deck stays open.
 - Tapping a card opens its card view.
-  It shows each field with its title, a markdown field rendered as in a lesson, unlike the editor on desktop.
+  It shows each field with its title, a markdown field rendered as in a lesson, and nothing is edited in place.
 - The card view shows the state, the creation time, and the update time once the content has been edited.
   A graded card also shows its due time, the scheduling numbers §Scheduling Data names, and its review history.
 - A card deleted on another device while its view is open says it no longer exists.

@@ -957,12 +957,12 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Relationships",
         "depth": 3,
-        "markdown": "### Relationships\n\n- A card's entry, layout, deck, and template are fixed; see ENTRIES.md (§Relationships).\n  A card does not store a template of its own: its template is its entry's.\n  Table, edit, preview, and lessons resolve the template per card.\n- A card's deck's algorithm defines the scheduling data.\n  Cards do not store an algorithm of their own; see DECKS.md (§Relationships).\n- Grading a card updates its state, scheduling data, and due time, and creates a review record.\n  It does not change the entry's other cards.\n- Lock and delete rules for a template in use are in TEMPLATES.md (§Locking).\n\n"
+        "markdown": "### Relationships\n\n- A card's entry, layout, deck, and template are fixed; see ENTRIES.md (§Relationships).\n  A card does not store a template of its own: its template is its entry's.\n  Every place that shows a card, lessons included, resolves the template per card.\n- A card's deck's algorithm defines the scheduling data.\n  Cards do not store an algorithm of their own; see DECKS.md (§Relationships).\n- Grading a card updates its state, scheduling data, and due time, and creates a review record.\n  It does not change the entry's other cards.\n- Lock and delete rules for a template in use are in TEMPLATES.md (§Locking).\n\n"
       },
       {
         "heading": "Card State",
         "depth": 2,
-        "markdown": "## Card State\n\nA card's state is one of four values, set by the algorithm based on its review history:\n\n- **untouched** — never graded; no due time, no scheduling numbers\n- **learn** — currently in its first learning phase\n- **review** — graduated from learning and on the review schedule\n- **relearn** — failed out of review and re-learning the card\n\nA card's state is visible in the card views and on the card details view.\nA suspended card shows a \"Suspended\" mark beside its state; see §Suspending Cards.\n\n"
+        "markdown": "## Card State\n\nA card's state is one of four values, set by the algorithm based on its review history:\n\n- **untouched** — never graded; no due time, no scheduling numbers\n- **learn** — currently in its first learning phase\n- **review** — graduated from learning and on the review schedule\n- **relearn** — failed out of review and re-learning the card\n\nA card's state is visible where the deck's cards are browsed and on the card details view.\nA suspended card shows a \"Suspended\" mark beside its state; see §Suspending Cards.\n\n"
       },
       {
         "heading": "Scheduling Data",
@@ -972,7 +972,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Card Details",
         "depth": 2,
-        "markdown": "## Card Details\n\nThe card details view shows the card's editable content and tags, and its state.\nIf the card has been graded, it also shows the due time,\nthe visible scheduling numbers, review history, an action to set the due date, and a reset action.\nIt always shows the creation time, an action to suspend or unsuspend the card, and a delete action.\nThe update time shows once the content has been edited.\nWhen the card's template has more than one layout or a cloze one, it also shows the title of the card's layout,\nwith the cloze number of a cloze card, as \"Cloze · c2\".\n\nEditing the content or the tags edits the card's entry; see ENTRIES.md (§Editing Entries).\nThe delete action deletes the card's entry; see ENTRIES.md (§Deleting Entries).\n\n"
+        "markdown": "## Card Details\n\nThe card details view shows the card's content and its state.\nIf the card has been graded, it also shows the due time,\nthe visible scheduling numbers, review history, an action to set the due date, and a reset action.\nIt always shows the creation time, an action to suspend or unsuspend the card, and a delete action.\nThe update time shows once the content has been edited.\nWhen the card's template has more than one layout or a cloze one, it also shows the title of the card's layout,\nwith the cloze number of a cloze card, as \"Cloze · c2\".\n\nEditing the content edits the card's entry; see ENTRIES.md (§Editing Entries).\nThe delete action deletes the card's entry; see ENTRIES.md (§Deleting Entries).\n\n"
       },
       {
         "heading": "Review History",
@@ -992,17 +992,17 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Suspending Cards",
         "depth": 2,
-        "markdown": "## Suspending Cards\n\nThe user can suspend a card, or a selected group of cards, to keep it out of lessons without losing anything.\nAny card can be suspended, an untouched one too.\n\n- A suspended card is in no lesson and in no lesson count, and the next-card time leaves it out; see LESSONS.md.\n- It keeps its content, state, schedule, and review history.\n  Unsuspending brings it back with the due time it has, so a card whose due time passed meanwhile is due at once.\n- Only the chosen card is suspended, not the entry's other cards.\n- The user can still edit, preview, reset, and delete it, and set its due date.\n  None of these unsuspends it.\n- Optimization, applied weights, and rescheduling treat it like any other card; see ALGORITHMS.md.\n  So a reschedule can move its due time.\n- A lesson that was already open when the card was suspended still shows it.\n  The grade is saved, and the card stays suspended.\n- A grade made on another device does not unsuspend it.\n- Statistics count it apart; see STATISTICS.md (§Collection).\n\nOne action covers a selection: it suspends while any selected card is not suspended, and unsuspends when all are.\nNeither direction asks for confirmation, and the selection stays.\nA card deleted on another device meanwhile is skipped.\n\n"
+        "markdown": "## Suspending Cards\n\nThe user can suspend a card, or a selected group of cards, to keep it out of lessons without losing anything.\nAny card can be suspended, an untouched one too.\n\n- A suspended card is in no lesson and in no lesson count; see LESSONS.md.\n- It keeps its content, state, schedule, and review history.\n  Unsuspending brings it back with the due time it has, so a card whose due time passed meanwhile is due at once.\n- Only the chosen card is suspended, not the entry's other cards.\n- The user can still edit, preview, reset, and delete it, and set its due date.\n  None of these unsuspends it.\n- Optimization, applied weights, and rescheduling treat it like any other card; see ALGORITHMS.md.\n  So a reschedule can move its due time.\n- A lesson that was already open when the card was suspended still shows it.\n  The grade is saved, and the card stays suspended.\n- A grade made on another device does not unsuspend it.\n- Statistics count it apart; see STATISTICS.md (§Collection).\n\nOne action covers a selection: it suspends while any selected card is not suspended, and unsuspends when all are.\nNeither direction asks for confirmation, and the selection stays.\nA card deleted on another device meanwhile is skipped.\n\n"
       },
       {
         "heading": "Card Preview",
         "depth": 2,
-        "markdown": "## Card Preview\n\nThe user can preview a card from the table or from the card details view, without saving any changes.\nPreview renders the card against its template the same way a lesson does — field operations,\nsubmit, reveal, and typed-answer comparison behave as in a lesson.\n\nPreview does not grade the card, does not save content typed in the preview, and does not create a review.\n\n"
+        "markdown": "## Card Preview\n\nThe user can preview a card from the card details view, without saving any changes.\nPreview renders the card against its template the same way a lesson does — field operations,\nsubmit, reveal, and typed-answer comparison behave as in a lesson.\n\nPreview does not grade the card, does not save content typed in the preview, and does not create a review.\n\n"
       },
       {
         "heading": "Desktop and Web",
         "depth": 2,
-        "markdown": "## Desktop and Web\n\nThe state's visual style changes as it moves between phases.\nThe cards table can show these and the interval as columns (CARDS-TABLE.md).\n\n"
+        "markdown": "## Desktop and Web\n\n- The state's visual style changes as the card moves between phases.\n- The card details view edits the content in place, and the entry's tags too (ENTRIES.md §Tags).\n- The cards table can show the visible scheduling numbers, the due time, and the interval as columns (CARDS-TABLE.md).\n- The table offers the preview too.\n\n"
       },
       {
         "heading": "Card Views",

@@ -58,6 +58,12 @@ Out:
 ## Open questions
 
 - [x] Does the phone's help leave out "Desktop and Web", as the desktop's help leaves out "Mobile App"? — yes
+- [ ] Should the phone's card view name the card's layout? — open
+  `CARDS.md` (§Card Details) says that the view shows the layout's title when the template has more than one layout or
+  a cloze one.
+  Desktop does (`card-details.tsx`), and so does the phone's card list (`components/deck-cards.tsx`), but the phone's
+  card view does not (`components/card-view.tsx`), and no line says so.
+  The shared line stays as it was until this is answered.
 - [x] Should a type field on the phone take an answer of several lines? — not in this task: the spec states the one
   line, and the unmatched line break goes to `tasks/DEFERRED.md` as a handoff for `apps/mobile` in the Archive commit.
   `LESSON-SESSION.md` (§Field Operations) said that the user edits in a text area.
@@ -292,6 +298,28 @@ Shared, though worded per app:
   `components/optimize-preset.tsx`. Each section names its own dialog or screen.
 
 Stated per app: retention is a slider on desktop (`algorithms/algorithm.tsx`) and a typed number on the phone.
+
+### `CARDS.md`
+
+Desktop code is in `libs/srs-react/src/lib/cards/`.
+
+To Desktop and Web:
+
+- :49, a style per state: `card-state.tsx`; the phone shows the state as plain text (`components/deck-cards.tsx`).
+- :59, scheduling numbers as table columns: the phone has no table.
+- :67 and :75, editing in place and tags: `card-details.tsx`; the phone's card view is read-only and has no tags
+  (`components/card-view.tsx`, `components/edit-card.tsx`).
+- :159, the preview from the table: `cards-table-cell-preview-card.tsx`; the phone's list offers none.
+- :165-181, the table and stack views and the choice of subdecks: `decks/deck-cards.tsx`, `cards-stack.tsx`.
+  Mobile App already said that the phone has neither view, and that a deck opens its own cards only.
+
+Shared:
+
+- :58, the numbers the view shows, :80-85, the review history, and :109-113, :126-133, :153-154, the actions on a
+  selection: `card-details.tsx`, `card-reviews.tsx`, `cards-table-selection-controls.tsx`;
+  `components/card-view.tsx`, `components/deck-cards.tsx`.
+
+Dropped: in :140, that the next-card time leaves a suspended card out; `LESSONS.md` (§Desktop and Web) says it.
 
 ## Outcome
 
