@@ -242,6 +242,10 @@ Its library is a built-in sample, so it needs no data.
   Pick a light one: it switches back.
   Source: `tasks/archive/settings-fixes.md`, at `bac1d616`
 
+- On a deck's page, look at the card states in each theme: the "New" badge has a tint as light as the others, and reads
+  well.
+  Source: commit "Match the New badge's tint to the other card states"
+
 ## Desktop
 
 Start the app on a throwaway data folder.
