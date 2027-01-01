@@ -34,7 +34,7 @@ import { produce } from "immer";
 export type LessonAtomValue = {
   type: LessonType;
   deckId?: Deck["id"] | null;
-  // Only the cards whose entry carries this tag or a child of it (LESSONS.md §Starting a Lesson).
+  // Only the cards whose entry carries this tag or a child of it (LESSONS.md §Narrowing to a Tag).
   tag?: string;
   // INVARIANT: an intro lesson runs on the intro host's in-memory cards, never on the host's data.
   // Its second pass shows those cards again, each as if its due date had come.

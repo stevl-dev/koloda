@@ -17,7 +17,6 @@ For each card the user reveals or types answers, then grades the card.
 Each grade updates the card's scheduling and records a review.
 
 A lesson can target one deck or all decks at once.
-It runs in a dialog.
 Closing the dialog clears the session.
 
 ## Core model
@@ -62,19 +61,10 @@ A first row aggregates the same counts across all decks.
 
 A deck's counts include its subdecks' cards (DECKS.md §Core model); the all-decks row counts each card once.
 The "New" count counts only the new cards a lesson would take (§New Cards of an Entry).
-The decks show as the deck list's tree and share its collapsed decks (DECKS.md §Listing and Navigation).
-Sorting by a column lists the decks flat until the sort is cleared.
 
-Each count is a badge.
 A badge with a non-zero count starts a lesson of that type for that deck (or for all decks on the aggregate row).
-A badge with zero is disabled and shows "0".
 
 The counts refresh every minute while the Dashboard is open, so a card shows soon after it comes due.
-
-When every count is zero, the Dashboard says when the next card comes due, such as "Next card in 14 hours".
-That is the soonest learn or review card not yet due and not suspended, in any deck.
-New cards do not count, since they are never due.
-With no such card, the Dashboard shows only the zeros.
 
 ## Today's Progress
 
@@ -96,19 +86,35 @@ The click carries a lesson type and an optional deck.
 
 The lesson takes cards from that deck and every deck below it, or from all decks when no deck is set.
 
-Before studying, the user can narrow the lesson to a tag (ENTRIES.md (§Tags)); see LESSON-SESSION.md (§Init).
-A lesson on a tag takes only the cards whose entry carries the tag or one of its children, from the same decks.
-The new cards of an entry (§New Cards of an Entry) and the daily limits apply as without a tag.
-
-Navigation hotkeys are off while the dialog is open.
 Closing the lesson restores them and refreshes the available counts and today's review totals.
-
-How Escape and the "Close popover" hotkey close the dialog is in LESSON-SESSION.md (§Phases).
 
 Only one lesson dialog can be active.
 If a lesson is already open, a second start request is ignored.
 
-## Hotkeys
+## Desktop and Web
+
+It runs in a dialog.
+Navigation hotkeys are off while the dialog is open.
+How Escape and the "Close popover" hotkey close the dialog is in LESSON-SESSION.md (§Phases).
+
+The decks show as the deck list's tree and share its collapsed decks (DECKS.md §Listing and Navigation).
+Sorting by a column lists the decks flat until the sort is cleared.
+
+Each count is a badge.
+A badge with zero is disabled and shows "0".
+
+When every count is zero, the Dashboard says when the next card comes due, such as "Next card in 14 hours".
+That is the soonest learn or review card not yet due and not suspended, in any deck.
+New cards do not count, since they are never due.
+With no such card, the Dashboard shows only the zeros.
+
+### Narrowing to a Tag
+
+Before studying, the user can narrow the lesson to a tag (ENTRIES.md (§Tags)); see LESSON-SESSION.md (§Init).
+A lesson on a tag takes only the cards whose entry carries the tag or one of its children, from the same decks.
+The new cards of an entry (§New Cards of an Entry) and the daily limits apply as without a tag.
+
+### Hotkeys
 
 A lesson uses configurable hotkeys and fixed system keys.
 Binding configuration, conflict resolution, and validation are HOTKEYS.md.

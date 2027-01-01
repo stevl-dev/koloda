@@ -200,7 +200,7 @@ Choosing a grade:
 3. Queues that result to be saved
 4. Advances to the next card, or finishes the lesson if none remain
 
-Grade hotkeys are in LESSONS.md (§Hotkeys).
+Grade hotkeys are in LESSONS.md.
 A first lesson can add a line under the grades; see ONBOARDING.md (§Grade Hints).
 
 ### Learn Ahead

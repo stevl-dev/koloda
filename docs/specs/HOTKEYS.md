@@ -15,7 +15,7 @@ Desktop history keys also live outside this system; see §Desktop History Keys.
 
 Lesson dialog keys (`Escape`, `Enter`, `Space`) also live outside this system:
 they are not configurable and are not checked for conflicts.
-They are gated to the open lesson dialog; see LESSONS.md (§Hotkeys).
+They are gated to the open lesson dialog; see LESSONS.md.
 When a configurable hotkey and a lesson system key share the same binding, both actions fire.
 An open card preview takes `Enter` and `Space` the same way; see CARDS.md (§Card Preview).
 

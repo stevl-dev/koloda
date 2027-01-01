@@ -16,7 +16,7 @@ const noTagLabel = "block truncate text-level-3";
 
 type TagOption = { id: string; label: string; depth: number };
 
-/** Narrows the lesson to a tag of its decks' cards (LESSONS.md §Starting a Lesson), or to none for every card. */
+/** Narrows the lesson to a tag of its decks' cards (LESSONS.md §Narrowing to a Tag), or to none for every card. */
 export function LessonInitTag() {
   const { _ } = useLingui();
   const setup = useAtomValue(lessonSetupAtom);
