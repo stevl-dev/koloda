@@ -100,6 +100,14 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/specs-platform-shape.md`, question 3
   Deferred because: the human kept app changes out of this task, which only reshaped specs.
 
+- Handoff: make the phone's AI profile form and its spec agree on where the error of a rejected field shows.
+  Evidence: at `833dde06b`, `docs/specs/AI-PROVIDERS.md` (§Mobile App) says that it shows under the field, while
+  `apps/mobile/src/components/ai-profile-fields.tsx:106` shows the errors of the title, the base URL, and the key
+  together, under the group of these fields.
+  Kind: handoff
+  Source: `tasks/archive/specs-platform-shape-rest.md`
+  Deferred because: it is older than the task, whose review found it, and the task changed no app.
+
 ## crates/koloda
 
 - Handoff: give an entry synced in before a template's new layout the card of that layout.

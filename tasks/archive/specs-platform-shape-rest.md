@@ -1,6 +1,6 @@
 # Four more specs in shared and per-app sections
 
-Status: draft
+Status: done
 Guides: agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md, agents/DECISIONS.md, agents/TESTING.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, docs/decisions/APP-ROLES.md
 Flow: local
 
@@ -129,19 +129,20 @@ Shared, though worded for desktop:
 To Mobile App: everything about the phone under §Platform Availability.
 Its pointers to the shared sections are dropped, since those now hold for the phone as written.
 
-## Progress
+## Outcome
 
-The four specs, the limit, and the pointers are done, and the self-review is complete.
-It found one nit, fixed: `SYNC.md` said twice that the device name starts as the computer's name.
+Four more specs now say first what holds in every app, then what only desktop and web do, then what only the phone
+does: `SYNC.md`, `AI-PROVIDERS.md`, `ASSISTANT-CONVERSATION-LIST.md`, and `ASSISTANT-MESSAGES.md`.
+No app behaves differently.
 
-The human then asked for a review, and for fixes to what it found, which is one change round:
+- The 16 KB limit of a help topic measures what each app's assistant reads, not the source file.
+- The phone's rules for files, mentions, and links moved from `ASSISTANT-CONVERSATIONS.md` to `ASSISTANT-MESSAGES.md`.
+- Left for later, in `tasks/DEFERRED.md`: the phone's AI profile form shows some errors under a group of fields, where
+  its spec says under the field.
 
-- Blocking, fixed: the shared part of `ASSISTANT-MESSAGES.md` named the review table, which the phone does not have.
-- Nit, fixed: `app-links.ts` cited `ASSISTANT-CONVERSATIONS.md` for a rule that moved to `ASSISTANT-MESSAGES.md`.
-- Nit, fixed: `ASSISTANT-CONVERSATIONS.md` (§Mobile App) sent "how messages show" to a section that does not say it.
-- Nit, fixed: the shared part of `SYNC.md` said that the device name starts as the device's own.
-- Out of scope, left: `AI-PROVIDERS.md` (§Mobile App) says that a rejected field shows its error under the field.
-  The phone shows title, URL, and key errors under the whole group (`components/ai-profile-fields.tsx`).
+Checks: `bun run check:changed` passed.
+Nobody ran an app, and no app check waits, since no screen changed.
 
-No app check is planned, since no screen changes.
-What is left is the human's word to land.
+Spec: docs/specs/AI-PROVIDERS.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, docs/specs/ASSISTANT-CONVERSATIONS.md, docs/specs/ASSISTANT-MESSAGES.md, docs/specs/INTERFACE-SETTINGS.md, docs/specs/LEARNING-SETTINGS.md, docs/specs/MEDIA.md, docs/specs/SYNC.md
+Review: blocking 1 (the shared part of `ASSISTANT-MESSAGES.md` named the review table, which the phone does not have), nit 4 (`SYNC.md` said twice that the device name starts as the computer's name; its shared part said that the name starts as the device's own; a stale pointer in a comment of `app-links.ts`; `ASSISTANT-CONVERSATIONS.md` sent "how messages show" to a section that does not say it), all fixed; out of scope 1 (the phone shows some errors of an AI profile under a group of fields, not under the field), deferred
+Change rounds: 1
