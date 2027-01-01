@@ -103,9 +103,35 @@ The human agreed to all of them.
 - `docs/specs/CARDS.md` outgrew the 16 KB limit of a help topic with the new section.
   Its table section moved to `docs/specs/CARDS-TABLE.md`, under headings of its own, and the pointers with it.
 - The random histories in `crates/koloda-sync` have a "suspend" step.
+- A review in a new session found two layout faults and three nits, all fixed (Outcome).
+  No app was run after those fixes.
+- 300 random histories of each kind passed at seed 910000 before the fixes, which change only comments in sync code.
+- Measured from the font, a state and the "Suspended" mark need 142 to 186 px in English and 198 to 262 px in Russian.
+  The table's State column has 112 px at most, so the two no longer wrap, and the column grows when a page shows a
+  suspended card.
+- On the phone, the state, the mark, and the due time need about 350 dp in English and 380 dp in Russian, and a 360 dp
+  wide phone has 328 dp.
+  That is an estimate from a similar font, so the line wraps where it does not fit.
+
+App checks to add at Archive, to `tasks/CHECKS.md`:
+
+- Web and desktop, in English and in Russian: with a New card and a graded one selected in the table, "Suspend" marks
+  both beside their state, their rows stay as tall as the others, the selection stays, and the button reads "Unsuspend".
+- Web and desktop: the "Suspended" and "Not suspended" filters each show their cards.
+- Web and desktop: suspending a due card takes it out of the Dashboard's counts and the forecast, and Statistics counts
+  it as suspended; unsuspending brings it back with its due date.
+- Web and desktop: with the first of an entry's two new cards suspended, a lesson offers the second.
+- Android phone and iPhone, in English and in Russian: a suspended graded card's row shows its state, the mark, and the
+  whole due time; the card's view, a mixed selection, and the filter work as on desktop.
+- Desktop and phone: a card suspended on one shows suspended on the other after a sync, and a grade there from a lesson
+  that was already open leaves it suspended.
+- Two devices, in a space whose `cards` are at schema 1: a suspend on A does not show on B until `cards` is raised to 2
+  with `koloda-server write-schema`.
+
+The same phone checks go to `apps/mobile/DEVICE-CHECKS.md`, whose selection check there also gains "Suspend".
 
 ## Outcome
 
 Spec: none — not started
-Review: not run
+Review: blocking 2 (a suspended card's row in the table was taller than the others, since the mark wrapped below the state; a small phone cut off the due time in a suspended card's row), nit 3 (the suspend button's icon was larger than those beside it on a card's details; the sync notes did not count the suspend envelope, and a test helper had lost its comment; one Markdown line past 120 characters), all fixed
 Change rounds: 0
