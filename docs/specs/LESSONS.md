@@ -97,7 +97,7 @@ The overview is on the Dashboard, and a lesson runs in a dialog.
 Navigation hotkeys are off while the dialog is open, and closing it restores them.
 How Escape and the "Close popover" hotkey close the dialog is in LESSON-SESSION.md (§Desktop and Web).
 
-The decks show as the deck list's tree and share its collapsed decks (DECKS.md §Listing and Navigation).
+The decks show as the deck list's tree and share its collapsed decks (DECKS.md §Deck Tree).
 Sorting by a column lists the decks flat until the sort is cleared.
 
 Each count is a badge; a badge with zero is disabled and shows "0".

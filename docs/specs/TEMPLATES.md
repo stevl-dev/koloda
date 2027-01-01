@@ -120,9 +120,6 @@ The field and layout titles are in the interface language when the template is a
 Changing the language later does not rename them.
 A new template has no notes.
 
-After a successful add, the dialog offers a link to open the new template.
-Changing the title again clears that success state so another add can be submitted.
-
 ## Cloning Templates
 
 The user can clone any template, including a locked one.
@@ -130,13 +127,11 @@ Clone asks for a new title and copies the source fields and layouts into an inde
 It does not copy entries, cards, decks, lock status, or notes from the source.
 
 The clone starts unlocked if it has no entries of its own.
-After success, the dialog offers a link to open the clone.
 
 ## Editing Templates
 
 The template editor shows timestamps, title, notes, lock status, fields, layouts, and actions.
 Saving persists title, notes, fields, and layouts together.
-Discard restores the last saved values.
 
 The template title is required and at most 255 characters long.
 Some characters, such as emoji, count as two toward this limit.
@@ -176,6 +171,13 @@ Each blocked reason is explained to the user.
 
 Deleting a template does not delete decks or entries;
 those references must be cleared first by changing or removing them elsewhere.
+
+## Desktop and Web
+
+After a successful add, the dialog offers a link to open the new template.
+Changing the title again clears that success state so another add can be submitted.
+After success, the dialog offers a link to open the clone.
+Discard restores the last saved values.
 
 ## Mobile App
 

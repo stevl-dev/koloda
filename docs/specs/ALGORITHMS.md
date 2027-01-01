@@ -76,9 +76,6 @@ Two algorithms may have the same title; they remain distinct.
 The new algorithm starts from the built-in FSRS defaults for all parameters.
 A new algorithm has no notes.
 
-After a successful add, the dialog offers a link to open the new algorithm.
-Changing the title again clears that success state so another add can be submitted.
-
 The title is required and at most 255 characters long.
 Some characters, such as emoji, count as two toward this limit.
 Leading and trailing whitespace is stripped before a title is saved.
@@ -91,7 +88,6 @@ Clone asks for a new title and copies the source parameters into an independent 
 
 Clone does not copy decks, notes, or history.
 The clone's history starts with its own first revision; see §History.
-After success, the dialog offers a link to open the clone.
 
 Cloning a missing source fails and creates nothing.
 
@@ -99,7 +95,6 @@ Cloning a missing source fails and creates nothing.
 
 The algorithm editor shows timestamps, title, notes, parameters, and actions.
 Saving applies title, notes, and parameters together.
-Discard restores the last saved values.
 
 Notes are optional.
 Leading and trailing whitespace is stripped before notes are saved.
@@ -250,6 +245,13 @@ A save that changes nothing records nothing.
 A rejected save records nothing.
 
 History survives deleting its algorithm.
+
+## Desktop and Web
+
+After a successful add, the dialog offers a link to open the new algorithm.
+Changing the title again clears that success state so another add can be submitted.
+After success, the dialog offers a link to open the clone.
+Discard restores the last saved values.
 
 ## Mobile App
 
