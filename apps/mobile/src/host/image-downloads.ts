@@ -3,7 +3,7 @@ import type { NetInfoState } from "@react-native-community/netinfo";
 import type { KolodaFacade } from "./facade";
 import type { PreferencesStorage } from "./preferences";
 
-// The phone's download policies (`docs/specs/SYNC.md` §Platform Availability): which fetches the sync engine runs,
+// The phone's download policies (`docs/specs/SYNC.md` §Mobile App): which fetches the sync engine runs,
 // one policy for images and one for audio and video, given whether the network is metered.
 
 export const IMAGE_POLICIES = ["always", "unmetered", "whenShown"] as const;

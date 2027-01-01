@@ -37,3 +37,92 @@ Out:
 - [x] Is the limit lifted? — no: it bounds what one help read costs a run.
   It stays at 16 KB and measures each app's topic instead of the source file.
 
+## Reach changes
+
+Each line whose reach changed, and the code that shows it.
+Headings are those of the specs at `833dde06b`.
+Phone code is in `apps/mobile/src/`.
+
+### `ASSISTANT-CONVERSATION-LIST.md`
+
+Desktop code is in `libs/assistant-react/src/lib/ui/`.
+
+To Desktop and Web:
+
+- The sidebar, its empty state, "New Conversation" with its hotkey, and the AI route: `assistant-conversations-list.tsx`,
+  `assistant-new-conversation-button.tsx`, `use-assistant-chat-hotkeys.ts`.
+  The phone has a tab, says that the list is empty, and always offers the button (`components/conversations-list.tsx`).
+- The conversation menu: `conversation-header-menu.tsx`; the phone's Clone and Delete are in the header
+  (`app/conversation/[id]/index.tsx`).
+- Where the app goes after a delete: the phone goes back to the list (`onDeleted` in the same file).
+- The error in the confirmation popover: `delete-conversation-confirm-dialog.tsx`; the phone shows an alert
+  (`components/delete-conversation.tsx`).
+
+Made exact: desktop also deletes from the conversation menu, which the spec did not say.
+
+### `ASSISTANT-MESSAGES.md`
+
+To Desktop and Web:
+
+- Enter and Submit, the mention list's keys, and the stop hotkey: `libs/ai-react/src/lib/ai-chat-prompt-input.tsx`,
+  `use-assistant-chat-hotkeys.ts`; the phone has Send and Stop, and its multiline input does not submit
+  (`components/assistant-chat.tsx`).
+- Pasting and dropping files: `assistant-prompt-attachments.tsx`; the phone only picks them
+  (`host/conversation-files.ts`).
+- The mention chip: the phone shows `@` and the title (`components/prompt-mention-input.tsx`).
+- What a click on a link does: the phone pushes the screen (`openAppLink` in `app/conversation/[id]/index.tsx`).
+
+Made exact: a file with no type and no known extension that is not an image is skipped without an error however it is
+attached, not only when dropped (`use-conversation-file-attach.ts`, which both apps use).
+The phone's line said that every file of no accepted kind shows an error.
+
+Moved here from `ASSISTANT-CONVERSATIONS.md` (§Mobile App): files, mentions, and links.
+Dropped there, since the shared part says them: the reply and its status, when a message was sent, copy, revert, and the
+order of rows, cards, and text.
+
+### `AI-PROVIDERS.md`
+
+Desktop code is in `libs/settings-react/src/lib/`.
+
+To Desktop and Web:
+
+- The add, edit, and allowlist dialogs, the row's buttons, and the add dialog opened from chat: `settings-ai.tsx`,
+  `settings-ai-add-profile.tsx`, `settings-ai-profile-models.tsx`; the phone has a screen for each
+  (`app/ai-profile/`), and a row opens the editor (`components/ai-profiles-list.tsx`).
+- The confirmation that stays open on a failed delete: `settings-ai-delete-profile.tsx`; the phone's alert closes, and
+  the editor shows the error (`components/edit-ai-profile.tsx`).
+- The plain HTTP warning: `ai-providers/ai-profile-plain-http-warning.tsx`; the phone refuses the URL
+  (`validateAIProfile` in `components/ai-profile-fields.tsx`) and notes it on a stored profile's row.
+- The names of the desktop credential stores; the phone's are in Mobile App.
+
+Shared, though worded for desktop: the masked key and its replacement, and the allowlist's modes, search, loading, and
+retry (`components/ai-profile-fields.tsx`, `components/ai-profile-models.tsx`).
+
+Left as it is: §Fetching promises a retry in the model picker, which the phone lacks (`components/model-picker.tsx`).
+`tasks/BACKLOG.md` already has it, as `mobile-model-picker-retry`.
+
+### `SYNC.md`
+
+Desktop code is in `libs/settings-react/src/lib/sync/`.
+
+To Desktop and Web:
+
+- §Creating a Space: the phone has no such form (`components/sync-panel.tsx`, `components/join-space.tsx`).
+- §First Run: the phone sets itself up without asking (`components/boot.tsx`).
+- The dialogs: `settings-sync-join.tsx`, `settings-sync-invite.tsx`; the phone shows both in place.
+- The checkboxes for related devices: `settings-sync-devices.tsx`; the phone has switches
+  (`components/sync-devices.tsx`).
+- The title bar's indicator: `sync-indicator.tsx`; the phone has the tab's dot and the Sync row
+  (`components/use-sync-indicator.ts`, `components/settings-list.tsx`).
+- Syncing when the computer wakes or the network returns: `apps/electron/src/sync-ipc.ts`,
+  `apps/electron-react/src/app/use-sync-engine.ts`; the phone asks for a sync only on return to the app
+  (`components/boot.tsx`).
+
+Shared, though worded for desktop:
+
+- Plain http only to the same device: the engine's rule (`crates/koloda-sync/src/client.rs`).
+- The limits of the device name when joining: `joinSchema` in `sync-forms.ts`, which the phone uses too.
+- An open edit form takes synced values: `libs/ui/src/form-state.ts`, which the phone's editors use.
+
+To Mobile App: everything about the phone under §Platform Availability.
+Its pointers to the shared sections are dropped, since those now hold for the phone as written.

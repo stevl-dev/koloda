@@ -137,7 +137,7 @@ An SVG stays sharp at any size.
 Showing it runs none of its scripts and loads nothing from another site.
 On the phone, an SVG may look different from the desktop app: some filters, styles, and fonts are not drawn there.
 On the phone, an image that has not downloaded yet shows its alt text until it arrives, and then the image replaces
-it; SYNC.md (§Platform Availability) says when images download.
+it; SYNC.md says when images download.
 
 Elsewhere the reference does not show an image:
 
@@ -162,7 +162,7 @@ On the phone, an audio or video reference shows a player in the card view, in it
 - Video gets a player with the phone's own controls, as wide as the card and shaped like the video.
 - Nothing plays until the user presses play.
 - A file that has not downloaded yet shows its alt text until it arrives, and then the player replaces it; SYNC.md
-  (§Platform Availability) says when audio and video download.
+  says when audio and video download.
 - A file the phone cannot play shows the alt text.
 
 In the web app, an audio or video reference shows its alt text.

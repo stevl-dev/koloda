@@ -39,69 +39,17 @@ Changes made offline sync once the device can reach the server again.
 
 ## Platform Availability
 
-Sync is in the desktop and mobile apps.
+Sync is in the desktop and mobile apps, under Settings → Sync.
 The web demo has no Sync settings and never syncs.
-
-The mobile app joins and leaves a space, shows its status, invites devices, and lists and removes them.
-It sits under Settings → Sync, as on desktop.
-
-- Joining works as §Joining a Space says, and a phone with data of its own chooses as §Add or Replace says.
-- The status works as §Status says, and names the problems §When Sync Stops lists.
-- Inviting a device works as §Inviting a Device says; the code shows in place of a dialog, and hiding it does not
-  cancel it.
-- The device list and removing a device work as §Devices says.
-- Leaving works as §Leaving a Space says, and so does a stop that needs the user to leave (§When Sync Stops).
-- Continuing after a restore that replaces every device's data works as §When Sync Stops says.
-- It cannot create a space.
-- It has no title bar, so the Settings tab shows a dot while sync needs attention, by §Status's rule.
-  The Sync row on the Settings screen shows the state: syncing, up to date, or needs attention.
-  A device that never joined a space, left one, or was removed shows neither.
-- It syncs while the app is open and when it returns to the foreground.
-- On iOS, reaching a sync server on the local network asks for local network access the first time.
-  While it is denied, sync cannot reach that server.
-- In the background, it syncs in short runs about every 15 minutes while the phone is online; the system may run
-  them later.
-  On iOS the system picks the time, often when the phone is idle, and a run may come hours apart from the last.
-  A run syncs nothing while the space downloads or the device waits for a choice; the download goes on once the app
-  opens.
-- Settings → Sync has "Download images", which applies to this phone only:
-  - Always, the default: images download as soon as their cards arrive.
-  - Not on mobile data: images wait while the phone is on a network the system marks as metered, such as mobile
-    data or a hotspot, and download on the next other network.
-  - When shown: an image downloads when a card that shows it opens, on any network.
-  The setting holds back only image downloads; cards, reviews, and settings sync on any network, and images still
-  upload.
-- Beside it, "Download audio and video" has the same three choices for the audio and video in cards, and applies to
-  this phone only.
-  Not on mobile data is its default, since one video can cost what many images do.
-  Files that wait under either setting count among the downloads the status shows, and sync does not need attention
-  for them.
 
 ## Servers
 
 A device reaches its sync server over https.
-Plain http is accepted only for a server on the same computer, such as a local proxy in front of the real server.
+Plain http is accepted only for a server on the same device, such as a local proxy in front of the real server.
 Any other address is refused before anything is sent.
 
 A server newer than this version of the app may answer in a way the app cannot read.
 Then every call to it fails and says to update the app, and sync stops until the app is updated (§When Sync Stops).
-
-## Creating a Space
-
-The user creates a space from Settings → Sync, on a device that has never been in a space.
-They enter the server's address, its setup token, a name for the space, and a name for this device.
-The device name starts as the computer's name.
-Each name has 1 to 100 characters, without surrounding spaces.
-
-The setup token goes to the server once and is not kept.
-The new space holds this device only.
-Everything already on the device is uploaded to it, and the device keeps syncing from then on.
-
-If the server refuses, the form stays open with what the user entered and shows why:
-
-- the address is not https and not on this computer;
-- the setup token is wrong;
-- the server cannot be reached.
 
 ## Inviting a Device
 
@@ -115,19 +63,19 @@ A pairing code:
 - expires 10 minutes after it is issued;
 - ignores letter case and the dash it is shown with.
 
-The dialog counts down the time left.
-Once the code expires, the dialog says so and offers a new code.
-If no code can be issued, as when the server cannot be reached, the dialog shows why and offers to try again.
-Closing the dialog does not cancel the code; it still expires on its own.
+The invite counts down the time left.
+Once the code expires, it says so and offers a new code.
+If no code can be issued, as when the server cannot be reached, the invite shows why and offers to try again.
+Closing the invite does not cancel the code; it still expires on its own.
 
 ## Joining a Space
 
-A device joins a space from Settings → Sync with "Join a space".
+A device joins a space from Settings → Sync.
 It needs a pairing code from a device already in the space (§Inviting a Device).
-The user enters the server's address, the pairing code, and a name for this device, which starts as the computer's
-name.
+The user enters the server's address, the pairing code, and a name for this device.
+The name has 1 to 100 characters, without surrounding spaces, and starts as the device's own.
 
-First the dialog shows what the code would join: the space's name, how many decks, cards, and reviews it holds, and
+First the app shows what the code would join: the space's name, how many decks, cards, and reviews it holds, and
 its size.
 Showing this does not use the code.
 "Back" returns to the form with what was entered; "Join" uses the code.
@@ -145,31 +93,12 @@ What happens then depends on what the device holds:
 
 The space then downloads in the background; the status shows it (§Status).
 
-If the join fails, the dialog says why:
+If the join fails, the app says why:
 
 - the code is wrong, expired, or already used;
 - there were too many wrong codes, so the server waits a minute before trying another;
-- the server cannot be reached, or its address is not https and not on this computer;
+- the server cannot be reached, or its address is not https and not on this device;
 - this device's clock is more than 5 minutes off the server's.
-
-## First Run
-
-The desktop app's first-run screen offers two choices, each with a line saying what it does.
-"Start fresh" seeds the starter content.
-"Join a space" needs a code from a device already in the space, and its line says so.
-"Join a space" asks for the same things as §Joining a Space and shows the same preview; "Back" returns to the first
-choice.
-
-A device that joins on first run takes its starter content and learning settings from the space.
-The language and color scheme chosen on the first-run screen before the join become its interface settings, and
-every other interface setting and hotkey starts at its default.
-The download screen after the join offers neither; they change in the interface settings once the app opens.
-
-After the join, the screen stays until the space's first download ends, and shows how many changes are left.
-If the download stops, or waits at a change the app cannot read, the screen says why (§When Sync Stops) and sync
-keeps retrying on its own; quitting the app is the only way out.
-Once the download ends, the app opens on the space's data.
-A device quit during its first download opens normally next time, and the download goes on in the background.
 
 ## Add or Replace
 
@@ -206,7 +135,7 @@ The confirmation also names the devices in the list that came from the one being
 - a device it invited with a pairing code;
 - a copy of it, which a device becomes when its data goes back in time or its file is copied to another place.
 
-Each has a checkbox, unchecked at first, and the checked ones are removed with it.
+Each can be chosen, with none chosen at first, and the chosen ones are removed with it.
 A stolen device may have invited another or made a copy before it was removed, and those keep syncing otherwise.
 Nothing else is removed on its own: the copy is often the device in use, listed under the same name as the old
 record being removed, and a device being retired invited the others the person still uses.
@@ -223,7 +152,7 @@ The other devices no longer list it.
 Leaving needs the server: while the server cannot be reached, leaving fails and says why.
 
 A device that left, or was removed, shows that it is in no space.
-It can join a space again; it cannot create one.
+It can join a space again.
 
 ## Status
 
@@ -237,8 +166,7 @@ Settings → Sync shows, for a device in a space:
 
 A stopped sync shows why it stopped (§When Sync Stops).
 
-The title bar shows a sync indicator on every screen: syncing, up to date, or needs attention.
-Its tooltip gives the last sync, or why sync needs attention; clicking it opens Settings → Sync.
+Outside Settings → Sync, an indicator shows whether sync needs attention.
 Sync needs attention when it stopped, waits for the Add or Replace choice, holds at a change it cannot read, or the
 space is full.
 A device that never joined a space, left one, or was removed shows no indicator.
@@ -248,8 +176,8 @@ Sync also runs by itself:
 
 - shortly after every change on this device;
 - when another device changes something in the space;
-- when the app's window regains focus, the computer wakes, or the network returns;
-- every few minutes otherwise.
+- when the user returns to the app;
+- every few minutes otherwise, while the app is open.
 
 A change made on one device usually shows on the others within seconds.
 Screens that show synced data refresh as changes arrive.
@@ -300,3 +228,81 @@ Some problems leave the rest of sync running:
 - This device made changes while its clock was ahead of the server's: they wait to upload until the server's clock
   passes them, and the message says when.
   Downloads go on.
+
+## Desktop and Web
+
+The web demo has no sync, so this section is about the desktop app.
+
+- Creating a space, inviting a device, and joining are each a dialog.
+  "Join a space" opens the join.
+- The name for this device starts as the computer's name.
+- A device that left a space, or was removed, cannot create one.
+- In the confirmation for removing a device, each device that came from it has a checkbox.
+- The title bar shows the indicator on every screen: syncing, up to date, or needs attention.
+  Its tooltip gives the last sync, or why sync needs attention; clicking it opens Settings → Sync.
+- Sync also runs when the computer wakes or the network returns.
+
+### Creating a Space
+
+The user creates a space from Settings → Sync, on a device that has never been in a space.
+They enter the server's address, its setup token, a name for the space, and a name for this device.
+The device name starts as the computer's name.
+Each name has 1 to 100 characters, without surrounding spaces.
+
+The setup token goes to the server once and is not kept.
+The new space holds this device only.
+Everything already on the device is uploaded to it, and the device keeps syncing from then on.
+
+If the server refuses, the form stays open with what the user entered and shows why:
+
+- the address is not https and not on this computer;
+- the setup token is wrong;
+- the server cannot be reached.
+
+### First Run
+
+The desktop app's first-run screen offers two choices, each with a line saying what it does.
+"Start fresh" seeds the starter content.
+"Join a space" needs a code from a device already in the space, and its line says so.
+"Join a space" asks for the same things as §Joining a Space and shows the same preview; "Back" returns to the first
+choice.
+
+A device that joins on first run takes its starter content and learning settings from the space.
+The language and color scheme chosen on the first-run screen before the join become its interface settings, and
+every other interface setting and hotkey starts at its default.
+The download screen after the join offers neither; they change in the interface settings once the app opens.
+
+After the join, the screen stays until the space's first download ends, and shows how many changes are left.
+If the download stops, or waits at a change the app cannot read, the screen says why (§When Sync Stops) and sync
+keeps retrying on its own; quitting the app is the only way out.
+Once the download ends, the app opens on the space's data.
+A device quit during its first download opens normally next time, and the download goes on in the background.
+
+## Mobile App
+
+- The phone cannot create a space, and its first run does not offer to join one.
+  It joins later, from Settings → Sync, which shows the join form while the phone is in no space.
+- The name for this device starts as the phone's model on Android, and as "iPhone" or "iPad" on iOS.
+- An invite shows in place on the Sync screen, and "Done" hides it.
+- In the confirmation for removing a device, each device that came from it has a switch.
+- The Settings tab shows a dot while sync needs attention.
+  The Sync row on the Settings screen shows the state: syncing, up to date, or needs attention.
+- On iOS, reaching a sync server on the local network asks for local network access the first time.
+  While it is denied, sync cannot reach that server.
+- In the background, it syncs in short runs about every 15 minutes while the phone is online; the system may run
+  them later.
+  On iOS the system picks the time, often when the phone is idle, and a run may come hours apart from the last.
+  A run syncs nothing while the space downloads or the device waits for a choice; the download goes on once the app
+  opens.
+- Settings → Sync has "Download images", which applies to this phone only:
+  - Always, the default: images download as soon as their cards arrive.
+  - Not on mobile data: images wait while the phone is on a network the system marks as metered, such as mobile
+    data or a hotspot, and download on the next other network.
+  - When shown: an image downloads when a card that shows it opens, on any network.
+  The setting holds back only image downloads; cards, reviews, and settings sync on any network, and images still
+  upload.
+- Beside it, "Download audio and video" has the same three choices for the audio and video in cards, and applies to
+  this phone only.
+  Not on mobile data is its default, since one video can cost what many images do.
+  Files that wait under either setting count among the downloads the status shows, and sync does not need attention
+  for them.

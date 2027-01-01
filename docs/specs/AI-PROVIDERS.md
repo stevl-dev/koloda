@@ -39,7 +39,7 @@ The app presents one consistent interface regardless of provider.
 ## Platform Availability
 
 Not every built-in provider works in the browser.
-The desktop app supports every built-in provider.
+The desktop and mobile apps support every built-in provider.
 
 Available in the browser:
 
@@ -53,7 +53,7 @@ Available in the browser:
 
 The browser can reach an OpenAI-compatible server only when that server allows requests from the app's web page.
 
-Desktop only:
+Not available in the browser:
 
 - DeepSeek
 - OpenAI
@@ -61,8 +61,8 @@ Desktop only:
 - OpenCode Zen
 - Ollama Cloud
 
-In the browser, desktop-only providers are disabled in the add-profile picker.
-Profiles for a desktop-only provider remain visible but cannot be used.
+In the browser, these providers are disabled when adding a profile.
+Profiles for them remain visible but cannot be used.
 AI settings shows a platform-limitations note and a per-profile warning for those profiles.
 
 ## Profiles
@@ -71,10 +71,8 @@ A profile is the unit of AI configuration the user manages.
 
 ### Adding a Profile
 
-The user opens the add-profile dialog from AI settings.
-When there are no profiles, the add-profile dialog can be opened from assistant chat.
-They pick a provider from a dropdown.
-The dialog shows the secret fields that provider requires.
+The user adds a profile in AI settings.
+They pick a provider, and the form shows the secret fields that provider requires.
 
 On success, the profile is added and the profile list refreshes.
 The submit button is disabled while the request is in flight.
@@ -82,11 +80,11 @@ A form-level error is shown if the request fails.
 
 ### Editing a Profile
 
-The user opens the edit-profile dialog from AI settings.
-The dialog is pre-filled with the current title and secrets.
+The user edits a profile in AI settings.
+The form is pre-filled with the current title and secrets.
 
-For API-key fields, the stored value is masked behind a replace button.
-The user clicks replace to overwrite the key.
+For API-key fields, the stored value is masked behind a replace action.
+The user chooses it to overwrite the key.
 The new value is shown as a password field and focused automatically.
 The user cannot see the stored key without choosing to replace it.
 
@@ -102,13 +100,12 @@ An edit that names another provider fails with an error and changes nothing.
 
 Deleting permanently removes the profile and its secrets.
 Removing the last profile for a provider does not affect that provider's availability.
-If deleting fails, the confirmation stays open, shows the error, and the profile is kept.
+Deleting asks first.
+If deleting fails, the error shows and the profile is kept.
 
 ### Profile List
 
-In AI settings, each profile is a row with its title (or placeholder),
-provider display name, a models button, an edit button, and a delete button.
-The models button opens the model allowlist dialog for that profile.
+In AI settings, each profile is a row with its title (or placeholder) and provider display name.
 If there are no profiles, AI settings shows an empty-state message.
 
 ## Secrets
@@ -132,15 +129,9 @@ Custom headers and model IDs are optional.
 
 ### Storage
 
-On desktop, API keys and custom header values are kept in the operating system's credential store:
-Windows Credential Manager, the macOS Keychain, or the Secret Service on Linux.
+The desktop and mobile apps keep API keys and custom header values in the system's secure storage.
 The rest of the profile, including the base URL, the header names, and the model IDs, is kept in the app's database.
 A stored key survives restarts.
-
-The mobile app keeps API keys and custom header values encrypted with an Android Keystore key,
-or in the iOS Keychain.
-A reinstalled app starts without them.
-The app's database keeps the rest, as on desktop.
 
 In the browser, API keys and header values are kept in the app's local database in that browser,
 with the rest of the profile.
@@ -184,14 +175,8 @@ If form validation passes but save rejects, the error is shown in the form.
 ### Plain HTTP
 
 A base URL may use plain `http`, so a key sent to it travels unencrypted.
-Desktop and web do not refuse such a URL.
 Ollama, LM Studio, and similar servers on the local network are reached that way.
-
-Instead, the add and edit dialogs warn below the base URL while all of these hold:
-
-- The base URL uses `http`.
-- Its host is neither this machine nor a private network address.
-- The profile sends a secret: an API key, typed or already stored, or any custom header.
+What the app does with such a URL to any other host is in the section for that app.
 
 These hosts count as this machine or a private network:
 
@@ -201,9 +186,6 @@ These hosts count as this machine or a private network:
 - `10.0.0.0/8`, `172.16.0.0/12`, and `192.168.0.0/16`
 - `169.254.0.0/16`, and IPv6 unique local and link-local addresses
 
-The warning never blocks saving.
-After saving, the profile's row in AI settings keeps a note while the same conditions hold for the stored profile.
-
 ## Models
 
 Each provider exposes a list of models fetched at runtime.
@@ -211,7 +193,7 @@ Each provider exposes a list of models fetched at runtime.
 ### Fetching
 
 The app fetches a profile's models when the list is first needed, such as in the model picker, and then reuses it.
-It fetches again after a profile edit, when the models dialog opens, on a retry,
+It fetches again after a profile edit, when the allowlist opens, on a retry,
 and when it is needed after some minutes without use.
 The list is sorted alphabetically by display name.
 For a provider with a base URL, the list comes from that URL, path included, just as runs do.
@@ -222,7 +204,7 @@ Each model is named by its ID, and its context size is unknown.
 Removing every model ID on edit makes the profile ask the server again.
 
 If the fetch fails or the response is malformed,
-the profile's section in the model picker shows an error row with a retry action.
+the model picker shows an error for that profile, with a retry action.
 A conversation adds no separate banner;
 sending is disabled while the profile's model list has not loaded successfully.
 
@@ -233,13 +215,13 @@ By default there is no restriction, and every catalog model is available.
 Once a restriction is set, only the models on its list are available.
 An empty list allows no models.
 
-The user edits the allowlist from AI settings through the models button on the profile row.
-The dialog has two modes: all and selected.
+The user edits the allowlist in AI settings.
+It has two modes: all and selected.
 In "all" mode every catalog model is available.
 In "selected" mode the user checks the models to allow.
 Checkboxes are disabled in "all" mode.
 
-The dialog fetches the profile's models when it opens.
+The allowlist fetches the profile's models when it opens.
 Loading and error states are shown, with a retry action on error.
 The list can be searched by model name or ID.
 An empty result shows an empty state.
@@ -341,17 +323,36 @@ Provider-facing details that matter here:
 - All providers stream responses.
 - An unreachable self-hosted base URL surfaces as a network error on first use.
 
+## Desktop and Web
+
+- Adding, editing, and the allowlist are each a dialog.
+  A profile's row in AI settings has a models button, an edit button, and a delete button.
+- When there are no profiles, the add dialog can also be opened from assistant chat.
+- If deleting fails, the confirmation stays open and shows the error.
+- On desktop, the secure storage is the operating system's credential store:
+  Windows Credential Manager, the macOS Keychain, or the Secret Service on Linux.
+
+A plain `http` base URL is never refused.
+Instead, the add and edit dialogs warn below the base URL while all of these hold:
+
+- The base URL uses `http`.
+- Its host is neither this machine nor a private network address (§Plain HTTP).
+- The profile sends a secret: an API key, typed or already stored, or any custom header.
+
+The warning never blocks saving.
+After saving, the profile's row in AI settings keeps a note while the same conditions hold for the stored profile.
+
 ## Mobile App
 
 The mobile app keeps its own profiles under Settings, AI; they do not sync, so a phone starts with none.
 
-- Every built-in provider is available.
-- Adding, editing, and deleting work as §Profiles says, each on a screen of its own.
-  A rejected field shows its error under the field and keeps the draft.
-  A failed delete shows its error in the editor, which stays open.
-- Models in a profile's editor opens the allowlist on a screen of its own.
+- Adding, editing, and the allowlist are each a screen of its own.
+  A tap on a profile opens its editor, which holds Models, for the allowlist, and Delete.
+- A rejected field shows its error under the field and keeps the draft.
+- A failed delete shows its error in the editor, which stays open.
 - Leaving the add, edit, or allowlist screen with unsaved edits asks whether to discard them.
-- The chat's model picker offers a profile's allowed models, as §Allowlist says, and their levels, as §Reasoning Effort
-  says.
+- The secure storage is an Android Keystore key that encrypts the values, or the iOS Keychain.
+  A reinstalled app starts without them.
 - A plain `http` base URL must be this phone or a private network (§Plain HTTP); the phone refuses any other.
+  A stored profile with such a URL says so on its row.
 - On iOS, reaching a local network server first asks for local network access.

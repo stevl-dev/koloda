@@ -53,4 +53,4 @@ The Settings tab has these pages:
   Its Assistant row, above the profiles, opens the assistant's system prompt and temperature;
   see ASSISTANT-SETTINGS.md (§Mobile App).
 - **Sync** (`koloda:settings/sync`) — joining a space, its status, and its devices;
-  see SYNC.md (§Platform Availability).
+  see SYNC.md (§Mobile App).
