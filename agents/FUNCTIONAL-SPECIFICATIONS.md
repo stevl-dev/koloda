@@ -28,6 +28,7 @@ and the add-dialog success link. Change all three together.
 - A difference between the web demo and the two products stays beside its rule and names the app.
   So does one between Android and iOS, inside Mobile App.
 - A spec not yet in this shape takes it when its shared text next changes.
+  One whose feature the phone lacks keeps its desktop words instead, and says that the phone lacks it.
 - Title Case headings lowercase only a, an, the, and, or, but, on, to, of, in, for, at, by. Do not invent anchors.
 
 ## Adding, updating, splitting
