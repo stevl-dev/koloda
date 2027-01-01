@@ -1,0 +1,49 @@
+/* WHY: the default fallback sits in `:where` so it is weaker than the scheme files; a token set here
+   must not override the scheme for the other light themes. See agents/ADD-COLOR-THEME.md (§Traps). */
+:where(:root),
+:root.light[data-light-theme="kolibri-light"],
+:root:not(.dark)[data-light-theme="kolibri-light"] {
+  --color-bg: #f7f5f2;
+  --color-mono-1: #272625;
+  --color-mono-2: #4c4a48;
+  --color-mono-3: #736f6b;
+  --color-cyan: #00736e;
+  --color-blue: #0f72bb;
+  --color-purple: #6759b2;
+  --color-green: #007908;
+  --color-red: #a31727;
+  --color-red-2: #a31727;
+  --color-orange: #b34f2a;
+  --color-orange-2: #855900;
+  --fg-syntax-attr: var(--color-orange-2);
+  --fg-syntax-code-inline: var(--color-green);
+  --fg-syntax-command: var(--color-orange);
+  --fg-syntax-comment: var(--color-mono-3);
+  --fg-syntax-deleted: var(--color-red);
+  --fg-syntax-function: var(--color-orange);
+  --fg-syntax-heading: var(--color-purple);
+  --fg-syntax-inserted: var(--color-green);
+  --fg-syntax-keyword: var(--color-purple);
+  --fg-syntax-link: var(--color-blue);
+  --fg-syntax-literal: #a12e7b;
+  --fg-syntax-meta: var(--color-orange-2);
+  --fg-syntax-number: #a12e7b;
+  --fg-syntax-operator: var(--color-mono-2);
+  --fg-syntax-property: var(--color-blue);
+  --fg-syntax-selector: var(--color-purple);
+  --fg-syntax-string: var(--color-green);
+  --fg-syntax-tag: var(--color-purple);
+  --fg-syntax-type: var(--color-cyan);
+  --fg-syntax-variable: var(--color-mono-1);
+  --outline-focus-ring: var(--color-purple);
+  --bg-switch-selected: var(--color-purple);
+  --border-switch-selected: oklch(from var(--color-purple) calc(l - 0.08) c h);
+  --bg-checkbox-selected: var(--color-purple);
+  --border-checkbox-selected: oklch(from var(--bg-checkbox-selected) calc(l - 0.08) c h);
+  --bg-lesson-type-blue: oklch(from var(--color-blue) calc(l + 0.2) calc(c - 0.02) h);
+  --bg-lesson-type-red: oklch(from var(--color-red) calc(l + 0.26) calc(c - 0.02) h);
+  --bg-lesson-type-green: oklch(from var(--color-green) calc(l + 0.2) c h);
+  /* WHY: the Electron titlebar overlay rejects oklch, so this hex must equal --color-bg (agents/ADD-COLOR-THEME.md). */
+  --titlebar-overlay-color: #f7f5f2;
+  --titlebar-overlay-symbol-color: #272625;
+}

@@ -5,6 +5,8 @@ import { DARK_PALETTES, LIGHT_PALETTES } from "./colors";
 
 const THEMES_DIR = resolve(__dirname, "../../../libs/ui/src/lib/styles/themes");
 
+const LIGHTER_SURFACES: Record<string, string> = { "github-dark": "#151b23", "kolibri-dark": "#181715" };
+
 function themeTokens(id: string) {
   const css = readFileSync(resolve(THEMES_DIR, `${id}.css`), "utf8");
   const tokens = new Map([...css.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((match) => [match[1]!, match[2]!.trim()]));
@@ -29,8 +31,8 @@ it.each([
   const { background: _background, codeBackground: _codeBackground, border: _border, ...taken } = palette;
 
   expect(taken).toEqual({
-    // WHY: GitHub Dark's surface is lighter than its theme's on purpose (colors.ts).
-    surface: id === "github-dark" ? "#151b23" : token("--color-bg"),
+    // WHY: these surfaces are lighter than their themes' on purpose (colors.ts).
+    surface: LIGHTER_SURFACES[id] ?? token("--color-bg"),
     text: token("--color-mono-1"),
     muted: token("--color-mono-2"),
     link: token("--color-blue"),

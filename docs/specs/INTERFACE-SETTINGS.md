@@ -76,15 +76,17 @@ Switching the scheme swaps which theme is active without changing either choice.
 
 - Atom One Light
 - GitHub Light
+- Kolibri Light
 
-The default light theme is GitHub Light.
+The default light theme is Kolibri Light.
 
 ### Dark Themes
 
 - Atom One Dark
 - GitHub Dark
+- Kolibri Dark
 
-The default dark theme is GitHub Dark.
+The default dark theme is Kolibri Dark.
 
 ## Motion
 

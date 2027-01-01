@@ -127,7 +127,7 @@ describe("wireUiPreferences", () => {
     const store = createStore();
     wireUiPreferences(store);
 
-    expect([store.get(schemeAtom), store.get(lightThemeAtom)]).toEqual(["system", "github-light"]);
+    expect([store.get(schemeAtom), store.get(lightThemeAtom)]).toEqual(["system", "kolibri-light"]);
   });
 
   it("applies the default themes when nothing is cached", () => {
@@ -135,7 +135,7 @@ describe("wireUiPreferences", () => {
 
     wireUiPreferences(createStore());
 
-    expect([root.dataset.lightTheme, root.dataset.darkTheme]).toEqual(["github-light", "github-dark"]);
+    expect([root.dataset.lightTheme, root.dataset.darkTheme]).toEqual(["kolibri-light", "kolibri-dark"]);
   });
 
   it("writes all four values to the device cache when wired", () => {
@@ -151,8 +151,8 @@ describe("wireUiPreferences", () => {
     for (const written of writes) {
       expect(written).toEqual({
         scheme: "system",
-        lightTheme: "github-light",
-        darkTheme: "github-dark",
+        lightTheme: "kolibri-light",
+        darkTheme: "kolibri-dark",
         motion: "system",
       });
     }

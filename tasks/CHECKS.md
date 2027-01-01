@@ -221,6 +221,9 @@ For the e2e specs, run `bunx playwright test --config apps/web-e2e/playwright.co
 - Add an entry that makes two cards, and suspend the first: a lesson offers the second.
   Source: `tasks/archive/card-suspend.md`, at `5f9649d88`
 
+- Run the e2e spec `settings.spec.ts`: it passes with the Kolibri themes as the default.
+  Source: commit "Add the Kolibri themes and make them the default"
+
 ## Design system
 
 Start the app, which opens on `http://localhost:3000`:
@@ -402,6 +405,20 @@ For an e2e spec, follow `apps/electron-e2e/README.md` (§How to run) for one spe
   files.
   Source: `tasks/archive/card-math.md`, at `76314a854`
 
+- Start on a new data folder, in a light and a dark system scheme: the window, its title bar, and the setup screen open
+  in Kolibri Light or Kolibri Dark without a flash of another color.
+  Source: commit "Add the Kolibri themes and make them the default"
+
+- With Kolibri Light and then Kolibri Dark active, open Settings → Interface, a lesson, and a card with a code block:
+  text, selected switches and checkboxes, lesson-type fills, and code colors read well, and the title bar matches.
+  Source: commit "Add the Kolibri themes and make them the default"
+
+- Start on a data folder from an earlier version that uses the GitHub themes: it still shows them.
+  Source: commit "Add the Kolibri themes and make them the default"
+
+- Run the e2e spec `settings.spec.ts`: it passes with the Kolibri themes as the default.
+  Source: commit "Add the Kolibri themes and make them the default"
+
 ## Windows
 
 Build the installer on a Windows machine without Developer Mode, then install and start the app:
@@ -580,6 +597,10 @@ script that called it, since nothing starts it alone; its replies are fixed.
   Select it with a card that is not suspended: the button reads "Suspend", and "Unsuspend" once both are suspended.
   The "Suspended" and "Not suspended" filters each show only their cards.
   Source: `tasks/archive/card-suspend.md`, at `5f9649d88`
+
+- On a fresh install, in a light and a dark system scheme, open Settings, a lesson, and a card with a code block: the app
+  shows the Kolibri colors, everything reads well, and the settings groups stand apart from the background.
+  Source: commit "Add the Kolibri themes and make them the default"
 
 ## Android phone
 

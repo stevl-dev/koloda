@@ -11,6 +11,8 @@
 @import "./themes/atom-one-dark.css";
 @import "./themes/github-light.css";
 @import "./themes/github-dark.css";
+@import "./themes/kolibri-light.css";
+@import "./themes/kolibri-dark.css";
 
 @theme {
   /* INVARIANT: each `--shadow-*` bridge below names the scheme variable it reads, so it reads itself. It resolves only

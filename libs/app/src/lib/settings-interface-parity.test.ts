@@ -128,7 +128,7 @@ describe("interface settings parity", () => {
     expect(windowDefault("getDefaultSymbolColor")).toEqual(token("--titlebar-overlay-symbol-color"));
   });
 
-  // WHY: a syntax color missing from a theme falls back to GitHub's through `:where(:root)`, so nothing looks broken.
+  // WHY: a syntax color missing from a theme falls back to Kolibri's through `:where(:root)`, so nothing looks broken.
   it.each(THEME_IDS)("gives %s a color for every code token that utilities.css maps", (id) => {
     const css = readFileSync(resolve(THEMES_DIR, `${id}.css`), "utf8");
     const mapped = syntaxTokens(UTILITIES, /var\((--fg-syntax-[\w-]+)\)/g);

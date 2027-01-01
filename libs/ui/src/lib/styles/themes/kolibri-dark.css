@@ -1,0 +1,54 @@
+/* WHY: the default fallback sits in `:where` so it is weaker than `scheme-dark.css`; as bare `:root.dark`
+   it ties the scheme and, loading later, pushes this theme's focus ring onto every dark theme.
+   See agents/ADD-COLOR-THEME.md (§Traps). */
+:where(:root.dark),
+:root.dark[data-dark-theme="kolibri-dark"] {
+  /* WHY: darker than Kolibri's own #181715, which tires the eyes when it fills a window with little text on it. */
+  --color-bg: #11100e;
+  --color-mono-1: #d5d4d2;
+  --color-mono-2: #a6a4a2;
+  --color-mono-3: #83807b;
+  --color-cyan: #6ab4b2;
+  --color-blue: #5da4e5;
+  --color-purple: #a19bdc;
+  --color-green: #6db272;
+  --color-red: #dc5d5d;
+  --color-red-2: #dc5d5d;
+  --color-orange: #eb9070;
+  --color-orange-2: #d1ab6a;
+  --fg-syntax-attr: var(--color-orange-2);
+  --fg-syntax-code-inline: var(--color-green);
+  --fg-syntax-command: var(--color-orange);
+  --fg-syntax-comment: var(--color-mono-3);
+  --fg-syntax-deleted: var(--color-red);
+  --fg-syntax-function: var(--color-orange);
+  --fg-syntax-heading: var(--color-purple);
+  --fg-syntax-inserted: var(--color-green);
+  --fg-syntax-keyword: var(--color-purple);
+  --fg-syntax-link: var(--color-blue);
+  --fg-syntax-literal: #bfc572;
+  --fg-syntax-meta: var(--color-orange-2);
+  --fg-syntax-number: #bfc572;
+  --fg-syntax-operator: var(--color-mono-2);
+  --fg-syntax-property: var(--color-blue);
+  --fg-syntax-selector: var(--color-purple);
+  --fg-syntax-string: var(--color-green);
+  --fg-syntax-tag: var(--color-purple);
+  --fg-syntax-type: var(--color-cyan);
+  --fg-syntax-variable: var(--color-mono-1);
+  --outline-focus-ring: var(--color-purple);
+  /* WHY: the text red looks pale in the large letters of the logo. */
+  --logo-accent: oklch(from var(--color-red) calc(l - 0.02) calc(c + 0.04) h);
+  /* WHY: Kolibri's accents are tuned for text and look chalky as solid fills, so these add chroma. */
+  --bg-switch-selected: oklch(from var(--color-purple) calc(l - 0.22) calc(c + 0.075) h);
+  --border-switch-selected: oklch(from var(--bg-switch-selected) calc(l + 0.04) c h);
+  --bg-checkbox-selected: oklch(from var(--color-purple) calc(l - 0.22) calc(c + 0.075) h);
+  --border-checkbox-selected: oklch(from var(--bg-checkbox-selected) calc(l + 0.04) c h);
+  --fg-checkbox-check: var(--color-mono-1);
+  --bg-lesson-type-blue: oklch(from var(--color-blue) calc(l - 0.26) c h);
+  --bg-lesson-type-red: oklch(from var(--color-red) calc(l - 0.2) calc(c - 0.03) h);
+  --bg-lesson-type-green: oklch(from var(--color-green) calc(l - 0.26) calc(c + 0.02) h);
+  /* WHY: the Electron titlebar overlay rejects oklch, so this hex must equal --color-bg (agents/ADD-COLOR-THEME.md). */
+  --titlebar-overlay-color: #11100e;
+  --titlebar-overlay-symbol-color: #d5d4d2;
+}

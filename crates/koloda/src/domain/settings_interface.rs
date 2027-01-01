@@ -1,7 +1,7 @@
 //! `settings.interface` slice — mirrors `@koloda/app` interface/theme preferences.
 //!
 //! Missing-field defaults mirror the TS `.default()`s: `language` "en",
-//! `scheme` "system", `lightTheme` "github-light", `darkTheme` "github-dark",
+//! `scheme` "system", `lightTheme` "kolibri-light", `darkTheme` "kolibri-dark",
 //! `motion` "system", `dateFormat` "locale", `timeFormat` "locale" —
 //! same convention as the learning slice.
 
@@ -11,8 +11,8 @@ use crate::app::error::{error_codes, AppError};
 
 pub const LANGUAGES: &[&str] = &["en", "ru"];
 pub const SCHEMES: &[&str] = &["light", "dark", "system"];
-pub const LIGHT_THEMES: &[&str] = &["atom-one-light", "github-light"];
-pub const DARK_THEMES: &[&str] = &["atom-one-dark", "github-dark"];
+pub const LIGHT_THEMES: &[&str] = &["atom-one-light", "github-light", "kolibri-light"];
+pub const DARK_THEMES: &[&str] = &["atom-one-dark", "github-dark", "kolibri-dark"];
 pub const MOTION_SETTINGS: &[&str] = &["on", "off", "system"];
 
 const TIMESTAMP_PATTERN_MAX_LENGTH: usize = 64;
@@ -27,11 +27,11 @@ fn default_scheme() -> String {
 }
 
 fn default_light_theme() -> String {
-    "github-light".to_string()
+    "kolibri-light".to_string()
 }
 
 fn default_dark_theme() -> String {
-    "github-dark".to_string()
+    "kolibri-dark".to_string()
 }
 
 fn default_motion() -> String {

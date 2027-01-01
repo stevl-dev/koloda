@@ -29,8 +29,8 @@ fn test_missing_fields_default_to_ts_twin() {
         serde_json::from_value(serde_json::json!({})).expect("Should deserialize empty object");
     assert_eq!(settings.language, "en");
     assert_eq!(settings.scheme, "system");
-    assert_eq!(settings.light_theme, "github-light");
-    assert_eq!(settings.dark_theme, "github-dark");
+    assert_eq!(settings.light_theme, "kolibri-light");
+    assert_eq!(settings.dark_theme, "kolibri-dark");
     assert_eq!(settings.motion, "system");
     assert_eq!(settings.date_format, "locale");
     assert_eq!(settings.time_format, "locale");

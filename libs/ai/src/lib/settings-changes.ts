@@ -12,8 +12,8 @@ const dailyLimitCap = z.int().min(0).nullable();
 // `@koloda/app` settings-interface.ts, which the root barrel cannot import (libs/ai README). A test pins them.
 export const INTERFACE_LANGUAGES = ["en", "ru"] as const;
 export const INTERFACE_SCHEMES = ["light", "dark", "system"] as const;
-export const INTERFACE_LIGHT_THEMES = ["atom-one-light", "github-light"] as const;
-export const INTERFACE_DARK_THEMES = ["atom-one-dark", "github-dark"] as const;
+export const INTERFACE_LIGHT_THEMES = ["atom-one-light", "github-light", "kolibri-light"] as const;
+export const INTERFACE_DARK_THEMES = ["atom-one-dark", "github-dark", "kolibri-dark"] as const;
 export const INTERFACE_MOTION = ["on", "off", "system"] as const;
 // INVARIANT: repeats `TYPED_ANSWER_DIFF_STYLES` in `@koloda/app` settings-learning.ts, under the same pin test.
 export const LEARNING_TYPED_ANSWER_DIFFS = ["off", "character", "word"] as const;

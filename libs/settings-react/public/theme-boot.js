@@ -1,6 +1,6 @@
 /* Applies last-used scheme/theme before CSS paint. Keep in sync with
    libs/settings-react/src/lib/ui-preferences-cache.ts.
-   Fallback defaults (system / github-light / github-dark / system) mirror
+   Fallback defaults (system / kolibri-light / kolibri-dark / system) mirror
    DEFAULT_INTERFACE_SETTINGS in libs/app/src/lib/settings-interface.ts — plain
    script, cannot import; update here if the registry defaults ever change. */
 (function () {
@@ -10,6 +10,8 @@
     "atom-one-dark": "#282c34",
     "github-light": "#ffffff",
     "github-dark": "#0d1117",
+    "kolibri-light": "#f7f5f2",
+    "kolibri-dark": "#11100e",
   };
 
   try {
@@ -19,8 +21,8 @@
     } catch {}
 
     var scheme = prefs.scheme || "system";
-    var lightTheme = prefs.lightTheme || "github-light";
-    var darkTheme = prefs.darkTheme || "github-dark";
+    var lightTheme = prefs.lightTheme || "kolibri-light";
+    var darkTheme = prefs.darkTheme || "kolibri-dark";
     var motion = prefs.motion || "system";
 
     var isDark = scheme === "dark" || (scheme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
@@ -33,7 +35,7 @@
     root.style.colorScheme = isDark ? "dark" : "light";
 
     var themeId = isDark ? darkTheme : lightTheme;
-    var surface = SURFACE[themeId] || (isDark ? "#0d1117" : "#ffffff");
+    var surface = SURFACE[themeId] || (isDark ? "#11100e" : "#f7f5f2");
     root.style.backgroundColor = surface;
 
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

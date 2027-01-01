@@ -1445,12 +1445,12 @@ export const MOBILE_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Light Themes",
         "depth": 3,
-        "markdown": "### Light Themes\n\n- Atom One Light\n- GitHub Light\n\nThe default light theme is GitHub Light.\n\n"
+        "markdown": "### Light Themes\n\n- Atom One Light\n- GitHub Light\n- Kolibri Light\n\nThe default light theme is Kolibri Light.\n\n"
       },
       {
         "heading": "Dark Themes",
         "depth": 3,
-        "markdown": "### Dark Themes\n\n- Atom One Dark\n- GitHub Dark\n\nThe default dark theme is GitHub Dark.\n\n"
+        "markdown": "### Dark Themes\n\n- Atom One Dark\n- GitHub Dark\n- Kolibri Dark\n\nThe default dark theme is Kolibri Dark.\n\n"
       },
       {
         "heading": "Motion",

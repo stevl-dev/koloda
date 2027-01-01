@@ -21,11 +21,13 @@ export const SCHEMES = {
 export const LIGHT_THEMES = {
   "atom-one-light": "Atom One Light",
   "github-light": "GitHub Light",
+  "kolibri-light": "Kolibri Light",
 } satisfies Record<string, string>;
 
 export const DARK_THEMES = {
   "atom-one-dark": "Atom One Dark",
   "github-dark": "GitHub Dark",
+  "kolibri-dark": "Kolibri Dark",
 } satisfies Record<string, string>;
 
 export const MOTION_SETTINGS = {
@@ -94,8 +96,8 @@ export const interfaceSettingsValidation = z.object({
   scheme: z.enum(SCHEME_KEYS, { message: "validation.settings-interface.scheme" }).default("system"),
   lightTheme: z
     .enum(LIGHT_THEME_KEYS, { message: "validation.settings-interface.light-theme" })
-    .default("github-light"),
-  darkTheme: z.enum(DARK_THEME_KEYS, { message: "validation.settings-interface.dark-theme" }).default("github-dark"),
+    .default("kolibri-light"),
+  darkTheme: z.enum(DARK_THEME_KEYS, { message: "validation.settings-interface.dark-theme" }).default("kolibri-dark"),
   motion: z.enum(MOTION_KEYS, { message: "validation.settings-interface.motion" }).default("system"),
   dateFormat: z
     .string({ message: "validation.settings-interface.date-format" })

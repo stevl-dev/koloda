@@ -7,8 +7,8 @@ describe("interfaceSettingsValidation", () => {
     expect(interfaceSettingsValidation.parse({})).toEqual({
       language: "en",
       scheme: "system",
-      lightTheme: "github-light",
-      darkTheme: "github-dark",
+      lightTheme: "kolibri-light",
+      darkTheme: "kolibri-dark",
       motion: "system",
       dateFormat: "locale",
       timeFormat: "locale",
