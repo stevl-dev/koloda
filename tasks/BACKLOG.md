@@ -15,11 +15,6 @@ An entry leaves when a task is scheduled from it, or when the human drops it.
 
 ## Items
 
-- `card-suspend`: Suspend and unsuspend cards, keeping them out of lessons without losing their history.
-  Area: `libs/srs`, `libs/srs-react`, `libs/db-sqlite`, `crates/koloda`, `crates/koloda-sync-proto`, `apps/mobile`
-  Why: Deleting or resetting is the only way to drop a card from reviews, and Anki decks arrive with suspended cards.
-  Brief: `tasks/backlog/card-suspend.md`
-
 - `anki-import`: Import Anki `.apkg` and `.colpkg` files with their notes, media, and review history.
   Area: `crates/koloda`, `crates/koloda-host`, `libs/srs-react`, `apps/electron`, `apps/mobile`
   Why: Anki users cannot switch without losing their decks and history, and shared decks are out of reach.
