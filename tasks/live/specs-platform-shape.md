@@ -231,7 +231,8 @@ Phone line made exact:
 
 To Desktop and Web:
 
-- :40, the title while preparing: `lesson-header.tsx`; the phone shows a spinner (`lesson/lesson-screen.tsx`).
+- :40, the title while preparing: `lesson-header.tsx`; the phone shows a spinner (`lesson/lesson-screen.tsx`), which
+  Mobile App now says.
 - :48, Escape, the hotkey, and the dialog's close control: `lesson-studying.tsx`, `lesson-header.tsx`.
   The phone's back controls stay under Mobile App (`lesson/use-leave-confirmation.ts`).
 - :56-58, Back and leaving the page: `use-lesson-back-confirmation.ts`, `use-lesson-session.ts`.
@@ -261,6 +262,8 @@ Phone line made exact:
 - :280 said that failed saves show while studying; `lesson/lesson-screen.tsx` shows their number on a finished lesson
   too.
 
+Dropped: :145, the pointer for submitting from a type field; §Keyboard and Focus and Mobile App each say how.
+
 ### `DECKS.md`
 
 Desktop code is in `libs/srs-react/src/lib/decks/`.
@@ -272,7 +275,8 @@ To Desktop and Web:
   field and send none, so a new deck is top-level and a save keeps the parent.
 - :55-56, the link after an add: `add-deck.tsx`; the phone opens the deck (`app/deck/new.tsx`).
 - :63-65, the two tabs, and :84, Discard: `deck-details.tsx`; the phone has a Details screen and no Discard.
-- :110, not found for a missing link; the phone says that the deck no longer exists (`components/deck-details.tsx`).
+- :110, not found for a missing link; the phone says that the deck no longer exists (`app/deck/[id]/index.tsx`), which
+  Mobile App now says.
 - :143-144 and :148-157, the sidebar tree, its toggles, and dragging: `deck-tree-list.tsx`, `deck-tree-toggle.tsx`.
   The phone's list is flat (`components/decks-list.tsx`).
 
@@ -305,8 +309,11 @@ Desktop code is in `libs/srs-react/src/lib/cards/`.
 
 To Desktop and Web:
 
-- :49, a style per state: `card-state.tsx`; the phone shows the state as plain text (`components/deck-cards.tsx`).
+- :49, a style per state: `card-state.tsx`; the phone shows the state as plain text (`components/deck-cards.tsx`,
+  `components/card-view.tsx`), which Mobile App now says.
 - :59, scheduling numbers as table columns: the phone has no table.
+  :60, that the remaining fields are not shown, goes with it, since the table also shows the interval.
+  The shared part says it of the details view alone.
 - :67 and :75, editing in place and tags: `card-details.tsx`; the phone's card view is read-only and has no tags
   (`components/card-view.tsx`, `components/edit-card.tsx`).
 - :72-73, the layout's title on the details view: `card-details.tsx`; see Open questions.
@@ -316,6 +323,8 @@ To Desktop and Web:
 
 Shared:
 
+- :73, how a layout is named, with the cloze number: `cardLayoutTitle` in `card-rules.ts`, which both apps use.
+  §Core model says it once, and each section says where it shows.
 - :58, the numbers the view shows, :80-85, the review history, and :109-113, :126-133, :153-154, the actions on a
   selection: `card-details.tsx`, `card-reviews.tsx`, `cards-table-selection-controls.tsx`;
   `components/card-view.tsx`, `components/deck-cards.tsx`.
@@ -327,5 +336,5 @@ Dropped: in :140, that the next-card time leaves a suspended card out; `LESSONS.
 Not finished.
 
 Spec: to be filled at Archive
-Review: not run
+Review: blocking 3 (`CARDS.md` said that no app shows the interval, which the desktop table does; `LESSON-SESSION.md` and the phone's app map each pointed at a section that no longer has the rule), nit 5 (a stale pointer in a comment of `libs/srs`; no exception in the guide for a feature the phone lacks; the layout's name stated three times; an "It" that lost its subject; three differences stated only for desktop), all fixed
 Change rounds: 0
