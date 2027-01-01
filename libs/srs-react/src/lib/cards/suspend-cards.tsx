@@ -11,6 +11,13 @@ type SuspendCardsProps = {
   style: "primary" | "ghost";
 };
 
+// WHY: the icon is as large as those of the buttons beside it: the card's details in one style, the selection bar in
+// the other.
+const ICON_PROPS = {
+  primary: { className: "size-4 min-w-4", strokeWidth: 2 },
+  ghost: { className: "size-5 min-w-5", strokeWidth: 1.75 },
+};
+
 /** One button that suspends the cards, or unsuspends them when all of them are (CARDS.md §Suspending Cards). */
 export function SuspendCards({ cards, style }: SuspendCardsProps) {
   const { _ } = useLingui();
@@ -27,7 +34,7 @@ export function SuspendCards({ cards, style }: SuspendCardsProps) {
   return (
     <>
       <Button variants={{ style }} onClick={handleClick}>
-        <Icon className="size-5 min-w-5" strokeWidth={1.75} aria-hidden="true" />
+        <Icon {...ICON_PROPS[style]} aria-hidden="true" />
         <span>{isSuspended ? _(msg`suspend-cards.suspend`) : _(msg`suspend-cards.unsuspend`)}</span>
       </Button>
       {error && <ErrorMessage {...formatAppError(error, _, ERROR_MESSAGES["db.update"])} />}
