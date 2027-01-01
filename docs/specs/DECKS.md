@@ -52,7 +52,7 @@ A new deck has no notes and no description.
 
 ## Editing Decks
 
-On Details the user can change:
+The user can change a deck's:
 
 - **Title**
 - **Notes**
@@ -60,7 +60,7 @@ On Details the user can change:
 - **Algorithm**
 - **Template**
 
-Saving applies title, notes, description, parent, algorithm, and template together.
+Saving applies them together.
 
 Notes are optional.
 Leading and trailing whitespace is stripped before notes are saved.
@@ -72,7 +72,7 @@ It does not change how those cards are scheduled.
 See ASSISTANT-DATA-ACCESS.md (§Resources) for how the assistant reads notes.
 
 The description is optional and apart from the notes; changing one leaves the other.
-Details edits it as markdown source, and no screen renders it.
+It is edited as markdown source, and no screen renders it.
 Leading and trailing whitespace is stripped before it is saved.
 A description that is empty or contains only whitespace is not kept.
 It is limited to 16,384 characters, counted as for notes.
@@ -99,7 +99,7 @@ On success:
 - the deck and every deck below it are deleted
 - every entry in those decks is deleted, with its cards
 - every review belonging to those cards is deleted
-- the user is returned to the decks list
+- the user is returned to the deck list
 
 A deck that another device moves under the deleted one at the same time is kept (§Listing and Navigation).
 A subdeck that another device moves out of the deleted one at the same time is deleted with it, with its cards.
@@ -117,37 +117,34 @@ A template or algorithm that was only referenced as this deck's current choice b
 
 ## Listing and Navigation
 
+The deck list orders decks alphabetically by title, ignoring case; each app says how it shows subdecks.
 Decks with the same title keep a fixed order among themselves.
 Each entry opens that deck.
 
-A parent that no longer exists leaves its subdecks at the top level.
+A parent that no longer exists leaves its subdecks top-level.
 So does a parent that another device deletes while this one moves a deck under it.
-If decks synced from two devices each end up under the other, one of them shows at the top level.
-Every device picks the same one, so every device shows the same tree.
+If decks synced from two devices each end up under the other, one of them counts as top-level.
+Every device picks the same one, so every device has the same tree.
 An empty library with no decks is allowed.
 
 ## Desktop and Web
 
-The user may also choose a parent deck; by default the new deck is top-level.
-The parent picker lists every deck as an indented tree, under a "None" entry for the top level.
-Choosing a parent offers the parent's algorithm and template instead.
-An algorithm or template the user already chose in the form stays.
-So must the chosen parent.
-
-After a successful add, the dialog offers a link to open the new deck.
-Changing the form again clears that success state so another add can be submitted.
-
-Each deck has two tabs: **Cards** and **Details**.
-**Cards** is the default tab and is covered by CARDS.md.
-**Details** edits the deck itself.
-
-- **Parent deck**
-Opening a missing or invalid deck link shows not found.
-Discard restores the last saved values.
+- The add form is a dialog.
+  After a successful add, it offers a link to open the new deck.
+  Changing the form again clears that success state so another add can be submitted.
+- The add form also offers a parent deck; by default the new deck is top-level.
+  Choosing a parent offers the parent's algorithm and template instead of the defaults.
+  An algorithm or template the user already chose in the form stays.
+  The chosen parent must already exist, as the algorithm and template must.
+- Each deck has two tabs: **Cards**, the default, which CARDS.md covers, and **Details**, which edits the deck.
+- Details also changes the **Parent deck**, and a save applies it together with the rest.
+- Discard on Details restores the last saved values.
+- Opening a missing or invalid deck link shows not found.
 
 ### Moving Decks
 
-The parent picker leaves out the deck itself and every deck below it, so a deck cannot end up inside itself.
+The parent picker lists every deck as an indented tree, under a "None" entry for the top level.
+On Details it leaves out the deck itself and every deck below it, so a deck cannot end up inside itself.
 Moving a deck moves its subdecks with it.
 A save that would put a deck inside itself or one of its subdecks is rejected, for example after another device
 moved decks in the meantime.
@@ -158,12 +155,12 @@ While a deck drags, an area at the top of the list moves it to the top level whe
 A drop onto the deck itself or onto one of its subdecks is refused, and nothing changes.
 A drop that leaves the deck where it is changes nothing.
 A move that fails shows its error above the list.
-Dragging needs a pointer; from the keyboard, a deck moves through its parent on Details (§Editing Decks).
+Dragging needs a pointer; from the keyboard, a deck moves through its parent on Details.
 
 ### Deck Tree
 
-Decks appear in a sidebar list as a tree: each subdeck sits indented under its parent.
-Top-level decks, and the subdecks of one parent, are ordered alphabetically by title, ignoring case.
+The deck list is in the sidebar and shows a tree: each subdeck sits indented under its parent.
+The top-level decks, and the subdecks of one parent, are each in the order that §Listing and Navigation gives.
 
 A deck with subdecks has a toggle that collapses them, and every deck below them, out of the list.
 The toggle is reachable from the keyboard and says whether the deck is expanded.
@@ -171,16 +168,17 @@ Which decks are collapsed is kept on each device and does not sync.
 
 ## Mobile App
 
-The mobile app lists every deck on a Decks tab in one flat list, alphabetically by title, ignoring case.
+The deck list is the Decks tab, and it is flat.
 Subdecks are not indented, and nothing collapses.
-The mobile app does not offer a parent picker; a save there keeps the deck's parent.
+Decks cannot be moved: there is no parent picker, a new deck is top-level, and a save keeps the deck's parent.
 
 - Tapping a deck opens its cards, as CARDS.md (§Mobile App) says.
 - "New deck" adds a deck as §Adding Decks says, with a choice of algorithm and of template.
   A rejected title shows its error under the title, and nothing is added.
-  After the add, the new deck's cards open in place of the form, instead of a link to the deck.
+  After the add, the new deck's cards open in place of the form.
   Going back from the form discards it without asking.
-- Details on a deck's cards edits the deck as §Editing Decks says, without Discard.
+- Details on a deck's cards edits the deck as §Editing Decks says.
+  There is no Discard.
   Save is available once something changes.
   Leaving with unsaved edits asks whether to discard them; keeping them stays on Details.
   Each rejected field shows its error under that field.

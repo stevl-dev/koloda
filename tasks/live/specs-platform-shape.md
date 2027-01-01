@@ -255,6 +255,44 @@ Phone line made exact:
 - :280 said that failed saves show while studying; `lesson/lesson-screen.tsx` shows their number on a finished lesson
   too.
 
+### `DECKS.md`
+
+Desktop code is in `libs/srs-react/src/lib/decks/`.
+
+To Desktop and Web:
+
+- :40-41, :44-45, :53, :72, and :78-82, choosing a parent: `add-deck.tsx`, `deck-details.tsx`,
+  `deck-parent-picker.tsx`; the phone's `components/add-deck.tsx` and `components/deck-details.tsx` have no parent
+  field and send none, so a new deck is top-level and a save keeps the parent.
+- :55-56, the link after an add: `add-deck.tsx`; the phone opens the deck (`app/deck/new.tsx`).
+- :63-65, the two tabs, and :84, Discard: `deck-details.tsx`; the phone has a Details screen and no Discard.
+- :110, not found for a missing link; the phone says that the deck no longer exists (`components/deck-details.tsx`).
+- :143-144 and :148-157, the sidebar tree, its toggles, and dragging: `deck-tree-list.tsx`, `deck-tree-toggle.tsx`.
+  The phone's list is flat (`components/decks-list.tsx`).
+
+Shared:
+
+- :144-146, the order by title and the fixed order of equal titles: `sort_decks` in `crates/koloda/src/repo/decks.rs`
+  and its TypeScript twin; the phone's list keeps the order it is given.
+- :116-118, what the confirmation counts: `delete-deck.tsx`; `components/deck-details.tsx` and its messages.
+- :159-162, which decks are top-level: the phone shows no tree, but its counts include subdecks by the same tree.
+
+### `TEMPLATES.md` and `ALGORITHMS.md`
+
+To Desktop and Web:
+
+- The link after an add or a clone (`TEMPLATES.md:123-124`, `:133`; `ALGORITHMS.md:79-80`, `:94`):
+  `templates/add-template.tsx`, `templates/clone-template.tsx`, and their twins for algorithms.
+  The phone opens the editor instead.
+- Discard (`TEMPLATES.md:139`, `ALGORITHMS.md:102`): the phone's editors have none.
+
+Shared, though worded per app:
+
+- `ALGORITHMS.md:147`, leaving an optimization cancels it: `algorithms/optimize-algorithm.tsx`,
+  `components/optimize-preset.tsx`. Each section names its own dialog or screen.
+
+Stated per app: retention is a slider on desktop (`algorithms/algorithm.tsx`) and a typed number on the phone.
+
 ## Outcome
 
 Not finished.

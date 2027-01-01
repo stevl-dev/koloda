@@ -174,18 +174,20 @@ those references must be cleared first by changing or removing them elsewhere.
 
 ## Desktop and Web
 
-After a successful add, the dialog offers a link to open the new template.
-Changing the title again clears that success state so another add can be submitted.
-After success, the dialog offers a link to open the clone.
-Discard restores the last saved values.
+- The add and clone forms are dialogs.
+  After a successful add, the dialog offers a link to open the new template.
+  Changing the title again clears that success state so another add can be submitted.
+  After a successful clone, it offers a link to open the clone.
+- Discard in the editor restores the last saved values.
 
 ## Mobile App
 
-The mobile app lists its templates on a Templates screen, opened from the More tab, in the order they were added.
+The templates are on a Templates screen, opened from the More tab, in the order they were added.
 
 - Tapping a template opens its editor, titled with the template.
   Pulling the list down refreshes it.
-- The editor edits the template as §Editing Templates says, without Discard.
+- The editor edits the template as §Editing Templates says.
+  There is no Discard.
   Save is available once something changes, and leaving with unsaved edits asks whether to discard them.
   It shows the timestamps, the title, the notes, the lock status, the fields, and the layouts.
 - Each field row edits its title, its type, and its required flag, and the field can be removed.
@@ -209,7 +211,7 @@ The mobile app lists its templates on a Templates screen, opened from the More t
   The title, the notes, and the fields and layouts together are each one part.
 - A template deleted on another device while its editor is open says it no longer exists.
 - "New template" on the Templates screen adds a template as §Adding Templates says.
-  After the add, the new template's editor opens in place of the form, instead of a link to it.
+  After the add, the new template's editor opens in place of the form.
 - Clone on the editor clones the template as §Cloning Templates says, and then opens the clone's editor the same way.
 - A rejected title shows its error under the title, and nothing is added.
   Going back from either form discards it without asking.

@@ -139,7 +139,7 @@ It starts from the saved parameters.
 It is unavailable while the editor has unsaved changes.
 
 While it runs, the user sees its progress and can cancel it.
-Closing the optimization dialog, or leaving the mobile app's optimization screen, also cancels it.
+Leaving the optimization also cancels it.
 A cancelled optimization changes nothing.
 
 An optimization ends with one of these results:
@@ -248,21 +248,25 @@ History survives deleting its algorithm.
 
 ## Desktop and Web
 
-After a successful add, the dialog offers a link to open the new algorithm.
-Changing the title again clears that success state so another add can be submitted.
-After success, the dialog offers a link to open the clone.
-Discard restores the last saved values.
+- The add and clone forms are dialogs.
+  After a successful add, the dialog offers a link to open the new algorithm.
+  Changing the title again clears that success state so another add can be submitted.
+  After a successful clone, it offers a link to open the clone.
+- Retention is chosen on a slider.
+- Discard in the editor restores the last saved values.
+- Optimization runs in a dialog on desktop, and closing the dialog cancels it.
 
 ## Mobile App
 
-The mobile app lists its algorithms on a Presets screen, opened from the More tab, in the order they were added.
+The algorithms are on a Presets screen, opened from the More tab, in the order they were added.
 
 - Tapping a preset opens its editor, titled with the preset.
   Pulling the list down refreshes it.
-- The editor edits the preset as §Editing Algorithms says, without Discard.
+- The editor edits the preset as §Editing Algorithms says.
+  There is no Discard.
   Save is available once something changes, and leaving with unsaved edits asks whether to discard them.
   It shows the timestamps, the title, the notes, and every parameter §Parameters lists.
-- Retention is typed as a whole number rather than chosen on a slider.
+- Retention is typed as a whole number.
   It and the maximum interval stay at or above zero as they are typed, and retention stays at or below 99.
   A number outside its range is rejected on save, as §Parameters says.
 - Steps are added and removed as §Parameters says.
@@ -273,13 +277,14 @@ The mobile app lists its algorithms on a Presets screen, opened from the More ta
 - A preset deleted on another device while its editor is open says it no longer exists.
 - Optimize weights on the editor opens an optimization screen that starts at once, as §Optimization says.
   It is unavailable while the editor has unsaved changes.
-  The screen shows the run's progress and Cancel, then the result with Apply and Discard, or Close.
+  Leaving the screen cancels the run.
+  It shows the run's progress and Cancel, then the result with Apply and Discard, or Close.
   Cancel, Discard, Close, going back, and an applied result return to the editor; the editor then shows the new
   weights.
   A refused or failed apply shows its error on the screen, with Try again.
 - The optimization screen and the editor offer to reschedule due dates, as §Optimization and §Editing Algorithms say.
 - "New preset" on the Presets screen adds a preset as §Adding Algorithms says.
-  After the add, the new preset's editor opens in place of the form, instead of a link to it.
+  After the add, the new preset's editor opens in place of the form.
 - Clone on the editor clones the preset as §Cloning Algorithms says, and then opens the clone's editor the same way.
 - A rejected title shows its error under the title, and nothing is added.
   Going back from either form discards it without asking.
