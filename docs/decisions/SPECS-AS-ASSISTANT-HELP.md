@@ -17,7 +17,8 @@
   The host passes its corpus to the assistant's tools.
 - A change to a spec or a help topic regenerates both modules with `bun run gen:help` in the same commit.
   `bun run check:docs` fails when either is stale.
-- A topic stays within 16 KB; `bun run check:docs` fails past it.
+- A topic stays within 16 KB in each app's corpus; `bun run check:docs` fails past it.
+  The source file may be larger, since no assistant reads the other app's section.
   Split a spec that outgrows it, as `agents/FUNCTIONAL-SPECIFICATIONS.md` (§Adding, updating, splitting) says.
 - Specs are still written for developers.
   Do not reword a spec for the assistant.

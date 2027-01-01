@@ -197,12 +197,19 @@ describe("help corpus", () => {
     expect(rejoined.map(({ path }) => path)).toEqual([]);
   });
 
-  it("keeps each topic within 16 KB, so one read stays a small part of a run", () => {
-    const tooLarge = sources
-      .map(({ path }) => ({ path, bytes: Buffer.byteLength(read(path)) }))
-      .filter(({ bytes }) => bytes > 16 * 1024);
-    expect(tooLarge).toEqual([]);
-  });
+  // WHY: a source file may be larger, since no assistant reads the other app's section.
+  it.each(["desktop", "mobile"] as const)(
+    "keeps each %s topic within 16 KB, so one read stays a small part of a run",
+    (app) => {
+      const tooLarge = buildHelpCorpus(sources, app)
+        .map(({ path, intro, sections }) => ({
+          path,
+          bytes: Buffer.byteLength(intro + sections.map((section) => section.markdown).join("")),
+        }))
+        .filter(({ bytes }) => bytes > 16 * 1024);
+      expect(tooLarge).toEqual([]);
+    },
+  );
 });
 
 describe("archived tasks", () => {
