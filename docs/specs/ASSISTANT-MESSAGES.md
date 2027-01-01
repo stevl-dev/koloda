@@ -49,7 +49,7 @@ User messages render as text.
 A user message with attached files shows them above its text.
 Images show as thumbnails, and other files as chips with their names.
 A message of files alone has no text.
-A mention in a user message shows as a chip with its title, not as its token; see §Mentions.
+A mention in a user message shows as its title, not as its token; see §Mentions.
 Each user message shows when it was sent.
 A message sent today shows "Today" and the time; an older one shows the date and the time.
 The date and time follow INTERFACE-SETTINGS.md (§Date and Time Format).
@@ -105,7 +105,7 @@ On a mixed turn, content includes the tool rows and the proposed cards as well a
 
 ### Sending a Message
 
-The user types a prompt and presses Enter or clicks Submit.
+The user types a prompt and sends it.
 A prompt can be text, attached files, or both; see §Attaching Files.
 This creates a user message and an assistant message placeholder.
 A run starts immediately in streaming status; see ASSISTANT-CONVERSATIONS.md (§Starting a Run).
@@ -114,11 +114,7 @@ so the conversation is not empty.
 
 ### Attaching Files
 
-The user can attach files to a prompt in three ways:
-
-- the attach button beside the prompt
-- pasting files, such as a screenshot
-- dropping files on the composer
+The user can attach files to a prompt with the attach button beside it.
 
 These files are accepted:
 
@@ -132,7 +128,7 @@ Each attached image shows as a preview above the prompt.
 Each other file shows as a chip with its file name.
 Each has a button that removes it.
 A file that is too large or of no accepted kind shows an error, and the other files still attach.
-A dropped file with no type and no known extension is attached only if it is an image; otherwise it is skipped.
+A file with no type and no known extension is attached only if it is an image; otherwise it is skipped without an error.
 
 Text files go to every model.
 An image or a PDF is attached only when the selected model accepts it; see AI-MODEL-INPUT.md.
@@ -162,26 +158,22 @@ It is one list sorted by title, and each row names its kind.
 Text typed after `@` filters the list by title, ignoring case.
 An `@` inside a word opens no list.
 
-- The list closes when nothing matches; the typed text stays as written.
-- Enter or a click picks an item.
-  Enter picks the highlighted item, or the first one when none is highlighted, and does not send the prompt.
-- The arrow keys, and the Focus forward and backward hotkeys, move the highlight; see HOTKEYS.md (§Interface).
-- Escape or the Close popover hotkey closes the list; it opens again only for a new `@`.
+The list closes when nothing matches; the typed text stays as written.
 
-Picking replaces the `@` and the filter text with a chip that shows the title.
-A sent message keeps its chips; see §Message Display.
-Reverting to a message puts it back in the prompt with its chips.
+Picking an item replaces the `@` and the filter text with a mention that shows the title.
+A sent message keeps its mentions; see §Message Display.
+Reverting to a message puts it back in the prompt with its mentions.
 The message carries each mention's id and title to the model; see ASSISTANT-DATA-ACCESS.md (§What it is).
 
-A chip shows the title the item had when it was picked.
-Renaming or deleting the deck, template, or preset later does not change the chip.
+A mention shows the title the item had when it was picked.
+Renaming or deleting the deck, template, or preset later does not change the mention.
 When the model looks up a deleted one, that tool call fails visibly, like any failed tool call.
 
-An unsent prompt keeps its chips when it is saved and restored with the conversation.
+An unsent prompt keeps its mentions when it is saved and restored with the conversation.
 
 ### Canceling a Run
 
-The user can press a stop button or use a hotkey while a run is active.
+The user can stop a run while it is active.
 See ASSISTANT-CONVERSATIONS.md (§Cancellation) for the run outcome.
 The text accumulated so far is kept.
 
@@ -195,7 +187,7 @@ Retry is not offered while submit is blocked by files the selected model does no
 
 Each user message has a copy action that copies its text, never its files.
 A message of files alone has no copy action.
-A mention is copied as `@` and its title, without its id, so pasting it back gives plain text, not a chip.
+A mention is copied as `@` and its title, without its id, so pasting it back gives plain text, not a mention.
 
 An assistant turn has a copy action once its run has ended, whatever the outcome.
 It copies the turn's text.
@@ -211,7 +203,7 @@ Revert is a visual action.
 It hides the target user message and everything after it from the UI, while leaving the underlying data intact.
 The hidden messages are only actually deleted when the user submits a new prompt.
 
-The revert affordance is available next to every user message.
+Every user message offers revert.
 It is available regardless of the paired assistant's status: success, failed, canceled, or interrupted.
 
 #### What Is Hidden
@@ -263,10 +255,8 @@ Assistant text is displayed as rendered markdown, including leftover text on a m
 What rendered markdown may contain is in RENDERED-MARKDOWN.md (§Allowed Content).
 
 Assistant text may link to a screen of the app, or to one deck, template, or preset.
-A click on such a link opens that screen in the same window, in place of the chat.
-A click with a modifier key does not open it in the app.
-In the web app the browser handles that click, for example by opening the screen in a new tab.
-A link to a screen this app does not have, such as Sync in the web app, shows as plain text.
+Following such a link opens that screen in the app.
+A link to a screen this app does not have shows as plain text.
 So does a link the app does not recognize.
 A link to a deck, template, or preset that was deleted still opens; that screen says it was not found.
 Reasoning is shown as an activity row on the same assistant message.
@@ -290,3 +280,31 @@ Proposed cards stay in the review table; leftover markdown does not become cards
 
 Separate text segments of a response read as separate paragraphs, on screen and in the history sent to the AI.
 Leading and trailing whitespace is trimmed.
+
+## Desktop and Web
+
+- Enter or Submit sends the prompt.
+- Files also attach by pasting them, such as a screenshot, or by dropping them on the composer.
+- A mention shows as a chip, in the prompt and in a sent message.
+- In the mention list:
+  - Enter or a click picks an item.
+    Enter picks the highlighted item, or the first one when none is highlighted, and does not send the prompt.
+  - The arrow keys, and the Focus forward and backward hotkeys, move the highlight; see HOTKEYS.md (§Interface).
+  - Escape or the Close popover hotkey closes the list; it opens again only for a new `@`.
+- A stop button or a hotkey stops the active run.
+- A click on a link to a screen opens that screen in the same window, in place of the chat.
+  A click with a modifier key does not open it in the app.
+  In the web app the browser handles that click, for example by opening the screen in a new tab.
+  A link to Sync shows as text in the web app, which has no such screen.
+
+## Mobile App
+
+- Send sends the prompt; the keyboard's return key starts a new line.
+  While a run is active, Stop takes the place of Send.
+- Files attach through the Attach button only, not by pasting or dropping.
+  It opens the system file picker, which offers every file.
+- A mention shows as `@` and its title in the link color, in the prompt and in a sent message.
+  An edit that reaches into a mention removes it whole.
+- A tap picks an item in the mention list.
+- A tap on a link to a screen opens that screen over the chat, and going back returns to the chat.
+  A link to Statistics or Hotkeys, absent on the phone, shows as text.

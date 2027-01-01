@@ -156,7 +156,7 @@ Typing in the prompt schedules a save and does not bump the conversation timesta
 The current composer text and its attached files are stored with the conversation; during a revert, see §Revert State.
 An attached file is kept while a saved conversation uses it.
 Once per app session, the app removes files no saved conversation uses, if they were attached more than a day earlier.
-Which conversation reopens on reload is covered by ASSISTANT-CONVERSATION-LIST.md (§Conversation List).
+Which conversation reopens on reload is covered by ASSISTANT-CONVERSATION-LIST.md.
 
 ## Restore
 
@@ -268,23 +268,11 @@ The mobile app has the assistant on its Assistant tab.
 Its conversations stay on the phone, as its AI profiles do.
 
 - A run starts, streams, and ends as §Runs says; Stop cancels it.
-- A reply shows its text as rendered markdown and the run's status below it.
-- Each user message shows when it was sent, as ASSISTANT-MESSAGES.md (§Message Display) says.
-- Copy follows ASSISTANT-MESSAGES.md (§Copying a Message).
-- Each user message offers Revert; Restore shows above the prompt while the conversation is reverted.
-  Both follow ASSISTANT-MESSAGES.md (§Reverting the Conversation).
-- Tool and reasoning rows, then proposed cards, show above the text.
-  See ASSISTANT-TOOL-ACTIVITY.md and ASSISTANT-CARD-GENERATION.md (§Mobile App).
+- How messages show, and sending, files, mentions, and links, are in ASSISTANT-MESSAGES.md (§Mobile App).
+  Proposed cards are in ASSISTANT-CARD-GENERATION.md (§Mobile App).
 - A failed, canceled, or interrupted run on the latest turn offers Retry, as §Retry says.
 - A stream error and a save error each show with Dismiss; a save error also offers Try again.
 - The model picker and the chat with no AI profile are in ASSISTANT-AI-PROFILE-STATE.md (§Mobile App).
-- A link in a reply opens its screen over the chat; see ASSISTANT-MESSAGES.md (§Message Content).
-  A link to Statistics or Hotkeys, absent on the phone, shows as text.
 - Sending the app to the background interrupts every streaming run and saves it, as closing the app does.
   The assistant takes a new prompt when the app returns.
 - A conversation whose restore is blocked shows the recovery screen, as §Restore says; Delete stays in its header.
-- Files attach as ASSISTANT-MESSAGES.md (§Attaching Files) says, through the Attach button beside the prompt only.
-  It opens the system file picker, which offers every file; a file of no accepted kind shows its error.
-- Mentions follow ASSISTANT-MESSAGES.md (§Mentions); a tap picks an item, and the keyboard rules there do not apply.
-  A mention shows as `@` and its title in the link color, in the prompt and in a sent message, in place of a chip.
-  An edit that reaches into a mention removes it whole.

@@ -31,7 +31,7 @@ export function useAssistantChatHotkeys({
   useAppHotkey(ai.cancel, () => handleCancel(), "", { enabled: isProcessing, ignoreInputs: false });
   // WHY: Same gate as AssistantNewConversationButton. On the param-less
   // surface there is no conversation id; New would mint a second empty one
-  // (ASSISTANT-CONVERSATION-LIST.md (§Conversation List)).
+  // (ASSISTANT-CONVERSATION-LIST.md (§Desktop and Web)).
   useAppHotkey(ai.newConversation, handleNewConversation, "", {
     enabled: !!conversationId,
     ignoreInputs: false,
