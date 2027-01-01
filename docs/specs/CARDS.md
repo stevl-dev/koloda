@@ -55,7 +55,7 @@ A card with no state has zero values and no due time.
 A card that has been graded has a due time and populated values for each scheduling field.
 
 On the card details view, the user sees stability, difficulty, and lapses, plus the due time when one is set.
-The remaining scheduling fields are not shown in the management UI.
+The view shows no other scheduling field.
 
 The user does not edit these numbers directly, except through setting a due date and resetting progress.
 Applying optimized weights recomputes stability and difficulty; see ALGORITHMS.md (§Optimization).
@@ -165,6 +165,7 @@ Preview does not grade the card, does not save content typed in the preview, and
 - When the card's template has more than one layout or a cloze one, the card details view also shows the title of the
   card's layout, with the cloze number of a cloze card, as "Cloze · c2".
 - The cards table can show the visible scheduling numbers, the due time, and the interval as columns (CARDS-TABLE.md).
+  The remaining scheduling fields are not shown in the management UI.
 - The table offers the preview too.
 
 ### Card Views

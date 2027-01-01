@@ -130,7 +130,6 @@ the block loses its shape, or the link breaks.
 A deletion can also be part of a formula; see MATH.md (§Cloze Deletions in a Formula).
 In a type field, the user types the answer.
 The first text type field in the layout is focused automatically.
-Submitting from a type field is in §Submitting a Card.
 
 After submit, a typed text answer is compared to the real value.
 What counts as a difference, and how the diff setting marks it, is LEARNING-SETTINGS.md (§Typed Answers).

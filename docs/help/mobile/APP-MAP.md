@@ -14,7 +14,7 @@ The phone has no Statistics page and no hotkeys, so they have no link.
 
 The Lessons tab shows each deck's cards ready to study, and what has been studied today.
 Link: `koloda:dashboard`.
-A count starts a lesson; see LESSONS.md (§Mobile App).
+A count starts a lesson; see LESSONS.md.
 
 ## Decks
 

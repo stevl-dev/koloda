@@ -51,7 +51,7 @@ export type LessonTableRow = LessonAmounts & {
 };
 
 export function toLessonTableRows({ total, decks }: LessonsResult): LessonTableRow[] {
-  // WHY: the phone's Lessons tab lists the all-decks row first (LESSONS.md §Mobile App).
+  // WHY: the phone's Lessons tab lists the all-decks row first (LESSONS.md §Lessons Overview).
   return [{ id: null, title: null, ...total }, ...decks];
 }
 
