@@ -67,35 +67,35 @@ This task does not resolve it.
 
 ## Open questions
 
-Each has a proposed answer, not yet agreed.
+The human agreed to all of them.
 
-- [ ] 1. How it is stored. — open.
-  Proposed: a column `cards.is_suspended`, 0 or 1, 0 by default, apart from the card's state.
+- [x] 1. How it is stored. — agreed.
+  A column `cards.is_suspended`, 0 or 1, 0 by default, apart from the card's state.
   A fifth state would lose the state to return to, and the state belongs to the algorithm.
-- [ ] 2. The sync group. — open.
-  Proposed: a new update group `cards.suspended`, which raises `cards` to schema 2, as `entries.tags` did for entries.
+- [x] 2. The sync group. — agreed.
+  A new update group `cards.suspended`, which raises `cards` to schema 2, as `entries.tags` did for entries.
   Inside `cards.scheduling`, a grade on another device would undo a suspend.
   A space that exists already holds suspend changes back until its operator raises `cards` to 2.
   The alternative is adding it in place at schema 1, which means setting up every space again (PROTOCOL.md, Rulings 27).
-- [ ] 3. Statistics. — open.
-  Proposed: the collection counts suspended cards as a figure of their own, outside the states and young and mature,
+- [x] 3. Statistics. — agreed.
+  The collection counts suspended cards as a figure of their own, outside the states and young and mature,
   as Anki does.
   The forecast, due today, overdue, and the distributions leave them out.
   Past reviews and cards added still count them.
-- [ ] 4. Resetting a suspended card, or setting its due date. — open.
-  Proposed: both work and leave it suspended; only unsuspend ends it.
-- [ ] 5. Applying weights and rescheduling. — open.
-  Proposed: suspended cards are included like any other, and their reviews still train the optimizer.
+- [x] 4. Resetting a suspended card, or setting its due date. — agreed.
+  Both work and leave it suspended; only unsuspend ends it.
+- [x] 5. Applying weights and rescheduling. — agreed.
+  Suspended cards are included like any other, and their reviews still train the optimizer.
   Their memory and due date then fit the preset when they are unsuspended.
   This means a reschedule can move a suspended card's due date.
-- [ ] 6. A suspended card and its entry's other cards. — open.
-  Proposed: only the chosen card is suspended, and a lesson offers the entry's next new card in its place.
-- [ ] 7. How it shows. — open.
-  Proposed: a "Suspended" mark beside the card's state, which stays visible, and a filter group with "Suspended" and
+- [x] 6. A suspended card and its entry's other cards. — agreed.
+  Only the chosen card is suspended, and a lesson offers the entry's next new card in its place.
+- [x] 7. How it shows. — agreed.
+  A "Suspended" mark beside the card's state, which stays visible, and a filter group with "Suspended" and
   "Not suspended".
   The due filter goes on reading the due date alone, so a suspended card can match "overdue".
-- [ ] 8. A mixed selection. — open.
-  Proposed: one button: "Suspend" while any selected card is not suspended, and "Unsuspend" when all of them are.
+- [x] 8. A mixed selection. — agreed.
+  One button: "Suspend" while any selected card is not suspended, and "Unsuspend" when all of them are.
   Neither asks for confirmation, since both can be undone, and the selection stays.
 
 ## Outcome
