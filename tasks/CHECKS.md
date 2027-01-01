@@ -205,6 +205,22 @@ For the e2e specs, run `bunx playwright test --config apps/web-e2e/playwright.co
   With only New cards selected, "Set due date" is disabled.
   Source: `tasks/archive/card-set-due-date.md`, at `e6be7968e`
 
+- In the cards table, in English and in Russian, select a New card and a graded one and press "Suspend": both show the
+  mark beside their state, their rows stay as tall as the others, the selection stays, and the button reads "Unsuspend".
+  Source: `tasks/archive/card-suspend.md`, at `5f9649d88`
+
+- With some cards of a deck suspended, filter the cards table by "Suspended", then by "Not suspended": each shows only
+  its cards.
+  Source: `tasks/archive/card-suspend.md`, at `5f9649d88`
+
+- Suspend a due card from its details: the Dashboard's counts and the forecast drop it, and Statistics counts it as
+  suspended.
+  Unsuspend it: it is back in the counts with the due date it had.
+  Source: `tasks/archive/card-suspend.md`, at `5f9649d88`
+
+- Add an entry that makes two cards, and suspend the first: a lesson offers the second.
+  Source: `tasks/archive/card-suspend.md`, at `5f9649d88`
+
 ## Design system
 
 Start the app, which opens on `http://localhost:3000`:
@@ -559,6 +575,12 @@ script that called it, since nothing starts it alone; its replies are fixed.
   and the cards get due dates in that range.
   Source: `tasks/archive/card-set-due-date.md`, at `e6be7968e`
 
+- In English and in Russian, suspend a graded card from its view: its row in the list shows the state, the mark, and the
+  whole due time.
+  Select it with a card that is not suspended: the button reads "Suspend", and "Unsuspend" once both are suspended.
+  The "Suspended" and "Not suspended" filters each show only their cards.
+  Source: `tasks/archive/card-suspend.md`, at `5f9649d88`
+
 ## Android phone
 
 Connect the phone over USB with debugging on, build the release app, and install it:
@@ -669,6 +691,12 @@ Have ready a desktop in the same space.
 - On a graded card's view and on a selection, type `3-10` in the days field of "Set due date": the keyboard has a hyphen,
   and the cards get due dates in that range.
   Source: `tasks/archive/card-set-due-date.md`, at `e6be7968e`
+
+- In English and in Russian, suspend a graded card from its view: its row in the list shows the state, the mark, and the
+  whole due time.
+  Select it with a card that is not suspended: the button reads "Suspend", and "Unsuspend" once both are suspended.
+  The "Suspended" and "Not suspended" filters each show only their cards.
+  Source: `tasks/archive/card-suspend.md`, at `5f9649d88`
 
 ## Two devices with a sync server
 
@@ -838,6 +866,15 @@ can call tools.
 - Set the due date of a graded card on desktop, and of another on the phone: after a sync each device shows both dates
   and their "Due date set" history rows.
   Source: `tasks/archive/card-set-due-date.md`, at `e6be7968e`
+
+- Suspend a card on desktop, and another on the phone: after a sync each device shows both suspended.
+  Open a lesson on the phone, suspend one of its cards on desktop, sync, and grade it on the phone: the grade is saved,
+  and both devices keep the card suspended.
+  Source: `tasks/archive/card-suspend.md`, at `5f9649d88`
+
+- In a space whose `cards` are at schema 1, suspend a card on A: B does not show it suspended.
+  Raise `cards` to 2 with `koloda-server write-schema`: B shows it after a sync.
+  Source: `tasks/archive/card-suspend.md`, at `5f9649d88`
 
 ## After a deploy
 

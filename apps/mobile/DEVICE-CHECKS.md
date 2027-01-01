@@ -159,8 +159,11 @@ Run on each platform after a change to the app.
   An untouched card has no "Set due date".
 - [ ] With a New card and two graded ones selected, "Set due date" counts 2; `10-3` cannot be applied, and `3-10` gives
   the two due dates in that range and ends the selection.
-- [ ] In a deck's cards, a long press selects a card and shows the count with Reset progress, Delete, Cancel, and
-  "Set due date"; taps then select and clear cards.
+- [ ] On a card's view, "Suspend" marks the card as suspended and "Unsuspend" clears the mark; the list shows the mark
+  with the whole due time of a graded card, and "Filter and sort" shows only the suspended cards, or only the others.
+  With a suspended card and another selected, the button reads "Suspend", and "Unsuspend" once both are suspended.
+- [ ] In a deck's cards, a long press selects a card and shows the count with Reset progress, Delete, Cancel,
+  "Set due date", and "Suspend"; taps then select and clear cards.
   Back, the back gesture, and the header's back control end the selection and stay on the deck.
   With two selected, a search that hides one counts 1, and Delete asks, then deletes only the shown one.
   With only New cards selected, Reset progress is disabled.

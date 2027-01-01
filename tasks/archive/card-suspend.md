@@ -1,6 +1,6 @@
 # Suspend cards
 
-Status: draft
+Status: done
 Guides: agents/TASKS.md, docs/specs/CARDS.md, docs/specs/LESSONS.md, docs/specs/STATISTICS.md, docs/specs/ALGORITHMS.md, docs/decisions/TS-RUST-DOMAIN-MIRRORING.md, docs/decisions/STORAGE-BUCKETS.md, docs/decisions/CACHE-REFRESH.md, docs/decisions/HOST-COMMANDS.md, docs/decisions/SPECS-AS-ASSISTANT-HELP.md, agents/ADD-HOST-COMMAND.md, agents/DB.md, crates/koloda/src/repo/sync/README.md, crates/koloda-sync-proto/PROTOCOL.md, agents/RUST.md, apps/mobile/README.md, agents/I18N.md, agents/CSS.md, agents/VERIFY.md, agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/FUNCTIONAL-SPECIFICATIONS.md, agents/MARKDOWN.md
 Flow: local
 
@@ -113,25 +113,20 @@ The human agreed to all of them.
   wide phone has 328 dp.
   That is an estimate from a similar font, so the line wraps where it does not fit.
 
-App checks to add at Archive, to `tasks/CHECKS.md`:
-
-- Web and desktop, in English and in Russian: with a New card and a graded one selected in the table, "Suspend" marks
-  both beside their state, their rows stay as tall as the others, the selection stays, and the button reads "Unsuspend".
-- Web and desktop: the "Suspended" and "Not suspended" filters each show their cards.
-- Web and desktop: suspending a due card takes it out of the Dashboard's counts and the forecast, and Statistics counts
-  it as suspended; unsuspending brings it back with its due date.
-- Web and desktop: with the first of an entry's two new cards suspended, a lesson offers the second.
-- Android phone and iPhone, in English and in Russian: a suspended graded card's row shows its state, the mark, and the
-  whole due time; the card's view, a mixed selection, and the filter work as on desktop.
-- Desktop and phone: a card suspended on one shows suspended on the other after a sync, and a grade there from a lesson
-  that was already open leaves it suspended.
-- Two devices, in a space whose `cards` are at schema 1: a suspend on A does not show on B until `cards` is raised to 2
-  with `koloda-server write-schema`.
-
-The same phone checks go to `apps/mobile/DEVICE-CHECKS.md`, whose selection check there also gains "Suspend".
-
 ## Outcome
 
-Spec: none — not started
+The user can suspend and unsuspend a card, or the cards in a selection, on desktop, web, and the phone.
+
+- A suspended card keeps its content, schedule, and history, and is in no lesson, lesson count, next-card time, or
+  forecast.
+- Its entry's next new card takes its place, and statistics count it apart.
+- Card views show a "Suspended" mark, and the table and the phone's list filter by it.
+- Suspending reaches the user's other devices, and a grade, a reset, or a due date leaves the card suspended.
+  A space that exists already holds suspend changes back until its operator raises `cards` to schema 2.
+
+Checks: `bun run check:changed` passed.
+Nobody has run an app since the review's fixes; the checks are in `tasks/CHECKS.md` and `apps/mobile/DEVICE-CHECKS.md`.
+
+Spec: docs/specs/ALGORITHMS.md, docs/specs/ASSISTANT-DATA-ACCESS.md, docs/specs/CARDS-TABLE.md, docs/specs/CARDS.md, docs/specs/LESSONS.md, docs/specs/RENDERED-MARKDOWN.md, docs/specs/STATISTICS.md
 Review: blocking 2 (a suspended card's row in the table was taller than the others, since the mark wrapped below the state; a small phone cut off the due time in a suspended card's row), nit 3 (the suspend button's icon was larger than those beside it on a card's details; the sync notes did not count the suspend envelope, and a test helper had lost its comment; one Markdown line past 120 characters), all fixed
 Change rounds: 0
