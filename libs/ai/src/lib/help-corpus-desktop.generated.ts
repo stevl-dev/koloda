@@ -952,7 +952,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Core model",
         "depth": 2,
-        "markdown": "## Core model\n\n- **Card** — the unit of study; an entry and a layout, with scheduling state\n- **Card state** — where the card sits in the spaced-repetition flow (see §Card State)\n- **Card content** — its entry's content; see ENTRIES.md (§Content)\n- **Suspended card** — a card the user keeps out of lessons; see §Suspending Cards\n- **Scheduling data** — numbers that drive when the card comes up next, populated by the algorithm\n\n"
+        "markdown": "## Core model\n\n- **Card** — the unit of study; an entry and a layout, with scheduling state\n- **Card state** — where the card sits in the spaced-repetition flow (see §Card State)\n- **Card content** — its entry's content; see ENTRIES.md (§Content)\n- **Layout name** — the title of the card's layout, with the cloze number of a cloze card, as \"Cloze · c2\"\n- **Suspended card** — a card the user keeps out of lessons; see §Suspending Cards\n- **Scheduling data** — numbers that drive when the card comes up next, populated by the algorithm\n\n"
       },
       {
         "heading": "Relationships",
@@ -1002,7 +1002,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Desktop and Web",
         "depth": 2,
-        "markdown": "## Desktop and Web\n\n- The state's visual style changes as the card moves between phases.\n- The card details view edits the content in place, and the entry's tags too (ENTRIES.md §Tags).\n- When the card's template has more than one layout or a cloze one, the card details view also shows the title of the\n  card's layout, with the cloze number of a cloze card, as \"Cloze · c2\".\n- The cards table can show the visible scheduling numbers, the due time, and the interval as columns (CARDS-TABLE.md).\n  The remaining scheduling fields are not shown in the management UI.\n- The table offers the preview too.\n\n"
+        "markdown": "## Desktop and Web\n\n- The state's visual style changes as the card moves between phases.\n- The card details view edits the content in place, and the entry's tags too (ENTRIES.md §Tags).\n- When the card's template has more than one layout or a cloze one, the card details view also shows the layout name.\n- The cards table can show the visible scheduling numbers, the due time, and the interval as columns (CARDS-TABLE.md).\n  The remaining scheduling fields are not shown in the management UI.\n- The table offers the preview too.\n\n"
       },
       {
         "heading": "Card Views",
@@ -1012,7 +1012,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Stack View",
         "depth": 3,
-        "markdown": "### Stack View\n\nThe stack view shows one card at a time using the card details view, so it names the card's layout too.\nThe user moves between cards with previous and next buttons.\nA counter shows the current position and the total number of cards.\nThere is no filtering, selection, or pagination in the stack view.\n\n"
+        "markdown": "### Stack View\n\nThe stack view shows one card at a time using the card details view, so it shows the layout name too.\nThe user moves between cards with previous and next buttons.\nA counter shows the current position and the total number of cards.\nThere is no filtering, selection, or pagination in the stack view.\n\n"
       }
     ]
   },
@@ -1045,7 +1045,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Columns",
         "depth": 2,
-        "markdown": "## Columns\n\nThe table view shows every card in a paginated, sortable table.\nEach row shows the card's content, its state, with a mark when it is suspended, and its due time (if scheduled).\nThe creation and update time columns start hidden; the user can show them like any other column.\nA Tags column, also hidden at first, lists each card's tags (ENTRIES.md (§Tags)), separated by spaces.\nPer-row actions let the user preview, edit, or delete the card.\nThe user can show, hide, and reorder columns, and choose the page size.\n\nScheduling columns also start hidden:\n\n- lapses\n- reviews: how many times the card was graded\n- difficulty\n- stability\n- interval: the time from the card's last grade to its due time\n- time spent: the total time of the card's reviews, in minutes\n- average time: the time spent per review, in seconds\n\nThe reviews and the two time columns leave out reviews marked ignored, as statistics do (STATISTICS.md (§Relationships)).\nAn untouched card shows a dash in every scheduling column.\nA graded card whose reviews are all ignored shows 0 reviews and 0 time spent, and a dash for its average.\nSorting by a scheduling column puts the cards that show a dash last, in either direction.\n\nWhen one of the shown cards' templates has more than one layout or a cloze one, the table adds a Layout column that\nnames each card's layout, with the cloze number of a cloze card, as \"Cloze · c2\".\nOtherwise there is no Layout column.\n\nWhen cards in the deck use more than one template, content columns are aligned by field position.\nIf titles at a position agree, that title is the column header; otherwise the header is a positional label.\nEach cell resolves the value through that card's own template.\n\n"
+        "markdown": "## Columns\n\nThe table view shows every card in a paginated, sortable table.\nEach row shows the card's content, its state, with a mark when it is suspended, and its due time (if scheduled).\nThe creation and update time columns start hidden; the user can show them like any other column.\nA Tags column, also hidden at first, lists each card's tags (ENTRIES.md (§Tags)), separated by spaces.\nPer-row actions let the user preview, edit, or delete the card.\nThe user can show, hide, and reorder columns, and choose the page size.\n\nScheduling columns also start hidden:\n\n- lapses\n- reviews: how many times the card was graded\n- difficulty\n- stability\n- interval: the time from the card's last grade to its due time\n- time spent: the total time of the card's reviews, in minutes\n- average time: the time spent per review, in seconds\n\nThe reviews and the two time columns leave out reviews marked ignored, as statistics do (STATISTICS.md (§Relationships)).\nAn untouched card shows a dash in every scheduling column.\nA graded card whose reviews are all ignored shows 0 reviews and 0 time spent, and a dash for its average.\nSorting by a scheduling column puts the cards that show a dash last, in either direction.\n\nWhen one of the shown cards' templates has more than one layout or a cloze one, the table adds a Layout column that\nshows each card's layout name; see CARDS.md (§Core model).\nOtherwise there is no Layout column.\n\nWhen cards in the deck use more than one template, content columns are aligned by field position.\nIf titles at a position agree, that title is the column header; otherwise the header is a positional label.\nEach cell resolves the value through that card's own template.\n\n"
       },
       {
         "heading": "Cells",
