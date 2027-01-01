@@ -73,7 +73,7 @@ Closing the invite does not cancel the code; it still expires on its own.
 A device joins a space from Settings → Sync.
 It needs a pairing code from a device already in the space (§Inviting a Device).
 The user enters the server's address, the pairing code, and a name for this device.
-The name has 1 to 100 characters, without surrounding spaces, and starts as the device's own.
+The name has 1 to 100 characters, without surrounding spaces.
 
 First the app shows what the code would join: the space's name, how many decks, cards, and reviews it holds, and
 its size.

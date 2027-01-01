@@ -110,6 +110,8 @@ To Desktop and Web:
 - §Creating a Space: the phone has no such form (`components/sync-panel.tsx`, `components/join-space.tsx`).
 - §First Run: the phone sets itself up without asking (`components/boot.tsx`).
 - The dialogs: `settings-sync-join.tsx`, `settings-sync-invite.tsx`; the phone shows both in place.
+- The name a device starts with: the computer's (`apps/electron/src/sync-ipc.ts`); the phone uses its model, or
+  "iPhone" or "iPad" (`components/join-space.tsx`).
 - The checkboxes for related devices: `settings-sync-devices.tsx`; the phone has switches
   (`components/sync-devices.tsx`).
 - The title bar's indicator: `sync-indicator.tsx`; the phone has the tab's dot and the Sync row
@@ -131,5 +133,15 @@ Its pointers to the shared sections are dropped, since those now hold for the ph
 
 The four specs, the limit, and the pointers are done, and the self-review is complete.
 It found one nit, fixed: `SYNC.md` said twice that the device name starts as the computer's name.
+
+The human then asked for a review, and for fixes to what it found, which is one change round:
+
+- Blocking, fixed: the shared part of `ASSISTANT-MESSAGES.md` named the review table, which the phone does not have.
+- Nit, fixed: `app-links.ts` cited `ASSISTANT-CONVERSATIONS.md` for a rule that moved to `ASSISTANT-MESSAGES.md`.
+- Nit, fixed: `ASSISTANT-CONVERSATIONS.md` (§Mobile App) sent "how messages show" to a section that does not say it.
+- Nit, fixed: the shared part of `SYNC.md` said that the device name starts as the device's own.
+- Out of scope, left: `AI-PROVIDERS.md` (§Mobile App) says that a rejected field shows its error under the field.
+  The phone shows title, URL, and key errors under the whole group (`components/ai-profile-fields.tsx`).
+
 No app check is planned, since no screen changes.
 What is left is the human's word to land.

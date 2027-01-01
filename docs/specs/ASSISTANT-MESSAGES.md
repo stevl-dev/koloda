@@ -59,8 +59,8 @@ Reasoning and tool calls appear as activity rows above that text, even when ther
 See §Message Content.
 A status indicator shows the run state.
 When the same run proposed cards, that turn is mixed:
-tool activity, then the review table, then leftover streamed text, then status.
-Leftover text appears below the table, not above it.
+tool activity, then the proposed cards, then leftover streamed text, then status.
+Leftover text appears below the cards, not above them.
 When the pending status shows is in §Message States.
 
 Status indicators appear below assistant messages.
@@ -276,7 +276,7 @@ Empty reasoning is not shown.
 Reasoning is not included in conversation history.
 See ASSISTANT-CONVERSATIONS.md (§Conversation History).
 Tool calls expand and collapse the same way; see ASSISTANT-TOOL-ACTIVITY.md (§Visibility).
-Proposed cards stay in the review table; leftover markdown does not become cards.
+Proposed cards show apart from the text; leftover markdown does not become cards.
 
 Separate text segments of a response read as separate paragraphs, on screen and in the history sent to the AI.
 Leading and trailing whitespace is trimmed.

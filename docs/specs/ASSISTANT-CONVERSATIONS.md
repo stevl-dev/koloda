@@ -268,7 +268,7 @@ The mobile app has the assistant on its Assistant tab.
 Its conversations stay on the phone, as its AI profiles do.
 
 - A run starts, streams, and ends as §Runs says; Stop cancels it.
-- How messages show, and sending, files, mentions, and links, are in ASSISTANT-MESSAGES.md (§Mobile App).
+- How messages show, and sending, files, mentions, and links, are in ASSISTANT-MESSAGES.md.
   Proposed cards are in ASSISTANT-CARD-GENERATION.md (§Mobile App).
 - A failed, canceled, or interrupted run on the latest turn offers Retry, as §Retry says.
 - A stream error and a save error each show with Dismiss; a save error also offers Try again.

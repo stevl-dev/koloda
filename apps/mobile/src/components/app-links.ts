@@ -3,7 +3,7 @@ import type { AppLinkScreen } from "@koloda/ai";
 import type { Href } from "expo-router";
 
 // INVARIANT: a screen the phone does not have maps to null, so a link to it shows as its text
-// (docs/specs/ASSISTANT-CONVERSATIONS.md §Mobile App).
+// (docs/specs/ASSISTANT-MESSAGES.md §Mobile App).
 const SCREEN_HREFS = {
   dashboard: "/",
   statistics: null,
