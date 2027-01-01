@@ -1506,12 +1506,12 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "What it is",
         "depth": 2,
-        "markdown": "## What it is\n\nA lesson session is one study run in the lesson dialog.\nThe user picks how many cards of each type to study, then works through them one by one.\nFor each card the user reveals or types answers, then grades the card.\nEach grade updates the card's scheduling and records a review.\n\nClosing the dialog clears the session.\n\n"
+        "markdown": "## What it is\n\nA lesson session is one study run, from opening a lesson to closing it.\nThe user picks how many cards of each type to study, then works through them one by one.\nFor each card the user reveals or types answers, then grades the card.\nEach grade updates the card's scheduling and records a review.\n\nClosing the lesson clears the session.\n\n"
       },
       {
         "heading": "Core model",
         "depth": 2,
-        "markdown": "## Core model\n\n- **Card type** — New, Learn, Review, or Total; see LESSONS.md (§Core model)\n- **Amounts** — how many cards of each type the user chose for this lesson\n- **Progress** — how many cards of each type are done versus still pending in this session\n- **Pending results** — graded results waiting to be saved, one at a time\n- **Phase** — closed, preparing, configuring, loading cards, studying, or finished\n\n"
+        "markdown": "## Core model\n\n- **Card type** — New, Learn, Review, or Total; see LESSONS.md (§Core model)\n- **Amounts** — how many cards of each type the user chose for this lesson\n- **Progress** — how many cards are done versus still pending in this session\n- **Pending results** — graded results waiting to be saved, one at a time\n- **Phase** — closed, preparing, configuring, loading cards, studying, or finished\n\n"
       },
       {
         "heading": "Relationships",
@@ -1521,7 +1521,7 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Phases",
         "depth": 2,
-        "markdown": "## Phases\n\nA lesson moves through six phases: closed, preparing, configuring, loading cards, studying, and finished.\n\n- **closed** — no lesson is open.\n- **preparing** — the dialog has opened and the app is loading the available counts and today's review totals.\n- **configuring** — the init screen is shown with the loaded counts.\n  The user edits the amounts for the lesson.\n- **loading cards** — the user pressed Start and the cards for the chosen amounts are being loaded.\n- **studying** — the cards are shown and graded one by one.\n- **finished** — every card in the session has been graded,\n  or the session ended with nothing to study; the completion screen is shown.\n\nThe effect depends on the phase.\n\n- In **preparing** and **configuring**, the dialog closes immediately.\n  The lesson does not start.\n- In **loading cards** and **studying**, the dialog asks for confirmation before closing.\n- In **finished**, the dialog closes immediately.\n\n"
+        "markdown": "## Phases\n\nA lesson moves through six phases: closed, preparing, configuring, loading cards, studying, and finished.\n\n- **closed** — no lesson is open.\n- **preparing** — the lesson has opened and the app is loading the available counts and today's review totals.\n- **configuring** — the init screen is shown with the loaded counts.\n  The user edits the amounts for the lesson.\n- **loading cards** — the user pressed Start and the cards for the chosen amounts are being loaded.\n- **studying** — the cards are shown and graded one by one.\n- **finished** — every card in the session has been graded,\n  or the session ended with nothing to study; the completion screen is shown.\n\nWhat closing a lesson does depends on the phase:\n\n- In **preparing** and **configuring**, it closes immediately, and the lesson does not start.\n- In **loading cards** and **studying**, it asks for confirmation before closing; see §Early Termination.\n- In **finished**, it closes immediately.\n\n"
       },
       {
         "heading": "Init",
@@ -1531,12 +1531,12 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Default Amounts",
         "depth": 3,
-        "markdown": "### Default Amounts\n\nDefaults are computed once available counts and today's review totals are loaded.\nThey respect both per-type daily limits and the total daily limit.\n\nFor each type, the default is the minimum of:\n\n- cards available of that type\n- remaining room under that type's daily limit\n- remaining room under the total daily limit, when that type counts toward \"Total\"\n\nIf the user opened the lesson from a specific type badge (not \"Total\"), only that type gets a non-zero default.\nThe other types start at zero.\nThe user can still raise any type before starting.\n\nIf the user opened from the \"Total\" badge, defaults fill \"New\", then \"Learn\", then \"Review\".\nEach type that counts toward \"Total\" consumes remaining \"Total\" allowance as it goes.\nTypes that do not count toward \"Total\" leave that allowance untouched.\n\nSee LEARNING-SETTINGS.md (§Daily Limits) for unlimited and for a limit of zero.\n\nEditing an amount after defaults are set recalculates \"Total\".\nManual edits are not re-clamped to daily limits — only to the available count for that type.\n\n"
+        "markdown": "### Default Amounts\n\nDefaults are computed once available counts and today's review totals are loaded.\nThey respect both per-type daily limits and the total daily limit.\n\nFor each type, the default is the minimum of:\n\n- cards available of that type\n- remaining room under that type's daily limit\n- remaining room under the total daily limit, when that type counts toward \"Total\"\n\nIf the user opened the lesson from the count of a specific type (not \"Total\"), only that type gets a non-zero default.\nThe other types start at zero.\nThe user can still raise any type before starting.\n\nIf the user opened from the \"Total\" count, defaults fill \"New\", then \"Learn\", then \"Review\".\nEach type that counts toward \"Total\" consumes remaining \"Total\" allowance as it goes.\nTypes that do not count toward \"Total\" leave that allowance untouched.\n\nSee LEARNING-SETTINGS.md (§Daily Limits) for unlimited and for a limit of zero.\n\nEditing an amount after defaults are set recalculates \"Total\".\nManual edits are not re-clamped to daily limits — only to the available count for that type.\n\n"
       },
       {
         "heading": "Studying",
         "depth": 2,
-        "markdown": "## Studying\n\nWhen the user starts the lesson, cards are loaded for the chosen amounts and filters.\nIf the load succeeds but matches no cards — for example because cards were removed after init —\nthe lesson skips studying and shows the completion screen immediately.\n\nCards are included in this order:\n\n1. \"New\" cards, oldest first, at most one per entry (LESSONS.md §New Cards of an Entry)\n2. \"Learn\" cards that are due, soonest due first\n3. \"Review\" cards that are due, soonest due first\n\nEach card is shown using its own layout; see TEMPLATES.md (§Layout) and ENTRIES.md (§Cards of an Entry).\nThe layout is an ordered list of fields.\nEach field has an operation that controls how it appears during study.\n\nWhile a card is active, the header shows progress amounts and progress dots.\nThe footer shows either the \"Continue\" button or the grade buttons,\ndepending on whether the card has been submitted yet.\n\n"
+        "markdown": "## Studying\n\nWhen the user starts the lesson, cards are loaded for the chosen amounts and filters.\nIf the load succeeds but matches no cards — for example because cards were removed after init —\nthe lesson skips studying and shows the completion screen immediately.\n\nCards are included in this order:\n\n1. \"New\" cards, oldest first, at most one per entry (LESSONS.md §New Cards of an Entry)\n2. \"Learn\" cards that are due, soonest due first\n3. \"Review\" cards that are due, soonest due first\n\nEach card is shown using its own layout; see TEMPLATES.md (§Layout) and ENTRIES.md (§Cards of an Entry).\nThe layout is an ordered list of fields.\nEach field has an operation that controls how it appears during study.\n\nWhile a card is active, the lesson shows its progress (§Progress).\nIt also shows either the \"Continue\" button or the grade buttons,\ndepending on whether the card has been submitted yet.\n\n"
       },
       {
         "heading": "Field Operations",
@@ -1546,12 +1546,12 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Submitting a Card",
         "depth": 3,
-        "markdown": "### Submitting a Card\n\nWhile the card is not yet submitted, the footer shows \"Continue\".\nPressing \"Continue\" submits the card.\n\nSubmit reveals hidden fields, swaps type inputs for the answer comparison, and shows the grade buttons.\n\nSubmit does nothing if the card is already submitted.\n\n"
+        "markdown": "### Submitting a Card\n\nWhile the card is not yet submitted, the lesson shows \"Continue\".\nPressing \"Continue\" submits the card.\n\nSubmit reveals hidden fields, swaps type inputs for the answer comparison, and shows the grade buttons.\n\nSubmit does nothing if the card is already submitted.\n\n"
       },
       {
         "heading": "Grading",
         "depth": 2,
-        "markdown": "## Grading\n\nAfter a card is submitted, the footer shows four grades: \"Again\", \"Hard\", \"Good\", and \"Easy\".\nEach button shows how soon the card would be due if that grade is chosen.\nThat time counts from the moment the grade is chosen, however long the card was on screen.\n\nChoosing a grade:\n\n1. Records how long the card was on screen, capped at one hour\n2. Builds the updated card schedule and a review entry from the chosen grade\n3. Queues that result to be saved\n4. Advances to the next card, or finishes the lesson if none remain\n\n"
+        "markdown": "## Grading\n\nAfter a card is submitted, the lesson shows four grades: \"Again\", \"Hard\", \"Good\", and \"Easy\".\nEach button shows how soon the card would be due if that grade is chosen.\nThat time counts from the moment the grade is chosen, however long the card was on screen.\n\nChoosing a grade:\n\n1. Records how long the card was on screen, capped at one hour\n2. Builds the updated card schedule and a review entry from the chosen grade\n3. Queues that result to be saved\n4. Advances to the next card, or finishes the lesson if none remain\n\n"
       },
       {
         "heading": "Learn Ahead",
@@ -1561,17 +1561,17 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Progress",
         "depth": 2,
-        "markdown": "## Progress\n\nProgress dots represent every card currently in the session, including cards appended by learn-ahead.\n\n"
+        "markdown": "## Progress\n\nWhile studying, the lesson shows how many cards are done and how many are still pending.\nBoth counts cover every card currently in the session, including cards appended by learn-ahead.\n\n"
       },
       {
         "heading": "Persisting Results",
         "depth": 2,
-        "markdown": "## Persisting Results\n\nGraded results are saved one at a time; each save shows on its progress dot (§Progress).\nA failed save is not retried automatically.\nIf learn-ahead appended that card again and it is not on screen yet, the lesson drops it.\n\nA result is saved only if the card was not graded or reset since the lesson loaded it, on this device or another.\nOtherwise the card keeps its newer progress, and the save shows as failed.\nA due date set by hand meanwhile does not stop the save: the grade replaces it.\nSee CARDS.md (§Setting a Due Date).\n\nClosing the lesson keeps every result.\nResults already saved stay saved, and those still waiting go on being saved after it closes, in the same order.\nA save that fails after the lesson closed is not shown.\n\n"
+        "markdown": "## Persisting Results\n\nGraded results are saved one at a time.\nA result that fails to save shows as failed while the lesson is open.\nA failed save is not retried automatically.\nIf learn-ahead appended that card again and it is not on screen yet, the lesson drops it.\n\nA result is saved only if the card was not graded or reset since the lesson loaded it, on this device or another.\nOtherwise the card keeps its newer progress, and the save shows as failed.\nA due date set by hand meanwhile does not stop the save: the grade replaces it.\nSee CARDS.md (§Setting a Due Date).\n\nClosing the lesson keeps every result.\nResults already saved stay saved, and those still waiting go on being saved after it closes, in the same order.\nA save that fails after the lesson closed is not shown.\n\n"
       },
       {
         "heading": "Completion",
         "depth": 2,
-        "markdown": "## Completion\n\nWhen every card in the session has been graded, the lesson is finished.\nThe content area shows \"Done\".\n\nIf card data fails to load after the user starts the lesson, the lesson is also finished.\nThe content area shows the load error instead of \"Done\".\nThe lesson also finishes with the load error when the counts, totals, or learning settings fail to load at open.\n\nThe footer shows \"Close\", focused by default.\nClosing is in §Phases.\n\n"
+        "markdown": "## Completion\n\nWhen every card in the session has been graded, the lesson is finished.\nThe lesson says that it is done.\n\nIf card data fails to load after the user starts the lesson, the lesson is also finished.\nIt then shows the load error instead.\nThe lesson also finishes with the load error when the counts, totals, or learning settings fail to load at open.\n\nA button closes the finished lesson.\n\n"
       },
       {
         "heading": "Early Termination",
@@ -1581,17 +1581,17 @@ export const DESKTOP_HELP_CORPUS: HelpCorpus = [
       {
         "heading": "Desktop and Web",
         "depth": 2,
-        "markdown": "## Desktop and Web\n\n  The dialog shows its title and no content yet.\n\nEscape, the \"Close popover\" hotkey, and the dialog close control all close or interrupt the lesson.\n\nOn the desktop and web, Back while cards are loading or being studied asks for the same confirmation,\nand the page stays.\nLeaving the page in any other way closes the lesson.\n\nWhen a card in the lesson's decks has tags, the init screen also offers a tag choice, set to every card at first.\nIt lists the tags of the cards in those decks as a tree by \"::\".\nChoosing a tag counts the available cards again for it, and sets the amounts again as §Default Amounts says;\n\"Start\" waits for those counts.\n\nA first lesson can add a line under the grades; see ONBOARDING.md (§Grade Hints).\nA first lesson can add when the first of its cards comes back; see ONBOARDING.md (§Grade Hints).\n\n"
+        "markdown": "## Desktop and Web\n\nThe lesson runs in a dialog, with its progress in the header and its buttons in the footer.\n\n- While preparing, the dialog shows its title and no content yet.\n- Escape, the \"Close popover\" hotkey, and the dialog close control all close or interrupt the lesson, as §Phases says.\n- Back while cards are loading or being studied asks for the same confirmation, and the page stays.\n  Leaving the page in any other way closes the lesson.\n- When a card in the lesson's decks has tags, the init screen also offers a tag choice, set to every card at first.\n  It lists the tags of the cards in those decks as a tree by \"::\".\n  Choosing a tag counts the available cards again for it, and sets the amounts again as §Default Amounts says;\n  \"Start\" waits for those counts.\n- A finished lesson says \"Done\", and its button is \"Close\".\n- A first lesson can add a line under the grades, and can say at the end when the first of its cards comes back;\n  see ONBOARDING.md (§Grade Hints).\n\n"
       },
       {
         "heading": "Keyboard and Focus",
         "depth": 3,
-        "markdown": "### Keyboard and Focus\n\nEnter or Space also submit, unless focus is in a text input or textarea — then those single-key shortcuts are ignored.\nFrom a type field, Enter without modifiers still submits the card.\nSpace in a type field inserts a space.\n\nIf there is no type field to focus, \"Continue\" is focused when the card appears.\n\"Good\" is focused by default.\nGrade hotkeys are in LESSONS.md.\n\n"
+        "markdown": "### Keyboard and Focus\n\nEnter or Space submits the card, unless focus is in a text input or textarea, where those single-key shortcuts are\nignored.\nFrom a type field, Enter without modifiers still submits the card.\nSpace in a type field inserts a space.\n\nIf there is no type field to focus, \"Continue\" is focused when the card appears.\n\"Good\" is focused by default among the grades, and \"Close\" on a finished lesson.\nGrade hotkeys are in LESSONS.md (§Hotkeys).\n\n"
       },
       {
         "heading": "Progress Summaries and Dots",
         "depth": 3,
-        "markdown": "### Progress Summaries and Dots\n\nWhile studying, the header shows two summaries:\n\n- done counts on one side — \"New\", \"Learn\", \"Review\", and their sum\n- pending counts on the other — \"Total\" first, then the per-type breakdown\n\nThe current card is highlighted.\nProgress counts follow each card's scheduling state when it appears in the session list.\n\nEach finished card's dot reflects save status:\n\n- success when the result was saved\n- error when saving failed\n- pending when not yet saved or not yet graded\n\n"
+        "markdown": "### Progress Summaries and Dots\n\nWhile studying, the header shows two summaries:\n\n- done counts on one side — \"New\", \"Learn\", \"Review\", and their sum\n- pending counts on the other — \"Total\" first, then the per-type breakdown\n\nThese counts follow each card's scheduling state when it appears in the session list.\n\nProgress dots represent every card currently in the session.\nThe current card is highlighted.\nEach finished card's dot reflects save status:\n\n- success when the result was saved\n- error when saving failed\n- pending when not yet saved or not yet graded\n\n"
       }
     ]
   },

@@ -9,18 +9,18 @@ Does not define daily limits or the learning-day window; those are LEARNING-SETT
 
 ## What it is
 
-A lesson session is one study run in the lesson dialog.
+A lesson session is one study run, from opening a lesson to closing it.
 The user picks how many cards of each type to study, then works through them one by one.
 For each card the user reveals or types answers, then grades the card.
 Each grade updates the card's scheduling and records a review.
 
-Closing the dialog clears the session.
+Closing the lesson clears the session.
 
 ## Core model
 
 - **Card type** — New, Learn, Review, or Total; see LESSONS.md (§Core model)
 - **Amounts** — how many cards of each type the user chose for this lesson
-- **Progress** — how many cards of each type are done versus still pending in this session
+- **Progress** — how many cards are done versus still pending in this session
 - **Pending results** — graded results waiting to be saved, one at a time
 - **Phase** — closed, preparing, configuring, loading cards, studying, or finished
 
@@ -36,7 +36,7 @@ Closing the dialog clears the session.
 A lesson moves through six phases: closed, preparing, configuring, loading cards, studying, and finished.
 
 - **closed** — no lesson is open.
-- **preparing** — the dialog has opened and the app is loading the available counts and today's review totals.
+- **preparing** — the lesson has opened and the app is loading the available counts and today's review totals.
 - **configuring** — the init screen is shown with the loaded counts.
   The user edits the amounts for the lesson.
 - **loading cards** — the user pressed Start and the cards for the chosen amounts are being loaded.
@@ -44,12 +44,11 @@ A lesson moves through six phases: closed, preparing, configuring, loading cards
 - **finished** — every card in the session has been graded,
   or the session ended with nothing to study; the completion screen is shown.
 
-The effect depends on the phase.
+What closing a lesson does depends on the phase:
 
-- In **preparing** and **configuring**, the dialog closes immediately.
-  The lesson does not start.
-- In **loading cards** and **studying**, the dialog asks for confirmation before closing.
-- In **finished**, the dialog closes immediately.
+- In **preparing** and **configuring**, it closes immediately, and the lesson does not start.
+- In **loading cards** and **studying**, it asks for confirmation before closing; see §Early Termination.
+- In **finished**, it closes immediately.
 
 ## Init
 
@@ -78,11 +77,11 @@ For each type, the default is the minimum of:
 - remaining room under that type's daily limit
 - remaining room under the total daily limit, when that type counts toward "Total"
 
-If the user opened the lesson from a specific type badge (not "Total"), only that type gets a non-zero default.
+If the user opened the lesson from the count of a specific type (not "Total"), only that type gets a non-zero default.
 The other types start at zero.
 The user can still raise any type before starting.
 
-If the user opened from the "Total" badge, defaults fill "New", then "Learn", then "Review".
+If the user opened from the "Total" count, defaults fill "New", then "Learn", then "Review".
 Each type that counts toward "Total" consumes remaining "Total" allowance as it goes.
 Types that do not count toward "Total" leave that allowance untouched.
 
@@ -107,8 +106,8 @@ Each card is shown using its own layout; see TEMPLATES.md (§Layout) and ENTRIES
 The layout is an ordered list of fields.
 Each field has an operation that controls how it appears during study.
 
-While a card is active, the header shows progress amounts and progress dots.
-The footer shows either the "Continue" button or the grade buttons,
+While a card is active, the lesson shows its progress (§Progress).
+It also shows either the "Continue" button or the grade buttons,
 depending on whether the card has been submitted yet.
 
 ### Field Operations
@@ -163,7 +162,7 @@ A card with no shown field is blank, with the grade buttons.
 
 ### Submitting a Card
 
-While the card is not yet submitted, the footer shows "Continue".
+While the card is not yet submitted, the lesson shows "Continue".
 Pressing "Continue" submits the card.
 
 Submit reveals hidden fields, swaps type inputs for the answer comparison, and shows the grade buttons.
@@ -172,7 +171,7 @@ Submit does nothing if the card is already submitted.
 
 ## Grading
 
-After a card is submitted, the footer shows four grades: "Again", "Hard", "Good", and "Easy".
+After a card is submitted, the lesson shows four grades: "Again", "Hard", "Good", and "Easy".
 Each button shows how soon the card would be due if that grade is chosen.
 That time counts from the moment the grade is chosen, however long the card was on screen.
 
@@ -194,11 +193,13 @@ If learn-ahead is unset, the card has no due time, or the due is at or after the
 
 ## Progress
 
-Progress dots represent every card currently in the session, including cards appended by learn-ahead.
+While studying, the lesson shows how many cards are done and how many are still pending.
+Both counts cover every card currently in the session, including cards appended by learn-ahead.
 
 ## Persisting Results
 
-Graded results are saved one at a time; each save shows on its progress dot (§Progress).
+Graded results are saved one at a time.
+A result that fails to save shows as failed while the lesson is open.
 A failed save is not retried automatically.
 If learn-ahead appended that card again and it is not on screen yet, the lesson drops it.
 
@@ -214,14 +215,13 @@ A save that fails after the lesson closed is not shown.
 ## Completion
 
 When every card in the session has been graded, the lesson is finished.
-The content area shows "Done".
+The lesson says that it is done.
 
 If card data fails to load after the user starts the lesson, the lesson is also finished.
-The content area shows the load error instead of "Done".
+It then shows the load error instead.
 The lesson also finishes with the load error when the counts, totals, or learning settings fail to load at open.
 
-The footer shows "Close", focused by default.
-Closing is in §Phases.
+A button closes the finished lesson.
 
 ## Early Termination
 
@@ -235,31 +235,30 @@ Ending a lesson mid-study keeps the grades given so far; see §Persisting Result
 
 ## Desktop and Web
 
-  The dialog shows its title and no content yet.
+The lesson runs in a dialog, with its progress in the header and its buttons in the footer.
 
-Escape, the "Close popover" hotkey, and the dialog close control all close or interrupt the lesson.
-
-On the desktop and web, Back while cards are loading or being studied asks for the same confirmation,
-and the page stays.
-Leaving the page in any other way closes the lesson.
-
-When a card in the lesson's decks has tags, the init screen also offers a tag choice, set to every card at first.
-It lists the tags of the cards in those decks as a tree by "::".
-Choosing a tag counts the available cards again for it, and sets the amounts again as §Default Amounts says;
-"Start" waits for those counts.
-
-A first lesson can add a line under the grades; see ONBOARDING.md (§Grade Hints).
-A first lesson can add when the first of its cards comes back; see ONBOARDING.md (§Grade Hints).
+- While preparing, the dialog shows its title and no content yet.
+- Escape, the "Close popover" hotkey, and the dialog close control all close or interrupt the lesson, as §Phases says.
+- Back while cards are loading or being studied asks for the same confirmation, and the page stays.
+  Leaving the page in any other way closes the lesson.
+- When a card in the lesson's decks has tags, the init screen also offers a tag choice, set to every card at first.
+  It lists the tags of the cards in those decks as a tree by "::".
+  Choosing a tag counts the available cards again for it, and sets the amounts again as §Default Amounts says;
+  "Start" waits for those counts.
+- A finished lesson says "Done", and its button is "Close".
+- A first lesson can add a line under the grades, and can say at the end when the first of its cards comes back;
+  see ONBOARDING.md (§Grade Hints).
 
 ### Keyboard and Focus
 
-Enter or Space also submit, unless focus is in a text input or textarea — then those single-key shortcuts are ignored.
+Enter or Space submits the card, unless focus is in a text input or textarea, where those single-key shortcuts are
+ignored.
 From a type field, Enter without modifiers still submits the card.
 Space in a type field inserts a space.
 
 If there is no type field to focus, "Continue" is focused when the card appears.
-"Good" is focused by default.
-Grade hotkeys are in LESSONS.md.
+"Good" is focused by default among the grades, and "Close" on a finished lesson.
+Grade hotkeys are in LESSONS.md (§Hotkeys).
 
 ### Progress Summaries and Dots
 
@@ -268,9 +267,10 @@ While studying, the header shows two summaries:
 - done counts on one side — "New", "Learn", "Review", and their sum
 - pending counts on the other — "Total" first, then the per-type breakdown
 
-The current card is highlighted.
-Progress counts follow each card's scheduling state when it appears in the session list.
+These counts follow each card's scheduling state when it appears in the session list.
 
+Progress dots represent every card currently in the session.
+The current card is highlighted.
 Each finished card's dot reflects save status:
 
 - success when the result was saved
@@ -279,17 +279,18 @@ Each finished card's dot reflects save status:
 
 ## Mobile App
 
-The mobile app runs a lesson with fewer choices than the desktop and web apps.
+The lesson is a screen of its own.
 
 - In a type field, the keyboard's return key submits the card.
 - A tap on a card with no type field submits it, as "Continue" does.
   On a card with a type field, a tap beside the field only closes the keyboard.
-- While studying, the lesson shows how many cards are done and how many are left, with a bar of the share done.
-  It shows these instead of the per-type amounts and the progress dots (§Progress).
-  When a result fails to save, it shows how many have failed.
-- The back button, the back gesture, and the screen's back control close the lesson, as the dialog close control
-  does (§Phases).
+- A bar shows the share of cards done, beside the two counts (§Progress).
+  There are no counts per type and no progress dots.
+- When a result fails to save, the lesson shows how many have failed, while studying and once it is finished.
+- The back button, the back gesture, and the screen's back control close the lesson, as §Phases says.
 - The confirmation (§Early Termination) is only its two choices, with no title or message.
+- A finished lesson says "Lesson done", and its button is "Back to lessons".
+- The init screen offers no tag choice.
 
 A revealed card is graded with the buttons or with a swipe:
 

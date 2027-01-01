@@ -58,6 +58,12 @@ Out:
 ## Open questions
 
 - [x] Does the phone's help leave out "Desktop and Web", as the desktop's help leaves out "Mobile App"? — yes
+- [ ] Should a type field on the phone take an answer of several lines? — open
+  `LESSON-SESSION.md` (§Field Operations) says that the user edits in a text area.
+  Desktop has one (`lesson-card-field-text.tsx`), but the phone's input holds one line
+  (`apps/mobile/src/lesson/typed-answer.tsx` sets no `multiline`), and its return key submits.
+  So when spaces inside the answer count, a value with a line break can never be matched there.
+  The shared line stays as it was until this is answered.
 - [x] Which specs are reshaped now? — the six above; each other spec when its shared text next changes
 
 ## Shape
@@ -214,6 +220,40 @@ Phone line made exact:
 
 - :143-148 said the counts refresh on return to the app, and today's progress "with the counts".
   `components/lessons-list.tsx` refetches both on return and on a pull, so one line now says so.
+
+### `LESSON-SESSION.md`
+
+To Desktop and Web:
+
+- :40, the title while preparing: `lesson-header.tsx`; the phone shows a spinner (`lesson/lesson-screen.tsx`).
+- :48, Escape, the hotkey, and the dialog's close control: `lesson-studying.tsx`, `lesson-header.tsx`.
+  The phone's back controls stay under Mobile App (`lesson/use-leave-confirmation.ts`).
+- :56-58, Back and leaving the page: `use-lesson-back-confirmation.ts`, `use-lesson-session.ts`.
+- :69-72, the tag choice: `lesson-init-tag.tsx`; `lesson/lesson-init.tsx` has none, which Mobile App now says.
+- :121-122, the header and the footer: `lesson-header.tsx`, `lesson-footer.tsx`; the phone has neither.
+- :179-181, Enter and Space: `lesson-studying.tsx`, `lesson-card-field-text.tsx`.
+- :187, :194, and :258, the focus on "Continue", "Good", and "Close": `lesson-footer.tsx`, `lesson-card-grades.tsx`;
+  `lesson/lesson-card.tsx` and `lesson/lesson-screen.tsx` focus no button.
+- :203-204 and :256, grade hotkeys, and what a first lesson adds: the phone has no hotkeys and no onboarding.
+- :217-230, the per-type summaries and the dots: `lesson-progress-amounts.tsx`, `lesson-progress-dots.tsx`;
+  `lesson/lesson-progress.tsx` shows two totals, a bar, and the number of failed saves.
+
+Shared, though worded for desktop:
+
+- :17 and :51-54, closing by phase: the reducer, and `lesson/use-leave-confirmation.ts` guards the same two phases.
+- :92 and :96, the defaults by the count chosen: `calculateInitialLessonAmounts`, called by the shared reducer.
+- :222, learn-ahead's cards in the progress: `updateProgressAmounts` in the reducer, which both apps show.
+- :234 and :239, a failed save shows as failed: a dot on desktop, a number on the phone.
+
+Stated per app, since the words differ:
+
+- :250 and :258, the finished lesson: "Done" and "Close" on desktop, "Lesson done" and "Back to lessons" on the phone
+  (`apps/mobile/locales/en/messages.po`).
+
+Phone line made exact:
+
+- :280 said that failed saves show while studying; `lesson/lesson-screen.tsx` shows their number on a finished lesson
+  too.
 
 ## Outcome
 
