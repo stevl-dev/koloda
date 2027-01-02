@@ -262,6 +262,7 @@ The algorithms are on a Presets screen, opened from the More tab, in the order t
 
 - Tapping a preset opens its editor, titled with the preset.
   Pulling the list down refreshes it.
+  On Android, a list that could not load offers Try again.
 - The editor edits the preset as §Editing Algorithms says.
   There is no Discard.
   Save is available once something changes, and leaving with unsaved edits asks whether to discard them.

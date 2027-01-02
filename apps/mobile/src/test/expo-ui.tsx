@@ -23,7 +23,7 @@ type OptionsProps = {
   onSelect: (index: number) => void;
 };
 
-function Options({ label, options, selected, isDisabled, onSelect }: OptionsProps) {
+export function Options({ label, options, selected, isDisabled, onSelect }: OptionsProps) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label}>
       {options.map((option, index) => (
@@ -61,36 +61,9 @@ function Picker({ selectedValue, onValueChange, enabled = true, accessibilityLab
 }
 Picker.Item = (_props: PickerItemProps) => null;
 
-type SegmentedControlProps = {
-  values?: string[];
-  selectedIndex?: number;
-  enabled?: boolean;
-  accessibilityLabel?: string;
-  onChange?: (event: { nativeEvent: { selectedSegmentIndex: number; value: string } }) => void;
-};
-
-function SegmentedControl({
-  values = [],
-  selectedIndex,
-  enabled = true,
-  accessibilityLabel,
-  onChange,
-}: SegmentedControlProps) {
-  return (
-    <Options
-      label={accessibilityLabel}
-      options={values.map((value) => ({ value, label: value }))}
-      selected={selectedIndex === undefined ? undefined : values[selectedIndex]}
-      isDisabled={!enabled}
-      onSelect={(index) => onChange?.({ nativeEvent: { selectedSegmentIndex: index, value: values[index]! } })}
-    />
-  );
-}
-
 // Icons are decoration, which a test does not look at.
 function Icon() {
   return null;
 }
 
 export const expoUi = { Host, Icon, Picker };
-export const segmentedControl = { __esModule: true, default: SegmentedControl, SegmentedControl };

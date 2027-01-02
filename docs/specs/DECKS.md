@@ -190,5 +190,6 @@ Decks cannot be moved: there is no parent picker, a new deck is top-level, and a
   A failed delete shows its error on the details, and the deck stays.
 - A library with no decks says so.
   Pulling the list down refreshes it.
+  On Android, a list that could not load offers Try again.
 - Algorithms are edited on the Presets screen, as ALGORITHMS.md (§Mobile App) says.
   Templates are edited on the Templates screen, as TEMPLATES.md (§Mobile App) says.

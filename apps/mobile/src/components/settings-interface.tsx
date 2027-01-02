@@ -20,10 +20,12 @@ import { MenuPicker } from "./menu-picker";
 import { SegmentedChoice } from "./segmented-choice";
 import { SettingsControl, SettingsRow, SettingsSection } from "./settings-section";
 import { TimestampFormatChoices } from "./timestamp-format-choices";
+import { useHeaderScroll } from "./use-header-scroll";
 
 export function SettingsInterface() {
   const { _ } = useLingui();
   const colors = useAppColors();
+  const onScroll = useHeaderScroll();
   const { patchSettingsMutation } = useMobileQueries();
   const write = useInterfaceSettingWriteWith(patchSettingsMutation);
   const writeError = useInterfaceSettingWriteError();
@@ -34,7 +36,7 @@ export function SettingsInterface() {
   const motion = useAtomValue(motionSettingAtom);
 
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
+    <ScrollView contentContainerStyle={styles.screen} onScroll={onScroll}>
       {writeError && (
         <Text accessibilityRole="alert" style={{ color: colors.danger }}>
           {formatAppError(writeError, _, ERROR_MESSAGES["db.update"]).message}

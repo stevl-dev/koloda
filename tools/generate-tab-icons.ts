@@ -3,8 +3,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
-// Writes the Android vector drawables and iOS asset-catalog imagesets for the mobile tab bar and the More list from
-// desktop's icons, so desktop's icons stay the source. `apps/mobile/plugins/with-tab-icons.js` copies them into the native projects on
+// Writes the Android vector drawables and iOS asset-catalog imagesets for the mobile tab bar and the More list, and the
+// drawables of the parts only Android draws, from desktop's icons, so desktop's icons stay the source. `apps/mobile/plugins/with-tab-icons.js` copies them into the native projects on
 // prebuild.
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -27,11 +27,26 @@ const TAB_ICONS = {
   more_templates: "templates-icon.tsx",
 } as const;
 
+// INVARIANT: the keys are the drawable names `apps/mobile/src/parts/icon.tsx` lists beside those of `TAB_ICONS`.
+const ANDROID_ICONS = {
+  part_add: "add-icon.tsx",
+  part_arrow_up: "arrow-up-icon.tsx",
+  part_check: "check-icon.tsx",
+  part_chevron: "chevron-icon.tsx",
+  part_error: "error-icon.tsx",
+} as const;
+
+// WHY: as in desktop's navigation (`libs/ui/src/lib/layout/nav.tsx`), whose look Android's tab bar takes; iPhone's tabs
+// keep the icons' own stroke.
+const ANDROID_TAB_STROKE = 1.75;
+
 export type IconShell = { viewBox: [number, number]; strokeWidth: number };
 
 type IconPath = { d: string; strokeLinecap?: string; strokeLinejoin?: string };
 
 const PATH_ATTRIBUTES = new Set(["d", "strokeLinecap", "strokeLinejoin"]);
+
+const CIRCLE_ATTRIBUTES = new Set(["cx", "cy", "r", "strokeLinecap", "strokeLinejoin"]);
 
 function parseTsx(path: string, source: string): ts.SourceFile {
   return ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -76,6 +91,22 @@ export function parseIconShell(path: string, source: string): IconShell {
   return { viewBox: [width!, height!], strokeWidth: Number(strokeWidth.initializer.text) };
 }
 
+// WHY: a drawable has no circle, so one becomes two half-circle arcs.
+function parseCircle(path: string, attributes: ts.JsxAttribute[]): IconPath {
+  const values: Record<string, string> = {};
+  for (const attribute of attributes) {
+    const name = attribute.name.getText();
+    if (!CIRCLE_ATTRIBUTES.has(name)) throw new Error(`${path}: \`${name}\` on \`<circle>\` is not converted`);
+    values[name] = stringAttribute(path, attribute);
+  }
+  const { cx, cy, r, ...stroke } = values;
+  const [x, y, radius] = [cx, cy, r].map(Number);
+  if (![x, y, radius].every(Number.isFinite))
+    throw new Error(`${path}: a \`<circle>\` needs \`cx\`, \`cy\`, and \`r\``);
+  const arc = `A${radius} ${radius} 0 1 0`;
+  return { d: `M${x! - radius!} ${y}${arc} ${x! + radius!} ${y}${arc} ${x! - radius!} ${y}Z`, ...stroke };
+}
+
 // INVARIANT: anything a drawable cannot draw the same way fails here, so a desktop icon never converts lossily.
 export function parseIcon(path: string, source: string): { strokeWidth?: number; paths: IconPath[] } {
   const file = parseTsx(path, source);
@@ -97,6 +128,10 @@ export function parseIcon(path: string, source: string): { strokeWidth?: number;
         throw new Error(`${path}: \`strokeWidth\` on \`Icon\` must be a number literal`);
       }
       if (value && ts.isNumericLiteral(value)) strokeWidth = Number(value.text);
+      continue;
+    }
+    if (tagName === "circle") {
+      paths.push(parseCircle(path, attributes));
       continue;
     }
     if (tagName !== "path")
@@ -191,17 +226,21 @@ export function renderImagesetContents(name: string): string {
 export function buildTabIcons(): Record<string, string> {
   const read = (file: string) => readFileSync(join(root, ICONS_DIR, file), "utf8");
   const shell = parseIconShell(join(ICONS_DIR, "icon.tsx"), read("icon.tsx"));
-  return Object.fromEntries(
-    Object.entries(TAB_ICONS).flatMap(([name, file]) => {
-      const icon = parseIcon(join(ICONS_DIR, file), read(file));
-      const imageset = join(TAB_ICONS_IOS_DIR, `${name}.imageset`);
-      return [
-        [join(TAB_ICONS_DIR, `${name}.xml`), renderVectorDrawable(shell, icon)],
-        [join(imageset, `${name}.svg`), renderSvg(shell, icon)],
-        [join(imageset, "Contents.json"), renderImagesetContents(name)],
-      ];
-    }),
-  );
+  const android = Object.entries(ANDROID_ICONS).map(([name, file]) => [
+    join(TAB_ICONS_DIR, `${name}.xml`),
+    renderVectorDrawable(shell, parseIcon(join(ICONS_DIR, file), read(file))),
+  ]);
+  const shared = Object.entries(TAB_ICONS).flatMap(([name, file]) => {
+    const icon = parseIcon(join(ICONS_DIR, file), read(file));
+    const imageset = join(TAB_ICONS_IOS_DIR, `${name}.imageset`);
+    const drawable = name.startsWith("tab_") ? { ...icon, strokeWidth: ANDROID_TAB_STROKE } : icon;
+    return [
+      [join(TAB_ICONS_DIR, `${name}.xml`), renderVectorDrawable(shell, drawable)],
+      [join(imageset, `${name}.svg`), renderSvg(shell, icon)],
+      [join(imageset, "Contents.json"), renderImagesetContents(name)],
+    ];
+  });
+  return Object.fromEntries([...android, ...shared]);
 }
 
 export function tabIconPath(file: string): string {

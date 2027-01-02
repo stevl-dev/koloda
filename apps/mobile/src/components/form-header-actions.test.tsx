@@ -5,7 +5,7 @@ import { router, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { ActionSheetIOS, Alert, Platform, Text, TextInput } from "react-native";
+import { ActionSheetIOS, Alert, Text, TextInput } from "react-native";
 import { activateLanguage } from "../i18n";
 import type * as FormHeaderActionsModule from "./form-header-actions";
 
@@ -70,23 +70,6 @@ describe("FormHeaderActions", () => {
 
     await act(() => router.back());
     await act(() => sheet.mock.lastCall![1](0));
-    expect(getPathname()).toBe("/");
-  });
-
-  it("asks on Android before leaving unsaved edits, stays on Keep, and leaves on Discard", async () => {
-    jest.replaceProperty(Platform, "OS", "android");
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    const { getPathname } = await openEditScreen();
-    await fireEvent.changeText(screen.getByLabelText("Title"), "Italian");
-
-    await act(() => router.back());
-    expect(alert).toHaveBeenCalledTimes(1);
-    const press = (text: string) => alert.mock.lastCall![2]!.find((button) => button.text === text)!.onPress?.();
-    await act(() => press("Keep Editing"));
-    expect(getPathname()).toBe("/edit");
-
-    await act(() => router.back());
-    await act(() => press("Discard Changes"));
     expect(getPathname()).toBe("/");
   });
 });

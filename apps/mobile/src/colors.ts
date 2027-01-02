@@ -235,14 +235,20 @@ export function useIsDark(): boolean {
   return scheme === "dark" || (scheme !== "light" && system === "dark");
 }
 
-// INVARIANT: every screen takes its colors from here, none hard-codes one, so each follows the color scheme setting.
-export function useAppColors(): AppColors {
+/** The id of the theme on the active side of the scheme; one this version does not know falls back to the default. */
+export function useThemeId(): string {
   const isDark = useIsDark();
   const lightTheme = useAtomValue(lightThemeAtom);
   const darkTheme = useAtomValue(darkThemeAtom);
-  return isDark
-    ? (DARK_PALETTES[darkTheme] ?? DARK_PALETTES[DEFAULT_INTERFACE_SETTINGS.darkTheme]!)
-    : (LIGHT_PALETTES[lightTheme] ?? LIGHT_PALETTES[DEFAULT_INTERFACE_SETTINGS.lightTheme]!);
+  if (isDark) return darkTheme in DARK_PALETTES ? darkTheme : DEFAULT_INTERFACE_SETTINGS.darkTheme;
+  return lightTheme in LIGHT_PALETTES ? lightTheme : DEFAULT_INTERFACE_SETTINGS.lightTheme;
+}
+
+// INVARIANT: every screen takes its colors from here or from `part-colors.ts`, none hard-codes one, so each follows the
+// color scheme setting.
+export function useAppColors(): AppColors {
+  const id = useThemeId();
+  return (DARK_PALETTES[id] ?? LIGHT_PALETTES[id])!;
 }
 
 // WHY: native views the app does not draw, such as the keyboard and alerts, follow the scheme only through this

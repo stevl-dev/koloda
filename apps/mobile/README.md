@@ -160,13 +160,14 @@ iOS keeps them when the app is deleted, so a start with a blank database empties
   `build-android` runs it first instead of `ubrn`'s `--and-generate`, which would load every component.
 - `nx run @koloda/mobile:test-rust` — the façade's Rust tests; `bun run check:push` runs them.
 - `nx run @koloda/mobile:prebuild-android` and `prebuild-ios` — regenerate `android/` or `ios/` from the app config.
-  `plugins/with-tab-icons.js` copies the drawables for the tab bar and the More list from `assets/tab-icons/` into
+  `plugins/with-tab-icons.js` copies the drawables for the tab bar, the More list, and Android's own parts from `assets/tab-icons/` into
   `android/`, and their imagesets from `assets/tab-icons-ios/` into the iOS app's asset catalog.
   `plugins/with-keep-rules.js` adds the R8 keep rules that release builds need to `android/app/proguard-rules.pro`.
 - `bun run gen:tab-icons` — rewrites `assets/tab-icons/` and `assets/tab-icons-ios/` from desktop's icons in
   `libs/ui/src/lib/icons/`.
   Run it after editing one of those icons; `bun run check:workspace-deps` runs the test that fails until then.
 - `nx run @koloda/mobile:test` — Jest unit tests; `bun run test:app-unit` runs them.
+  A suite named `*.android.test.tsx` runs as Android and loads the `.android.tsx` files; every other suite runs as iOS.
 - `nx run @koloda/mobile:typecheck`
 - `nx run @koloda/mobile:bundle` — bundles the JS for Android and iOS with `expo export`, as a release build does;
   `bun run check:push` and the nightly run run it.

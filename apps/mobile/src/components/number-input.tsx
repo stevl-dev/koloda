@@ -1,6 +1,7 @@
 import { TextInput } from "react-native";
 import type { StyleProp, TextStyle } from "react-native";
 import { useAppColors } from "../colors";
+import { numberFieldValue } from "./number-field-value";
 
 export type NumberFieldProps = {
   label: string;
@@ -30,11 +31,9 @@ export function NumberField({
       selectTextOnFocus
       editable={isEditable}
       value={`${value}`.padStart(minDigits, "0")}
-      // WHY: a cleared field parses to NaN and keeps the last number, as desktop's number field does; the
-      // number pad lets a pasted sign through, so the value is held to its range here.
       onChangeText={(text) => {
-        const next = Number.parseInt(text, 10);
-        if (!Number.isNaN(next)) onChange(Math.max(0, max === undefined ? next : Math.min(next, max)));
+        const next = numberFieldValue(text, max);
+        if (next !== null) onChange(next);
       }}
       style={[{ color: isEditable ? colors.text : colors.muted }, style]}
     />

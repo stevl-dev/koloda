@@ -13,7 +13,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
-import { ListFailed, ListLoading } from "./list-states";
+import { ListEmpty, ListFailed, ListLoading } from "./list-states";
 
 export type ConversationsListProps = {
   onOpen: (conversationId: string) => void;
@@ -22,7 +22,6 @@ export type ConversationsListProps = {
 
 export function ConversationsList({ onOpen, onNew }: ConversationsListProps) {
   const { _ } = useLingui();
-  const colors = useAppColors();
   const { getConversationsQuery } = useMobileQueries();
   const { data, error, refetch, isRefetching } = useQuery(getConversationsQuery());
   const activeRunIds = useAtomValue(activeRunConversationIdsAtom);
@@ -43,9 +42,7 @@ export function ConversationsList({ onOpen, onNew }: ConversationsListProps) {
           <ActionButton label={_(msg`mobile.assistant.new`)} onPress={onNew} />
         </View>
       }
-      ListEmptyComponent={
-        <Text style={[styles.message, { color: colors.text }]}>{_(msg`mobile.assistant.empty`)}</Text>
-      }
+      ListEmptyComponent={<ListEmpty icon="tab_assistant" message={_(msg`mobile.assistant.empty`)} />}
       renderItem={({ item }) => (
         <ConversationRow
           conversation={item}
@@ -102,7 +99,6 @@ function ConversationRow({ conversation, isWorking, isUnread, onOpen }: Conversa
 }
 
 const styles = StyleSheet.create({
-  message: { padding: 16 },
   controls: { padding: 16 },
   row: {
     flexDirection: "row",

@@ -215,6 +215,7 @@ They save as §Editing and Saving says.
 - It offers every interface setting this spec describes.
   The scheme also sets the color of the keyboard and of dialogs.
 - Motion covers the lesson card and the template editor's rows (TEMPLATES.md (§Mobile App)).
+  On Android it also covers the sheets and the switches.
   With motion suppressed, the card appears, leaves, and returns to the center without moving.
   Screen transitions and spinners follow the device instead.
 - The custom date pattern is saved when the field loses focus or the keyboard's return key is pressed.
@@ -222,4 +223,6 @@ They save as §Editing and Saving says.
   Its settings stay on the phone, so the language saved there is the one last chosen on it.
 - A fresh install starts in the device language when the app offers it, otherwise English.
   Its starter content is in that language.
+- On Android, the names in the tab bar grow with the device's text size only as far as the longest one fits its tab.
+  Holding a tab shows its name large.
 - Joining a sync space keeps the phone's interface settings.

@@ -1,7 +1,7 @@
 import { Host, Icon } from "@expo/ui";
 import { Children, Fragment } from "react";
 import type { ReactNode } from "react";
-import { Image, Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 
 export type SettingsSectionProps = {
@@ -128,7 +128,7 @@ export type SettingsLinkRowProps = {
 };
 
 // WHY: a row that opens another screen ends in a chevron, as iOS lists do; one that acts in place (isAction) reads as
-// a button in the link color, or the danger color when it destroys, and has none. Android lists draw no chevron.
+// a button in the link color, or the danger color when it destroys, and has none.
 export function SettingsLinkRow({
   label,
   icon,
@@ -172,7 +172,7 @@ export function SettingsLinkRow({
           {detail && (
             <Text style={[styles.detail, { color: isDetailDanger ? colors.danger : colors.muted }]}>{detail}</Text>
           )}
-          {!isAction && Platform.OS === "ios" && (
+          {!isAction && (
             <Host matchContents>
               <Icon name="chevron.right" size={14} color={colors.muted} />
             </Host>
@@ -193,7 +193,7 @@ export type SettingsCheckRowProps = {
 };
 
 // WHY: iOS marks the chosen rows of a list with a checkmark at the row's end, both where many can be chosen and where
-// one is (role "radio"); Android has no such convention, so it shows a check glyph there.
+// one is (role "radio").
 export function SettingsCheckRow({
   label,
   role = "checkbox",
@@ -222,14 +222,11 @@ export function SettingsCheckRow({
           <Text style={[styles.label, { color: textColor }]}>{label}</Text>
           {subtitle && <Text style={[styles.caption, { color: colors.muted }]}>{subtitle}</Text>}
         </View>
-        {isChecked &&
-          (Platform.OS === "ios" ? (
-            <Host matchContents>
-              <Icon name="checkmark" size={17} color={checkColor} />
-            </Host>
-          ) : (
-            <Text style={[styles.label, { color: checkColor }]}>✓</Text>
-          ))}
+        {isChecked && (
+          <Host matchContents>
+            <Icon name="checkmark" size={17} color={checkColor} />
+          </Host>
+        )}
       </View>
     </Pressable>
   );

@@ -13,6 +13,7 @@ import { Platform, ScrollView, StatusBar, StyleSheet, Text } from "react-native"
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AssistantHosts } from "../components/assistant-hosts";
 import { Boot } from "../components/boot";
+import { SheetHost } from "../components/sheet-host";
 import { stackScreenOptions } from "../components/stack-screen-options";
 import { useAppColors, useApplyColorScheme, useNavigationTheme } from "../colors";
 import { activateLanguage, deviceLanguage, useCatalogFollowsLanguage } from "../i18n";
@@ -116,7 +117,9 @@ function OpenedApp({ facade, theme }: OpenedAppProps) {
         <ThemeProvider value={theme}>
           <Boot facade={facade}>
             <AssistantHosts>
-              <RootStack isDark={theme.dark} />
+              <SheetHost>
+                <RootStack isDark={theme.dark} />
+              </SheetHost>
             </AssistantHosts>
           </Boot>
         </ThemeProvider>

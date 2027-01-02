@@ -14,8 +14,9 @@ import { useLingui } from "@lingui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect } from "react";
-import { ActivityIndicator, Button, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "../colors";
+import { DoneButton } from "./done-button";
 import { LessonCard } from "./lesson-card";
 import { LessonInit } from "./lesson-init";
 import { LessonProgress } from "./lesson-progress";
@@ -61,7 +62,7 @@ export function LessonScreen({ type, deckId, onDone }: LessonScreenProps) {
           </Text>
         )}
         {failed > 0 && <Text style={{ color: colors.danger }}>{_(msg`mobile.lesson.save-failed ${failed}`)}</Text>}
-        <Button title={_(msg`mobile.lesson.back`)} onPress={onDone} />
+        <DoneButton label={_(msg`mobile.lesson.back`)} onPress={onDone} />
       </View>
     );
   }

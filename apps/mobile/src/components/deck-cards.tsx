@@ -12,7 +12,7 @@ import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
 import { cardMatchesFilters, countCardFilters, useCardFilters } from "./card-filters";
-import { ListFailed, ListLoading } from "./list-states";
+import { ListEmpty, ListFailed, ListLoading } from "./list-states";
 import { useQuestion } from "./question";
 import { SetDueDate } from "./set-due-date";
 import { sortCards } from "./sort-cards";
@@ -222,8 +222,6 @@ function CardList({
   onLongPressCard,
   onRefresh,
 }: CardListProps) {
-  const colors = useAppColors();
-
   return (
     <FlatList
       data={cards}
@@ -231,7 +229,7 @@ function CardList({
       refreshing={isRefreshing}
       onRefresh={onRefresh}
       keyboardShouldPersistTaps="handled"
-      ListEmptyComponent={<Text style={[styles.message, { color: colors.text }]}>{emptyText}</Text>}
+      ListEmptyComponent={<ListEmpty icon="tab_decks" message={emptyText} />}
       renderItem={({ item }) => (
         <CardRow
           card={item}
@@ -315,7 +313,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   controls: { padding: 16, gap: 12 },
   search: { minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10, fontSize: 16 },
-  message: { padding: 16 },
   selection: { gap: 8 },
   selectionActions: { flexDirection: "row", gap: 12 },
   row: { paddingVertical: 12, paddingHorizontal: 16, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth },

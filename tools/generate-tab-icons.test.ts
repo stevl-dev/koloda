@@ -63,6 +63,12 @@ describe("generate-tab-icons", () => {
     expect(paths[1]).toBe(' d="M5 6Z" />\n</svg>\n');
   });
 
+  it("draws a circle as two half-circle arcs", () => {
+    const { paths } = parseIcon("test-icon.tsx", icon('<circle cx="12" cy="12" r="10" strokeLinecap="round" />'));
+
+    expect(paths).toEqual([{ d: "M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12Z", strokeLinecap: "round" }]);
+  });
+
   it("uses a stroke width the icon passes to the shell over the shell's default", () => {
     const xml = renderVectorDrawable(shell, parseIcon("test-icon.tsx", icon('<path d="M1 2" />', "strokeWidth={2}")));
 
@@ -70,7 +76,8 @@ describe("generate-tab-icons", () => {
   });
 
   it.each([
-    ["a shape other than a path", '<circle cx="12" cy="12" r="3" />', "<circle>"],
+    ["a shape other than a path or a circle", '<rect width="4" height="4" />', "<rect>"],
+    ["a circle without its radius", '<circle cx="12" cy="12" />', "`r`"],
     ["a path attribute it does not convert", '<path d="M1 2" fill="red" />', "`fill`"],
     ["a computed path", "<path d={shape} />", "string literal"],
   ])("fails on %s instead of converting lossily", (_case, body, message) => {

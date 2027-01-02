@@ -197,6 +197,7 @@ The card details view is the card view, a screen that the deck's cards open.
   A card whose template has more than one layout or a cloze one also shows its layout name.
 - A deck with no cards says so.
   Pulling the list down refreshes it.
+  On Android, a list that could not load offers Try again.
 - A search finds cards by the text their fields show, as CARDS-TABLE.md (§Sorting and Search) says,
   ignoring case.
 - The filters and the sort are on a screen of their own, opened from the deck's cards.

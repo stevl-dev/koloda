@@ -146,6 +146,7 @@ How the phone runs a lesson is LESSON-SESSION.md (§Mobile App).
 - A deck's title opens nothing there; its cards open from the Decks tab, as DECKS.md (§Mobile App) says.
 - Today's progress is above the list.
 - The counts and today's progress also refresh when the user returns to the app, and when the list is pulled down.
+  On Android, a list that could not load offers Try again.
 - The tab does not say when the next card comes due.
 - There are no lesson hotkeys.
 - A lesson cannot be narrowed to a tag.

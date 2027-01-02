@@ -651,6 +651,10 @@ msgstr "Возобновить"
 msgid "mobile.decks.add"
 msgstr "Создать"
 
+#: src/components/add-deck.android.tsx
+msgid "mobile.decks.add-short"
+msgstr "Создать"
+
 #: src/components/deck-choices.tsx
 #: src/components/deck-choices.tsx
 msgid "mobile.decks.algorithm"
@@ -661,6 +665,7 @@ msgstr "Алгоритм"
 msgid "mobile.decks.algorithms-error"
 msgstr "Не удалось загрузить алгоритмы."
 
+#: src/components/add-deck.android.tsx
 #: src/components/add-deck.tsx
 #: src/components/add-deck.tsx
 #: src/components/deck-details.tsx
@@ -702,11 +707,17 @@ msgstr "Описание"
 msgid "mobile.decks.details"
 msgstr "Параметры"
 
+#: src/components/decks-list.android.tsx
 #: src/components/decks-list.tsx
 msgid "mobile.decks.empty"
 msgstr "Колод пока нет."
 
+#: src/components/decks-list.android.tsx
+msgid "mobile.decks.empty-hint"
+msgstr "Создайте колоду, чтобы добавлять карточки."
+
 #: src/components/deck-details.tsx
+#: src/components/decks-list.android.tsx
 #: src/components/decks-list.tsx
 msgid "mobile.decks.error"
 msgstr "Не удалось загрузить колоды."
@@ -717,6 +728,7 @@ msgid "mobile.decks.missing"
 msgstr "Этой колоды больше нет."
 
 #: src/app/deck/new.tsx
+#: src/components/decks-list.android.tsx
 #: src/components/decks-list.tsx
 msgid "mobile.decks.new"
 msgstr "Новая колода"
@@ -768,13 +780,26 @@ msgstr "Задать срок"
 msgid "mobile.form.leave.discard"
 msgstr "Не сохранять"
 
+#: src/components/form-header-actions.android.tsx
+msgid "mobile.form.leave.discard-changes"
+msgstr "Отменить изменения"
+
 #: src/components/form-header-actions.tsx
 msgid "mobile.form.leave.keep"
 msgstr "Продолжить редактирование"
 
+#: src/components/form-header-actions.android.tsx
+msgid "mobile.form.leave.keep-editing"
+msgstr "Продолжить правку"
+
+#: src/components/form-header-actions.android.tsx
 #: src/components/form-header-actions.tsx
 msgid "mobile.form.leave.message"
 msgstr "Отменить несохранённые изменения?"
+
+#: src/parts/screen-header.tsx
+msgid "mobile.header.back"
+msgstr "Назад"
 
 #: src/components/lessons-list.tsx
 msgid "mobile.learned-today.error"
@@ -809,10 +834,12 @@ msgstr "из {availableCount}"
 msgid "mobile.lesson.init.start"
 msgstr "Начать"
 
+#: src/lesson/use-leave-confirmation.android.ts
 #: src/lesson/use-leave-confirmation.ts
 msgid "mobile.lesson.leave.continue"
 msgstr "Продолжить изучение"
 
+#: src/lesson/use-leave-confirmation.android.ts
 #: src/lesson/use-leave-confirmation.ts
 msgid "mobile.lesson.leave.end"
 msgstr "Завершить сессию"
@@ -831,6 +858,7 @@ msgid "mobile.lesson.save-failed {failed}"
 msgstr "Не сохранено результатов: {failed}"
 
 #: src/app/_layout.tsx
+#: src/lesson/use-leave-confirmation.android.ts
 msgid "mobile.lesson.title"
 msgstr "Урок"
 
@@ -861,6 +889,14 @@ msgstr "Открыть настройки синхронизации"
 #: src/components/lessons-list.tsx
 msgid "mobile.lessons.start {label} {count}"
 msgstr "{label}, {count, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}}"
+
+#: src/components/list-states.android.tsx
+msgid "mobile.list.failed-hint"
+msgstr "Если это повторяется, перезапустите Koloda."
+
+#: src/components/list-states.android.tsx
+msgid "mobile.list.retry"
+msgstr "Попробовать снова"
 
 #: src/app/(tabs)/more/_layout.tsx
 msgid "mobile.more.title"
@@ -1073,6 +1109,7 @@ msgid "mobile.presets.step {stepNumber}"
 msgstr "Шаг {stepNumber}"
 
 #: src/app/(tabs)/more/_layout.tsx
+#: src/components/more-list.android.tsx
 #: src/components/more-list.tsx
 msgid "mobile.presets.title"
 msgstr "Алгоритмы"
@@ -1087,6 +1124,7 @@ msgid "mobile.presets.weights"
 msgstr "Веса"
 
 #: src/app/(tabs)/settings/_layout.tsx
+#: src/components/settings-list.android.tsx
 #: src/components/settings-list.tsx
 msgid "mobile.settings.ai"
 msgstr "ИИ"
@@ -1298,6 +1336,7 @@ msgid "mobile.settings.assistant.temperature"
 msgstr "Температура"
 
 #: src/app/(tabs)/settings/_layout.tsx
+#: src/components/settings-list.android.tsx
 #: src/components/settings-list.tsx
 msgid "mobile.settings.interface"
 msgstr "Интерфейс"
@@ -1349,6 +1388,7 @@ msgid "mobile.settings.interface.timestamp-format.preview"
 msgstr "Пример"
 
 #: src/app/(tabs)/settings/_layout.tsx
+#: src/components/settings-list.android.tsx
 #: src/components/settings-list.tsx
 msgid "mobile.settings.learning"
 msgstr "Изучение"
@@ -1382,6 +1422,7 @@ msgid "mobile.settings.learning.defaults"
 msgstr "По умолчанию для новых колод"
 
 #: src/app/(tabs)/settings/learning.tsx
+#: src/components/add-deck.android.tsx
 #: src/components/add-deck.tsx
 msgid "mobile.settings.learning.error"
 msgstr "Не удалось загрузить настройки изучения."
@@ -1478,6 +1519,7 @@ msgid "mobile.settings.learning.typed-answer.mistakes"
 msgstr "Считать ошибкой во введённом ответе"
 
 #: src/app/(tabs)/settings/_layout.tsx
+#: src/components/settings-list.android.tsx
 #: src/components/settings-list.tsx
 msgid "mobile.settings.sync"
 msgstr "Синхронизация"
@@ -1485,6 +1527,10 @@ msgstr "Синхронизация"
 #: src/app/(tabs)/settings/_layout.tsx
 msgid "mobile.settings.title"
 msgstr "Настройки"
+
+#: src/components/question.android.ts
+msgid "mobile.sheet.close"
+msgstr "Закрыть"
 
 #: src/components/sortable-list.tsx
 msgid "mobile.sortable.hint"
@@ -1613,14 +1659,18 @@ msgstr "Колоды, карточки, прогресс, шаблоны и ал
 msgid "mobile.sync.import.replace.recommended"
 msgstr "Заменить (рекомендуется)"
 
+#: src/components/settings-list.android.tsx
 #: src/components/settings-list.tsx
+#: src/parts/tab-bar.tsx
 msgid "mobile.sync.indicator.attention"
 msgstr "Требует внимания"
 
+#: src/components/settings-list.android.tsx
 #: src/components/settings-list.tsx
 msgid "mobile.sync.indicator.syncing"
 msgstr "Синхронизация"
 
+#: src/components/settings-list.android.tsx
 #: src/components/settings-list.tsx
 msgid "mobile.sync.indicator.up-to-date"
 msgstr "Всё синхронизировано"
@@ -1742,26 +1792,31 @@ msgid "mobile.sync.sync-now"
 msgstr "Синхронизировать"
 
 #: src/app/_layout.tsx
+#: src/app/(tabs)/_layout.android.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.assistant"
 msgstr "Ассистент"
 
 #: src/app/_layout.tsx
+#: src/app/(tabs)/_layout.android.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.decks"
 msgstr "Колоды"
 
 #: src/app/_layout.tsx
+#: src/app/(tabs)/_layout.android.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.lessons"
 msgstr "Уроки"
 
 #: src/app/_layout.tsx
+#: src/app/(tabs)/_layout.android.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.more"
 msgstr "Ещё"
 
 #: src/app/_layout.tsx
+#: src/app/(tabs)/_layout.android.tsx
 #: src/app/(tabs)/_layout.tsx
 msgid "mobile.tabs.settings"
 msgstr "Настройки"
@@ -1908,6 +1963,7 @@ msgid "mobile.templates.template-title"
 msgstr "Название"
 
 #: src/app/(tabs)/more/_layout.tsx
+#: src/components/more-list.android.tsx
 #: src/components/more-list.tsx
 msgid "mobile.templates.title"
 msgstr "Шаблоны"

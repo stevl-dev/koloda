@@ -17,6 +17,18 @@ export function ListFailed({ message }: ListFailedProps) {
   return <Text style={[styles.message, { color: colors.danger }]}>{message}</Text>;
 }
 
+export type ListEmptyProps = {
+  // INVARIANT: names a drawable Android's `parts/icon.tsx` lists.
+  icon: string;
+  message: string;
+};
+
+/** What a list with no rows shows. */
+export function ListEmpty({ message }: ListEmptyProps) {
+  const colors = useAppColors();
+  return <Text style={[styles.message, { color: colors.text }]}>{message}</Text>;
+}
+
 const styles = StyleSheet.create({
   message: { padding: 16 },
 });

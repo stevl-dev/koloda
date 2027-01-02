@@ -6,6 +6,7 @@ Run on each platform after a change to the app.
 - [ ] The Lessons, Decks, Assistant, Settings, and More tabs each open, and Settings → Sync opens and returns to Settings.
   Each tab shows desktop's icon for its place (Lessons the Dashboard's), so the unselected tabs are not blank;
   the selected tab's icon and label take the text color, the rest the muted one, in light and dark.
+  On Android every tab shows its name, and the selected one has a filled box around its icon and name.
   More lists Presets and Templates; each opens its list, and back returns to More.
 - [ ] In a lesson, a revealed card shows four grades, each with an interval.
 - [ ] A fresh install opens on the Lessons tab, which says there are no decks yet and points to the Decks tab and sync:
@@ -44,6 +45,7 @@ Run on each platform after a change to the app.
   With the screen scrolled to its top, that Save scrolls down until the error shows.
   Save is disabled until something changes.
   Back with an unsaved edit asks first: Keep Editing stays, and Discard Changes returns with nothing saved.
+  Android asks in a sheet, where Back, a tap beside it, and a swipe down stay too.
   Day starts at shows AM and PM under a 12-hour time format and a 24-hour clock under a 24-hour one.
   The keyboard does not cover the field being edited.
   A change saved on desktop shows here while the field is untouched.
@@ -52,6 +54,13 @@ Run on each platform after a change to the app.
 - [ ] With each light and dark theme chosen and its scheme active, the Lessons tab, a lesson, and Settings read well,
   and the tab bar and headers match the screens.
   Switching the scheme keeps both theme choices.
+- [ ] On Android, at the system's largest text size and in Russian, the tab names stay on one line inside their tabs,
+  holding a tab shows its name large, and a choice whose words do not fit side by side is a select.
+- [ ] On Android, a select with up to five choices opens in place without covering its value, and upward near the
+  bottom of the screen; one with more opens a sheet.
+  Back closes either without a change.
+- [ ] On Android with TalkBack on, a question's sheet takes the focus, nothing behind it can be reached, and closing it
+  returns to the button that opened it.
 - [ ] Tapping the card's web link opens the system browser.
 - [ ] The Lessons tab lists "All decks" first; each row's New, Learn, Review, and Total start a lesson of that type,
   and a zero does nothing.
@@ -65,7 +74,7 @@ Run on each platform after a change to the app.
   A short card that fits the screen grades all four once revealed, up included.
   Each grade button shows its arrow, and a drag shows the grade it would give on the card.
 - [ ] Mid-lesson, the back button, the back gesture, and the header's back control each ask before ending it.
-  The dialog shows only "Continue studying" and "End session", with no empty space above them.
+  The dialog, a sheet on Android, shows only "Continue studying" and "End session", with no empty space above them.
   "Continue studying" keeps the card as it was, and "End session" returns to the Lessons tab.
   On the init screen and the done screen, back leaves at once.
 - [ ] Reveal a card too long for the screen; scrolling it up and down grades nothing.

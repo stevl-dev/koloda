@@ -11,16 +11,12 @@ jest.mock("expo-audio", () => ({
 }));
 
 jest.mock("@expo/ui", () => jest.requireActual<typeof ExpoUi>("./expo-ui").expoUi);
-jest.mock(
-  "@expo/ui/community/segmented-control",
-  () => jest.requireActual<typeof ExpoUi>("./expo-ui").segmentedControl,
-);
-// WHY: Jest resolves the iOS file, whose SwiftUI picker has no stand-in here; the cross-platform control draws through
-// the segmented-control stand-in above and calls `onChange` the same way.
-jest.mock("../components/segmented-choice.ios", () => jest.requireActual("../components/segmented-choice.tsx"));
+jest.mock("../components/segmented-choice.ios", () => jest.requireActual("./segmented-choice"));
 
 jest.mock("../components/form-header-actions", () => jest.requireActual("./form-header-actions"));
 jest.mock("../components/header-button", () => jest.requireActual("./header-button"));
+// WHY: Android's tells the stack's header about the scroll, and tests lack that navigator; iPhone's does nothing.
+jest.mock("../components/use-header-scroll", () => ({ useHeaderScroll: () => undefined }));
 // WHY: the library's own stand-in, which reads zero insets where a test renders no safe-area provider.
 jest.mock(
   "react-native-safe-area-context",

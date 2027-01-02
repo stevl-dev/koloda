@@ -186,6 +186,7 @@ The templates are on a Templates screen, opened from the More tab, in the order 
 
 - Tapping a template opens its editor, titled with the template.
   Pulling the list down refreshes it.
+  On Android, a list that could not load offers Try again.
 - The editor edits the template as §Editing Templates says.
   There is no Discard.
   Save is available once something changes, and leaving with unsaved edits asks whether to discard them.

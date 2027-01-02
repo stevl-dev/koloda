@@ -1,124 +1,18 @@
-import { DEFAULT_FSRS_ALGORITHM } from "@koloda/srs";
-import { i18n } from "@lingui/core";
-import { I18nProvider } from "@lingui/react";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
-import { createStore, Provider } from "jotai";
-import type { ReactNode } from "react";
-import { Alert, Platform, Text, TurboModuleRegistry } from "react-native";
+import { Alert, Text } from "react-native";
 import LessonRoute from "../app/lesson";
-import { createMobileQueries } from "../host/queries";
-import { MobileQueriesContext, useMobileQueries } from "../host/queries-context";
-import { activateLanguage } from "../i18n";
-import { fakeFacade } from "../test/fake-facade";
+import { useMobileQueries } from "../host/queries-context";
 import type { FakeFacadeOverrides } from "../test/fake-facade";
+import { BACK, CARDS, DECK, FRONT, lessonData, providers } from "../test/lesson";
 import { LessonScreen } from "./lesson-screen";
 
 // WHY: the swipe runs on Reanimated's UI runtime, which Jest lacks; this test grades with the buttons.
 jest.mock("./swipeable-card", () => ({
   SwipeableCard: ({ children }: { children: unknown }) => children,
 }));
-
-const DECK = "01900000-0000-7000-8000-000000000101";
-const TEMPLATE = "01900000-0000-7000-8000-000000000201";
-const ALGORITHM = "01900000-0000-7000-8000-000000000301";
-const FRONT = "01900000-0000-7000-8000-000000000401";
-const BACK = "01900000-0000-7000-8000-000000000402";
-const CARDS = ["uno", "dos", "tres"].map((word, i) => ({
-  id: `01900000-0000-7000-8000-00000000050${i}`,
-  deckId: DECK,
-  templateId: TEMPLATE,
-  content: { [FRONT]: { text: word }, [BACK]: { text: `answer ${word}` } },
-  state: 0,
-  dueAt: null,
-  stability: 0,
-  difficulty: 0,
-  scheduledDays: 0,
-  learningSteps: 0,
-  reps: 0,
-  lapses: 0,
-  lastReviewedAt: null,
-  clozeNumber: 0,
-  createdAt: "2026-11-01T00:00:00.000Z",
-  updatedAt: null,
-}));
-const NONE = { untouched: 0, learn: 0, review: 0 };
-const LIMIT = { value: 100, counts: true };
-
-const responses = {
-  // WHY: no learn-ahead window, so a graded card does not come back within this lesson.
-  getSettings: () => Promise.resolve(JSON.stringify({ name: "learning", content: { learnAheadLimit: [0, 0] } })),
-  getTodaysReviewTotals: () =>
-    Promise.resolve(
-      JSON.stringify({
-        reviewTotals: NONE,
-        dailyLimits: { total: 100, untouched: LIMIT, learn: LIMIT, review: LIMIT },
-      }),
-    ),
-  getLessons: () =>
-    Promise.resolve(
-      JSON.stringify({
-        total: { untouched: 3, learn: 0, review: 0, total: 3 },
-        decks: [{ id: DECK, title: "Spanish", untouched: 3, learn: 0, review: 0, total: 3 }],
-      }),
-    ),
-  getLessonData: () => lessonData("reveal"),
-};
-
-function lessonData(
-  backOperation: "reveal" | "type",
-  cards = CARDS,
-  frontType: "text" | "markdown" = "text",
-  frontOperation: "display" | "cloze" = "display",
-) {
-  return Promise.resolve(
-    JSON.stringify({
-      cards,
-      decks: [{ id: DECK, title: "Spanish", algorithmId: ALGORITHM, templateId: TEMPLATE }],
-      templates: [
-        {
-          id: TEMPLATE,
-          layouts: [
-            {
-              id: "01900000-0000-7000-8000-0000000000a1",
-              items: [
-                { field: { id: FRONT, title: "Front", type: frontType, isRequired: true }, operation: frontOperation },
-                { field: { id: BACK, title: "Back", type: "text", isRequired: true }, operation: backOperation },
-              ],
-            },
-          ],
-        },
-      ],
-      algorithms: [{ id: ALGORITHM, content: DEFAULT_FSRS_ALGORITHM }],
-    }),
-  );
-}
-
-type ProvidersProps = {
-  children: ReactNode;
-};
-
-function providers(overrides: FakeFacadeOverrides = {}) {
-  activateLanguage("en");
-  const queries = createMobileQueries(fakeFacade({ ...responses, ...overrides }));
-  const store = createStore();
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } },
-  });
-  return function Providers({ children }: ProvidersProps) {
-    return (
-      <Provider store={store}>
-        <I18nProvider i18n={i18n}>
-          <QueryClientProvider client={queryClient}>
-            <MobileQueriesContext.Provider value={queries}>{children}</MobileQueriesContext.Provider>
-          </QueryClientProvider>
-        </I18nProvider>
-      </Provider>
-    );
-  };
-}
 
 async function renderLesson(overrides: FakeFacadeOverrides = {}) {
   await render(<LessonScreen type="total" deckId={DECK} onDone={() => {}} />, { wrapper: providers(overrides) });
@@ -351,86 +245,19 @@ describe("Closing a lesson", () => {
 describe("Leaving a lesson", () => {
   afterEach(() => jest.restoreAllMocks());
 
-  // Android's dialog module, with the constants React Native's own module has.
-  const DIALOG_CONSTANTS = {
-    buttonClicked: "buttonClicked",
-    dismissed: "dismissed",
-    buttonPositive: -1,
-    buttonNegative: -2,
-  };
-
-  async function openLesson() {
-    // WHY: jest-expo runs as iOS; Android's dialog module is what these tests drive.
-    jest.replaceProperty(Platform, "OS", "android");
-    const showAlert = jest.fn();
-    const getEnforcing = TurboModuleRegistry.getEnforcing;
-    jest
-      .spyOn(TurboModuleRegistry, "getEnforcing")
-      .mockImplementation((name: string) =>
-        name === "DialogManagerAndroid"
-          ? ({ getConstants: () => DIALOG_CONSTANTS, showAlert } as never)
-          : getEnforcing(name),
-      );
-    const result = await renderRouter(
+  it("leaves the init screen without asking", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const { getPathname } = await renderRouter(
       { _layout: () => <Stack />, index: () => <Text>Lessons</Text>, lesson: LessonRoute },
-      { initialUrl: "/", wrapper: providers({ submitLessonResult: () => Promise.resolve() }) },
+      { initialUrl: "/", wrapper: providers() },
     );
     await act(() => router.push(`/lesson?type=total&deckId=${DECK}`));
-    return { ...result, showAlert };
-  }
-
-  function answer(showAlert: jest.Mock, choice: "Continue studying" | "End session" | "dismiss") {
-    const [config, , onAction] = showAlert.mock.lastCall;
-    if (choice === "dismiss") return act(() => onAction(DIALOG_CONSTANTS.dismissed));
-    const buttonKey =
-      config.buttonPositive === choice ? DIALOG_CONSTANTS.buttonPositive : DIALOG_CONSTANTS.buttonNegative;
-    return act(() => onAction(DIALOG_CONSTANTS.buttonClicked, buttonKey));
-  }
-
-  it("asks mid-study with only its two buttons, keeps the card on Continue studying, and leaves on End session", async () => {
-    const { showAlert, getPathname } = await openLesson();
-    await fireEvent.press(await screen.findByText("Start"));
-    expect(await screen.findByText("uno")).toBeTruthy();
-
-    await act(() => router.back());
-    expect(showAlert).toHaveBeenCalledTimes(1);
-    // WHY: no title and no message, so Android draws no empty block above the buttons.
-    expect(showAlert.mock.lastCall[0]).toEqual({
-      buttonNegative: "Continue studying",
-      buttonPositive: "End session",
-      cancelable: true,
-    });
-    expect(getPathname()).toBe("/lesson");
-
-    // The card stays as it was and can still be revealed.
-    await answer(showAlert, "Continue studying");
-    expect(screen.getByText("uno")).toBeTruthy();
-    await fireEvent.press(screen.getByText("Continue"));
-    expect(screen.getByText("answer uno")).toBeTruthy();
-
-    await act(() => router.back());
-    await answer(showAlert, "dismiss");
-    expect(getPathname()).toBe("/lesson");
-    expect(screen.getByText("answer uno")).toBeTruthy();
-
-    await act(() => router.back());
-    expect(showAlert).toHaveBeenCalledTimes(3);
-    await answer(showAlert, "End session");
-    expect(getPathname()).toBe("/");
-  });
-
-  it("leaves the init screen without asking", async () => {
-    const { showAlert, getPathname } = await openLesson();
     expect(await screen.findByText("Start")).toBeTruthy();
 
     await act(() => router.back());
-    expect(showAlert).not.toHaveBeenCalled();
+    expect(alert).not.toHaveBeenCalled();
     expect(getPathname()).toBe("/");
   });
-});
-
-describe("Leaving a lesson on iOS", () => {
-  afterEach(() => jest.restoreAllMocks());
 
   it("asks with an alert, keeps the card on Continue studying, and leaves on End session", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
