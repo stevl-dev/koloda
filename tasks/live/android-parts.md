@@ -68,13 +68,24 @@ Out:
 
 ## Progress
 
-Built, and `bun run check:changed` passes. Left: show the human Interface, Decks, a form, and a question on the
-emulator in Kolibri Dark and Light, then the self-review.
+Built, and the self-review's findings are fixed.
+Left: show the human Interface, Decks, a form, and a question on the emulator in Kolibri Dark and Light, and settle the
+Russian of the new strings.
+
+These fixes have not been seen on a device:
+
+- A form with the keyboard open has no blank band above the keyboard.
+- The screen behind a sheet does not flicker as the sheet opens and closes.
+- A field beside its label, such as the sync server's address, takes the rest of the row.
+- An empty library can be pulled down to refresh.
+- The switch's knob is light when on, in GitHub Dark and Atom One Dark.
+- TalkBack returns to Back once "Keep editing" is pressed, and to a conversation's Delete once "Cancel" is.
 
 ## Outcome
 
 <not finished>
 
 Spec: none — not finished
-Review: not run
+Review: Blocking 6 and Nit 4, all fixed; Out of scope 1, left: on Android and iPhone, the Learning, Assistant, and Sync
+settings do not keep a field above the keyboard, on `main` too
 Change rounds: 0
