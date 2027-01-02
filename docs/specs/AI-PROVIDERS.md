@@ -348,6 +348,7 @@ The mobile app keeps its own profiles under Settings, AI; they do not sync, so a
 
 - Adding, editing, and the allowlist are each a screen of its own.
   A tap on a profile opens its editor, which holds Models, for the allowlist, and Delete.
+- On Android, a list of profiles that could not load offers Try again.
 - A rejected field shows its error under the field and keeps the draft.
 - A failed delete shows its error in the editor, which stays open.
 - Leaving the add, edit, or allowlist screen with unsaved edits asks whether to discard them.

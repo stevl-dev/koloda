@@ -170,6 +170,7 @@ The list is the Assistant tab, and a conversation opens on a screen of its own.
 
 - The Assistant tab always opens on the list; it does not reopen the last open conversation.
 - With no conversations, the list says so.
+  On Android, a list that could not load offers Try again.
 - "New conversation" above the list opens an empty chat.
 - Going back from a conversation to the list closes it, so a run that ends after that leaves it unread.
 - Clone and Delete are in the open conversation's header; a row in the list has neither.
