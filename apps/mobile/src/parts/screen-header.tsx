@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppColors } from "../colors";
 import { usePartColors } from "../part-colors";
 import { Icon } from "./icon";
+import { rememberPress } from "./opener";
 
 export type ScreenHeaderProps = {
   title: string;
@@ -35,7 +36,10 @@ export function ScreenHeader({ title, onBack, right, isScrolled = false }: Scree
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={_(msg`mobile.header.back`)}
-            onPress={onBack}
+            onPress={(event) => {
+              rememberPress(event);
+              onBack();
+            }}
             style={({ pressed }) => [styles.back, pressed && { backgroundColor: popoverOn }]}
           >
             <Icon name="part_arrow_up" rotate="-90deg" color={text} />

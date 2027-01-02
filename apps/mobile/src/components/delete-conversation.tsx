@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { useAppColors } from "../colors";
+import { rememberPress } from "../parts/opener";
 import { useNotice, useQuestion } from "./question";
 
 export type DeleteConversationProps = {
@@ -43,7 +44,11 @@ export function DeleteConversation({ conversationId, hasTurns, onDeleted }: Dele
       accessibilityState={{ disabled: deletion.isPending }}
       disabled={deletion.isPending}
       hitSlop={12}
-      onPress={confirm}
+      onPress={(event) => {
+        // WHY: Android's sheet returns a screen reader to the control that asked; iPhone's alert does it by itself.
+        rememberPress(event);
+        confirm();
+      }}
     >
       <Text style={[styles.label, { color: colors.danger }]}>{_(msg`mobile.assistant.delete`)}</Text>
     </Pressable>

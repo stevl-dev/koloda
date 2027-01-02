@@ -5,10 +5,11 @@ import { router, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Text, TextInput } from "react-native";
+import { AccessibilityInfo, Text, TextInput } from "react-native";
 import { activateLanguage } from "../i18n";
 import type * as FormHeaderActionsModule from "./form-header-actions";
 import { SheetHost } from "./sheet-host";
+import { stackScreenOptions } from "./stack-screen-options";
 
 // WHY: `jest-setup.ts` swaps this component for a stand-in in every suite; this one tests the real leave guard.
 const { FormHeaderActions } = jest.requireActual<typeof FormHeaderActionsModule>("./form-header-actions");
@@ -38,7 +39,11 @@ function Wrapper({ children }: WrapperProps) {
 async function openEditScreen() {
   activateLanguage("en");
   const view = await renderRouter(
-    { _layout: () => <Stack />, index: () => <Text>Decks</Text>, edit: EditScreen },
+    {
+      _layout: () => <Stack screenOptions={stackScreenOptions} />,
+      index: () => <Text>Decks</Text>,
+      edit: EditScreen,
+    },
     { initialUrl: "/", wrapper: Wrapper },
   );
   await act(() => router.push("/edit"));
@@ -68,5 +73,20 @@ describe("FormHeaderActions on Android", () => {
     await act(() => router.back());
     await fireEvent.press(screen.getByRole("button", { name: "Discard changes" }));
     expect(getPathname()).toBe("/");
+  });
+
+  it("returns a screen reader to the header's Back once the edits are kept", async () => {
+    const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => {});
+    await openEditScreen();
+    await fireEvent.changeText(screen.getByLabelText("Title"), "Italian");
+    focus.mockClear();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Back" }), {
+      currentTarget: { isBack: true, isConnected: true },
+    });
+    await fireEvent.press(screen.getByRole("button", { name: "Keep editing" }));
+    await act(async () => void jest.advanceTimersByTime(100));
+
+    expect(focus.mock.calls.filter(([control]) => "isBack" in control)).toHaveLength(1);
   });
 });

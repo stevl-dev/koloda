@@ -1,7 +1,9 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import type { ReactNode } from "react";
 import { AccessibilityInfo, BackHandler } from "react-native";
 import { Button } from "../parts/button";
 import { renderWithQueries } from "../test/cards";
+import { DeleteConversation } from "./delete-conversation";
 import { useNotice, useQuestion } from "./question";
 import { SheetHost } from "./sheet-host";
 
@@ -42,6 +44,24 @@ async function renderScreen(opener: string) {
 
 // The sheet reads nothing of the event.
 const BACK_PRESS = {} as never;
+
+const CONVERSATION_ID = "01900000-0000-7000-8000-000000000601";
+
+// Asks with the `opener` button, answers with the `answer` one, and counts the returns of a screen reader to the first.
+async function returnsToOpener(children: ReactNode, opener: string, answer: string, isConnected: boolean) {
+  const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => {});
+  // WHY: React Native's Jest setup already mocks it, so its calls outlive a restore.
+  focus.mockClear();
+  await renderWithQueries(<SheetHost>{children}</SheetHost>, {});
+  await fireEvent.press(screen.getByRole("button", { name: opener }), {
+    currentTarget: { isOpener: true, isConnected },
+  });
+
+  await fireEvent.press(screen.getByRole("button", { name: answer }));
+  await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+
+  return focus.mock.calls.filter(([control]) => "isOpener" in control).length;
+}
 
 describe("Questions on Android", () => {
   beforeEach(() => onConfirm.mockClear());
@@ -93,24 +113,14 @@ describe("Questions on Android", () => {
     ["returns a screen reader to the button that asked", true, 1],
     ["leaves a button alone that went with its screen", false, 0],
   ])("%s", async (_case, isConnected, times) => {
-    const isOpener = (control: object) => "isOpener" in control;
-    const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => {});
-    // WHY: React Native's Jest setup already mocks it, so its calls outlive a restore.
-    focus.mockClear();
-    await renderWithQueries(
-      <SheetHost>
-        <Screen />
-      </SheetHost>,
-      {},
-    );
-    await fireEvent.press(screen.getByRole("button", { name: "Ask" }), {
-      currentTarget: { isOpener: true, isConnected },
-    });
+    expect(await returnsToOpener(<Screen />, "Ask", "Delete", isConnected)).toBe(times);
+  });
 
-    await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
-    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  // WHY: Delete in a conversation's header is not one of Android's parts, which remember a press themselves.
+  it("returns a screen reader to Delete in a conversation's header", async () => {
+    const header = <DeleteConversation conversationId={CONVERSATION_ID} hasTurns onDeleted={jest.fn()} />;
 
-    expect(focus.mock.calls.filter(([control]) => isOpener(control))).toHaveLength(times);
+    expect(await returnsToOpener(header, "Delete", "Cancel", true)).toBe(1);
   });
 
   it("shows a notice with one button that closes it", async () => {
