@@ -1,10 +1,11 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { router, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
-import { Text } from "react-native";
+import { DeviceEventEmitter, KeyboardAvoidingView, Text } from "react-native";
 import { queryProviders } from "../test/cards";
 import type * as HeaderButtonModule from "./header-button";
 import { stackScreenOptions } from "./stack-screen-options";
+import { useKeyboardOffset } from "./use-keyboard-offset";
 
 // WHY: `jest-setup.ts` swaps this component for a stand-in in every suite; this one tests the real header.
 const { HeaderButton } = jest.requireActual<typeof HeaderButtonModule>("./header-button");
@@ -18,6 +19,10 @@ function EditScreen() {
       <HeaderButton label="Save" onPress={onSave} />
     </>
   );
+}
+
+function FormScreen() {
+  return <KeyboardAvoidingView testID="form" behavior="padding" keyboardVerticalOffset={useKeyboardOffset()} />;
 }
 
 describe("The header on Android", () => {
@@ -41,5 +46,29 @@ describe("The header on Android", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Back" }));
     expect(getPathname()).toBe("/");
+  });
+
+  it("leaves a form to pad itself by the keyboard's height alone", async () => {
+    const { Providers } = queryProviders({});
+    await renderRouter(
+      { _layout: () => <Stack screenOptions={stackScreenOptions} />, index: FormScreen },
+      { initialUrl: "/", wrapper: Providers },
+    );
+    const form = screen.getByTestId("form");
+    const [header] = form.parent!.children;
+
+    // A window 800 high: the header is in the same container as the form, so the form starts where the header ends.
+    await fireEvent(header as typeof form, "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 85 } },
+    });
+    await fireEvent(form, "layout", {
+      nativeEvent: { layout: { x: 0, y: 85, width: 400, height: 715 } },
+      persist: () => {},
+    });
+    await act(async () => {
+      DeviceEventEmitter.emit("keyboardDidShow", { endCoordinates: { screenY: 500, height: 300 } });
+    });
+
+    expect(form).toHaveStyle({ paddingBottom: 300 });
   });
 });
