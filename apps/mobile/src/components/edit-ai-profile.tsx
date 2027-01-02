@@ -8,12 +8,13 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { AIProfileFields, refreshAIProfiles, validateAIProfile } from "./ai-profile-fields";
 import type { AIProfileErrors } from "./ai-profile-fields";
 import { FormHeaderActions } from "./form-header-actions";
+import { useQuestion } from "./question";
 import { SettingsLinkRow, SettingsRow, SettingsSection } from "./settings-section";
 import { useCloseAfterSave } from "./use-close-after-save";
 
@@ -26,6 +27,7 @@ export type EditAIProfileProps = {
 export function EditAIProfile({ profile, onModels, onDone }: EditAIProfileProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
+  const ask = useQuestion();
   const queryClient = useQueryClient();
   const { updateAIProfileMutation, removeAIProfileMutation } = useMobileQueries();
   // WHY: reset, not remove or invalidate. Removing leaves a chat still open beneath this screen on the old list, and
@@ -74,19 +76,13 @@ export function EditAIProfile({ profile, onModels, onDone }: EditAIProfileProps)
   };
 
   const confirmDelete = () =>
-    Alert.alert(
-      _(msg`mobile.settings.ai.delete.title`),
-      _(msg`mobile.settings.ai.delete.message`),
-      [
-        { text: _(msg`mobile.settings.ai.delete.cancel`), style: "cancel" },
-        {
-          text: _(msg`mobile.settings.ai.delete.confirm`),
-          style: "destructive",
-          onPress: () => removal.mutate({ id: profile.id }, { onSuccess: closeAfterSave }),
-        },
-      ],
-      { cancelable: true },
-    );
+    ask({
+      title: _(msg`mobile.settings.ai.delete.title`),
+      message: _(msg`mobile.settings.ai.delete.message`),
+      cancelLabel: _(msg`mobile.settings.ai.delete.cancel`),
+      confirmLabel: _(msg`mobile.settings.ai.delete.confirm`),
+      onConfirm: () => removal.mutate({ id: profile.id }, { onSuccess: closeAfterSave }),
+    });
 
   return (
     <View style={styles.screen}>

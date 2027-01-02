@@ -7,11 +7,12 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
 import { cardMatchesFilters, countCardFilters, useCardFilters } from "./card-filters";
+import { useQuestion } from "./question";
 import { SetDueDate } from "./set-due-date";
 import { sortCards } from "./sort-cards";
 import { SuspendCards } from "./suspend-cards";
@@ -29,6 +30,7 @@ export type DeckCardsProps = {
 export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, onSelectionChange }: DeckCardsProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
+  const ask = useQuestion();
   const { getCardsQuery, getTemplateQuery, deleteEntriesMutation, resetCardsProgressMutation } = useMobileQueries();
   const deletion = useWriteMutation(deleteEntriesMutation(), ["entries", "reviews"]);
   const reset = useWriteMutation(resetCardsProgressMutation(), ["cards", "reviews"]);
@@ -69,33 +71,21 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
       selection?.includes(id) ? selection.filter((selected) => selected !== id) : [...(selection ?? []), id],
     );
   const confirmDelete = () =>
-    Alert.alert(
-      _(msg`mobile.cards.delete.title ${selectedCount}`),
-      _(msg`mobile.cards.delete.message`),
-      [
-        { text: _(msg`mobile.cards.delete.cancel`), style: "cancel" },
-        {
-          text: _(msg`mobile.cards.delete.confirm`),
-          style: "destructive",
-          onPress: () => deletion.mutate({ ids: selectedEntries }, { onSuccess: () => onSelectionChange(null) }),
-        },
-      ],
-      { cancelable: true },
-    );
+    ask({
+      title: _(msg`mobile.cards.delete.title ${selectedCount}`),
+      message: _(msg`mobile.cards.delete.message`),
+      cancelLabel: _(msg`mobile.cards.delete.cancel`),
+      confirmLabel: _(msg`mobile.cards.delete.confirm`),
+      onConfirm: () => deletion.mutate({ ids: selectedEntries }, { onSuccess: () => onSelectionChange(null) }),
+    });
   const confirmReset = () =>
-    Alert.alert(
-      _(msg`mobile.cards.reset.title ${gradedCount}`),
-      _(msg`mobile.cards.reset.message`),
-      [
-        { text: _(msg`mobile.cards.reset.cancel`), style: "cancel" },
-        {
-          text: _(msg`mobile.cards.reset.confirm`),
-          style: "destructive",
-          onPress: () => reset.mutate({ ids: gradedShown }, { onSuccess: () => onSelectionChange(null) }),
-        },
-      ],
-      { cancelable: true },
-    );
+    ask({
+      title: _(msg`mobile.cards.reset.title ${gradedCount}`),
+      message: _(msg`mobile.cards.reset.message`),
+      cancelLabel: _(msg`mobile.cards.reset.cancel`),
+      confirmLabel: _(msg`mobile.cards.reset.confirm`),
+      onConfirm: () => reset.mutate({ ids: gradedShown }, { onSuccess: () => onSelectionChange(null) }),
+    });
   const selectionError = deletion.error ?? reset.error;
 
   return (

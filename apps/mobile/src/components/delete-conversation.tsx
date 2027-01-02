@@ -1,8 +1,9 @@
 import { useDeleteConversation } from "@koloda/assistant-react/engine";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
-import { Alert, Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, Text } from "react-native";
 import { useAppColors } from "../colors";
+import { useNotice, useQuestion } from "./question";
 
 export type DeleteConversationProps = {
   conversationId: string;
@@ -13,10 +14,12 @@ export type DeleteConversationProps = {
 export function DeleteConversation({ conversationId, hasTurns, onDeleted }: DeleteConversationProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
+  const ask = useQuestion();
+  const tell = useNotice();
   const deletion = useDeleteConversation({
     id: conversationId,
     onSuccess: onDeleted,
-    onError: () => Alert.alert(_(msg`mobile.assistant.delete.error`)),
+    onError: () => tell(_(msg`mobile.assistant.delete.error`)),
   });
 
   // INVARIANT: a draft, which never had a run, goes without asking (ASSISTANT-CONVERSATION-LIST.md §Delete).
@@ -25,15 +28,13 @@ export function DeleteConversation({ conversationId, hasTurns, onDeleted }: Dele
       deletion.deleteConversation();
       return;
     }
-    Alert.alert(
-      _(msg`mobile.assistant.delete.title`),
-      _(msg`mobile.assistant.delete.message`),
-      [
-        { text: _(msg`mobile.assistant.delete.cancel`), style: "cancel" },
-        { text: _(msg`mobile.assistant.delete.confirm`), style: "destructive", onPress: deletion.deleteConversation },
-      ],
-      { cancelable: true },
-    );
+    ask({
+      title: _(msg`mobile.assistant.delete.title`),
+      message: _(msg`mobile.assistant.delete.message`),
+      cancelLabel: _(msg`mobile.assistant.delete.cancel`),
+      confirmLabel: _(msg`mobile.assistant.delete.confirm`),
+      onConfirm: deletion.deleteConversation,
+    });
   };
 
   return (

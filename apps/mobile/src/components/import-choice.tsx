@@ -6,10 +6,11 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAtom } from "jotai";
-import { Alert, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { LeaveSpace } from "./leave-space";
+import { useQuestion } from "./question";
 import { SettingsLinkRow, SettingsSection, SettingsTextRow } from "./settings-section";
 
 // INVARIANT: a used database that joined syncs nothing until the user picks Add or Replace, or leaves instead
@@ -17,6 +18,7 @@ import { SettingsLinkRow, SettingsSection, SettingsTextRow } from "./settings-se
 export function ImportChoice() {
   const { _ } = useLingui();
   const colors = useAppColors();
+  const ask = useQuestion();
   const queryClient = useQueryClient();
   const { sync } = useMobileQueries();
   const [knownIds, setKnownIds] = useAtom(syncKnownIdsAtom);
@@ -35,19 +37,12 @@ export function ImportChoice() {
   };
 
   const confirmReplace = () =>
-    Alert.alert(
-      _(msg`mobile.sync.import.replace.message`),
-      undefined,
-      [
-        { text: _(msg`mobile.sync.back`), style: "cancel" },
-        {
-          text: _(msg`mobile.sync.import.replace.confirm`),
-          style: "destructive",
-          onPress: () => handleImport("replace"),
-        },
-      ],
-      { cancelable: true },
-    );
+    ask({
+      title: _(msg`mobile.sync.import.replace.message`),
+      cancelLabel: _(msg`mobile.sync.back`),
+      confirmLabel: _(msg`mobile.sync.import.replace.confirm`),
+      onConfirm: () => handleImport("replace"),
+    });
 
   return (
     <>

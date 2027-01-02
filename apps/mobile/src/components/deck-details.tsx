@@ -10,12 +10,13 @@ import { useLingui } from "@lingui/react";
 import { useForm } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
 import { AlgorithmChoice, TemplateChoice } from "./deck-choices";
 import { FormHeaderActions } from "./form-header-actions";
+import { useQuestion } from "./question";
 import { useCloseAfterSave } from "./use-close-after-save";
 
 // WHY: errors group by the first segment of their path, so each shows under its field; "form" holds the ones the save
@@ -49,6 +50,7 @@ type DeckDetailsFormProps = {
 function DeckDetailsForm({ deck, onDeleted }: DeckDetailsFormProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
+  const ask = useQuestion();
   const { updateDeckMutation, deleteDeckMutation, getDeckSubtreeTotalsQuery } = useMobileQueries();
   // WHY: a save that changes the algorithm recomputes card memory (ALGORITHMS.md §What it is).
   const { mutateAsync } = useWriteMutation(updateDeckMutation(), ["decks", "cards"]);
@@ -110,21 +112,16 @@ function DeckDetailsForm({ deck, onDeleted }: DeckDetailsFormProps) {
       </Text>
     ));
   const confirmDelete = (subdeckCount: number, cardCount: number) =>
-    Alert.alert(
-      _(msg`mobile.decks.delete.title`),
-      subdeckCount > 0
-        ? _(msg`mobile.decks.delete.message-subtree ${subdeckCount} ${cardCount}`)
-        : _(msg`mobile.decks.delete.message ${cardCount}`),
-      [
-        { text: _(msg`mobile.decks.delete.cancel`), style: "cancel" },
-        {
-          text: _(msg`mobile.decks.delete.confirm`),
-          style: "destructive",
-          onPress: () => deletion.mutate({ id: deck.id }, { onSuccess: closeAfterSave }),
-        },
-      ],
-      { cancelable: true },
-    );
+    ask({
+      title: _(msg`mobile.decks.delete.title`),
+      message:
+        subdeckCount > 0
+          ? _(msg`mobile.decks.delete.message-subtree ${subdeckCount} ${cardCount}`)
+          : _(msg`mobile.decks.delete.message ${cardCount}`),
+      cancelLabel: _(msg`mobile.decks.delete.cancel`),
+      confirmLabel: _(msg`mobile.decks.delete.confirm`),
+      onConfirm: () => deletion.mutate({ id: deck.id }, { onSuccess: closeAfterSave }),
+    });
   const inputStyle = [
     styles.input,
     { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface },

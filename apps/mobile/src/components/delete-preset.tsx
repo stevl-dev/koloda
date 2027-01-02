@@ -5,10 +5,11 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { MenuPicker } from "./menu-picker";
+import { useQuestion } from "./question";
 import { SettingsLinkRow, SettingsRow, SettingsSection } from "./settings-section";
 
 export type DeletePresetProps = {
@@ -19,6 +20,7 @@ export type DeletePresetProps = {
 export function DeletePreset({ algorithm, onDeleted }: DeletePresetProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
+  const ask = useQuestion();
   const { deleteAlgorithmMutation, getAlgorithmDecksQuery, getAlgorithmsQuery, getSettingsQuery } = useMobileQueries();
   // WHY: a successor delete rewrites the decks' algorithm.
   // WHY: the successor's weights recompute the moved cards' memory (ALGORITHMS.md §Deleting Algorithms).
@@ -46,19 +48,16 @@ export function DeletePreset({ algorithm, onDeleted }: DeletePresetProps) {
         : null;
 
   const confirm = () =>
-    Alert.alert(
-      _(msg`mobile.presets.delete.title`),
-      deckCount > 0 ? _(msg`mobile.presets.delete.message-decks ${deckCount}`) : _(msg`mobile.presets.delete.message`),
-      [
-        { text: _(msg`mobile.presets.delete.cancel`), style: "cancel" },
-        {
-          text: _(msg`mobile.presets.delete.confirm`),
-          style: "destructive",
-          onPress: () => deletion.mutate({ id: algorithm.id, successorId }, { onSuccess: onDeleted }),
-        },
-      ],
-      { cancelable: true },
-    );
+    ask({
+      title: _(msg`mobile.presets.delete.title`),
+      message:
+        deckCount > 0
+          ? _(msg`mobile.presets.delete.message-decks ${deckCount}`)
+          : _(msg`mobile.presets.delete.message`),
+      cancelLabel: _(msg`mobile.presets.delete.cancel`),
+      confirmLabel: _(msg`mobile.presets.delete.confirm`),
+      onConfirm: () => deletion.mutate({ id: algorithm.id, successorId }, { onSuccess: onDeleted }),
+    });
 
   return (
     <SettingsSection

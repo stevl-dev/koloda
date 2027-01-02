@@ -2,9 +2,10 @@ import type { BlockedConversationRestore } from "@koloda/assistant-react/engine"
 import { useResetBlockedConversation } from "@koloda/assistant-react/engine";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 import { ActionButton } from "./action-button";
+import { useQuestion } from "./question";
 
 export type ConversationRecoveryProps = {
   conversationId: string;
@@ -15,22 +16,17 @@ export type ConversationRecoveryProps = {
 export function ConversationRecovery({ conversationId, blocked }: ConversationRecoveryProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
+  const ask = useQuestion();
   const reset = useResetBlockedConversation({ conversationId });
 
   const confirmReset = () => {
-    Alert.alert(
-      _(msg`mobile.assistant.recovery.reset.title`),
-      _(msg`mobile.assistant.recovery.reset.message`),
-      [
-        { text: _(msg`mobile.assistant.recovery.reset.cancel`), style: "cancel" },
-        {
-          text: _(msg`mobile.assistant.recovery.reset.confirm`),
-          style: "destructive",
-          onPress: () => reset.mutate(),
-        },
-      ],
-      { cancelable: true },
-    );
+    ask({
+      title: _(msg`mobile.assistant.recovery.reset.title`),
+      message: _(msg`mobile.assistant.recovery.reset.message`),
+      cancelLabel: _(msg`mobile.assistant.recovery.reset.cancel`),
+      confirmLabel: _(msg`mobile.assistant.recovery.reset.confirm`),
+      onConfirm: () => reset.mutate(),
+    });
   };
 
   return (

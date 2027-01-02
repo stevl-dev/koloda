@@ -4,9 +4,10 @@ import type { Template } from "@koloda/srs";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
+import { useQuestion } from "./question";
 import { SettingsLinkRow, SettingsSection } from "./settings-section";
 
 export type DeleteTemplateProps = {
@@ -17,6 +18,7 @@ export type DeleteTemplateProps = {
 export function DeleteTemplate({ template, onDeleted }: DeleteTemplateProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
+  const ask = useQuestion();
   const { deleteTemplateMutation, getTemplateDecksQuery, getSettingsQuery } = useMobileQueries();
   const deletion = useWriteMutation(deleteTemplateMutation(), ["templates"]);
   const decks = useQuery(getTemplateDecksQuery(template.id));
@@ -37,19 +39,13 @@ export function DeleteTemplate({ template, onDeleted }: DeleteTemplateProps) {
         : null;
 
   const confirm = () =>
-    Alert.alert(
-      _(msg`mobile.templates.delete.title`),
-      _(msg`mobile.templates.delete.message`),
-      [
-        { text: _(msg`mobile.templates.delete.cancel`), style: "cancel" },
-        {
-          text: _(msg`mobile.templates.delete.confirm`),
-          style: "destructive",
-          onPress: () => deletion.mutate({ id: template.id }, { onSuccess: onDeleted }),
-        },
-      ],
-      { cancelable: true },
-    );
+    ask({
+      title: _(msg`mobile.templates.delete.title`),
+      message: _(msg`mobile.templates.delete.message`),
+      cancelLabel: _(msg`mobile.templates.delete.cancel`),
+      confirmLabel: _(msg`mobile.templates.delete.confirm`),
+      onConfirm: () => deletion.mutate({ id: template.id }, { onSuccess: onDeleted }),
+    });
 
   return (
     <SettingsSection

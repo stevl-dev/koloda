@@ -7,11 +7,12 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { CardMarkdown } from "../cards/card-markdown";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
+import { useQuestion } from "./question";
 import { SetDueDate } from "./set-due-date";
 import { SuspendCards } from "./suspend-cards";
 
@@ -26,6 +27,7 @@ export type CardViewProps = {
 export function CardView({ deckId, cardId, onPreview, onEdit, onDeleted }: CardViewProps) {
   const { _ } = useLingui();
   const colors = useAppColors();
+  const ask = useQuestion();
   const { getCardsQuery, deleteEntriesMutation, resetCardProgressMutation } = useMobileQueries();
   const deletion = useWriteMutation(deleteEntriesMutation(), ["entries", "reviews"]);
   const reset = useWriteMutation(resetCardProgressMutation(), ["cards", "reviews"]);
@@ -41,34 +43,22 @@ export function CardView({ deckId, cardId, onPreview, onEdit, onDeleted }: CardV
   if (!card) return <Text style={[styles.message, { color: colors.text }]}>{_(msg`mobile.card.missing`)}</Text>;
 
   const confirmDelete = () =>
-    Alert.alert(
-      _(msg`mobile.card.delete.title`),
-      _(msg`mobile.card.delete.message`),
-      [
-        { text: _(msg`mobile.card.delete.cancel`), style: "cancel" },
-        {
-          text: _(msg`mobile.card.delete.confirm`),
-          style: "destructive",
-          // INVARIANT: deleting a card deletes its entry, with every card of it (ENTRIES.md §Deleting Entries).
-          onPress: () => deletion.mutate({ ids: [card.entryId] }, { onSuccess: onDeleted }),
-        },
-      ],
-      { cancelable: true },
-    );
+    ask({
+      title: _(msg`mobile.card.delete.title`),
+      message: _(msg`mobile.card.delete.message`),
+      cancelLabel: _(msg`mobile.card.delete.cancel`),
+      confirmLabel: _(msg`mobile.card.delete.confirm`),
+      // INVARIANT: deleting a card deletes its entry, with every card of it (ENTRIES.md §Deleting Entries).
+      onConfirm: () => deletion.mutate({ ids: [card.entryId] }, { onSuccess: onDeleted }),
+    });
   const confirmReset = () =>
-    Alert.alert(
-      _(msg`mobile.card.reset.title`),
-      _(msg`mobile.card.reset.message`),
-      [
-        { text: _(msg`mobile.card.reset.cancel`), style: "cancel" },
-        {
-          text: _(msg`mobile.card.reset.confirm`),
-          style: "destructive",
-          onPress: () => reset.mutate({ id: card.id }),
-        },
-      ],
-      { cancelable: true },
-    );
+    ask({
+      title: _(msg`mobile.card.reset.title`),
+      message: _(msg`mobile.card.reset.message`),
+      cancelLabel: _(msg`mobile.card.reset.cancel`),
+      confirmLabel: _(msg`mobile.card.reset.confirm`),
+      onConfirm: () => reset.mutate({ id: card.id }),
+    });
   const error = deletion.error ?? reset.error;
 
   return (
