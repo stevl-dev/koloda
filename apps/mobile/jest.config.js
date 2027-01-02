@@ -40,6 +40,7 @@ module.exports = {
       preset: "jest-expo/android",
       testMatch: ["<rootDir>/src/**/*.android.test.ts?(x)"],
       setupFiles: [...shared.setupFiles, "<rootDir>/src/test/jest-setup.android.ts"],
+      setupFilesAfterEnv: ["<rootDir>/src/test/jest-after-env.android.ts"],
     },
   ],
 };

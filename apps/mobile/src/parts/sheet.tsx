@@ -169,7 +169,11 @@ export function useScreenReaderFocus(isOpen: boolean, target: { current: ViewIns
   useEffect(
     () => () => {
       // WHY: a screen reader cannot focus the control until the layer above it is gone.
-      if (opener) requestAnimationFrame(() => AccessibilityInfo.sendAccessibilityEvent(opener, "focus"));
+      if (!opener) return;
+      requestAnimationFrame(() => {
+        // WHY: an answer can close the screen that asked, and the control with it.
+        if (opener.isConnected) AccessibilityInfo.sendAccessibilityEvent(opener, "focus");
+      });
     },
     [opener],
   );

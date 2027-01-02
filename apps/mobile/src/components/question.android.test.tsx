@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
-import { BackHandler, Pressable, Text } from "react-native";
+import { AccessibilityInfo, BackHandler } from "react-native";
+import { Button } from "../parts/button";
 import { renderWithQueries } from "../test/cards";
 import { useNotice, useQuestion } from "./question";
 import { SheetHost } from "./sheet-host";
@@ -11,8 +12,9 @@ function Screen() {
   const notify = useNotice();
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
+      <Button
+        label="Ask"
+        kind="grey"
         onPress={() =>
           ask({
             title: "Delete this deck?",
@@ -22,12 +24,8 @@ function Screen() {
             onConfirm,
           })
         }
-      >
-        <Text>Ask</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => notify("The cards were not deleted.")}>
-        <Text>Notify</Text>
-      </Pressable>
+      />
+      <Button label="Notify" kind="grey" onPress={() => notify("The cards were not deleted.")} />
     </>
   );
 }
@@ -89,6 +87,30 @@ describe("Questions on Android", () => {
 
     expect(screen.queryByRole("button", { name: "Ask" })).toBeNull();
     expect(screen.getByRole("button", { name: "Ask", includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it.each([
+    ["returns a screen reader to the button that asked", true, 1],
+    ["leaves a button alone that went with its screen", false, 0],
+  ])("%s", async (_case, isConnected, times) => {
+    const isOpener = (control: object) => "isOpener" in control;
+    const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => {});
+    // WHY: React Native's Jest setup already mocks it, so its calls outlive a restore.
+    focus.mockClear();
+    await renderWithQueries(
+      <SheetHost>
+        <Screen />
+      </SheetHost>,
+      {},
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Ask" }), {
+      currentTarget: { isOpener: true, isConnected },
+    });
+
+    await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+
+    expect(focus.mock.calls.filter(([control]) => isOpener(control))).toHaveLength(times);
   });
 
   it("shows a notice with one button that closes it", async () => {
