@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AccessibilityInfo, BackHandler } from "react-native";
 import { Button } from "../parts/button";
 import { renderWithQueries } from "../test/cards";
+import { reanimated } from "../test/motion";
 import { DeleteConversation } from "./delete-conversation";
 import { useNotice, useQuestion } from "./question";
 import { SheetHost } from "./sheet-host";
@@ -47,11 +48,15 @@ const BACK_PRESS = {} as never;
 
 const CONVERSATION_ID = "01900000-0000-7000-8000-000000000601";
 
-// Asks with the `opener` button, answers with the `answer` one, and counts the returns of a screen reader to the first.
-async function returnsToOpener(children: ReactNode, opener: string, answer: string, isConnected: boolean) {
+function spyOnFocus() {
   const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => {});
   // WHY: React Native's Jest setup already mocks it, so its calls outlive a restore.
-  focus.mockClear();
+  return focus.mockClear();
+}
+
+// Asks with the `opener` button, answers with the `answer` one, and counts the returns of a screen reader to the first.
+async function returnsToOpener(children: ReactNode, opener: string, answer: string, isConnected: boolean) {
+  const focus = spyOnFocus();
   await renderWithQueries(<SheetHost>{children}</SheetHost>, {});
   await fireEvent.press(screen.getByRole("button", { name: opener }), {
     currentTarget: { isOpener: true, isConnected },
@@ -107,6 +112,22 @@ describe("Questions on Android", () => {
 
     expect(screen.queryByRole("button", { name: "Ask" })).toBeNull();
     expect(screen.getByRole("button", { name: "Ask", includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("moves a screen reader to the question once the sheet has slid in, and not before", async () => {
+    const focus = spyOnFocus();
+    let slideIn = (_isFinished: boolean) => {};
+    jest.spyOn(reanimated, "withTiming").mockImplementation((value, _options, done) => {
+      if (done) slideIn = done;
+      return value;
+    });
+    await renderScreen("Ask");
+    expect(focus).not.toHaveBeenCalled();
+
+    await act(() => slideIn(true));
+
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus.mock.lastCall![0]).toHaveProperty("props.accessibilityLabel", "Delete this deck?");
   });
 
   it.each([

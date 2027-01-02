@@ -59,9 +59,12 @@ function SheetSurface({ isOpen, title, isTitleHidden = false, onClose, onHidden,
   const shown = useSharedValue(0);
   const drag = useSharedValue(0);
   const height = useSharedValue(OFF_SCREEN);
+  const [isIn, setIsIn] = useState(false);
 
   useBackPress(isOpen, onClose);
-  useScreenReaderFocus(isOpen, headRef);
+  // WHY: a screen reader cannot focus the title while the sheet is off the screen. It then chooses a control itself,
+  // which can be the button that deletes.
+  useScreenReaderFocus(isOpen && isIn, headRef);
   // WHY: the keyboard of a field behind the sheet would stay over it. A field of the sheet's own takes the focus later,
   // in its own effect after this one.
   useLayoutEffect(() => Keyboard.dismiss(), []);
@@ -69,11 +72,11 @@ function SheetSurface({ isOpen, title, isTitleHidden = false, onClose, onHidden,
   const hide = useRef(onHidden);
   hide.current = onHidden;
   useEffect(() => {
-    const finish = () => hide.current();
+    const finish = () => (isOpen ? setIsIn(true) : hide.current());
     // WHY: a sheet that opens again while it slides away may have been dragged down.
     if (isOpen) drag.value = 0;
     shown.value = withTiming(isOpen ? 1 : 0, { duration: DURATION, reduceMotion }, (isFinished) => {
-      if (isFinished && !isOpen) scheduleOnRN(finish);
+      if (isFinished) scheduleOnRN(finish);
     });
   }, [drag, isOpen, reduceMotion, shown]);
 

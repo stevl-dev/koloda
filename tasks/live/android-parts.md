@@ -73,15 +73,12 @@ Left: show the human Interface, Decks, a form, and a question on the emulator in
 Russian of the new strings.
 
 The review's fixes that show on a screen were checked on the emulator on 2 Jan 2027, and all six work.
+That check found that TalkBack went to the red Delete of a sheet, not to its question, when a conversation's Delete
+opened it.
+A sheet now asks for the focus once it has slid in, which was checked there too, with motion on and off.
 
-Found there and not fixed:
-
-- With TalkBack, pressing a conversation's Delete puts the focus on the sheet's red Delete and not on the question, so
-  a second double tap deletes the conversation unheard.
-  The sheet asks for the focus as it mounts (`useScreenReaderFocus` in `apps/mobile/src/parts/sheet.tsx`), likely too
-  early, as it is still off the screen.
-  TalkBack then chooses by itself, and seems to prefer a button with the label that was pressed.
-- On `main` too: with the keyboard closed, the chat's input is partly under the gesture bar.
+Found there and not fixed, as it is on `main` too: with the keyboard closed, the chat's input is partly under the
+gesture bar.
 
 Trap: Metro keeps serving a plain file after its `.android.ts` sibling is added, until the files that import it change or
 Metro restarts.
