@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ScrollView, StyleSheet, Text } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
+import { ListFailed, ListLoading } from "./list-states";
 import { SettingsLinkRow, SettingsSection } from "./settings-section";
 
 export type AIProfilesListProps = {
@@ -19,10 +20,10 @@ export function AIProfilesList({ onOpenProfile, onAdd, onOpenAssistant }: AIProf
   const { _ } = useLingui();
   const colors = useAppColors();
   const { getAIProfilesQuery } = useMobileQueries();
-  const { data, error } = useQuery(getAIProfilesQuery());
+  const { data, error, refetch } = useQuery(getAIProfilesQuery());
 
-  if (error) return <Text style={[styles.message, { color: colors.danger }]}>{_(msg`mobile.settings.ai.error`)}</Text>;
-  if (!data) return null;
+  if (error) return <ListFailed message={_(msg`mobile.settings.ai.error`)} onRetry={() => void refetch()} />;
+  if (!data) return <ListLoading />;
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -62,7 +63,6 @@ export function AIProfilesList({ onOpenProfile, onAdd, onOpenAssistant }: AIProf
 }
 
 const styles = StyleSheet.create({
-  message: { padding: 16 },
   content: { padding: 16, gap: 24 },
   footer: { fontSize: 13 },
 });

@@ -2,9 +2,9 @@ import type { Template } from "@koloda/srs";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
-import { RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
-import { useAppColors } from "../colors";
+import { RefreshControl, ScrollView, StyleSheet } from "react-native";
 import { useMobileQueries } from "../host/queries-context";
+import { ListFailed, ListLoading } from "./list-states";
 import { SettingsLinkRow, SettingsSection } from "./settings-section";
 
 export type TemplatesListProps = {
@@ -14,12 +14,11 @@ export type TemplatesListProps = {
 
 export function TemplatesList({ onOpenTemplate, onAdd }: TemplatesListProps) {
   const { _ } = useLingui();
-  const colors = useAppColors();
   const { getTemplatesQuery } = useMobileQueries();
   const { data, error, refetch, isRefetching } = useQuery(getTemplatesQuery());
 
-  if (error) return <Text style={[styles.message, { color: colors.danger }]}>{_(msg`mobile.templates.error`)}</Text>;
-  if (!data) return null;
+  if (error) return <ListFailed message={_(msg`mobile.templates.error`)} onRetry={() => void refetch()} />;
+  if (!data) return <ListLoading />;
 
   return (
     <ScrollView
@@ -37,6 +36,5 @@ export function TemplatesList({ onOpenTemplate, onAdd }: TemplatesListProps) {
 }
 
 const styles = StyleSheet.create({
-  message: { padding: 16 },
   content: { padding: 16 },
 });

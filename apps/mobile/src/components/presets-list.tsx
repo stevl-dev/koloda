@@ -2,9 +2,9 @@ import type { Algorithm } from "@koloda/srs";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
-import { RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
-import { useAppColors } from "../colors";
+import { RefreshControl, ScrollView, StyleSheet } from "react-native";
 import { useMobileQueries } from "../host/queries-context";
+import { ListFailed, ListLoading } from "./list-states";
 import { SettingsLinkRow, SettingsSection } from "./settings-section";
 
 export type PresetsListProps = {
@@ -14,12 +14,11 @@ export type PresetsListProps = {
 
 export function PresetsList({ onOpenPreset, onAdd }: PresetsListProps) {
   const { _ } = useLingui();
-  const colors = useAppColors();
   const { getAlgorithmsQuery } = useMobileQueries();
   const { data, error, refetch, isRefetching } = useQuery(getAlgorithmsQuery());
 
-  if (error) return <Text style={[styles.message, { color: colors.danger }]}>{_(msg`mobile.presets.error`)}</Text>;
-  if (!data) return null;
+  if (error) return <ListFailed message={_(msg`mobile.presets.error`)} onRetry={() => void refetch()} />;
+  if (!data) return <ListLoading />;
 
   return (
     <ScrollView
@@ -37,6 +36,5 @@ export function PresetsList({ onOpenPreset, onAdd }: PresetsListProps) {
 }
 
 const styles = StyleSheet.create({
-  message: { padding: 16 },
   content: { padding: 16 },
 });

@@ -12,6 +12,7 @@ import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
 import { cardMatchesFilters, countCardFilters, useCardFilters } from "./card-filters";
+import { ListFailed, ListLoading } from "./list-states";
 import { useQuestion } from "./question";
 import { SetDueDate } from "./set-due-date";
 import { sortCards } from "./sort-cards";
@@ -44,10 +45,15 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
   const [filters] = useCardFilters(deck.id);
   const filterCount = countCardFilters(filters);
 
+  const refresh = () => {
+    void cards.refetch();
+    for (const template of templates) void template.refetch();
+  };
+
   if (cards.error || templates.some(({ error }) => error)) {
-    return <Text style={[styles.message, { color: colors.danger }]}>{_(msg`mobile.cards.error`)}</Text>;
+    return <ListFailed message={_(msg`mobile.cards.error`)} onRetry={refresh} />;
   }
-  if (!cards.data) return null;
+  if (!cards.data) return <ListLoading />;
 
   const isFiltered = search.trim() !== "" || filterCount > 0;
   const now = new Date();
@@ -151,10 +157,7 @@ export function DeckCards({ deck, onOpenCard, onAdd, onOpenFilters, selection, o
         selection={selection}
         onPressCard={(id) => (selection === null ? onOpenCard(id) : toggle(id))}
         onLongPressCard={(id) => (selection === null ? onSelectionChange([id]) : toggle(id))}
-        onRefresh={() => {
-          void cards.refetch();
-          for (const template of templates) void template.refetch();
-        }}
+        onRefresh={refresh}
       />
     </View>
   );

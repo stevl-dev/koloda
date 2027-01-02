@@ -13,6 +13,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { ActionButton } from "./action-button";
+import { ListFailed, ListLoading } from "./list-states";
 
 export type ConversationsListProps = {
   onOpen: (conversationId: string) => void;
@@ -28,8 +29,8 @@ export function ConversationsList({ onOpen, onNew }: ConversationsListProps) {
   const unreadIds = useAtomValue(unreadConversationIdsAtom);
   const loadedIds = useAtomValue(loadedConversationIdsAtom);
 
-  if (error) return <Text style={[styles.message, { color: colors.danger }]}>{_(msg`mobile.assistant.error`)}</Text>;
-  if (!data) return null;
+  if (error) return <ListFailed message={_(msg`mobile.assistant.error`)} onRetry={() => void refetch()} />;
+  if (!data) return <ListLoading />;
 
   return (
     <FlatList

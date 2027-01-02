@@ -9,6 +9,7 @@ import { AppState, FlatList, Pressable, StyleSheet, Text, View } from "react-nat
 import { useAppColors } from "../colors";
 import { useMobileQueries } from "../host/queries-context";
 import { LearnedToday } from "./learned-today";
+import { ListFailed, ListLoading } from "./list-states";
 
 export type LessonsListProps = {
   // INVARIANT: a null deck starts a lesson across all decks.
@@ -35,8 +36,8 @@ export function LessonsList({ onStart }: LessonsListProps) {
     return () => subscription.remove();
   }, [refetch, refetchTotals]);
 
-  if (error) return <Text style={[styles.message, { color: colors.danger }]}>{_(msg`mobile.lessons.error`)}</Text>;
-  if (!data) return null;
+  if (error) return <ListFailed message={_(msg`mobile.lessons.error`)} onRetry={() => void refetch()} />;
+  if (!data) return <ListLoading />;
 
   return (
     <FlatList
