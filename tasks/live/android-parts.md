@@ -58,6 +58,18 @@ Out:
   (`ReactRootView.java`), so a field in it could end up under the keyboard.
   The stack's `formSheet` takes neither the scrim's color nor a handle on Android.
 - The host hides the app behind an open sheet from the screen reader, and moves the reader in and back.
+- The parts only Android has are in `apps/mobile/src/parts/`, their colors in `src/part-colors.ts`.
+- The header is drawn by the app through the stack's `header` option.
+  The stack also mounts a screen's header button in its own hidden bar, which shows nothing.
+- New deck has its button in the header, as the later forms will.
+  It still discards without asking until `android-cards-and-decks`.
+- The Lessons tab keeps its own empty state, whose text and link `android-lessons` redraws.
+- Icons in the Settings list wait for `android-settings`.
+
+## Progress
+
+Built, and `bun run check:changed` passes. Left: show the human Interface, Decks, a form, and a question on the
+emulator in Kolibri Dark and Light, then the self-review.
 
 ## Outcome
 
