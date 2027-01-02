@@ -72,14 +72,19 @@ Built, and the self-review's findings are fixed.
 Left: show the human Interface, Decks, a form, and a question on the emulator in Kolibri Dark and Light, and settle the
 Russian of the new strings.
 
-These fixes have not been seen on a device:
+The review's fixes that show on a screen were checked on the emulator on 2 Jan 2027, and all six work.
 
-- A form with the keyboard open has no blank band above the keyboard.
-- The screen behind a sheet does not flicker as the sheet opens and closes.
-- A field beside its label, such as the sync server's address, takes the rest of the row.
-- An empty library can be pulled down to refresh.
-- The switch's knob is light when on, in GitHub Dark and Atom One Dark.
-- TalkBack returns to Back once "Keep editing" is pressed, and to a conversation's Delete once "Cancel" is.
+Found there and not fixed:
+
+- With TalkBack, pressing a conversation's Delete puts the focus on the sheet's red Delete and not on the question, so
+  a second double tap deletes the conversation unheard.
+  The sheet asks for the focus as it mounts (`useScreenReaderFocus` in `apps/mobile/src/parts/sheet.tsx`), likely too
+  early, as it is still off the screen.
+  TalkBack then chooses by itself, and seems to prefer a button with the label that was pressed.
+- On `main` too: with the keyboard closed, the chat's input is partly under the gesture bar.
+
+Trap: Metro keeps serving a plain file after its `.android.ts` sibling is added, until the files that import it change or
+Metro restarts.
 
 ## Outcome
 
