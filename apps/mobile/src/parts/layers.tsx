@@ -45,12 +45,19 @@ export function LayersHost({ children }: LayersHostProps) {
     <LayersContext.Provider value={layers}>
       <View ref={rootRef} collapsable={false} style={styles.root}>
         {/* INVARIANT: a screen reader reaches nothing behind the topmost modal layer. */}
-        <View importantForAccessibility={topModal >= 0 ? "no-hide-descendants" : "auto"} style={styles.root}>
+        {/* WHY: without `collapsable={false}` React Native flattens the view while the prop below is "auto". A layer
+            that opens or closes then moves every screen to another native parent, off the window and back. */}
+        <View
+          collapsable={false}
+          importantForAccessibility={topModal >= 0 ? "no-hide-descendants" : "auto"}
+          style={styles.root}
+        >
           {children}
         </View>
         {entries.map(({ id, content }, index) => (
           <View
             key={id}
+            collapsable={false}
             importantForAccessibility={index < topModal ? "no-hide-descendants" : "auto"}
             pointerEvents="box-none"
             style={StyleSheet.absoluteFill}
