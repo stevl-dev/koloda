@@ -8,7 +8,9 @@ Role: product (see `docs/decisions/APP-ROLES.md`).
 ## Where it sits
 
 The app runs as an Expo development build on the New Architecture and Hermes, not in Expo Go.
-Routes live in `src/app` (Expo Router): a native stack over native tabs.
+Routes live in `src/app` (Expo Router): a native stack over tabs, the system's on iPhone and the app's own on Android.
+A component that differs on Android has an `.android.tsx` sibling, and the plain file is iPhone's.
+The parts only Android draws are in `src/parts`, and their colors in `src/part-colors.ts`.
 It shares the TypeScript domain libraries with the other apps; Metro resolves them from source.
 Data lives in `koloda`, in-process: `src-rust` (crate `koloda-mobile`) is a thin UniFFI façade over it,
 and `native` (`@koloda/mobile-native`) is the React Native module uniffi-bindgen-react-native generates for it.
@@ -160,8 +162,8 @@ iOS keeps them when the app is deleted, so a start with a blank database empties
   `build-android` runs it first instead of `ubrn`'s `--and-generate`, which would load every component.
 - `nx run @koloda/mobile:test-rust` — the façade's Rust tests; `bun run check:push` runs them.
 - `nx run @koloda/mobile:prebuild-android` and `prebuild-ios` — regenerate `android/` or `ios/` from the app config.
-  `plugins/with-tab-icons.js` copies the drawables for the tab bar, the More list, and Android's own parts from `assets/tab-icons/` into
-  `android/`, and their imagesets from `assets/tab-icons-ios/` into the iOS app's asset catalog.
+  `plugins/with-tab-icons.js` copies the drawables for the tab bar, the More list, and Android's own parts from
+  `assets/tab-icons/` into `android/`, and the imagesets from `assets/tab-icons-ios/` into the iOS app's asset catalog.
   `plugins/with-keep-rules.js` adds the R8 keep rules that release builds need to `android/app/proguard-rules.pro`.
 - `bun run gen:tab-icons` — rewrites `assets/tab-icons/` and `assets/tab-icons-ios/` from desktop's icons in
   `libs/ui/src/lib/icons/`.
