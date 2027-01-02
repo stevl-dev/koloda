@@ -40,6 +40,7 @@ type PartRole =
   | "diffSlot"
   | "switchOn"
   | "switchOnEdge"
+  | "switchKnob"
   | "switchOff"
   | "switchOffEdge"
   | "check"
@@ -90,6 +91,7 @@ export const PART_COLORS: Record<string, PartColors> = {
     diffSlot: "#532b28",
     switchOn: "#624bbb",
     switchOnEdge: "#6d57c8",
+    switchKnob: "#d5d4d2",
     switchOff: "#171614",
     switchOffEdge: "#444341",
     check: "#624bbb",
@@ -160,6 +162,7 @@ export const PART_COLORS: Record<string, PartColors> = {
     diffSlot: "#5a2b2b",
     switchOn: "#0069e5",
     switchOnEdge: "#1976f3",
+    switchKnob: "#f0f6fc",
     switchOff: "#14181e",
     switchOffEdge: "#474c53",
     check: "#0069e5",
@@ -230,6 +233,7 @@ export const PART_COLORS: Record<string, PartColors> = {
     diffSlot: "#623f45",
     switchOn: "#1d6f00",
     switchOnEdge: "#287811",
+    switchKnob: "#abb2bf",
     switchOff: "#2d3139",
     switchOffEdge: "#4c515a",
     check: "#196100",
@@ -300,6 +304,7 @@ export const PART_COLORS: Record<string, PartColors> = {
     diffSlot: "#e9c3bf",
     switchOn: "#6759b2",
     switchOnEdge: "#514298",
+    switchKnob: "#ffffff",
     switchOff: "#ebe9e6",
     switchOffEdge: "#a5a4a1",
     check: "#6759b2",
@@ -370,6 +375,7 @@ export const PART_COLORS: Record<string, PartColors> = {
     diffSlot: "#fbd0cc",
     switchOn: "#0969da",
     switchOnEdge: "#0050bf",
+    switchKnob: "#ffffff",
     switchOff: "#f2f3f3",
     switchOffEdge: "#a6a8ab",
     check: "#0969da",
@@ -440,6 +446,7 @@ export const PART_COLORS: Record<string, PartColors> = {
     diffSlot: "#fad5cf",
     switchOn: "#50a14f",
     switchOnEdge: "#368837",
+    switchKnob: "#ffffff",
     switchOff: "#efeff0",
     switchOffEdge: "#afb0b3",
     check: "#50a14f",

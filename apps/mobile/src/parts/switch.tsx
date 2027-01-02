@@ -16,7 +16,7 @@ export type SwitchProps = {
 /** The switch alone: the row that holds it takes the tap and the switch role. */
 export function Switch({ isOn, isDisabled = false }: SwitchProps) {
   const { muted } = useAppColors();
-  const { checkMark, switchOff, switchOffEdge, switchOn, switchOnEdge } = usePartColors();
+  const { switchKnob, switchOff, switchOffEdge, switchOn, switchOnEdge } = usePartColors();
   const reduceMotion = useReduceMotion();
   const position = useSharedValue(isOn ? 1 : 0);
 
@@ -33,7 +33,7 @@ export function Switch({ isOn, isDisabled = false }: SwitchProps) {
         isDisabled && styles.disabled,
       ]}
     >
-      <Animated.View style={[styles.knob, { backgroundColor: isOn ? checkMark : muted }, knobStyle]} />
+      <Animated.View style={[styles.knob, { backgroundColor: isOn ? switchKnob : muted }, knobStyle]} />
     </View>
   );
 }
