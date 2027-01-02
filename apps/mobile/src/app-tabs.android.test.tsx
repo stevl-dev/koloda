@@ -75,6 +75,16 @@ describe("The tab bar on Android", () => {
     expect(getPathname()).toBe("/decks");
   });
 
+  it("returns to a tab's first screen from one that a link opened before the tab was ever shown", async () => {
+    const { getPathname } = await renderTabs();
+    await act(async () => router.push("/decks/inner"));
+    expect(getPathname()).toBe("/decks/inner");
+
+    await fireEvent.press(screen.getByRole("tab", { name: "Decks" }));
+    expect(await screen.findByText("Decks screen")).toBeTruthy();
+    expect(getPathname()).toBe("/decks");
+  });
+
   it("says that sync needs attention on the Settings tab", async () => {
     mockIndicator.value = "attention";
     await renderTabs();

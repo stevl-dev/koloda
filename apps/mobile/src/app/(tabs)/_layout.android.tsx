@@ -26,7 +26,9 @@ export default function TabsLayout() {
     <Tabs
       // WHY: Back from another tab goes to Lessons before it leaves the app, as it did with the system's tab bar.
       backBehavior="initialRoute"
-      screenOptions={{ headerShown: false }}
+      // WHY: a tab first mounted by a link to one of its inner screens holds only that screen, with no way to its first
+      // one. So every tab mounts at the start, as the system's tabs do.
+      screenOptions={{ headerShown: false, lazy: false }}
       tabBar={({ state, emitter, navigateToTab, insets }) => (
         <TabBar state={state} emitter={emitter} navigateToTab={navigateToTab} insets={insets} tabs={tabs} />
       )}
