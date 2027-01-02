@@ -49,7 +49,7 @@ Out:
 - [x] Pressed look — a row takes `popoverOn`, a button its `bottom` color without a shadow, a tab `tabOn` without the
   edge.
 - [x] Where the design lives — outside the repository, with no backlog entry.
-- [ ] The Russian of the new strings — open
+- [x] The Russian of the new strings — good as it is (the human, 2 Jan 2027).
 
 ## Decisions
 
@@ -69,8 +69,17 @@ Out:
 ## Progress
 
 Built, and the self-review's findings are fixed.
-Left: show the human Interface, Decks, a form, and a question on the emulator in Kolibri Dark and Light, and settle the
-Russian of the new strings.
+The human has seen Interface, Decks, New deck, and a question from the emulator in Kolibri Light and Dark, and they look
+good (2 Jan 2027).
+Left: the Archive commit and landing, once the human asks.
+
+Nobody has run these, so the Archive commit adds them to `tasks/CHECKS.md`:
+
+- On the emulator: the largest text size in Russian (the tab names, a held tab, a choice that becomes a select);
+  a select that opens upward, and one with more than five choices; a tap beside a sheet and a swipe down, which answer
+  nothing; the question that ends a lesson; with TalkBack, that nothing behind a sheet can be reached.
+- On an iPhone: the tab bar's icons, the questions that leave a form and delete, and a form above the keyboard, all as
+  before. Only the iOS test project and the iOS bundle have run.
 
 The review's fixes that show on a screen were checked on the emulator on 2 Jan 2027, and all six work.
 That check found that TalkBack went to the red Delete of a sheet, not to its question, when a conversation's Delete
@@ -90,4 +99,4 @@ Metro restarts.
 Spec: none — not finished
 Review: Blocking 6 and Nit 4, all fixed; Out of scope 1, left: on Android and iPhone, the Learning, Assistant, and Sync
 settings do not keep a field above the keyboard, on `main` too
-Change rounds: 0
+Change rounds: 2
