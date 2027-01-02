@@ -108,6 +108,23 @@ Entries are grouped under one heading per package directory.
   Source: `tasks/archive/specs-platform-shape-rest.md`
   Deferred because: it is older than the task, whose review found it, and the task changed no app.
 
+- Handoff: keep the field being edited above the keyboard in the phone's Learning, Assistant, and Sync settings.
+  Evidence: at `f605c617c`, `apps/mobile/src/components/settings-learning.tsx:125`,
+  `apps/mobile/src/components/settings-assistant.tsx:104`, and `apps/mobile/src/app/(tabs)/settings/sync.tsx:7` scroll
+  their fields in a plain `ScrollView`, while the pushed forms pad themselves with `KeyboardAvoidingView`.
+  Read from the code, and not seen on a device.
+  Android's tab bar hides while the keyboard is open, so slightly more of these screens is under it.
+  Kind: handoff
+  Source: `tasks/archive/android-parts.md`
+  Deferred because: it is older than the task, whose review found it.
+
+- Handoff: keep the chat's input above Android's gesture bar while the keyboard is closed.
+  Evidence: at `f605c617c`, seen on the emulator (API 36): the input is partly under the bar.
+  `apps/mobile/src/components/assistant-chat.tsx` adds no bottom inset to the input's row.
+  Kind: handoff
+  Source: `tasks/archive/android-parts.md`
+  Deferred because: it is older than the task, and `android-assistant` changes that screen.
+
 ## crates/koloda
 
 - Handoff: give an entry synced in before a template's new layout the card of that layout.
@@ -235,12 +252,15 @@ Entries are grouped under one heading per package directory.
 
 ## libs/native-host
 
-- Handoff: find out why `@koloda/native-host:test` failed once.
-  Evidence: at `e62a3d71f`, it failed once inside `bun run check:changed`, and its output was not kept.
-  It then passed on its own, in later full runs, and in 8 repeats, 22 tests each time.
+- Handoff: keep `@koloda/native-host:test` from timing out on a busy machine.
+  Evidence: at `f605c617c`, `libs/native-host/src/lib/base64.test.ts:7` passed its limit of 5 seconds once, in a run of
+  nine suites at a time, and then took about a second in 3 runs on its own.
+  `libs/native-host/vitest.config.mjs` allows 30 seconds in CI.
+  At `e62a3d71f`, the suite had failed once inside `bun run check:changed`, perhaps for the same reason; that output was
+  not kept.
   Kind: handoff
   Source: `tasks/archive/deck-description.md`
-  Deferred because: it did not fail again, so there is nothing to read the cause from.
+  Deferred because: `tasks/archive/android-parts.md`, which found the cause, does not touch the package.
 
 ## libs/srs
 

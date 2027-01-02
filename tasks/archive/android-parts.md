@@ -1,6 +1,6 @@
 # Android parts
 
-Status: draft
+Status: done
 Guides: agents/CODE-STYLE.md, agents/CODE-DOCUMENTATION.md, agents/TESTING.md, agents/VERIFY.md, agents/I18N.md, agents/FUNCTIONAL-SPECIFICATIONS.md, apps/mobile/README.md, docs/decisions/MOBILE-HOST.md, docs/specs/INTERFACE-SETTINGS.md
 Flow: local
 
@@ -68,35 +68,34 @@ Out:
 
 ## Progress
 
-Built, and the self-review's findings are fixed.
-The human has seen Interface, Decks, New deck, and a question from the emulator in Kolibri Light and Dark, and they look
-good (2 Jan 2027).
-Left: the Archive commit and landing, once the human asks.
-
-Nobody has run these, so the Archive commit adds them to `tasks/CHECKS.md`:
-
-- On the emulator: the largest text size in Russian (the tab names, a held tab, a choice that becomes a select);
-  a select that opens upward, and one with more than five choices; a tap beside a sheet and a swipe down, which answer
-  nothing; the question that ends a lesson; with TalkBack, that nothing behind a sheet can be reached.
-- On an iPhone: the tab bar's icons, the questions that leave a form and delete, and a form above the keyboard, all as
-  before. Only the iOS test project and the iOS bundle have run.
-
-The review's fixes that show on a screen were checked on the emulator on 2 Jan 2027, and all six work.
-That check found that TalkBack went to the red Delete of a sheet, not to its question, when a conversation's Delete
-opened it.
-A sheet now asks for the focus once it has slid in, which was checked there too, with motion on and off.
-
-Found there and not fixed, as it is on `main` too: with the keyboard closed, the chat's input is partly under the
-gesture bar.
-
-Trap: Metro keeps serving a plain file after its `.android.ts` sibling is added, until the files that import it change or
-Metro restarts.
+- The human has seen Interface, Decks, New deck, and a question from the emulator (API 36) in Kolibri Light and Dark, and
+  they look good (2 Jan 2027).
+- The review's fixes that show on a screen were checked on the emulator that day, and all six work.
+  That check found that TalkBack went to the red Delete of a sheet, not to its question, when a conversation's Delete
+  opened it.
+  A sheet now asks for the focus once it has slid in, which was checked there too, with motion on and off.
+- iOS was not run.
+  The iOS test project and the iOS bundle pass.
+- Trap: Metro keeps serving a plain file after its `.android.ts` sibling is added, until the files that import it change
+  or Metro restarts.
 
 ## Outcome
 
-<not finished>
+The Android app has Koloda's own look in all six themes, and iPhone keeps its files and the system's parts.
 
-Spec: none — not finished
-Review: Blocking 6 and Nit 4, all fixed; Out of scope 1, left: on Android and iPhone, the Learning, Assistant, and Sync
-settings do not keep a field above the keyboard, on `main` too
+- Android draws its own tab bar, header, buttons, toggle, select, groups, rows, switch, checks, and number box.
+- Every question and notice on Android opens in a sheet of the app's, in place of a system dialog.
+- The lists of decks, cards, lessons, conversations, presets, templates, and AI profiles have loading, empty, and failed
+  states, and one that could not load offers Try again.
+- Suites named `*.android.test.tsx` run in a Jest project for Android.
+
+Checks: `bun run check:changed` passed, and so did the phone's bundle for both systems.
+Nobody has run the app on an iPhone, and some of Android's parts wait too; the checks are in `tasks/CHECKS.md` and
+`apps/mobile/DEVICE-CHECKS.md`.
+
+Left for later, in `tasks/DEFERRED.md`: three settings screens that do not keep a field above the keyboard, and the
+chat's input, which is partly under Android's gesture bar.
+
+Spec: docs/specs/AI-PROVIDERS.md, docs/specs/ALGORITHMS.md, docs/specs/ASSISTANT-CONVERSATION-LIST.md, docs/specs/CARDS.md, docs/specs/DECKS.md, docs/specs/INTERFACE-SETTINGS.md, docs/specs/LESSONS.md, docs/specs/TEMPLATES.md
+Review: blocking 6 (the open keyboard left a band as high as the header; a link into a tab that was never opened left no way to its first screen; a sheet moved every screen to another native parent; a field beside a label got half its width; an empty library could not be pulled to refresh; two specs did not say that a list offers Try again), nit 4 (the switch's knob was dark in two dark themes; a screen reader did not return to Back and Delete; iPhone's tab bar kept props for Android; the mobile README still said native tabs), all fixed; out of scope 1 (the Learning, Assistant, and Sync settings do not keep a field above the keyboard)
 Change rounds: 2

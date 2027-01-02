@@ -606,6 +606,29 @@ script that called it, since nothing starts it alone; its replies are fixed.
   shows the Kolibri colors, everything reads well, and the settings groups stand apart from the background.
   Source: commit "Add the Kolibri themes and make them the default"
 
+- In Russian and at the system's largest text size, look at the tab bar, hold a tab, and open Settings → Interface: each
+  tab's name is on one line inside its tab, the held tab shows its name large, and a choice whose words do not fit side
+  by side is a select.
+  Source: `tasks/archive/android-parts.md`, at `f605c617c`
+
+- In a template's editor, scroll until a select is at the bottom of the screen and open it: it opens upward and does not
+  cover its value.
+  With six presets, open Preset on New deck: the choices are in a sheet.
+  Back closes either without a change.
+  Source: `tasks/archive/android-parts.md`, at `f605c617c`
+
+- On a deck's details, press "Delete deck" and tap beside the sheet, then press it again and swipe the sheet down by its
+  handle: each closes the sheet, and the deck is still there.
+  Source: `tasks/archive/android-parts.md`, at `f605c617c`
+
+- In a lesson, press the header's back control on a card: a sheet shows only "Continue studying" and "End session", with
+  no empty space above them, and "Continue studying" keeps the card.
+  Source: `tasks/archive/android-parts.md`, at `f605c617c`
+
+- With TalkBack on, press "Delete deck" on a deck's details and go through the sheet: the reader reaches the question,
+  its text, and the two buttons, and nothing behind the sheet.
+  Source: `tasks/archive/android-parts.md`, at `f605c617c`
+
 ## Android phone
 
 Connect the phone over USB with debugging on, build the release app, and install it:
@@ -722,6 +745,17 @@ Have ready a desktop in the same space.
   Select it with a card that is not suspended: the button reads "Suspend", and "Unsuspend" once both are suspended.
   The "Suspended" and "Not suspended" filters each show only their cards.
   Source: `tasks/archive/card-suspend.md`, at `5f9649d88`
+
+- Open each tab: the system's tab bar shows all five icons, the selected one in the color of the text.
+  Source: `tasks/archive/android-parts.md`, at `f605c617c`
+
+- Go back from a deck's details with an unsaved edit, delete a deck, and delete a conversation: the system's alert asks
+  each time, and its cancel button changes nothing.
+  Source: `tasks/archive/android-parts.md`, at `f605c617c`
+
+- Edit the lowest field of a deck's details and of a new card: the keyboard does not cover it, and no empty band shows
+  above the keyboard.
+  Source: `tasks/archive/android-parts.md`, at `f605c617c`
 
 ## Two devices with a sync server
 
