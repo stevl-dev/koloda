@@ -1,7 +1,7 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
-import { FlatList, StyleSheet, View } from "react-native";
+import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { useMobileQueries } from "../host/queries-context";
 import { Button } from "../parts/button";
 import { ListRow } from "../parts/list-row";
@@ -25,7 +25,12 @@ export function DecksList({ onOpenDeck, onAdd }: DecksListProps) {
         {!data ? (
           <ListLoading />
         ) : data.length === 0 ? (
-          <StateMessage icon="tab_decks" title={_(msg`mobile.decks.empty`)} text={_(msg`mobile.decks.empty-hint`)} />
+          <StateMessage
+            icon="tab_decks"
+            title={_(msg`mobile.decks.empty`)}
+            text={_(msg`mobile.decks.empty-hint`)}
+            refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+          />
         ) : (
           <FlatList
             data={data}

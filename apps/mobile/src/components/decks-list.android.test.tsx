@@ -22,6 +22,21 @@ describe("DecksList on Android", () => {
     expect(screen.getByRole("button", { name: "New deck" })).toBeTruthy();
   });
 
+  it("loads a library with no decks again when it is pulled down", async () => {
+    const getDecks = jest
+      .fn()
+      .mockImplementationOnce(returning([]))
+      .mockImplementation(returning([DECK]));
+    await renderWithQueries(<DecksList onOpenDeck={jest.fn()} onAdd={jest.fn()} />, { getDecks });
+    await screen.findByText("No decks yet.");
+
+    const [list] = screen.root!.queryAll((node) => node.type === "RCTScrollView");
+    // WHY: Jest's stand-in for the refresh control takes no event, so the pull calls its handler.
+    await act(() => list!.props.refreshControl.props.onRefresh());
+
+    expect(await screen.findByRole("link", { name: "Spanish" })).toBeTruthy();
+  });
+
   it("says the decks could not load, and loads them again on Try again", async () => {
     const getDecks = jest
       .fn()
