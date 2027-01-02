@@ -4,19 +4,19 @@ import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import type { Href } from "expo-router";
-import { useHeaderHeight } from "expo-router/react-navigation";
 import { useAtomValue } from "jotai";
 import { useCallback } from "react";
 import { KeyboardAvoidingView, StyleSheet, View } from "react-native";
 import { AssistantChat, NEW_CONVERSATION } from "../../../components/assistant-chat";
 import { CloneConversation } from "../../../components/clone-conversation";
 import { DeleteConversation } from "../../../components/delete-conversation";
+import { useKeyboardOffset } from "../../../components/use-keyboard-offset";
 import { useMobileQueries } from "../../../host/queries-context";
 
 export default function ConversationRoute() {
   const { _ } = useLingui();
   const router = useRouter();
-  const headerHeight = useHeaderHeight();
+  const keyboardOffset = useKeyboardOffset();
   const { id } = useLocalSearchParams<{ id: string }>();
   const conversationId = id === NEW_CONVERSATION ? undefined : id;
   const { getConversationsQuery } = useMobileQueries();
@@ -30,7 +30,7 @@ export default function ConversationRoute() {
 
   return (
     // WHY: Android draws edge to edge, so the window does not resize for the keyboard; the screen pads itself.
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={styles.screen}>
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={keyboardOffset} style={styles.screen}>
       <Stack.Screen
         options={{
           title: conversationId ? (listed?.title ?? _(msg`mobile.assistant.untitled`)) : _(msg`mobile.assistant.new`),
