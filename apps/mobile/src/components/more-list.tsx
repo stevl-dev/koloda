@@ -8,8 +8,8 @@ export function MoreList() {
   const { _ } = useLingui();
   const router = useRouter();
   const screens = [
-    // INVARIANT: each `icon` names a drawable and an imageset `bun run gen:tab-icons` writes
-    // (`tools/generate-tab-icons.ts`), which `plugins/with-tab-icons.js` copies into the native projects.
+    // INVARIANT: each `icon` names an imageset `bun run gen:tab-icons` writes (`tools/generate-tab-icons.ts`), which
+    // `plugins/with-tab-icons.js` copies into the native project.
     { href: "/more/presets", title: _(msg`mobile.presets.title`), icon: "more_presets" },
     { href: "/more/templates", title: _(msg`mobile.templates.title`), icon: "more_templates" },
   ] as const;

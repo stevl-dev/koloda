@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 // Writes the Android vector drawables and iOS asset-catalog imagesets for the mobile tab bar and the More list, and the
-// drawables of the parts only Android draws, from desktop's icons, so desktop's icons stay the source. `apps/mobile/plugins/with-tab-icons.js` copies them into the native projects on
-// prebuild.
+// drawables of the parts only Android draws, from desktop's icons, so desktop's icons stay the source.
+// `apps/mobile/plugins/with-tab-icons.js` copies them into the native projects on prebuild.
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
@@ -15,8 +15,8 @@ const TAB_ICONS_DIR = "apps/mobile/assets/tab-icons";
 
 const TAB_ICONS_IOS_DIR = "apps/mobile/assets/tab-icons-ios";
 
-// INVARIANT: the keys are the drawable and xcasset names `apps/mobile/src/app/(tabs)/_layout.tsx` asks for, and the
-// image names `apps/mobile/src/components/more-list.tsx` asks for.
+// INVARIANT: the keys are the names iPhone's `apps/mobile/src/app/(tabs)/_layout.tsx` and
+// `apps/mobile/src/components/more-list.tsx` ask for, and Android's `apps/mobile/src/parts/icon.tsx` lists.
 const TAB_ICONS = {
   tab_lessons: "home-icon.tsx",
   tab_decks: "decks-icon.tsx",
