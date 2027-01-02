@@ -64,7 +64,7 @@ export function SettingsRow({ label, caption, detail, below, children }: Setting
     <View style={styles.block}>
       <View style={styles.line}>
         {(label || caption) && (
-          <View style={styles.words}>
+          <View style={styles.rowWords}>
             {label && <Text style={[styles.label, { color: text }]}>{label}</Text>}
             {caption && (
               <Text style={[styles.caption, { color: muted }]}>{detail ? `${caption} ${detail}` : caption}</Text>
@@ -216,6 +216,8 @@ const styles = StyleSheet.create({
   block: { minHeight: 56, justifyContent: "center", paddingHorizontal: 16, paddingVertical: 6 },
   line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   words: { flexGrow: 1, flexShrink: 1 },
+  // WHY: they do not grow, so a text field beside them takes all the room they leave.
+  rowWords: { flexShrink: 1 },
   label: { fontSize: 16, lineHeight: 24, fontWeight: "500" },
   detail: { flexShrink: 1, fontSize: 16, lineHeight: 24, textAlign: "right" },
   caption: { fontSize: 14, lineHeight: 20 },
